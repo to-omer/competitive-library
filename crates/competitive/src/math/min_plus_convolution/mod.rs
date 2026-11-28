@@ -32,7 +32,7 @@ mod squared_distance;
 const CONCAVE_NAIVE_CUTOFF: usize = 32;
 const CONVEX_NAIVE_CUTOFF: usize = 64;
 
-pub(super) fn output_len(a_len: usize, b_len: usize) -> usize {
+fn output_len(a_len: usize, b_len: usize) -> usize {
     if a_len == 0 || b_len == 0 {
         return 0;
     }
@@ -42,12 +42,12 @@ pub(super) fn output_len(a_len: usize, b_len: usize) -> usize {
         .expect("min-plus convolution output length must fit usize")
 }
 
-pub(super) fn assert_finite<T>(values: &[T])
+fn assert_finite<T>(values: &[T])
 where
     T: Signed,
 {
     assert!(
-        !values.iter().any(T::is_maximum),
+        !values.contains(&T::maximum()),
         "min-plus convolution algorithm requires finite input values"
     );
 }

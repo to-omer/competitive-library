@@ -73,6 +73,7 @@ impl_iter_print_tuple!(A a B b C c D d E e F f G g H h I i J j K k);
 /// - `@it $expr`: print iterator
 /// - `@padded_u32 $expr`: print a u32 slice in ten-column fields followed by spaces
 /// - `@sparse_u32 $expr`: print a u32 slice in space-separated fields, compacting runs of zeros
+/// - `@u32_slice $expr`: print a u32 slice in decimal with a space after each value
 /// - `@it1 $expr`: print iterator as 1-indexed
 /// - `@cw ($char $expr)`: print iterator as `(elem as u8 + $char as u8) as char`
 /// - `@bw ($byte $expr)`: print iterator as `(elem as u8 + $byte) as char`
@@ -146,20 +147,26 @@ macro_rules! iter_print {
             $crate::iter_print!(@@item $mode $writer, $sep, false, item);
         }
     }};
-    (@@padded_u32 fast $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+    (@@padded_u32 $mode:ident $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {
+        $crate::iter_print!(@@u32_fields $mode $writer, $sep, $is_head, $values, u32_slice_padded, "{:10} ")
+    };
+    (@@u32_slice $mode:ident $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {
+        $crate::iter_print!(@@u32_fields $mode $writer, $sep, $is_head, $values, u32_slice, "{} ")
+    };
+    (@@u32_fields fast $writer:expr, $sep:expr, $is_head:expr, $values:expr, $method:ident, $fmt:literal) => {{
         if !$is_head {
             FastPrint::fast_print(&$sep, &mut $writer);
         }
-        $writer.u32_slice_padded(&$values);
+        $writer.$method(&$values);
     }};
-    (@@padded_u32 normal $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+    (@@u32_fields normal $writer:expr, $sep:expr, $is_head:expr, $values:expr, $method:ident, $fmt:literal) => {{
         if !$is_head {
             ::std::write!($writer, "{}", $sep).expect("io error");
         }
         let values = &$values;
         let values: &[u32] = values.as_ref();
         for value in values {
-            ::std::write!($writer, "{value:10} ").expect("io error");
+            ::std::write!($writer, $fmt, value).expect("io error");
         }
     }};
     (@@sparse_u32 fast $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
@@ -252,6 +259,7 @@ macro_rules! iter_print {
     (@@assert_tag it) => {};
     (@@assert_tag padded_u32) => {};
     (@@assert_tag sparse_u32) => {};
+    (@@assert_tag u32_slice) => {};
     (@@assert_tag it1) => {};
     (@@assert_tag it2d) => {};
     (@@assert_tag tup) => {};
@@ -348,7 +356,7 @@ mod tests {
     use std::iter;
 
     #[test]
-    fn test_padded_u32() {
+    fn test_u32_slices() {
         use std::cell::RefCell;
         macro_rules! check {
             ($writer:ident $(, $mode:ident)?) => {{
@@ -358,6 +366,7 @@ mod tests {
                     values.borrow().len()
                 }));
                 iter_print!($($mode;)? $writer, @padded_u32 vec![u32::MAX]);
+                iter_print!($($mode;)? $writer, 0, @u32_slice values.borrow());
             }};
         }
         let mut normal = Vec::new();
@@ -367,7 +376,7 @@ mod tests {
             let mut output = FastOutput::new(&mut fast);
             check!(output, fast);
         }
-        assert_eq!(normal, b"         1          2  3\n4294967295 \n");
+        assert_eq!(normal, b"         1          2  3\n4294967295 \n0 1 2 3 \n");
         assert_eq!(fast, normal);
     }
 

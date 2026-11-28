@@ -34,9 +34,7 @@ pub trait Scan: Sized {
     type Output;
     fn scan<S: ScanSource>(source: &mut S) -> Option<Self::Output>;
     fn scan_vec<S: ScanSource>(source: &mut S, size: usize, capacity: usize) -> Vec<Self::Output> {
-        let mut values = Vec::with_capacity(capacity.max(size));
-        values.extend((0..size).map(|_| source.scan::<Self>()));
-        values
+        scan_values::<Self, _>(source, size, capacity)
     }
 }
 pub trait MarkedScan: Sized {
@@ -64,9 +62,7 @@ pub trait ScanSource: Sized {
         self.next_token()?.parse().ok()
     }
     fn read_u32_vec(&mut self, size: usize, capacity: usize) -> Vec<u32> {
-        let mut values = Vec::with_capacity(capacity.max(size));
-        values.extend((0..size).map(|_| self.scan::<u32>()));
-        values
+        scan_values::<u32, _>(self, size, capacity)
     }
     #[inline]
     fn read_u64(&mut self) -> Option<u64> {
@@ -93,9 +89,7 @@ pub trait ScanSource: Sized {
         self.next_token()?.parse().ok()
     }
     fn read_i32_vec(&mut self, size: usize, capacity: usize) -> Vec<i32> {
-        let mut values = Vec::with_capacity(capacity.max(size));
-        values.extend((0..size).map(|_| self.scan::<i32>()));
-        values
+        scan_values::<i32, _>(self, size, capacity)
     }
     #[inline]
     fn read_i64(&mut self) -> Option<i64> {
@@ -169,42 +163,33 @@ macro_rules! impl_scan {
 impl_scan!(char f32 f64 String);
 
 macro_rules! impl_integer_scan {
-    ($($t:ty => $read:ident),* $(,)?) => {$(
+    ($($t:ty => $read:ident $(/ $bulk:ident)?),* $(,)?) => {$(
         impl Scan for $t {
             type Output = Self;
             #[inline]
             fn scan<S: ScanSource>(source: &mut S) -> Option<Self> {
                 source.$read()
             }
+            $(fn scan_vec<S: ScanSource>(source: &mut S, size: usize, capacity: usize) -> Vec<Self> {
+                source.$bulk(size, capacity)
+            })?
         }
     )*};
 }
 impl_integer_scan!(
-    u8 => read_u8, u16 => read_u16, u64 => read_u64,
+    u8 => read_u8, u16 => read_u16, u32 => read_u32 / read_u32_vec, u64 => read_u64,
     u128 => read_u128, usize => read_usize, i8 => read_i8, i16 => read_i16,
-    i64 => read_i64, i128 => read_i128, isize => read_isize,
+    i32 => read_i32 / read_i32_vec, i64 => read_i64, i128 => read_i128, isize => read_isize,
 );
 
-impl Scan for u32 {
-    type Output = Self;
-    #[inline]
-    fn scan<S: ScanSource>(source: &mut S) -> Option<Self> {
-        source.read_u32()
-    }
-    fn scan_vec<S: ScanSource>(source: &mut S, size: usize, capacity: usize) -> Vec<Self> {
-        source.read_u32_vec(size, capacity)
-    }
-}
-
-impl Scan for i32 {
-    type Output = Self;
-    #[inline]
-    fn scan<S: ScanSource>(source: &mut S) -> Option<Self> {
-        source.read_i32()
-    }
-    fn scan_vec<S: ScanSource>(source: &mut S, size: usize, capacity: usize) -> Vec<Self> {
-        source.read_i32_vec(size, capacity)
-    }
+fn scan_values<T, S>(source: &mut S, size: usize, capacity: usize) -> Vec<T::Output>
+where
+    T: Scan,
+    S: ScanSource,
+{
+    let mut values = Vec::with_capacity(capacity.max(size));
+    values.extend((0..size).map(|_| source.scan::<T>()));
+    values
 }
 
 macro_rules! impl_scan_tuple {

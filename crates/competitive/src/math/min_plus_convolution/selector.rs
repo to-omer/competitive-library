@@ -1,7 +1,6 @@
 use super::{
-    CONCAVE_NAIVE_CUTOFF, CONVEX_NAIVE_CUTOFF, Signed, bounded_requirements_from_extrema, concave,
-    convex, min_plus_convolution_bounded_ntt, min_plus_convolution_naive, monotone, output_len,
-    piecewise_linear, sparse,
+    Signed, bounded_requirements_from_extrema, concave, convex, min_plus_convolution_bounded_ntt,
+    min_plus_convolution_naive, monotone, output_len, piecewise_linear, sparse,
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -210,7 +209,7 @@ where
         consider(output, Algorithm::ConvexMerge);
     } else if a_characteristics.is_convex
         && b_characteristics.finite_count == b_len
-        && a_len > CONVEX_NAIVE_CUTOFF
+        && !convex::use_naive(b_len, a_len)
     {
         consider(
             scaled_work(2, output),
@@ -218,7 +217,7 @@ where
         );
     } else if b_characteristics.is_convex
         && a_characteristics.finite_count == a_len
-        && b_len > CONVEX_NAIVE_CUTOFF
+        && !convex::use_naive(a_len, b_len)
     {
         consider(
             scaled_work(2, output),
@@ -227,8 +226,8 @@ where
     }
     if a_characteristics.is_concave && b_characteristics.is_concave {
         consider(output, Algorithm::ConcaveBoth);
-    } else if (a_characteristics.is_concave && a_len > CONCAVE_NAIVE_CUTOFF)
-        || (b_characteristics.is_concave && b_len > CONCAVE_NAIVE_CUTOFF)
+    } else if (a_characteristics.is_concave && !concave::use_naive(b_len, a_len))
+        || (b_characteristics.is_concave && !concave::use_naive(a_len, b_len))
     {
         consider(
             scaled_work(6, output),

@@ -1,32 +1,6 @@
 use super::{CONVEX_NAIVE_CUTOFF, Signed, assert_finite, min_plus_convolution_naive, output_len};
 use std::cmp::Ordering;
 
-pub(super) fn is_convex<T>(values: &[T]) -> bool
-where
-    T: Signed,
-{
-    let n = values.len().saturating_sub(2);
-    (0..n).step_by(128).all(|start| {
-        let end = n.min(start + 128);
-        values[start..end + 2]
-            .windows(3)
-            .fold(true, |valid, w| valid & (w[1] - w[0] <= w[2] - w[1]))
-    })
-}
-
-fn orient_one_convex<'a, T>(a: &'a [T], b: &'a [T]) -> (&'a [T], &'a [T])
-where
-    T: Signed,
-{
-    if is_convex(b) {
-        (a, b)
-    } else if is_convex(a) {
-        (b, a)
-    } else {
-        panic!("at least one min-plus convolution input must be convex")
-    }
-}
-
 /// Computes convolution of two convex inputs by merging their slope sequences.
 ///
 /// The running time is `O(n + m)`.
@@ -38,97 +12,13 @@ pub fn min_plus_convolution_convex_merge<T>(a: &[T], b: &[T]) -> Vec<T>
 where
     T: Signed,
 {
-    let len = output_len(a.len(), b.len());
-    if len == 0 {
+    if output_len(a.len(), b.len()) == 0 {
         return Vec::new();
     }
     assert_finite(a);
     assert_finite(b);
     assert!(is_convex(a) && is_convex(b), "both inputs must be convex");
     convex_merge(a, b)
-}
-
-pub(super) fn convex_merge<T>(a: &[T], b: &[T]) -> Vec<T>
-where
-    T: Signed,
-{
-    let len = output_len(a.len(), b.len());
-    let (mut i, mut j) = (0, 0);
-    const BLOCK: usize = 16;
-    let mut result = Vec::with_capacity(len);
-    result.push(a[i] + b[j]);
-    while a.len() - i > BLOCK && b.len() - j > BLOCK {
-        let (x, y) = (&a[i..], &b[j..]);
-        let take_a = if x[4] - x[3] <= y[1] - y[0] {
-            true
-        } else if y[4] - y[3] <= x[1] - x[0] {
-            false
-        } else {
-            let (first, second) = if x[1] - x[0] <= y[1] - y[0] {
-                (x, y)
-            } else {
-                (y, x)
-            };
-            let alternating = (1..=8).fold(true, |ok, k| {
-                let slope = second[k] - second[k - 1];
-                ok & (first[k] - first[k - 1] <= slope) & (slope <= first[k + 1] - first[k])
-            });
-            if alternating {
-                result
-                    .extend((1..=8).flat_map(|k| [first[k] + second[k - 1], first[k] + second[k]]));
-                i += 8;
-                j += 8;
-                continue;
-            }
-            for _ in 0..BLOCK {
-                if a[i + 1] - a[i] <= b[j + 1] - b[j] {
-                    i += 1;
-                } else {
-                    j += 1;
-                }
-                result.push(a[i] + b[j]);
-            }
-            continue;
-        };
-        let (run, other) = if take_a { (x, y) } else { (y, x) };
-        let slope = other[1] - other[0];
-        let mut lo = 4;
-        let mut hi = BLOCK;
-        let last = run.len() - 1;
-        while hi < last && run[hi] - run[hi - 1] <= slope {
-            lo = hi;
-            hi = hi.saturating_mul(2).min(last);
-        }
-        if run[hi] - run[hi - 1] <= slope {
-            lo = hi;
-        } else {
-            while hi - lo > 1 {
-                let mid = lo + (hi - lo) / 2;
-                if run[mid] - run[mid - 1] <= slope {
-                    lo = mid;
-                } else {
-                    hi = mid;
-                }
-            }
-        }
-        result.extend(run[1..=lo].iter().map(|&v| v + other[0]));
-        if take_a {
-            i += lo;
-        } else {
-            j += lo;
-        }
-    }
-    while i + 1 < a.len() && j + 1 < b.len() {
-        if a[i + 1] - a[i] <= b[j + 1] - b[j] {
-            i += 1;
-        } else {
-            j += 1;
-        }
-        result.push(a[i] + b[j]);
-    }
-    result.extend(a[i + 1..].iter().map(|&value| value + b[j]));
-    result.extend(b[j + 1..].iter().map(|&value| a[i] + value));
-    result
 }
 
 /// Computes convolution when one input is convex using monotone divide and conquer.
@@ -150,13 +40,101 @@ where
     convex_divide_and_conquer(arbitrary, convex)
 }
 
+/// Computes convolution when one input is convex using SMAWK in `O(n + m)`.
+///
+/// # Panics
+///
+/// Panics unless both inputs are finite and at least one is convex.
+pub fn min_plus_convolution_convex_smawk<T>(a: &[T], b: &[T]) -> Vec<T>
+where
+    T: Signed,
+{
+    let len = output_len(a.len(), b.len());
+    if len == 0 {
+        return Vec::new();
+    }
+    assert_finite(a);
+    assert_finite(b);
+    let (arbitrary, convex) = orient_one_convex(a, b);
+    convex_smawk(arbitrary, convex)
+}
+
+pub(super) fn convex_merge<T>(a: &[T], b: &[T]) -> Vec<T>
+where
+    T: Signed,
+{
+    let len = output_len(a.len(), b.len());
+    let (mut i, mut j) = (0, 0);
+    const BLOCK: usize = 16;
+    let mut result = Vec::with_capacity(len);
+    result.push(a[i] + b[j]);
+    while i + 1 < a.len() && j + 1 < b.len() {
+        let (x, y) = (&a[i..], &b[j..]);
+        let steps = BLOCK.min(x.len() - 1).min(y.len() - 1);
+        if steps == BLOCK {
+            let take_a = x[4] - x[3] <= y[1] - y[0];
+            if take_a || y[4] - y[3] <= x[1] - x[0] {
+                let (run, other) = if take_a { (x, y) } else { (y, x) };
+                let slope = other[1] - other[0];
+                let end = first_true(4, run.len(), BLOCK - 4, |k| run[k] - run[k - 1] > slope);
+                result.extend(run[1..end].iter().map(|&v| v + other[0]));
+                if take_a {
+                    i += end - 1;
+                } else {
+                    j += end - 1;
+                }
+                continue;
+            }
+            let (first, second) = if x[1] - x[0] <= y[1] - y[0] {
+                (x, y)
+            } else {
+                (y, x)
+            };
+            let alternating = (1..=8).fold(true, |ok, k| {
+                let slope = second[k] - second[k - 1];
+                ok & (first[k] - first[k - 1] <= slope) & (slope <= first[k + 1] - first[k])
+            });
+            if alternating {
+                result
+                    .extend((1..=8).flat_map(|k| [first[k] + second[k - 1], first[k] + second[k]]));
+                i += 8;
+                j += 8;
+                continue;
+            }
+        }
+        for _ in 0..steps {
+            if a[i + 1] - a[i] <= b[j + 1] - b[j] {
+                i += 1;
+            } else {
+                j += 1;
+            }
+            result.push(a[i] + b[j]);
+        }
+    }
+    result.extend(a[i + 1..].iter().map(|&value| value + b[j]));
+    result.extend(b[j + 1..].iter().map(|&value| a[i] + value));
+    result
+}
+
 pub(super) fn convex_divide_and_conquer<T>(arbitrary: &[T], convex: &[T]) -> Vec<T>
 where
     T: Signed,
 {
-    let len = output_len(arbitrary.len(), convex.len());
     let n = convex.len();
-    let ordered = if n == 1 || (convex[n - 2] >= convex[n - 1] && arbitrary.is_sorted()) {
+    let len = output_len(arbitrary.len(), n);
+    let (short, long) = if arbitrary.len() < n {
+        (arbitrary, convex)
+    } else {
+        (convex, arbitrary)
+    };
+    if let [first, second] = *short {
+        let mut result = Vec::with_capacity(len);
+        result.push(first + long[0]);
+        result.extend(long.windows(2).map(|w| (first + w[1]).min(second + w[0])));
+        result.push(second + long[long.len() - 1]);
+        return result;
+    }
+    let ordered = if n == 1 || convex[n - 2] >= convex[n - 1] && arbitrary.is_sorted() {
         Some((convex, arbitrary))
     } else if convex[0] <= convex[1] && arbitrary.is_sorted_by(|x, y| x >= y) {
         Some((arbitrary, convex))
@@ -166,45 +144,29 @@ where
     if let Some((decreasing, increasing)) = ordered {
         let mut result = Vec::with_capacity(len);
         result.extend(decreasing.iter().map(|&v| v + increasing[0]));
-        result.extend(
-            increasing[1..]
-                .iter()
-                .map(|&v| v + decreasing[decreasing.len() - 1]),
-        );
+        let minimum = *decreasing.last().unwrap();
+        result.extend(increasing[1..].iter().map(|&v| minimum + v));
         return result;
     }
-    if n <= CONVEX_NAIVE_CUTOFF || arbitrary.len() <= 2 {
+    if use_naive(arbitrary.len(), n) {
         return min_plus_convolution_naive(arbitrary, convex);
     }
-    let mut result = vec![T::zero(); len];
-
     let mut problem = ConvexSearch {
         arbitrary,
         convex,
-        lower: Vec::new(),
-        blocks: Vec::new(),
+        suffix: Vec::new(),
+        columns: Vec::new(),
+        envelope: Vec::new(),
     };
-    if len > ConvexSearch::<T>::TILE && n.min(arbitrary.len()) > 128 {
-        let mut previous = T::maximum();
-        problem.lower.extend(convex.chunks(32).map(|block| {
-            let minimum = *block.iter().min().unwrap();
-            std::mem::replace(&mut previous, minimum).min(minimum)
-        }));
-        problem.blocks.extend(
-            arbitrary
-                .chunks(32)
-                .map(|block| *block.iter().min().unwrap()),
-        );
-    }
-    problem.solve(
-        &mut result,
-        0,
-        0,
-        arbitrary.len() - 1,
-        &mut Vec::new(),
-        &mut Vec::new(),
-    );
+    let count = arbitrary.len().div_ceil(ConvexSearch::<T>::BLOCK);
+    let mut blocks: Vec<_> = (0..count).collect();
+    let mut result = Vec::with_capacity(len);
+    problem.solve(&mut result, 0, len, &mut blocks);
     result
+}
+
+pub(super) fn use_naive(arbitrary: usize, convex: usize) -> bool {
+    convex <= CONVEX_NAIVE_CUTOFF || arbitrary <= 2
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -296,26 +258,7 @@ where
     argmins
 }
 
-/// Computes convolution when one input is convex using SMAWK in `O(n + m)`.
-///
-/// # Panics
-///
-/// Panics unless both inputs are finite and at least one is convex.
-pub fn min_plus_convolution_convex_smawk<T>(a: &[T], b: &[T]) -> Vec<T>
-where
-    T: Signed,
-{
-    let len = output_len(a.len(), b.len());
-    if len == 0 {
-        return Vec::new();
-    }
-    assert_finite(a);
-    assert_finite(b);
-    let (arbitrary, convex) = orient_one_convex(a, b);
-    convex_smawk(arbitrary, convex)
-}
-
-pub(super) fn convex_smawk<T>(arbitrary: &[T], convex: &[T]) -> Vec<T>
+fn convex_smawk<T>(arbitrary: &[T], convex: &[T]) -> Vec<T>
 where
     T: Signed,
 {
@@ -340,71 +283,151 @@ where
         .collect()
 }
 
+fn orient_one_convex<'a, T>(a: &'a [T], b: &'a [T]) -> (&'a [T], &'a [T])
+where
+    T: Signed,
+{
+    if is_convex(b) {
+        (a, b)
+    } else if is_convex(a) {
+        (b, a)
+    } else {
+        panic!("at least one min-plus convolution input must be convex")
+    }
+}
+
+pub(super) fn is_convex<T>(values: &[T]) -> bool
+where
+    T: Signed,
+{
+    slopes_ordered(values, |left, right| left <= right)
+}
+
+pub(super) fn slopes_ordered<T>(values: &[T], ordered: impl Fn(T, T) -> bool) -> bool
+where
+    T: Signed,
+{
+    let n = values.len().saturating_sub(2);
+    (0..n).step_by(128).all(|start| {
+        let end = n.min(start + 128);
+        values[start..end + 2]
+            .windows(3)
+            .fold(true, |valid, w| valid & ordered(w[1] - w[0], w[2] - w[1]))
+    })
+}
+
+/// Returns the first true index in `lo + 1..hi`, or `hi` if none.
+/// The predicate must be monotone, with `lo <= hi` and a positive `step`.
+#[inline]
+pub(super) fn first_true(
+    mut lo: usize,
+    mut hi: usize,
+    mut step: usize,
+    test: impl Fn(usize) -> bool,
+) -> usize {
+    while hi - lo > step {
+        let probe = lo + step;
+        if test(probe) {
+            hi = probe;
+            break;
+        }
+        lo = probe;
+        step = step.saturating_mul(2);
+    }
+    while hi - lo > 1 {
+        let mid = lo + (hi - lo) / 2;
+        if test(mid) {
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    hi
+}
+
 struct ConvexSearch<'a, T> {
     arbitrary: &'a [T],
     convex: &'a [T],
-    lower: Vec<T>,
-    blocks: Vec<T>,
+    suffix: Vec<(usize, T)>,
+    columns: Vec<usize>,
+    envelope: Vec<(usize, usize)>,
 }
 
 impl<T> ConvexSearch<'_, T>
 where
     T: Signed,
 {
-    const TILE: usize = 8192;
+    const BLOCK: usize = 64;
 
-    fn solve(
-        &self,
-        output: &mut [T],
-        row: usize,
-        left: usize,
-        right: usize,
-        columns: &mut Vec<usize>,
-        envelope: &mut Vec<(usize, usize)>,
-    ) {
-        if output.is_empty() {
+    fn solve(&mut self, result: &mut Vec<T>, row: usize, end: usize, blocks: &mut [usize]) {
+        if blocks.len() <= 2 || end - row <= 2 * Self::BLOCK {
+            let first = row.saturating_sub(self.convex.len() - 1);
+            let stop = end.min(self.arbitrary.len());
+            let columns = blocks.iter().flat_map(|&block| {
+                (block * Self::BLOCK).max(first)..((block + 1) * Self::BLOCK).min(stop)
+            });
+            self.fill_envelope(result, row, end, columns);
             return;
         }
-        if left == right {
-            let bias = self.arbitrary[left];
-            for (out, &v) in output.iter_mut().zip(&self.convex[row - left..]) {
-                *out = bias + v;
+        let mid = (row / Self::BLOCK + (end - 1) / Self::BLOCK).div_ceil(2) * Self::BLOCK;
+        let first = mid.saturating_sub(self.convex.len() - 1);
+        let stop = blocks.partition_point(|&block| block * Self::BLOCK <= mid);
+        let from = blocks[..stop].partition_point(|&block| (block + 1) * Self::BLOCK <= first);
+        let mut before = from;
+        let mut best = None;
+        self.suffix.clear();
+        // Among blocks meeting this diagonal, only prefix minima can win to the left
+        // and suffix minima to the right. Off-diagonal blocks stay on their respective sides.
+        for k in from..stop {
+            let block = blocks[k];
+            let start = block * Self::BLOCK;
+            let lo = start.max(first);
+            let hi = (start + Self::BLOCK).min(mid + 1).min(self.arbitrary.len());
+            let a = &self.arbitrary[lo..hi];
+            let b = &self.convex[mid + 1 - hi..=mid - lo];
+            let value = a
+                .iter()
+                .zip(b.iter().rev())
+                .map(|(&x, &y)| x + y)
+                .min()
+                .unwrap();
+            if best.is_none_or(|v| value < v) {
+                best = Some(value);
+                blocks[before] = block;
+                before += 1;
             }
-            return;
+            while self.suffix.last().is_some_and(|&(_, v)| v >= value) {
+                self.suffix.pop();
+            }
+            self.suffix.push((block, value));
         }
-        if output.len() <= Self::TILE {
-            self.fill_envelope(output, row, left, right, columns, envelope);
-            return;
+        let right = stop - self.suffix.len();
+        for (slot, &(block, _)) in blocks[right..stop].iter_mut().zip(&self.suffix) {
+            *slot = block;
         }
-        let half = output.len() / 2;
-        let mid = row + half;
-        let col = self.minimum_at(
-            mid,
-            left.max(mid.saturating_sub(self.convex.len() - 1)),
-            right.min(mid),
-        );
-        let (before, after) = output.split_at_mut(half);
-        self.solve(before, row, left, col, columns, envelope);
-        self.solve(after, mid, col, right, columns, envelope);
+        // Both lists can share the block attaining the minimum at mid.
+        let saved = blocks[right];
+        self.solve(result, row, mid, &mut blocks[..before]);
+        blocks[right] = saved;
+        self.solve(result, mid, end, &mut blocks[right..]);
     }
 
     fn fill_envelope(
-        &self,
-        output: &mut [T],
+        &mut self,
+        result: &mut Vec<T>,
         row: usize,
-        left: usize,
-        right: usize,
-        columns: &mut Vec<usize>,
-        envelope: &mut Vec<(usize, usize)>,
+        end: usize,
+        input: impl Iterator<Item = usize>,
     ) {
         let n = self.convex.len();
-        let end = row + output.len();
         let last = end - 1;
         let value = |r: usize, col: usize| self.arbitrary[col] + self.convex[r - col];
+        let columns = &mut self.columns;
+        let envelope = &mut self.envelope;
         columns.clear();
         let mut low = None;
         // At the last row, an older, cheaper column also dominates at every earlier common row.
-        for col in left.max(row.saturating_sub(n - 1))..=right.min(last) {
+        for col in input {
             if last - col >= n {
                 columns.push(col);
             } else {
@@ -444,27 +467,7 @@ where
                 } else if value(stop - 1, col) > value(stop - 1, previous) {
                     start = stop;
                 } else {
-                    let mut hi = stop - 1;
-                    let mut lo = lo;
-                    let mut step = 4;
-                    while hi - lo > step {
-                        let probe = lo + step;
-                        if value(probe, col) <= value(probe, previous) {
-                            hi = probe;
-                            break;
-                        }
-                        lo = probe;
-                        step *= 2;
-                    }
-                    while hi - lo > 1 {
-                        let mid = lo + (hi - lo) / 2;
-                        if value(mid, col) <= value(mid, previous) {
-                            hi = mid;
-                        } else {
-                            lo = mid;
-                        }
-                    }
-                    start = hi;
+                    start = first_true(lo, stop - 1, 4, |r| value(r, col) <= value(r, previous));
                 }
                 break;
             }
@@ -472,59 +475,13 @@ where
                 envelope.push((col, start));
             }
         }
-        let mut stop = end;
-        for &(col, start) in envelope.iter().rev() {
+        for i in 0..envelope.len() {
+            let (col, start) = envelope[i];
+            let stop = envelope.get(i + 1).map_or(end, |&(_, r)| r);
             let bias = self.arbitrary[col];
-            for (v, &x) in output[start - row..stop - row]
-                .iter_mut()
-                .zip(&self.convex[start - col..])
-            {
-                *v = bias + x;
-            }
-            stop = start;
+            let values = &self.convex[start - col..stop - col];
+            result.extend(values.iter().map(|&v| v + bias));
         }
-    }
-
-    fn minimum_at(&self, row: usize, first: usize, last: usize) -> usize {
-        let scan = |start: usize, end: usize| {
-            let choices = &self.arbitrary[start..end];
-            let offsets = &self.convex[row + 1 - end..=row - start];
-            let sums = || {
-                choices
-                    .iter()
-                    .zip(offsets.iter().rev())
-                    .map(|(&x, &y)| x + y)
-            };
-            let best = sums().min().unwrap();
-            (start + sums().position(|v| v == best).unwrap(), best)
-        };
-        if last - first < 128 {
-            return scan(first, last + 1).0;
-        }
-        let head = first / 32 + 1;
-        let tail = last / 32;
-        let blocks = &self.blocks[head..tail];
-        // The reversed kernel interval for a column block spans at most two kernel blocks.
-        let lower = &self.lower[row / 32 + 1 - tail..=row / 32 - head];
-        let bounds = || blocks.iter().zip(lower.iter().rev()).map(|(&x, &y)| x + y);
-        let bound = bounds().min().unwrap();
-        let seed = head + bounds().position(|x| x == bound).unwrap();
-        let mut result = scan(seed * 32, (seed + 1) * 32);
-        for (i, bound) in bounds().enumerate() {
-            if bound < result.1 {
-                let start = (head + i) * 32;
-                let local = scan(start, start + 32);
-                if local.1 < result.1 {
-                    result = local;
-                }
-            }
-        }
-        for local in [scan(first, head * 32), scan(tail * 32, last + 1)] {
-            if local.1 < result.1 {
-                result = local;
-            }
-        }
-        result.0
     }
 }
 

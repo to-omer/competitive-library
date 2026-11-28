@@ -81,6 +81,9 @@ pub struct ExtendedGcd<T: Signed> {
 pub trait Unsigned: IntBase {
     type Signed: Signed<Unsigned = Self>;
     fn signed(self) -> Self::Signed;
+    fn from_u8(value: u8) -> Self;
+    /// Casts to `usize`, truncating high bits for wider types.
+    fn as_usize(self) -> usize;
     fn abs_diff(self, other: Self) -> Self;
     fn div_ceil(self, rhs: Self) -> Self;
     fn is_power_of_two(self) -> bool;
@@ -208,6 +211,8 @@ macro_rules! impl_unsigned_signed {
         impl Unsigned for $unsigned {
             type Signed = $signed;
             fn signed(self) -> Self::Signed { self as Self::Signed }
+            fn from_u8(value: u8) -> Self { value.into() }
+            fn as_usize(self) -> usize { self as usize }
             fn abs_diff(self, other: Self) -> Self { self.abs_diff(other) }
             fn div_ceil(self, rhs: Self) -> Self { self.div_ceil(rhs) }
             fn is_power_of_two(self) -> bool { self.is_power_of_two() }
@@ -679,6 +684,8 @@ macro_rules! impl_unsigned_signed_for_saturating {
             impl Unsigned for Saturating<$unsigned> {
                 type Signed = Saturating<$signed>;
                 fn signed(self) -> Self::Signed { Saturating(TryFrom::try_from(self.0).ok().unwrap_or_else($signed::maximum)) }
+                fn from_u8(value: u8) -> Self { Self(value.into()) }
+                fn as_usize(self) -> usize { self.0 as usize }
                 fn abs_diff(self, other: Self) -> Self { Self(self.0.abs_diff(other.0)) }
                 fn div_ceil(self, rhs: Self) -> Self { Self(self.0.div_ceil(rhs.0)) }
                 fn is_power_of_two(self) -> bool { self.0.is_power_of_two() }
@@ -997,6 +1004,8 @@ macro_rules! impl_unsigned_signed_for_wrapping {
             impl Unsigned for Wrapping<$unsigned> {
                 type Signed = Wrapping<$signed>;
                 fn signed(self) -> Self::Signed { Wrapping(self.0.signed()) }
+                fn from_u8(value: u8) -> Self { Self(value.into()) }
+                fn as_usize(self) -> usize { self.0 as usize }
                 fn abs_diff(self, other: Self) -> Self { Self(self.0.abs_diff(other.0)) }
                 fn div_ceil(self, rhs: Self) -> Self { Self(self.0.div_ceil(rhs.0)) }
                 fn is_power_of_two(self) -> bool { self.0.is_power_of_two() }

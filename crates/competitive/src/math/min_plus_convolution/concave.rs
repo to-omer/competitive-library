@@ -1,20 +1,8 @@
 use super::{
     CONCAVE_NAIVE_CUTOFF, IntBase, Signed, Unsigned, Zero, assert_finite,
+    convex::{first_true, slopes_ordered},
     min_plus_convolution_naive, output_len,
 };
-
-pub(super) fn is_concave<T>(values: &[T]) -> bool
-where
-    T: Signed,
-{
-    let n = values.len().saturating_sub(2);
-    (0..n).step_by(128).all(|start| {
-        let end = n.min(start + 128);
-        values[start..end + 2]
-            .windows(3)
-            .fold(true, |valid, w| valid & (w[1] - w[0] >= w[2] - w[1]))
-    })
-}
 
 /// Computes convolution when one finite input is concave using offline envelopes.
 ///
@@ -32,51 +20,39 @@ where
     if len == 0 {
         return Vec::new();
     }
-    let (arbitrary, concave) = if !b.iter().any(T::is_maximum) && is_concave(b) {
+    let (arbitrary, concave) = if !b.contains(&T::maximum()) && is_concave(b) {
         (a, b)
-    } else if !a.iter().any(T::is_maximum) && is_concave(a) {
+    } else if !a.contains(&T::maximum()) && is_concave(a) {
         (b, a)
     } else {
         panic!("at least one min-plus convolution input must be finite and concave")
     };
-    concave_envelope(arbitrary, concave)
+    if use_naive(arbitrary.len(), concave.len()) {
+        min_plus_convolution_naive(arbitrary, concave)
+    } else {
+        concave_envelope(arbitrary, concave)
+    }
+}
+
+pub(super) fn use_naive(arbitrary: usize, concave: usize) -> bool {
+    concave <= CONCAVE_NAIVE_CUTOFF || arbitrary <= 2
 }
 
 pub(super) fn concave_envelope<T>(arbitrary: &[T], concave: &[T]) -> Vec<T>
 where
     T: Signed,
 {
-    if concave.len() == 1 {
-        return arbitrary
-            .iter()
-            .map(|&value| {
-                if value.is_maximum() {
-                    T::maximum()
-                } else {
-                    value + concave[0]
-                }
-            })
-            .collect();
-    }
-    if arbitrary.len() == 1 {
-        return if arbitrary[0].is_maximum() {
-            vec![T::maximum(); concave.len()]
-        } else {
-            concave.iter().map(|&value| arbitrary[0] + value).collect()
-        };
-    }
-
     let n = concave.len();
-    if n <= CONCAVE_NAIVE_CUTOFF || arbitrary.len() == 2 {
-        return min_plus_convolution_naive(arbitrary, concave);
-    }
     let mut result = vec![T::maximum(); output_len(arbitrary.len(), n)];
-    let mut stack = Vec::new();
-    let mut ranks = None;
+    let mut envelope = ConcaveEnvelope {
+        kernel: concave,
+        stack: Vec::new(),
+        ranks: None,
+    };
     for (block, values) in arbitrary.chunks(n).enumerate() {
         let output = &mut result[block * n..][..n + values.len() - 1];
-        sweep::<false, _>(concave, values, &mut output[..n], &mut stack, &mut ranks);
-        sweep::<true, _>(concave, values, &mut output[n..], &mut stack, &mut ranks);
+        envelope.sweep::<false>(values, &mut output[..n]);
+        envelope.sweep::<true>(values, &mut output[n..]);
     }
     result
 }
@@ -119,137 +95,151 @@ where
     result
 }
 
-/// At each row, the newest shift wins a prefix of the remaining rows.
-/// Reversing both coordinates gives the same invariant past the end of a block.
-fn sweep<const REVERSE: bool, T>(
-    concave: &[T],
-    values: &[T],
-    output: &mut [T],
-    stack: &mut Vec<(usize, T, usize)>,
-    ranks: &mut Option<SlopeRanks<T>>,
-) where
+fn is_concave<T>(values: &[T]) -> bool
+where
     T: Signed,
 {
-    let len = output.len();
-    let value = |row, column, bias| {
-        let offset: usize = row - column;
-        let index = if REVERSE {
-            concave.len() - 1 - offset
-        } else {
-            offset
+    slopes_ordered(values, |left, right| left >= right)
+}
+
+#[derive(Clone, Copy)]
+struct Shift<T> {
+    column: usize,
+    bias: T,
+    end: usize,
+}
+
+struct ConcaveEnvelope<'a, T>
+where
+    T: Signed,
+{
+    kernel: &'a [T],
+    stack: Vec<Shift<T>>,
+    ranks: Option<SlopeRanks<T>>,
+}
+
+impl<T> ConcaveEnvelope<'_, T>
+where
+    T: Signed,
+{
+    /// At each row, the newest shift wins a prefix of the remaining rows.
+    /// Reversing both coordinates gives the same invariant past the end of a block.
+    fn sweep<const REVERSE: bool>(&mut self, values: &[T], output: &mut [T]) {
+        let len = output.len();
+        let count = len.min(values.len());
+        let at = |row| values[oriented::<REVERSE>(values.len(), row, 1)];
+        let Some(first) = (0..count).find(|&row| !at(row).is_maximum()) else {
+            return;
         };
-        concave[index] + bias
-    };
-    let count = len.min(values.len());
-    let bias_at = |row: usize| values[if REVERSE { values.len() - 1 - row } else { row }];
-    let Some(first) = (0..count).find(|&row| !bias_at(row).is_maximum()) else {
-        return;
-    };
-    let dest = |row| if REVERSE { len - 1 - row } else { row };
-    let joining = if REVERSE {
-        concave[concave.len() - 1]
-    } else {
-        concave[0]
-    };
-    let bias = bias_at(first);
-    output[dest(first)] = output[dest(first)].min(joining + bias);
-    stack.clear();
-    let mut top = (first, bias, len);
-    let mut wide = 0;
-    let mut crossing =
-        |(row, bias): (usize, T), (col, old): (usize, T), mut lo: usize, mut hi: usize| {
-            let d = row - col;
-            if hi - lo > 32 && d <= 64 {
-                if ranks.is_none() {
-                    wide += 1;
-                    if wide == 64 {
-                        *ranks = Some(SlopeRanks::new(concave));
-                    }
-                }
-                if let Some(ranks) = ranks {
-                    let (low, high) = ranks.crossing::<REVERSE>(bias, old, d, concave.len() - 1);
-                    lo = lo.max(row + low.saturating_sub(d));
-                    hi = hi.min(row.saturating_add(high));
-                }
+        let joining = self.kernel[oriented::<REVERSE>(self.kernel.len(), 0, 1)];
+        let mut top = Shift {
+            column: first,
+            bias: at(first),
+            end: len,
+        };
+        let dest = &mut output[oriented::<REVERSE>(len, first, 1)];
+        *dest = (*dest).min(joining + top.bias);
+        self.stack.clear();
+        let mut wide = 0;
+        for row in first + 1..count {
+            if top.end == row {
+                top = self.stack.pop().unwrap();
             }
-            if hi - lo >= 8 {
-                let offset = |column| {
-                    if REVERSE {
-                        concave.len() - 8 - (lo - column)
-                    } else {
-                        lo - column
-                    }
+            let current = self.value::<REVERSE>(row, top);
+            let bias = at(row);
+            let best = if !bias.is_maximum() && joining + bias <= current {
+                let mut shift = Shift {
+                    column: row,
+                    bias,
+                    end: len,
                 };
-                let a = &concave[offset(row)..][..8];
-                let b = &concave[offset(col)..][..8];
-                let wins: u8 = a
-                    .iter()
-                    .zip(b)
-                    .map(|(&a, &b)| u8::from(a + bias <= b + old))
-                    .sum();
-                if wins < 8 {
-                    return lo + usize::from(wins);
+                let mut lo = row;
+                loop {
+                    let last = top.end - 1;
+                    if self.value::<REVERSE>(last, shift) > self.value::<REVERSE>(last, top) {
+                        self.stack.push(top);
+                        shift.end = self.crossing::<REVERSE>(shift, top, lo, last, &mut wide);
+                        break;
+                    }
+                    lo = last;
+                    let Some(previous) = self.stack.pop() else {
+                        break;
+                    };
+                    top = previous;
                 }
-                lo += 7;
-            }
-            let mut step = 1;
-            while hi - lo > step {
-                let probe = lo + step;
-                if value(probe, row, bias) > value(probe, col, old) {
-                    hi = probe;
-                    break;
-                }
-                lo = probe;
-                step = step.saturating_mul(2);
-            }
-            while hi - lo > 1 {
-                let mid = lo + (hi - lo) / 2;
-                if value(mid, row, bias) <= value(mid, col, old) {
-                    lo = mid;
-                } else {
-                    hi = mid;
-                }
-            }
-            hi
-        };
-    for row in first + 1..count {
-        if top.2 == row {
-            top = stack.pop().unwrap();
+                top = shift;
+                joining + bias
+            } else {
+                current
+            };
+            let dest = &mut output[oriented::<REVERSE>(len, row, 1)];
+            *dest = (*dest).min(best);
         }
-        let current = value(row, top.0, top.1);
-        let bias = bias_at(row);
-        let best = if !bias.is_maximum() && joining + bias <= current {
-            let mut lo = row;
-            let mut end = len;
-            loop {
-                let (col, old, upper) = top;
-                if value(upper - 1, row, bias) > value(upper - 1, col, old) {
-                    stack.push(top);
-                    end = crossing((row, bias), (col, old), lo, upper - 1);
-                    break;
+        let mut row = count;
+        for shift in std::iter::once(top).chain(self.stack.drain(..).rev()) {
+            if row < shift.end {
+                // Only the forward sweep can have rows left after the last insertion.
+                for (dest, &v) in output[row..shift.end]
+                    .iter_mut()
+                    .zip(&self.kernel[row - shift.column..])
+                {
+                    *dest = (*dest).min(v + shift.bias);
                 }
-                lo = upper - 1;
-                let Some(previous) = stack.pop() else { break };
-                top = previous;
+                row = shift.end;
             }
-            top = (row, bias, end);
-            joining + bias
-        } else {
-            current
-        };
-        output[dest(row)] = output[dest(row)].min(best);
+        }
     }
 
-    let mut row = values.len().min(len);
-    for (col, bias, end) in std::iter::once(top).chain(stack.drain(..).rev()) {
-        if row < end {
-            // Only the forward sweep can have rows left after the last insertion.
-            for (dest, &v) in output[row..end].iter_mut().zip(&concave[row - col..]) {
-                *dest = (*dest).min(v + bias);
-            }
-            row = end;
-        }
+    fn value<const REVERSE: bool>(&self, row: usize, shift: Shift<T>) -> T {
+        self.kernel[oriented::<REVERSE>(self.kernel.len(), row - shift.column, 1)] + shift.bias
     }
+
+    fn crossing<const REVERSE: bool>(
+        &mut self,
+        new: Shift<T>,
+        old: Shift<T>,
+        mut lo: usize,
+        mut hi: usize,
+        wide: &mut usize,
+    ) -> usize {
+        let distance = new.column - old.column;
+        if hi - lo > 32 && distance <= 64 {
+            if self.ranks.is_none() {
+                *wide += 1;
+                if *wide == 64 {
+                    self.ranks = Some(SlopeRanks::new(self.kernel));
+                }
+            }
+            if let Some(ranks) = &self.ranks {
+                let (low, high) =
+                    ranks.crossing::<REVERSE>(new.bias, old.bias, distance, self.kernel.len() - 1);
+                lo = lo.max(new.column + low.saturating_sub(distance));
+                hi = hi.min(new.column.saturating_add(high));
+            }
+        }
+        if hi - lo >= 8 {
+            let window = |col| {
+                let i = oriented::<REVERSE>(self.kernel.len(), lo - col, 8);
+                &self.kernel[i..i + 8]
+            };
+            let wins: u8 = window(new.column)
+                .iter()
+                .zip(window(old.column))
+                .map(|(&a, &b)| u8::from(a + new.bias <= b + old.bias))
+                .sum();
+            if wins < 8 {
+                return lo + usize::from(wins);
+            }
+            lo += 7;
+        }
+        first_true(lo, hi, 1, |row| {
+            self.value::<REVERSE>(row, new) > self.value::<REVERSE>(row, old)
+        })
+    }
+}
+
+fn oriented<const REVERSE: bool>(len: usize, start: usize, width: usize) -> usize {
+    if REVERSE { len - start - width } else { start }
 }
 
 struct SlopeRanks<T>
@@ -260,7 +250,6 @@ where
     maximum: T,
     width: T::Unsigned,
     counts: Vec<usize>,
-    distances: [T::Unsigned; 64],
 }
 
 impl<T> SlopeRanks<T>
@@ -276,16 +265,11 @@ where
         } else {
             span.ilog2().saturating_sub(12)
         };
-        let mut distance = T::zero();
         let mut ranks = Self {
             minimum,
             maximum,
             width: (T::one() + T::one()).unsigned().pow(shift),
             counts: Vec::new(),
-            distances: std::array::from_fn(|_| {
-                distance += T::one();
-                distance.unsigned()
-            }),
         };
         ranks.counts.resize(ranks.bucket(maximum) + 2, 0);
         for w in a.windows(2) {
@@ -300,18 +284,13 @@ where
 
     fn bucket(&self, slope: T) -> usize {
         let delta = slope.abs_diff(self.minimum);
-        let mut key = if self.width == T::one().unsigned() {
+        let key = if self.width == T::one().unsigned() {
             delta
         } else {
             delta / self.width
         };
-        let two = (T::one() + T::one()).unsigned();
-        // The key fits 13 bits, including for integer types wider than usize.
-        (0..13).fold(0, |index, bit| {
-            let digit = usize::from(!key.is_multiple_of(two));
-            key /= two;
-            index | digit << bit
-        })
+        // The bucket width leaves at most 13 significant bits.
+        key.as_usize()
     }
 
     fn crossing<const REVERSE: bool>(
@@ -322,10 +301,11 @@ where
         length: usize,
     ) -> (usize, usize) {
         let gap = new.abs_diff(old);
+        let distance = T::Unsigned::from_u8(d as u8);
         let magnitude = if new < old {
-            gap / self.distances[d - 1]
+            gap / distance
         } else {
-            gap.div_ceil(self.distances[d - 1])
+            gap.div_ceil(distance)
         };
         if magnitude > T::maximum().unsigned() {
             return (0, length);

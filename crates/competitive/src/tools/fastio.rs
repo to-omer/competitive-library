@@ -40,6 +40,31 @@ pub struct FastInput<'input> {
     _marker: PhantomData<&'input [u8]>,
 }
 
+macro_rules! impl_extend_decimal {
+    ($name:ident, $ty:ident, $signed:literal) => {
+        /// Appends `count` decimal integers to `values`.
+        ///
+        /// # Safety
+        #[doc = concat!("The next `count` tokens must satisfy this reader's `", stringify!($ty), "` input requirements.")]
+        pub unsafe fn $name(&mut self, values: &mut Vec<$ty>, count: usize) {
+            values.reserve(count);
+            let end = values.len() + count;
+            unsafe {
+                #[cfg(target_arch = "x86_64")]
+                if count >= Self::DECIMAL_BATCH && std::is_x86_feature_detected!("avx2") {
+                    let start = values.len();
+                    let dst = values.spare_capacity_mut().as_mut_ptr().cast();
+                    let written = self.extend_decimal_avx2::<$signed>(dst, count);
+                    values.set_len(start + written);
+                }
+                while values.len() < end {
+                    values.push(self.$ty());
+                }
+            }
+        }
+    };
+}
+
 impl<'input> FastInput<'input> {
     /// Reads all of stdin and retains its storage until process exit.
     ///
@@ -180,26 +205,11 @@ impl<'input> FastInput<'input> {
         }
     }
 
-    /// Appends `count` decimal integers to `values`, retaining its reserved capacity.
-    ///
-    /// # Safety
-    /// The next `count` tokens must satisfy this reader's `u32` input requirements.
-    pub unsafe fn extend_u32(&mut self, values: &mut Vec<u32>, count: usize) {
-        values.reserve(count);
-        let end = values.len() + count;
-        unsafe {
-            #[cfg(target_arch = "x86_64")]
-            if count >= 544 && std::is_x86_feature_detected!("avx2") {
-                let start = values.len();
-                let written =
-                    self.extend_decimal_avx2::<false>(values.as_mut_ptr().add(start), count);
-                values.set_len(start + written);
-            }
-            while values.len() < end {
-                values.push(self.u32());
-            }
-        }
-    }
+    impl_extend_decimal!(extend_u32, u32, false);
+    impl_extend_decimal!(extend_i32, i32, true);
+
+    #[cfg(target_arch = "x86_64")]
+    const DECIMAL_BATCH: usize = 544;
 
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "avx2")]
@@ -277,7 +287,7 @@ impl<'input> FastInput<'input> {
         unsafe {
             let mut scratch = Vec::<u32>::new();
             let mut written = 0;
-            while count - written >= 544 {
+            while count - written >= Self::DECIMAL_BATCH {
                 let width = |p: *const u8| {
                     _mm256_movemask_epi8(_mm256_cmpgt_epi8(
                         _mm256_set1_epi8(b'0' as i8),
@@ -313,7 +323,7 @@ impl<'input> FastInput<'input> {
                         self.ptr = p.add(8 * stride);
                         written += 8;
                     }
-                    if count - written < 544 {
+                    if count - written < Self::DECIMAL_BATCH {
                         break;
                     }
                 }
@@ -354,22 +364,15 @@ impl<'input> FastInput<'input> {
                             v,
                             _mm256_setr_epi32(0, 4, 1, 5, 2, 6, 3, 7),
                         );
-                        ptr::write_unaligned(
-                            output[0].add(done).cast::<u64>(),
-                            _mm256_extract_epi64::<0>(q) as u64,
-                        );
-                        ptr::write_unaligned(
-                            output[1].add(done).cast::<u64>(),
-                            _mm256_extract_epi64::<1>(q) as u64,
-                        );
-                        ptr::write_unaligned(
-                            output[2].add(done).cast::<u64>(),
-                            _mm256_extract_epi64::<2>(q) as u64,
-                        );
-                        ptr::write_unaligned(
-                            output[3].add(done).cast::<u64>(),
-                            _mm256_extract_epi64::<3>(q) as u64,
-                        );
+                        let pairs = [
+                            _mm256_extract_epi64::<0>(q),
+                            _mm256_extract_epi64::<1>(q),
+                            _mm256_extract_epi64::<2>(q),
+                            _mm256_extract_epi64::<3>(q),
+                        ];
+                        for (dst, pair) in output.into_iter().zip(pairs) {
+                            ptr::write_unaligned(dst.add(done).cast::<i64>(), pair);
+                        }
                         done += 2;
                     }
                 }
@@ -709,27 +712,6 @@ impl<'input> FastInput<'input> {
                 x = x.wrapping_neg();
             }
             x
-        }
-    }
-
-    /// Appends `count` signed decimal integers to `values`.
-    ///
-    /// # Safety
-    /// The next `count` tokens must satisfy this reader's `i32` input requirements.
-    pub unsafe fn extend_i32(&mut self, values: &mut Vec<i32>, count: usize) {
-        values.reserve(count);
-        let end = values.len() + count;
-        unsafe {
-            #[cfg(target_arch = "x86_64")]
-            if count >= 544 && std::is_x86_feature_detected!("avx2") {
-                let start = values.len();
-                let written =
-                    self.extend_decimal_avx2::<true>(values.as_mut_ptr().add(start).cast(), count);
-                values.set_len(start + written);
-            }
-            while values.len() < end {
-                values.push(self.i32());
-            }
         }
     }
 
@@ -1223,6 +1205,57 @@ where
         unsafe { self.write_u32_unchecked(x) }
     }
 
+    /// Writes each decimal integer followed by one space.
+    pub fn u32_slice(&mut self, values: &[u32]) {
+        let batch = (self.buf.len() / 11).min(1024);
+        for chunk in values.chunks(batch) {
+            #[cfg(target_arch = "x86_64")]
+            let written = if chunk.len() >= 8
+                && self.buf.len() >= 92
+                && std::is_x86_feature_detected!("avx2")
+            {
+                let log = chunk[0].checked_ilog10().unwrap_or(0);
+                let power = 10u32.pow(log);
+                let low = if log == 0 { 0 } else { power };
+                let high = power.checked_mul(10).map_or(u32::MAX, |v| v - 1);
+                if chunk
+                    .iter()
+                    .fold(true, |ok, &v| ok & (v.wrapping_sub(low) <= high - low))
+                {
+                    unsafe {
+                        match log {
+                            0 => self.u32_slice_avx2::<2, false>(chunk),
+                            1 => self.u32_slice_avx2::<3, false>(chunk),
+                            2 => self.u32_slice_avx2::<4, false>(chunk),
+                            3 => self.u32_slice_avx2::<5, false>(chunk),
+                            4 => self.u32_slice_avx2::<6, false>(chunk),
+                            5 => self.u32_slice_avx2::<7, false>(chunk),
+                            6 => self.u32_slice_avx2::<8, false>(chunk),
+                            7 => self.u32_slice_avx2::<9, false>(chunk),
+                            8 => self.u32_slice_avx2::<10, false>(chunk),
+                            9 => self.u32_slice_avx2::<11, false>(chunk),
+                            _ => unreachable!(),
+                        }
+                    }
+                } else {
+                    0
+                }
+            } else {
+                0
+            };
+            #[cfg(not(target_arch = "x86_64"))]
+            let written = 0;
+            let rest = &chunk[written..];
+            self.ensure_capacity(11 * rest.len());
+            for &value in rest {
+                unsafe {
+                    self.write_u32_unchecked(value);
+                    self.write_byte_unchecked(b' ');
+                }
+            }
+        }
+    }
+
     /// Writes each integer right-aligned in ten ASCII columns, followed by a space.
     pub fn u32_slice_padded(&mut self, values: &[u32]) {
         self.u32_fields::<11>(values);
@@ -1263,7 +1296,7 @@ where
     fn u32_fields<const BYTES: usize>(&mut self, values: &[u32]) {
         #[cfg(target_arch = "x86_64")]
         let written = if self.buf.len() >= 4 * BYTES + 48 && std::is_x86_feature_detected!("avx2") {
-            unsafe { self.u32_slice_padded_avx2::<BYTES>(values) }
+            unsafe { self.u32_slice_avx2::<BYTES, true>(values) }
         } else {
             0
         };
@@ -1279,7 +1312,10 @@ where
 
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "avx2")]
-    unsafe fn u32_slice_padded_avx2<const BYTES: usize>(&mut self, values: &[u32]) -> usize {
+    unsafe fn u32_slice_avx2<const BYTES: usize, const PADDED: bool>(
+        &mut self,
+        values: &[u32],
+    ) -> usize {
         use std::arch::x86_64::*;
         #[inline]
         #[target_feature(enable = "avx2")]
@@ -1310,7 +1346,7 @@ where
         }
         #[inline]
         #[target_feature(enable = "avx2")]
-        unsafe fn divide8(p: *const u32) -> (__m256i, __m256i) {
+        unsafe fn divide8<const PADDED: bool>(p: *const u32) -> (__m256i, __m256i) {
             unsafe {
                 let v = _mm256_loadu_si256(p.cast());
                 let high = divide::<1374389535, 37>(v); // v / 100
@@ -1322,8 +1358,12 @@ where
                 let remainder =
                     _mm256_sub_epi32(v, _mm256_mullo_epi32(high, _mm256_set1_epi32(100)));
                 let tail = _mm256_or_si256(two_digits(remainder), _mm256_set1_epi32(0x203030));
-                let tiny = _mm256_cmpeq_epi32(_mm256_min_epu32(v, _mm256_set1_epi32(9)), v);
-                let tail = _mm256_sub_epi32(tail, _mm256_and_si256(tiny, _mm256_set1_epi32(16)));
+                let tail = if PADDED {
+                    let tiny = _mm256_cmpeq_epi32(_mm256_min_epu32(v, _mm256_set1_epi32(9)), v);
+                    _mm256_sub_epi32(tail, _mm256_and_si256(tiny, _mm256_set1_epi32(16)))
+                } else {
+                    tail
+                };
                 (halves, tail)
             }
         }
@@ -1360,7 +1400,11 @@ where
         }
         #[inline]
         #[target_feature(enable = "avx2")]
-        unsafe fn store8<const BYTES: usize>(p: *mut u8, halves: __m256i, tail: __m256i) {
+        unsafe fn store8<const BYTES: usize, const PADDED: bool>(
+            p: *mut u8,
+            halves: __m256i,
+            tail: __m256i,
+        ) {
             unsafe {
                 let hundreds = {
                     // Keep the 16-bit multiply; LLVM otherwise widens it around the following shift.
@@ -1376,45 +1420,65 @@ where
                 };
                 let rest =
                     _mm256_sub_epi16(halves, _mm256_mullo_epi16(hundreds, _mm256_set1_epi16(100)));
-                let lo = text(two_digits(_mm256_unpacklo_epi16(hundreds, rest)));
-                let hi = text(two_digits(_mm256_unpackhi_epi16(hundreds, rest)));
-                let c0 = _mm256_or_si256(shuffle::<BYTES, 0, 0>(lo), shuffle::<BYTES, 0, 2>(tail));
-                let c1 = _mm256_or_si256(
-                    _mm256_or_si256(shuffle::<BYTES, 1, 0>(lo), shuffle::<BYTES, 1, 1>(hi)),
-                    shuffle::<BYTES, 1, 2>(tail),
-                );
-                let c2 = _mm256_or_si256(shuffle::<BYTES, 2, 1>(hi), shuffle::<BYTES, 2, 2>(tail));
-                // Place high lanes first; the overlapping stores may touch up to eight trailing bytes.
-                _mm256_storeu_si256(p.add(BYTES * 4 + 16).cast(), c2);
-                _mm256_storeu_si256(p.add(BYTES * 4).cast(), c1);
-                _mm256_storeu_si256(p.add(BYTES * 4 - 16).cast(), c0);
-                _mm_storeu_si128(p.cast(), _mm256_castsi256_si128(c0));
-                _mm_storeu_si128(p.add(16).cast(), _mm256_castsi256_si128(c1));
-                _mm_storel_epi64(p.add(32).cast(), _mm256_castsi256_si128(c2));
-                if BYTES == 11 {
-                    ptr::write_unaligned(
-                        p.add(40).cast(),
-                        _mm_extract_epi32::<2>(_mm256_castsi256_si128(c2)),
+                let ascii = |groups| {
+                    let digits = two_digits(groups);
+                    if PADDED {
+                        text(digits)
+                    } else {
+                        _mm256_or_si256(digits, _mm256_set1_epi8(b'0' as i8))
+                    }
+                };
+                let lo = ascii(_mm256_unpacklo_epi16(hundreds, rest));
+                let hi = ascii(_mm256_unpackhi_epi16(hundreds, rest));
+                macro_rules! chunk {
+                    ($n:literal) => {
+                        _mm256_or_si256(
+                            _mm256_or_si256(
+                                shuffle::<BYTES, $n, 0>(lo),
+                                shuffle::<BYTES, $n, 1>(hi),
+                            ),
+                            shuffle::<BYTES, $n, 2>(tail),
+                        )
+                    };
+                }
+                let chunks = [chunk!(0), chunk!(1), chunk!(2)];
+                let chunks = &chunks[..(4 * BYTES).div_ceil(16)];
+                let half = 4 * BYTES;
+                // Write high lanes first because their full-width stores overlap the low lanes.
+                if half >= 16 {
+                    for (i, &chunk) in chunks.iter().enumerate().rev() {
+                        _mm256_storeu_si256(p.add(half - 16 + 16 * i).cast(), chunk);
+                    }
+                } else {
+                    _mm_storeu_si128(p.add(half).cast(), _mm256_extracti128_si256::<1>(chunks[0]));
+                }
+                for (i, &chunk) in chunks.iter().enumerate() {
+                    let low = _mm256_castsi256_si128(chunk);
+                    ptr::copy_nonoverlapping(
+                        (&raw const low).cast::<u8>(),
+                        p.add(16 * i),
+                        (half - 16 * i).min(16),
                     );
                 }
             }
         }
         let count = values.len() / 8 * 8;
+        let stride = 8 * BYTES;
+        let slack = (4 * BYTES).next_multiple_of(16) - 4 * BYTES;
         unsafe {
             let mut i = 0;
             while i < count {
-                let extra = 48 - 4 * BYTES;
-                self.ensure_capacity(8 * BYTES + extra);
-                let n = ((self.buf.len() - self.pos - extra) / (8 * BYTES) * 8).min(count - i);
+                self.ensure_capacity(stride + slack);
+                let n = ((self.buf.len() - self.pos - slack) / stride * 8).min(count - i);
                 let mut p = self.buf.as_mut_ptr().add(self.pos);
-                let mut previous = divide8(values.as_ptr().add(i));
+                let mut previous = divide8::<PADDED>(values.as_ptr().add(i));
                 for j in (8..n).step_by(8) {
-                    let next = divide8(values.as_ptr().add(i + j));
-                    store8::<BYTES>(p, previous.0, previous.1);
+                    let next = divide8::<PADDED>(values.as_ptr().add(i + j));
+                    store8::<BYTES, PADDED>(p, previous.0, previous.1);
                     previous = next;
-                    p = p.add(8 * BYTES);
+                    p = p.add(stride);
                 }
-                store8::<BYTES>(p, previous.0, previous.1);
+                store8::<BYTES, PADDED>(p, previous.0, previous.1);
                 i += n;
                 self.pos += n * BYTES;
             }
@@ -1801,6 +1865,43 @@ mod tests {
                     assert_eq!(actual[end], b'\n');
                     assert_eq!(&actual[end + 1..], sparse.as_bytes());
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn test_u32_slice() {
+        let mut rng = Xorshift::default();
+        let mut values = Vec::new();
+        for log in 0..=9 {
+            let power = 10u32.pow(log);
+            let lo = if log == 0 { 0 } else { power };
+            let hi = power.checked_mul(10).map_or(u32::MAX, |v| v - 1);
+            values.extend((0..1024).map(|i| match i % 8 {
+                0 => lo,
+                1 => hi,
+                _ => rng.random(lo..=hi),
+            }));
+        }
+        values.extend([0, u32::MAX, 10, 999, 42, 10000, 987_654_321, 1, 100]);
+        for capacity in [32, 91, 92, 93, 4096, 1 << 18] {
+            for len in [0, 1, 7, 8, 9, 1023, 1024, 1025, values.len()] {
+                let mut actual = Vec::new();
+                {
+                    let mut out = FastOutput::with_capacity(capacity, &mut actual);
+                    out.byte(b'!');
+                    out.u32_slice(&values[..len]);
+                    out.byte(b'?');
+                }
+                let expected = values[..len]
+                    .iter()
+                    .fold(String::from("!"), |mut text, value| {
+                        use std::fmt::Write;
+                        write!(text, "{value} ").unwrap();
+                        text
+                    })
+                    + "?";
+                assert_eq!(actual, expected.as_bytes());
             }
         }
     }

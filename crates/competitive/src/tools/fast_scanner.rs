@@ -2,29 +2,21 @@ use super::{FastInput, ScanSource, advise_huge_pages};
 use std::str::from_utf8_unchecked;
 
 macro_rules! impl_fast_scan_integer {
-    ($($ty:ty, $read:ident, $method:ident);* $(;)?) => {$(
+    ($($ty:ty, $read:ident, $method:ident $(, $bulk:ident, $extend:ident)?);* $(;)?) => {$(
         #[inline]
         fn $read(&mut self) -> Option<$ty> {
             Some(unsafe { self.$method() })
         }
+        $(fn $bulk(&mut self, size: usize, capacity: usize) -> Vec<$ty> {
+            let mut values = Vec::with_capacity(capacity.max(size));
+            advise_huge_pages(&mut values);
+            unsafe { self.$extend(&mut values, size) };
+            values
+        })?
     )*};
 }
 
 impl ScanSource for FastInput<'_> {
-    fn read_u32_vec(&mut self, size: usize, capacity: usize) -> Vec<u32> {
-        let mut values = Vec::with_capacity(capacity.max(size));
-        advise_huge_pages(&mut values);
-        unsafe { self.extend_u32(&mut values, size) };
-        values
-    }
-
-    fn read_i32_vec(&mut self, size: usize, capacity: usize) -> Vec<i32> {
-        let mut values = Vec::with_capacity(capacity.max(size));
-        advise_huge_pages(&mut values);
-        unsafe { self.extend_i32(&mut values, size) };
-        values
-    }
-
     #[inline]
     fn skip_whitespace(&mut self) {
         self.skip_whitespace();
@@ -38,13 +30,13 @@ impl ScanSource for FastInput<'_> {
     impl_fast_scan_integer!(
         u8, read_u8, u8;
         u16, read_u16, u16;
-        u32, read_u32, u32;
+        u32, read_u32, u32, read_u32_vec, extend_u32;
         u64, read_u64, u64;
         u128, read_u128, u128;
         usize, read_usize, usize;
         i8, read_i8, i8;
         i16, read_i16, i16;
-        i32, read_i32, i32;
+        i32, read_i32, i32, read_i32_vec, extend_i32;
         i64, read_i64, i64;
         i128, read_i128, i128;
         isize, read_isize, isize;
