@@ -34,6 +34,7 @@ pub trait FormalPowerSeriesCoefficient:
     + One
     + From<usize>
     + From<isize>
+    + Into<usize>
     + Add<Output = Self>
     + Sub<Output = Self>
     + Mul<Output = Self>
@@ -104,3 +105,4 @@ where
 mod berlekamp_massey;
 mod formal_power_series_impls;
 mod formal_power_series_nums;
+mod sparse;

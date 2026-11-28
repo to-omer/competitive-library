@@ -1,4 +1,4 @@
-use super::*;
+use super::{sparse::SparseOperation, *};
 use std::{
     cmp::Reverse,
     collections::BinaryHeap,
@@ -244,54 +244,15 @@ where
     T: FormalPowerSeriesCoefficient,
     C: ConvolveSteps<T = Vec<T>>,
 {
-    #[inline]
-    fn sparse_stride(&self, deg: usize, factor: usize) -> Option<usize> {
-        let limit = deg.next_power_of_two().trailing_zeros() as usize * factor;
-        let mut count = 0;
-        let mut step = 0;
-        for (i, value) in self.iter().take(deg).enumerate() {
-            if value.is_zero() {
-                continue;
-            }
-            count += 1;
-            if step != 1 {
-                step = gcd(step, i as u64);
-            }
-            if count > limit {
-                return None;
-            }
-        }
-        Some(step.max(1) as usize)
-    }
     pub fn inv(&self, deg: usize) -> Self {
         if deg == 0 {
             return Self::zero();
         }
         debug_assert!(!self[0].is_zero());
-        if let Some(step) = self.sparse_stride(deg, 6) {
-            let inv = T::one() / self[0].clone();
-            let pos: Vec<_> = self
-                .data
-                .iter()
-                .take(deg)
-                .enumerate()
-                .skip(1)
-                .filter(|(_, x)| !x.is_zero())
-                .map(|(i, x)| (i, -x.clone() * &inv))
-                .collect();
-            let mut f = Self::zeros(deg);
-            f[0] = inv;
-            for i in (pos.first().map_or(deg, |x| x.0)..deg).step_by(step) {
-                let mut tot = T::zero();
-                for (j, coefficient) in &pos {
-                    if *j > i {
-                        break;
-                    }
-                    tot += coefficient.clone() * &f[i - *j];
-                }
-                f[i] = tot;
-            }
-            return f;
+        if let Some(f) =
+            SparseOperation::Inv.coefficients(&self.data, deg, 6, || T::one() / self[0].clone())
+        {
+            return Self::from_vec(f);
         }
         let mut f = Self::from(T::one() / self[0].clone());
         f.data.reserve(deg.saturating_sub(1));
@@ -341,31 +302,13 @@ where
             return Self::zero();
         }
         debug_assert!(self[0].is_zero());
-        if let Some(step) = self.sparse_stride(deg, if deg <= 256 { 16 } else { 8 }) {
-            let diff = self.prefix_ref(deg).diff();
-            let pos: Vec<_> = diff
-                .data
-                .iter()
-                .enumerate()
-                .filter_map(|(i, x)| if x.is_zero() { None } else { Some(i) })
-                .collect();
-            let mut f = Self::zeros(deg);
-            f[0] = T::one();
-            if pos.is_empty() {
-                return f;
-            }
-            let mf = T::memorized_factorial(deg);
-            for i in (pos.first().map_or(deg, |j| j + 1)..deg).step_by(step) {
-                let mut tot = T::zero();
-                for &j in &pos {
-                    if j > i - 1 {
-                        break;
-                    }
-                    tot += f[i - 1 - j].clone() * &diff[j];
-                }
-                f[i] = tot * T::memorized_inv(&mf, i);
-            }
-            return f;
+        if let Some(f) = SparseOperation::Exp.coefficients(
+            &self.data,
+            deg,
+            if deg <= 256 { 16 } else { 8 },
+            T::one,
+        ) {
+            return Self::from_vec(f);
         }
         self.exp_or_pow(None, deg)
     }
@@ -578,31 +521,8 @@ where
         if deg == 1 {
             return Self::zeros(1);
         }
-        if let Some(step) = self.sparse_stride(deg, 2) {
-            let pos: Vec<_> = self
-                .iter()
-                .take(deg)
-                .enumerate()
-                .skip(1)
-                .filter_map(|(i, x)| (!x.is_zero()).then_some(i))
-                .collect();
-            let mut derivative = Self::zeros(deg);
-            let inverse = T::one() / self[0].clone();
-            for i in (pos.first().copied().unwrap_or(deg)..deg).step_by(step) {
-                let mut value = self.coeff(i) * T::from(i);
-                for &j in &pos {
-                    if j >= i {
-                        break;
-                    }
-                    value -= self[j].clone() * &derivative[i - j];
-                }
-                derivative[i] = value * &inverse;
-            }
-            if pos.is_empty() {
-                return derivative;
-            }
-            derivative.data.remove(0);
-            return derivative.integral();
+        if let Some(f) = SparseOperation::Log.coefficients(&self.data, deg, 2, T::zero) {
+            return Self::from_vec(f);
         }
         let n = deg - 1;
         if n <= 64 {
@@ -665,10 +585,15 @@ where
         {
             let deg = deg - k * rhs;
             let x0 = self[k].clone();
+            let data = &self.data[k..(k + deg).min(self.length())];
+            if let Some(f) = SparseOperation::Pow(T::from(rhs))
+                .coefficients(data, deg, 12, || x0.clone().pow(rhs))
+            {
+                let f = Self::from_vec(f);
+                return if k == 0 { f } else { f << (k * rhs) };
+            }
             let mut f = (self.prefix_ref(k + deg) >> k) / &x0;
-            if let Some(step) = f.sparse_stride(deg, 12) {
-                f = f.pow_sparse1(T::from(rhs), deg, step);
-            } else if rhs <= 4 {
+            if rhs <= 4 {
                 let squared = (&f * &f).prefix(deg);
                 f = match rhs {
                     2 => squared,
@@ -686,40 +611,6 @@ where
             Self::zeros(deg)
         }
     }
-    fn pow_sparse1(&self, rhs: T, deg: usize, step: usize) -> Self {
-        debug_assert!(!self[0].is_zero());
-        let mut pos: Vec<_> = self
-            .data
-            .iter()
-            .take(deg)
-            .enumerate()
-            .skip(1)
-            .filter(|(_, x)| !x.is_zero())
-            .map(|(i, x)| (i, x.clone(), T::from(i) * &rhs * x))
-            .collect();
-        let mut f = Self::zeros(deg);
-        f[0] = T::one();
-        if pos.is_empty() {
-            return f;
-        }
-        let mf = T::memorized_factorial(deg);
-        for (_, coefficient, _) in &mut pos {
-            *coefficient *= T::from(step);
-        }
-        for i in (pos.first().map_or(deg, |x| x.0)..deg).step_by(step) {
-            let mut tot = T::zero();
-            for (j, coefficient, weight) in &mut pos {
-                if *j > i {
-                    break;
-                }
-                tot += weight.clone() * &f[i - *j];
-                *weight -= &*coefficient;
-            }
-            f[i] = tot * T::memorized_inv(&mf, i);
-        }
-        f
-    }
-
     fn sparse_fold(&self, sparse: impl IntoIterator<Item = (usize, T)>, deg: usize) -> T {
         sparse
             .into_iter()
@@ -894,16 +785,14 @@ where
             if deg <= 1 {
                 return Some(Self::from(s).prefix(deg));
             }
-            if let Some(step) = self.sparse_stride(deg, 4) {
-                let t = self[0].clone();
-                let mut f = self.prefix_ref(deg) / t;
-                f = f.pow_sparse1(T::one() / T::from(2usize), deg, step);
-                f *= s;
-                return Some(f);
+            let inv2 = T::one() / (T::one() + T::one());
+            if let Some(f) =
+                SparseOperation::Pow(inv2.clone()).coefficients(&self.data, deg, 4, || s.clone())
+            {
+                return Some(Self::from_vec(f));
             }
 
             let mut f = Self::from(s);
-            let inv2 = T::one() / (T::one() + T::one());
             let inv2s = inv2.clone() / &f[0];
             let extend = |f: &mut Self, end| {
                 for i in f.length()..end {
@@ -1391,7 +1280,76 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{num::mint_basic::Modulo1000000009, rand, tools::Xorshift};
+    use crate::{
+        num::mint_basic::Modulo1000000009,
+        rand,
+        tools::{Xorshift, testutil::sample_usize},
+    };
+
+    fn sparse_inputs<T, C>() -> impl Iterator<Item = (usize, FormalPowerSeries<T, C>)>
+    where
+        T: FormalPowerSeriesCoefficient,
+    {
+        let mut rng = Xorshift::default();
+        let mut cases = Vec::new();
+        let degrees = sample_usize(&mut rng, 16, 1..=4130, 16);
+        for deg in degrees.into_iter().chain(4127..=4129) {
+            let width = rng.random(1usize..=15).min(deg - 1);
+            let indices = (1..=width)
+                .filter(|&d| d == 1 || d == width || rng.random(0..2) == 0)
+                .collect();
+            cases.push((deg, indices));
+        }
+        for lag in 1..16 {
+            let deg = rng.random(512..=2048);
+            let far = rng.random(16..deg - 1);
+            cases.push((deg, vec![lag, far, far + 1]));
+            let mut near: Vec<_> = (1..=lag)
+                .filter(|&d| d == 1 || d == lag || rng.random(0..2) == 0)
+                .collect();
+            cases.push((deg, near.clone()));
+            let stride = rng.random(2usize..=8);
+            let expanded = deg.max(512 * stride + 1);
+            cases.push((expanded, near.iter().map(|d| d * stride).collect()));
+            if lag > 1 {
+                near.push(far);
+                cases.push((deg, near));
+            }
+            let first = rng.random(16..64);
+            cases.push((deg, vec![first, first + 1, far]));
+        }
+        for min_degree in (63..=65).chain(1023..=1025) {
+            let deg = rng.random(512.max(3 * min_degree)..=1024.max(5 * min_degree));
+            cases.push((
+                deg,
+                vec![min_degree, min_degree + 1, rng.random(2 * min_degree..deg)],
+            ));
+        }
+        for count in 16..=18 {
+            let deg = rng.random(1024..=2048);
+            let mut indices: Vec<_> = (2..deg).collect();
+            rng.shuffle(&mut indices);
+            indices.truncate(count - 1);
+            indices.push(1);
+            cases.push((deg, indices));
+        }
+        for deg in 255..=257 {
+            let mut indices: Vec<_> = (1..deg).collect();
+            rng.shuffle(&mut indices);
+            indices.truncate(rng.random(73..=128));
+            cases.push((deg, indices));
+        }
+        let modulus = <T::Base as MIntConvert<usize>>::mod_into();
+        let mut endpoints = [1, modulus - 1].into_iter();
+        cases.into_iter().map(move |(deg, indices)| {
+            let mut f = FormalPowerSeries::zeros(indices.iter().max().copied().unwrap_or(0) + 1);
+            f[0] = T::from(rng.random(1..modulus));
+            for i in indices {
+                f[i] = T::from(endpoints.next().unwrap_or_else(|| rng.random(1..modulus)));
+            }
+            (deg, f)
+        })
+    }
 
     #[test]
     fn test_diff_integral() {
@@ -1454,6 +1412,27 @@ mod tests {
                 }
             }
         }
+
+        fn check_sparse<T, C>()
+        where
+            T: FormalPowerSeriesCoefficient + Copy + Debug,
+            C: ConvolveSteps<T = Vec<T>>,
+        {
+            for (deg, f) in sparse_inputs::<T, C>() {
+                let g = f.inv(deg);
+                assert_eq!(g.length(), deg);
+                let mut product = vec![T::zero(); deg];
+                for (d, a) in f.iter().enumerate().filter(|(_, a)| !a.is_zero()) {
+                    for (value, b) in product[d..].iter_mut().zip(g.iter()) {
+                        *value += *a * b;
+                    }
+                }
+                assert_eq!(product[0], T::one());
+                assert!(product[1..].iter().all(Zero::is_zero));
+            }
+        }
+        check_sparse::<MInt998244353, Convolve998244353>();
+        check_sparse::<MInt<Modulo1000000009>, MIntConvolve<Modulo1000000009>>();
     }
 
     #[test]
@@ -1574,6 +1553,28 @@ mod tests {
         DynMIntU32::set_mod(2503);
         check::<DynMIntU32, Convolve<(DynModuloU32, (Mod<257>, Mod<769>, Mod<3329>))>>();
         check::<MInt998244353, LinearTruncated>();
+
+        fn check_sparse<T, C>()
+        where
+            T: FormalPowerSeriesCoefficientSqrt + Copy + Debug,
+            C: ConvolveSteps<T = Vec<T>>,
+        {
+            for (deg, mut f) in sparse_inputs::<T, C>() {
+                f[0] = f[0] * f[0];
+                let g = f.sqrt(deg).unwrap();
+                assert_eq!(g.length(), deg);
+                if deg <= 64 {
+                    for i in 0..deg {
+                        let value: T = (0..=i).fold(T::zero(), |sum, j| sum + g[j] * g[i - j]);
+                        assert_eq!(value, f.coeff(i));
+                    }
+                } else {
+                    assert_eq!((&g * &g).prefix(deg), f.resized(deg));
+                }
+            }
+        }
+        check_sparse::<MInt998244353, Convolve998244353>();
+        check_sparse::<MInt<Modulo1000000009>, MIntConvolve<Modulo1000000009>>();
     }
 
     #[test]
@@ -1611,6 +1612,28 @@ mod tests {
                 }
             }
         }
+
+        fn check_sparse<T, C>()
+        where
+            T: FormalPowerSeriesCoefficient + Copy + Debug,
+            C: ConvolveSteps<T = Vec<T>>,
+        {
+            for (deg, f) in sparse_inputs::<T, C>() {
+                let g = f.log(deg);
+                assert!(g[0].is_zero());
+                let mut product = vec![T::zero(); deg];
+                for (d, a) in f.iter().enumerate().filter(|(_, a)| !a.is_zero()) {
+                    for (j, value) in product[d..].iter_mut().enumerate() {
+                        *value += *a * T::from(j) * g[j];
+                    }
+                }
+                for (i, value) in product.into_iter().enumerate() {
+                    assert_eq!(value, T::from(i) * f.coeff(i));
+                }
+            }
+        }
+        check_sparse::<MInt998244353, Convolve998244353>();
+        check_sparse::<MInt<Modulo1000000009>, MIntConvolve<Modulo1000000009>>();
     }
 
     #[test]
@@ -1642,6 +1665,31 @@ mod tests {
             }
             assert_eq!(expected, f.exp(deg));
         }
+
+        fn check_sparse<T, C>()
+        where
+            T: FormalPowerSeriesCoefficient + Copy + Debug,
+            C: NttReuse<T = Vec<T>>,
+            C::F: Clone,
+        {
+            for (deg, mut f) in sparse_inputs::<T, C>() {
+                f[0] = T::zero();
+                let g = f.exp(deg);
+                assert_eq!(g[0], T::one());
+                let mut product = vec![T::zero(); deg];
+                for (d, a) in f.iter().enumerate().filter(|(_, a)| !a.is_zero()) {
+                    let derivative = T::from(d) * a;
+                    for (value, b) in product[d..].iter_mut().zip(g.iter()) {
+                        *value += derivative * b;
+                    }
+                }
+                for (i, value) in product.into_iter().enumerate() {
+                    assert_eq!(T::from(i) * g[i], value);
+                }
+            }
+        }
+        check_sparse::<MInt998244353, Convolve998244353>();
+        check_sparse::<MInt<Modulo1000000009>, MIntConvolve<Modulo1000000009>>();
     }
 
     #[test]
@@ -1708,6 +1756,29 @@ mod tests {
                 assert_eq!(Fps998244353::from_vec(f).pow(rhs, deg).data, expected);
             }
         }
+
+        fn check_sparse<T, C>()
+        where
+            T: FormalPowerSeriesCoefficient + Copy + Debug,
+            C: NttReuse<T = Vec<T>>,
+            C::F: Clone,
+        {
+            for (deg, f) in sparse_inputs::<T, C>() {
+                let mut expected = vec![T::one()];
+                for _ in 0..5 {
+                    let mut next = vec![T::zero(); deg];
+                    for (d, a) in f.iter().enumerate().filter(|(_, a)| !a.is_zero()) {
+                        for (value, b) in next[d..].iter_mut().zip(&expected) {
+                            *value += *a * b;
+                        }
+                    }
+                    expected = next;
+                }
+                assert_eq!(f.pow(5, deg).data, expected);
+            }
+        }
+        check_sparse::<MInt998244353, Convolve998244353>();
+        check_sparse::<MInt<Modulo1000000009>, MIntConvolve<Modulo1000000009>>();
     }
 
     #[test]
