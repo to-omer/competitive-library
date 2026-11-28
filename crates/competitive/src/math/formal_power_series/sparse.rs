@@ -1,5 +1,5 @@
 #[cfg(target_arch = "x86_64")]
-use super::super::montgomery_simd;
+use super::super::{SimdBackend, montgomery_simd, simd_backend};
 use super::{FormalPowerSeriesCoefficient, MIntConvert, gcd};
 
 pub enum SparseOperation<T> {
@@ -269,4 +269,4 @@ where
 }
 
 #[cfg(target_arch = "x86_64")]
-mod avx2;
+mod simd;

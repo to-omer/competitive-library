@@ -76,8 +76,8 @@ pub unsafe fn montgomery_mul_512(
     let b13 = _mm512_srli_epi64::<32>(b);
     let t02 = _mm512_mul_epu32(a, b);
     let t13 = _mm512_mul_epu32(a13, b13);
-    let m02 = _mm512_mul_epu32(t02, r_vec);
-    let m13 = _mm512_mul_epu32(t13, r_vec);
+    let m02 = mul_epu32_512(t02, r_vec);
+    let m13 = mul_epu32_512(t13, r_vec);
     let u02 = _mm512_add_epi64(t02, _mm512_mul_epu32(m02, mod_vec));
     let u13 = _mm512_add_epi64(t13, _mm512_mul_epu32(m13, mod_vec));
     _mm512_or_si512(_mm512_srli_epi64::<32>(u02), u13)

@@ -1672,7 +1672,8 @@ mod tests {
             C: NttReuse<T = Vec<T>>,
             C::F: Clone,
         {
-            for (deg, mut f) in sparse_inputs::<T, C>() {
+            let x = FormalPowerSeries::from_vec(vec![T::zero(), T::one()]);
+            for (deg, mut f) in sparse_inputs::<T, C>().chain([((1 << 17) + 3, x)]) {
                 f[0] = T::zero();
                 let g = f.exp(deg);
                 assert_eq!(g[0], T::one());
