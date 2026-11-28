@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"macro":[["recurrence_kernels",1],["unroll_columns",1]],"mod":["avx2","avx512"],"struct":["Montgomery"]};

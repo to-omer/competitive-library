@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DISTANCES","GROUPS","LANES","PACKED_LANES"],"fn":["batch_reciprocals","broadcast","canonicalize","direct","external_bias","far_sums","integrate","lane_indices","load_block","load_far","long","masked_permute","matrix","multiply","pack_far","pack_taps","pack_u32","product","reduce_sum","shift","store_block"],"type":["Vector"]};
