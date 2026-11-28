@@ -76,7 +76,7 @@
   });
 </script>
 
-</head><body class="rustdoc macro"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">iter_print</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">competitive</a></div><h1>Macro <span class="macro">iter_<wbr>print</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/competitive/tools/iter_print.rs.html#87-339">Source</a> </span></div><pre class="rust item-decl"><code>macro_rules! iter_print {
+</head><body class="rustdoc macro"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">iter_print</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">competitive</a></div><h1>Macro <span class="macro">iter_<wbr>print</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/competitive/tools/iter_print.rs.html#88-347">Source</a> </span></div><pre class="rust item-decl"><code>macro_rules! iter_print {
     (@@fmt normal $writer:expr, $sep:expr, $is_head:expr, ($lit:literal $(, $e:expr)* $(,)?)) =&gt; { ... };
     (@@fmt fast $writer:expr, $sep:expr, $is_head:expr, ($lit:literal $(, $e:expr)* $(,)?)) =&gt; { ... };
     (@@item normal $writer:expr, $sep:expr, $is_head:expr, $e:expr) =&gt; { ... };
@@ -87,8 +87,10 @@
     (@@flush fast $writer:expr) =&gt; { ... };
     (@@it fast $writer:expr, $sep:expr, $is_head:expr, $iter:expr) =&gt; { ... };
     (@@it $mode:ident $writer:expr, $sep:expr, $is_head:expr, $iter:expr) =&gt; { ... };
-    (@@padded_u32 fast $writer:expr, $sep:expr, $is_head:expr, $values:expr) =&gt; { ... };
-    (@@padded_u32 normal $writer:expr, $sep:expr, $is_head:expr, $values:expr) =&gt; { ... };
+    (@@padded_u32 $mode:ident $writer:expr, $sep:expr, $is_head:expr, $values:expr) =&gt; { ... };
+    (@@u32_slice $mode:ident $writer:expr, $sep:expr, $is_head:expr, $values:expr) =&gt; { ... };
+    (@@u32_fields fast $writer:expr, $sep:expr, $is_head:expr, $values:expr, $method:ident, $fmt:literal) =&gt; { ... };
+    (@@u32_fields normal $writer:expr, $sep:expr, $is_head:expr, $values:expr, $method:ident, $fmt:literal) =&gt; { ... };
     (@@sparse_u32 fast $writer:expr, $sep:expr, $is_head:expr, $values:expr) =&gt; { ... };
     (@@sparse_u32 normal $writer:expr, $sep:expr, $is_head:expr, $values:expr) =&gt; { ... };
     (@@it1 $mode:ident $writer:expr, $sep:expr, $is_head:expr, $iter:expr) =&gt; { ... };
@@ -103,6 +105,7 @@
     (@@assert_tag it) =&gt; { ... };
     (@@assert_tag padded_u32) =&gt; { ... };
     (@@assert_tag sparse_u32) =&gt; { ... };
+    (@@assert_tag u32_slice) =&gt; { ... };
     (@@assert_tag it1) =&gt; { ... };
     (@@assert_tag it2d) =&gt; { ... };
     (@@assert_tag tup) =&gt; { ... };
@@ -143,6 +146,7 @@
 <li><code>@it $expr</code>: print iterator</li>
 <li><code>@padded_u32 $expr</code>: print a u32 slice in ten-column fields followed by spaces</li>
 <li><code>@sparse_u32 $expr</code>: print a u32 slice in space-separated fields, compacting runs of zeros</li>
+<li><code>@u32_slice $expr</code>: print a u32 slice in decimal with a space after each value</li>
 <li><code>@it1 $expr</code>: print iterator as 1-indexed</li>
 <li><code>@cw ($char $expr)</code>: print iterator as <code>(elem as u8 + $char as u8) as char</code></li>
 <li><code>@bw ($byte $expr)</code>: print iterator as <code>(elem as u8 + $byte) as char</code></li>

@@ -77,7 +77,7 @@
 </script>
 
 </head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/math/</div>discrete_logarithm.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{
-<a href=#2 id=2 data-nosnippet>2</a>    <a href="../num/barrett_reduction.rs.html#5-8">BarrettReduction</a>, <a href="prime_list.rs.html#252-257">PrimeList</a>, <a href="../num/integer.rs.html#81-130">Unsigned</a>, <a href="../tools/xorshift.rs.html#12-14">Xorshift</a>, <a href="gcd.rs.html#60-80">gcd</a>, <a href="prime_factors.rs.html#137-149">prime_factors</a>, <a href="primitive_root.rs.html#3-22">primitive_root</a>,
+<a href=#2 id=2 data-nosnippet>2</a>    <a href="../num/barrett_reduction.rs.html#5-8">BarrettReduction</a>, <a href="prime_list.rs.html#252-257">PrimeList</a>, <a href="../num/integer.rs.html#81-133">Unsigned</a>, <a href="../tools/xorshift.rs.html#12-14">Xorshift</a>, <a href="gcd.rs.html#60-80">gcd</a>, <a href="prime_factors.rs.html#137-149">prime_factors</a>, <a href="primitive_root.rs.html#3-22">primitive_root</a>,
 <a href=#3 id=3 data-nosnippet>3</a>    <a href="linear_congruence.rs.html#6-16">solve_linear_congruence</a>, <a href="linear_congruence.rs.html#21-37">solve_simultaneous_linear_congruence</a>,
 <a href=#4 id=4 data-nosnippet>4</a>};
 <a href=#5 id=5 data-nosnippet>5</a><span class="kw">use </span>std::{<a href="https://doc.rust-lang.org/nightly/core/cell/struct.RefCell.html">cell::RefCell</a>, <a href="https://doc.rust-lang.org/nightly/std/collections/hash/map/struct.HashMap.html">collections::HashMap</a>};
@@ -101,14 +101,14 @@
 <a href=#23 id=23 data-nosnippet>23</a>        }
 <a href=#24 id=24 data-nosnippet>24</a>        <a href="#10">n</a> /= <a href="#17">g</a>;
 <a href=#25 id=25 data-nosnippet>25</a>        <a href="#10">b</a> /= <a href="#17">g</a>;
-<a href=#26 id=26 data-nosnippet>26</a>        <a href="#11">start</a> = <a href="#11">start</a>.<a href="../num/integer.rs.html#120">mod_mul</a>(<a href="#9">a</a> / <a href="#17">g</a>, <a href="#10">n</a>);
+<a href=#26 id=26 data-nosnippet>26</a>        <a href="#11">start</a> = <a href="#11">start</a>.<a href="../num/integer.rs.html#123">mod_mul</a>(<a href="#9">a</a> / <a href="#17">g</a>, <a href="#10">n</a>);
 <a href=#27 id=27 data-nosnippet>27</a>        <a href="#12">offset</a> += <span class="number">1</span>;
 <a href=#28 id=28 data-nosnippet>28</a>    }
 <a href=#29 id=29 data-nosnippet>29</a>    <span class="kw">if </span><a href="gcd.rs.html#60-80">gcd</a>(<a href="#10">b</a>, <a href="#10">n</a>) != <span class="number">1 </span>{
 <a href=#30 id=30 data-nosnippet>30</a>        <span class="kw">return </span><a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.None">None</a>;
 <a href=#31 id=31 data-nosnippet>31</a>    }
 <a href=#32 id=32 data-nosnippet>32</a>    <span class="kw">if </span><a href="#11">start</a> != <span class="number">1 </span>{
-<a href=#33 id=33 data-nosnippet>33</a>        <a href="#10">b</a> = <a href="#10">b</a>.<a href="../num/integer.rs.html#120">mod_mul</a>(<a href="#11">start</a>.<a href="../num/integer.rs.html#98-117">mod_inv</a>(<a href="#10">n</a>), <a href="#10">n</a>);
+<a href=#33 id=33 data-nosnippet>33</a>        <a href="#10">b</a> = <a href="#10">b</a>.<a href="../num/integer.rs.html#123">mod_mul</a>(<a href="#11">start</a>.<a href="../num/integer.rs.html#101-120">mod_inv</a>(<a href="#10">n</a>), <a href="#10">n</a>);
 <a href=#34 id=34 data-nosnippet>34</a>    }
 <a href=#35 id=35 data-nosnippet>35</a>
 <a href=#36 id=36 data-nosnippet>36</a>    <span class="kw">let </span><span class="kw-2">mut </span>value = <span class="number">1</span>;
@@ -242,7 +242,7 @@
 <a href=#164 id=164 data-nosnippet>164</a>            <span class="kw">let </span>ic = <a href="#156">entry</a>
 <a href=#165 id=165 data-nosnippet>165</a>                .table
 <a href=#166 id=166 data-nosnippet>166</a>                .<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.get_or_insert_with">get_or_insert_with</a>(|| <a href="https://doc.rust-lang.org/nightly/alloc/boxed/struct.Box.html">Box</a>::<a href="https://doc.rust-lang.org/nightly/alloc/boxed/struct.Box.html#method.new">new</a>(<a href="#250-257">IndexCalculus</a>::<a href="#260-325">new</a>(<a href="#138">p</a>, <a href="#139">order</a>)));
-<a href=#167 id=167 data-nosnippet>167</a>            <a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(<a href="#164">ic</a>.<a href="#327-335">log</a>(<a href="#137">h</a>).<a href="../num/integer.rs.html#120">mod_mul</a>(<a href="#164">ic</a>.<a href="#327-335">log</a>(<a href="#136">g</a>).<a href="../num/integer.rs.html#98-117">mod_inv</a>(<a href="#139">order</a>), <a href="#139">order</a>))
+<a href=#167 id=167 data-nosnippet>167</a>            <a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(<a href="#164">ic</a>.<a href="#327-335">log</a>(<a href="#137">h</a>).<a href="../num/integer.rs.html#123">mod_mul</a>(<a href="#164">ic</a>.<a href="#327-335">log</a>(<a href="#136">g</a>).<a href="../num/integer.rs.html#101-120">mod_inv</a>(<a href="#139">order</a>), <a href="#139">order</a>))
 <a href=#168 id=168 data-nosnippet>168</a>        })
 <a href=#169 id=169 data-nosnippet>169</a>    {
 <a href=#170 id=170 data-nosnippet>170</a>        <span class="kw">return </span><a href="#155">digit</a>;
@@ -263,7 +263,7 @@
 <a href=#185 id=185 data-nosnippet>185</a>        }
 <a href=#186 id=186 data-nosnippet>186</a>    }
 <a href=#187 id=187 data-nosnippet>187</a>
-<a href=#188 id=188 data-nosnippet>188</a>    <span class="kw">let </span>stride = <a href="#71-81">power</a>(<a href="#136">g</a>, <a href="#174">step</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>, <a href="#140">mul</a>).<a href="../num/integer.rs.html#98-117">mod_inv</a>(<a href="#138">p</a>);
+<a href=#188 id=188 data-nosnippet>188</a>    <span class="kw">let </span>stride = <a href="#71-81">power</a>(<a href="#136">g</a>, <a href="#174">step</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>, <a href="#140">mul</a>).<a href="../num/integer.rs.html#101-120">mod_inv</a>(<a href="#138">p</a>);
 <a href=#189 id=189 data-nosnippet>189</a>    <span class="kw">for </span>(i, block) <span class="kw">in </span>power_blocks::&lt;LANES&gt;(h, stride, mul).enumerate() {
 <a href=#190 id=190 data-nosnippet>190</a>        <span class="kw">for </span>(k, target) <span class="kw">in </span>block.into_iter().enumerate() {
 <a href=#191 id=191 data-nosnippet>191</a>            <span class="kw">let </span><span class="kw-2">mut </span>j = heads[(target &amp; mask) <span class="kw">as </span>usize];
@@ -351,7 +351,7 @@
 <a href=#273 id=273 data-nosnippet>273</a>                inverse: <span class="kw">if </span><a href="#271">p</a> == <span class="number">2 </span>{
 <a href=#274 id=274 data-nosnippet>274</a>                    <span class="number">0
 <a href=#275 id=275 data-nosnippet>275</a>                </span>} <span class="kw">else </span>{
-<a href=#276 id=276 data-nosnippet>276</a>                    (<a href="#271">p</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>).<a href="../num/integer.rs.html#98-117">mod_inv</a>(<span class="number">1 </span>&lt;&lt; <span class="number">32</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>
+<a href=#276 id=276 data-nosnippet>276</a>                    (<a href="#271">p</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>).<a href="../num/integer.rs.html#101-120">mod_inv</a>(<span class="number">1 </span>&lt;&lt; <span class="number">32</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>
 <a href=#277 id=277 data-nosnippet>277</a>                },
 <a href=#278 id=278 data-nosnippet>278</a>                limit: <a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>::<a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html#associatedconstant.MAX">MAX</a> / <a href="#271">p</a>,
 <a href=#279 id=279 data-nosnippet>279</a>            })
@@ -407,8 +407,8 @@
 <a href=#329 id=329 data-nosnippet>329</a>        <span class="kw">let </span>row = <a class="self" href="#327">self</a>.<a href="#337-373">relation</a>(<span class="kw-2">&amp;mut </span><a href="#327">value</a>, <span class="kw-2">&amp;mut </span><a href="#328">exponent</a>);
 <a href=#330 id=330 data-nosnippet>330</a>        <a href="#329">row</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.iter">iter</a>()
 <a href=#331 id=331 data-nosnippet>331</a>            .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.zip">zip</a>(<span class="kw-2">&amp;</span><a class="self" href="#327">self</a>.logs)
-<a href=#332 id=332 data-nosnippet>332</a>            .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.fold">fold</a>(<a href="#328">exponent</a>.<a href="../num/integer.rs.html#121-129">mod_neg</a>(<a class="self" href="#327">self</a>.q), |sum, (<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)| {
-<a href=#333 id=333 data-nosnippet>333</a>                <a href="#332">sum</a>.<a href="../num/integer.rs.html#118">mod_add</a>(<a href="#332">a</a>.<a href="../num/integer.rs.html#120">mod_mul</a>(<a href="#332">b</a>, <a class="self" href="#327">self</a>.q), <a class="self" href="#327">self</a>.q)
+<a href=#332 id=332 data-nosnippet>332</a>            .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.fold">fold</a>(<a href="#328">exponent</a>.<a href="../num/integer.rs.html#124-132">mod_neg</a>(<a class="self" href="#327">self</a>.q), |sum, (<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)| {
+<a href=#333 id=333 data-nosnippet>333</a>                <a href="#332">sum</a>.<a href="../num/integer.rs.html#121">mod_add</a>(<a href="#332">a</a>.<a href="../num/integer.rs.html#123">mod_mul</a>(<a href="#332">b</a>, <a class="self" href="#327">self</a>.q), <a class="self" href="#327">self</a>.q)
 <a href=#334 id=334 data-nosnippet>334</a>            })
 <a href=#335 id=335 data-nosnippet>335</a>    }
 <a href=#336 id=336 data-nosnippet>336</a>
@@ -416,7 +416,7 @@
 <a href=#338 id=338 data-nosnippet>338</a>        <span class="kw">let </span>p = <a class="self" href="#337">self</a>.modulus.<a href="../num/barrett_reduction.rs.html#23-25">get_mod</a>() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>;
 <a href=#339 id=339 data-nosnippet>339</a>        <span class="kw">let </span>(<span class="kw-2">mut </span>num, <span class="kw-2">mut </span>den) = <span class="kw">loop </span>{
 <a href=#340 id=340 data-nosnippet>340</a>            <span class="kw-2">*</span><a href="#337">value</a> = <a class="self" href="#337">self</a>.modulus.<a href="../num/barrett_reduction.rs.html#32-34">rem</a>(<span class="kw-2">*</span><a href="#337">value</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">u128</a> * <a class="self" href="#337">self</a>.generator <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">u128</a>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>;
-<a href=#341 id=341 data-nosnippet>341</a>            <span class="kw-2">*</span><a href="#337">exponent</a> = <a href="#337">exponent</a>.<a href="../num/integer.rs.html#118">mod_add</a>(<span class="number">1</span>, <a class="self" href="#337">self</a>.q);
+<a href=#341 id=341 data-nosnippet>341</a>            <span class="kw-2">*</span><a href="#337">exponent</a> = <a href="#337">exponent</a>.<a href="../num/integer.rs.html#121">mod_add</a>(<span class="number">1</span>, <a class="self" href="#337">self</a>.q);
 <a href=#342 id=342 data-nosnippet>342</a>            <span class="kw">let </span>(<span class="kw-2">mut </span>x, <span class="kw-2">mut </span>y) = (<a href="#338">p</a>, <span class="kw-2">*</span><a href="#337">value</a>);
 <a href=#343 id=343 data-nosnippet>343</a>            <span class="kw">let </span>(<span class="kw-2">mut </span>u, <span class="kw-2">mut </span>v) = (<span class="number">0</span>, <span class="number">1</span>);
 <a href=#344 id=344 data-nosnippet>344</a>            <span class="comment">// y ≡ ±value*v (mod p). At the first y ≤ √p, both y and v fit in u32.
