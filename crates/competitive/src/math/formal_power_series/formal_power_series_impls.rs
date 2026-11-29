@@ -310,7 +310,7 @@ where
         ) {
             return Self::from_vec(f);
         }
-        self.exp_or_pow(None, deg)
+        Self::exp_or_pow::<false>(&self.data, T::zero(), T::one(), deg)
     }
 
     fn sum_products(f: &[C::F], g: &[C::F], len: usize) -> Vec<T>
@@ -338,13 +338,13 @@ where
             .unwrap()
     }
 
-    fn exp_or_pow(&self, power: Option<T>, deg: usize) -> Self
+    fn exp_or_pow<const POW: bool>(data: &[T], power: T, initial: T, deg: usize) -> Self
     where
         C: NttReuse<T = Vec<T>>,
         C::F: Clone,
     {
         if deg == 1 {
-            return Self::one();
+            return Self::from(initial);
         }
         let indices: Vec<_> = (0..=deg).map(T::from).collect();
         let modulus = <T::Base as MIntConvert<usize>>::mod_into();
@@ -354,15 +354,16 @@ where
             inv[i] = -T::from(modulus / i) * &inv[modulus % i];
         }
         let block = deg.next_power_of_two() / 16;
-        let logarithm = if let Some(rhs) = &power {
-            self.prefix_ref(block).log(block) * rhs
-        } else {
-            self.prefix_ref(block)
-        };
-        let (kernel, mut kernel_inverse, previous_inverse_fft) =
-            logarithm.exp_newton(block, &indices, &inv);
-        if power.is_some() {
-            kernel_inverse = (self.prefix_ref(block) * &kernel).inv(block);
+        let prefix = Self::from_vec(data[..block.min(data.len())].to_vec());
+        let logarithm = POW.then(|| prefix.log(block) * &power);
+        let (mut kernel, mut kernel_inverse, previous_inverse_fft) = logarithm
+            .as_ref()
+            .unwrap_or(&prefix)
+            .exp_newton(block, &indices, &inv);
+        if POW {
+            // The differential equation is homogeneous. Scaling the seed fixes g(0).
+            kernel *= initial;
+            kernel_inverse = (prefix * &kernel).inv(block);
         } else {
             let mut error_fft = C::transform_ntt(kernel.data.clone(), block);
             C::multiply_prefix(&mut error_fft, &previous_inverse_fft);
@@ -381,19 +382,19 @@ where
         let kernel = C::transform(kernel_data.clone(), block * 2);
         let blocks = deg.div_ceil(block);
         let mut derivative_ffts = Vec::with_capacity(blocks - 1);
-        let mut polynomial_ffts = Vec::with_capacity(if power.is_some() { blocks - 1 } else { 0 });
+        let mut polynomial_ffts = Vec::with_capacity(if POW { blocks - 1 } else { 0 });
         for q in 1..blocks {
             let mut values = Self::zeros(block * 2);
             for (i, values) in values.data.chunks_mut(block).enumerate() {
                 let start = (q - i) * block;
                 for (value, x) in values
                     .iter_mut()
-                    .zip(self.iter().skip(start).take(deg - start))
+                    .zip(data.iter().skip(start).take(deg - start))
                 {
                     *value = x.clone();
                 }
             }
-            if power.is_some() {
+            if POW {
                 polynomial_ffts.push(C::transform_ntt(values.data.clone(), block * 2));
             }
             for (i, values) in values.data.chunks_mut(block).enumerate() {
@@ -413,9 +414,9 @@ where
                 block * 2,
             ));
             let mut values = Self::sum_products(&derivative_ffts[..q], &result_ffts, block);
-            if let Some(rhs) = &power {
+            if POW {
                 let product = Self::sum_products(&polynomial_ffts[..q], &result_ffts, block);
-                let factor = rhs.clone() + T::one();
+                let factor = power.clone() + T::one();
                 // The power satisfies f g' = rhs f' g.
                 for (i, value) in values.iter_mut().take(deg - q * block).enumerate() {
                     *value = value.clone() * &factor - product[i].clone() * &indices[q * block + i];
@@ -584,32 +585,35 @@ where
             .position(|x| !x.is_zero())
         {
             let deg = deg - k * rhs;
-            let x0 = self[k].clone();
             let data = &self.data[k..(k + deg).min(self.length())];
-            if let Some(f) = SparseOperation::Pow(T::from(rhs))
-                .coefficients(data, deg, 12, || x0.clone().pow(rhs))
-            {
-                let f = Self::from_vec(f);
-                return if k == 0 { f } else { f << (k * rhs) };
-            }
-            let mut f = (self.prefix_ref(k + deg) >> k) / &x0;
-            if rhs <= 4 {
-                let squared = (&f * &f).prefix(deg);
-                f = match rhs {
-                    2 => squared,
-                    3 => (squared * f).prefix(deg),
-                    _ => (&squared * &squared).prefix(deg),
-                }
-                .resized(deg);
-            } else {
-                f = f.exp_or_pow(Some(T::from(rhs)), deg);
-            }
-            f *= x0.pow(rhs);
-            f <<= k * rhs;
-            f
+            let f = Self::pow_with_constant(data, rhs, deg, self[k].clone().pow(rhs));
+            if k == 0 { f } else { f << (k * rhs) }
         } else {
             Self::zeros(deg)
         }
+    }
+    fn pow_with_constant(data: &[T], rhs: usize, deg: usize, initial: T) -> Self
+    where
+        C: NttReuse<T = Vec<T>>,
+        C::F: Clone,
+    {
+        let power = T::from(rhs);
+        if let Some(f) =
+            SparseOperation::Pow(power.clone()).coefficients(data, deg, 12, || initial.clone())
+        {
+            return Self::from_vec(f);
+        }
+        if (2..=4).contains(&rhs) {
+            let f = Self::from_vec(data.to_vec()) / &data[0];
+            let squared = (&f * &f).prefix(deg);
+            let f = match rhs {
+                2 => squared,
+                3 => (squared * f).prefix(deg),
+                _ => (&squared * &squared).prefix(deg),
+            };
+            return f.resized(deg) * initial;
+        }
+        Self::exp_or_pow::<true>(data, power, initial, deg)
     }
     fn sparse_fold(&self, sparse: impl IntoIterator<Item = (usize, T)>, deg: usize) -> T {
         sparse
@@ -1222,36 +1226,21 @@ where
         debug_assert!(self[0].is_zero());
         debug_assert!(!self[1].is_zero());
 
-        let mut f = self.prefix_ref(deg);
-        f.resize(deg);
-        let c = f[1].clone();
-        f /= c.clone();
-
-        let mut w = vec![T::zero(); deg];
-        w[deg - 1] = T::one();
-        let s = f.power_projection(&w, deg);
-
-        let n = deg - 1;
-        let n_t = T::from(n);
-        let mut h = vec![T::zero(); n];
-        for i in 1..=n {
-            h[n - i] = s[i].clone() * &n_t / T::from(i);
+        let inv_c = T::one() / &self[1];
+        let f = &self.data[1..deg.min(self.length())];
+        if f[1..].iter().all(Zero::is_zero) {
+            let mut g = Self::zeros(deg);
+            g[1] = inv_c;
+            return g;
         }
-
-        let h_fps = Self::from_vec(h);
-        let inv_n = T::one() / n_t;
-        let mut t = h_fps.log(n);
-        t *= -inv_n;
-        let g_over_x = t.exp(n);
-        let mut g = (g_over_x << 1).prefix(deg);
-
-        let inv_c = T::one() / c;
-        let mut pow = T::one();
-        for coef in g.iter_mut() {
-            *coef *= pow.clone();
-            pow *= inv_c.clone();
-        }
-        g
+        let mut p = f.iter().cloned().map(Neg::neg).collect::<Vec<_>>();
+        p[0] += T::one();
+        // Q_1(x,y) = y - f(x). After eliminating the signs of x, Q_r(g(y)^r,y) = 0.
+        // Its packed coefficients give 1 - p(y) = (y/g(y))^r mod y^r.
+        let mut p = C::reversion_norms(p, deg - 1);
+        p[0] -= T::one();
+        let exponent = -T::one() / T::from((deg - 1).next_power_of_two());
+        Self::pow_with_constant(&p, exponent.into(), deg - 1, inv_c) << 1
     }
     /// f(x) <- f(x + a)
     pub fn taylor_shift(mut self, a: T) -> Self {
@@ -1969,6 +1958,77 @@ mod tests {
             let expected = ((&p >> k) * (&q >> k).inv(n)).prefix(n).exp(n);
             let result = p.exp_of_div_sparse(&q, n);
             assert_eq!(result, expected);
+        }
+    }
+
+    #[test]
+    fn test_compositional_inverse() {
+        fn check<T, C>(f: FormalPowerSeries<T, C>, deg: usize)
+        where
+            T: FormalPowerSeriesCoefficient,
+            C: NttReuse<T = Vec<T>>,
+            C::F: Clone,
+        {
+            let g = f.compositional_inverse(deg);
+            assert_eq!(g.length(), deg);
+            let mut composition = vec![T::zero(); deg];
+            for coefficient in f.iter().take(deg).rev() {
+                for i in (1..deg).rev() {
+                    composition[i] =
+                        (1..=i).fold(T::zero(), |sum, j| sum + g[j].clone() * &composition[i - j]);
+                }
+                composition[0] = coefficient.clone();
+            }
+            for (i, x) in composition.into_iter().enumerate() {
+                let coefficient: usize = x.into();
+                assert_eq!(
+                    coefficient,
+                    usize::from(i == 1),
+                    "precision {deg}, index {i}"
+                );
+            }
+        }
+
+        let mut rng = Xorshift::default();
+        check(Fps998244353::zero(), 0);
+        check(Fps998244353::zero(), 1);
+        for deg in (0..=34).chain(63..=66).chain(127..=130) {
+            for len in [2, 3, deg.max(2) + 3] {
+                let mut f: Vec<usize> = rng.random_iter(0..998244353).take(len).collect();
+                f[0] = 0;
+                f[1] = if deg % 2 == 0 { 1 } else { 17 };
+                check(
+                    Fps998244353::from_vec(f.iter().copied().map(Into::into).collect()),
+                    deg,
+                );
+                check(
+                    Fps::<Modulo1000000009>::from_vec(f.into_iter().map(Into::into).collect()),
+                    deg,
+                );
+            }
+        }
+        for deg in (511..=514).chain(1023..=1026) {
+            check(
+                Fps998244353::from_vec([0usize, 7, 11].map(Into::into).into()),
+                deg,
+            );
+        }
+        for deg in (255..=258).chain(1023..=1026).chain(8191..=8194) {
+            for (a, b) in [(1isize, -1isize), (-1, 7), (17, -3)] {
+                let a = MInt998244353::from(a);
+                let b = MInt998244353::from(b);
+                let geometric =
+                    |first, ratio| std::iter::successors(Some(first), move |x| Some(*x * ratio));
+                let f = once(MInt998244353::zero()).chain(geometric(a, b));
+                let f = Fps998244353::from_vec(f.take(deg).collect());
+                // The inverse of ax/(1-bx) is x/(a+bx).
+                let expected = once(MInt998244353::zero()).chain(geometric(a.inv(), -b / a));
+                assert!(
+                    f.compositional_inverse(deg)
+                        .into_iter()
+                        .eq(expected.take(deg))
+                );
+            }
         }
     }
 }

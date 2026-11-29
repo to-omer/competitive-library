@@ -240,9 +240,63 @@ block_butterfly!(
     montgomery_simd::add_mod_512,
     montgomery_simd::sub_mod_512
 );
+#[inline]
+unsafe fn reflect_group<M, const AFTER: bool>(
+    a: *const u32,
+    b: *mut u32,
+    quarter: usize,
+    width: usize,
+) where
+    M: Montgomery32NttModulus,
+{
+    if quarter * (if AFTER { 8 } else { 16 }) != width {
+        return;
+    }
+    // Reflection commutes with the earlier butterflies. At this stage it either
+    // changes signs of adjacent input blocks or exchanges adjacent output blocks.
+    let src = unsafe { std::slice::from_raw_parts(a, quarter * 32) };
+    let dst = unsafe { std::slice::from_raw_parts_mut(b, quarter * 32) };
+    let two = M::mod_add(M::N1, M::N1);
+    for (i, out) in dst.chunks_exact_mut(width).enumerate() {
+        let index = if AFTER { i ^ 1 } else { i };
+        let block = &src[index * width..][..width];
+        if AFTER || i == 0 {
+            for (out, &v) in out.iter_mut().zip(block) {
+                let v = v.min(v.wrapping_sub(M::MOD * 2));
+                *out = M::MOD - v.min(v.wrapping_sub(M::MOD));
+            }
+            out[0] = M::mod_add(out[0] % M::MOD, two);
+        } else {
+            out.copy_from_slice(block);
+        }
+    }
+}
+
+#[inline]
 #[target_feature(enable = "avx2")]
-unsafe fn ntt_blocks_avx2<M>(a: *mut u32, n: usize, input_len: usize)
-where
+unsafe fn reflected_butterfly<M, const FIRST: bool>(
+    a: *const u32,
+    b: *mut u32,
+    quarter: usize,
+    width: usize,
+    root: __m256i,
+) where
+    M: Montgomery32NttModulus,
+{
+    if quarter * 8 < width {
+        reflect_group::<M, false>(a, b, quarter, width);
+        ntt_butterfly_avx2::<M, FIRST>(b, quarter, root);
+    }
+}
+
+#[target_feature(enable = "avx2")]
+unsafe fn ntt_blocks_avx2<M, const REFLECT: bool>(
+    a: *mut u32,
+    n: usize,
+    input_len: usize,
+    reflected: *mut u32,
+    width: usize,
+) where
     M: Montgomery32NttModulus,
 {
     let modulus = _mm256_set1_epi32(M::MOD as i32);
@@ -361,10 +415,16 @@ where
     let max_stage_log = stage_log;
     while stage_log >= 2 {
         let quarter = 1 << (stage_log - 2);
+        if REFLECT {
+            reflected_butterfly::<M, true>(a, reflected, quarter, width, initial_root);
+        }
         if wide && quarter > 1 {
             ntt_butterfly_avx512::<M, true>(a, quarter, initial_root);
         } else {
             ntt_butterfly_avx2::<M, true>(a, quarter, initial_root);
+        }
+        if REFLECT {
+            reflect_group::<M, true>(a, reflected, quarter, width);
         }
         stage_log -= 2;
     }
@@ -387,10 +447,18 @@ where
                     modulus,
                 );
                 let base = base.add(i << 3);
+                if REFLECT {
+                    let out = reflected.add((tile + i) << 3);
+                    reflected_butterfly::<M, false>(base, out, quarter, width, current);
+                }
                 if wide {
                     ntt_butterfly_avx512::<M, false>(base, quarter, current);
                 } else {
                     ntt_butterfly_avx2::<M, false>(base, quarter, current);
+                }
+                if REFLECT {
+                    let out = reflected.add((tile + i) << 3);
+                    reflect_group::<M, true>(base, out, quarter, width);
                 }
                 i += group_len;
                 group += 1;
@@ -406,6 +474,14 @@ where
         let mut root = roots[0];
         let mut i = tile + if tile == 0 { 4 } else { 0 };
         while i < tile + tile_len {
+            if REFLECT {
+                let out = reflected.add(i << 3);
+                reflected_butterfly::<M, false>(a.add(i << 3), out, 1, width, root);
+                for j in 0..4 {
+                    let v = load_block_avx2(out, j);
+                    store_block_avx2(out, j, normalize_avx2(v, modulus, modulus2));
+                }
+            }
             let r1 = _mm256_permutevar8x32_epi32(root, _mm256_setr_epi32(0, 2, 0, 4, 0, 2, 0, 4));
             root = update_root_avx2(
                 root,
@@ -610,7 +686,7 @@ where
 {
     let n = f.len() >> 3;
     let f = f.as_mut_ptr() as *mut u32;
-    ntt_blocks_avx2::<M>(f, n, input_len);
+    ntt_blocks_avx2::<M, false>(f, n, input_len, std::ptr::null_mut(), 0);
 }
 
 #[target_feature(enable = "avx2")]
@@ -647,11 +723,50 @@ pub unsafe fn convolve_blocks_avx2<M>(
     let n = size >> 3;
     let f_ptr = f.as_mut_ptr().cast();
     let g_ptr = if same { f_ptr } else { g.as_mut_ptr().cast() };
-    ntt_blocks_avx2::<M>(f_ptr, n, input_len.0);
+    ntt_blocks_avx2::<M, false>(f_ptr, n, input_len.0, std::ptr::null_mut(), 0);
     f.set_len(size);
     if !same {
-        ntt_blocks_avx2::<M>(g_ptr, n, input_len.1);
+        ntt_blocks_avx2::<M, false>(g_ptr, n, input_len.1, std::ptr::null_mut(), 0);
     }
     convolve_8_avx2::<M>(f_ptr, g_ptr, n);
     intt_blocks_avx2::<M>(f_ptr, n);
+}
+
+#[target_feature(enable = "avx2")]
+pub unsafe fn reversion_product_avx2<M>(
+    p: &mut [MInt<M>],
+    q: &mut [MInt<M>],
+    used: usize,
+    width: usize,
+) where
+    M: Montgomery32NttModulus,
+{
+    let n = p.len() / 8;
+    let a = p.as_mut_ptr().cast();
+    let b = q.as_mut_ptr().cast();
+    if width <= 8 {
+        ntt_blocks_avx2::<M, false>(a, n, used, std::ptr::null_mut(), 0);
+        let two = MInt::<M>::one() + MInt::one();
+        if width < 8 {
+            for (src, dst) in p.as_chunks::<8>().0.iter().zip(q.as_chunks_mut::<8>().0) {
+                for i in 0..8 {
+                    dst[i] = if i & width == 0 { -src[i] } else { src[i] };
+                }
+                dst[0] += two;
+            }
+        } else {
+            for (src, dst) in p.as_chunks::<16>().0.iter().zip(q.as_chunks_mut::<16>().0) {
+                for i in 0..16 {
+                    dst[i] = -src[i ^ 8];
+                }
+                dst[0] += two;
+                dst[8] += two;
+            }
+        }
+    } else {
+        ntt_blocks_avx2::<M, true>(a, n, used, b, width);
+    }
+    let a = p.as_mut_ptr().cast();
+    convolve_8_avx2::<M>(a, q.as_ptr().cast(), n);
+    intt_blocks_avx2::<M>(a, n);
 }

@@ -12,7 +12,7 @@ use std::{
     cell::UnsafeCell,
     marker::PhantomData,
     num::Wrapping,
-    ops::{AddAssign, Mul, SubAssign},
+    ops::{Add, AddAssign, Mul, Neg, SubAssign},
 };
 
 #[cfg(target_arch = "x86_64")]
@@ -1247,6 +1247,55 @@ pub trait NttReuse: ConvolveSteps {
             Self::inverse_transform_ntt(qr_fft, half),
         )
     }
+
+    /// Starting with `p = 1 - f(y)/y`, eliminates the signs of the input variable
+    /// until `1 - p = (y / f_inv(y))^r` modulo `y^precision`, where `r` is the
+    /// next power of two. The input has between one and `precision` coefficients.
+    fn reversion_norms(p: Self::T, precision: usize) -> Self::T;
+}
+
+fn reversion_norms<C, A>(mut p: Vec<A>, precision: usize) -> Vec<A>
+where
+    C: ConvolveSteps<T = Vec<A>>,
+    A: Clone + Zero + One + Add<Output = A> + Neg<Output = A> + AddAssign + SubAssign,
+{
+    let mut width = 1;
+    while width < precision.div_ceil(2) {
+        p = reversion_product::<C, A>(p, width, precision);
+        width *= 2;
+    }
+    if width < precision {
+        let low = p[..width.min(p.len())].to_vec();
+        let square = C::convolve(low.clone(), low);
+        p.resize_with(precision, A::zero);
+        for x in &mut p {
+            *x += x.clone();
+        }
+        for (x, y) in p.iter_mut().zip(square) {
+            *x -= y;
+        }
+    }
+    p
+}
+
+fn reversion_product<C, A>(p: Vec<A>, width: usize, precision: usize) -> Vec<A>
+where
+    C: ConvolveSteps<T = Vec<A>>,
+    A: Clone + One + Add<Output = A> + Neg<Output = A> + AddAssign,
+{
+    // For Q(x,y) = y^width + x A(x,y), deg_y A < width, the blocks of
+    // Q(±y^width,y)/y^width differ by alternating signs in A.
+    let mut reflected = p.clone();
+    for block in reflected.chunks_mut(width).step_by(2) {
+        for x in block {
+            *x = -x.clone();
+        }
+    }
+    reflected[0] += A::one() + A::one();
+    // Odd powers of x cancel. Each remaining block now has width 2*width.
+    let mut product = C::convolve(p, reflected);
+    product.truncate(precision);
+    product
 }
 
 thread_local!(
@@ -1416,6 +1465,82 @@ where
         }
         (pr, qr)
     }
+
+    fn reversion_norms(mut p: Self::T, precision: usize) -> Self::T {
+        if precision.next_power_of_two() > 1usize << M::RANK {
+            return reversion_norms::<Self, _>(p, precision);
+        }
+        let mut width = 1;
+        let direct = precision.div_ceil(16);
+        while width < direct {
+            #[cfg(target_arch = "x86_64")]
+            if p.len() == precision && use_block_ntt::<M>(2 * (precision - 1).next_power_of_two()) {
+                let half = (precision - 1).next_power_of_two();
+                let used = precision.min(half);
+                p.resize(2 * half, MInt::zero());
+                let mut q = vec![MInt::zero(); p.len()];
+                while width < direct {
+                    p[used..half].fill(MInt::zero());
+                    // At precision 2^k+1 only the last coefficient sees the extra input.
+                    let extra = if precision > half {
+                        let cross = (MInt::one() - p[0]) * p[half];
+                        cross + cross
+                    } else {
+                        MInt::zero()
+                    };
+                    // Both buffers have 2*half elements. For width > 8 the
+                    // reflected transform forks below the zero-padded first stages.
+                    unsafe { ntt_simd::reversion_product_avx2(&mut p, &mut q, used, width) };
+                    if precision > half {
+                        p[half] += extra;
+                    }
+                    width *= 2;
+                }
+                p.truncate(precision);
+                break;
+            }
+            p = reversion_product::<Self, _>(p, width, precision);
+            width *= 2;
+        }
+        p.resize(precision, MInt::zero());
+        while width < precision {
+            let blocks = (precision - 1) / (2 * width) * 2 + 1;
+            let spectra: Vec<_> = p
+                .chunks(width)
+                .take(blocks)
+                .map(|v| Self::transform(v.to_vec(), 2 * width))
+                .collect();
+            for v in &mut p {
+                *v += *v;
+            }
+            for (j, out) in p.chunks_mut(2 * width).enumerate() {
+                let mut sum = spectra[j].clone();
+                Self::multiply(&mut sum, &spectra[j]);
+                // Only pairs of block indices adding to 2*j survive reflection.
+                for i in 0..j {
+                    let mut product = spectra[i].clone();
+                    Self::multiply(&mut product, &spectra[2 * j - i]);
+                    for (v, t) in sum.iter_mut().zip(product) {
+                        if (i ^ j) & 1 == 0 {
+                            *v += t + t;
+                        } else {
+                            *v -= t + t;
+                        }
+                    }
+                }
+                let sum = Self::inverse_transform(sum, 2 * width);
+                for (v, t) in out.iter_mut().zip(sum) {
+                    if j & 1 == 0 {
+                        *v -= t;
+                    } else {
+                        *v += t;
+                    }
+                }
+            }
+            width *= 2;
+        }
+        p
+    }
 }
 
 impl<M, N1, N2, N3> NttReuse for Convolve<(M, (N1, N2, N3))>
@@ -1563,6 +1688,10 @@ where
         Convolve::<N1>::multiply_add(&mut sum.0, &f.0, &g.0);
         Convolve::<N2>::multiply_add(&mut sum.1, &f.1, &g.1);
         Convolve::<N3>::multiply_add(&mut sum.2, &f.2, &g.2);
+    }
+
+    fn reversion_norms(p: Self::T, precision: usize) -> Self::T {
+        reversion_norms::<Self, _>(p, precision)
     }
 }
 
