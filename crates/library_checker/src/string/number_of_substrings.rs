@@ -1,17 +1,11 @@
 use competitive::prelude::*;
-use competitive::string::{StringSearch, SuffixAutomaton};
+use competitive::string::{SuffixArray, SuffixAutomaton};
 
-#[verify::library_checker("number_of_substrings", include("StringSearch"))]
+#[verify::library_checker("number_of_substrings", include("SuffixArray"))]
 pub fn number_of_substrings(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(s: Chars);
-    let n = s.len();
-    let search = StringSearch::new(s);
-    let mut ans = n * (n + 1) / 2;
-    for &x in search.lcp_array() {
-        ans -= x;
-    }
-    pp!(ans);
+    sc!(s: Bytes);
+    pp!(SuffixArray::number_of_substrings(&s));
 }
 
 #[verify::library_checker("number_of_substrings", include("SuffixAutomaton"))]

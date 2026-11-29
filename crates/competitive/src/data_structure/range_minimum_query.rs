@@ -91,6 +91,12 @@ where
     }
 }
 
+impl<T> RangeMinimumQuery<T> {
+    pub fn as_slice(&self) -> &[T] {
+        &self.data
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

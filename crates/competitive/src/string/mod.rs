@@ -36,7 +36,7 @@ mod knuth_morris_pratt;
 pub mod rolling_hash;
 #[codesnip::entry("StringSearch", include("SuffixArray", "RangeMinimumQuery"))]
 mod string_search;
-#[codesnip::entry("SuffixArray", include("binary_search"))]
+#[codesnip::entry("SuffixArray", include("RangeMinimumQuery"))]
 mod suffix_array;
 #[codesnip::entry("SuffixAutomaton")]
 mod suffix_automaton;

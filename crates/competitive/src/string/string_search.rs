@@ -58,7 +58,6 @@ where
 pub struct StringSearch<T> {
     text: Vec<T>,
     suffix_array: SuffixArray,
-    lcp_array: Vec<usize>,
     rank: Vec<usize>,
     rmq: RangeMinimumQuery<usize>,
 }
@@ -71,12 +70,11 @@ where
         let suffix_array = SuffixArray::new(&text);
 
         let (lcp_array, rank) = suffix_array.lcp_array_with_rank(&text);
-        let rmq = RangeMinimumQuery::new(lcp_array.clone());
+        let rmq = RangeMinimumQuery::new(lcp_array);
 
         Self {
             text,
             suffix_array,
-            lcp_array,
             rank,
             rmq,
         }
@@ -91,7 +89,7 @@ where
     }
 
     pub fn lcp_array(&self) -> &[usize] {
-        &self.lcp_array
+        self.rmq.as_slice()
     }
 
     pub fn rank(&self) -> &[usize] {
@@ -247,7 +245,7 @@ where
         prefix.push(0);
         let mut total = 0u64;
         for i in 1..=n {
-            total += (n - search.suffix_array[i] - search.lcp_array[i - 1]) as u64;
+            total += (n - search.suffix_array[i] - search.lcp_array()[i - 1]) as u64;
             prefix.push(total);
         }
         Self { search, prefix }
@@ -260,7 +258,7 @@ where
         }
         debug_assert!(idx > 0);
         let start = self.search.suffix_array[idx];
-        let len = self.search.lcp_array[idx - 1] + (k - self.prefix[idx - 1]) as usize + 1;
+        let len = self.search.lcp_array()[idx - 1] + (k - self.prefix[idx - 1]) as usize + 1;
         Some(start..start + len)
     }
 
@@ -268,7 +266,7 @@ where
         debug_assert!(range.start < range.end && range.end <= self.search.text.len());
         let m = range.len();
         let idx = self.search.geq_suffix(range);
-        self.prefix[idx - 1] + (m - self.search.lcp_array[idx - 1] - 1) as u64
+        self.prefix[idx - 1] + (m - self.search.lcp_array()[idx - 1] - 1) as u64
     }
 }
 
@@ -382,7 +380,7 @@ where
         for i in 1..=n {
             let len = search.suffix_len(i);
             let prev_len = search.suffix_len(i - 1);
-            let lcp_prev = search.search.lcp_array[i - 1].min(len).min(prev_len);
+            let lcp_prev = search.search.lcp_array()[i - 1].min(len).min(prev_len);
             total += (len - lcp_prev) as u64;
             prefix.push(total);
         }
@@ -407,7 +405,9 @@ where
         let idx = self.search.search.geq_suffix(range);
         let len = self.search.suffix_len(idx);
         let prev_len = self.search.suffix_len(idx - 1);
-        let lcp_prev = self.search.search.lcp_array[idx - 1].min(len).min(prev_len);
+        let lcp_prev = self.search.search.lcp_array()[idx - 1]
+            .min(len)
+            .min(prev_len);
         self.prefix[idx - 1] + (m - lcp_prev - 1) as u64
     }
 }

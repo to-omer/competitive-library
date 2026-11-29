@@ -1,3 +1,4 @@
+use super::RangeMinimumQuery;
 use std::ops::Index;
 #[cfg(verus_keep_ghost)]
 use verification::*;
@@ -19,20 +20,55 @@ impl SuffixArray {
         T: Ord,
     {
         let n = text.len();
-        let mut ord: Vec<_> = (0..n).collect();
-        ord.sort_unstable_by_key(|&i| &text[i]);
-        let mut s = vec![0usize; n + 1];
-        let mut upper = 0usize;
-        for (k, &i) in ord.iter().enumerate() {
-            if k == 0 || text[ord[k - 1]] != text[i] {
-                upper += 1;
+        let mut indices: Vec<_> = (0..n).collect();
+        indices.sort_unstable_by_key(|&i| &text[i]);
+        let mut ranks = vec![0; n];
+        let mut alphabet = 0;
+        for (rank, &i) in indices.iter().enumerate() {
+            if rank > 0 && text[indices[rank - 1]] != text[i] {
+                alphabet += 1;
             }
-            s[i] = upper;
+            ranks[i] = alphabet;
         }
-        s[n] = 0;
-        let sa = sa_is(&s, upper);
-        Self { sa }
+        Self {
+            sa: sa_is(&ranks, alphabet + 1),
+        }
     }
+
+    #[cfg_attr(verus_keep_ghost, verifier::external)]
+    pub fn from_bytes(text: &[u8]) -> Self {
+        Self {
+            sa: byte_suffixes::<false>(text).0,
+        }
+    }
+
+    #[cfg_attr(verus_keep_ghost, verifier::external)]
+    pub fn number_of_substrings<T>(text: &[T]) -> usize
+    where
+        T: Ord,
+    {
+        // Relabelling and reversal preserve the number of distinct substrings.
+        // Dense names avoid sorting the positions of a small alphabet.
+        let mut bytes = vec![0u8; text.len()];
+        let mut at = 0;
+        let mut next = 1u8;
+        while let Some(symbol) = text.get(at) {
+            for (rank, value) in bytes[at..].iter_mut().zip(&text[at..]) {
+                *rank |= u8::from(value == symbol) * next;
+            }
+            let Some(i) = bytes[at..].iter().position(|&r| r == 0) else {
+                break;
+            };
+            at += i;
+            if next == u8::MAX {
+                return Self::new(text).count_in_order(text);
+            }
+            next += 1;
+        }
+        bytes.reverse();
+        byte_suffixes::<true>(&bytes).1
+    }
+
     #[cfg_attr(verus_keep_ghost, verus_spec(result => ensures result@ == self@))]
     pub fn into_inner(self) -> Vec<usize> {
         self.sa
@@ -52,7 +88,7 @@ impl SuffixArray {
         proof_decl! {
             let ghost keys = choose|keys: Seq<int>| #![auto] key_model(text@, keys) && sorted_suffixes(keys, self@);
         }
-        let n = self.sa.len() - 1;
+        let n = text.len();
         #[cfg(verus_keep_ghost)]
         proof! { empty_suffix_first(keys, self@); }
         let mut rank = vec![0usize; n + 1];
@@ -163,6 +199,20 @@ impl SuffixArray {
     {
         self.lcp_array_with_rank(text).0
     }
+
+    #[cfg_attr(verus_keep_ghost, verifier::external)]
+    fn count_in_order<T>(&self, text: &[T]) -> usize
+    where
+        T: PartialEq,
+    {
+        let n = text.len() as u128;
+        let common: u128 = self
+            .lcp_array(text)
+            .into_iter()
+            .map(|len| len as u128)
+            .sum();
+        usize::try_from(n * (n + 1) / 2 - common).expect("substring count exceeds usize")
+    }
 }
 
 #[cfg_attr(verus_keep_ghost, verus_verify)]
@@ -196,153 +246,328 @@ verus! {
     }
 }
 
-fn induced_sort(s: &[usize], upper: usize, is_s: &[bool], lms: &[usize]) -> Vec<usize> {
+fn byte_suffixes<const COUNT: bool>(s: &[u8]) -> (Vec<usize>, usize) {
+    const BRANCH: u32 = 1 << 31;
     let n = s.len();
-    let mut sa = vec![!0usize; n];
-
-    let mut bucket_size = vec![0usize; upper + 1];
-    for &c in s {
-        bucket_size[c] += 1;
+    let mut frequency = [0usize; 256];
+    for &ch in s {
+        frequency[usize::from(ch)] += 1;
     }
-
-    let mut bucket_tail = vec![0usize; upper + 1];
-    {
-        let mut sum = 0usize;
-        for i in 0..=upper {
-            sum += bucket_size[i];
-            bucket_tail[i] = sum;
-        }
-    }
-    for &pos in lms.iter().rev() {
-        let c = s[pos];
-        bucket_tail[c] -= 1;
-        sa[bucket_tail[c]] = pos;
-    }
-
-    let mut bucket_head = vec![0usize; upper + 1];
-    {
-        let mut sum = 0usize;
-        for i in 0..=upper {
-            bucket_head[i] = sum;
-            sum += bucket_size[i];
-        }
-    }
-    for i in 0..n {
-        let v = sa[i];
-        if v == !0 || v == 0 {
-            continue;
-        }
-        let p = v - 1;
-        if !is_s[p] {
-            let c = s[p];
-            sa[bucket_head[c]] = p;
-            bucket_head[c] += 1;
-        }
-    }
-
-    let mut bucket_tail = vec![0usize; upper + 1];
-    {
-        let mut sum = 0usize;
-        for i in 0..=upper {
-            sum += bucket_size[i];
-            bucket_tail[i] = sum;
-        }
-    }
-    for i in (0..n).rev() {
-        let v = sa[i];
-        if v == !0 || v == 0 {
-            continue;
-        }
-        let p = v - 1;
-        if is_s[p] {
-            let c = s[p];
-            bucket_tail[c] -= 1;
-            sa[bucket_tail[c]] = p;
-        }
-    }
-
-    sa
-}
-
-fn sa_is(s: &[usize], upper: usize) -> Vec<usize> {
-    let n = s.len();
-    match n {
-        0 => return vec![],
-        1 => return vec![0],
-        _ => {}
-    }
-
-    let mut is_s = vec![false; n];
-    is_s[n - 1] = true;
-    for i in (0..n - 1).rev() {
-        is_s[i] = if s[i] < s[i + 1] {
-            true
-        } else if s[i] > s[i + 1] {
-            false
+    let changes = s.windows(2).filter(|x| x[0] != x[1]).count();
+    let largest = *frequency.iter().max().unwrap();
+    // A majority symbol or few changes leave large buckets of equal prefixes.
+    if !(1..BRANCH as usize).contains(&n) || largest.max(n - changes) > n / 2 {
+        let sa = sa_is(s, 256);
+        return if COUNT {
+            (Vec::new(), SuffixArray { sa }.count_in_order(s))
         } else {
-            is_s[i + 1]
+            (sa, 0)
         };
     }
-
-    let mut lms_map = vec![!0; n];
-    let mut lms = vec![];
-    for i in 1..n {
-        if is_s[i] && !is_s[i - 1] {
-            lms_map[i] = lms.len();
-            lms.push(i);
-        }
+    let mut alphabet = 0;
+    let mut codes = [0u16; 256];
+    for (code, &f) in codes.iter_mut().zip(&frequency) {
+        alphabet += usize::from(f != 0);
+        *code = alphabet as u16;
     }
-
-    let mut sa = induced_sort(s, upper, &is_s, &lms);
-
-    if lms.len() > 1 {
-        let mut rec_s = vec![0usize; lms.len()];
-        let mut rec_upper = 0usize;
-        let mut prev = !0usize;
-        for &pos in &sa {
-            if pos != !0 && lms_map[pos] != !0 {
-                if prev != !0 {
-                    let mut offset = 0usize;
-                    loop {
-                        if s[prev + offset] != s[pos + offset]
-                            || is_s[prev + offset] != is_s[pos + offset]
-                        {
-                            rec_upper += 1;
-                            break;
+    let bits = alphabet.ilog2() + 1;
+    let high_bits = bits * (n.ilog2().min(16) / bits).max(1);
+    let mut frequency = vec![0u32; 1 << high_bits];
+    let mut key = 0u32;
+    for &c in s.iter().rev() {
+        key = (key >> bits) | (u32::from(codes[usize::from(c)]) << (high_bits - bits));
+        frequency[key as usize] += 1;
+    }
+    // The bucket supplies the high prefix digits. The packed word keeps the
+    // remaining digits and the suffix position.
+    let position_bits = n.ilog2() + 1;
+    let index_mask = (1u64 << position_bits) - 1;
+    let total = high_bits + (64 - position_bits) / bits * bits;
+    let shift = total - high_bits;
+    let leading: [u8; 65] =
+        std::array::from_fn(|i| ((i as u32).saturating_sub(64 - total) / bits) as u8);
+    let mut edges = Vec::new();
+    let mut next_slot = Vec::new();
+    let mut classes = vec![0u32; n];
+    let mut lcp_sum = 0u64;
+    let mut sa = Vec::new();
+    if !COUNT {
+        sa.resize(n + 1, 0);
+        sa[0] = n;
+    }
+    {
+        let mut offset = 0;
+        for count in &mut frequency {
+            offset += *count;
+            *count = offset;
+        }
+        let mut sorted = vec![0u64; n];
+        let mut key = 0;
+        for (i, &c) in s.iter().enumerate().rev() {
+            key = (key >> bits) | (u64::from(codes[usize::from(c)]) << (64 - bits));
+            let value = key >> (64 - total);
+            let cursor = &mut frequency[(value >> shift) as usize];
+            *cursor -= 1;
+            sorted[*cursor as usize] = (value << position_bits) | i as u64;
+        }
+        // Zero is the empty suffix. Every encoded first digit is positive.
+        let mut previous = 0;
+        for (bucket, &start) in frequency.iter().enumerate() {
+            let start = start as usize;
+            let end = frequency.get(bucket + 1).copied().unwrap_or(n as u32) as usize;
+            let bucket_words = &mut sorted[start..end];
+            bucket_words.sort_unstable_by_key(|value| value >> position_bits);
+            if !COUNT {
+                for (start, &word) in sa[start + 1..end + 1].iter_mut().zip(bucket_words.iter()) {
+                    *start = (word & index_mask) as usize;
+                }
+            }
+            let mut offset = start + 1;
+            for group in bucket_words.chunk_by(|left, right| {
+                left >> (position_bits + bits) == right >> (position_bits + bits)
+            }) {
+                let key = ((bucket as u64) << shift) | (group[0] >> position_bits);
+                if COUNT {
+                    let diff: u64 = previous ^ key;
+                    lcp_sum += u64::from(leading[diff.leading_zeros() as usize]);
+                    previous = key;
+                }
+                if group.len() > 1 {
+                    if group[0] >> position_bits == group[group.len() - 1] >> position_bits {
+                        let tag = next_slot.len() as u32 + 1;
+                        next_slot.push(offset as u32);
+                        for &word in group {
+                            classes[(word & index_mask) as usize] = tag;
                         }
-                        if offset != 0 {
-                            let prev_is_lms = lms_map[prev + offset] != !0;
-                            let pos_is_lms = lms_map[pos + offset] != !0;
-                            if prev_is_lms || pos_is_lms {
-                                rec_upper += (prev_is_lms != pos_is_lms) as usize;
-                                break;
+                    } else {
+                        let mut start = offset;
+                        for equal in group
+                            .chunk_by(|left, right| left >> position_bits == right >> position_bits)
+                        {
+                            let index = edges.len();
+                            edges.push(if COUNT {
+                                ((bucket as u64) << shift) | (equal[0] >> position_bits)
+                            } else {
+                                start as u64
+                            });
+                            start += equal.len();
+                            for &word in equal {
+                                let position = (word & index_mask) as usize;
+                                classes[position] = BRANCH | index as u32;
                             }
                         }
-                        offset += 1;
                     }
                 }
-                rec_s[lms_map[pos]] = rec_upper;
-                prev = pos;
+                offset += group.len();
             }
         }
-
-        let rec_sa = if rec_upper + 1 == lms.len() {
-            let mut rec_sa = vec![0usize; lms.len()];
-            for i in 0..lms.len() {
-                rec_sa[rec_s[i]] = i;
-            }
-            rec_sa
-        } else {
-            sa_is(&rec_s, rec_upper)
-        };
-
-        let mut ordered_lms = Vec::with_capacity(lms.len());
-        for &i in &rec_sa {
-            ordered_lms.push(lms[i]);
+    }
+    let triangular = n as u64 * (n as u64 + 1) / 2;
+    // A prefix with one possible next byte inherits its successor's order.
+    // Only branching prefixes need positions in the reduced string.
+    let mut names = Vec::new();
+    let mut starts = Vec::new();
+    for (i, &class) in classes.iter().enumerate() {
+        if class >= BRANCH {
+            starts.push(i);
+            names.push((class - BRANCH) as usize);
         }
-        sa = induced_sort(s, upper, &is_s, &ordered_lms);
+    }
+    let order = sa_is(&names, edges.len().max(1));
+    if !COUNT {
+        for &suffix in &order[1..] {
+            let position = starts[suffix];
+            let offset = &mut edges[names[suffix]];
+            sa[*offset as usize] = position;
+            *offset += 1;
+            let mut i = position;
+            while i > 0 {
+                let tag = classes[i - 1].wrapping_sub(1) as usize;
+                if tag >= next_slot.len() {
+                    break;
+                }
+                i -= 1;
+                let offset = &mut next_slot[tag];
+                sa[*offset as usize] = i;
+                *offset += 1;
+            }
+        }
+        return (sa, 0);
+    }
+    starts.push(n);
+    let m = names.len();
+    let mut predecessor = vec![(0u32, 0u32); m];
+    for (rank, pair) in order.windows(2).enumerate() {
+        predecessor[pair[1]] = (pair[0] as u32, rank as u32 + 1);
+    }
+    let mut height = 0;
+    let mut lcp = vec![0u32; m + 1];
+    for (i, (j, rank)) in predecessor.into_iter().enumerate() {
+        let j = j as usize;
+        while i + height < m && j + height < m && names[i + height] == names[j + height] {
+            height += 1;
+        }
+        let mut bytes = starts[i + height] - starts[i];
+        if i + height < m && j + height < m {
+            let left = edges[names[i + height]];
+            let right = edges[names[j + height]];
+            bytes += usize::from(leading[(left ^ right).leading_zeros() as usize]);
+        }
+        if j < m && (edges[names[i]] ^ edges[names[j]]) >> bits == 0 {
+            lcp_sum += bytes as u64;
+        }
+        lcp[rank as usize] = bytes as u32;
+        height = height.saturating_sub(1);
     }
 
+    let rmq = RangeMinimumQuery::new(lcp);
+    let mut last_rank = vec![usize::MAX; next_slot.len()];
+    for (rank, &suffix) in order.iter().enumerate().skip(1) {
+        let position = starts[suffix];
+        let mut i = position;
+        while i > 0 {
+            let tag = classes[i - 1].wrapping_sub(1) as usize;
+            if tag >= next_slot.len() {
+                break;
+            }
+            i -= 1;
+            let old = std::mem::replace(&mut last_rank[tag], rank + 1);
+            if old != usize::MAX {
+                lcp_sum += u64::from(rmq.fold(old, rank + 1)) + (position - i) as u64;
+            }
+        }
+    }
+    (
+        sa,
+        usize::try_from(triangular - lcp_sum).expect("substring count exceeds usize"),
+    )
+}
+
+fn sa_is<T>(text: &[T], alphabet: usize) -> Vec<usize>
+where
+    T: Copy + Ord + Into<usize>,
+{
+    let n = text.len();
+
+    let mut ends = vec![0; alphabet];
+    for &ch in text {
+        ends[ch.into()] += 1;
+    }
+    let mut total = 1;
+    for end in &mut ends {
+        total += *end;
+        *end = total;
+    }
+
+    let mut lms = Vec::with_capacity(n / 3);
+    let mut mark = vec![0u64; n.div_ceil(64)];
+    let mut ascending = false;
+    for i in (1..n).rev() {
+        let a = text[i - 1];
+        let b = text[i];
+        if a > b && ascending {
+            lms.push(i);
+            mark[i / 64] |= 1 << (i % 64);
+        }
+        ascending = a < b || (a == b && ascending);
+    }
+    lms.reverse();
+    let mut sa = vec![0; n + 1];
+    let mut cursors = ends.clone();
+    let mut induce = |sa: &mut [usize], order: &[usize]| {
+        sa.fill(0);
+        sa[0] = n;
+        cursors.copy_from_slice(&ends);
+        // SAFETY: Each cursor stays in its symbol bucket. A nonzero live slot denotes
+        // a position in 1..=n, or its complement on the reverse sweep.
+        unsafe {
+            let array = sa.as_mut_ptr();
+            let input = text.as_ptr();
+            let work = cursors.as_mut_ptr();
+            for &i in order.iter().rev() {
+                let c = &mut *work.add((*input.add(i)).into());
+                *c -= 1;
+                *array.add(*c) = i;
+            }
+            cursors[0] = 1;
+            cursors[1..].copy_from_slice(&ends[..alphabet - 1]);
+            let work = cursors.as_mut_ptr();
+            for r in 0..=n {
+                let i = *array.add(r);
+                if i != 0 && i <= n {
+                    let j = i - 1;
+                    let sym = *input.add(j);
+                    let c = &mut *work.add(sym.into());
+                    *array.add(*c) = if j > 0 && *input.add(j - 1) < sym {
+                        !j
+                    } else {
+                        j
+                    };
+                    *c += 1;
+                }
+            }
+            cursors.copy_from_slice(&ends);
+            let work = cursors.as_mut_ptr();
+            for r in (1..=n).rev() {
+                let i = *array.add(r);
+                if i > n {
+                    let j = !i - 1;
+                    *array.add(r) = j + 1;
+                    let sym = *input.add(j);
+                    let c = &mut *work.add(sym.into());
+                    *c -= 1;
+                    *array.add(*c) = if j > 0 && *input.add(j - 1) <= sym {
+                        !j
+                    } else {
+                        j
+                    };
+                }
+            }
+        }
+    };
+    induce(&mut sa, &lms);
+    if lms.len() <= 1 {
+        return sa;
+    }
+
+    // Consecutive LMS positions are at least two symbols apart.
+    let mut names = vec![0usize; n.div_ceil(2)];
+    let mut count = 0;
+    for i in 1..=n {
+        let p = sa[i];
+        if mark[p / 64] >> (p % 64) & 1 != 0 {
+            sa[count] = p;
+            count += 1;
+        }
+    }
+    let mut end = n;
+    for &p in lms.iter().rev() {
+        names[p / 2] = end - p;
+        end = p;
+    }
+    let mut rank = 0;
+    let mut previous = None;
+    for &p in &sa[..count] {
+        let len = names[p / 2];
+        // Only the last LMS substring ends in the implicit sentinel.
+        let block = text.get(p..=p + len);
+        if previous.is_some_and(|prev| prev != block) {
+            rank += 1;
+        }
+        names[p / 2] = rank;
+        previous = Some(block);
+    }
+    if rank + 1 < count {
+        for (i, &p) in lms.iter().enumerate() {
+            names[i] = names[p / 2];
+        }
+        let order = sa_is(&names[..count], rank + 1);
+        for (out, &i) in sa[..count].iter_mut().zip(&order[1..]) {
+            *out = lms[i];
+        }
+    }
+    lms.copy_from_slice(&sa[..count]);
+    induce(&mut sa, &lms);
     sa
 }
 
@@ -560,17 +785,34 @@ mod verification {
 mod tests {
     use super::*;
     use crate::tools::Xorshift;
-    use crate::tools::testutil::sequence_cases;
+    use crate::tools::testutil::{exhaustive_sequences, sequence_cases};
+
+    fn check_number_of_substrings<T>(text: &[T], order: &[usize])
+    where
+        T: Ord,
+    {
+        let expected: usize = order
+            .windows(2)
+            .map(|pair| {
+                let left = &text[pair[0]..];
+                let right = &text[pair[1]..];
+                right.len() - left.iter().zip(right).take_while(|(a, b)| a == b).count()
+            })
+            .sum();
+        assert_eq!(SuffixArray::number_of_substrings(text), expected);
+    }
 
     #[test]
     fn test_suffix_array() {
         let mut rng = Xorshift::default();
-        for s in sequence_cases(&mut rng, 0..=19, 0..=4_096) {
+        let alphabets = [255, 256, 257].map(|n| (0..8 * n).map(|i| 1000 + i * 137 % n).collect());
+        for s in sequence_cases(&mut rng, 0..=19, 0..=4_096).chain(alphabets) {
             let n = s.len();
             let sa = SuffixArray::new(&s);
             let mut suffixes: Vec<_> = (0..=n).collect();
             suffixes.sort_unstable_by_key(|&i| &s[i..]);
             assert_eq!(sa.sa, suffixes);
+            check_number_of_substrings(&s, &suffixes);
         }
     }
 
@@ -599,6 +841,24 @@ mod tests {
                     .count();
                 assert_eq!(lcp_array[i - 1], h);
             }
+        }
+    }
+
+    #[test]
+    fn test_byte_suffixes() {
+        let mut rng = Xorshift::default();
+        let repeated: Vec<_> = rng.random_iter(0..=u8::MAX).take(257).collect();
+        let inputs = exhaustive_sequences([0, 128, 255], 0..=7)
+            .chain(sequence_cases(&mut rng, 0..=u8::MAX, 0..=2048))
+            .chain([
+                repeated.repeat(3),
+                [repeated.clone(), vec![0; 512], repeated].concat(),
+            ]);
+        for text in inputs {
+            let mut order: Vec<_> = (0..=text.len()).collect();
+            order.sort_unstable_by_key(|&i| &text[i..]);
+            assert_eq!(SuffixArray::from_bytes(&text).sa, order);
+            check_number_of_substrings(&text, &order);
         }
     }
 }
