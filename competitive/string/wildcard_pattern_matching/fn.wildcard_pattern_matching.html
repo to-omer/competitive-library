@@ -81,9 +81,9 @@ Requires round-to-nearest binary64 arithmetic with gradual underflow and no fast
 </div></details><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[8,8],&#34;../../../src/library_checker/string/wildcard_pattern_matching.rs.html#13&#34;,&#34;line 13&#34;]]"><div class="scraped-example-title">crates/library_checker/src/string/wildcard_pattern_matching.rs (<a href="../../../src/library_checker/string/wildcard_pattern_matching.rs.html#13">line 13</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>wildcard_pattern_matching(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>6</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>7</span>    <span class="macro">sc!</span>(<span class="kw-2">mut </span>s: Bytes, <span class="kw-2">mut </span>t: Bytes);
-<span data-nosnippet>8</span>    <span class="kw">for </span>c <span class="kw">in </span>s.iter_mut().chain(t.iter_mut()) {
-<span data-nosnippet>9</span>        <span class="kw">if </span><span class="kw-2">*</span>c == <span class="string">b'*' </span>{
-<span data-nosnippet>10</span>            <span class="kw-2">*</span>c = <span class="string">b'?'</span>;
+<span data-nosnippet>8</span>    <span class="kw">for </span>bytes <span class="kw">in </span>[<span class="kw-2">&amp;mut </span>s, <span class="kw-2">&amp;mut </span>t] {
+<span data-nosnippet>9</span>        <span class="kw">for </span>c <span class="kw">in </span>bytes {
+<span data-nosnippet>10</span>            <span class="kw-2">*</span>c = <span class="kw">if </span><span class="kw-2">*</span>c == <span class="string">b'*' </span>{ <span class="string">b'?' </span>} <span class="kw">else </span>{ <span class="kw-2">*</span>c };
 <span data-nosnippet>11</span>        }
 <span data-nosnippet>12</span>    }
 <span data-nosnippet>13</span>    <span class="kw">let </span>ans = <span class="highlight focus">wildcard_pattern_matching_library</span>(<span class="kw-2">&amp;</span>t, <span class="kw-2">&amp;</span>s);

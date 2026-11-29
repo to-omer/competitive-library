@@ -76,51 +76,51 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">byte_block</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>string::<wbr>wildcard_<wbr>pattern_<wbr>matching</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">string</a>::<wbr><a href="index.html">wildcard_pattern_matching</a></div><h1>Function <span class="fn">byte_<wbr>block</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/string/wildcard_pattern_matching.rs.html#213-236">Source</a> </span></div><pre class="rust item-decl"><code>fn byte_block&lt;const LANES: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;(
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">byte_block</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>string::<wbr>wildcard_<wbr>pattern_<wbr>matching</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">string</a>::<wbr><a href="index.html">wildcard_pattern_matching</a></div><h1>Function <span class="fn">byte_<wbr>block</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/string/wildcard_pattern_matching.rs.html#153-176">Source</a> </span></div><pre class="rust item-decl"><code>fn byte_block&lt;const LANES: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;(
     bytes: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>],
     start: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     reverse: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>,
-) -&gt; [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">LANES</a>]</code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../../src/competitive/string/wildcard_pattern_matching.rs.html#273&#34;,&#34;line 273&#34;],[[34,34],&#34;../../../src/competitive/string/wildcard_pattern_matching.rs.html#301&#34;,&#34;line 301&#34;]]"><div class="scraped-example-title">crates/competitive/src/string/wildcard_pattern_matching.rs (<a href="../../../src/competitive/string/wildcard_pattern_matching.rs.html#273">line 273</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>267</span>    <span class="kw">unsafe fn </span>values(
-<span data-nosnippet>268</span>        bytes: <span class="kw-2">&amp;</span>[u8],
-<span data-nosnippet>269</span>        start: usize,
-<span data-nosnippet>270</span>        reverse: bool,
-<span data-nosnippet>271</span>    ) -&gt; (std::arch::x86_64::__m256d, std::arch::x86_64::__m256d) {
-<span data-nosnippet>272</span>        <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
-<span data-nosnippet>273</span>        <span class="kw">let </span>raw = u32::from_le_bytes(<span class="highlight focus">byte_block</span>(bytes, start, reverse));
-<span data-nosnippet>274</span>        <span class="kw">let </span>raw = _mm_cvtsi32_si128(raw <span class="kw">as </span>i32);
-<span data-nosnippet>275</span>        <span class="kw">let </span>ch = _mm256_cvtepi32_pd(_mm_cvtepu8_epi32(raw));
-<span data-nosnippet>276</span>        <span class="kw">let </span>x = _mm256_sub_pd(ch, _mm256_set1_pd(<span class="number">128.</span>));
-<span data-nosnippet>277</span>        <span class="kw">let </span>mask = _mm256_andnot_pd(
-<span data-nosnippet>278</span>            _mm256_cmp_pd::&lt;_CMP_EQ_OQ&gt;(ch, _mm256_set1_pd(<span class="number">63.</span>)),
-<span data-nosnippet>279</span>            _mm256_set1_pd(<span class="number">1.</span>),
-<span data-nosnippet>280</span>        );
-<span data-nosnippet>281</span>        (x, mask)
-<span data-nosnippet>282</span>    }
-<span data-nosnippet>283</span>
-<span data-nosnippet>284</span>    <span class="macro">matching_kernel!</span>([<span class="kw">unsafe</span>] <span class="attr">#[target_feature(enable = <span class="string">"avx2,fma"</span>)]</span>; Complex4, <span class="number">4</span>);
-<span data-nosnippet>285</span>}
-<span data-nosnippet>286</span>
-<span data-nosnippet>287</span><span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>288</span></span><span class="kw">mod </span>avx512 {
-<span data-nosnippet>289</span>    <span class="comment">// The dispatcher checks the target features before calling this module.
-<span data-nosnippet>290</span>    </span><span class="attr">#![allow(unsafe_op_in_unsafe_fn)]
-<span data-nosnippet>291</span>    </span><span class="kw">use </span><span class="kw">super</span>::partial_fft::{avx512::<span class="kw-2">*</span>, eval_twiddle, with_roots};
-<span data-nosnippet>292</span>    <span class="kw">use super</span>::{byte_block, capacity, square, transform_length};
-<span data-nosnippet>293</span>    <span class="attr">#[target_feature(enable = <span class="string">"avx2,avx512f,fma"</span>)]
-<span data-nosnippet>294</span>    #[inline]
-<span data-nosnippet>295</span>    </span><span class="kw">unsafe fn </span>values(
-<span data-nosnippet>296</span>        bytes: <span class="kw-2">&amp;</span>[u8],
-<span data-nosnippet>297</span>        start: usize,
-<span data-nosnippet>298</span>        reverse: bool,
-<span data-nosnippet>299</span>    ) -&gt; (std::arch::x86_64::__m512d, std::arch::x86_64::__m512d) {
-<span data-nosnippet>300</span>        <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
-<span data-nosnippet>301</span>        <span class="kw">let </span>raw = u64::from_le_bytes(<span class="highlight">byte_block</span>(bytes, start, reverse));
-<span data-nosnippet>302</span>        <span class="kw">let </span>raw = _mm_cvtsi64_si128(raw <span class="kw">as </span>i64);
-<span data-nosnippet>303</span>        <span class="kw">let </span>ch = _mm512_cvtepi32_pd(_mm256_cvtepu8_epi32(raw));
-<span data-nosnippet>304</span>        <span class="kw">let </span>x = _mm512_sub_pd(ch, _mm512_set1_pd(<span class="number">128.</span>));
-<span data-nosnippet>305</span>        <span class="kw">let </span>mask = _mm512_maskz_mov_pd(
-<span data-nosnippet>306</span>            _mm512_cmp_pd_mask::&lt;_CMP_NEQ_OQ&gt;(ch, _mm512_set1_pd(<span class="number">63.</span>)),
-<span data-nosnippet>307</span>            _mm512_set1_pd(<span class="number">1.</span>),
-<span data-nosnippet>308</span>        );
-<span data-nosnippet>309</span>        (x, mask)
-<span data-nosnippet>310</span>    }</code></pre></div></div></div></section></div></main></body></html>
+) -&gt; [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">LANES</a>]</code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../../src/competitive/string/wildcard_pattern_matching.rs.html#213&#34;,&#34;line 213&#34;],[[34,34],&#34;../../../src/competitive/string/wildcard_pattern_matching.rs.html#241&#34;,&#34;line 241&#34;]]"><div class="scraped-example-title">crates/competitive/src/string/wildcard_pattern_matching.rs (<a href="../../../src/competitive/string/wildcard_pattern_matching.rs.html#213">line 213</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>207</span>    <span class="kw">unsafe fn </span>values(
+<span data-nosnippet>208</span>        bytes: <span class="kw-2">&amp;</span>[u8],
+<span data-nosnippet>209</span>        start: usize,
+<span data-nosnippet>210</span>        reverse: bool,
+<span data-nosnippet>211</span>    ) -&gt; (std::arch::x86_64::__m256d, std::arch::x86_64::__m256d) {
+<span data-nosnippet>212</span>        <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
+<span data-nosnippet>213</span>        <span class="kw">let </span>raw = u32::from_le_bytes(<span class="highlight focus">byte_block</span>(bytes, start, reverse));
+<span data-nosnippet>214</span>        <span class="kw">let </span>raw = _mm_cvtsi32_si128(raw <span class="kw">as </span>i32);
+<span data-nosnippet>215</span>        <span class="kw">let </span>ch = _mm256_cvtepi32_pd(_mm_cvtepu8_epi32(raw));
+<span data-nosnippet>216</span>        <span class="kw">let </span>x = _mm256_sub_pd(ch, _mm256_set1_pd(<span class="number">128.</span>));
+<span data-nosnippet>217</span>        <span class="kw">let </span>mask = _mm256_andnot_pd(
+<span data-nosnippet>218</span>            _mm256_cmp_pd::&lt;_CMP_EQ_OQ&gt;(ch, _mm256_set1_pd(<span class="number">63.</span>)),
+<span data-nosnippet>219</span>            _mm256_set1_pd(<span class="number">1.</span>),
+<span data-nosnippet>220</span>        );
+<span data-nosnippet>221</span>        (x, mask)
+<span data-nosnippet>222</span>    }
+<span data-nosnippet>223</span>
+<span data-nosnippet>224</span>    <span class="macro">matching_kernel!</span>([<span class="kw">unsafe</span>] <span class="attr">#[target_feature(enable = <span class="string">"avx2,fma"</span>)]</span>; Complex4, <span class="number">4</span>);
+<span data-nosnippet>225</span>}
+<span data-nosnippet>226</span>
+<span data-nosnippet>227</span><span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>228</span></span><span class="kw">mod </span>avx512 {
+<span data-nosnippet>229</span>    <span class="comment">// The dispatcher checks the target features before calling this module.
+<span data-nosnippet>230</span>    </span><span class="attr">#![allow(unsafe_op_in_unsafe_fn)]
+<span data-nosnippet>231</span>    </span><span class="kw">use </span><span class="kw">super</span>::partial_fft::{avx512::<span class="kw-2">*</span>, eval_twiddle, with_roots};
+<span data-nosnippet>232</span>    <span class="kw">use super</span>::{byte_block, capacity};
+<span data-nosnippet>233</span>    <span class="attr">#[target_feature(enable = <span class="string">"avx2,avx512f,fma"</span>)]
+<span data-nosnippet>234</span>    #[inline]
+<span data-nosnippet>235</span>    </span><span class="kw">unsafe fn </span>values(
+<span data-nosnippet>236</span>        bytes: <span class="kw-2">&amp;</span>[u8],
+<span data-nosnippet>237</span>        start: usize,
+<span data-nosnippet>238</span>        reverse: bool,
+<span data-nosnippet>239</span>    ) -&gt; (std::arch::x86_64::__m512d, std::arch::x86_64::__m512d) {
+<span data-nosnippet>240</span>        <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
+<span data-nosnippet>241</span>        <span class="kw">let </span>raw = u64::from_le_bytes(<span class="highlight">byte_block</span>(bytes, start, reverse));
+<span data-nosnippet>242</span>        <span class="kw">let </span>raw = _mm_cvtsi64_si128(raw <span class="kw">as </span>i64);
+<span data-nosnippet>243</span>        <span class="kw">let </span>ch = _mm512_cvtepi32_pd(_mm256_cvtepu8_epi32(raw));
+<span data-nosnippet>244</span>        <span class="kw">let </span>x = _mm512_sub_pd(ch, _mm512_set1_pd(<span class="number">128.</span>));
+<span data-nosnippet>245</span>        <span class="kw">let </span>mask = _mm512_maskz_mov_pd(
+<span data-nosnippet>246</span>            _mm512_cmp_pd_mask::&lt;_CMP_NEQ_OQ&gt;(ch, _mm512_set1_pd(<span class="number">63.</span>)),
+<span data-nosnippet>247</span>            _mm512_set1_pd(<span class="number">1.</span>),
+<span data-nosnippet>248</span>        );
+<span data-nosnippet>249</span>        (x, mask)
+<span data-nosnippet>250</span>    }</code></pre></div></div></div></section></div></main></body></html>

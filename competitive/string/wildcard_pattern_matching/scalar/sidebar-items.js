@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["general","pack","run","values"]};
+window.SIDEBAR_ITEMS = {"fn":["run","values"]};

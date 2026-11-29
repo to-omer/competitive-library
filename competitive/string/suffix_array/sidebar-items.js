@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["induced_sort","sa_is"],"struct":["SuffixArray"]};
+window.SIDEBAR_ITEMS = {"fn":["byte_suffixes","sa_is"],"struct":["SuffixArray"]};

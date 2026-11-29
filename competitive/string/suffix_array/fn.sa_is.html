@@ -76,334 +76,559 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">sa_is</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>string::<wbr>suffix_<wbr>array</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">string</a>::<wbr><a href="index.html">suffix_array</a></div><h1>Function <span class="fn">sa_is</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/string/suffix_array.rs.html#267-347">Source</a> </span></div><pre class="rust item-decl"><code>fn sa_is(s: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>], upper: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/string/suffix_array.rs.html#33&#34;,&#34;line 33&#34;],[[319,319],&#34;../../../src/competitive/string/suffix_array.rs.html#336&#34;,&#34;line 336&#34;]]"><div class="scraped-example-title">crates/competitive/src/string/suffix_array.rs (<a href="../../../src/competitive/string/suffix_array.rs.html#33">line 33</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>17</span>    <span class="kw">pub fn </span>new&lt;T&gt;(text: <span class="kw-2">&amp;</span>[T]) -&gt; <span class="self">Self
-<span data-nosnippet>18</span>    </span><span class="kw">where
-<span data-nosnippet>19</span>        </span>T: Ord,
-<span data-nosnippet>20</span>    {
-<span data-nosnippet>21</span>        <span class="kw">let </span>n = text.len();
-<span data-nosnippet>22</span>        <span class="kw">let </span><span class="kw-2">mut </span>ord: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n).collect();
-<span data-nosnippet>23</span>        ord.sort_unstable_by_key(|<span class="kw-2">&amp;</span>i| <span class="kw-2">&amp;</span>text[i]);
-<span data-nosnippet>24</span>        <span class="kw">let </span><span class="kw-2">mut </span>s = <span class="macro">vec!</span>[<span class="number">0usize</span>; n + <span class="number">1</span>];
-<span data-nosnippet>25</span>        <span class="kw">let </span><span class="kw-2">mut </span>upper = <span class="number">0usize</span>;
-<span data-nosnippet>26</span>        <span class="kw">for </span>(k, <span class="kw-2">&amp;</span>i) <span class="kw">in </span>ord.iter().enumerate() {
-<span data-nosnippet>27</span>            <span class="kw">if </span>k == <span class="number">0 </span>|| text[ord[k - <span class="number">1</span>]] != text[i] {
-<span data-nosnippet>28</span>                upper += <span class="number">1</span>;
-<span data-nosnippet>29</span>            }
-<span data-nosnippet>30</span>            s[i] = upper;
-<span data-nosnippet>31</span>        }
-<span data-nosnippet>32</span>        s[n] = <span class="number">0</span>;
-<span data-nosnippet>33</span>        <span class="kw">let </span>sa = <span class="highlight focus">sa_is</span>(<span class="kw-2">&amp;</span>s, upper);
-<span data-nosnippet>34</span>        <span class="self">Self </span>{ sa }
-<span data-nosnippet>35</span>    }
-<span data-nosnippet>36</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(result =&gt; ensures result@ == <span class="self">self</span>@))]
-<span data-nosnippet>37</span>    </span><span class="kw">pub fn </span>into_inner(<span class="self">self</span>) -&gt; Vec&lt;usize&gt; {
-<span data-nosnippet>38</span>        <span class="self">self</span>.sa
-<span data-nosnippet>39</span>    }
-<span data-nosnippet>40</span>
-<span data-nosnippet>41</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(result =&gt;
-<span data-nosnippet>42</span>        requires <span class="self">self</span>.valid_for(text@),
-<span data-nosnippet>43</span>        ensures result.<span class="number">0</span>.len() == text.len(), inverse_ranks(<span class="self">self</span>@, result.<span class="number">1</span>@),
-<span data-nosnippet>44</span>            forall|i: int| <span class="number">0 </span>&lt;= i &lt; result.<span class="number">0</span>.len() ==&gt;
-<span data-nosnippet>45</span>                common_prefix(text@, <span class="self">self</span>@[i] </span><span class="kw">as </span>int, <span class="self">self</span>@[i + <span class="number">1</span>] <span class="kw">as </span>int, result.<span class="number">0</span>@[i] <span class="kw">as </span>int),
-<span data-nosnippet>46</span>    ))]
-<span data-nosnippet>47</span>    <span class="kw">pub fn </span>lcp_array_with_rank&lt;T&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, text: <span class="kw-2">&amp;</span>[T]) -&gt; (Vec&lt;usize&gt;, Vec&lt;usize&gt;)
-<span data-nosnippet>48</span>    <span class="kw">where
-<span data-nosnippet>49</span>        </span>T: PartialEq,
-<span data-nosnippet>50</span>    {
-<span data-nosnippet>51</span>        <span class="attr">#[cfg(verus_keep_ghost)]
-<span data-nosnippet>52</span>        </span><span class="macro">proof_decl!</span> {
-<span data-nosnippet>53</span>            <span class="kw">let </span>ghost keys = choose|keys: Seq&lt;int&gt;| <span class="attr">#![auto] </span>key_model(text@, keys) &amp;&amp; sorted_suffixes(keys, <span class="self">self</span>@);
-<span data-nosnippet>54</span>        }
-<span data-nosnippet>55</span>        <span class="kw">let </span>n = <span class="self">self</span>.sa.len() - <span class="number">1</span>;
-<span data-nosnippet>56</span>        <span class="attr">#[cfg(verus_keep_ghost)]
-<span data-nosnippet>57</span>        </span><span class="macro">proof!</span> { empty_suffix_first(keys, <span class="self">self</span>@); }
-<span data-nosnippet>58</span>        <span class="kw">let </span><span class="kw-2">mut </span>rank = <span class="macro">vec!</span>[<span class="number">0usize</span>; n + <span class="number">1</span>];
-<span data-nosnippet>59</span>        <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(cursor =&gt;
-<span data-nosnippet>60</span>            invariant n == text.len(), permutation(<span class="self">self</span>@, n <span class="kw">as </span>nat),
-<span data-nosnippet>61</span>                rank.len() == n + <span class="number">1</span>,
-<span data-nosnippet>62</span>                forall|p: int| <span class="number">0 </span>&lt;= p &lt; cursor.index() ==&gt; #[trigger] </span>rank@[<span class="self">self</span>@[p] <span class="kw">as </span>int] == p,
-<span data-nosnippet>63</span>        ))]
-<span data-nosnippet>64</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..=n {
-<span data-nosnippet>65</span>            rank[<span class="self">self</span>.sa[i]] = i;
-<span data-nosnippet>66</span>        }
-<span data-nosnippet>67</span>        <span class="attr">#[cfg(verus_keep_ghost)]
-<span data-nosnippet>68</span>        </span><span class="macro">proof!</span> {
-<span data-nosnippet>69</span>            assert forall|p: int| <span class="number">0 </span>&lt;= p &lt;= n implies
-<span data-nosnippet>70</span>                (<span class="attr">#[trigger] </span>rank@[p]) &lt; <span class="self">self</span>@.len() &amp;&amp; <span class="self">self</span>@[rank@[p] <span class="kw">as </span>int] == p by {
-<span data-nosnippet>71</span>                assert(<span class="self">self</span>@.contains(p <span class="kw">as </span>usize));
-<span data-nosnippet>72</span>                <span class="kw">let </span>r = <span class="self">self</span>@.lemma_contains_to_index(p <span class="kw">as </span>usize);
-<span data-nosnippet>73</span>                assert(rank@[p] == r);
-<span data-nosnippet>74</span>            }
-<span data-nosnippet>75</span>            assert(inverse_ranks(<span class="self">self</span>@, rank@));
-<span data-nosnippet>76</span>        }
-<span data-nosnippet>77</span>
-<span data-nosnippet>78</span>        <span class="kw">let </span><span class="kw-2">mut </span>h = <span class="number">0usize</span>;
-<span data-nosnippet>79</span>        <span class="kw">let </span><span class="kw-2">mut </span>lcp_array = <span class="macro">vec!</span>[<span class="number">0usize</span>; n];
-<span data-nosnippet>80</span>        <span class="attr">#[cfg(verus_keep_ghost)]
-<span data-nosnippet>81</span>        </span><span class="macro">proof_decl!</span> {
-<span data-nosnippet>82</span>            <span class="kw">let </span>ghost <span class="kw-2">mut </span>successes = <span class="number">0int</span>;
-<span data-nosnippet>83</span>            <span class="kw">let </span>ghost <span class="kw-2">mut </span>failures = <span class="number">0int</span>;
-<span data-nosnippet>84</span>        }
-<span data-nosnippet>85</span>        <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(cursor =&gt;
-<span data-nosnippet>86</span>            invariant n == text.len(), n &lt; usize::MAX, T::obeys_eq_spec(),
-<span data-nosnippet>87</span>                key_model(text@, keys), permutation(<span class="self">self</span>@, n <span class="kw">as </span>nat), sorted_suffixes(keys, <span class="self">self</span>@),
-<span data-nosnippet>88</span>                inverse_ranks(<span class="self">self</span>@, rank@), <span class="self">self</span>@[<span class="number">0</span>] </span>== n, lcp_array.len() == n,
-<span data-nosnippet>89</span>                h &lt;= n - cursor.index(),
-<span data-nosnippet>90</span>                <span class="number">0 </span>&lt;= successes &lt;= cursor.index() + h,
-<span data-nosnippet>91</span>                <span class="number">0 </span>&lt;= failures &lt;= cursor.index(),
-<span data-nosnippet>92</span>                cursor.index() &lt; n ==&gt; matched(keys, cursor.index(),
-<span data-nosnippet>93</span>                    <span class="self">self</span>@[rank@[cursor.index()] <span class="kw">as </span>int - <span class="number">1</span>] <span class="kw">as </span>int, h <span class="kw">as </span>int),
-<span data-nosnippet>94</span>                forall|p: int| <span class="number">0 </span>&lt;= p &lt; cursor.index() ==&gt; <span class="attr">#[trigger]
-<span data-nosnippet>95</span>                    </span>longest(keys, <span class="self">self</span>@[rank@[p] <span class="kw">as </span>int - <span class="number">1</span>] <span class="kw">as </span>int, p,
-<span data-nosnippet>96</span>                        lcp_array@[rank@[p] <span class="kw">as </span>int - <span class="number">1</span>] <span class="kw">as </span>int),
-<span data-nosnippet>97</span>        ))]
-<span data-nosnippet>98</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
-<span data-nosnippet>99</span>            <span class="attr">#[cfg(verus_keep_ghost)]
-<span data-nosnippet>100</span>            </span><span class="macro">proof!</span> { assert(rank@[i <span class="kw">as </span>int] &gt; <span class="number">0</span>); }
-<span data-nosnippet>101</span>            <span class="kw">let </span>r = rank[i] - <span class="number">1</span>;
-<span data-nosnippet>102</span>            <span class="kw">let </span>j = <span class="self">self</span>.sa[r];
-<span data-nosnippet>103</span>            <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(
-<span data-nosnippet>104</span>                invariant n == text.len(), n &lt; usize::MAX, T::obeys_eq_spec(),
-<span data-nosnippet>105</span>                    key_model(text@, keys), i &lt; n, j &lt;= n,
-<span data-nosnippet>106</span>                    matched(keys, i <span class="kw">as </span>int, j <span class="kw">as </span>int, h <span class="kw">as </span>int),
-<span data-nosnippet>107</span>                    <span class="number">0 </span>&lt;= successes &lt;= i + h,
-<span data-nosnippet>108</span>                decreases n - i - h,
-<span data-nosnippet>109</span>            ))]
-<span data-nosnippet>110</span>            </span><span class="kw">while </span>i + h &lt; n &amp;&amp; j + h &lt; n &amp;&amp; text[i + h] == text[j + h] {
-<span data-nosnippet>111</span>                <span class="attr">#[cfg(verus_keep_ghost)]
-<span data-nosnippet>112</span>                </span><span class="macro">proof!</span> {
-<span data-nosnippet>113</span>                    successes = successes + <span class="number">1</span>;
-<span data-nosnippet>114</span>                    assert(same_at(keys, i <span class="kw">as </span>int, j <span class="kw">as </span>int, h <span class="kw">as </span>int));
-<span data-nosnippet>115</span>                    assert forall|k: int| <span class="number">0 </span>&lt;= k &lt; h + <span class="number">1 </span>implies
-<span data-nosnippet>116</span>                        <span class="attr">#[trigger] </span>same_at(keys, i <span class="kw">as </span>int, j <span class="kw">as </span>int, k) by {
-<span data-nosnippet>117</span>                        <span class="kw">if </span>k &lt; h { assert(same_at(keys, i <span class="kw">as </span>int, j <span class="kw">as </span>int, k)); }
-<span data-nosnippet>118</span>                    }
-<span data-nosnippet>119</span>                }
-<span data-nosnippet>120</span>                h += <span class="number">1</span>;
-<span data-nosnippet>121</span>            }
-<span data-nosnippet>122</span>            <span class="attr">#[cfg(verus_keep_ghost)]
-<span data-nosnippet>123</span>            </span><span class="macro">proof!</span> {
-<span data-nosnippet>124</span>                <span class="kw">if </span>i + h &lt; n &amp;&amp; j + h &lt; n { failures = failures + <span class="number">1</span>; }
-<span data-nosnippet>125</span>                matched_symmetric(keys, i <span class="kw">as </span>int, j <span class="kw">as </span>int, h <span class="kw">as </span>int);
-<span data-nosnippet>126</span>                assert(longest(keys, j <span class="kw">as </span>int, i <span class="kw">as </span>int, h <span class="kw">as </span>int));
-<span data-nosnippet>127</span>                <span class="kw">if </span>i + <span class="number">1 </span>&lt; n { shift_lower_bound(keys, <span class="self">self</span>@, rank@, i <span class="kw">as </span>int, h <span class="kw">as </span>int); }
-<span data-nosnippet>128</span>            }
-<span data-nosnippet>129</span>            lcp_array[r] = h;
-<span data-nosnippet>130</span>            h = h.saturating_sub(<span class="number">1</span>);
-<span data-nosnippet>131</span>        }
-<span data-nosnippet>132</span>        <span class="attr">#[cfg(verus_keep_ghost)]
-<span data-nosnippet>133</span>        </span><span class="macro">proof!</span> {
-<span data-nosnippet>134</span>            assert forall|r: int| <span class="number">0 </span>&lt;= r &lt; n implies
-<span data-nosnippet>135</span>                <span class="attr">#[trigger] </span>common_prefix(text@, <span class="self">self</span>@[r] <span class="kw">as </span>int, <span class="self">self</span>@[r + <span class="number">1</span>] <span class="kw">as </span>int, lcp_array@[r] <span class="kw">as </span>int) by {
-<span data-nosnippet>136</span>                <span class="kw">let </span>i = <span class="self">self</span>@[r + <span class="number">1</span>] <span class="kw">as </span>int;
-<span data-nosnippet>137</span>                assert(i &lt; n &amp;&amp; rank@[i] == r + <span class="number">1</span>);
-<span data-nosnippet>138</span>                assert(longest(keys, <span class="self">self</span>@[rank@[i] <span class="kw">as </span>int - <span class="number">1</span>] <span class="kw">as </span>int, i,
-<span data-nosnippet>139</span>                    lcp_array@[rank@[i] <span class="kw">as </span>int - <span class="number">1</span>] <span class="kw">as </span>int));
-<span data-nosnippet>140</span>                assert(longest(keys, <span class="self">self</span>@[r] <span class="kw">as </span>int, i, lcp_array@[r] <span class="kw">as </span>int));
-<span data-nosnippet>141</span>                assert forall|k: int| <span class="number">0 </span>&lt;= k &lt; lcp_array@[r] implies
-<span data-nosnippet>142</span>                    <span class="attr">#[trigger] </span>text@[<span class="self">self</span>@[r] <span class="kw">as </span>int + k].eq_spec(<span class="kw-2">&amp;</span>text@[i + k]) by {
-<span data-nosnippet>143</span>                    assert(same_at(keys, <span class="self">self</span>@[r] <span class="kw">as </span>int, i, k));
-<span data-nosnippet>144</span>                }
-<span data-nosnippet>145</span>            }
-<span data-nosnippet>146</span>            <span class="attr">#[verifier::proof_note(<span class="string">"Given a permutation of all suffix starts sorted lexicographically under keys consistent with text equality, LCP construction returns the exact longest common prefix of every adjacent suffix pair and the exact inverse rank permutation, for arbitrary text lengths including zero"</span>)]
-<span data-nosnippet>147</span>            </span>assert(inverse_ranks(<span class="self">self</span>@, rank@));
-<span data-nosnippet>148</span>            <span class="attr">#[verifier::proof_note(<span class="string">"LCP construction makes at most 2n equality comparisons for text length n; the bound excludes the internal cost of equality and allocation, and termination assumes these called operations terminate"</span>)]
-<span data-nosnippet>149</span>            </span>assert(successes + failures &lt;= <span class="number">2 </span>* n);
-<span data-nosnippet>150</span>        }
-<span data-nosnippet>151</span>        (lcp_array, rank)
-<span data-nosnippet>152</span>    }
-<span data-nosnippet>153</span>
-<span data-nosnippet>154</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(result =&gt;
-<span data-nosnippet>155</span>        requires <span class="self">self</span>.valid_for(text@),
-<span data-nosnippet>156</span>        ensures result.len() == text.len(),
-<span data-nosnippet>157</span>            forall|i: int| <span class="number">0 </span>&lt;= i &lt; result.len() ==&gt;
-<span data-nosnippet>158</span>                common_prefix(text@, <span class="self">self</span>@[i] </span><span class="kw">as </span>int, <span class="self">self</span>@[i + <span class="number">1</span>] <span class="kw">as </span>int, result@[i] <span class="kw">as </span>int),
-<span data-nosnippet>159</span>    ))]
-<span data-nosnippet>160</span>    <span class="kw">pub fn </span>lcp_array&lt;T&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, text: <span class="kw-2">&amp;</span>[T]) -&gt; Vec&lt;usize&gt;
-<span data-nosnippet>161</span>    <span class="kw">where
-<span data-nosnippet>162</span>        </span>T: PartialEq,
-<span data-nosnippet>163</span>    {
-<span data-nosnippet>164</span>        <span class="self">self</span>.lcp_array_with_rank(text).<span class="number">0
-<span data-nosnippet>165</span>    </span>}
-<span data-nosnippet>166</span>}
-<span data-nosnippet>167</span>
-<span data-nosnippet>168</span><span class="attr">#[cfg_attr(verus_keep_ghost, verus_verify)]
-<span data-nosnippet>169</span></span><span class="kw">impl </span>Index&lt;usize&gt; <span class="kw">for </span>SuffixArray {
-<span data-nosnippet>170</span>    <span class="kw">type </span>Output = usize;
-<span data-nosnippet>171</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(result =&gt; ensures <span class="kw-2">*</span>result == <span class="self">self</span>@[index <span class="kw">as </span>int]</span>))]
-<span data-nosnippet>172</span>    <span class="kw">fn </span>index(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; <span class="kw-2">&amp;</span><span class="self">Self</span>::Output {
-<span data-nosnippet>173</span>        <span class="kw-2">&amp;</span><span class="self">self</span>.sa[index]
-<span data-nosnippet>174</span>    }
-<span data-nosnippet>175</span>}
-<span data-nosnippet>176</span>
-<span data-nosnippet>177</span><span class="attr">#[cfg(verus_keep_ghost)]
-<span data-nosnippet>178</span></span><span class="macro">verus!</span> {
-<span data-nosnippet>179</span>    <span class="kw">impl </span>View <span class="kw">for </span>SuffixArray {
-<span data-nosnippet>180</span>        <span class="kw">type </span>V = Seq&lt;usize&gt;;
-<span data-nosnippet>181</span>        closed spec <span class="kw">fn </span>view(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Seq&lt;usize&gt; { <span class="self">self</span>.sa@ }
-<span data-nosnippet>182</span>    }
-<span data-nosnippet>183</span>
-<span data-nosnippet>184</span>    <span class="kw">impl </span>vstd::std_specs::core::IndexSpecImpl&lt;usize&gt; <span class="kw">for </span>SuffixArray {
-<span data-nosnippet>185</span>        open spec <span class="kw">fn </span>index_req(<span class="kw-2">&amp;</span><span class="self">self</span>, index: <span class="kw-2">&amp;</span>usize) -&gt; bool { <span class="kw-2">*</span>index &lt; <span class="self">self</span>@.len() }
-<span data-nosnippet>186</span>    }
-<span data-nosnippet>187</span>
-<span data-nosnippet>188</span>    <span class="kw">impl </span>SuffixArray {
-<span data-nosnippet>189</span>        <span class="kw">pub </span>closed spec <span class="kw">fn </span>valid_for&lt;T&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, text: Seq&lt;T&gt;) -&gt; bool
-<span data-nosnippet>190</span>            <span class="kw">where </span>T: PartialEq,
-<span data-nosnippet>191</span>        {
-<span data-nosnippet>192</span>            &amp;&amp;&amp; T::obeys_eq_spec()
-<span data-nosnippet>193</span>            &amp;&amp;&amp; permutation(<span class="self">self</span>@, text.len())
-<span data-nosnippet>194</span>            &amp;&amp;&amp; exists|keys: Seq&lt;int&gt;| key_model(text, keys) &amp;&amp; sorted_suffixes(keys, <span class="self">self</span>@)
-<span data-nosnippet>195</span>        }
-<span data-nosnippet>196</span>    }
-<span data-nosnippet>197</span>}
-<span data-nosnippet>198</span>
-<span data-nosnippet>199</span><span class="kw">fn </span>induced_sort(s: <span class="kw-2">&amp;</span>[usize], upper: usize, is_s: <span class="kw-2">&amp;</span>[bool], lms: <span class="kw-2">&amp;</span>[usize]) -&gt; Vec&lt;usize&gt; {
-<span data-nosnippet>200</span>    <span class="kw">let </span>n = s.len();
-<span data-nosnippet>201</span>    <span class="kw">let </span><span class="kw-2">mut </span>sa = <span class="macro">vec!</span>[!<span class="number">0usize</span>; n];
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">sa_is</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>string::<wbr>suffix_<wbr>array</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">string</a>::<wbr><a href="index.html">suffix_array</a></div><h1>Function <span class="fn">sa_is</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/string/suffix_array.rs.html#446-572">Source</a> </span></div><pre class="rust item-decl"><code>fn sa_is&lt;T&gt;(text: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.slice.html">[T]</a>, alphabet: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;<div class="where">where
+    T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a> + <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html" title="trait core::cmp::Ord">Ord</a> + <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/string/suffix_array.rs.html#34&#34;,&#34;line 34&#34;],[[242,242],&#34;../../../src/competitive/string/suffix_array.rs.html#260&#34;,&#34;line 260&#34;],[[358,358],&#34;../../../src/competitive/string/suffix_array.rs.html#376&#34;,&#34;line 376&#34;],[[546,546],&#34;../../../src/competitive/string/suffix_array.rs.html#564&#34;,&#34;line 564&#34;]]"><div class="scraped-example-title">crates/competitive/src/string/suffix_array.rs (<a href="../../../src/competitive/string/suffix_array.rs.html#34">line 34</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>18</span>    <span class="kw">pub fn </span>new&lt;T&gt;(text: <span class="kw-2">&amp;</span>[T]) -&gt; <span class="self">Self
+<span data-nosnippet>19</span>    </span><span class="kw">where
+<span data-nosnippet>20</span>        </span>T: Ord,
+<span data-nosnippet>21</span>    {
+<span data-nosnippet>22</span>        <span class="kw">let </span>n = text.len();
+<span data-nosnippet>23</span>        <span class="kw">let </span><span class="kw-2">mut </span>indices: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n).collect();
+<span data-nosnippet>24</span>        indices.sort_unstable_by_key(|<span class="kw-2">&amp;</span>i| <span class="kw-2">&amp;</span>text[i]);
+<span data-nosnippet>25</span>        <span class="kw">let </span><span class="kw-2">mut </span>ranks = <span class="macro">vec!</span>[<span class="number">0</span>; n];
+<span data-nosnippet>26</span>        <span class="kw">let </span><span class="kw-2">mut </span>alphabet = <span class="number">0</span>;
+<span data-nosnippet>27</span>        <span class="kw">for </span>(rank, <span class="kw-2">&amp;</span>i) <span class="kw">in </span>indices.iter().enumerate() {
+<span data-nosnippet>28</span>            <span class="kw">if </span>rank &gt; <span class="number">0 </span>&amp;&amp; text[indices[rank - <span class="number">1</span>]] != text[i] {
+<span data-nosnippet>29</span>                alphabet += <span class="number">1</span>;
+<span data-nosnippet>30</span>            }
+<span data-nosnippet>31</span>            ranks[i] = alphabet;
+<span data-nosnippet>32</span>        }
+<span data-nosnippet>33</span>        <span class="self">Self </span>{
+<span data-nosnippet>34</span>            sa: <span class="highlight focus">sa_is</span>(<span class="kw-2">&amp;</span>ranks, alphabet + <span class="number">1</span>),
+<span data-nosnippet>35</span>        }
+<span data-nosnippet>36</span>    }
+<span data-nosnippet>37</span>
+<span data-nosnippet>38</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verifier::external)]
+<span data-nosnippet>39</span>    </span><span class="kw">pub fn </span>from_bytes(text: <span class="kw-2">&amp;</span>[u8]) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>40</span>        <span class="self">Self </span>{
+<span data-nosnippet>41</span>            sa: byte_suffixes::&lt;<span class="bool-val">false</span>&gt;(text).<span class="number">0</span>,
+<span data-nosnippet>42</span>        }
+<span data-nosnippet>43</span>    }
+<span data-nosnippet>44</span>
+<span data-nosnippet>45</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verifier::external)]
+<span data-nosnippet>46</span>    </span><span class="kw">pub fn </span>number_of_substrings&lt;T&gt;(text: <span class="kw-2">&amp;</span>[T]) -&gt; usize
+<span data-nosnippet>47</span>    <span class="kw">where
+<span data-nosnippet>48</span>        </span>T: Ord,
+<span data-nosnippet>49</span>    {
+<span data-nosnippet>50</span>        <span class="comment">// Relabelling and reversal preserve the number of distinct substrings.
+<span data-nosnippet>51</span>        // Dense names avoid sorting the positions of a small alphabet.
+<span data-nosnippet>52</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>bytes = <span class="macro">vec!</span>[<span class="number">0u8</span>; text.len()];
+<span data-nosnippet>53</span>        <span class="kw">let </span><span class="kw-2">mut </span>at = <span class="number">0</span>;
+<span data-nosnippet>54</span>        <span class="kw">let </span><span class="kw-2">mut </span>next = <span class="number">1u8</span>;
+<span data-nosnippet>55</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>(symbol) = text.get(at) {
+<span data-nosnippet>56</span>            <span class="kw">for </span>(rank, value) <span class="kw">in </span>bytes[at..].iter_mut().zip(<span class="kw-2">&amp;</span>text[at..]) {
+<span data-nosnippet>57</span>                <span class="kw-2">*</span>rank |= u8::from(value == symbol) * next;
+<span data-nosnippet>58</span>            }
+<span data-nosnippet>59</span>            <span class="kw">let </span><span class="prelude-val">Some</span>(i) = bytes[at..].iter().position(|<span class="kw-2">&amp;</span>r| r == <span class="number">0</span>) <span class="kw">else </span>{
+<span data-nosnippet>60</span>                <span class="kw">break</span>;
+<span data-nosnippet>61</span>            };
+<span data-nosnippet>62</span>            at += i;
+<span data-nosnippet>63</span>            <span class="kw">if </span>next == u8::MAX {
+<span data-nosnippet>64</span>                <span class="kw">return </span><span class="self">Self</span>::new(text).count_in_order(text);
+<span data-nosnippet>65</span>            }
+<span data-nosnippet>66</span>            next += <span class="number">1</span>;
+<span data-nosnippet>67</span>        }
+<span data-nosnippet>68</span>        bytes.reverse();
+<span data-nosnippet>69</span>        byte_suffixes::&lt;<span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;</span>bytes).<span class="number">1
+<span data-nosnippet>70</span>    </span>}
+<span data-nosnippet>71</span>
+<span data-nosnippet>72</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(result =&gt; ensures result@ == <span class="self">self</span>@))]
+<span data-nosnippet>73</span>    </span><span class="kw">pub fn </span>into_inner(<span class="self">self</span>) -&gt; Vec&lt;usize&gt; {
+<span data-nosnippet>74</span>        <span class="self">self</span>.sa
+<span data-nosnippet>75</span>    }
+<span data-nosnippet>76</span>
+<span data-nosnippet>77</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(result =&gt;
+<span data-nosnippet>78</span>        requires <span class="self">self</span>.valid_for(text@),
+<span data-nosnippet>79</span>        ensures result.<span class="number">0</span>.len() == text.len(), inverse_ranks(<span class="self">self</span>@, result.<span class="number">1</span>@),
+<span data-nosnippet>80</span>            forall|i: int| <span class="number">0 </span>&lt;= i &lt; result.<span class="number">0</span>.len() ==&gt;
+<span data-nosnippet>81</span>                common_prefix(text@, <span class="self">self</span>@[i] </span><span class="kw">as </span>int, <span class="self">self</span>@[i + <span class="number">1</span>] <span class="kw">as </span>int, result.<span class="number">0</span>@[i] <span class="kw">as </span>int),
+<span data-nosnippet>82</span>    ))]
+<span data-nosnippet>83</span>    <span class="kw">pub fn </span>lcp_array_with_rank&lt;T&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, text: <span class="kw-2">&amp;</span>[T]) -&gt; (Vec&lt;usize&gt;, Vec&lt;usize&gt;)
+<span data-nosnippet>84</span>    <span class="kw">where
+<span data-nosnippet>85</span>        </span>T: PartialEq,
+<span data-nosnippet>86</span>    {
+<span data-nosnippet>87</span>        <span class="attr">#[cfg(verus_keep_ghost)]
+<span data-nosnippet>88</span>        </span><span class="macro">proof_decl!</span> {
+<span data-nosnippet>89</span>            <span class="kw">let </span>ghost keys = choose|keys: Seq&lt;int&gt;| <span class="attr">#![auto] </span>key_model(text@, keys) &amp;&amp; sorted_suffixes(keys, <span class="self">self</span>@);
+<span data-nosnippet>90</span>        }
+<span data-nosnippet>91</span>        <span class="kw">let </span>n = text.len();
+<span data-nosnippet>92</span>        <span class="attr">#[cfg(verus_keep_ghost)]
+<span data-nosnippet>93</span>        </span><span class="macro">proof!</span> { empty_suffix_first(keys, <span class="self">self</span>@); }
+<span data-nosnippet>94</span>        <span class="kw">let </span><span class="kw-2">mut </span>rank = <span class="macro">vec!</span>[<span class="number">0usize</span>; n + <span class="number">1</span>];
+<span data-nosnippet>95</span>        <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(cursor =&gt;
+<span data-nosnippet>96</span>            invariant n == text.len(), permutation(<span class="self">self</span>@, n <span class="kw">as </span>nat),
+<span data-nosnippet>97</span>                rank.len() == n + <span class="number">1</span>,
+<span data-nosnippet>98</span>                forall|p: int| <span class="number">0 </span>&lt;= p &lt; cursor.index() ==&gt; #[trigger] </span>rank@[<span class="self">self</span>@[p] <span class="kw">as </span>int] == p,
+<span data-nosnippet>99</span>        ))]
+<span data-nosnippet>100</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..=n {
+<span data-nosnippet>101</span>            rank[<span class="self">self</span>.sa[i]] = i;
+<span data-nosnippet>102</span>        }
+<span data-nosnippet>103</span>        <span class="attr">#[cfg(verus_keep_ghost)]
+<span data-nosnippet>104</span>        </span><span class="macro">proof!</span> {
+<span data-nosnippet>105</span>            assert forall|p: int| <span class="number">0 </span>&lt;= p &lt;= n implies
+<span data-nosnippet>106</span>                (<span class="attr">#[trigger] </span>rank@[p]) &lt; <span class="self">self</span>@.len() &amp;&amp; <span class="self">self</span>@[rank@[p] <span class="kw">as </span>int] == p by {
+<span data-nosnippet>107</span>                assert(<span class="self">self</span>@.contains(p <span class="kw">as </span>usize));
+<span data-nosnippet>108</span>                <span class="kw">let </span>r = <span class="self">self</span>@.lemma_contains_to_index(p <span class="kw">as </span>usize);
+<span data-nosnippet>109</span>                assert(rank@[p] == r);
+<span data-nosnippet>110</span>            }
+<span data-nosnippet>111</span>            assert(inverse_ranks(<span class="self">self</span>@, rank@));
+<span data-nosnippet>112</span>        }
+<span data-nosnippet>113</span>
+<span data-nosnippet>114</span>        <span class="kw">let </span><span class="kw-2">mut </span>h = <span class="number">0usize</span>;
+<span data-nosnippet>115</span>        <span class="kw">let </span><span class="kw-2">mut </span>lcp_array = <span class="macro">vec!</span>[<span class="number">0usize</span>; n];
+<span data-nosnippet>116</span>        <span class="attr">#[cfg(verus_keep_ghost)]
+<span data-nosnippet>117</span>        </span><span class="macro">proof_decl!</span> {
+<span data-nosnippet>118</span>            <span class="kw">let </span>ghost <span class="kw-2">mut </span>successes = <span class="number">0int</span>;
+<span data-nosnippet>119</span>            <span class="kw">let </span>ghost <span class="kw-2">mut </span>failures = <span class="number">0int</span>;
+<span data-nosnippet>120</span>        }
+<span data-nosnippet>121</span>        <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(cursor =&gt;
+<span data-nosnippet>122</span>            invariant n == text.len(), n &lt; usize::MAX, T::obeys_eq_spec(),
+<span data-nosnippet>123</span>                key_model(text@, keys), permutation(<span class="self">self</span>@, n <span class="kw">as </span>nat), sorted_suffixes(keys, <span class="self">self</span>@),
+<span data-nosnippet>124</span>                inverse_ranks(<span class="self">self</span>@, rank@), <span class="self">self</span>@[<span class="number">0</span>] </span>== n, lcp_array.len() == n,
+<span data-nosnippet>125</span>                h &lt;= n - cursor.index(),
+<span data-nosnippet>126</span>                <span class="number">0 </span>&lt;= successes &lt;= cursor.index() + h,
+<span data-nosnippet>127</span>                <span class="number">0 </span>&lt;= failures &lt;= cursor.index(),
+<span data-nosnippet>128</span>                cursor.index() &lt; n ==&gt; matched(keys, cursor.index(),
+<span data-nosnippet>129</span>                    <span class="self">self</span>@[rank@[cursor.index()] <span class="kw">as </span>int - <span class="number">1</span>] <span class="kw">as </span>int, h <span class="kw">as </span>int),
+<span data-nosnippet>130</span>                forall|p: int| <span class="number">0 </span>&lt;= p &lt; cursor.index() ==&gt; <span class="attr">#[trigger]
+<span data-nosnippet>131</span>                    </span>longest(keys, <span class="self">self</span>@[rank@[p] <span class="kw">as </span>int - <span class="number">1</span>] <span class="kw">as </span>int, p,
+<span data-nosnippet>132</span>                        lcp_array@[rank@[p] <span class="kw">as </span>int - <span class="number">1</span>] <span class="kw">as </span>int),
+<span data-nosnippet>133</span>        ))]
+<span data-nosnippet>134</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
+<span data-nosnippet>135</span>            <span class="attr">#[cfg(verus_keep_ghost)]
+<span data-nosnippet>136</span>            </span><span class="macro">proof!</span> { assert(rank@[i <span class="kw">as </span>int] &gt; <span class="number">0</span>); }
+<span data-nosnippet>137</span>            <span class="kw">let </span>r = rank[i] - <span class="number">1</span>;
+<span data-nosnippet>138</span>            <span class="kw">let </span>j = <span class="self">self</span>.sa[r];
+<span data-nosnippet>139</span>            <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(
+<span data-nosnippet>140</span>                invariant n == text.len(), n &lt; usize::MAX, T::obeys_eq_spec(),
+<span data-nosnippet>141</span>                    key_model(text@, keys), i &lt; n, j &lt;= n,
+<span data-nosnippet>142</span>                    matched(keys, i <span class="kw">as </span>int, j <span class="kw">as </span>int, h <span class="kw">as </span>int),
+<span data-nosnippet>143</span>                    <span class="number">0 </span>&lt;= successes &lt;= i + h,
+<span data-nosnippet>144</span>                decreases n - i - h,
+<span data-nosnippet>145</span>            ))]
+<span data-nosnippet>146</span>            </span><span class="kw">while </span>i + h &lt; n &amp;&amp; j + h &lt; n &amp;&amp; text[i + h] == text[j + h] {
+<span data-nosnippet>147</span>                <span class="attr">#[cfg(verus_keep_ghost)]
+<span data-nosnippet>148</span>                </span><span class="macro">proof!</span> {
+<span data-nosnippet>149</span>                    successes = successes + <span class="number">1</span>;
+<span data-nosnippet>150</span>                    assert(same_at(keys, i <span class="kw">as </span>int, j <span class="kw">as </span>int, h <span class="kw">as </span>int));
+<span data-nosnippet>151</span>                    assert forall|k: int| <span class="number">0 </span>&lt;= k &lt; h + <span class="number">1 </span>implies
+<span data-nosnippet>152</span>                        <span class="attr">#[trigger] </span>same_at(keys, i <span class="kw">as </span>int, j <span class="kw">as </span>int, k) by {
+<span data-nosnippet>153</span>                        <span class="kw">if </span>k &lt; h { assert(same_at(keys, i <span class="kw">as </span>int, j <span class="kw">as </span>int, k)); }
+<span data-nosnippet>154</span>                    }
+<span data-nosnippet>155</span>                }
+<span data-nosnippet>156</span>                h += <span class="number">1</span>;
+<span data-nosnippet>157</span>            }
+<span data-nosnippet>158</span>            <span class="attr">#[cfg(verus_keep_ghost)]
+<span data-nosnippet>159</span>            </span><span class="macro">proof!</span> {
+<span data-nosnippet>160</span>                <span class="kw">if </span>i + h &lt; n &amp;&amp; j + h &lt; n { failures = failures + <span class="number">1</span>; }
+<span data-nosnippet>161</span>                matched_symmetric(keys, i <span class="kw">as </span>int, j <span class="kw">as </span>int, h <span class="kw">as </span>int);
+<span data-nosnippet>162</span>                assert(longest(keys, j <span class="kw">as </span>int, i <span class="kw">as </span>int, h <span class="kw">as </span>int));
+<span data-nosnippet>163</span>                <span class="kw">if </span>i + <span class="number">1 </span>&lt; n { shift_lower_bound(keys, <span class="self">self</span>@, rank@, i <span class="kw">as </span>int, h <span class="kw">as </span>int); }
+<span data-nosnippet>164</span>            }
+<span data-nosnippet>165</span>            lcp_array[r] = h;
+<span data-nosnippet>166</span>            h = h.saturating_sub(<span class="number">1</span>);
+<span data-nosnippet>167</span>        }
+<span data-nosnippet>168</span>        <span class="attr">#[cfg(verus_keep_ghost)]
+<span data-nosnippet>169</span>        </span><span class="macro">proof!</span> {
+<span data-nosnippet>170</span>            assert forall|r: int| <span class="number">0 </span>&lt;= r &lt; n implies
+<span data-nosnippet>171</span>                <span class="attr">#[trigger] </span>common_prefix(text@, <span class="self">self</span>@[r] <span class="kw">as </span>int, <span class="self">self</span>@[r + <span class="number">1</span>] <span class="kw">as </span>int, lcp_array@[r] <span class="kw">as </span>int) by {
+<span data-nosnippet>172</span>                <span class="kw">let </span>i = <span class="self">self</span>@[r + <span class="number">1</span>] <span class="kw">as </span>int;
+<span data-nosnippet>173</span>                assert(i &lt; n &amp;&amp; rank@[i] == <a href="../algebra/magma.rs.html#15">r</a> + <span class="number">1</span>);
+<span data-nosnippet>174</span>                assert(longest(keys, <span class="self">self</span>@[rank@[i] <span class="kw">as </span>int - <span class="number">1</span>] <span class="kw">as </span>int, i,
+<span data-nosnippet>175</span>                    lcp_array@[rank@[i] <span class="kw">as </span>int - <span class="number">1</span>] <span class="kw">as </span>int));
+<span data-nosnippet>176</span>                assert(longest(keys, <span class="self">self</span>@[r] <span class="kw">as </span>int, i, lcp_array@[r] <span class="kw">as </span>int));
+<span data-nosnippet>177</span>                assert forall|k: int| <span class="number">0 </span>&lt;= k &lt; lcp_array@[r] implies
+<span data-nosnippet>178</span>                    <span class="attr">#[trigger] </span>text@[<span class="self">self</span>@[r] <span class="kw">as </span>int + k].eq_spec(<span class="kw-2">&amp;</span>text@[i + k]) by {
+<span data-nosnippet>179</span>                    assert(same_at(keys, <span class="self">self</span>@[r] <span class="kw">as </span>int, i, k));
+<span data-nosnippet>180</span>                }
+<span data-nosnippet>181</span>            }
+<span data-nosnippet>182</span>            <span class="attr">#[verifier::proof_note(<span class="string">"Given a permutation of all suffix starts sorted lexicographically under keys consistent with text equality, LCP construction returns the exact longest common prefix of every adjacent suffix pair and the exact inverse rank permutation, for arbitrary text lengths including zero"</span>)]
+<span data-nosnippet>183</span>            </span>assert(inverse_ranks(<span class="self">self</span>@, rank@));
+<span data-nosnippet>184</span>            <span class="attr">#[verifier::proof_note(<span class="string">"LCP construction makes at most 2n equality comparisons for text length n; the bound excludes the internal cost of equality and allocation, and termination assumes these called operations terminate"</span>)]
+<span data-nosnippet>185</span>            </span>assert(successes + failures &lt;= <span class="number">2 </span>* n);
+<span data-nosnippet>186</span>        }
+<span data-nosnippet>187</span>        (lcp_array, rank)
+<span data-nosnippet>188</span>    }
+<span data-nosnippet>189</span>
+<span data-nosnippet>190</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(result =&gt;
+<span data-nosnippet>191</span>        requires <span class="self">self</span>.valid_for(text@),
+<span data-nosnippet>192</span>        ensures result.len() == text.len(),
+<span data-nosnippet>193</span>            forall|i: int| <span class="number">0 </span>&lt;= i &lt; result.len() ==&gt;
+<span data-nosnippet>194</span>                common_prefix(text@, <span class="self">self</span>@[i] </span><span class="kw">as </span>int, <span class="self">self</span>@[i + <span class="number">1</span>] <span class="kw">as </span>int, result@[i] <span class="kw">as </span>int),
+<span data-nosnippet>195</span>    ))]
+<span data-nosnippet>196</span>    <span class="kw">pub fn </span>lcp_array&lt;T&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, text: <span class="kw-2">&amp;</span>[T]) -&gt; Vec&lt;usize&gt;
+<span data-nosnippet>197</span>    <span class="kw">where
+<span data-nosnippet>198</span>        </span>T: PartialEq,
+<span data-nosnippet>199</span>    {
+<span data-nosnippet>200</span>        <span class="self">self</span>.lcp_array_with_rank(text).<span class="number">0
+<span data-nosnippet>201</span>    </span>}
 <span data-nosnippet>202</span>
-<span data-nosnippet>203</span>    <span class="kw">let </span><span class="kw-2">mut </span>bucket_size = <span class="macro">vec!</span>[<span class="number">0usize</span>; upper + <span class="number">1</span>];
-<span data-nosnippet>204</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>c <span class="kw">in </span>s {
-<span data-nosnippet>205</span>        bucket_size[c] += <span class="number">1</span>;
-<span data-nosnippet>206</span>    }
-<span data-nosnippet>207</span>
-<span data-nosnippet>208</span>    <span class="kw">let </span><span class="kw-2">mut </span>bucket_tail = <span class="macro">vec!</span>[<span class="number">0usize</span>; upper + <span class="number">1</span>];
-<span data-nosnippet>209</span>    {
-<span data-nosnippet>210</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = <span class="number">0usize</span>;
-<span data-nosnippet>211</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..=upper {
-<span data-nosnippet>212</span>            sum += bucket_size[i];
-<span data-nosnippet>213</span>            bucket_tail[i] = sum;
-<span data-nosnippet>214</span>        }
+<span data-nosnippet>203</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verifier::external)]
+<span data-nosnippet>204</span>    </span><span class="kw">fn </span>count_in_order&lt;T&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, text: <span class="kw-2">&amp;</span>[T]) -&gt; usize
+<span data-nosnippet>205</span>    <span class="kw">where
+<span data-nosnippet>206</span>        </span>T: PartialEq,
+<span data-nosnippet>207</span>    {
+<span data-nosnippet>208</span>        <span class="kw">let </span>n = text.len() <span class="kw">as </span>u128;
+<span data-nosnippet>209</span>        <span class="kw">let </span>common: u128 = <span class="self">self
+<span data-nosnippet>210</span>            </span>.lcp_array(text)
+<span data-nosnippet>211</span>            .into_iter()
+<span data-nosnippet>212</span>            .map(|len| len <span class="kw">as </span>u128)
+<span data-nosnippet>213</span>            .sum();
+<span data-nosnippet>214</span>        usize::try_from(n * (n + <span class="number">1</span>) / <span class="number">2 </span>- common).expect(<span class="string">"substring count exceeds usize"</span>)
 <span data-nosnippet>215</span>    }
-<span data-nosnippet>216</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>pos <span class="kw">in </span>lms.iter().rev() {
-<span data-nosnippet>217</span>        <span class="kw">let </span>c = s[pos];
-<span data-nosnippet>218</span>        bucket_tail[c] -= <span class="number">1</span>;
-<span data-nosnippet>219</span>        sa[bucket_tail[c]] = pos;
-<span data-nosnippet>220</span>    }
-<span data-nosnippet>221</span>
-<span data-nosnippet>222</span>    <span class="kw">let </span><span class="kw-2">mut </span>bucket_head = <span class="macro">vec!</span>[<span class="number">0usize</span>; upper + <span class="number">1</span>];
-<span data-nosnippet>223</span>    {
-<span data-nosnippet>224</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = <span class="number">0usize</span>;
-<span data-nosnippet>225</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..=upper {
-<span data-nosnippet>226</span>            bucket_head[i] = sum;
-<span data-nosnippet>227</span>            sum += bucket_size[i];
-<span data-nosnippet>228</span>        }
-<span data-nosnippet>229</span>    }
-<span data-nosnippet>230</span>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
-<span data-nosnippet>231</span>        <span class="kw">let </span>v = sa[i];
-<span data-nosnippet>232</span>        <span class="kw">if </span>v == !<span class="number">0 </span>|| v == <span class="number">0 </span>{
-<span data-nosnippet>233</span>            <span class="kw">continue</span>;
-<span data-nosnippet>234</span>        }
-<span data-nosnippet>235</span>        <span class="kw">let </span>p = v - <span class="number">1</span>;
-<span data-nosnippet>236</span>        <span class="kw">if </span>!is_s[p] {
-<span data-nosnippet>237</span>            <span class="kw">let </span>c = s[p];
-<span data-nosnippet>238</span>            sa[bucket_head[c]] = p;
-<span data-nosnippet>239</span>            bucket_head[c] += <span class="number">1</span>;
-<span data-nosnippet>240</span>        }
-<span data-nosnippet>241</span>    }
-<span data-nosnippet>242</span>
-<span data-nosnippet>243</span>    <span class="kw">let </span><span class="kw-2">mut </span>bucket_tail = <span class="macro">vec!</span>[<span class="number">0usize</span>; upper + <span class="number">1</span>];
-<span data-nosnippet>244</span>    {
-<span data-nosnippet>245</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = <span class="number">0usize</span>;
-<span data-nosnippet>246</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..=upper {
-<span data-nosnippet>247</span>            sum += bucket_size[i];
-<span data-nosnippet>248</span>            bucket_tail[i] = sum;
-<span data-nosnippet>249</span>        }
-<span data-nosnippet>250</span>    }
-<span data-nosnippet>251</span>    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..n).rev() {
-<span data-nosnippet>252</span>        <span class="kw">let </span>v = sa[i];
-<span data-nosnippet>253</span>        <span class="kw">if </span>v == !<span class="number">0 </span>|| v == <span class="number">0 </span>{
-<span data-nosnippet>254</span>            <span class="kw">continue</span>;
-<span data-nosnippet>255</span>        }
-<span data-nosnippet>256</span>        <span class="kw">let </span>p = v - <span class="number">1</span>;
-<span data-nosnippet>257</span>        <span class="kw">if </span>is_s[p] {
-<span data-nosnippet>258</span>            <span class="kw">let </span>c = s[p];
-<span data-nosnippet>259</span>            bucket_tail[c] -= <span class="number">1</span>;
-<span data-nosnippet>260</span>            sa[bucket_tail[c]] = p;
-<span data-nosnippet>261</span>        }
-<span data-nosnippet>262</span>    }
-<span data-nosnippet>263</span>
-<span data-nosnippet>264</span>    sa
-<span data-nosnippet>265</span>}
-<span data-nosnippet>266</span>
-<span data-nosnippet>267</span><span class="kw">fn </span>sa_is(s: <span class="kw-2">&amp;</span>[usize], upper: usize) -&gt; Vec&lt;usize&gt; {
-<span data-nosnippet>268</span>    <span class="kw">let </span>n = s.len();
-<span data-nosnippet>269</span>    <span class="kw">match </span>n {
-<span data-nosnippet>270</span>        <span class="number">0 </span>=&gt; <span class="kw">return </span><span class="macro">vec!</span>[],
-<span data-nosnippet>271</span>        <span class="number">1 </span>=&gt; <span class="kw">return </span><span class="macro">vec!</span>[<span class="number">0</span>],
-<span data-nosnippet>272</span>        <span class="kw">_ </span>=&gt; {}
-<span data-nosnippet>273</span>    }
-<span data-nosnippet>274</span>
-<span data-nosnippet>275</span>    <span class="kw">let </span><span class="kw-2">mut </span>is_s = <span class="macro">vec!</span>[<span class="bool-val">false</span>; n];
-<span data-nosnippet>276</span>    is_s[n - <span class="number">1</span>] = <span class="bool-val">true</span>;
-<span data-nosnippet>277</span>    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..n - <span class="number">1</span>).rev() {
-<span data-nosnippet>278</span>        is_s[i] = <span class="kw">if </span>s[i] &lt; s[i + <span class="number">1</span>] {
-<span data-nosnippet>279</span>            <span class="bool-val">true
-<span data-nosnippet>280</span>        </span>} <span class="kw">else if </span>s[i] &gt; s[i + <span class="number">1</span>] {
-<span data-nosnippet>281</span>            <span class="bool-val">false
-<span data-nosnippet>282</span>        </span>} <span class="kw">else </span>{
-<span data-nosnippet>283</span>            is_s[i + <span class="number">1</span>]
-<span data-nosnippet>284</span>        };
-<span data-nosnippet>285</span>    }
-<span data-nosnippet>286</span>
-<span data-nosnippet>287</span>    <span class="kw">let </span><span class="kw-2">mut </span>lms_map = <span class="macro">vec!</span>[!<span class="number">0</span>; n];
-<span data-nosnippet>288</span>    <span class="kw">let </span><span class="kw-2">mut </span>lms = <span class="macro">vec!</span>[];
-<span data-nosnippet>289</span>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..n {
-<span data-nosnippet>290</span>        <span class="kw">if </span>is_s[i] &amp;&amp; !is_s[i - <span class="number">1</span>] {
-<span data-nosnippet>291</span>            lms_map[i] = lms.len();
-<span data-nosnippet>292</span>            lms.push(i);
-<span data-nosnippet>293</span>        }
-<span data-nosnippet>294</span>    }
-<span data-nosnippet>295</span>
-<span data-nosnippet>296</span>    <span class="kw">let </span><span class="kw-2">mut </span>sa = induced_sort(s, upper, <span class="kw-2">&amp;</span>is_s, <span class="kw-2">&amp;</span>lms);
-<span data-nosnippet>297</span>
-<span data-nosnippet>298</span>    <span class="kw">if </span>lms.len() &gt; <span class="number">1 </span>{
-<span data-nosnippet>299</span>        <span class="kw">let </span><span class="kw-2">mut </span>rec_s = <span class="macro">vec!</span>[<span class="number">0usize</span>; lms.len()];
-<span data-nosnippet>300</span>        <span class="kw">let </span><span class="kw-2">mut </span>rec_upper = <span class="number">0usize</span>;
-<span data-nosnippet>301</span>        <span class="kw">let </span><span class="kw-2">mut </span>prev = !<span class="number">0usize</span>;
-<span data-nosnippet>302</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>pos <span class="kw">in </span><span class="kw-2">&amp;</span>sa {
-<span data-nosnippet>303</span>            <span class="kw">if </span>pos != !<span class="number">0 </span>&amp;&amp; lms_map[pos] != !<span class="number">0 </span>{
-<span data-nosnippet>304</span>                <span class="kw">if </span>prev != !<span class="number">0 </span>{
-<span data-nosnippet>305</span>                    <span class="kw">let </span><span class="kw-2">mut </span>offset = <span class="number">0usize</span>;
-<span data-nosnippet>306</span>                    <span class="kw">loop </span>{
-<span data-nosnippet>307</span>                        <span class="kw">if </span>s[prev + offset] != s[pos + offset]
-<span data-nosnippet>308</span>                            || is_s[prev + offset] != is_s[pos + offset]
-<span data-nosnippet>309</span>                        {
-<span data-nosnippet>310</span>                            rec_upper += <span class="number">1</span>;
-<span data-nosnippet>311</span>                            <span class="kw">break</span>;
-<span data-nosnippet>312</span>                        }
-<span data-nosnippet>313</span>                        <span class="kw">if </span>offset != <span class="number">0 </span>{
-<span data-nosnippet>314</span>                            <span class="kw">let </span>prev_is_lms = lms_map[prev + offset] != !<span class="number">0</span>;
-<span data-nosnippet>315</span>                            <span class="kw">let </span>pos_is_lms = lms_map[pos + offset] != !<span class="number">0</span>;
-<span data-nosnippet>316</span>                            <span class="kw">if </span>prev_is_lms || pos_is_lms {
-<span data-nosnippet>317</span>                                rec_upper += (prev_is_lms != pos_is_lms) <span class="kw">as </span>usize;
-<span data-nosnippet>318</span>                                <span class="kw">break</span>;
-<span data-nosnippet>319</span>                            }
-<span data-nosnippet>320</span>                        }
-<span data-nosnippet>321</span>                        offset += <span class="number">1</span>;
-<span data-nosnippet>322</span>                    }
+<span data-nosnippet>216</span>}
+<span data-nosnippet>217</span>
+<span data-nosnippet>218</span><span class="attr">#[cfg_attr(verus_keep_ghost, verus_verify)]
+<span data-nosnippet>219</span></span><span class="kw">impl </span>Index&lt;usize&gt; <span class="kw">for </span>SuffixArray {
+<span data-nosnippet>220</span>    <span class="kw">type </span>Output = usize;
+<span data-nosnippet>221</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verus_spec(result =&gt; ensures <span class="kw-2">*</span>result == <span class="self">self</span>@[index <span class="kw">as </span>int]</span>))]
+<span data-nosnippet>222</span>    <span class="kw">fn </span>index(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; <span class="kw-2">&amp;</span><span class="self">Self</span>::Output {
+<span data-nosnippet>223</span>        <span class="kw-2">&amp;</span><span class="self">self</span>.sa[index]
+<span data-nosnippet>224</span>    }
+<span data-nosnippet>225</span>}
+<span data-nosnippet>226</span>
+<span data-nosnippet>227</span><span class="attr">#[cfg(verus_keep_ghost)]
+<span data-nosnippet>228</span></span><span class="macro">verus!</span> {
+<span data-nosnippet>229</span>    <span class="kw">impl </span>View <span class="kw">for </span>SuffixArray {
+<span data-nosnippet>230</span>        <span class="kw">type </span>V = Seq&lt;usize&gt;;
+<span data-nosnippet>231</span>        closed spec <span class="kw">fn </span>view(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Seq&lt;usize&gt; { <span class="self">self</span>.sa@ }
+<span data-nosnippet>232</span>    }
+<span data-nosnippet>233</span>
+<span data-nosnippet>234</span>    <span class="kw">impl </span>vstd::std_specs::core::IndexSpecImpl&lt;usize&gt; <span class="kw">for </span>SuffixArray {
+<span data-nosnippet>235</span>        open spec <span class="kw">fn </span>index_req(<span class="kw-2">&amp;</span><span class="self">self</span>, index: <span class="kw-2">&amp;</span>usize) -&gt; bool { <span class="kw-2">*</span>index &lt; <span class="self">self</span>@.len() }
+<span data-nosnippet>236</span>    }
+<span data-nosnippet>237</span>
+<span data-nosnippet>238</span>    <span class="kw">impl </span>SuffixArray {
+<span data-nosnippet>239</span>        <span class="kw">pub </span>closed spec <span class="kw">fn </span>valid_for&lt;T&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, text: Seq&lt;T&gt;) -&gt; bool
+<span data-nosnippet>240</span>            <span class="kw">where </span>T: PartialEq,
+<span data-nosnippet>241</span>        {
+<span data-nosnippet>242</span>            &amp;&amp;&amp; T::obeys_eq_spec()
+<span data-nosnippet>243</span>            &amp;&amp;&amp; permutation(<span class="self">self</span>@, text.len())
+<span data-nosnippet>244</span>            &amp;&amp;&amp; exists|keys: Seq&lt;int&gt;| key_model(text, keys) &amp;&amp; sorted_suffixes(keys, <span class="self">self</span>@)
+<span data-nosnippet>245</span>        }
+<span data-nosnippet>246</span>    }
+<span data-nosnippet>247</span>}
+<span data-nosnippet>248</span>
+<span data-nosnippet>249</span><span class="kw">fn </span>byte_suffixes&lt;<span class="kw">const </span>COUNT: bool&gt;(s: <span class="kw-2">&amp;</span>[u8]) -&gt; (Vec&lt;usize&gt;, usize) {
+<span data-nosnippet>250</span>    <span class="kw">const </span>BRANCH: u32 = <span class="number">1 </span>&lt;&lt; <span class="number">31</span>;
+<span data-nosnippet>251</span>    <span class="kw">let </span>n = s.len();
+<span data-nosnippet>252</span>    <span class="kw">let </span><span class="kw-2">mut </span>frequency = [<span class="number">0usize</span>; <span class="number">256</span>];
+<span data-nosnippet>253</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>ch <span class="kw">in </span>s {
+<span data-nosnippet>254</span>        frequency[usize::from(ch)] += <span class="number">1</span>;
+<span data-nosnippet>255</span>    }
+<span data-nosnippet>256</span>    <span class="kw">let </span>changes = s.windows(<span class="number">2</span>).filter(|x| x[<span class="number">0</span>] != x[<span class="number">1</span>]).count();
+<span data-nosnippet>257</span>    <span class="kw">let </span>largest = <span class="kw-2">*</span>frequency.iter().max().unwrap();
+<span data-nosnippet>258</span>    <span class="comment">// A majority symbol or few changes leave large buckets of equal prefixes.
+<span data-nosnippet>259</span>    </span><span class="kw">if </span>!(<span class="number">1</span>..BRANCH <span class="kw">as </span>usize).contains(<span class="kw-2">&amp;</span>n) || largest.max(n - changes) &gt; n / <span class="number">2 </span>{
+<span data-nosnippet>260</span>        <span class="kw">let </span>sa = <span class="highlight">sa_is</span>(s, <span class="number">256</span>);
+<span data-nosnippet>261</span>        <span class="kw">return if </span>COUNT {
+<span data-nosnippet>262</span>            (Vec::new(), SuffixArray { sa }.count_in_order(s))
+<span data-nosnippet>263</span>        } <span class="kw">else </span>{
+<span data-nosnippet>264</span>            (sa, <span class="number">0</span>)
+<span data-nosnippet>265</span>        };
+<span data-nosnippet>266</span>    }
+<span data-nosnippet>267</span>    <span class="kw">let </span><span class="kw-2">mut </span>alphabet = <span class="number">0</span>;
+<span data-nosnippet>268</span>    <span class="kw">let </span><span class="kw-2">mut </span>codes = [<span class="number">0u16</span>; <span class="number">256</span>];
+<span data-nosnippet>269</span>    <span class="kw">for </span>(code, <span class="kw-2">&amp;</span>f) <span class="kw">in </span>codes.iter_mut().zip(<span class="kw-2">&amp;</span>frequency) {
+<span data-nosnippet>270</span>        alphabet += usize::from(f != <span class="number">0</span>);
+<span data-nosnippet>271</span>        <span class="kw-2">*</span>code = alphabet <span class="kw">as </span>u16;
+<span data-nosnippet>272</span>    }
+<span data-nosnippet>273</span>    <span class="kw">let </span>bits = alphabet.ilog2() + <span class="number">1</span>;
+<span data-nosnippet>274</span>    <span class="kw">let </span>high_bits = bits * (n.ilog2().min(<span class="number">16</span>) / bits).max(<span class="number">1</span>);
+<span data-nosnippet>275</span>    <span class="kw">let </span><span class="kw-2">mut </span>frequency = <span class="macro">vec!</span>[<span class="number">0u32</span>; <span class="number">1 </span>&lt;&lt; high_bits];
+<span data-nosnippet>276</span>    <span class="kw">let </span><span class="kw-2">mut </span>key = <span class="number">0u32</span>;
+<span data-nosnippet>277</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>c <span class="kw">in </span>s.iter().rev() {
+<span data-nosnippet>278</span>        key = (key &gt;&gt; bits) | (u32::from(codes[usize::from(c)]) &lt;&lt; (high_bits - bits));
+<span data-nosnippet>279</span>        frequency[key <span class="kw">as </span>usize] += <span class="number">1</span>;
+<span data-nosnippet>280</span>    }
+<span data-nosnippet>281</span>    <span class="comment">// The bucket supplies the high prefix digits. The packed word keeps the
+<span data-nosnippet>282</span>    // remaining digits and the suffix position.
+<span data-nosnippet>283</span>    </span><span class="kw">let </span>position_bits = n.ilog2() + <span class="number">1</span>;
+<span data-nosnippet>284</span>    <span class="kw">let </span>index_mask = (<span class="number">1u64 </span>&lt;&lt; position_bits) - <span class="number">1</span>;
+<span data-nosnippet>285</span>    <span class="kw">let </span>total = high_bits + (<span class="number">64 </span>- position_bits) / bits * bits;
+<span data-nosnippet>286</span>    <span class="kw">let </span>shift = total - high_bits;
+<span data-nosnippet>287</span>    <span class="kw">let </span>leading: [u8; <span class="number">65</span>] =
+<span data-nosnippet>288</span>        std::array::from_fn(|i| ((i <span class="kw">as </span>u32).saturating_sub(<span class="number">64 </span>- total) / bits) <span class="kw">as </span>u8);
+<span data-nosnippet>289</span>    <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::new();
+<span data-nosnippet>290</span>    <span class="kw">let </span><span class="kw-2">mut </span>next_slot = Vec::new();
+<span data-nosnippet>291</span>    <span class="kw">let </span><span class="kw-2">mut </span>classes = <span class="macro">vec!</span>[<span class="number">0u32</span>; <a href="../algebra/magma.rs.html#189">n</a>];
+<span data-nosnippet>292</span>    <span class="kw">let </span><span class="kw-2">mut </span>lcp_sum = <span class="number">0u64</span>;
+<span data-nosnippet>293</span>    <span class="kw">let </span><span class="kw-2">mut </span>sa = Vec::new();
+<span data-nosnippet>294</span>    <span class="kw">if </span>!COUNT {
+<span data-nosnippet>295</span>        sa.resize(n + <span class="number">1</span>, <span class="number">0</span>);
+<span data-nosnippet>296</span>        sa[<span class="number">0</span>] = n;
+<span data-nosnippet>297</span>    }
+<span data-nosnippet>298</span>    {
+<span data-nosnippet>299</span>        <span class="kw">let </span><span class="kw-2">mut </span>offset = <span class="number">0</span>;
+<span data-nosnippet>300</span>        <span class="kw">for </span>count <span class="kw">in </span><span class="kw-2">&amp;mut </span>frequency {
+<span data-nosnippet>301</span>            offset += <span class="kw-2">*</span>count;
+<span data-nosnippet>302</span>            <span class="kw-2">*</span>count = offset;
+<span data-nosnippet>303</span>        }
+<span data-nosnippet>304</span>        <span class="kw">let </span><span class="kw-2">mut </span>sorted = <span class="macro">vec!</span>[<span class="number">0u64</span>; n];
+<span data-nosnippet>305</span>        <span class="kw">let </span><span class="kw-2">mut </span>key = <span class="number">0</span>;
+<span data-nosnippet>306</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>c) <span class="kw">in </span>s.iter().enumerate().rev() {
+<span data-nosnippet>307</span>            key = (key &gt;&gt; bits) | (u64::from(codes[usize::from(c)]) &lt;&lt; (<span class="number">64 </span>- bits));
+<span data-nosnippet>308</span>            <span class="kw">let </span>value = key &gt;&gt; (<span class="number">64 </span>- total);
+<span data-nosnippet>309</span>            <span class="kw">let </span>cursor = <span class="kw-2">&amp;mut </span>frequency[(value &gt;&gt; shift) <span class="kw">as </span>usize];
+<span data-nosnippet>310</span>            <span class="kw-2">*</span>cursor -= <span class="number">1</span>;
+<span data-nosnippet>311</span>            sorted[<span class="kw-2">*</span>cursor <span class="kw">as </span>usize] = (value &lt;&lt; position_bits) | i <span class="kw">as </span>u64;
+<span data-nosnippet>312</span>        }
+<span data-nosnippet>313</span>        <span class="comment">// Zero is the empty suffix. Every encoded first digit is positive.
+<span data-nosnippet>314</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>previous = <span class="number">0</span>;
+<span data-nosnippet>315</span>        <span class="kw">for </span>(bucket, <span class="kw-2">&amp;</span>start) <span class="kw">in </span>frequency.iter().enumerate() {
+<span data-nosnippet>316</span>            <span class="kw">let </span>start = start <span class="kw">as </span>usize;
+<span data-nosnippet>317</span>            <span class="kw">let </span>end = frequency.get(bucket + <span class="number">1</span>).copied().unwrap_or(n <span class="kw">as </span>u32) <span class="kw">as </span>usize;
+<span data-nosnippet>318</span>            <span class="kw">let </span>bucket_words = <span class="kw-2">&amp;mut </span>sorted[start..end];
+<span data-nosnippet>319</span>            bucket_words.sort_unstable_by_key(|value| value &gt;&gt; position_bits);
+<span data-nosnippet>320</span>            <span class="kw">if </span>!COUNT {
+<span data-nosnippet>321</span>                <span class="kw">for </span>(start, <span class="kw-2">&amp;</span>word) <span class="kw">in </span>sa[start + <span class="number">1</span>..end + <span class="number">1</span>].iter_mut().zip(bucket_words.iter()) {
+<span data-nosnippet>322</span>                    <span class="kw-2">*</span>start = (word &amp; index_mask) <span class="kw">as </span>usize;
 <span data-nosnippet>323</span>                }
-<span data-nosnippet>324</span>                rec_s[lms_map[pos]] = rec_upper;
-<span data-nosnippet>325</span>                prev = pos;
-<span data-nosnippet>326</span>            }
-<span data-nosnippet>327</span>        }
-<span data-nosnippet>328</span>
-<span data-nosnippet>329</span>        <span class="kw">let </span>rec_sa = <span class="kw">if </span>rec_upper + <span class="number">1 </span>== lms.len() {
-<span data-nosnippet>330</span>            <span class="kw">let </span><span class="kw-2">mut </span>rec_sa = <span class="macro">vec!</span>[<span class="number">0usize</span>; lms.len()];
-<span data-nosnippet>331</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..lms.len() {
-<span data-nosnippet>332</span>                rec_sa[rec_s[i]] = i;
-<span data-nosnippet>333</span>            }
-<span data-nosnippet>334</span>            rec_sa
-<span data-nosnippet>335</span>        } <span class="kw">else </span>{
-<span data-nosnippet>336</span>            <span class="highlight">sa_is</span>(<span class="kw-2">&amp;</span>rec_s, rec_upper)
-<span data-nosnippet>337</span>        };
-<span data-nosnippet>338</span>
-<span data-nosnippet>339</span>        <span class="kw">let </span><span class="kw-2">mut </span>ordered_lms = Vec::with_capacity(lms.len());
-<span data-nosnippet>340</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>i <span class="kw">in </span><span class="kw-2">&amp;</span>rec_sa {
-<span data-nosnippet>341</span>            ordered_lms.push(lms[i]);
-<span data-nosnippet>342</span>        }
-<span data-nosnippet>343</span>        sa = induced_sort(s, upper, <span class="kw-2">&amp;</span>is_s, <span class="kw-2">&amp;</span>ordered_lms);
-<span data-nosnippet>344</span>    }
-<span data-nosnippet>345</span>
-<span data-nosnippet>346</span>    sa
-<span data-nosnippet>347</span>}</code></pre></div></div></div></section></div></main></body></html>
+<span data-nosnippet>324</span>            }
+<span data-nosnippet>325</span>            <span class="kw">let </span><span class="kw-2">mut </span>offset = start + <span class="number">1</span>;
+<span data-nosnippet>326</span>            <span class="kw">for </span>group <span class="kw">in </span>bucket_words.chunk_by(|left, right| {
+<span data-nosnippet>327</span>                left &gt;&gt; (position_bits + bits) == right &gt;&gt; (position_bits + bits)
+<span data-nosnippet>328</span>            }) {
+<span data-nosnippet>329</span>                <span class="kw">let </span>key = ((bucket <span class="kw">as </span>u64) &lt;&lt; shift) | (group[<span class="number">0</span>] &gt;&gt; position_bits);
+<span data-nosnippet>330</span>                <span class="kw">if </span>COUNT {
+<span data-nosnippet>331</span>                    <span class="kw">let </span>diff: u64 = previous ^ key;
+<span data-nosnippet>332</span>                    lcp_sum += u64::from(leading[diff.leading_zeros() <span class="kw">as </span>usize]);
+<span data-nosnippet>333</span>                    previous = key;
+<span data-nosnippet>334</span>                }
+<span data-nosnippet>335</span>                <span class="kw">if </span>group.len() &gt; <span class="number">1 </span>{
+<span data-nosnippet>336</span>                    <span class="kw">if </span>group[<span class="number">0</span>] &gt;&gt; position_bits == group[group.len() - <span class="number">1</span>] &gt;&gt; position_bits {
+<span data-nosnippet>337</span>                        <span class="kw">let </span>tag = next_slot.len() <span class="kw">as </span>u32 + <span class="number">1</span>;
+<span data-nosnippet>338</span>                        next_slot.push(offset <span class="kw">as </span>u32);
+<span data-nosnippet>339</span>                        <span class="kw">for </span><span class="kw-2">&amp;</span>word <span class="kw">in </span>group {
+<span data-nosnippet>340</span>                            classes[(word &amp; index_mask) <span class="kw">as </span>usize] = tag;
+<span data-nosnippet>341</span>                        }
+<span data-nosnippet>342</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>343</span>                        <span class="kw">let </span><span class="kw-2">mut </span>start = offset;
+<span data-nosnippet>344</span>                        <span class="kw">for </span>equal <span class="kw">in </span>group
+<span data-nosnippet>345</span>                            .chunk_by(|left, right| left &gt;&gt; position_bits == right &gt;&gt; position_bits)
+<span data-nosnippet>346</span>                        {
+<span data-nosnippet>347</span>                            <span class="kw">let </span>index = edges.len();
+<span data-nosnippet>348</span>                            edges.push(<span class="kw">if </span>COUNT {
+<span data-nosnippet>349</span>                                ((bucket <span class="kw">as </span>u64) &lt;&lt; shift) | (equal[<span class="number">0</span>] &gt;&gt; position_bits)
+<span data-nosnippet>350</span>                            } <span class="kw">else </span>{
+<span data-nosnippet>351</span>                                start <span class="kw">as </span>u64
+<span data-nosnippet>352</span>                            });
+<span data-nosnippet>353</span>                            start += equal.len();
+<span data-nosnippet>354</span>                            <span class="kw">for </span><span class="kw-2">&amp;</span>word <span class="kw">in </span>equal {
+<span data-nosnippet>355</span>                                <span class="kw">let </span>position = (word &amp; index_mask) <span class="kw">as </span>usize;
+<span data-nosnippet>356</span>                                classes[position] = BRANCH | index <span class="kw">as </span>u32;
+<span data-nosnippet>357</span>                            }
+<span data-nosnippet>358</span>                        }
+<span data-nosnippet>359</span>                    }
+<span data-nosnippet>360</span>                }
+<span data-nosnippet>361</span>                offset += group.len();
+<span data-nosnippet>362</span>            }
+<span data-nosnippet>363</span>        }
+<span data-nosnippet>364</span>    }
+<span data-nosnippet>365</span>    <span class="kw">let </span>triangular = n <span class="kw">as </span>u64 * (n <span class="kw">as </span>u64 + <span class="number">1</span>) / <span class="number">2</span>;
+<span data-nosnippet>366</span>    <span class="comment">// A prefix with one possible next byte inherits its successor's order.
+<span data-nosnippet>367</span>    // Only branching prefixes need positions in the reduced string.
+<span data-nosnippet>368</span>    </span><span class="kw">let </span><span class="kw-2">mut </span>names = Vec::new();
+<span data-nosnippet>369</span>    <span class="kw">let </span><span class="kw-2">mut </span>starts = Vec::new();
+<span data-nosnippet>370</span>    <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>class) <span class="kw">in </span>classes.iter().enumerate() {
+<span data-nosnippet>371</span>        <span class="kw">if </span>class &gt;= BRANCH {
+<span data-nosnippet>372</span>            starts.push(i);
+<span data-nosnippet>373</span>            names.push((class - BRANCH) <span class="kw">as </span>usize);
+<span data-nosnippet>374</span>        }
+<span data-nosnippet>375</span>    }
+<span data-nosnippet>376</span>    <span class="kw">let </span>order = <span class="highlight">sa_is</span>(<span class="kw-2">&amp;</span>names, edges.len().max(<span class="number">1</span>));
+<span data-nosnippet>377</span>    <span class="kw">if </span>!COUNT {
+<span data-nosnippet>378</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>suffix <span class="kw">in </span><span class="kw-2">&amp;</span>order[<span class="number">1</span>..] {
+<span data-nosnippet>379</span>            <span class="kw">let </span>position = starts[suffix];
+<span data-nosnippet>380</span>            <span class="kw">let </span>offset = <span class="kw-2">&amp;mut </span>edges[names[suffix]];
+<span data-nosnippet>381</span>            sa[<span class="kw-2">*</span>offset <span class="kw">as </span>usize] = position;
+<span data-nosnippet>382</span>            <span class="kw-2">*</span>offset += <span class="number">1</span>;
+<span data-nosnippet>383</span>            <span class="kw">let </span><span class="kw-2">mut </span>i = position;
+<span data-nosnippet>384</span>            <span class="kw">while </span>i &gt; <span class="number">0 </span>{
+<span data-nosnippet>385</span>                <span class="kw">let </span>tag = classes[i - <span class="number">1</span>].wrapping_sub(<span class="number">1</span>) <span class="kw">as </span>usize;
+<span data-nosnippet>386</span>                <span class="kw">if </span>tag &gt;= next_slot.len() {
+<span data-nosnippet>387</span>                    <span class="kw">break</span>;
+<span data-nosnippet>388</span>                }
+<span data-nosnippet>389</span>                i -= <span class="number">1</span>;
+<span data-nosnippet>390</span>                <span class="kw">let </span>offset = <span class="kw-2">&amp;mut </span>next_slot[tag];
+<span data-nosnippet>391</span>                sa[<span class="kw-2">*</span>offset <span class="kw">as </span>usize] = i;
+<span data-nosnippet>392</span>                <span class="kw-2">*</span>offset += <span class="number">1</span>;
+<span data-nosnippet>393</span>            }
+<span data-nosnippet>394</span>        }
+<span data-nosnippet>395</span>        <span class="kw">return </span>(sa, <span class="number">0</span>);
+<span data-nosnippet>396</span>    }
+<span data-nosnippet>397</span>    starts.push(n);
+<span data-nosnippet>398</span>    <span class="kw">let </span>m = names.len();
+<span data-nosnippet>399</span>    <span class="kw">let </span><span class="kw-2">mut </span>predecessor = <span class="macro">vec!</span>[(<span class="number">0u32</span>, <span class="number">0u32</span>); m];
+<span data-nosnippet>400</span>    <span class="kw">for </span>(rank, pair) <span class="kw">in </span>order.windows(<span class="number">2</span>).enumerate() {
+<span data-nosnippet>401</span>        predecessor[pair[<span class="number">1</span>]] = (pair[<span class="number">0</span>] <span class="kw">as </span>u32, rank <span class="kw">as </span>u32 + <span class="number">1</span>);
+<span data-nosnippet>402</span>    }
+<span data-nosnippet>403</span>    <span class="kw">let </span><span class="kw-2">mut </span>height = <span class="number">0</span>;
+<span data-nosnippet>404</span>    <span class="kw">let </span><span class="kw-2">mut </span>lcp = <span class="macro">vec!</span>[<span class="number">0u32</span>; m + <span class="number">1</span>];
+<span data-nosnippet>405</span>    <span class="kw">for </span>(i, (j, rank)) <span class="kw">in </span>predecessor.into_iter().enumerate() {
+<span data-nosnippet>406</span>        <span class="kw">let </span>j = j <span class="kw">as </span>usize;
+<span data-nosnippet>407</span>        <span class="kw">while </span>i + height &lt; m &amp;&amp; j + height &lt; m &amp;&amp; names[i + height] == names[j + height] {
+<span data-nosnippet>408</span>            height += <span class="number">1</span>;
+<span data-nosnippet>409</span>        }
+<span data-nosnippet>410</span>        <span class="kw">let </span><span class="kw-2">mut </span>bytes = starts[i + height] - starts[i];
+<span data-nosnippet>411</span>        <span class="kw">if </span>i + height &lt; m &amp;&amp; j + height &lt; m {
+<span data-nosnippet>412</span>            <span class="kw">let </span>left = edges[names[i + height]];
+<span data-nosnippet>413</span>            <span class="kw">let </span>right = edges[names[j + height]];
+<span data-nosnippet>414</span>            bytes += usize::from(leading[(left ^ right).leading_zeros() <span class="kw">as </span>usize]);
+<span data-nosnippet>415</span>        }
+<span data-nosnippet>416</span>        <span class="kw">if </span>j &lt; m &amp;&amp; (edges[names[i]] ^ edges[names[j]]) &gt;&gt; bits == <span class="number">0 </span>{
+<span data-nosnippet>417</span>            lcp_sum += bytes <span class="kw">as </span>u64;
+<span data-nosnippet>418</span>        }
+<span data-nosnippet>419</span>        lcp[rank <span class="kw">as </span>usize] = bytes <span class="kw">as </span>u32;
+<span data-nosnippet>420</span>        height = height.saturating_sub(<span class="number">1</span>);
+<span data-nosnippet>421</span>    }
+<span data-nosnippet>422</span>
+<span data-nosnippet>423</span>    <span class="kw">let </span>rmq = RangeMinimumQuery::new(lcp);
+<span data-nosnippet>424</span>    <span class="kw">let </span><span class="kw-2">mut </span>last_rank = <span class="macro">vec!</span>[usize::MAX; next_slot.len()];
+<span data-nosnippet>425</span>    <span class="kw">for </span>(rank, <span class="kw-2">&amp;</span>suffix) <span class="kw">in </span>order.iter().enumerate().skip(<span class="number">1</span>) {
+<span data-nosnippet>426</span>        <span class="kw">let </span>position = starts[suffix];
+<span data-nosnippet>427</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = position;
+<span data-nosnippet>428</span>        <span class="kw">while </span>i &gt; <span class="number">0 </span>{
+<span data-nosnippet>429</span>            <span class="kw">let </span>tag = classes[i - <span class="number">1</span>].wrapping_sub(<span class="number">1</span>) <span class="kw">as </span>usize;
+<span data-nosnippet>430</span>            <span class="kw">if </span>tag &gt;= next_slot.len() {
+<span data-nosnippet>431</span>                <span class="kw">break</span>;
+<span data-nosnippet>432</span>            }
+<span data-nosnippet>433</span>            i -= <span class="number">1</span>;
+<span data-nosnippet>434</span>            <span class="kw">let </span>old = std::mem::replace(<span class="kw-2">&amp;mut </span>last_rank[tag], rank + <span class="number">1</span>);
+<span data-nosnippet>435</span>            <span class="kw">if </span>old != usize::MAX {
+<span data-nosnippet>436</span>                lcp_sum += u64::from(rmq.fold(old, rank + <span class="number">1</span>)) + (position - i) <span class="kw">as </span>u64;
+<span data-nosnippet>437</span>            }
+<span data-nosnippet>438</span>        }
+<span data-nosnippet>439</span>    }
+<span data-nosnippet>440</span>    (
+<span data-nosnippet>441</span>        sa,
+<span data-nosnippet>442</span>        usize::try_from(triangular - lcp_sum).expect(<span class="string">"substring count exceeds usize"</span>),
+<span data-nosnippet>443</span>    )
+<span data-nosnippet>444</span>}
+<span data-nosnippet>445</span>
+<span data-nosnippet>446</span><span class="kw">fn </span>sa_is&lt;T&gt;(text: <span class="kw-2">&amp;</span>[T], alphabet: usize) -&gt; Vec&lt;usize&gt;
+<span data-nosnippet>447</span><span class="kw">where
+<span data-nosnippet>448</span>    </span>T: Copy + Ord + Into&lt;usize&gt;,
+<span data-nosnippet>449</span>{
+<span data-nosnippet>450</span>    <span class="kw">let </span>n = text.len();
+<span data-nosnippet>451</span>
+<span data-nosnippet>452</span>    <span class="kw">let </span><span class="kw-2">mut </span>ends = <span class="macro">vec!</span>[<span class="number">0</span>; alphabet];
+<span data-nosnippet>453</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>ch <span class="kw">in </span>text {
+<span data-nosnippet>454</span>        ends[ch.into()] += <span class="number">1</span>;
+<span data-nosnippet>455</span>    }
+<span data-nosnippet>456</span>    <span class="kw">let </span><span class="kw-2">mut </span>total = <span class="number">1</span>;
+<span data-nosnippet>457</span>    <span class="kw">for </span>end <span class="kw">in </span><span class="kw-2">&amp;mut </span>ends {
+<span data-nosnippet>458</span>        total += <span class="kw-2">*</span>end;
+<span data-nosnippet>459</span>        <span class="kw-2">*</span>end = total;
+<span data-nosnippet>460</span>    }
+<span data-nosnippet>461</span>
+<span data-nosnippet>462</span>    <span class="kw">let </span><span class="kw-2">mut </span>lms = Vec::with_capacity(n / <span class="number">3</span>);
+<span data-nosnippet>463</span>    <span class="kw">let </span><span class="kw-2">mut </span>mark = <span class="macro">vec!</span>[<span class="number">0u64</span>; n.div_ceil(<span class="number">64</span>)];
+<span data-nosnippet>464</span>    <span class="kw">let </span><span class="kw-2">mut </span>ascending = <span class="bool-val">false</span>;
+<span data-nosnippet>465</span>    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">1</span>..n).rev() {
+<span data-nosnippet>466</span>        <span class="kw">let </span>a = text[i - <span class="number">1</span>];
+<span data-nosnippet>467</span>        <span class="kw">let </span>b = text[i];
+<span data-nosnippet>468</span>        <span class="kw">if </span>a &gt; b &amp;&amp; ascending {
+<span data-nosnippet>469</span>            lms.push(i);
+<span data-nosnippet>470</span>            mark[i / <span class="number">64</span>] |= <span class="number">1 </span>&lt;&lt; (i % <span class="number">64</span>);
+<span data-nosnippet>471</span>        }
+<span data-nosnippet>472</span>        ascending = a &lt; b || (a == b &amp;&amp; ascending);
+<span data-nosnippet>473</span>    }
+<span data-nosnippet>474</span>    lms.reverse();
+<span data-nosnippet>475</span>    <span class="kw">let </span><span class="kw-2">mut </span>sa = <span class="macro">vec!</span>[<span class="number">0</span>; n + <span class="number">1</span>];
+<span data-nosnippet>476</span>    <span class="kw">let </span><span class="kw-2">mut </span>cursors = ends.clone();
+<span data-nosnippet>477</span>    <span class="kw">let </span><span class="kw-2">mut </span>induce = |sa: <span class="kw-2">&amp;mut </span>[usize], order: <span class="kw-2">&amp;</span>[usize]| {
+<span data-nosnippet>478</span>        sa.fill(<span class="number">0</span>);
+<span data-nosnippet>479</span>        sa[<span class="number">0</span>] = n;
+<span data-nosnippet>480</span>        cursors.copy_from_slice(<span class="kw-2">&amp;</span>ends);
+<span data-nosnippet>481</span>        <span class="comment">// SAFETY: Each cursor stays in its symbol bucket. A nonzero live slot denotes
+<span data-nosnippet>482</span>        // a position in 1..=n, or its complement on the reverse sweep.
+<span data-nosnippet>483</span>        </span><span class="kw">unsafe </span>{
+<span data-nosnippet>484</span>            <span class="kw">let </span>array = sa.as_mut_ptr();
+<span data-nosnippet>485</span>            <span class="kw">let </span>input = text.as_ptr();
+<span data-nosnippet>486</span>            <span class="kw">let </span>work = cursors.as_mut_ptr();
+<span data-nosnippet>487</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>i <span class="kw">in </span>order.iter().rev() {
+<span data-nosnippet>488</span>                <span class="kw">let </span>c = <span class="kw-2">&amp;mut *</span>work.add((<span class="kw-2">*</span>input.add(i)).into());
+<span data-nosnippet>489</span>                <span class="kw-2">*</span>c -= <span class="number">1</span>;
+<span data-nosnippet>490</span>                <span class="kw-2">*</span>array.add(<span class="kw-2">*</span>c) = i;
+<span data-nosnippet>491</span>            }
+<span data-nosnippet>492</span>            cursors[<span class="number">0</span>] = <span class="number">1</span>;
+<span data-nosnippet>493</span>            <a href="../num/bounded.rs.html#2-17">cursors</a>[<span class="number">1</span>..].copy_from_slice(<span class="kw-2">&amp;</span>ends[..alphabet - <span class="number">1</span>]);
+<span data-nosnippet>494</span>            <span class="kw">let </span>work = cursors.as_mut_ptr();
+<span data-nosnippet>495</span>            <span class="kw">for </span>r <span class="kw">in </span><span class="number">0</span>..=n {
+<span data-nosnippet>496</span>                <span class="kw">let </span>i = <span class="kw-2">*</span>array.add(r);
+<span data-nosnippet>497</span>                <span class="kw">if </span>i != <span class="number">0 </span>&amp;&amp; i &lt;= n {
+<span data-nosnippet>498</span>                    <span class="kw">let </span>j = i - <span class="number">1</span>;
+<span data-nosnippet>499</span>                    <span class="kw">let </span>sym = <span class="kw-2">*</span>input.add(j);
+<span data-nosnippet>500</span>                    <span class="kw">let </span>c = <span class="kw-2">&amp;mut *</span>work.add(sym.into());
+<span data-nosnippet>501</span>                    <span class="kw-2">*</span>array.add(<span class="kw-2">*</span>c) = <span class="kw">if </span>j &gt; <span class="number">0 </span>&amp;&amp; <span class="kw-2">*</span>input.add(j - <span class="number">1</span>) &lt; sym {
+<span data-nosnippet>502</span>                        !j
+<span data-nosnippet>503</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>504</span>                        j
+<span data-nosnippet>505</span>                    };
+<span data-nosnippet>506</span>                    <span class="kw-2">*</span>c += <span class="number">1</span>;
+<span data-nosnippet>507</span>                }
+<span data-nosnippet>508</span>            }
+<span data-nosnippet>509</span>            cursors.copy_from_slice(<span class="kw-2">&amp;</span>ends);
+<span data-nosnippet>510</span>            <span class="kw">let </span>work = cursors.as_mut_ptr();
+<span data-nosnippet>511</span>            <span class="kw">for </span>r <span class="kw">in </span>(<span class="number">1</span>..=n).<a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">rev</a>() {
+<span data-nosnippet>512</span>                <span class="kw">let </span>i = <span class="kw-2">*</span>array.add(r);
+<span data-nosnippet>513</span>                <span class="kw">if </span>i &gt; n {
+<span data-nosnippet>514</span>                    <span class="kw">let </span>j = !i - <span class="number">1</span>;
+<span data-nosnippet>515</span>                    <span class="kw-2">*</span>array.add(r) = j + <span class="number">1</span>;
+<span data-nosnippet>516</span>                    <span class="kw">let </span>sym = <span class="kw-2">*</span>input.add(j);
+<span data-nosnippet>517</span>                    <span class="kw">let </span>c = <span class="kw-2">&amp;mut *</span>work.add(sym.into());
+<span data-nosnippet>518</span>                    <span class="kw-2">*</span>c -= <span class="number">1</span>;
+<span data-nosnippet>519</span>                    <span class="kw-2">*</span>array.add(<span class="kw-2">*</span>c) = <span class="kw">if </span>j &gt; <span class="number">0 </span>&amp;&amp; <span class="kw-2">*</span>input.add(j - <span class="number">1</span>) &lt;= sym {
+<span data-nosnippet>520</span>                        !j
+<span data-nosnippet>521</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>522</span>                        j
+<span data-nosnippet>523</span>                    };
+<span data-nosnippet>524</span>                }
+<span data-nosnippet>525</span>            }
+<span data-nosnippet>526</span>        }
+<span data-nosnippet>527</span>    };
+<span data-nosnippet>528</span>    induce(<span class="kw-2">&amp;mut </span>sa, <span class="kw-2">&amp;</span>lms);
+<span data-nosnippet>529</span>    <span class="kw">if </span>lms.len() &lt;= <span class="number">1 </span>{
+<span data-nosnippet>530</span>        <span class="kw">return </span>sa;
+<span data-nosnippet>531</span>    }
+<span data-nosnippet>532</span>
+<span data-nosnippet>533</span>    <span class="comment">// Consecutive LMS positions are at least two symbols apart.
+<span data-nosnippet>534</span>    </span><span class="kw">let </span><span class="kw-2">mut </span>names = <span class="macro">vec!</span>[<span class="number">0usize</span>; n.div_ceil(<span class="number">2</span>)];
+<span data-nosnippet>535</span>    <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
+<span data-nosnippet>536</span>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..=n {
+<span data-nosnippet>537</span>        <span class="kw">let </span>p = sa[i];
+<span data-nosnippet>538</span>        <span class="kw">if </span>mark[p / <span class="number">64</span>] &gt;&gt; (p % <span class="number">64</span>) &amp; <span class="number">1 </span>!= <span class="number">0 </span>{
+<span data-nosnippet>539</span>            sa[count] = p;
+<span data-nosnippet>540</span>            count += <span class="number">1</span>;
+<span data-nosnippet>541</span>        }
+<span data-nosnippet>542</span>    }
+<span data-nosnippet>543</span>    <span class="kw">let </span><span class="kw-2">mut </span>end = n;
+<span data-nosnippet>544</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>p <span class="kw">in </span>lms.iter().rev() {
+<span data-nosnippet>545</span>        names[p / <span class="number">2</span>] = end - p;
+<span data-nosnippet>546</span>        end = p;
+<span data-nosnippet>547</span>    }
+<span data-nosnippet>548</span>    <span class="kw">let </span><span class="kw-2">mut </span>rank = <span class="number">0</span>;
+<span data-nosnippet>549</span>    <span class="kw">let </span><span class="kw-2">mut </span>previous = <span class="prelude-val">None</span>;
+<span data-nosnippet>550</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>p <span class="kw">in </span><span class="kw-2">&amp;</span>sa[..count] {
+<span data-nosnippet>551</span>        <span class="kw">let </span>len = names[p / <span class="number">2</span>];
+<span data-nosnippet>552</span>        <span class="comment">// Only the last LMS substring ends in the implicit sentinel.
+<span data-nosnippet>553</span>        </span><span class="kw">let </span>block = text.get(p..=p + len);
+<span data-nosnippet>554</span>        <span class="kw">if </span>previous.is_some_and(|prev| prev != block) {
+<span data-nosnippet>555</span>            rank += <span class="number">1</span>;
+<span data-nosnippet>556</span>        }
+<span data-nosnippet>557</span>        names[p / <span class="number">2</span>] = rank;
+<span data-nosnippet>558</span>        previous = <span class="prelude-val">Some</span>(block);
+<span data-nosnippet>559</span>    }
+<span data-nosnippet>560</span>    <span class="kw">if </span>rank + <span class="number">1 </span>&lt; count {
+<span data-nosnippet>561</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>p) <span class="kw">in </span>lms.iter().enumerate() {
+<span data-nosnippet>562</span>            names[i] = names[p / <span class="number">2</span>];
+<span data-nosnippet>563</span>        }
+<span data-nosnippet>564</span>        <span class="kw">let </span>order = <span class="highlight">sa_is</span>(<span class="kw-2">&amp;</span>names[..count], rank + <span class="number">1</span>);
+<span data-nosnippet>565</span>        <span class="kw">for </span>(out, <span class="kw-2">&amp;</span>i) <span class="kw">in </span>sa[..count].iter_mut().zip(<span class="kw-2">&amp;</span>order[<span class="number">1</span>..]) {
+<span data-nosnippet>566</span>            <span class="kw-2">*</span>out = lms[i];
+<span data-nosnippet>567</span>        }
+<span data-nosnippet>568</span>    }
+<span data-nosnippet>569</span>    lms.copy_from_slice(<span class="kw-2">&amp;</span>sa[..count]);
+<span data-nosnippet>570</span>    induce(<span class="kw-2">&amp;mut </span>sa, <span class="kw-2">&amp;</span>lms);
+<span data-nosnippet>571</span>    sa
+<span data-nosnippet>572</span>}</code></pre></div></div></div></section></div></main></body></html>
