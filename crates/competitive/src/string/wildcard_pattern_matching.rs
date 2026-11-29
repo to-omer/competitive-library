@@ -12,9 +12,8 @@ pub fn wildcard_pattern_matching(p: &[u8], s: &[u8]) -> Vec<bool> {
 
 // The score is sum(mask_s * mask_p * (s - p)^2), an integer >= 1 on a mismatch.
 // For n,m <= 2^22, 65536 * gamma_3295 * sqrt(n*m) + 2^-900 < 0.100556.
-// This includes fixed-root generation, partial transforms, leaf products and the
-// final addition of exact square sums. Each tile owns its outputs; scores from
-// different tiles or pattern pieces are never added in floating point.
+// This includes fixed-root generation, partial transforms and leaf products.
+// Scores from separate tiles or pattern pieces are never added in floating point.
 const FFT_LIMIT: usize = 1 << 22;
 
 fn matching_with_limit(p: &[u8], s: &[u8], limit: usize) -> Vec<bool> {
@@ -55,156 +54,97 @@ fn capacity<T>(len: usize) -> Vec<T> {
     result
 }
 
-fn square(ch: u8) -> u64 {
-    let value = i64::from(ch) - 128;
-    if ch == b'?' {
-        0
-    } else {
-        (value * value) as u64
-    }
-}
-
-// Reuse pattern transforms only when the estimated transform work decreases.
-fn transform_length(p: usize, s: usize, lanes: usize, terms: usize) -> usize {
-    let full = s.next_power_of_two().max(2 * lanes);
-    let mut length = full;
-    let mut best = (2 * terms + 1) * full * full.ilog2() as usize;
-    let mut option = (2 * p - 1).next_power_of_two().max(2 * lanes);
-    while option < full {
-        let blocks = (s - p + 1).div_ceil(option - p + 1);
-        let cost = (terms + (terms + 1) * blocks) * option * option.ilog2() as usize;
-        if cost < best {
-            length = option;
-            best = cost;
-        }
-        option *= 2;
-    }
-    length
-}
-
 macro_rules! matching_kernel {
     ([$($qualifier:tt)*] $(#[$attr:meta])*; $block:ident, $lanes:literal) => {
         $(#[$attr])*
-        pub $($qualifier)* fn run<T>(p: &[u8], s: &[u8], convert: impl FnMut(f64) -> T) -> Vec<T> {
-            match (!p.contains(&b'?'), !s.contains(&b'?')) {
-                (true, true) => general::<_, 1, true, true>(p, s, convert),
-                (true, false) => general::<_, 2, true, false>(p, s, convert),
-                (false, true) => general::<_, 2, false, true>(p, s, convert),
-                (false, false) => general::<_, 3, false, false>(p, s, convert),
-            }
-        }
-
-        $(#[$attr])*
-        $($qualifier)* fn general<T, const TERMS: usize, const PCLEAR: bool, const SCLEAR: bool>(
+        pub $($qualifier)* fn run<T>(
             p: &[u8],
             s: &[u8],
             mut convert: impl FnMut(f64) -> T,
         ) -> Vec<T> {
-            let length = transform_length(p.len(), s.len(), $lanes, TERMS);
-            let n = length / 2;
-            let step = length - p.len() + 1;
-            let mut text: [Vec<$block>; TERMS] = std::array::from_fn(|_| capacity(n / $lanes));
-            let mut pattern: [Vec<$block>; TERMS] = std::array::from_fn(|_| capacity(n / $lanes));
-            pack::<TERMS, true, PCLEAR>(p, n, &mut pattern);
-            for part in &mut pattern {
-                fft_soa(part);
-            }
-            let mut window = if PCLEAR {
-                s[..p.len()].iter().map(|&ch| square(ch)).sum::<u64>()
-            } else {
-                0
-            };
-            let pattern_square = if SCLEAR {
-                p.iter().map(|&ch| square(ch)).sum::<u64>()
-            } else {
-                0
-            };
-            let mut result = Vec::with_capacity(s.len() - p.len() + 1);
-            for start in (0..s.len() - p.len() + 1).step_by(step) {
-                let count = step.min(s.len() - p.len() + 1 - start);
-                let bytes = &s[start..start + count + p.len() - 1];
-                pack::<TERMS, false, PCLEAR>(bytes, n, &mut text);
-                for part in &mut text {
-                    fft_soa(part);
-                }
-                with_roots(n / 2, |cache| {
-                    for block in 0..text[0].len() {
-                        let mut br = [splat(0.); TERMS];
-                        let mut bi = br;
-                        for term in 0..TERMS {
-                            (br[term], bi[term]) = load(&pattern[term][block]);
+            let n = s.len().next_power_of_two().max(2 * $lanes) / 2;
+            let blocks = n / $lanes;
+            let mut pattern: Vec<$block> = capacity(blocks);
+            let mut text: Vec<$block> = capacity(blocks);
+            let mut product: Vec<$block> = capacity(blocks);
+            // Reuse both transform buffers after adding each term to the product.
+            for term in 0..3 {
+                macro_rules! pack_term {
+                    ($buffer:ident, $src:ident, $reverse:literal, $coefficient:expr) => {{
+                        $buffer.clear();
+                        for (i, slot) in $buffer.spare_capacity_mut()[..blocks].iter_mut().enumerate() {
+                            let (x, mask) = values($src, i * $lanes, $reverse);
+                            let (y, other) = values($src, n + i * $lanes, $reverse);
+                            let mut block = $block::default();
+                            store(&mut block, $coefficient(x, mask), $coefficient(y, other));
+                            slot.write(block);
                         }
-                        let mut rr = splat(0.);
-                        let mut ri = rr;
-                        let w = eval_twiddle(cache, 1, text[0].len(), block);
+                        // SAFETY: every slot in the new length was initialized above.
+                        unsafe { $buffer.set_len(blocks); }
+                    }};
+                }
+                match term {
+                    0 => {
+                        pack_term!(pattern, p, true, |_, m| m);
+                        pack_term!(text, s, false, |x, m| mul(mul(x, x), m));
+                    }
+                    1 => {
+                        pack_term!(pattern, p, true, |x, m| mul(x, m));
+                        pack_term!(text, s, false, |x, m| mul(mul(splat(-2.), x), m));
+                    }
+                    _ => {
+                        pack_term!(pattern, p, true, |x, m| mul(mul(x, x), m));
+                        pack_term!(text, s, false, |_, m| m);
+                    }
+                }
+                fft_soa(&mut pattern);
+                fft_soa(&mut text);
+                with_roots(n / 2, |cache| {
+                    for i in 0..blocks {
+                        let (mut br, mut bi) = load(&pattern[i]);
+                        let (mut rr, mut ri) = if term == 0 {
+                            (splat(0.), splat(0.))
+                        } else {
+                            load(&product[i])
+                        };
+                        let w = eval_twiddle(cache, 1, blocks, i);
                         let wr = first(w.re, 1.);
                         let wi = first(w.im, 0.);
                         for lane in 0..$lanes {
-                            for term in 0..TERMS {
-                                let ar = splat(text[term][block].re[lane]);
-                                let ai = splat(text[term][block].im[lane]);
-                                multiply_accumulate(&mut rr, &mut ri, ar, ai, br[term], bi[term]);
-                            }
-                            if lane != $lanes - 1 {
-                                for term in 0..TERMS {
-                                    br[term] = rotate(br[term]);
-                                    bi[term] = rotate(bi[term]);
-                                    (br[term], bi[term]) = complex_mul(br[term], bi[term], wr, wi);
-                                }
+                            let ar = splat(text[i].re[lane]);
+                            let ai = splat(text[i].im[lane]);
+                            multiply_accumulate(&mut rr, &mut ri, ar, ai, br, bi);
+                            if lane + 1 < $lanes {
+                                (br, bi) = complex_mul(rotate(br), rotate(bi), wr, wi);
                             }
                         }
-                        store(&mut text[0][block], rr, ri);
+                        if term == 0 {
+                            let mut block = $block::default();
+                            store(&mut block, rr, ri);
+                            product.spare_capacity_mut()[i].write(block);
+                        } else {
+                            store(&mut product[i], rr, ri);
+                        }
                     }
                 });
-                ifft_soa(&mut text[0]);
-                for i in p.len() - 1..p.len() - 1 + count {
-                    let mut value = if i < n {
-                        text[0][i / $lanes].re[i % $lanes]
-                    } else {
-                        text[0][(i - n) / $lanes].im[i % $lanes]
-                    };
-                    if PCLEAR || SCLEAR {
-                        value += (window + pattern_square) as f64;
-                    }
-                    if PCLEAR {
-                        let position = start + i - (p.len() - 1);
-                        if position + 1 < s.len() - p.len() + 1 {
-                            window -= square(s[position]);
-                            window += square(s[position + p.len()]);
-                        }
-                    }
-                    result.push(convert(value));
+                if term == 0 {
+                    // SAFETY: the first product initialized every frequency block.
+                    unsafe { product.set_len(blocks); }
                 }
+            }
+            ifft_soa(&mut product);
+            let mut result = Vec::with_capacity(s.len() - p.len() + 1);
+            for i in p.len() - 1..s.len() {
+                let value = if i < n {
+                    product[i / $lanes].re[i % $lanes]
+                } else {
+                    product[(i - n) / $lanes].im[i % $lanes]
+                };
+                result.push(convert(value));
             }
             result
         }
 
-        $(#[$attr])*
-        #[inline]
-        $($qualifier)* fn pack<const TERMS: usize, const PATTERN: bool, const PCLEAR: bool>(
-            bytes: &[u8],
-            n: usize,
-            parts: &mut [Vec<$block>; TERMS],
-        ) {
-            for part in parts.iter_mut() {
-                part.clear();
-            }
-            for block in 0..n / $lanes {
-                let (xr, mr) = values(bytes, block * $lanes, PATTERN);
-                let (xi, mi) = values(bytes, block * $lanes + n, PATTERN);
-                for (term, part) in parts.iter_mut().enumerate() {
-                    let (re, im) = match (PATTERN, term + usize::from(PCLEAR)) {
-                        (true, 0) | (false, 2) => (mr, mi),
-                        (true, 1) => (mul(xr, mr), mul(xi, mi)),
-                        (false, 1) => (mul(mul(splat(-2.), xr), mr), mul(mul(splat(-2.), xi), mi)),
-                        _ => (mul(mul(xr, xr), mr), mul(mul(xi, xi), mi)),
-                    };
-                    let mut value = $block::default();
-                    store(&mut value, re, im);
-                    part.push(value);
-                }
-            }
-        }
     };
 }
 
@@ -236,8 +176,8 @@ fn byte_block<const LANES: usize>(bytes: &[u8], start: usize, reverse: bool) -> 
 }
 
 mod scalar {
+    use super::capacity;
     use super::partial_fft::{eval_twiddle, scalar::*, with_roots};
-    use super::{capacity, square, transform_length};
     fn values(bytes: &[u8], start: usize, reverse: bool) -> ([f64; 4], [f64; 4]) {
         let count = bytes.len().saturating_sub(start).min(4);
         let mut x = [0.; 4];
@@ -261,7 +201,7 @@ mod avx2 {
     // The dispatcher checks the target features before calling this module.
     #![allow(unsafe_op_in_unsafe_fn)]
     use super::partial_fft::{avx2::*, eval_twiddle, with_roots};
-    use super::{byte_block, capacity, square, transform_length};
+    use super::{byte_block, capacity};
     #[target_feature(enable = "avx2,fma")]
     #[inline]
     unsafe fn values(
@@ -289,7 +229,7 @@ mod avx512 {
     // The dispatcher checks the target features before calling this module.
     #![allow(unsafe_op_in_unsafe_fn)]
     use super::partial_fft::{avx512::*, eval_twiddle, with_roots};
-    use super::{byte_block, capacity, square, transform_length};
+    use super::{byte_block, capacity};
     #[target_feature(enable = "avx2,avx512f,fma")]
     #[inline]
     unsafe fn values(

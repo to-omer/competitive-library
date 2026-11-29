@@ -5,9 +5,9 @@ use competitive::string::wildcard_pattern_matching as wildcard_pattern_matching_
 pub fn wildcard_pattern_matching(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(mut s: Bytes, mut t: Bytes);
-    for c in s.iter_mut().chain(t.iter_mut()) {
-        if *c == b'*' {
-            *c = b'?';
+    for bytes in [&mut s, &mut t] {
+        for c in bytes {
+            *c = if *c == b'*' { b'?' } else { *c };
         }
     }
     let ans = wildcard_pattern_matching_library(&t, &s);
