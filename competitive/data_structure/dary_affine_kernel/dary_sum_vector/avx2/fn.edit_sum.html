@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `edit_sum` fn in crate `competitive`."><title>edit_sum in competitive::data_structure::dary_affine_kernel::dary_sum_vector::avx2 - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../../../" data-static-root-path="../../../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (6181cc4f0 2026-11-28)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../../../static.files/main-419f3a3f.js"></script><script defer src="../../../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `edit_sum` fn in crate `competitive`."><title>edit_sum in competitive::data_structure::dary_affine_kernel::dary_sum_vector::avx2 - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../../../" data-static-root-path="../../../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (2be539647 2026-11-29)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../../../static.files/main-419f3a3f.js"></script><script defer src="../../../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -332,7 +332,7 @@
 <span data-nosnippet>353</span>        }
 <span data-nosnippet>354</span>        <span class="attr">#[target_feature(enable = <span class="string">"avx512f"</span>)]
 <span data-nosnippet>355</span>        #[inline]
-<span data-nosnippet>356</span>        </span><span class="kw">unsafe fn </span>blend(mask: <a href="../algebra/magma.rs.html#49">__mmask16</a>, left: __m512i, right: __m512i) -&gt; __m512i {
+<span data-nosnippet>356</span>        </span><span class="kw">unsafe fn </span>blend(mask: __mmask16, left: __m512i, right: __m512i) -&gt; __m512i {
 <span data-nosnippet>357</span>            _mm512_mask_blend_epi32(mask, left, right)
 <span data-nosnippet>358</span>        }
 <span data-nosnippet>359</span>        <span class="attr">#[target_feature(enable = <span class="string">"avx512f"</span>)]
@@ -550,7 +550,7 @@
 <span data-nosnippet>571</span>            <span class="kw">let </span>(rx, ry) = <span class="kw">match </span>step {
 <span data-nosnippet>572</span>                <span class="number">0 </span>=&gt; (
 <span data-nosnippet>573</span>                    _mm256_permute2x128_si256::&lt;<span class="number">1</span>&gt;(x, x),
-<span data-nosnippet>574</span>                    _mm256_permute2x128_si256::&lt;<span class="number">1</span>&gt;(y, <a href="../algebra/operations.rs.html#81">y</a>),
+<span data-nosnippet>574</span>                    _mm256_permute2x128_si256::&lt;<span class="number">1</span>&gt;(y, y),
 <span data-nosnippet>575</span>                ),
 <span data-nosnippet>576</span>                <span class="number">1 </span>=&gt; (
 <span data-nosnippet>577</span>                    _mm256_shuffle_epi32::&lt;<span class="number">0xee</span>&gt;(x),
@@ -684,20 +684,20 @@
 <span data-nosnippet>705</span>        <span class="kw">fn </span>repair(value: u32, change: u32) -&gt; u32 {
 <span data-nosnippet>706</span>            mod_add(value, change)
 <span data-nosnippet>707</span>        }
-<span data-nosnippet>708</span>        <span class="kw">fn </span><a href="../num/zero_one.rs.html#1-14">leaf</a>(keys: <span class="kw">impl </span>Iterator&lt;Item = u32&gt;) -&gt; SumLeaf {
+<span data-nosnippet>708</span>        <span class="kw">fn </span>leaf(keys: <span class="kw">impl </span>Iterator&lt;Item = u32&gt;) -&gt; SumLeaf {
 <span data-nosnippet>709</span>            dary_sum_leaf::leaf(keys)
 <span data-nosnippet>710</span>        }
 <span data-nosnippet>711</span>        <span class="kw">fn </span>branch(values: <span class="kw-2">&amp;</span>[u32]) -&gt; SumBranch {
 <span data-nosnippet>712</span>            SumBranch {
-<span data-nosnippet>713</span>                <a href="../algebra/magma.rs.html#54-81">values</a>: <span class="self">Self</span>::leaf(values.iter().copied()).<span class="number">0</span>,
-<span data-nosnippet>714</span>                mul: [<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html">ONE</a>; B],
+<span data-nosnippet>713</span>                values: <span class="self">Self</span>::leaf(values.iter().copied()).<span class="number">0</span>,
+<span data-nosnippet>714</span>                mul: [ONE; B],
 <span data-nosnippet>715</span>                add: [<span class="number">0</span>; B],
 <span data-nosnippet>716</span>            }
 <span data-nosnippet>717</span>        }
 <span data-nosnippet>718</span>        <span class="kw">unsafe fn </span>fold_leaf&lt;<span class="kw">const </span>ISA: u8&gt;(
 <span data-nosnippet>719</span>            _state: <span class="kw-2">&amp;</span>(),
 <span data-nosnippet>720</span>            node: <span class="kw-2">&amp;</span>SumLeaf,
-<span data-nosnippet>721</span>            <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">range</a>: Range&lt;usize&gt;,
+<span data-nosnippet>721</span>            range: Range&lt;usize&gt;,
 <span data-nosnippet>722</span>        ) -&gt; u32 {
 <span data-nosnippet>723</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
 <span data-nosnippet>724</span>            </span><span class="kw">if </span>ISA != <span class="number">0 </span>{

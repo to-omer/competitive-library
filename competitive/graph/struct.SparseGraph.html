@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Static Sparse Graph represented as Compressed Sparse Row."><title>SparseGraph in competitive::graph - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (6181cc4f0 2026-11-28)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../static.files/main-419f3a3f.js"></script><script defer src="../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Static Sparse Graph represented as Compressed Sparse Row."><title>SparseGraph in competitive::graph - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../" data-static-root-path="../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (2be539647 2026-11-29)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../static.files/main-419f3a3f.js"></script><script defer src="../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -521,7 +521,7 @@
 <span data-nosnippet>375</span>        }
 <span data-nosnippet>376</span>    }
 <span data-nosnippet>377</span>
-<span data-nosnippet>378</span>    <span class="kw">fn </span>set_parent(<span class="kw-2">&amp;mut </span><span class="self">self</span>, slot: Slot, parent: <a href="../algebra/magma.rs.html#4-18">usize</a>) {
+<span data-nosnippet>378</span>    <span class="kw">fn </span>set_parent(<span class="kw-2">&amp;mut </span><span class="self">self</span>, slot: Slot, parent: usize) {
 <span data-nosnippet>379</span>        <span class="kw">match </span>slot {
 <span data-nosnippet>380</span>            Slot::CompressLeaf(v) =&gt; <span class="self">self</span>.vertex_links[v].compress_parent = parent,
 <span data-nosnippet>381</span>            Slot::CompressInner(i) =&gt; <span class="self">self</span>.compressed[i].parent = parent,
@@ -549,7 +549,7 @@
 <span data-nosnippet>403</span>                    <span class="self">self</span>.parent_edge_ref(edges, vertex),
 <span data-nosnippet>404</span>                )
 <span data-nosnippet>405</span>            }
-<span data-nosnippet>406</span>            Slot::CompressInner(id) =&gt; {
+<span data-nosnippet>406</span>            <a href="../../../algebra/struct.Bits.html">Slot</a>::CompressInner(id) =&gt; {
 <span data-nosnippet>407</span>                <span class="kw">let </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.compressed[id];
 <span data-nosnippet>408</span>                <span class="kw">let </span>left = <span class="self">self</span>.init_compress(data, vertices, edges, node.left);
 <span data-nosnippet>409</span>                <span class="kw">let </span>right = <span class="self">self</span>.init_compress(data, vertices, edges, node.right);
@@ -585,7 +585,7 @@
 <span data-nosnippet>439</span>            Slot::CompressInner(id) =&gt; {
 <span data-nosnippet>440</span>                <span class="kw">let </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.compressed[id];
 <span data-nosnippet>441</span>                <span class="kw">let </span>left = <span class="self">self</span>.fold_compress::&lt;C&gt;(vertices, edges, node.left);
-<span data-nosnippet>442</span>                <span class="kw">let </span>right = <span class="self">self</span>.fold_compress::&lt;C&gt;(vertices, edges, node.right);
+<span data-nosnippet>442</span>                <span class="kw">let </span>right = <span class="self">self</span>.fold_compress::&lt;C&gt;(vertices, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">edges</a>, node.right);
 <span data-nosnippet>443</span>                C::compress(<span class="kw-2">&amp;</span>left, <span class="kw-2">&amp;</span>right)
 <span data-nosnippet>444</span>            }
 <span data-nosnippet>445</span>            Slot::RakeLeaf(<span class="kw">_</span>) | Slot::RakeInner(<span class="kw">_</span>) =&gt; <span class="macro">unreachable!</span>(),
@@ -596,7 +596,7 @@
 <span data-nosnippet>450</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
 <span data-nosnippet>451</span>        data: <span class="kw-2">&amp;mut </span>StaticTopTreeDataBuilder&lt;C&gt;,
 <span data-nosnippet>452</span>        vertices: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Vertex],
-<span data-nosnippet>453</span>        edges: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::<a href="../algebra/magma.rs.html#56">Edge</a>],
+<span data-nosnippet>453</span>        edges: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Edge],
 <span data-nosnippet>454</span>        vertex: usize,
 <span data-nosnippet>455</span>    ) -&gt; &lt;C <span class="kw">as </span>Cluster&gt;::Point
 <span data-nosnippet>456</span>    <span class="kw">where
@@ -612,7 +612,7 @@
 <span data-nosnippet>466</span>    }
 <span data-nosnippet>467</span>
 <span data-nosnippet>468</span>    <span class="kw">fn </span>fold_point&lt;C&gt;(
-<span data-nosnippet>469</span>        <span class="kw-2">&amp;</span><a class="self" href="../algebra/magma.rs.html#165">self</a>,
+<span data-nosnippet>469</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
 <span data-nosnippet>470</span>        vertices: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Vertex],
 <span data-nosnippet>471</span>        edges: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Edge],
 <span data-nosnippet>472</span>        vertex: usize,
@@ -620,7 +620,7 @@
 <span data-nosnippet>474</span>    <span class="kw">where
 <span data-nosnippet>475</span>        </span>C: Cluster,
 <span data-nosnippet>476</span>    {
-<span data-nosnippet>477</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(slot) = <span class="self">self</span>.rake_roots[<a href="../algebra/magma.rs.html#54-81">vertex</a>] {
+<span data-nosnippet>477</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(slot) = <span class="self">self</span>.rake_roots[vertex] {
 <span data-nosnippet>478</span>            <span class="self">self</span>.fold_rake::&lt;C&gt;(vertices, edges, slot)
 <span data-nosnippet>479</span>        } <span class="kw">else </span>{
 <span data-nosnippet>480</span>            C::unit_point()
@@ -888,7 +888,7 @@
 <span data-nosnippet>742</span>{
 <span data-nosnippet>743</span>    compressed: Vec&lt;MaybeUninit&lt;InnerValue&lt;&lt;C <span class="kw">as </span>Cluster&gt;::Path&gt;&gt;&gt;,
 <span data-nosnippet>744</span>    raked: Vec&lt;MaybeUninit&lt;InnerValue&lt;&lt;C <span class="kw">as </span>Cluster&gt;::Point&gt;&gt;&gt;,
-<span data-nosnippet>745</span>    light_points: <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">Vec</a>&lt;&lt;C <span class="kw">as </span>Cluster&gt;::Point&gt;,
+<span data-nosnippet>745</span>    light_points: Vec&lt;&lt;C <span class="kw">as </span>Cluster&gt;::<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Point</a>&gt;,
 <span data-nosnippet>746</span>}
 <span data-nosnippet>747</span>
 <span data-nosnippet>748</span><span class="kw">impl</span>&lt;C&gt; StaticTopTreeDataBuilder&lt;C&gt;
@@ -924,7 +924,7 @@
 <span data-nosnippet>778</span>    <span class="kw">let </span>n = graph.vertices_size();
 <span data-nosnippet>779</span>    <span class="kw">let </span><span class="kw-2">mut </span>order = Vec::with_capacity(n);
 <span data-nosnippet>780</span>    <span class="kw">let </span><span class="kw-2">mut </span>parent = <span class="macro">vec!</span>[usize::MAX; n];
-<span data-nosnippet>781</span>    <span class="kw">let </span><span class="kw-2">mut </span>parent_edge = <span class="macro">vec!</span>[usize::MAX; n];
+<span data-nosnippet>781</span>    <span class="kw">let </span><span class="kw-2">mut </span>parent_edge = <span class="macro">vec!</span>[<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">usize</a>::MAX; n];
 <span data-nosnippet>782</span>    <span class="kw">let </span><span class="kw-2">mut </span>edge_child = <span class="macro">vec!</span>[<span class="number">0</span>; graph.<span class="highlight">edges_size</span>()];
 <span data-nosnippet>783</span>    order.push(root);
 <span data-nosnippet>784</span>    parent[root] = usize::MAX;
@@ -2167,7 +2167,7 @@ The graph must be a tree. Uses O(n log n) time and O(n) auxiliary space.</p>
 <span data-nosnippet>508</span>        <span class="kw">for </span>v <span class="kw">in </span><span class="number">1</span>..=n {
 <span data-nosnippet>509</span>            info_indptr[v] += info_indptr[v - <span class="number">1</span>];
 <span data-nosnippet>510</span>        }
-<span data-nosnippet>511</span>        <span class="kw">let </span><span class="kw-2">mut </span>infos = <span class="macro">vec!</span>[ContourInfo { <a href="../algebra/magma.rs.html#56">comp</a>: <span class="number">0</span>, dep: <span class="number">0 </span>}; vertex_info.len()];
+<span data-nosnippet>511</span>        <span class="kw">let </span><span class="kw-2">mut </span>infos = <span class="macro">vec!</span>[ContourInfo { comp: <span class="number">0</span>, dep: <span class="number">0 </span>}; vertex_info.len()];
 <span data-nosnippet>512</span>        <span class="kw">let </span><span class="kw-2">mut </span>positions = info_indptr.clone();
 <span data-nosnippet>513</span>        <span class="kw">for </span>(v, info) <span class="kw">in </span>vertex_info {
 <span data-nosnippet>514</span>            <span class="kw">let </span>v = v <span class="kw">as </span>usize;
