@@ -436,6 +436,7 @@ verus! {
             }
         }
 
+        #[verifier::prophetic]
         pub open spec fn callbacks_defined<F>(ranges: Seq<(usize, usize)>, callback: F) -> bool
             where F: FnMut(usize, Range<usize>),
         {
