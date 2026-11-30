@@ -62,8 +62,8 @@ pub fn point_add_range_sum_dary(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [u32; iter n]);
     let mut seg = DarySegmentTree::<DaryAddKernelI64>::from_keys(a.map(i64::from));
-    sc!(queries: [u32; 3 * q; capacity 3 * q]);
-    for &[kind, index, value] in queries.as_chunks().0 {
+    sc!(queries: [[u32; const 3]; q]);
+    for &[kind, index, value] in &queries {
         let index = index as usize;
         match kind {
             0 => seg.update(index, i64::from(value)),
@@ -80,8 +80,7 @@ pub fn point_add_range_sum_simd_prefix_group(reader: impl Read, writer: impl Wri
     let mut seg = DarySegmentTree::<DaryPrefixGroup<SimdAddI64>>::from_keys(
         a.map(|x| std::num::Wrapping(i64::from(x))),
     );
-    sc!(queries: [u32; 3 * q; capacity 3 * q]);
-    let (queries, _) = queries.as_chunks();
+    sc!(queries: [[u32; const 3]; q]);
     for (i, &[kind, index, value]) in queries.iter().enumerate() {
         if let Some(&[kind, index, value]) = queries.get(i + 4) {
             seg.prefetch(index as usize);
@@ -105,8 +104,7 @@ pub fn point_add_range_sum_simd_monoid_fenwick(reader: impl Read, writer: impl W
     sc!(a: [u32; iter n]);
     let mut tree =
         SimdBinaryIndexedTree::<SimdAddI64>::from_keys(a.map(|x| std::num::Wrapping(i64::from(x))));
-    sc!(queries: [u32; 3 * q; capacity 3 * q]);
-    let (queries, _) = queries.as_chunks();
+    sc!(queries: [[u32; const 3]; q]);
     for (i, &[kind, index, value]) in queries.iter().enumerate() {
         if let Some(&[kind, index, value]) = queries.get(i + 8) {
             tree.prefetch(index as usize);

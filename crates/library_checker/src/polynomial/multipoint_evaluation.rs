@@ -7,5 +7,5 @@ pub fn multipoint_evaluation(reader: impl Read, writer: impl Write) {
     sc!(n, m, c: [M; n], p: [M; m]);
     let f = Fps998244353::from_vec(c);
     let res = f.multipoint_evaluation(&p);
-    pp!(@it res);
+    pp!(@words res);
 }

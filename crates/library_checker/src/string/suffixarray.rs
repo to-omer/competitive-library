@@ -6,5 +6,5 @@ pub fn suffixarray(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(s: Bytes);
     let sa = SuffixArray::from_bytes(&s).into_inner();
-    pp!(@it sa[1..].iter());
+    pp!(@words sa[1..]);
 }

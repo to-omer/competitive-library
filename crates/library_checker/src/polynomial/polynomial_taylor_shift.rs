@@ -7,5 +7,5 @@ pub fn polynomial_taylor_shift(reader: impl Read, writer: impl Write) {
     sc!(n, c: M, a: [M; n]);
     let a = Fps998244353::from_vec(a);
     let res = a.taylor_shift(c);
-    pp!(@it res);
+    pp!(@words res.data);
 }

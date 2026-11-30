@@ -14,6 +14,6 @@ pub fn dirichlet_inverse_and_prefix_sums(reader: impl Read, writer: impl Write) 
         sc!(n: u64);
         let f = DirichletPrefixSums::from_fn(n, |_| sv!(M));
         let g = f.dirichlet_inverse::<AddMulOperation<_>>(f[1].inv());
-        pp!(@it g.as_slice());
+        pp!(@words g.as_slice());
     }
 }

@@ -15,6 +15,6 @@ pub fn dirichlet_convolution_and_prefix_sums(reader: impl Read, writer: impl Wri
         let f = DirichletPrefixSums::from_fn(n, |_| sv!(M));
         let g = DirichletPrefixSums::from_fn(n, |_| sv!(M));
         let h = f.dirichlet_convolve::<AddMulOperation<_>>(&g);
-        pp!(@it h.as_slice());
+        pp!(@words h.as_slice());
     }
 }

@@ -293,6 +293,17 @@ where
     M: MIntConvert + MIntBase<Inner: Scan<Output = M::Inner>>,
 {
     type Output = Self;
+    // Scanning the inner integer followed by new is exactly the scalar conversion.
+    const LAYOUT: ScanLayout<Self> = unsafe {
+        ScanLayout::new(
+            M::Inner::LAYOUT.field(),
+            M::Inner::LAYOUT.u32_token_bounds(),
+        )
+    };
+    #[inline]
+    fn from_decimal(bits: u64) -> Self {
+        Self::new(M::Inner::from_decimal(bits))
+    }
     #[inline]
     fn scan<S: ScanSource>(source: &mut S) -> Option<Self> {
         M::Inner::scan(source).map(Self::new)

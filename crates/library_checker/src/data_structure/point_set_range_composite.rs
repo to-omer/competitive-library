@@ -45,9 +45,7 @@ pub fn point_set_range_composite(reader: impl Read, writer: impl Write) {
 )]
 pub fn point_set_range_composite_dary(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, initial: [u32; 2 * n; capacity 2 * n], queries: [u32; 4 * q; capacity 4 * q]);
-    let (initial, _): (&[[u32; 2]], _) = initial.as_chunks();
-    let (queries, _): (&[[u32; 4]], _) = queries.as_chunks();
+    sc!(n, q, initial: [[u32; const 2]; n], queries: [[u32; const 4]; q]);
     let count = queries.iter().filter(|query| query[0] == 0).count();
     let mut keys = Vec::with_capacity(n + count);
     keys.extend(
@@ -81,7 +79,5 @@ pub fn point_set_range_composite_dary(reader: impl Read, writer: impl Write) {
                 ))
             }
         }));
-    for value in answers {
-        pp!(value);
-    }
+    pp!(@words answers);
 }

@@ -10,5 +10,5 @@ pub fn convolution_mod_1000000007(reader: impl Read, writer: impl Write) {
     type M = MInt1000000007;
     sc!(n, m, a: [M; n], b: [M; m]);
     let c = MIntConvolve::<Modulo1000000007>::convolve(a, b);
-    pp!(@it c);
+    pp!(@words c);
 }

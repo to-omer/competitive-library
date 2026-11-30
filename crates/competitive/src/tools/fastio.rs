@@ -1,4 +1,4 @@
-use super::ScanSource;
+use super::{FastPrint, ScanSource};
 use std::{
     fmt,
     fs::File,
@@ -31,6 +31,7 @@ unsafe extern "C" {
 /// number of digits and an optional `-` for signed types.
 ///
 /// Every read, including iterator reads, must start at an available token.
+/// Counted reads require the full declared number of valid records.
 /// Reads consume exactly one trailing ASCII whitespace byte. `parse` and
 /// `ScanSource` require UTF-8. Slices returned by `bytes` must not outlive the input
 /// allocation. `bytes` and `parse` may also read an empty field at a delimiter.
@@ -48,18 +49,9 @@ macro_rules! impl_extend_decimal {
         #[doc = concat!("The next `count` tokens must satisfy this reader's `", stringify!($ty), "` input requirements.")]
         pub unsafe fn $name(&mut self, values: &mut Vec<$ty>, count: usize) {
             values.reserve(count);
-            let end = values.len() + count;
             unsafe {
-                #[cfg(target_arch = "x86_64")]
-                if count >= Self::DECIMAL_BATCH && std::is_x86_feature_detected!("avx2") {
-                    let start = values.len();
-                    let dst = values.spare_capacity_mut().as_mut_ptr().cast();
-                    let written = self.extend_decimal_avx2::<$signed>(dst, count);
-                    values.set_len(start + written);
-                }
-                while values.len() < end {
-                    values.push(self.$ty());
-                }
+                self.fill_decimals::<$signed>(values.spare_capacity_mut().as_mut_ptr().cast(), count);
+                values.set_len(values.len() + count);
             }
         }
     };
@@ -208,8 +200,64 @@ impl<'input> FastInput<'input> {
     impl_extend_decimal!(extend_u32, u32, false);
     impl_extend_decimal!(extend_i32, i32, true);
 
-    #[cfg(target_arch = "x86_64")]
-    const DECIMAL_BATCH: usize = 544;
+    /// # Safety
+    /// The next `count` tokens must meet the reader's `i32` or `u32` contract,
+    /// according to `SIGNED`. The destination must be aligned, writable for
+    /// `count` elements, and disjoint from the input.
+    pub unsafe fn fill_decimals<const SIGNED: bool>(
+        &mut self,
+        mut dst: *mut u32,
+        mut count: usize,
+    ) {
+        #[cfg(target_arch = "x86_64")]
+        let written = if count >= Self::DECIMAL_BATCH && std::is_x86_feature_detected!("avx2") {
+            unsafe { self.extend_decimal_avx2::<SIGNED>(dst, count) }
+        } else {
+            0
+        };
+        #[cfg(not(target_arch = "x86_64"))]
+        let written = 0;
+        let read = |input: &mut Self| unsafe {
+            if SIGNED {
+                input.i32() as u32
+            } else {
+                input.u32()
+            }
+        };
+        let mut scratch = [std::mem::MaybeUninit::<u32>::uninit(); 512];
+        unsafe {
+            dst = dst.add(written);
+            count -= written;
+            while count >= 1024 {
+                // A token occupies at least two bytes. Rounding down to a
+                // separator leaves at least as many tokens in the second stream.
+                let mut mid = self.ptr.add(2 * scratch.len());
+                while *mid.sub(1) > b' ' {
+                    mid = mid.sub(1);
+                }
+                let mut second = Self {
+                    ptr: mid,
+                    end: self.end,
+                    _marker: PhantomData,
+                };
+                let mut fields = 0;
+                while self.ptr < mid {
+                    dst.add(fields).write(read(self));
+                    scratch.get_unchecked_mut(fields).write(read(&mut second));
+                    fields += 1;
+                }
+                ptr::copy_nonoverlapping(scratch.as_ptr().cast(), dst.add(fields), fields);
+                self.ptr = second.ptr;
+                count -= 2 * fields;
+                dst = dst.add(2 * fields);
+            }
+            for i in 0..count {
+                dst.add(i).write(read(self));
+            }
+        }
+    }
+
+    pub const DECIMAL_BATCH: usize = 544;
 
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "avx2")]
@@ -219,8 +267,7 @@ impl<'input> FastInput<'input> {
         count: usize,
     ) -> usize {
         use std::arch::x86_64::*;
-        const CHUNK: usize = 1 << 17;
-        const CAPACITY: usize = CHUNK / 8 + 16;
+        const CHUNK: usize = 1 << 16;
         const PATTERNS: [(u128, u128); 12] = const {
             let mut patterns = [(0, 0); 12];
             let mut s = 2;
@@ -285,7 +332,6 @@ impl<'input> FastInput<'input> {
             }
         }
         unsafe {
-            let mut scratch = Vec::<u32>::new();
             let mut written = 0;
             while count - written >= Self::DECIMAL_BATCH {
                 let width = |p: *const u8| {
@@ -327,10 +373,10 @@ impl<'input> FastInput<'input> {
                         break;
                     }
                 }
-                scratch.reserve(3 * CAPACITY);
-                let scratch = scratch.as_mut_ptr();
-                // At least two bytes per token; the extra 32 tokens cover boundary alignment.
-                let chunk = CHUNK.min(2 * (count - written - 32)) & !3;
+                // Each quarter has at most chunk / 8 fields before rounding its end
+                // to a delimiter. Reserve 16 extra slots per lane inside the destination.
+                let chunk = CHUNK.min(2 * (count - written - 64)) & !3;
+                let capacity = chunk / 8 + 16;
                 let mut end = [self.ptr; 4];
                 for (k, end) in end.iter_mut().enumerate() {
                     let mut p = self.ptr.add(chunk * (k + 1) / 4);
@@ -340,12 +386,8 @@ impl<'input> FastInput<'input> {
                     *end = p.add(1);
                 }
                 let mut input = [self.ptr, end[0], end[1], end[2]];
-                let output = [
-                    dst.add(written),
-                    scratch,
-                    scratch.add(CAPACITY),
-                    scratch.add(2 * CAPACITY),
-                ];
+                let output: [*mut u32; 4] =
+                    std::array::from_fn(|k| dst.add(written + k * capacity));
                 let mut done = 0;
                 loop {
                     let left = (0..4).map(|k| end[k].offset_from(input[k])).min().unwrap();
@@ -391,13 +433,272 @@ impl<'input> FastInput<'input> {
                 }
                 written += lengths[0];
                 for k in 1..4 {
-                    ptr::copy_nonoverlapping(output[k], dst.add(written), lengths[k]);
+                    // Compaction can overlap this lane but cannot reach the next one.
+                    ptr::copy(output[k], dst.add(written), lengths[k]);
                     written += lengths[k];
                 }
                 self.ptr = end[3];
             }
             written
         }
+    }
+
+    #[inline]
+    unsafe fn wide_decimal<const SIGNED: bool>(&mut self) -> u64 {
+        unsafe {
+            if SIGNED {
+                self.i64() as u64
+            } else {
+                self.u64()
+            }
+        }
+    }
+
+    /// # Safety
+    /// The next `count` tokens must meet the reader's `i64` or `u64` contract,
+    /// according to `SIGNED`. The destination must be aligned, writable for
+    /// `count` elements, and disjoint from the input.
+    pub unsafe fn fill_wide_decimals<const SIGNED: bool>(&mut self, dst: *mut u64, count: usize) {
+        #[cfg(target_arch = "x86_64")]
+        let written = if count >= 1024 && std::is_x86_feature_detected!("avx2") {
+            unsafe { self.wide_decimals_avx2::<SIGNED>(dst, count) }
+        } else {
+            0
+        };
+        #[cfg(not(target_arch = "x86_64"))]
+        let written = 0;
+        for i in written..count {
+            unsafe { dst.add(i).write(self.wide_decimal::<SIGNED>()) };
+        }
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx2")]
+    unsafe fn wide_decimals_avx2<const SIGNED: bool>(
+        &mut self,
+        mut dst: *mut u64,
+        count: usize,
+    ) -> usize {
+        use std::arch::x86_64::*;
+        #[inline]
+        #[target_feature(enable = "avx2")]
+        fn classify(bytes: &[u8]) -> (usize, bool) {
+            let mut fields = 0;
+            let mut previous = 0;
+            let mut long = 0;
+            let (blocks, tail) = bytes.as_chunks::<32>();
+            for block in blocks {
+                let separators =
+                    _mm256_movemask_epi8(_mm256_cmpgt_epi8(_mm256_set1_epi8(33), unsafe {
+                        _mm256_loadu_si256(block.as_ptr().cast())
+                    })) as u32;
+                fields += separators.count_ones() as usize;
+                // Ten consecutive non-separators can straddle two 32-byte blocks.
+                let digits = (u64::from(!separators) << 32) | u64::from(previous);
+                let pairs = digits & (digits >> 1);
+                let fours = pairs & (pairs >> 2);
+                long |= fours & (fours >> 4) & (pairs >> 8);
+                previous = !separators;
+            }
+            let mut run = previous.leading_ones();
+            for &byte in tail {
+                if byte <= b' ' {
+                    fields += 1;
+                    run = 0;
+                } else {
+                    run += 1;
+                    long |= u64::from(run >= 10);
+                }
+            }
+            (fields, long == 0)
+        }
+
+        #[inline]
+        #[target_feature(enable = "avx2")]
+        unsafe fn four<const SIGNED: bool>(p: *const u8, dst: *mut u64) -> usize {
+            unsafe {
+                let separators = |q: *const u8| {
+                    _mm256_movemask_epi8(_mm256_cmpgt_epi8(
+                        _mm256_set1_epi8(33),
+                        _mm256_loadu_si256(q.cast()),
+                    )) as u32
+                };
+                // Three fields, including signs and separators, fit in 63 bytes.
+                let mut mask = u64::from(separators(p)) | (u64::from(separators(p.add(32))) << 32);
+                let mut ends = [0; 4];
+                for end in &mut ends[..3] {
+                    *end = mask.trailing_zeros() as usize + 1;
+                    mask &= mask - 1;
+                }
+                ends[3] = if mask == 0 {
+                    65 + separators(p.add(64)).trailing_zeros() as usize
+                } else {
+                    mask.trailing_zeros() as usize + 1
+                };
+                let zero = _mm_set1_epi8(b'0' as i8);
+                let mut parts = [(0, _mm_setzero_si128()); 4];
+                let mut start = 0;
+                for (i, end) in ends.into_iter().enumerate() {
+                    let q = p.add(start);
+                    let len = end - start - 1;
+                    // Saturation turns a leading minus into a zero digit.
+                    let first = _mm_subs_epu8(_mm_loadu_si128(q.cast()), zero);
+                    let (prefix, digits) = if len <= 16 {
+                        let shuffle = _mm_loadu_si128(FastInput::SHUFFLE.as_ptr().add(len).cast());
+                        (0, _mm_shuffle_epi8(first, shuffle))
+                    } else {
+                        let mut prefix = (_mm_cvtsi128_si32(first) as u32) << ((20 - len) * 8);
+                        prefix = prefix.wrapping_mul(10).wrapping_add(prefix >> 8) & 0x00ff00ff;
+                        prefix = prefix.wrapping_mul(100).wrapping_add(prefix >> 16) & 0x0000ffff;
+                        let last = _mm_sub_epi8(_mm_loadu_si128(p.add(end - 17).cast()), zero);
+                        (u64::from(prefix) * 10000000000000000, last)
+                    };
+                    if SIGNED {
+                        let value = prefix + FastInput::parse_ud16(digits);
+                        dst.add(i).write(if *q == b'-' {
+                            value.wrapping_neg()
+                        } else {
+                            value
+                        });
+                    } else {
+                        parts[i] = (prefix, digits);
+                    }
+                    start = end;
+                }
+                if !SIGNED {
+                    for (i, &[(a, lo), (b, hi)]) in parts.as_chunks::<2>().0.iter().enumerate() {
+                        let digits = _mm256_set_m128i(hi, lo);
+                        let pairs = _mm256_maddubs_epi16(digits, _mm256_set1_epi16(0x010a));
+                        let quads = _mm256_madd_epi16(pairs, _mm256_set1_epi32(0x00010064));
+                        let octets = _mm256_add_epi64(
+                            _mm256_mul_epu32(quads, _mm256_set1_epi64x(10000)),
+                            _mm256_srli_epi64::<32>(quads),
+                        );
+                        let tails = _mm256_add_epi64(
+                            _mm256_mul_epu32(octets, _mm256_set1_epi64x(100000000)),
+                            _mm256_srli_si256::<8>(octets),
+                        );
+                        dst.add(2 * i)
+                            .write(a + _mm256_extract_epi64::<0>(tails) as u64);
+                        dst.add(2 * i + 1)
+                            .write(b + _mm256_extract_epi64::<2>(tails) as u64);
+                    }
+                }
+                ends[3]
+            }
+        }
+
+        #[inline]
+        #[target_feature(enable = "avx2")]
+        unsafe fn fixed<const STRIDE: usize, const SIGNED: bool>(
+            p: *const u8,
+            dst: *mut u64,
+        ) -> bool {
+            unsafe {
+                let mask = |offset| {
+                    _mm256_movemask_epi8(_mm256_cmpgt_epi8(
+                        _mm256_set1_epi8(33),
+                        _mm256_loadu_si256(p.add(offset).cast()),
+                    )) as u32
+                };
+                let separators = (1u128 << (STRIDE - 1))
+                    | (1u128 << (2 * STRIDE - 1))
+                    | (1u128 << (3 * STRIDE - 1))
+                    | (1u128 << (4 * STRIDE - 1));
+                if mask(0) != separators as u32
+                    || mask(32) != (separators >> 32) as u32
+                    || mask(4 * STRIDE - 32) != (separators >> (4 * STRIDE - 32)) as u32
+                {
+                    return false;
+                }
+                for i in 0..4 {
+                    let q = p.add(i * STRIDE);
+                    let negative = SIGNED && *q == b'-';
+                    let mut prefix = ptr::read_unaligned(q.cast::<u32>()) & 0x0f0f0f0f;
+                    if negative {
+                        prefix &= !0xff;
+                    }
+                    prefix <<= (21 - STRIDE) * 8;
+                    prefix = prefix.wrapping_mul(10).wrapping_add(prefix >> 8) & 0x00ff00ff;
+                    prefix = prefix.wrapping_mul(100).wrapping_add(prefix >> 16) & 0x0000ffff;
+                    let last = _mm_sub_epi8(
+                        _mm_loadu_si128(q.add(STRIDE - 17).cast()),
+                        _mm_set1_epi8(b'0' as i8),
+                    );
+                    let value = u64::from(prefix) * 10000000000000000 + FastInput::parse_ud16(last);
+                    dst.add(i).write(if negative {
+                        value.wrapping_neg()
+                    } else {
+                        value
+                    });
+                }
+                true
+            }
+        }
+
+        let mut remaining = count;
+        unsafe {
+            while remaining >= 1024 {
+                if !classify(std::slice::from_raw_parts(self.ptr, 32)).1 {
+                    let mut i = 0;
+                    if *self.ptr.add(19) <= b' ' {
+                        while i < 512 && fixed::<20, SIGNED>(self.ptr, dst.add(i)) {
+                            self.ptr = self.ptr.add(80);
+                            i += 4;
+                        }
+                    } else if *self.ptr.add(20) <= b' ' {
+                        while i < 512 && fixed::<21, SIGNED>(self.ptr, dst.add(i)) {
+                            self.ptr = self.ptr.add(84);
+                            i += 4;
+                        }
+                    }
+                    while i < 512 {
+                        self.ptr = self.ptr.add(four::<SIGNED>(self.ptr, dst.add(i)));
+                        i += 4;
+                    }
+                    dst = dst.add(512);
+                    remaining -= 512;
+                    continue;
+                }
+                // At least two bytes per token; the margin covers the last token's full width.
+                let bytes = (2 * (remaining - 32)).min(1 << 17);
+                let mut end = self.ptr.add(bytes);
+                while *end > b' ' {
+                    end = end.add(1);
+                }
+                end = end.add(1);
+                let (n, narrow) = classify(std::slice::from_raw_parts(
+                    self.ptr,
+                    end.offset_from(self.ptr) as usize,
+                ));
+                if narrow {
+                    // The upper half is scratch. Forward widening never overwrites an unread field.
+                    let narrow_dst = dst.cast::<u32>().add(n);
+                    self.fill_decimals::<SIGNED>(narrow_dst, n);
+                    for i in 0..n {
+                        let x = narrow_dst.add(i).read();
+                        dst.add(i).write(if SIGNED {
+                            x as i32 as u64
+                        } else {
+                            u64::from(x)
+                        });
+                    }
+                } else {
+                    let mut i = 0;
+                    // Each speculative 96-byte load stays within the remaining tokens.
+                    while i + 48 <= n {
+                        self.ptr = self.ptr.add(four::<SIGNED>(self.ptr, dst.add(i)));
+                        i += 4;
+                    }
+                    for j in i..n {
+                        dst.add(j).write(self.wide_decimal::<SIGNED>());
+                    }
+                }
+                dst = dst.add(n);
+                remaining -= n;
+            }
+        }
+        count - remaining
     }
 
     #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
@@ -418,20 +719,19 @@ impl<'input> FastInput<'input> {
         table
     };
 
-    #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "ssse3")]
     #[inline]
     unsafe fn parse_ud16(digits: std::arch::x86_64::__m128i) -> u64 {
         use std::arch::x86_64::*;
-        unsafe {
-            let pairs = _mm_maddubs_epi16(digits, _mm_set1_epi16(0x010a));
-            let quads = _mm_madd_epi16(pairs, _mm_set1_epi32(0x00010064));
-            let octets = _mm_add_epi64(
-                _mm_mul_epu32(quads, _mm_set1_epi64x(10000)),
-                _mm_srli_epi64::<32>(quads),
-            );
-            (_mm_cvtsi128_si64(octets) as u64) * 100000000
-                + (_mm_cvtsi128_si64(_mm_srli_si128::<8>(octets)) as u64)
-        }
+        let pairs = _mm_maddubs_epi16(digits, _mm_set1_epi16(0x010a));
+        let quads = _mm_madd_epi16(pairs, _mm_set1_epi32(0x00010064));
+        let octets = _mm_add_epi64(
+            _mm_mul_epu32(quads, _mm_set1_epi64x(10000)),
+            _mm_srli_epi64::<32>(quads),
+        );
+        (_mm_cvtsi128_si64(octets) as u64) * 100000000
+            + (_mm_cvtsi128_si64(_mm_srli_si128::<8>(octets)) as u64)
     }
 
     #[cfg(all(target_arch = "x86_64", target_feature = "ssse3"))]
@@ -1015,7 +1315,7 @@ pub struct FastOutput<W>
 where
     W: Write,
 {
-    buf: Box<[u8]>,
+    buf: Box<[std::mem::MaybeUninit<u8>]>,
     pos: usize,
     inner: W,
 }
@@ -1033,7 +1333,7 @@ where
     W: Write,
 {
     fn drop(&mut self) {
-        let _ = self.inner.write_all(&self.buf[..self.pos]);
+        let _ = self.write_buffered();
     }
 }
 
@@ -1047,7 +1347,7 @@ where
 
     pub fn with_capacity(capacity: usize, writer: W) -> Self {
         FastOutput {
-            buf: vec![0; capacity.max(32)].into_boxed_slice(),
+            buf: Box::<[u8]>::new_uninit_slice(capacity.max(32)),
             pos: 0,
             inner: writer,
         }
@@ -1058,10 +1358,16 @@ where
         self.inner.flush().unwrap();
     }
 
+    fn write_buffered(&mut self) -> std::io::Result<()> {
+        // Each output operation initializes its bytes before advancing pos.
+        let bytes = unsafe { std::slice::from_raw_parts(self.buf.as_ptr().cast(), self.pos) };
+        self.inner.write_all(bytes)
+    }
+
     #[cold]
     fn flush_buf(&mut self) {
         if self.pos != 0 {
-            self.inner.write_all(&self.buf[..self.pos]).unwrap();
+            self.write_buffered().unwrap();
             self.pos = 0;
         }
     }
@@ -1076,7 +1382,7 @@ where
     #[inline]
     unsafe fn write_byte_unchecked(&mut self, byte: u8) {
         unsafe {
-            *self.buf.as_mut_ptr().add(self.pos) = byte;
+            self.buf.get_unchecked_mut(self.pos).write(byte);
         }
         self.pos += 1;
     }
@@ -1205,116 +1511,194 @@ where
         unsafe { self.write_u32_unchecked(x) }
     }
 
-    /// Writes each decimal integer followed by one space.
-    pub fn u32_slice(&mut self, values: &[u32]) {
-        let batch = (self.buf.len() / 11).min(1024);
-        for chunk in values.chunks(batch) {
-            #[cfg(target_arch = "x86_64")]
-            let written = if chunk.len() >= 8
-                && self.buf.len() >= 92
-                && std::is_x86_feature_detected!("avx2")
-            {
-                let log = chunk[0].checked_ilog10().unwrap_or(0);
-                let power = 10u32.pow(log);
-                let low = if log == 0 { 0 } else { power };
-                let high = power.checked_mul(10).map_or(u32::MAX, |v| v - 1);
-                if chunk
-                    .iter()
-                    .fold(true, |ok, &v| ok & (v.wrapping_sub(low) <= high - low))
-                {
-                    unsafe {
-                        match log {
-                            0 => self.u32_slice_avx2::<2, false>(chunk),
-                            1 => self.u32_slice_avx2::<3, false>(chunk),
-                            2 => self.u32_slice_avx2::<4, false>(chunk),
-                            3 => self.u32_slice_avx2::<5, false>(chunk),
-                            4 => self.u32_slice_avx2::<6, false>(chunk),
-                            5 => self.u32_slice_avx2::<7, false>(chunk),
-                            6 => self.u32_slice_avx2::<8, false>(chunk),
-                            7 => self.u32_slice_avx2::<9, false>(chunk),
-                            8 => self.u32_slice_avx2::<10, false>(chunk),
-                            9 => self.u32_slice_avx2::<11, false>(chunk),
-                            _ => unreachable!(),
-                        }
-                    }
-                } else {
-                    0
+    /// Writes whitespace-delimited values with a space after the last value.
+    pub fn words<T: FastPrint>(&mut self, values: &[T]) {
+        T::fast_print_words(values, self);
+    }
+
+    /// Writes the same format as `words` using bounded temporary storage.
+    pub fn words_iter<T: FastPrint>(&mut self, values: impl IntoIterator<Item = T>) {
+        let mut values = values.into_iter();
+        let upper = values.size_hint().1;
+        if self.buf.len() < 2 * 21 || upper.is_some_and(|n| n < 32) {
+            for value in values {
+                value.fast_print(self);
+                self.byte(b' ');
+            }
+            return;
+        }
+        let limit = (4096 / size_of::<T>().max(1)).max(1);
+        let capacity = upper.unwrap_or(limit).min(limit);
+        let mut batch = Vec::with_capacity(capacity);
+        loop {
+            batch.extend(values.by_ref().take(limit));
+            self.words(&batch);
+            if batch.len() < limit {
+                break;
+            }
+            batch.clear();
+        }
+    }
+
+    /// Writes a length-prefixed row. The caller supplies the row terminator.
+    #[inline]
+    pub fn sized_words<T: FastPrint>(&mut self, values: &[T]) {
+        if let [value] = values {
+            self.bytes(b"1 ");
+            value.fast_print(self);
+        } else {
+            self.usize(values.len());
+            if !values.is_empty() {
+                self.byte(b' ');
+                self.words(values);
+            }
+        }
+    }
+
+    /// Writes whitespace-delimited decimal integers, with a space after each value.
+    pub fn words_u32(&mut self, values: &[u32]) {
+        self.integer_words::<false>(values);
+    }
+
+    pub fn words_i32(&mut self, values: &[i32]) {
+        // The integer types have the same size and alignment and every bit pattern is valid.
+        let bits = unsafe { std::slice::from_raw_parts(values.as_ptr().cast(), values.len()) };
+        self.integer_words::<true>(bits);
+    }
+
+    pub fn words_u64(&mut self, values: &[u64]) {
+        self.wide_words(values, |x| x);
+    }
+
+    pub fn words_usize(&mut self, values: &[usize]) {
+        self.wide_words(values, |x| x as u64);
+    }
+
+    fn wide_words<T: Copy>(&mut self, values: &[T], widen: impl Fn(T) -> u64) {
+        let capacity = (self.buf.len() / 21).min(1024);
+        if capacity == 1 {
+            for &value in values {
+                self.u64(widen(value));
+                self.byte(b' ');
+            }
+            return;
+        }
+        for chunk in values.chunks(capacity) {
+            if chunk.len() >= 32 && chunk.iter().all(|&v| u32::try_from(widen(v)).is_ok()) {
+                let mut narrow = [0u32; 1024];
+                for (slot, &value) in narrow.iter_mut().zip(chunk) {
+                    *slot = widen(value) as u32;
                 }
+                self.words_u32(&narrow[..chunk.len()]);
             } else {
-                0
-            };
-            #[cfg(not(target_arch = "x86_64"))]
-            let written = 0;
-            let rest = &chunk[written..];
-            self.ensure_capacity(11 * rest.len());
-            for &value in rest {
+                self.ensure_capacity(21 * chunk.len());
+                for &value in chunk {
+                    unsafe {
+                        self.write_u64_unchecked(widen(value));
+                        self.write_byte_unchecked(b' ');
+                    }
+                }
+            }
+        }
+    }
+
+    fn integer_words<const SIGNED: bool>(&mut self, values: &[u32]) {
+        #[cfg(target_arch = "x86_64")]
+        if self.buf.len() >= 92 && std::is_x86_feature_detected!("avx2") {
+            for group in values.chunks(1024) {
+                if group.len() < 8 {
+                    self.scalar_words::<SIGNED>(group);
+                    continue;
+                }
+                let (min, max) = group
+                    .iter()
+                    .fold((u32::MAX, 0u32), |(lo, hi), &v| (lo.min(v), hi.max(v)));
+                if max == 0 {
+                    self.bytes(&[*b"0 "; 1024].as_flattened()[..2 * group.len()]);
+                    continue;
+                }
+                let written = if SIGNED && max > i32::MAX as u32 {
+                    if self.buf.len() >= 96 {
+                        unsafe { self.integer_words_avx2::<12, true>(group, min == 0) }
+                    } else {
+                        0
+                    }
+                } else if max < 10 {
+                    self.single_digit_words(group);
+                    continue;
+                } else {
+                    macro_rules! digits {
+                        ($($width:literal => $power:literal),+) => {
+                            match max.ilog10() {
+                                $($width => if min >= $power {
+                                    self.integer_words_avx2::<{ $width + 2 }, false>(group, false)
+                                } else {
+                                    self.integer_words_avx2::<{ $width + 2 }, true>(group, min == 0)
+                                },)+
+                                _ => unreachable!(),
+                            }
+                        };
+                    }
+                    unsafe {
+                        digits!(1 => 10, 2 => 100, 3 => 1000, 4 => 10000, 5 => 100000, 6 => 1000000, 7 => 10000000, 8 => 100000000, 9 => 1000000000)
+                    }
+                };
+                self.scalar_words::<SIGNED>(&group[written..]);
+            }
+            return;
+        }
+        self.scalar_words::<SIGNED>(values);
+    }
+
+    fn single_digit_words(&mut self, values: &[u32]) {
+        for chunk in values.chunks(self.buf.len() / 2) {
+            self.ensure_capacity(2 * chunk.len());
+            let dst = &mut self.buf[self.pos..self.pos + 2 * chunk.len()];
+            for ([digit, space], &x) in dst.as_chunks_mut::<2>().0.iter_mut().zip(chunk) {
+                digit.write(b'0' + x as u8);
+                space.write(b' ');
+            }
+            self.pos += dst.len();
+        }
+    }
+
+    fn scalar_words<const SIGNED: bool>(&mut self, values: &[u32]) {
+        for group in values.chunks(1024) {
+            if group.len() >= 8 && group.iter().all(|&x| x < 10) {
+                self.single_digit_words(group);
+            } else if SIGNED && group.iter().fold(0, |bits, &x| bits | x) > i32::MAX as u32 {
+                self.scalar_word_chunks::<true>(group);
+            } else {
+                self.scalar_word_chunks::<false>(group);
+            }
+        }
+    }
+
+    fn scalar_word_chunks<const SIGNED: bool>(&mut self, values: &[u32]) {
+        let width = if SIGNED { 12 } else { 11 };
+        for chunk in values.chunks(self.buf.len() / width) {
+            self.ensure_capacity(width * chunk.len());
+            for &value in chunk {
                 unsafe {
-                    self.write_u32_unchecked(value);
+                    if SIGNED {
+                        self.buf.get_unchecked_mut(self.pos).write(b'-');
+                        self.pos += usize::from((value as i32) < 0);
+                        self.write_u32_unchecked((value as i32).unsigned_abs());
+                    } else {
+                        self.write_u32_unchecked(value);
+                    }
                     self.write_byte_unchecked(b' ');
                 }
             }
         }
     }
 
-    /// Writes each integer right-aligned in ten ASCII columns, followed by a space.
-    pub fn u32_slice_padded(&mut self, values: &[u32]) {
-        self.u32_fields::<11>(values);
-    }
-
-    /// Writes space-separated integers in fields of at least nine columns, with compact runs of zeros.
-    pub fn u32_slice_sparse(&mut self, values: &[u32]) {
-        let mut start = 0;
-        for (i, group) in values.as_chunks::<32>().0.iter().enumerate() {
-            if *group == [0; 32] {
-                let end = i * 32;
-                if start < end {
-                    self.u32_sparse_fields(&values[start..end]);
-                }
-                self.bytes(b"0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ");
-                start = end + 32;
-            }
-        }
-        if start < values.len() {
-            self.u32_sparse_fields(&values[start..]);
-        }
-    }
-
-    fn u32_sparse_fields(&mut self, values: &[u32]) {
-        if values.iter().all(|&x| x < 1_000_000_000) {
-            self.u32_fields::<10>(values);
-        } else {
-            for group in values.chunk_by(|a, b| (*a < 1_000_000_000) == (*b < 1_000_000_000)) {
-                if group[0] < 1_000_000_000 {
-                    self.u32_fields::<10>(group);
-                } else {
-                    self.u32_fields::<11>(group);
-                }
-            }
-        }
-    }
-
-    fn u32_fields<const BYTES: usize>(&mut self, values: &[u32]) {
-        #[cfg(target_arch = "x86_64")]
-        let written = if self.buf.len() >= 4 * BYTES + 48 && std::is_x86_feature_detected!("avx2") {
-            unsafe { self.u32_slice_avx2::<BYTES, true>(values) }
-        } else {
-            0
-        };
-        #[cfg(not(target_arch = "x86_64"))]
-        let written = 0;
-        for &value in &values[written..] {
-            let len = value.checked_ilog10().map_or(1, |x| x as usize + 1);
-            self.bytes(&[b' '; 9][..BYTES - 1 - len]);
-            self.u32(value);
-            self.byte(b' ');
-        }
-    }
-
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "avx2")]
-    unsafe fn u32_slice_avx2<const BYTES: usize, const PADDED: bool>(
+    unsafe fn integer_words_avx2<const BYTES: usize, const PADDED: bool>(
         &mut self,
         values: &[u32],
+        has_zero: bool,
     ) -> usize {
         use std::arch::x86_64::*;
         #[inline]
@@ -1346,9 +1730,15 @@ where
         }
         #[inline]
         #[target_feature(enable = "avx2")]
-        unsafe fn divide8<const PADDED: bool>(p: *const u32) -> (__m256i, __m256i) {
+        unsafe fn divide8<const BYTES: usize, const PADDED: bool>(p: *const u32) -> [__m256i; 3] {
             unsafe {
-                let v = _mm256_loadu_si256(p.cast());
+                let bits = _mm256_loadu_si256(p.cast());
+                let signs = _mm256_srai_epi32::<31>(bits);
+                let v = if BYTES == 12 {
+                    _mm256_abs_epi32(bits)
+                } else {
+                    bits
+                };
                 let high = divide::<1374389535, 37>(v); // v / 100
                 let top = divide::<1125899907, 50>(v); // v / 1_000_000
                 let halves = _mm256_add_epi32(
@@ -1364,7 +1754,7 @@ where
                 } else {
                     tail
                 };
-                (halves, tail)
+                [halves, tail, signs]
             }
         }
         const fn mask<const BYTES: usize>(chunk: usize, source: usize) -> [u8; 32] {
@@ -1374,7 +1764,13 @@ where
             while i < 32 {
                 let pos = chunk * 16 + i % 16;
                 let field = pos / BYTES;
-                let digit = pos % BYTES + (11 - BYTES);
+                let offset = pos % BYTES;
+                // A signed field has one extra space before its ten magnitude digits.
+                let digit = if BYTES == 12 && offset == 0 {
+                    10
+                } else {
+                    offset + 11 - BYTES
+                };
                 if field < 4 && (if digit < 8 { field / 2 } else { 2 }) == source {
                     mask[i] = (if digit < 8 {
                         field % 2 * 8 + digit
@@ -1402,8 +1798,7 @@ where
         #[target_feature(enable = "avx2")]
         unsafe fn store8<const BYTES: usize, const PADDED: bool>(
             p: *mut u8,
-            halves: __m256i,
-            tail: __m256i,
+            [halves, tail, signs]: [__m256i; 3],
         ) {
             unsafe {
                 let hundreds = {
@@ -1441,7 +1836,42 @@ where
                         )
                     };
                 }
-                let chunks = [chunk!(0), chunk!(1), chunk!(2)];
+                let mut chunks = [chunk!(0), chunk!(1), chunk!(2)];
+                if BYTES == 12 {
+                    const fn sign_mask(chunk: usize) -> [u8; 32] {
+                        let mut mask = [0; 32];
+                        let mut i = 0;
+                        while i < 32 {
+                            mask[i] = ((chunk * 16 + i % 16) / 12 * 4) as u8;
+                            i += 1;
+                        }
+                        mask
+                    }
+                    const MASKS: [[u8; 32]; 3] = [sign_mask(0), sign_mask(1), sign_mask(2)];
+                    // Replace the last leading space before a negative magnitude.
+                    let magnitude = chunks;
+                    let space = _mm256_set1_epi8(b' ' as i8);
+                    for (i, chunk) in chunks.iter_mut().enumerate() {
+                        let following = magnitude
+                            .get(i + 1)
+                            .copied()
+                            .unwrap_or_else(|| _mm256_setzero_si256());
+                        let next = _mm256_alignr_epi8::<1>(following, magnitude[i]);
+                        let first = _mm256_and_si256(
+                            _mm256_cmpeq_epi8(*chunk, space),
+                            _mm256_cmpgt_epi8(next, space),
+                        );
+                        let negative = _mm256_shuffle_epi8(
+                            signs,
+                            _mm256_loadu_si256(MASKS[i].as_ptr().cast()),
+                        );
+                        *chunk = _mm256_blendv_epi8(
+                            *chunk,
+                            _mm256_set1_epi8(b'-' as i8),
+                            _mm256_and_si256(first, negative),
+                        );
+                    }
+                }
                 let chunks = &chunks[..(4 * BYTES).div_ceil(16)];
                 let half = 4 * BYTES;
                 // Write high lanes first because their full-width stores overlap the low lanes.
@@ -1470,15 +1900,31 @@ where
             while i < count {
                 self.ensure_capacity(stride + slack);
                 let n = ((self.buf.len() - self.pos - slack) / stride * 8).min(count - i);
-                let mut p = self.buf.as_mut_ptr().add(self.pos);
-                let mut previous = divide8::<PADDED>(values.as_ptr().add(i));
+                let mut p = self.buf.as_mut_ptr().add(self.pos).cast::<u8>();
+                if PADDED && has_zero {
+                    for j in (0..n).step_by(8) {
+                        let input = values.as_ptr().add(i + j);
+                        let v = _mm256_loadu_si256(input.cast());
+                        if _mm256_testz_si256(v, v) != 0 {
+                            ptr::copy_nonoverlapping(b"0 0 0 0 0 0 0 0 ".as_ptr(), p, 16);
+                            p = p.add(16);
+                        } else {
+                            store8::<BYTES, PADDED>(p, divide8::<BYTES, PADDED>(input));
+                            p = p.add(stride);
+                        }
+                    }
+                    self.pos = p.offset_from(self.buf.as_ptr().cast::<u8>()) as usize;
+                    i += n;
+                    continue;
+                }
+                let mut previous = divide8::<BYTES, PADDED>(values.as_ptr().add(i));
                 for j in (8..n).step_by(8) {
-                    let next = divide8::<PADDED>(values.as_ptr().add(i + j));
-                    store8::<BYTES, PADDED>(p, previous.0, previous.1);
+                    let next = divide8::<BYTES, PADDED>(values.as_ptr().add(i + j));
+                    store8::<BYTES, PADDED>(p, previous);
                     previous = next;
                     p = p.add(stride);
                 }
-                store8::<BYTES, PADDED>(p, previous.0, previous.1);
+                store8::<BYTES, PADDED>(p, previous);
                 i += n;
                 self.pos += n * BYTES;
             }
@@ -1579,7 +2025,7 @@ where
                     DIGIT4[(x / 10_000_000_000_000_000) as usize]
                         .as_ptr()
                         .add(1),
-                    self.buf.as_mut_ptr().add(self.pos),
+                    self.buf.as_mut_ptr().add(self.pos).cast(),
                     3,
                 );
                 self.pos += 3;
@@ -1612,7 +2058,11 @@ where
         } else {
             self.ensure_capacity(s.len());
             unsafe {
-                ptr::copy_nonoverlapping(s.as_ptr(), self.buf.as_mut_ptr().add(self.pos), s.len());
+                ptr::copy_nonoverlapping(
+                    s.as_ptr(),
+                    self.buf.as_mut_ptr().add(self.pos).cast(),
+                    s.len(),
+                );
             }
             self.pos += s.len();
         }
@@ -1840,68 +2290,43 @@ mod tests {
     }
 
     #[test]
-    fn test_u32_slice_padded() {
-        let mut rng = Xorshift::default();
-        let mut values = integer_boundary_values!(u32);
-        values.extend(0..10000);
-        values.extend(rng.random_iter(0..=u32::MAX).take(65536));
-        for len in [0, 1, 7, 8, 9, 15, 16, 17, 31, values.len()] {
-            let values = &values[..len];
-            let expected: String = values.iter().map(|x| format!("{x:10} ")).collect();
-            let sparse: String = values.iter().map(|x| format!("{x:9} ")).collect();
-            for capacity in [32, 88, 89, 91, 92, 93, 4096, 1 << 18] {
-                for prefix in [0, 1, 31] {
-                    let mut actual = Vec::new();
-                    {
-                        let mut output = FastOutput::with_capacity(capacity, &mut actual);
-                        output.bytes(&[b'!'; 31][..prefix]);
-                        output.u32_slice_padded(values);
-                        output.byte(b'\n');
-                        output.u32_slice_sparse(values);
-                    }
-                    assert_eq!(&actual[..prefix], &[b'!'; 31][..prefix]);
-                    let end = prefix + expected.len();
-                    assert_eq!(&actual[prefix..end], expected.as_bytes());
-                    assert_eq!(actual[end], b'\n');
-                    assert_eq!(&actual[end + 1..], sparse.as_bytes());
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn test_u32_slice() {
+    fn test_words_u32() {
         let mut rng = Xorshift::default();
         let mut values = Vec::new();
         for log in 0..=9 {
             let power = 10u32.pow(log);
             let lo = if log == 0 { 0 } else { power };
             let hi = power.checked_mul(10).map_or(u32::MAX, |v| v - 1);
-            values.extend((0..1024).map(|i| match i % 8 {
+            values.extend((0..1024).map(|i| match i % 16 {
                 0 => lo,
                 1 => hi,
                 _ => rng.random(lo..=hi),
             }));
+            values.extend((0..1024).map(|i| if i % 2 == 0 { 0 } else { hi }));
         }
-        values.extend([0, u32::MAX, 10, 999, 42, 10000, 987_654_321, 1, 100]);
-        for capacity in [32, 91, 92, 93, 4096, 1 << 18] {
-            for len in [0, 1, 7, 8, 9, 1023, 1024, 1025, values.len()] {
+        values.extend([0; 2048]);
+        values.extend((0..2048).map(|i| if i % 129 == 0 { u32::MAX } else { 0 }));
+        values.extend(integer_boundary_values!(u32));
+        for capacity in [0, 32, 91, 92, 93, 4096, 1 << 18] {
+            for len in [0, 1, 7, 8, 9, 31, 32, 33, 1023, 1024, 1025, values.len()] {
                 let mut actual = Vec::new();
                 {
                     let mut out = FastOutput::with_capacity(capacity, &mut actual);
                     out.byte(b'!');
-                    out.u32_slice(&values[..len]);
+                    out.words_u32(&values[..len]);
                     out.byte(b'?');
                 }
-                let expected = values[..len]
-                    .iter()
-                    .fold(String::from("!"), |mut text, value| {
-                        use std::fmt::Write;
-                        write!(text, "{value} ").unwrap();
-                        text
-                    })
-                    + "?";
-                assert_eq!(actual, expected.as_bytes());
+                assert_eq!(actual.first(), Some(&b'!'));
+                assert_eq!(actual.last(), Some(&b'?'));
+                if len > 0 {
+                    assert_eq!(actual[actual.len() - 2], b' ');
+                }
+                let text = std::str::from_utf8(&actual[1..actual.len() - 1]).unwrap();
+                assert!(
+                    text.split_ascii_whitespace()
+                        .map(|s| s.parse::<u32>().unwrap())
+                        .eq(values[..len].iter().copied())
+                );
             }
         }
     }
@@ -1945,6 +2370,21 @@ mod tests {
                 // SAFETY: byte fields need not be UTF-8; each read consumes one delimited field.
                 assert_eq!(unsafe { reader.bytes() }, token);
             }
+        }
+    }
+
+    #[test]
+    fn test_fill_decimals_output_bounds() {
+        for n in [544, 545, 32831, 32832, 32833] {
+            let text = format!("0 {} {}42                 ", u32::MAX, "0 ".repeat(n - 2));
+            let mut reader = unsafe { FastInput::from_slice(text.as_bytes()) };
+            let mut output = vec![1; n + 64];
+            unsafe { reader.fill_decimals::<false>(output.as_mut_ptr(), n) };
+            assert_eq!(output[0], 0);
+            assert_eq!(output[1], u32::MAX);
+            assert!(output[2..n].iter().all(|&v| v == 0));
+            assert_eq!(&output[n..], &[1; 64]);
+            assert_eq!(unsafe { reader.u32() }, 42);
         }
     }
 }

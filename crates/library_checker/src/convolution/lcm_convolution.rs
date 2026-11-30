@@ -12,5 +12,5 @@ pub fn lcm_convolution(reader: impl Read, writer: impl Write) {
     a.insert(0, Default::default());
     b.insert(0, Default::default());
     let c = LcmConvolve::<AddMulOperation<_>>::convolve(a, b);
-    pp!(@it &c[1..]);
+    pp!(@words c[1..]);
 }

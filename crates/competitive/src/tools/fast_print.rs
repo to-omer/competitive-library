@@ -3,6 +3,17 @@ use std::{fmt::Write as _, io::Write};
 
 pub trait FastPrint {
     fn fast_print<W: Write>(&self, writer: &mut FastOutput<W>);
+
+    /// Writes whitespace-delimited values, including a space after the last value.
+    fn fast_print_words<W: Write>(values: &[Self], writer: &mut FastOutput<W>)
+    where
+        Self: Sized,
+    {
+        for value in values {
+            value.fast_print(writer);
+            writer.byte(b' ');
+        }
+    }
 }
 
 impl FastPrint for () {
@@ -11,16 +22,19 @@ impl FastPrint for () {
 }
 
 macro_rules! impl_fast_print_integer {
-    ($($ty:ident)*) => {$(
+    ($($ty:ident $(=> $words:ident)?),*) => {$(
         impl FastPrint for $ty {
             #[inline(always)]
             fn fast_print<W: Write>(&self, writer: &mut FastOutput<W>) {
                 writer.$ty(*self);
             }
+            $(fn fast_print_words<W: Write>(values: &[Self], writer: &mut FastOutput<W>) {
+                writer.$words(values);
+            })?
         }
     )*};
 }
-impl_fast_print_integer!(u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize);
+impl_fast_print_integer!(u8, u16, u32 => words_u32, u64 => words_u64, u128, usize => words_usize, i8, i16, i32 => words_i32, i64, i128, isize);
 
 impl FastPrint for str {
     #[inline]
@@ -155,5 +169,88 @@ mod tests {
             }
             assert_eq!(buf, expected, "capacity={capacity}");
         }
+    }
+
+    #[test]
+    fn test_word_values() {
+        use crate::num::montgomery::MInt998244353 as M;
+        let widths: Vec<_> = (0..10)
+            .flat_map(|e| {
+                let p = 10i32.pow(e);
+                [1 - p, -p, -p - 1, p]
+            })
+            .chain([i32::MIN])
+            .collect();
+        let mut sparse = [0; 129];
+        sparse[0] = i32::MIN;
+        for pattern in [
+            &[i32::MIN, 0, i32::MAX, -1][..],
+            &widths,
+            &sparse,
+            &[1, 999_999_999],
+            &[7],
+            &[i32::MAX],
+            &[0],
+        ] {
+            let values: Vec<_> = pattern.iter().copied().cycle().take(2049).collect();
+            let modular: Vec<_> = values.iter().map(|&v| M::new(v.unsigned_abs())).collect();
+            for n in [7, 8, 9, 31, 32, 33, 1023, 1024, 1025, values.len()] {
+                for capacity in [0, 92, 95, 96, 97, 4096] {
+                    let mut bytes = Vec::new();
+                    {
+                        let mut writer = FastOutput::with_capacity(capacity, &mut bytes);
+                        writer.words(&values[..n]);
+                        writer.words(&modular[..n]);
+                    }
+                    let mut words = std::str::from_utf8(&bytes)
+                        .unwrap()
+                        .split_ascii_whitespace();
+                    assert!(
+                        words
+                            .by_ref()
+                            .take(n)
+                            .map(|x| x.parse::<i32>().unwrap())
+                            .eq(values[..n].iter().copied())
+                    );
+                    assert!(
+                        words
+                            .map(|x| x.parse::<u32>().unwrap())
+                            .eq(modular[..n].iter().map(|v| v.inner()))
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_wide_word_values() {
+        let values: Vec<_> = (0..2052)
+            .map(|i| match i {
+                1023 | 1024 | 2048 => u64::MAX,
+                2049 => u64::from(u32::MAX) + 1,
+                2050 => u64::from(u32::MAX),
+                _ => i,
+            })
+            .collect();
+        let mut bytes = Vec::new();
+        {
+            let mut writer = FastOutput::with_capacity(96, &mut bytes);
+            writer.words(&values);
+            writer.words_iter(values.iter().map(|&x| x as usize));
+            writer.sized_words(&values);
+        }
+        let expected = values
+            .iter()
+            .copied()
+            .chain(values.iter().map(|&x| x as usize as u64))
+            .chain(std::iter::once(values.len() as u64))
+            .chain(values.iter().copied());
+        assert!(
+            std::str::from_utf8(&bytes)
+                .unwrap()
+                .split_ascii_whitespace()
+                .map(|word| word.parse::<u64>().unwrap())
+                .eq(expected)
+        );
     }
 }

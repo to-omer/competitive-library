@@ -30,11 +30,65 @@ pub fn read_stdin_line() -> String {
     std::io::stdin().read_line(&mut s).expect("io error");
     s
 }
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum DecimalField {
+    U32,
+    I32,
+    U64,
+    I64,
+}
+
+/// Wire layout used to decode a sequence of `T` without calling its scalar scanner.
+pub struct ScanLayout<T> {
+    field: Option<DecimalField>,
+    u32_token_bounds: (usize, usize),
+    marker: PhantomData<fn(T) -> T>,
+}
+
+impl<T> ScanLayout<T> {
+    /// # Safety
+    /// Reading the declared field and calling `T::from_decimal` must consume the
+    /// same input and yield the same result as `T::scan`. Token bounds must be
+    /// `(0, 0)`, or `1 <= min <= max` with every scan reading at most `max`
+    /// tokens exclusively through `read_u8`, `read_u16`, or `read_u32`,
+    /// and successful scans consuming at least `min`.
+    pub const unsafe fn new(field: Option<DecimalField>, u32_token_bounds: (usize, usize)) -> Self {
+        Self {
+            field,
+            u32_token_bounds,
+            marker: PhantomData,
+        }
+    }
+
+    pub const fn field(&self) -> Option<DecimalField> {
+        self.field
+    }
+
+    pub const fn u32_token_bounds(&self) -> (usize, usize) {
+        self.u32_token_bounds
+    }
+}
+
 pub trait Scan: Sized {
     type Output;
+    const LAYOUT: ScanLayout<Self> = ScanLayout {
+        field: None,
+        u32_token_bounds: (0, 0),
+        marker: PhantomData,
+    };
+    /// Converts a single declared decimal field. Signed fields are sign-extended.
+    fn from_decimal(_bits: u64) -> Self::Output {
+        unreachable!("this type has no decimal representation")
+    }
     fn scan<S: ScanSource>(source: &mut S) -> Option<Self::Output>;
     fn scan_vec<S: ScanSource>(source: &mut S, size: usize, capacity: usize) -> Vec<Self::Output> {
-        scan_values::<Self, _>(source, size, capacity)
+        if let Some(kind) = Self::LAYOUT.field
+            && let Some(values) =
+                source.try_read_decimal_rows(size, capacity, kind, |[v]| Self::from_decimal(v))
+        {
+            return values;
+        }
+        source.read_records::<Self>(size, capacity)
     }
 }
 pub trait MarkedScan: Sized {
@@ -61,9 +115,6 @@ pub trait ScanSource: Sized {
     fn read_u32(&mut self) -> Option<u32> {
         self.next_token()?.parse().ok()
     }
-    fn read_u32_vec(&mut self, size: usize, capacity: usize) -> Vec<u32> {
-        scan_values::<u32, _>(self, size, capacity)
-    }
     #[inline]
     fn read_u64(&mut self) -> Option<u64> {
         self.next_token()?.parse().ok()
@@ -87,9 +138,6 @@ pub trait ScanSource: Sized {
     #[inline]
     fn read_i32(&mut self) -> Option<i32> {
         self.next_token()?.parse().ok()
-    }
-    fn read_i32_vec(&mut self, size: usize, capacity: usize) -> Vec<i32> {
-        scan_values::<i32, _>(self, size, capacity)
     }
     #[inline]
     fn read_i64(&mut self) -> Option<i64> {
@@ -119,12 +167,57 @@ pub trait ScanSource: Sized {
         }
         T::scan_vec(self, size, capacity)
     }
+    /// Whether to use a bulk decoder for `size` rows of `width` fields of type `T`.
+    fn prefers_bulk_scan<T: Scan>(&self, _size: usize, _width: usize) -> bool {
+        false
+    }
+    fn scan_array_vec<T: Scan, const N: usize>(
+        &mut self,
+        size: usize,
+        capacity: usize,
+    ) -> Vec<[T::Output; N]> {
+        if size == 0 || N == 0 {
+            self.skip_whitespace();
+        }
+        if let Some(kind) = T::LAYOUT.field
+            && let Some(rows) =
+                self.try_read_decimal_rows(size, capacity, kind, |bits: [u64; N]| {
+                    bits.map(T::from_decimal)
+                })
+        {
+            return rows;
+        }
+        let mut rows = Vec::with_capacity(size.max(capacity));
+        rows.extend((0..size).map(|_| std::array::from_fn(|_| self.scan::<T>())));
+        rows
+    }
+    /// Returns `None` without consuming input when the source has no bulk decoder.
+    fn try_read_decimal_rows<T, const N: usize>(
+        &mut self,
+        _size: usize,
+        _capacity: usize,
+        _kind: DecimalField,
+        _decode: impl FnMut([u64; N]) -> T,
+    ) -> Option<Vec<T>> {
+        None
+    }
+    fn read_records<T: Scan>(&mut self, size: usize, capacity: usize) -> Vec<T::Output> {
+        scan_values::<T, _>(self, size, capacity)
+    }
     #[inline]
     fn iter<T: Scan>(&mut self) -> ScannerIter<'_, Self, T> {
         ScannerIter {
             inner: self,
             _marker: PhantomData,
         }
+    }
+    /// Reads a counted sequence in bounded batches. Consume it fully before
+    /// reading another field, since a batch may extend past the last yielded item.
+    fn batched_iter<T: Scan>(&mut self, size: usize) -> impl ExactSizeIterator<Item = T::Output> {
+        if size == 0 {
+            self.skip_whitespace();
+        }
+        (0..size).map(|_| self.scan::<T>())
     }
 }
 
@@ -163,23 +256,37 @@ macro_rules! impl_scan {
 impl_scan!(char f32 f64 String);
 
 macro_rules! impl_integer_scan {
-    ($($t:ty => $read:ident $(/ $bulk:ident)?),* $(,)?) => {$(
+    (@u32_token_bounds) => { (0, 0) };
+    (@u32_token_bounds $n:literal) => { ($n, $n) };
+    (@kind) => { None };
+    (@kind $kind:expr) => { Some($kind) };
+    (@convert) => {};
+    (@convert $kind:expr) => {
+        #[inline]
+        fn from_decimal(bits: u64) -> Self { bits as Self }
+    };
+    ($($t:ty => $read:ident $(/ $kind:expr)? $(; $width:literal)?),* $(,)?) => {$(
         impl Scan for $t {
             type Output = Self;
+            const LAYOUT: ScanLayout<Self> = {
+                // Scan delegates to the primitive reader of this width.
+                unsafe { ScanLayout::new(impl_integer_scan!(@kind $($kind)?), impl_integer_scan!(@u32_token_bounds $($width)?)) }
+            };
+            impl_integer_scan!(@convert $($kind)?);
             #[inline]
             fn scan<S: ScanSource>(source: &mut S) -> Option<Self> {
                 source.$read()
             }
-            $(fn scan_vec<S: ScanSource>(source: &mut S, size: usize, capacity: usize) -> Vec<Self> {
-                source.$bulk(size, capacity)
-            })?
         }
     )*};
 }
 impl_integer_scan!(
-    u8 => read_u8, u16 => read_u16, u32 => read_u32 / read_u32_vec, u64 => read_u64,
-    u128 => read_u128, usize => read_usize, i8 => read_i8, i16 => read_i16,
-    i32 => read_i32 / read_i32_vec, i64 => read_i64, i128 => read_i128, isize => read_isize,
+    u8 => read_u8; 1, u16 => read_u16; 1, u32 => read_u32 / DecimalField::U32; 1,
+    u64 => read_u64 / DecimalField::U64, u128 => read_u128,
+    usize => read_usize / if usize::BITS == 64 { DecimalField::U64 } else { DecimalField::U32 },
+    i8 => read_i8, i16 => read_i16, i32 => read_i32 / DecimalField::I32,
+    i64 => read_i64 / DecimalField::I64, i128 => read_i128,
+    isize => read_isize / if isize::BITS == 64 { DecimalField::I64 } else { DecimalField::I32 },
 );
 
 fn scan_values<T, S>(source: &mut S, size: usize, capacity: usize) -> Vec<T::Output>
@@ -193,26 +300,42 @@ where
 }
 
 macro_rules! impl_scan_tuple {
-    (@impl $($T:ident)*) => {
+    (@vec) => {};
+    (@vec $($T:ident $field:ident)+) => {
+        fn scan_vec<S: ScanSource>(source: &mut S, size: usize, capacity: usize) -> Vec<Self::Output> {
+            let kinds = [$($T::LAYOUT.field),+];
+            if let Some(kind) = kinds[0] && kinds.iter().all(|&k| k == Some(kind))
+                && let Some(rows) = source.try_read_decimal_rows(size, capacity, kind, |[$($field),+]| ($($T::from_decimal($field),)+))
+            {
+                return rows;
+            }
+            source.read_records::<Self>(size, capacity)
+        }
+    };
+    (@impl $($T:ident $field:ident)*) => {
         impl<$($T: Scan),*> Scan for ($($T,)*) {
             type Output = ($(<$T as Scan>::Output,)*);
+            const LAYOUT: ScanLayout<Self> = {
+                let u32_token_bounds = if true $(&& $T::LAYOUT.u32_token_bounds.0 != 0)* {
+                    (0 $(+ $T::LAYOUT.u32_token_bounds.0)*, 0 $(+ $T::LAYOUT.u32_token_bounds.1)*)
+                } else { (0, 0) };
+                // Tuple scanning reads its fields in order.
+                unsafe { ScanLayout::new(None, u32_token_bounds) }
+            };
+            impl_scan_tuple!(@vec $($T $field)*);
+            #[inline]
             fn scan<It: ScanSource>(_iter: &mut It) -> Option<Self::Output> {
                 Some(($(<$T as Scan>::scan(_iter)?,)*))
             }
         }
     };
-    (@inner $($T:ident)*,) => {
-        impl_scan_tuple!(@impl $($T)*);
+    (@inner [$($args:tt)*] $U:ident $u:ident $($rest:tt)*) => {
+        impl_scan_tuple!(@impl $($args)*);
+        impl_scan_tuple!(@inner [$($args)* $U $u] $($rest)*);
     };
-    (@inner $($T:ident)*, $U:ident $($Rest:ident)*) => {
-        impl_scan_tuple!(@impl $($T)*);
-        impl_scan_tuple!(@inner $($T)* $U, $($Rest)*);
-    };
-    ($($T:ident)*) => {
-        impl_scan_tuple!(@inner , $($T)*);
-    };
+    (@inner [$($args:tt)*]) => { impl_scan_tuple!(@impl $($args)*); };
 }
-impl_scan_tuple!(A B C D E F G H I J K);
+impl_scan_tuple!(@inner [] A a B b C c D d E e F f G g H h I i J j K k);
 
 pub struct ScannerIter<'a, S, T> {
     inner: &'a mut S,
@@ -240,36 +363,61 @@ impl<S: ScanSource, T: Scan> Iterator for ScannerIter<'_, S, T> {
 /// - `[ELEMENT; const $expr]`: array
 /// - `[ELEMENT]`: iterator
 /// - `[ELEMENT; iter $expr]`: iterator of the specified length
+/// - `[$ty; iter $expr; batch]`: iterator with bounded read-ahead for complete consumption
 /// - `($(ELEMENT)*,)`: tuple
 #[macro_export]
 macro_rules! scan_value {
-    (@repeat $scanner:expr, [$($t:tt)*] $len:expr)                             => { { $crate::scan_value!(@iter $scanner, [$($t)*] $len).collect::<Vec<_>>() } };
-    (@repeat $scanner:expr, [$($t:tt)*])                                       => { { ::std::iter::repeat_with(|| $crate::scan_value!(@inner $scanner, [] $($t)*)) } };
-    (@iter $scanner:expr, [$($t:tt)*] $len:expr)                               => {{ let size = $len; if size == 0 { $scanner.skip_whitespace(); } $crate::scan_value!(@repeat $scanner, [$($t)*]).take(size) }};
-    (@array $scanner:expr, [$($t:tt)*] $len:expr)                              => { { if $len == 0 { $scanner.skip_whitespace(); } $crate::array![|| $crate::scan_value!(@inner $scanner, [] $($t)*); $len] } };
-    (@tuple $scanner:expr, [$([$($args:tt)*])*])                               => { ($($($args)*,)*) };
-    (@sparen $scanner:expr, [] @$e:expr; $($t:tt)*)                            => { $crate::scan_value!(@sparen $scanner, [@$e] $($t)*) };
-    (@sparen $scanner:expr, [] ($($tt:tt)*); $($t:tt)*)                        => { $crate::scan_value!(@sparen $scanner, [($($tt)*)] $($t)*) };
-    (@sparen $scanner:expr, [] [$($tt:tt)*]; $($t:tt)*)                        => { $crate::scan_value!(@sparen $scanner, [[$($tt)*]] $($t)*) };
-    (@sparen $scanner:expr, [] $ty:ty = $e:expr; $($t:tt)*)                    => { $crate::scan_value!(@sparen $scanner, [$ty = $e] $($t)*) };
-    (@sparen $scanner:expr, [] $ty:ty; $($t:tt)*)                              => { $crate::scan_value!(@sparen $scanner, [$ty] $($t)*) };
-    (@sparen $scanner:expr, [] $($args:tt)*)                                   => { $crate::scan_value!(@repeat $scanner, [$($args)*]) };
-    (@sparen $scanner:expr, [$($args:tt)+] const $len:expr)                    => { $crate::scan_value!(@array $scanner, [$($args)+] $len) };
-    (@sparen $scanner:expr, [$($args:tt)+] iter $len:expr)                     => { $crate::scan_value!(@iter $scanner, [$($args)+] $len) };
-    (@sparen $scanner:expr, [$($args:tt)+] $len:expr; capacity $capacity:expr) => {{ let size = $len; let capacity = $capacity; $scanner.scan_vec::<$($args)+>(size, capacity) }};
-    (@sparen $scanner:expr, [$($args:tt)+] $len:expr)                          => { $crate::scan_value!(@repeat $scanner, [$($args)+] $len) };
-    (@$tag:ident $scanner:expr, [[$($args:tt)*]])                              => { $($args)* };
-    (@$tag:ident $scanner:expr, [$($args:tt)*] @$e:expr $(, $($t:tt)*)?)       => { $crate::scan_value!(@$tag $scanner, [$($args)* [$scanner.mscan($e)]] $(, $($t)*)?) };
-    (@$tag:ident $scanner:expr, [$($args:tt)*] ($($tuple:tt)*) $($t:tt)*)      => { $crate::scan_value!(@$tag $scanner, [$($args)* [$crate::scan_value!(@tuple $scanner, [] $($tuple)*)]] $($t)*) };
-    (@$tag:ident $scanner:expr, [$($args:tt)*] [$($tt:tt)*] $($t:tt)*)         => { $crate::scan_value!(@$tag $scanner, [$($args)* [$crate::scan_value!(@sparen $scanner, [] $($tt)*)]] $($t)*) };
-    (@$tag:ident $scanner:expr, [$($args:tt)*] &str $(, $($t:tt)*)?)           => { $crate::scan_value!(@$tag $scanner, [$($args)* [$scanner.next_token().expect("scan error")]] $(, $($t)*)?) };
-    (@$tag:ident $scanner:expr, [$($args:tt)*] $ty:ty = $e:expr $(, $($t:tt)*)?) => { $crate::scan_value!(@$tag $scanner, [$($args)* [{ let _tmp: $ty = $scanner.mscan($e); _tmp }]] $(, $($t)*)?) };
-    (@$tag:ident $scanner:expr, [$($args:tt)*] $ty:ty $(, $($t:tt)*)?)         => { $crate::scan_value!(@$tag $scanner, [$($args)* [$scanner.scan::<$ty>()]] $(, $($t)*)?) };
-    (@$tag:ident $scanner:expr, [$($args:tt)*] , $($t:tt)*)                    => { $crate::scan_value!(@$tag $scanner, [$($args)*] $($t)*) };
-    (@$tag:ident $scanner:expr, [$($args:tt)*])                                => { ::std::compile_error!(::std::stringify!($($args)*)) };
+    (@vector $scanner:ident, [$($spec:tt)*] $len:expr, $ty:ty, $width:expr, |$size:ident| $bulk:expr) => {{
+        let $size = $len;
+        if $scanner.prefers_bulk_scan::<$ty>($size, $width) {
+            $bulk
+        } else {
+            $crate::scan_value!(@repeat $scanner, [$($spec)*] $size)
+        }
+    }};
+    (@repeat $scanner:tt, [$($t:tt)*] $len:expr)                             => { { $crate::scan_value!(@iter $scanner, [$($t)*] $len).collect::<Vec<_>>() } };
+    (@repeat $scanner:tt, [$($t:tt)*])                                       => { { ::std::iter::repeat_with(|| $crate::scan_value!(@inner $scanner, [] $($t)*)) } };
+    (@iter $scanner:tt, [$($t:tt)*] $len:expr)                               => {{ let size = $len; if size == 0 { $scanner.skip_whitespace(); } $crate::scan_value!(@repeat $scanner, [$($t)*]).take(size) }};
+    (@array $scanner:tt, [$($t:tt)*] $len:expr)                              => { { if $len == 0 { $scanner.skip_whitespace(); } $crate::array![|| $crate::scan_value!(@inner $scanner, [] $($t)*); $len] } };
+    (@tuple $scanner:tt, [$([$($args:tt)*])*])                               => { ($($($args)*,)*) };
+    (@sparen $scanner:tt, [] @$e:expr; $($t:tt)*)                            => { $crate::scan_value!(@sparen $scanner, [@$e] $($t)*) };
+    (@sparen $scanner:tt, [] ($($tt:tt)*); $($t:tt)*)                        => { $crate::scan_value!(@sparen $scanner, [($($tt)*)] $($t)*) };
+    (@sparen $scanner:tt, [] [$($tt:tt)*]; $($t:tt)*)                        => { $crate::scan_value!(@sparen $scanner, [[$($tt)*]] $($t)*) };
+    (@sparen $scanner:tt, [] $ty:ty = $e:expr; $($t:tt)*)                    => { $crate::scan_value!(@sparen $scanner, [$ty = $e] $($t)*) };
+    (@sparen $scanner:tt, [] $ty:path; $($t:tt)*)                             => { $crate::scan_value!(@sparen $scanner, [$ty] $($t)*) };
+    (@sparen $scanner:tt, [] $ty:ty; $($t:tt)*)                              => { $crate::scan_value!(@sparen $scanner, [$ty] $($t)*) };
+    (@sparen $scanner:tt, [] $($args:tt)*)                                   => { $crate::scan_value!(@repeat $scanner, [$($args)*]) };
+    (@sparen $scanner:tt, [$($args:tt)+] const $len:expr)                    => { $crate::scan_value!(@array $scanner, [$($args)+] $len) };
+    (@sparen $scanner:tt, [$($args:tt)+] iter $len:expr)                     => { $crate::scan_value!(@iter $scanner, [$($args)+] $len) };
+    (@sparen $scanner:tt, [$($args:tt)+] iter $len:expr; batch)              => { $scanner.batched_iter::<$($args)+>($len) };
+    (@sparen $scanner:ident, [[$ty:path; const $width:expr]] $len:expr; capacity $capacity:expr) => {{ let size = $len; let capacity = $capacity; $scanner.scan_array_vec::<$ty, { $width }>(size, capacity) }};
+    (@sparen $scanner:ident, [[$ty:path; const $width:expr]] $len:expr) => {
+        $crate::scan_value!(@vector $scanner, [[$ty; const $width]] $len, $ty, $width, |size| $scanner.scan_array_vec::<$ty, { $width }>(size, size))
+    };
+    (@sparen $scanner:tt, [$($args:tt)+] $len:expr; capacity $capacity:expr) => {{ let size = $len; let capacity = $capacity; $scanner.scan_vec::<$($args)+>(size, capacity) }};
+    (@sparen $scanner:ident, [($a:path, $b:path, $c:path, $d:path, $e:path, $f:path, $g:path, $h:path, $i:path, $j:path, $k:path, $l:path $(, $rest:path)* $(,)?)] $len:expr) => {
+        $crate::scan_value!(@repeat $scanner, [($a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k, $l $(, $rest)*)] $len)
+    };
+    (@sparen $scanner:ident, [($($field:path),+ $(,)?)] $len:expr) => {
+        $crate::scan_value!(@vector $scanner, [($($field,)+)] $len, ($($field,)+), 1, |size| $scanner.scan_vec::<($($field,)+)>(size, size))
+    };
+    (@sparen $scanner:ident, [$ty:path] $len:expr) => {
+        $crate::scan_value!(@vector $scanner, [$ty] $len, $ty, 1, |size| $scanner.scan_vec::<$ty>(size, size))
+    };
+    (@sparen $scanner:tt, [$($args:tt)+] $len:expr)                          => { $crate::scan_value!(@repeat $scanner, [$($args)+] $len) };
+    (@$tag:ident $scanner:tt, [[$($args:tt)*]])                              => { $($args)* };
+    (@$tag:ident $scanner:tt, [$($args:tt)*] @$e:expr $(, $($t:tt)*)?)       => { $crate::scan_value!(@$tag $scanner, [$($args)* [$scanner.mscan($e)]] $(, $($t)*)?) };
+    (@$tag:ident $scanner:tt, [$($args:tt)*] ($($tuple:tt)*) $($t:tt)*)      => { $crate::scan_value!(@$tag $scanner, [$($args)* [$crate::scan_value!(@tuple $scanner, [] $($tuple)*)]] $($t)*) };
+    (@$tag:ident $scanner:tt, [$($args:tt)*] [$($tt:tt)*] $($t:tt)*)         => { $crate::scan_value!(@$tag $scanner, [$($args)* [$crate::scan_value!(@sparen $scanner, [] $($tt)*)]] $($t)*) };
+    (@$tag:ident $scanner:tt, [$($args:tt)*] &str $(, $($t:tt)*)?)           => { $crate::scan_value!(@$tag $scanner, [$($args)* [$scanner.next_token().expect("scan error")]] $(, $($t)*)?) };
+    (@$tag:ident $scanner:tt, [$($args:tt)*] $ty:ty = $e:expr $(, $($t:tt)*)?) => { $crate::scan_value!(@$tag $scanner, [$($args)* [{ let _tmp: $ty = $scanner.mscan($e); _tmp }]] $(, $($t)*)?) };
+    (@$tag:ident $scanner:tt, [$($args:tt)*] $ty:ty $(, $($t:tt)*)?)         => { $crate::scan_value!(@$tag $scanner, [$($args)* [$scanner.scan::<$ty>()]] $(, $($t)*)?) };
+    (@$tag:ident $scanner:tt, [$($args:tt)*] , $($t:tt)*)                    => { $crate::scan_value!(@$tag $scanner, [$($args)*] $($t)*) };
+    (@$tag:ident $scanner:tt, [$($args:tt)*])                                => { ::std::compile_error!(::std::stringify!($($args)*)) };
     (src = $src:expr, $($t:tt)*)                                               => { { let mut __scanner = Scanner::new($src); $crate::scan_value!(@inner __scanner, [] $($t)*) } };
     (iter = $iter:expr, $($t:tt)*)                                             => { { let mut __scanner = Scanner::new_from_iter($iter); $crate::scan_value!(@inner __scanner, [] $($t)*) } };
-    ($scanner:expr, $($t:tt)*)                                                 => { $crate::scan_value!(@inner $scanner, [] $($t)*) }
+    ($scanner:ident, $($t:tt)*)                                                 => { $crate::scan_value!(@inner $scanner, [] $($t)*) };
+    ($scanner:expr, $($t:tt)*) => { $crate::scan_value!(@inner ($scanner), [] $($t)*) }
 }
 
 /// scan and bind values with Scanner
@@ -279,30 +427,31 @@ macro_rules! scan_value {
 macro_rules! scan {
     (@assert $p:pat) => {};
     (@assert $($p:tt)*) => { ::std::compile_error!(::std::concat!("expected pattern, found `", ::std::stringify!($($p)*), "`")); };
-    (@pat $scanner:expr, [] [])                                                     => {};
-    (@pat $scanner:expr, [] [] , $($t:tt)*)                                         => { $crate::scan!(@pat $scanner, [] [] $($t)*) };
-    (@pat $scanner:expr, [$($p:tt)*] [] $x:ident $($t:tt)*)                         => { $crate::scan!(@pat $scanner, [$($p)* $x] [] $($t)*) };
-    (@pat $scanner:expr, [$($p:tt)*] [] :: $($t:tt)*)                               => { $crate::scan!(@pat $scanner, [$($p)* ::] [] $($t)*) };
-    (@pat $scanner:expr, [$($p:tt)*] [] & $($t:tt)*)                                => { $crate::scan!(@pat $scanner, [$($p)* &] [] $($t)*) };
-    (@pat $scanner:expr, [$($p:tt)*] [] ($($x:tt)*) $($t:tt)*)                      => { $crate::scan!(@pat $scanner, [$($p)* ($($x)*)] [] $($t)*) };
-    (@pat $scanner:expr, [$($p:tt)*] [] [$($x:tt)*] $($t:tt)*)                      => { $crate::scan!(@pat $scanner, [$($p)* [$($x)*]] [] $($t)*) };
-    (@pat $scanner:expr, [$($p:tt)*] [] {$($x:tt)*} $($t:tt)*)                      => { $crate::scan!(@pat $scanner, [$($p)* {$($x)*}] [] $($t)*) };
-    (@pat $scanner:expr, [$($p:tt)*] [] : $($t:tt)*)                                => { $crate::scan!(@ty  $scanner, [$($p)*] [] $($t)*) };
-    (@pat $scanner:expr, [$($p:tt)*] [] $($t:tt)*)                                  => { $crate::scan!(@let $scanner, [$($p)*] [usize] $($t)*) };
-    (@ty  $scanner:expr, [$($p:tt)*] [$($tt:tt)*] @$e:expr $(, $($t:tt)*)?)         => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* @$e] $(, $($t)*)?) };
-    (@ty  $scanner:expr, [$($p:tt)*] [$($tt:tt)*] ($($x:tt)*) $($t:tt)*)            => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* ($($x)*)] $($t)*) };
-    (@ty  $scanner:expr, [$($p:tt)*] [$($tt:tt)*] [$($x:tt)*] $($t:tt)*)            => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* [$($x)*]] $($t)*) };
-    (@ty  $scanner:expr, [$($p:tt)*] [$($tt:tt)*] &str $(, $($t:tt)*)?)             => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* &str] $(, $($t)*)?) };
-    (@ty  $scanner:expr, [$($p:tt)*] [$($tt:tt)*] $ty:ty = $e:expr $(, $($t:tt)*)?) => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* $ty = $e] $(, $($t)*)?) };
-    (@ty  $scanner:expr, [$($p:tt)*] [$($tt:tt)*] $ty:ty $(, $($t:tt)*)?)           => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* $ty] $(, $($t)*)?) };
-    (@let $scanner:expr, [$($p:tt)*] [$($tt:tt)*] $($t:tt)*) => {
+    (@pat $scanner:tt, [] [])                                                     => {};
+    (@pat $scanner:tt, [] [] , $($t:tt)*)                                         => { $crate::scan!(@pat $scanner, [] [] $($t)*) };
+    (@pat $scanner:tt, [$($p:tt)*] [] $x:ident $($t:tt)*)                         => { $crate::scan!(@pat $scanner, [$($p)* $x] [] $($t)*) };
+    (@pat $scanner:tt, [$($p:tt)*] [] :: $($t:tt)*)                               => { $crate::scan!(@pat $scanner, [$($p)* ::] [] $($t)*) };
+    (@pat $scanner:tt, [$($p:tt)*] [] & $($t:tt)*)                                => { $crate::scan!(@pat $scanner, [$($p)* &] [] $($t)*) };
+    (@pat $scanner:tt, [$($p:tt)*] [] ($($x:tt)*) $($t:tt)*)                      => { $crate::scan!(@pat $scanner, [$($p)* ($($x)*)] [] $($t)*) };
+    (@pat $scanner:tt, [$($p:tt)*] [] [$($x:tt)*] $($t:tt)*)                      => { $crate::scan!(@pat $scanner, [$($p)* [$($x)*]] [] $($t)*) };
+    (@pat $scanner:tt, [$($p:tt)*] [] {$($x:tt)*} $($t:tt)*)                      => { $crate::scan!(@pat $scanner, [$($p)* {$($x)*}] [] $($t)*) };
+    (@pat $scanner:tt, [$($p:tt)*] [] : $($t:tt)*)                                => { $crate::scan!(@ty  $scanner, [$($p)*] [] $($t)*) };
+    (@pat $scanner:tt, [$($p:tt)*] [] $($t:tt)*)                                  => { $crate::scan!(@let $scanner, [$($p)*] [usize] $($t)*) };
+    (@ty  $scanner:tt, [$($p:tt)*] [$($tt:tt)*] @$e:expr $(, $($t:tt)*)?)         => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* @$e] $(, $($t)*)?) };
+    (@ty  $scanner:tt, [$($p:tt)*] [$($tt:tt)*] ($($x:tt)*) $($t:tt)*)            => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* ($($x)*)] $($t)*) };
+    (@ty  $scanner:tt, [$($p:tt)*] [$($tt:tt)*] [$($x:tt)*] $($t:tt)*)            => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* [$($x)*]] $($t)*) };
+    (@ty  $scanner:tt, [$($p:tt)*] [$($tt:tt)*] &str $(, $($t:tt)*)?)             => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* &str] $(, $($t)*)?) };
+    (@ty  $scanner:tt, [$($p:tt)*] [$($tt:tt)*] $ty:ty = $e:expr $(, $($t:tt)*)?) => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* $ty = $e] $(, $($t)*)?) };
+    (@ty  $scanner:tt, [$($p:tt)*] [$($tt:tt)*] $ty:ty $(, $($t:tt)*)?)           => { $crate::scan!(@let $scanner, [$($p)*] [$($tt)* $ty] $(, $($t)*)?) };
+    (@let $scanner:tt, [$($p:tt)*] [$($tt:tt)*] $($t:tt)*) => {
         $crate::scan!{@assert $($p)*}
         let $($p)* = $crate::scan_value!($scanner, $($tt)*);
         $crate::scan!(@pat $scanner, [] [] $($t)*)
     };
     (src = $src:expr, $($t:tt)*)   => { let mut __scanner = Scanner::new($src); $crate::scan!(@pat __scanner, [] [] $($t)*) };
     (iter = $iter:expr, $($t:tt)*) => { let mut __scanner = Scanner::new_from_iter($iter); $crate::scan!(@pat __scanner, [] [] $($t)*) };
-    ($scanner:expr, $($t:tt)*) => { $crate::scan!(@pat $scanner, [] [] $($t)*) }
+    ($scanner:ident, $($t:tt)*) => { $crate::scan!(@pat $scanner, [] [] $($t)*) };
+    ($scanner:expr, $($t:tt)*) => { $crate::scan!(@pat ($scanner), [] [] $($t)*) }
 }
 
 /// define enum scan rules
@@ -339,6 +488,18 @@ macro_rules! define_enum_scan {
     (@field_ty @$tag:ident [$($args:tt)*])                                  => { ::std::compile_error!(::std::stringify!($($args)*)) };
     (@field_ty $($t:tt)*) => { $crate::define_enum_scan!(@field_ty @inner [] $($t)*) };
 
+    (@u32_token_bounds raw) => { (0usize, 0usize) };
+    (@u32_token_bounds [$($t:tt)*]) => { (0usize, 0usize) };
+    (@u32_token_bounds ($($ty:path),+ $(,)?)) => {
+        if true $(&& <$ty as Scan>::LAYOUT.u32_token_bounds().0 != 0)+ {
+            (0 $(+ <$ty as Scan>::LAYOUT.u32_token_bounds().0)+, 0 $(+ <$ty as Scan>::LAYOUT.u32_token_bounds().1)+)
+        } else {
+            (0usize, 0usize)
+        }
+    };
+    (@u32_token_bounds ($($t:tt)*)) => { (0usize, 0usize) };
+    (@u32_token_bounds $ty:ty = $e:expr) => { (0usize, 0usize) };
+    (@u32_token_bounds $ty:ty) => { <$ty as Scan>::LAYOUT.u32_token_bounds() };
     (@tag_expr raw, $iter:ident) => { ScanSource::next_token($iter)? };
     (@tag_expr $d:ty, $iter:ident) => { <$d as Scan>::scan($iter)? };
     (@variant ([$($attr:tt)*] $vis:vis $T:ident $d:tt) [$($vars:tt)*]) => { $crate::define_enum_scan! { @def $($attr)* $vis enum $T : $d { $($vars)* } } };
@@ -367,6 +528,27 @@ macro_rules! define_enum_scan {
         }
         impl Scan for $T {
             type Output = Self;
+            const LAYOUT: $crate::ScanLayout<Self> = {
+                let u32_token_bounds = 'fields: {
+                    let tag = $crate::define_enum_scan!(@u32_token_bounds $d);
+                    if tag.0 == 0 { break 'fields (0, 0); }
+                    let mut min = usize::MAX;
+                    let mut max = 0;
+                    $(
+                        let range = tag;
+                        $($(
+                            let field = $crate::define_enum_scan!(@u32_token_bounds $($spec)*);
+                            if field.0 == 0 { break 'fields (0, 0); }
+                            let range = (range.0 + field.0, range.1 + field.1);
+                        )*)?
+                        if range.0 < min { min = range.0; }
+                        if range.1 > max { max = range.1; }
+                    )*
+                    if max == 0 { (0, 0) } else { (min, max) }
+                };
+                // The bounds include the tag and every possible variant.
+                unsafe { $crate::ScanLayout::new(None, u32_token_bounds) }
+            };
             fn scan<I: ScanSource>(iter: &mut I) -> Option<Self> {
                 let tag = $crate::define_enum_scan!(@tag_expr $d, iter);
                 match tag {
@@ -398,6 +580,48 @@ macro_rules! define_enum_scan {
         }
     ) => {
         $crate::define_enum_scan! { @variant ([$(#[$attr])*] $vis $T $d) [] $($body)* }
+    };
+}
+
+/// Defines a scanned record. A field marked `#[when(condition)]` is read only
+/// when the condition holds, and takes its default value otherwise.
+#[macro_export]
+macro_rules! define_struct_scan {
+    (@min $width:expr) => { $width };
+    (@min $width:expr, $condition:expr) => { 0usize };
+    (@read $input:ident, $ty:ty) => { <$ty as Scan>::scan($input)? };
+    (@read $input:ident, $ty:ty, $condition:expr) => {{
+        // A return in the predicate must not skip the remaining required fields.
+        #[allow(unused_mut)]
+        let mut present = || $condition;
+        if present() { <$ty as Scan>::scan($input)? } else { Default::default() }
+    }};
+    (
+        $(#[$attr:meta])* $vis:vis struct $name:ident {
+            $($(#[when($condition:expr)])? $field_vis:vis $field:ident: $ty:ty),* $(,)?
+        }
+    ) => {
+        $(#[$attr])* $vis struct $name { $($field_vis $field: <$ty as Scan>::Output),* }
+        impl Scan for $name {
+            type Output = Self;
+            const LAYOUT: $crate::ScanLayout<Self> = {
+                let u32_token_bounds = 'bounds: {
+                    let bounds = (0usize, 0usize);
+                    $(
+                        let field = <$ty as Scan>::LAYOUT.u32_token_bounds();
+                        if field.0 == 0 { break 'bounds (0, 0); }
+                        let bounds = (bounds.0 + $crate::define_struct_scan!(@min field.0 $(, $condition)?), bounds.1 + field.1);
+                    )*
+                    if bounds.0 == 0 { (0, 0) } else { bounds }
+                };
+                // Each field is scanned once or omitted according to its condition.
+                unsafe { $crate::ScanLayout::new(None, u32_token_bounds) }
+            };
+            fn scan<S: ScanSource>(input: &mut S) -> Option<Self> {
+                $(let $field = $crate::define_struct_scan!(@read input, $ty $(, $condition)?);)*
+                Some(Self { $($field),* })
+            }
+        }
     };
 }
 
@@ -619,6 +843,20 @@ mod tests {
         let pairs = scan_value!(scanner, [(u32, u32); 2; capacity 4]);
         assert_eq!(pairs, [(1, 2), (3, 4)]);
         assert!(pairs.capacity() >= 4);
+
+        let mut scanner = Scanner::new("1 2 3 4 5 6 END");
+        let rows = scan_value!(scanner, [[usize; const 3]; 2; capacity 5]);
+        assert_eq!(rows, [[1, 2, 3], [4, 5, 6]]);
+        assert!(rows.capacity() >= 5);
+        assert_eq!(scanner.next_token(), Some("END"));
+
+        let mut scanner = Scanner::new("1 2 3 4 5 6 7 8 9 10 11 12 END");
+        let long = scan_value!(
+            scanner,
+            [(u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32); 1]
+        );
+        assert_eq!(long[0].11, 12);
+        assert_eq!(scanner.next_token(), Some("END"));
     }
     #[test]
     fn test_scan() {
@@ -723,5 +961,47 @@ mod tests {
                 _ => panic!("unexpected query: {text}"),
             }
         }
+        define_enum_scan! {
+            enum Row: u32 {
+                0 => Fields { values: (u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32) }
+            }
+        }
+        let mut source = Scanner::new("0 1 2 3 4 5 6 7 8 9 10 11 12");
+        let Row::Fields { values } = source.scan::<Row>();
+        assert_eq!(Row::LAYOUT.u32_token_bounds(), (13, 13));
+        assert_eq!((values.0, values.11), (1, 12));
+    }
+
+    #[test]
+    fn test_define_struct_scan() {
+        define_struct_scan! {
+            struct Item {
+                name: String,
+                #[when(name == "at")] position: Usize1,
+            }
+        }
+        let mut scanner = Scanner::new("skip at 7 end");
+        let values = scanner.scan_vec::<Item>(2, 2);
+        assert_eq!(Item::LAYOUT.u32_token_bounds(), (0, 0));
+        assert_eq!((values[0].name.as_str(), values[0].position), ("skip", 0));
+        assert_eq!((values[1].name.as_str(), values[1].position), ("at", 6));
+        assert_eq!(scanner.next_token(), Some("end"));
+    }
+
+    #[test]
+    fn test_typed_source_vectors() {
+        struct Indices(std::ops::Range<usize>);
+        impl ScanSource for Indices {
+            fn next_token(&mut self) -> Option<&str> {
+                None
+            }
+            fn read_usize(&mut self) -> Option<usize> {
+                self.0.next()
+            }
+        }
+        let mut indices = Indices(0..7);
+        assert_eq!(scan_value!(indices, [usize; 2]), [0, 1]);
+        assert_eq!(scan_value!(indices, [(usize, usize); 1]), [(2, 3)]);
+        assert_eq!(scan_value!(indices, [[usize; const 3]; 1]), [[4, 5, 6]]);
     }
 }

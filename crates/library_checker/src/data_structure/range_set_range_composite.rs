@@ -5,6 +5,18 @@ use competitive::{
     num::mint_basic::MInt998244353 as M,
 };
 
+#[codesnip::entry("Query")]
+competitive::define_struct_scan! {
+    struct Query {
+        t: u32,
+        l: u32,
+        r: u32,
+        x: u32,
+        #[when(t == 0)]
+        y: u32,
+    }
+}
+
 #[verify::library_checker(
     "range_set_range_composite",
     include("LazySegmentTree", "LinearOperation", "MInt")
@@ -29,35 +41,20 @@ pub fn range_set_range_composite(reader: impl Read, writer: impl Write) {
 
 #[verify::library_checker(
     "range_set_range_composite",
-    include("DaryAssignCompositeKernel"),
+    include("DaryAssignCompositeKernel", "Query"),
     huge_pages
 )]
 pub fn range_set_range_composite_dary(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, input: [u32; 2 * n + 4 * q; capacity 2 * n + 4 * q]);
-    let (functions, tokens) = input.split_at(2 * n);
-    let (functions, _): (&[[u32; 2]], _) = functions.as_chunks();
+    sc!(n, q, functions: [(u32, u32); iter n; batch]);
     let mut seg = DaryLazySegmentTree::<DaryAssignCompositeKernel>::from_keys(
-        functions
-            .iter()
-            .map(|&[a, b]| (M::new_unchecked(a), M::new_unchecked(b))),
+        functions.map(|(a, b)| (M::new_unchecked(a), M::new_unchecked(b))),
     );
-    let mut tokens = tokens
-        .iter()
-        .copied()
-        .chain(std::iter::repeat_with(|| sv!(u32)));
-    let queries: Vec<_> = (0..q)
-        .map(|_| {
-            let [t, l, r, x] = std::array::from_fn(|_| tokens.next().unwrap());
-            let y = if t == 0 { tokens.next().unwrap() } else { 0 };
-            [t, l, r, x, y]
-        })
-        .collect();
-    drop(input);
-    for (i, &[t, l, r, x, y]) in queries.iter().enumerate() {
-        if let Some(&[_, l, r, ..]) = queries.get(i + 4) {
-            seg.prefetch(l as usize);
-            seg.prefetch(r as usize - 1);
+    sc!(queries: [Query; q]);
+    for (i, &Query { t, l, r, x, y }) in queries.iter().enumerate() {
+        if let Some(next) = queries.get(i + 4) {
+            seg.prefetch(next.l as usize);
+            seg.prefetch(next.r as usize - 1);
         }
         if t == 0 {
             seg.update(

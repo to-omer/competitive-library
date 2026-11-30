@@ -7,5 +7,5 @@ use competitive::{
 pub fn exp_of_set_power_series(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, a: [M; 1 << n]);
-    pp!(@it SubsetConvolve::<AddMulOperation<_>>::exp(&a));
+    pp!(@words SubsetConvolve::<AddMulOperation<_>>::exp(&a));
 }

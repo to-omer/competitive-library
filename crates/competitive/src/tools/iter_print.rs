@@ -71,9 +71,9 @@ impl_iter_print_tuple!(A a B b C c D d E e F f G g H h I i J j K k);
 /// - `@fmt ($lit, $($expr),*)`: print `format!($lit, $($expr),*)`
 /// - `@flush`: flush writer (auto insert `!`)
 /// - `@it $expr`: print iterator
-/// - `@padded_u32 $expr`: print a u32 slice in ten-column fields followed by spaces
-/// - `@sparse_u32 $expr`: print a u32 slice in space-separated fields, compacting runs of zeros
-/// - `@u32_slice $expr`: print a u32 slice in decimal with a space after each value
+/// - `@words $expr`: print a slice of whitespace-separated values with a trailing space
+/// - `@words_iter $expr`: print an iterator in the same format
+/// - `@sized_words $expr`: print a slice's length followed by its whitespace-separated values
 /// - `@it1 $expr`: print iterator as 1-indexed
 /// - `@cw ($char $expr)`: print iterator as `(elem as u8 + $char as u8) as char`
 /// - `@bw ($byte $expr)`: print iterator as `(elem as u8 + $byte) as char`
@@ -147,49 +147,58 @@ macro_rules! iter_print {
             $crate::iter_print!(@@item $mode $writer, $sep, false, item);
         }
     }};
-    (@@padded_u32 $mode:ident $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {
-        $crate::iter_print!(@@u32_fields $mode $writer, $sep, $is_head, $values, u32_slice_padded, "{:10} ")
-    };
-    (@@u32_slice $mode:ident $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {
-        $crate::iter_print!(@@u32_fields $mode $writer, $sep, $is_head, $values, u32_slice, "{} ")
-    };
-    (@@u32_fields fast $writer:expr, $sep:expr, $is_head:expr, $values:expr, $method:ident, $fmt:literal) => {{
-        if !$is_head {
+    (@@words fast $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+        let values = &$values;
+        let values: &[_] = values.as_ref();
+        if !$is_head && !values.is_empty() {
             FastPrint::fast_print(&$sep, &mut $writer);
         }
-        $writer.$method(&$values);
+        $writer.words(values);
     }};
-    (@@u32_fields normal $writer:expr, $sep:expr, $is_head:expr, $values:expr, $method:ident, $fmt:literal) => {{
-        if !$is_head {
+    (@@words normal $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+        let values = &$values;
+        let values: &[_] = values.as_ref();
+        if !$is_head && !values.is_empty() {
             ::std::write!($writer, "{}", $sep).expect("io error");
         }
-        let values = &$values;
-        let values: &[u32] = values.as_ref();
         for value in values {
-            ::std::write!($writer, $fmt, value).expect("io error");
+            ::std::write!($writer, "{value} ").expect("io error");
         }
     }};
-    (@@sparse_u32 fast $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+    (@@words_iter fast $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+        match $values.into_iter() {
+            iter => {
+                let mut iter = iter.peekable();
+                if !$is_head && iter.peek().is_some() {
+                    FastPrint::fast_print(&$sep, &mut $writer);
+                }
+                $writer.words_iter(iter);
+            }
+        }
+    }};
+    (@@words_iter normal $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+        let mut head = $is_head;
+        for value in $values {
+            if !head {
+                ::std::write!($writer, "{}", $sep).expect("io error");
+            }
+            ::std::write!($writer, "{value} ").expect("io error");
+            head = true;
+        }
+    }};
+    (@@sized_words fast $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+        let values = &$values;
         if !$is_head {
             FastPrint::fast_print(&$sep, &mut $writer);
         }
-        $writer.u32_slice_sparse(&$values);
+        $writer.sized_words(values.as_ref());
     }};
-    (@@sparse_u32 normal $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
-        if !$is_head {
-            ::std::write!($writer, "{}", $sep).expect("io error");
-        }
+    (@@sized_words normal $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
         let values = &$values;
-        let values: &[u32] = values.as_ref();
-        for group in values.chunks(32) {
-            if group == [0; 32] {
-                ::std::write!($writer, "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 ")
-                    .expect("io error");
-            } else {
-                for value in group {
-                    ::std::write!($writer, "{value:9} ").expect("io error");
-                }
-            }
+        let values: &[_] = values.as_ref();
+        $crate::iter_print!(@@item normal $writer, $sep, $is_head, values.len());
+        for value in values {
+            ::std::write!($writer, " {value}").expect("io error");
         }
     }};
     (@@it1 $mode:ident $writer:expr, $sep:expr, $is_head:expr, $iter:expr) => {{
@@ -257,9 +266,9 @@ macro_rules! iter_print {
     };
     (@@assert_tag item) => {};
     (@@assert_tag it) => {};
-    (@@assert_tag padded_u32) => {};
-    (@@assert_tag sparse_u32) => {};
-    (@@assert_tag u32_slice) => {};
+    (@@assert_tag words) => {};
+    (@@assert_tag words_iter) => {};
+    (@@assert_tag sized_words) => {};
     (@@assert_tag it1) => {};
     (@@assert_tag it2d) => {};
     (@@assert_tag tup) => {};
@@ -350,23 +359,26 @@ macro_rules! iter_print {
 mod tests {
     use super::*;
     use crate::tools::Xorshift;
-    use crate::tools::testutil::sample_usize;
     use crate::tools::{FastIterPrint, FastOutput, FastPrint};
     use std::array;
     use std::iter;
 
     #[test]
-    fn test_u32_slices() {
+    fn test_words() {
         use std::cell::RefCell;
         macro_rules! check {
             ($writer:ident $(, $mode:ident)?) => {{
-                let values = RefCell::new(vec![1u32, 2]);
-                iter_print!($($mode;)? $writer, @padded_u32 values.borrow(), ({
+                let values = RefCell::new(vec![i32::MIN, 2]);
+                iter_print!($($mode;)? $writer, @words values.borrow(), ({
                     values.borrow_mut().push(3);
                     values.borrow().len()
                 }));
-                iter_print!($($mode;)? $writer, @padded_u32 vec![u32::MAX]);
-                iter_print!($($mode;)? $writer, 0, @u32_slice values.borrow());
+                iter_print!($($mode;)? $writer, @words vec![u32::MAX]);
+                iter_print!($($mode;)? $writer, 0, @words values.borrow());
+                iter_print!($($mode;)? $writer, 0, @words [0u32; 0]);
+                iter_print!($($mode;)? $writer, 0, @words_iter std::iter::empty::<usize>());
+                iter_print!($($mode;)? $writer, @sep '/', 0, @words_iter values.borrow().iter().copied(), 4);
+                iter_print!($($mode;)? $writer, @sized_words [0u32; 0], @sized_words [u64::MAX]);
             }};
         }
         let mut normal = Vec::new();
@@ -376,44 +388,11 @@ mod tests {
             let mut output = FastOutput::new(&mut fast);
             check!(output, fast);
         }
-        assert_eq!(normal, b"         1          2  3\n4294967295 \n0 1 2 3 \n");
+        assert_eq!(
+            normal,
+            b"-2147483648 2  3\n4294967295 \n0 -2147483648 2 3 \n0\n0\n0/-2147483648 2 3 /4\n0 1 18446744073709551615\n"
+        );
         assert_eq!(fast, normal);
-    }
-
-    #[test]
-    fn test_sparse_u32() {
-        let mut rng = Xorshift::default();
-        for len in sample_usize(&mut rng, 8, 0..=193, 8) {
-            let mut values = vec![0; len];
-            for (i, value) in values.iter_mut().enumerate() {
-                *value = match i / 32 % 5 {
-                    0 | 4 => 0,
-                    1 => rng.random(0..1_000_000_000),
-                    2 => rng.random(1_000_000_000..=u32::MAX),
-                    _ => [u32::MAX, 999_999_999, 1_000_000_000, 5, 0][i % 5],
-                };
-            }
-            let mut expected = String::from("7 ");
-            for group in values.chunks(32) {
-                for x in group {
-                    if group == [0; 32] {
-                        expected.push_str("0 ");
-                    } else {
-                        expected.push_str(&format!("{x:9} "));
-                    }
-                }
-            }
-            expected.push('\n');
-            let mut normal = Vec::new();
-            iter_print!(normal, 7u32, @sparse_u32 values);
-            let mut fast = Vec::new();
-            {
-                let mut output = FastOutput::new(&mut fast);
-                iter_print!(fast; output, 7u32, @sparse_u32 values);
-            }
-            assert_eq!(normal, expected.as_bytes());
-            assert_eq!(fast, normal);
-        }
     }
 
     #[test]

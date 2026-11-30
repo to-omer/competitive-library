@@ -6,5 +6,5 @@ pub fn characteristic_polynomial(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, a: [[M; n]; n]);
     let p = Matrix::<AddMulOperation<_>>::from_vec(a).characteristic_polynomial();
-    pp!(@it p);
+    pp!(@words p);
 }

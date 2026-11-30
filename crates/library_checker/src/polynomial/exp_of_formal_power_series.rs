@@ -7,5 +7,5 @@ pub fn exp_of_formal_power_series(reader: impl Read, writer: impl Write) {
     sc!(n, a: [M; n]);
     let f = Fps998244353::from_vec(a);
     let g = f.exp(n);
-    pp!(@it g.data);
+    pp!(@words g.data);
 }

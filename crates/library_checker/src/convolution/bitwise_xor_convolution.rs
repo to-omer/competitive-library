@@ -10,5 +10,5 @@ pub fn bitwise_xor_convolution(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, a: [M; 1 << n], b: [M; 1 << n]);
     let c = BitwisexorConvolve::<AddMulOperation<_>>::convolve(a, b);
-    pp!(@it c);
+    pp!(@words c);
 }

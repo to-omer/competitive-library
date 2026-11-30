@@ -12,5 +12,5 @@ pub fn gcd_convolution(reader: impl Read, writer: impl Write) {
     a.insert(0, Default::default());
     b.insert(0, Default::default());
     let c = GcdConvolve::<AddMulOperation<_>>::convolve(a, b);
-    pp!(@it &c[1..]);
+    pp!(@words c[1..]);
 }

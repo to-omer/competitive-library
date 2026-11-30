@@ -12,5 +12,5 @@ pub fn convolution_mod_large(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, m, a: [M; n], b: [M; m]);
     let c = Convolve998244353::convolve(a, b);
-    pp!(@it c);
+    pp!(@words c);
 }

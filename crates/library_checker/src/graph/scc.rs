@@ -12,6 +12,6 @@ pub fn scc(reader: impl Read, writer: impl Write) {
     );
     pp!(scc.size());
     for group in scc.components() {
-        pp!(group.len(), @it group);
+        pp!(@sized_words group);
     }
 }

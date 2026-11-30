@@ -22,6 +22,6 @@ pub fn two_edge_connected_components(reader: impl Read, writer: impl Write) {
     let groups = uf.all_group_members();
     pp!(groups.len());
     for group in groups.into_values() {
-        pp!(group.len(), @it group);
+        pp!(@sized_words group);
     }
 }

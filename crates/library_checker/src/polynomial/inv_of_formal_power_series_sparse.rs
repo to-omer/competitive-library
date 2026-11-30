@@ -14,6 +14,5 @@ pub fn inv_of_formal_power_series_sparse(reader: impl Read, writer: impl Write) 
         f[i] = a;
     }
     let g = f.inv(n);
-    let values: Vec<_> = g.data.into_iter().map(M::inner).collect();
-    pp!(@sparse_u32 values);
+    pp!(@words g.data);
 }

@@ -12,5 +12,5 @@ pub fn convolution_mod(reader: impl Read, writer: impl Write) {
     sc!(a: [M; n; capacity size], b: [M; m; capacity size]);
     let c = Convolve998244353::convolve(a, b);
     let c: Vec<_> = c.into_iter().map(M::inner).collect();
-    pp!(@padded_u32 c);
+    pp!(@words c);
 }

@@ -14,8 +14,7 @@ pub fn sqrt_of_formal_power_series_sparse(reader: impl Read, writer: impl Write)
         f[i] = a;
     }
     if let Some(g) = f.sqrt(n) {
-        let values: Vec<_> = g.data.into_iter().map(M::inner).collect();
-        pp!(@sparse_u32 values);
+        pp!(@words g.data);
     } else {
         pp!("-1");
     }

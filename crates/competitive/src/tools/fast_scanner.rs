@@ -1,18 +1,12 @@
-use super::{FastInput, ScanSource, advise_huge_pages};
+use super::{DecimalField, FastInput, Scan, ScanSource, advise_huge_pages};
 use std::str::from_utf8_unchecked;
 
 macro_rules! impl_fast_scan_integer {
-    ($($ty:ty, $read:ident, $method:ident $(, $bulk:ident, $extend:ident)?);* $(;)?) => {$(
+    ($($ty:ty, $read:ident, $method:ident);* $(;)?) => {$(
         #[inline]
         fn $read(&mut self) -> Option<$ty> {
             Some(unsafe { self.$method() })
         }
-        $(fn $bulk(&mut self, size: usize, capacity: usize) -> Vec<$ty> {
-            let mut values = Vec::with_capacity(capacity.max(size));
-            advise_huge_pages(&mut values);
-            unsafe { self.$extend(&mut values, size) };
-            values
-        })?
     )*};
 }
 
@@ -27,20 +21,200 @@ impl ScanSource for FastInput<'_> {
         Some(unsafe { from_utf8_unchecked(self.bytes()) })
     }
 
+    #[inline]
+    fn prefers_bulk_scan<T: Scan>(&self, size: usize, width: usize) -> bool {
+        let fields = width.saturating_mul(T::LAYOUT.u32_token_bounds().0.max(1));
+        size.saturating_mul(fields) >= Self::DECIMAL_BATCH
+            && (bulk_simd_enabled()
+                || width == 1
+                    && matches!(
+                        T::LAYOUT.field(),
+                        Some(DecimalField::U32 | DecimalField::I32)
+                    ))
+    }
+
+    fn try_read_decimal_rows<T, const N: usize>(
+        &mut self,
+        size: usize,
+        capacity: usize,
+        kind: DecimalField,
+        mut decode: impl FnMut([u64; N]) -> T,
+    ) -> Option<Vec<T>> {
+        if size.saturating_mul(N) < Self::DECIMAL_BATCH
+            || !bulk_simd_enabled()
+                && (N != 1 || matches!(kind, DecimalField::U64 | DecimalField::I64))
+        {
+            return None;
+        }
+        macro_rules! rows {
+            ($bits:ty, $fill:ident, $signed:literal, $number:ty) => {{
+                let mut rows = Vec::<[$bits; N]>::with_capacity(size.max(capacity));
+                advise_huge_pages(&mut rows);
+                // Arrays are contiguous, and allocation bounds cover N fields per row.
+                unsafe {
+                    self.$fill::<$signed>(rows.as_mut_ptr().cast(), size * N);
+                    rows.set_len(size);
+                }
+                rows.into_iter()
+                    .map(|row| decode(row.map(|x| x as $number as u64)))
+                    .collect()
+            }};
+        }
+        let mut values: Vec<T> = match kind {
+            DecimalField::U32 => rows!(u32, fill_decimals, false, u32),
+            DecimalField::I32 => rows!(u32, fill_decimals, true, i32),
+            DecimalField::U64 => rows!(u64, fill_wide_decimals, false, u64),
+            DecimalField::I64 => rows!(u64, fill_wide_decimals, true, i64),
+        };
+        values.reserve_exact(capacity.saturating_sub(size));
+        Some(values)
+    }
+
+    fn read_records<T: Scan>(&mut self, size: usize, capacity: usize) -> Vec<T::Output> {
+        let mut records = Vec::with_capacity(capacity.max(size));
+        let (min, max) = T::LAYOUT.u32_token_bounds();
+        if min != 0 && bulk_simd_enabled() {
+            let mut words = Vec::new();
+            while (size - records.len()).saturating_mul(min) >= Self::DECIMAL_BATCH {
+                let count = (size - records.len()).saturating_mul(min).min(32768);
+                // Even the shortest possible remaining records contain this many u32 tokens.
+                unsafe { self.extend_u32(&mut words, count) };
+                let mut rest = words.iter().copied();
+                while rest.len() >= max {
+                    // The layout bounds every read, including scans that reject a record.
+                    records
+                        .push(U32Tokens(|| unsafe { rest.next().unwrap_unchecked() }).scan::<T>());
+                }
+                while rest.len() != 0 {
+                    records.push(
+                        U32Tokens(|| rest.next().unwrap_or_else(|| unsafe { self.u32() }))
+                            .scan::<T>(),
+                    );
+                }
+                words.clear();
+            }
+        }
+        let rest = size - records.len();
+        records.extend(std::iter::repeat_with(|| self.scan::<T>()).take(rest));
+        records
+    }
+
+    fn batched_iter<T: Scan>(&mut self, size: usize) -> impl ExactSizeIterator<Item = T::Output> {
+        if size == 0 {
+            self.skip_whitespace();
+        }
+        if !self.prefers_bulk_scan::<T>(size, 1) {
+            return BatchIter::Scalar(std::iter::repeat_with(move || self.scan::<T>()).take(size));
+        }
+        let batch = (65536 / size_of::<T::Output>().max(1)).max(1);
+        let first = size.min(batch);
+        let mut loaded = self.scan_vec::<T>(first, first).into_iter();
+        BatchIter::Bulk((0..size).map(move |i| {
+            if let Some(value) = loaded.next() {
+                return value;
+            }
+            let count = (size - i).min(batch);
+            loaded = self.scan_vec::<T>(count, count).into_iter();
+            loaded.next().unwrap()
+        }))
+    }
+
     impl_fast_scan_integer!(
         u8, read_u8, u8;
         u16, read_u16, u16;
-        u32, read_u32, u32, read_u32_vec, extend_u32;
+        u32, read_u32, u32;
         u64, read_u64, u64;
         u128, read_u128, u128;
         usize, read_usize, usize;
         i8, read_i8, i8;
         i16, read_i16, i16;
-        i32, read_i32, i32, read_i32_vec, extend_i32;
+        i32, read_i32, i32;
         i64, read_i64, i64;
         i128, read_i128, i128;
         isize, read_isize, isize;
     );
+}
+
+#[inline]
+fn bulk_simd_enabled() -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        std::is_x86_feature_detected!("avx2")
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        false
+    }
+}
+
+enum BatchIter<A, B> {
+    Scalar(A),
+    Bulk(B),
+}
+
+impl<T, A, B> Iterator for BatchIter<A, B>
+where
+    A: Iterator<Item = T>,
+    B: Iterator<Item = T>,
+{
+    type Item = T;
+
+    #[inline]
+    fn next(&mut self) -> Option<T> {
+        match self {
+            Self::Scalar(iter) => iter.next(),
+            Self::Bulk(iter) => iter.next(),
+        }
+    }
+
+    #[inline]
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        match self {
+            Self::Scalar(iter) => iter.size_hint(),
+            Self::Bulk(iter) => iter.size_hint(),
+        }
+    }
+
+    #[inline]
+    fn fold<Acc, F>(self, init: Acc, f: F) -> Acc
+    where
+        F: FnMut(Acc, T) -> Acc,
+    {
+        match self {
+            Self::Scalar(iter) => iter.fold(init, f),
+            Self::Bulk(iter) => iter.fold(init, f),
+        }
+    }
+}
+
+impl<T, A, B> ExactSizeIterator for BatchIter<A, B>
+where
+    A: ExactSizeIterator<Item = T>,
+    B: ExactSizeIterator<Item = T>,
+{
+}
+
+struct U32Tokens<F>(F);
+
+impl<F: FnMut() -> u32> ScanSource for U32Tokens<F> {
+    fn next_token(&mut self) -> Option<&str> {
+        unreachable!("this layout permits only unsigned word reads")
+    }
+
+    #[inline]
+    fn read_u8(&mut self) -> Option<u8> {
+        Some((self.0)() as u8)
+    }
+
+    #[inline]
+    fn read_u16(&mut self) -> Option<u16> {
+        Some((self.0)() as u16)
+    }
+
+    #[inline]
+    fn read_u32(&mut self) -> Option<u32> {
+        Some((self.0)())
+    }
 }
 
 #[cfg(test)]
@@ -340,7 +514,7 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join(" ");
             let input = format!("{tokens}\n{tokens}\nEND\n");
-            let expected: String = values.iter().map(|x| format!("{x:10} ")).collect();
+            let expected: String = values.iter().map(|x| format!("{x} ")).collect();
             macro_rules! check {
                 ($($mode:ident;)?) => {{
                     let mut output = Vec::new();
@@ -353,15 +527,15 @@ mod tests {
                         assert_eq!(modular, values.iter().copied().map(M::new).collect::<Vec<_>>());
                         assert!(plain.capacity() >= n + 17);
                         assert!(modular.capacity() >= n + 17);
-                        pp!(@padded_u32 plain);
+                        pp!(@words plain);
                     }
-                    assert_eq!(output, format!("{expected}\n").as_bytes());
+                    assert!(std::str::from_utf8(&output).unwrap().split_ascii_whitespace().map(|s| s.parse::<u32>().unwrap()).eq(values.iter().copied()));
                 }};
             }
             check!();
             check!(buffered;);
             let mut output = Vec::new();
-            crate::iter_print!(output, @padded_u32 values.as_slice());
+            crate::iter_print!(output, @words values.as_slice());
             assert_eq!(output, format!("{expected}\n").as_bytes());
         }
     }
@@ -405,5 +579,182 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn test_record_vectors() {
+        use crate::num::montgomery::MInt998244353 as M;
+        use std::fmt::Write;
+
+        crate::define_enum_scan! {
+            #[derive(Debug, PartialEq)]
+            enum Query: u8 {
+                0 => Point { i: u32 }
+                1 => Range { l: u32, r: u32, a: M, b: M }
+            }
+        }
+        crate::define_struct_scan! {
+            struct Row {
+                range: u32,
+                first: u32,
+                #[when({
+                    if range == 0 { return false; }
+                    range == 1
+                })] last: u32,
+                #[when(range != 0)] a: M,
+                #[when(range != 0)] b: M,
+            }
+        }
+        assert_eq!(Row::LAYOUT.u32_token_bounds(), (2, 5));
+        let mut rng = Xorshift::default();
+        for n in [0, 1, 271, 272, 273, 3275, 3276, 3277, 16383, 16384, 16385] {
+            for mode in 0..3 {
+                let mut input = String::new();
+                let mut expected = Vec::new();
+                for i in 0..n {
+                    let x = rng.rand64() as u32;
+                    if mode == 0 || mode == 2 && i % 2 == 0 {
+                        writeln!(input, "0 {x}").unwrap();
+                        expected.push(Query::Point { i: x });
+                    } else {
+                        writeln!(input, "1 {i} {x} 0 {x}").unwrap();
+                        expected.push(Query::Range {
+                            l: i as u32,
+                            r: x,
+                            a: M::new(0),
+                            b: M::new(x),
+                        });
+                    }
+                }
+                input.push_str("END\n                 ");
+                let mut scanner = unsafe { FastInput::from_slice(input.as_bytes()) };
+                assert_eq!(crate::scan_value!(scanner, [Query; n]), expected);
+                assert_eq!(scanner.next_token(), Some("END"));
+                let mut scanner = unsafe { FastInput::from_slice(input.as_bytes()) };
+                {
+                    let mut rows = crate::scan_value!(scanner, [Row; iter n; batch]);
+                    for (i, query) in expected.into_iter().enumerate() {
+                        assert_eq!(rows.len(), n - i);
+                        let row = rows.next().unwrap();
+                        match query {
+                            Query::Point { i } => {
+                                assert_eq!((row.range, row.first, row.last), (0, i, 0));
+                                assert_eq!((row.a, row.b), Default::default());
+                            }
+                            Query::Range { l, r, a, b } => {
+                                assert_eq!(
+                                    (row.range, row.first, row.last, row.a, row.b),
+                                    (1, l, r, a, b)
+                                );
+                            }
+                        }
+                    }
+                    assert!(rows.next().is_none());
+                }
+                assert_eq!(scanner.next_token(), Some("END"));
+            }
+        }
+        for n in [181, 182, 183, 10923] {
+            let mut input = String::new();
+            let expected: Vec<_> = (0..n)
+                .map(|i| match i % 3 {
+                    0 => (0, 0, 0),
+                    1 => (u8::MAX, u16::MAX, u32::MAX),
+                    _ => (rng.rand64() as u8, rng.rand64() as u16, rng.rand64() as u32),
+                })
+                .collect();
+            for &(a, b, c) in &expected {
+                writeln!(input, "{a} {b} {c}").unwrap();
+            }
+            input.push_str("END\n                 ");
+            let mut scanner = unsafe { FastInput::from_slice(input.as_bytes()) };
+            assert_eq!(crate::scan_value!(scanner, [(u8, u16, u32); n]), expected);
+            assert_eq!(scanner.next_token(), Some("END"));
+        }
+    }
+
+    #[test]
+    fn test_wide_decimal_vectors() {
+        use std::fmt::Write;
+
+        let mut rng = Xorshift::default();
+        let mut unsigned = Vec::new();
+        let mut signed = Vec::new();
+        for digits in 17..=20 {
+            let lo = 10u64.pow(digits - 1);
+            let hi = lo.checked_mul(10).map_or(u64::MAX, |v| v - 1);
+            unsigned.extend((0..2048).map(|i| if i % 2 == 0 { lo } else { hi }));
+            let magnitude = if digits == 20 { i64::MAX } else { lo as i64 };
+            signed.extend((0..2048).map(|i| match i % 4 {
+                0 => magnitude,
+                1 if digits == 20 => i64::MIN,
+                _ => -magnitude,
+            }));
+        }
+        for &(a, b) in &[(i64::MIN, -i64::MAX), (i64::MAX, -999_999_999_999_999_999)] {
+            signed.extend((0..2048).map(|i| match i % 513 {
+                512 => 0,
+                i if i % 2 == 0 => a,
+                _ => b,
+            }));
+        }
+        for i in 0..65570 {
+            let x = rng.rand64();
+            unsigned.push(match (i / 2048) % 4 {
+                0 => x % 10,
+                1 => 999_999_999,
+                2 => {
+                    if i % 2 == 0 {
+                        u64::MAX
+                    } else {
+                        0
+                    }
+                }
+                _ => x,
+            });
+            signed.push(match (i / 2048) % 4 {
+                0 => -(x as i64 % 10),
+                1 => {
+                    if i % 2 == 0 {
+                        i64::MIN
+                    } else {
+                        i64::MAX
+                    }
+                }
+                2 => -999_999_999,
+                _ => x as i64,
+            });
+        }
+        macro_rules! check {
+            ($ty:ty, $values:expr) => {{
+                let values = &$values;
+                let mut text = String::new();
+                for (i, &v) in values.iter().enumerate() {
+                    if i % 512 == 511 {
+                        write!(text, "{v:019}\n").unwrap();
+                    } else {
+                        write!(text, "{v} ").unwrap();
+                    }
+                }
+                text.push_str("END\n                ");
+                for n in [0, 1, 47, 48, 49, 511, 512, 513, 1023, 1024, 1025, 32767, 32768, 32769, 65535, 65536, 65537, 65567, 65568, 65569, values.len()] {
+                    let mut scanner = unsafe { FastInput::from_slice(text.as_bytes()) };
+                    let actual = crate::scan_value!(scanner, [$ty; n; capacity n + 3]);
+                    assert!(actual.capacity() >= n + 3);
+                    assert_eq!(actual, values[..n]);
+                    if n == values.len() {
+                        assert_eq!(scanner.next_token(), Some("END"));
+                    } else {
+                        assert_eq!(scanner.scan::<$ty>(), values[n]);
+                    }
+                    let mut scanner = unsafe { FastInput::from_slice(text.as_bytes()) };
+                    let rows = crate::scan_value!(scanner, [($ty, $ty); n / 2]);
+                    assert!(rows.iter().zip(values.chunks_exact(2)).all(|(&v, expected)| v == (expected[0], expected[1])));
+                    assert_eq!(rows.len(), n / 2);
+                }
+            }};
+        }
+        check!(u64, unsigned);
+        check!(i64, signed);
     }
 }

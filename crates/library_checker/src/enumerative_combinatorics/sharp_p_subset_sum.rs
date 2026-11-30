@@ -14,5 +14,5 @@ pub fn sharp_p_subset_sum(reader: impl Read, writer: impl Write) {
         c[s] += M::one();
     }
     let a = Fps998244353::from_vec(c).count_subset_sum(t + 1, |x| f.inv(x));
-    pp!(@it a.data[1..]);
+    pp!(@words a.data[1..]);
 }
