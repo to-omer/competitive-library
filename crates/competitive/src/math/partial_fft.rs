@@ -5,88 +5,36 @@
 use super::{Complex, One};
 
 // Correctly rounded exp(-i pi / 2^(k+1)); matching uses only these levels.
-const ROOTS: [Complex<f64>; 20] = [
-    Complex {
-        re: f64::from_bits(0x0000000000000000),
-        im: f64::from_bits(0xbff0000000000000),
-    },
-    Complex {
-        re: f64::from_bits(0x3fe6a09e667f3bcd),
-        im: f64::from_bits(0xbfe6a09e667f3bcd),
-    },
-    Complex {
-        re: f64::from_bits(0x3fed906bcf328d46),
-        im: f64::from_bits(0xbfd87de2a6aea963),
-    },
-    Complex {
-        re: f64::from_bits(0x3fef6297cff75cb0),
-        im: f64::from_bits(0xbfc8f8b83c69a60b),
-    },
-    Complex {
-        re: f64::from_bits(0x3fefd88da3d12526),
-        im: f64::from_bits(0xbfb917a6bc29b42c),
-    },
-    Complex {
-        re: f64::from_bits(0x3feff621e3796d7e),
-        im: f64::from_bits(0xbfa91f65f10dd814),
-    },
-    Complex {
-        re: f64::from_bits(0x3feffd886084cd0d),
-        im: f64::from_bits(0xbf992155f7a3667e),
-    },
-    Complex {
-        re: f64::from_bits(0x3fefff62169b92db),
-        im: f64::from_bits(0xbf8921d1fcdec784),
-    },
-    Complex {
-        re: f64::from_bits(0x3fefffd8858e8a92),
-        im: f64::from_bits(0xbf7921f0fe670071),
-    },
-    Complex {
-        re: f64::from_bits(0x3feffff621621d02),
-        im: f64::from_bits(0xbf6921f8becca4ba),
-    },
-    Complex {
-        re: f64::from_bits(0x3feffffd88586ee6),
-        im: f64::from_bits(0xbf5921faaee6472e),
-    },
-    Complex {
-        re: f64::from_bits(0x3fefffff62161a34),
-        im: f64::from_bits(0xbf4921fb2aecb360),
-    },
-    Complex {
-        re: f64::from_bits(0x3fefffffd8858675),
-        im: f64::from_bits(0xbf3921fb49ee4ea6),
-    },
-    Complex {
-        re: f64::from_bits(0x3feffffff621619c),
-        im: f64::from_bits(0xbf2921fb51aeb57c),
-    },
-    Complex {
-        re: f64::from_bits(0x3feffffffd885867),
-        im: f64::from_bits(0xbf1921fb539ecf31),
-    },
-    Complex {
-        re: f64::from_bits(0x3fefffffff62161a),
-        im: f64::from_bits(0xbf0921fb541ad59e),
-    },
-    Complex {
-        re: f64::from_bits(0x3fefffffffd88586),
-        im: f64::from_bits(0xbef921fb5439d73a),
-    },
-    Complex {
-        re: f64::from_bits(0x3feffffffff62162),
-        im: f64::from_bits(0xbee921fb544197a1),
-    },
-    Complex {
-        re: f64::from_bits(0x3feffffffffd8858),
-        im: f64::from_bits(0xbed921fb544387ba),
-    },
-    Complex {
-        re: f64::from_bits(0x3fefffffffff6216),
-        im: f64::from_bits(0xbec921fb544403c1),
-    },
-];
+const ROOTS: [Complex<f64>; 20] = {
+    const fn root(re: u64, im: u64) -> Complex<f64> {
+        Complex {
+            re: f64::from_bits(re),
+            im: f64::from_bits(im),
+        }
+    }
+    [
+        root(0x0000000000000000, 0xbff0000000000000),
+        root(0x3fe6a09e667f3bcd, 0xbfe6a09e667f3bcd),
+        root(0x3fed906bcf328d46, 0xbfd87de2a6aea963),
+        root(0x3fef6297cff75cb0, 0xbfc8f8b83c69a60b),
+        root(0x3fefd88da3d12526, 0xbfb917a6bc29b42c),
+        root(0x3feff621e3796d7e, 0xbfa91f65f10dd814),
+        root(0x3feffd886084cd0d, 0xbf992155f7a3667e),
+        root(0x3fefff62169b92db, 0xbf8921d1fcdec784),
+        root(0x3fefffd8858e8a92, 0xbf7921f0fe670071),
+        root(0x3feffff621621d02, 0xbf6921f8becca4ba),
+        root(0x3feffffd88586ee6, 0xbf5921faaee6472e),
+        root(0x3fefffff62161a34, 0xbf4921fb2aecb360),
+        root(0x3fefffffd8858675, 0xbf3921fb49ee4ea6),
+        root(0x3feffffff621619c, 0xbf2921fb51aeb57c),
+        root(0x3feffffffd885867, 0xbf1921fb539ecf31),
+        root(0x3fefffffff62161a, 0xbf0921fb541ad59e),
+        root(0x3fefffffffd88586, 0xbef921fb5439d73a),
+        root(0x3feffffffff62162, 0xbee921fb544197a1),
+        root(0x3feffffffffd8858, 0xbed921fb544387ba),
+        root(0x3fefffffffff6216, 0xbec921fb544403c1),
+    ]
+};
 thread_local! {
     static ROTATE_CACHE: std::cell::RefCell<Vec<Complex<f64>>> =
         std::cell::RefCell::new(vec![Complex::one()]);
@@ -106,9 +54,13 @@ pub fn with_roots<T>(n: usize, f: impl FnOnce(&[Complex<f64>]) -> T) -> T {
                     .get(level)
                     .copied()
                     .unwrap_or_else(|| Complex::primitive_nth_root_of_unity(-((m * 4) as f64)));
-                for i in 0..m {
-                    let value = cache[i] * p;
-                    cache.push(value);
+                // SAFETY: the first m roots are initialized and capacity is at least 2*m.
+                unsafe {
+                    let roots = cache.as_mut_ptr();
+                    for i in 0..m {
+                        roots.add(m + i).write(*roots.add(i) * p);
+                    }
+                    cache.set_len(2 * m);
                 }
                 m <<= 1;
             }
@@ -120,21 +72,21 @@ pub fn with_roots<T>(n: usize, f: impl FnOnce(&[Complex<f64>]) -> T) -> T {
 #[inline]
 pub fn eval_twiddle(cache: &[Complex<f64>], step: usize, n: usize, k: usize) -> Complex<f64> {
     let k = step * k;
-    let w = cache[(k >> 2) << 1].conjugate();
-    let w = match k & 3 {
+    // The stage bit is above the coefficient bits in the bit-reversed root table.
+    let w = cache[step * n + ((k >> 2) << 1)].conjugate();
+    match k & 3 {
         0 => w,
         1 => Complex::new(-w.re, -w.im),
         2 => Complex::new(-w.im, w.re),
         _ => Complex::new(w.im, -w.re),
-    };
-    cache[step * n].conjugate() * w
+    }
 }
 macro_rules! partial_fft {
-    ([$($qualifier:tt)*] $(#[$attr:meta])*; $block:ident, $lanes:literal) => {
+    ($(#[$attr:meta])*; $block:ident, $lanes:literal) => {
         $(#[$attr])*
-        pub $($qualifier)* fn fft_soa(a: &mut [$block]) {
+        pub fn fft_soa(a: &mut [$block]) {
             let n = a.len() * $lanes;
-            with_roots(n / 2, |cache| {
+            with_roots(2 * a.len(), |cache| {
                 let parity = (n.trailing_zeros() - ($lanes as u32).trailing_zeros()) & 1;
                 for leaf in (0..n).step_by(4 * $lanes) {
                     let mut level = (n + leaf).trailing_zeros();
@@ -194,9 +146,9 @@ macro_rules! partial_fft {
         }
 
         $(#[$attr])*
-        pub $($qualifier)* fn ifft_soa(a: &mut [$block]) {
+        pub fn ifft_soa(a: &mut [$block]) {
             let n = a.len() * $lanes;
-            with_roots(n / 2, |cache| {
+            with_roots(2 * a.len(), |cache| {
                 let parity = (n.trailing_zeros() - ($lanes as u32).trailing_zeros()) & 1;
                 if parity != 0 {
                     let blocks = n / (2 * $lanes);
@@ -284,13 +236,16 @@ pub mod scalar {
         [x; 4]
     }
     #[inline]
-    pub fn first(a: f64, b: f64) -> [f64; 4] {
-        [a, b, b, b]
+    pub fn shift(v: [f64; 4], wrapped: [f64; 4], lane: usize) -> [f64; 4] {
+        std::array::from_fn(|i| {
+            if i < lane {
+                wrapped[4 + i - lane]
+            } else {
+                v[i - lane]
+            }
+        })
     }
-    #[inline]
-    pub fn rotate(v: [f64; 4]) -> [f64; 4] {
-        [v[3], v[0], v[1], v[2]]
-    }
+
     #[inline]
     pub fn add(a: [f64; 4], b: [f64; 4]) -> [f64; 4] {
         std::array::from_fn(|i| a[i] + b[i])
@@ -326,155 +281,107 @@ pub mod scalar {
         *ri = add(*ri, mul(ai, br));
         *ri = add(*ri, mul(ar, bi));
     }
-    partial_fft!([]; Complex4, 4);
+    partial_fft!(; Complex4, 4);
+}
+
+#[cfg(target_arch = "x86_64")]
+macro_rules! complex_vectors {
+    ($feature:literal, $block:ident, $lanes:literal, $align:literal) => {
+        #[derive(Clone, Copy, Default)]
+        #[repr(C, align($align))]
+        pub struct $block {
+            pub re: [f64; $lanes],
+            pub im: [f64; $lanes],
+        }
+
+        #[inline]
+        #[target_feature(enable = $feature)]
+        pub fn load(x: &$block) -> (Vector, Vector) {
+            // Both arrays occupy one aligned vector in the block.
+            unsafe { (load_pd(x.re.as_ptr()), load_pd(x.im.as_ptr())) }
+        }
+
+        #[inline]
+        #[target_feature(enable = $feature)]
+        pub fn store(x: &mut $block, re: Vector, im: Vector) {
+            unsafe {
+                store_pd(x.re.as_mut_ptr(), re);
+                store_pd(x.im.as_mut_ptr(), im);
+            }
+        }
+
+        #[inline]
+        #[target_feature(enable = $feature)]
+        pub fn complex_mul(ar: Vector, ai: Vector, br: Vector, bi: Vector) -> (Vector, Vector) {
+            (fmsub(ar, br, mul(ai, bi)), fmadd(ai, br, mul(ar, bi)))
+        }
+
+        #[inline]
+        #[target_feature(enable = $feature)]
+        pub fn multiply_accumulate(rr: &mut Vector, ri: &mut Vector, ar: Vector, ai: Vector, br: Vector, bi: Vector) {
+            *rr = fmadd(ar, br, *rr);
+            *rr = fnmadd(ai, bi, *rr);
+            *ri = fmadd(ai, br, *ri);
+            *ri = fmadd(ar, bi, *ri);
+        }
+        partial_fft!(#[target_feature(enable = $feature)]; $block, $lanes);
+    };
 }
 
 #[cfg(target_arch = "x86_64")]
 pub mod avx2 {
-    // Callers check CPU features before entering these kernels.
-    #![allow(clippy::missing_safety_doc, unsafe_op_in_unsafe_fn)]
     use super::{eval_twiddle, with_roots};
-    use std::arch::x86_64::*;
+    use std::arch::x86_64::{
+        __m256d as Vector, _mm256_fmadd_pd as fmadd, _mm256_fmsub_pd as fmsub,
+        _mm256_fnmadd_pd as fnmadd, _mm256_load_pd as load_pd, _mm256_store_pd as store_pd, *,
+    };
     pub use std::arch::x86_64::{
         _mm256_add_pd as add, _mm256_mul_pd as mul, _mm256_set1_pd as splat, _mm256_sub_pd as sub,
     };
-    #[derive(Clone, Copy, Default)]
-    #[repr(C, align(32))]
-    pub struct Complex4 {
-        pub re: [f64; 4],
-        pub im: [f64; 4],
-    }
+    complex_vectors!("avx2,fma", Complex4, 4, 32);
 
     #[target_feature(enable = "avx2,fma")]
     #[inline]
-    pub unsafe fn load(value: &Complex4) -> (__m256d, __m256d) {
-        (
-            _mm256_load_pd(value.re.as_ptr()),
-            _mm256_load_pd(value.im.as_ptr()),
-        )
-    }
-
-    #[target_feature(enable = "avx2,fma")]
-    #[inline]
-    pub unsafe fn store(value: &mut Complex4, re: __m256d, im: __m256d) {
-        _mm256_store_pd(value.re.as_mut_ptr(), re);
-        _mm256_store_pd(value.im.as_mut_ptr(), im);
-    }
-
-    #[target_feature(enable = "avx2,fma")]
-    #[inline]
-    pub unsafe fn complex_mul(
-        ar: __m256d,
-        ai: __m256d,
-        br: __m256d,
-        bi: __m256d,
-    ) -> (__m256d, __m256d) {
-        (
-            _mm256_fmsub_pd(ar, br, _mm256_mul_pd(ai, bi)),
-            _mm256_fmadd_pd(ai, br, _mm256_mul_pd(ar, bi)),
-        )
-    }
-
-    #[target_feature(enable = "avx2,fma")]
-    #[inline]
-    pub unsafe fn multiply_accumulate(
-        rr: &mut __m256d,
-        ri: &mut __m256d,
-        ar: __m256d,
-        ai: __m256d,
-        br: __m256d,
-        bi: __m256d,
-    ) {
-        *rr = _mm256_fmadd_pd(ar, br, *rr);
-        *rr = _mm256_fnmadd_pd(ai, bi, *rr);
-        *ri = _mm256_fmadd_pd(ai, br, *ri);
-        *ri = _mm256_fmadd_pd(ar, bi, *ri);
-    }
-
-    #[target_feature(enable = "avx2,fma")]
-    #[inline]
-    pub unsafe fn first(a: f64, b: f64) -> __m256d {
+    pub fn first(a: f64, b: f64) -> __m256d {
         _mm256_setr_pd(a, b, b, b)
     }
     #[target_feature(enable = "avx2,fma")]
     #[inline]
-    pub unsafe fn rotate(v: __m256d) -> __m256d {
+    pub fn rotate(v: __m256d) -> __m256d {
         _mm256_permute4x64_pd::<0x93>(v)
     }
-    partial_fft!([unsafe] #[target_feature(enable = "avx2,fma")]; Complex4, 4);
+    #[inline]
+    #[target_feature(enable = "avx2,fma")]
+    pub fn shift(v: Vector, wrapped: Vector, lane: usize) -> Vector {
+        match lane {
+            1 => _mm256_permute4x64_pd::<0x93>(_mm256_blend_pd::<8>(v, wrapped)),
+            2 => _mm256_permute4x64_pd::<0x4e>(_mm256_blend_pd::<12>(v, wrapped)),
+            3 => _mm256_permute4x64_pd::<0x39>(_mm256_blend_pd::<14>(v, wrapped)),
+            _ => v,
+        }
+    }
 }
 
 #[cfg(target_arch = "x86_64")]
 pub mod avx512 {
-    // Callers check CPU features before entering these kernels.
-    #![allow(clippy::missing_safety_doc, unsafe_op_in_unsafe_fn)]
     use super::{eval_twiddle, with_roots};
-    use std::arch::x86_64::*;
+    use std::arch::x86_64::{
+        __m512d as Vector, _mm512_fmadd_pd as fmadd, _mm512_fmsub_pd as fmsub,
+        _mm512_fnmadd_pd as fnmadd, _mm512_load_pd as load_pd, _mm512_store_pd as store_pd,
+    };
     pub use std::arch::x86_64::{
         _mm512_add_pd as add, _mm512_mul_pd as mul, _mm512_set1_pd as splat, _mm512_sub_pd as sub,
     };
-    #[derive(Clone, Copy, Default)]
-    #[repr(C, align(64))]
-    pub struct Complex8 {
-        pub re: [f64; 8],
-        pub im: [f64; 8],
-    }
-
-    #[target_feature(enable = "avx2,avx512f,fma")]
+    complex_vectors!("avx2,avx512f,fma", Complex8, 8, 64);
     #[inline]
-    pub unsafe fn load(value: &Complex8) -> (__m512d, __m512d) {
-        (
-            _mm512_load_pd(value.re.as_ptr()),
-            _mm512_load_pd(value.im.as_ptr()),
-        )
+    #[target_feature(enable = "avx512f")]
+    pub fn first(a: f64, b: f64) -> Vector {
+        std::arch::x86_64::_mm512_setr_pd(a, b, b, b, b, b, b, b)
     }
-
-    #[target_feature(enable = "avx2,avx512f,fma")]
     #[inline]
-    pub unsafe fn store(value: &mut Complex8, re: __m512d, im: __m512d) {
-        _mm512_store_pd(value.re.as_mut_ptr(), re);
-        _mm512_store_pd(value.im.as_mut_ptr(), im);
-    }
-
-    #[target_feature(enable = "avx2,avx512f,fma")]
-    #[inline]
-    pub unsafe fn complex_mul(
-        ar: __m512d,
-        ai: __m512d,
-        br: __m512d,
-        bi: __m512d,
-    ) -> (__m512d, __m512d) {
-        (
-            _mm512_fmsub_pd(ar, br, _mm512_mul_pd(ai, bi)),
-            _mm512_fmadd_pd(ai, br, _mm512_mul_pd(ar, bi)),
-        )
-    }
-
-    #[target_feature(enable = "avx2,avx512f,fma")]
-    #[inline]
-    pub unsafe fn multiply_accumulate(
-        rr: &mut __m512d,
-        ri: &mut __m512d,
-        ar: __m512d,
-        ai: __m512d,
-        br: __m512d,
-        bi: __m512d,
-    ) {
-        *rr = _mm512_fmadd_pd(ar, br, *rr);
-        *rr = _mm512_fnmadd_pd(ai, bi, *rr);
-        *ri = _mm512_fmadd_pd(ai, br, *ri);
-        *ri = _mm512_fmadd_pd(ar, bi, *ri);
-    }
-
-    #[target_feature(enable = "avx2,avx512f,fma")]
-    #[inline]
-    pub unsafe fn first(a: f64, b: f64) -> __m512d {
-        _mm512_setr_pd(a, b, b, b, b, b, b, b)
-    }
-    #[target_feature(enable = "avx2,avx512f,fma")]
-    #[inline]
-    pub unsafe fn rotate(v: __m512d) -> __m512d {
+    #[target_feature(enable = "avx512f")]
+    pub fn rotate(v: Vector) -> Vector {
+        use std::arch::x86_64::*;
         _mm512_permutexvar_pd(_mm512_setr_epi64(7, 0, 1, 2, 3, 4, 5, 6), v)
     }
-    partial_fft!([unsafe] #[target_feature(enable = "avx2,avx512f,fma")]; Complex8, 8);
 }

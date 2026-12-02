@@ -1,6 +1,8 @@
 #[cfg(target_arch = "x86_64")]
 use super::super::{SimdBackend, montgomery_simd, simd_backend};
-use super::{FormalPowerSeriesCoefficient, MIntConvert, gcd};
+#[cfg(target_arch = "x86_64")]
+use super::MIntConvert;
+use super::{FormalPowerSeriesCoefficient, gcd};
 
 pub enum SparseOperation<T> {
     Inv,
@@ -17,19 +19,16 @@ where
         &self,
         data: &[T],
         deg: usize,
-        factor: usize,
         initial: impl FnOnce() -> T,
     ) -> Option<Vec<T>> {
-        let limit = deg.next_power_of_two().trailing_zeros() as usize * factor;
         let data = &data[..deg.min(data.len())];
-        let has_constant = data.first().is_some_and(|a| !a.is_zero());
-        let limit = limit.checked_sub(usize::from(has_constant))?;
+        // Sixteen products of residues below 2^30 fit in one u64 accumulator.
         let mut degrees = Vec::new();
         let mut step = 0;
         for (i, a) in data.iter().enumerate().skip(1) {
             if !a.is_zero() {
                 degrees.push(i);
-                if degrees.len() > limit {
+                if degrees.len() > 16 {
                     return None;
                 }
                 if step != 1 {
@@ -101,23 +100,16 @@ where
     }
 
     fn solve(mut self, len: usize, initial: T) -> Vec<T> {
-        let min_degree = self.taps[0].0;
         #[cfg(target_arch = "x86_64")]
         {
             let modulus = <T::Base as MIntConvert<usize>>::mod_into();
-            let taps = &self.taps;
-            if len >= 512
-                && taps.len() <= 16
-                && (min_degree < 64
-                    || min_degree
-                        <= len / min_degree
-                            * taps.partition_point(|t| t.0 <= min_degree.saturating_mul(2)))
+            if len >= 128
                 && modulus < 1 << 30
                 && modulus % 2 == 1
                 && len <= modulus
                 && is_x86_feature_detected!("avx2")
             {
-                return self.packed_recurrence(len, &initial);
+                return unsafe { self.packed_recurrence(len, &initial) };
             }
         }
         let mut f = vec![T::zero(); len];
@@ -132,10 +124,29 @@ where
                 *constant += T::from(*d) * &*slope;
             }
         }
-        if min_degree >= 64 {
-            self.propagate(&mut f);
-        } else {
-            self.recurrence(&mut f);
+        for i in 0..len {
+            let (known, remaining) = f.split_at_mut(i + 1);
+            let value = &mut known[i];
+            if value.is_zero() {
+                continue;
+            }
+            if DIVIDE && i != 0 {
+                *value /= T::from(i);
+            }
+            let derivative = LINEAR.then(|| T::from(i) * &*value);
+            for (lag, weight, slope) in &self.taps {
+                if *lag > remaining.len() {
+                    break;
+                }
+                let mut delta = weight.clone() * &*value;
+                if let Some(d) = &derivative {
+                    delta += d.clone() * slope;
+                }
+                remaining[*lag - 1] += delta;
+            }
+            if INTEGRATE && i != 0 {
+                *value /= T::from(i);
+            }
         }
         f
     }
@@ -144,127 +155,6 @@ where
         self.taps
             .iter()
             .map(|(d, constant, _)| (*d, -T::from(*d) * constant))
-    }
-
-    fn propagate(&self, f: &mut [T]) {
-        // Each update lands after this block, so all its nonzero numerators are final.
-        let block = self.taps[0].0.min(1024);
-        let mut active = Vec::new();
-        let mut prefix = Vec::new();
-        for start in (0..f.len()).step_by(block) {
-            let end = (start + block).min(f.len());
-            active.clear();
-            active.extend((start..end).filter(|&i| !f[i].is_zero()));
-            if active.is_empty() {
-                continue;
-            }
-            prefix.clear();
-            if DIVIDE || INTEGRATE {
-                let mut prod = T::one();
-                for &i in &active {
-                    prefix.push(prod.clone());
-                    prod *= T::from(i.max(1));
-                }
-                let mut inverse = T::one() / prod;
-                for (&i, p) in active.iter().zip(&mut prefix).rev() {
-                    *p *= &inverse;
-                    inverse *= T::from(i.max(1));
-                }
-            }
-            for (j, &i) in active.iter().enumerate() {
-                let mut value = f[i].clone();
-                if DIVIDE || INTEGRATE {
-                    f[i] *= &prefix[j];
-                    if DIVIDE {
-                        value = f[i].clone();
-                    }
-                }
-                let derivative = T::from(i) * &value;
-                for (d, weight, slope) in &self.taps {
-                    if *d >= f.len() - i {
-                        break;
-                    }
-                    let mut update = weight.clone() * &value;
-                    if LINEAR {
-                        update += derivative.clone() * slope;
-                    }
-                    f[i + *d] += update;
-                }
-            }
-        }
-    }
-
-    fn recurrence(&mut self, f: &mut [T]) {
-        let taps = &mut self.taps;
-        let min_degree = taps[0].0;
-        let inverses = if DIVIDE || INTEGRATE {
-            Self::reciprocals(f.len())
-        } else {
-            Vec::new()
-        };
-        const BLOCK: usize = 16;
-        let cut = taps.partition_point(|&(d, _, _)| d < BLOCK);
-        let (near, far) = taps.split_at_mut(cut);
-        for start in (0..f.len()).step_by(BLOCK) {
-            let end = (start + BLOCK).min(f.len());
-            let (history, block) = f[..end].split_at_mut(start);
-            for (d, weight, slope) in &mut *far {
-                if *d >= end {
-                    break;
-                }
-                let i = start.max(*d);
-                let src = &history[i - *d..end - *d];
-                let dst = &mut block[i - start..];
-                for (y, x) in dst.iter_mut().zip(src) {
-                    *y += weight.clone() * x;
-                    if LINEAR {
-                        *weight += &*slope;
-                    }
-                }
-            }
-            for i in start.max(min_degree)..end {
-                let mut value = f[i].clone();
-                for (d, weight, slope) in &mut *near {
-                    if *d > i {
-                        break;
-                    }
-                    value += weight.clone() * &f[i - *d];
-                    if LINEAR {
-                        *weight += &*slope;
-                    }
-                }
-                if DIVIDE {
-                    value *= &inverses[i];
-                }
-                f[i] = value;
-            }
-        }
-        if INTEGRATE {
-            for (x, inv) in f.iter_mut().zip(inverses) {
-                *x *= inv;
-            }
-        }
-    }
-
-    fn reciprocals(len: usize) -> Vec<T> {
-        let mut inv = vec![T::one(); len];
-        inv[0] = T::zero();
-        let modulus = <T::Base as MIntConvert<usize>>::mod_into();
-        let mut i = 2;
-        while i < len {
-            let q = modulus / i;
-            let end = modulus
-                .checked_div(q)
-                .map_or(len, |last| last.saturating_add(1).min(len));
-            let factor = -T::from(q);
-            let mut r = modulus % i;
-            while i < end {
-                inv[i] = inv[r].clone() * &factor;
-                r = r.wrapping_sub(q);
-                i += 1;
-            }
-        }
-        inv
     }
 }
 

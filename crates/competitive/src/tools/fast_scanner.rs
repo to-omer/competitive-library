@@ -139,7 +139,7 @@ impl ScanSource for FastInput<'_> {
 fn bulk_simd_enabled() -> bool {
     #[cfg(target_arch = "x86_64")]
     {
-        std::is_x86_feature_detected!("avx2")
+        is_x86_feature_detected!("avx2")
     }
     #[cfg(not(target_arch = "x86_64"))]
     {

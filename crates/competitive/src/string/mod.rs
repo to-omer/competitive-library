@@ -3,8 +3,6 @@
 use crate::algebra::{Gf2_63, Invertible, Mersenne61, Monoid, Ring, SemiRing};
 use crate::data_structure::RangeMinimumQuery;
 use crate::math::partial_fft;
-#[cfg(target_arch = "x86_64")]
-use crate::tools::{SimdBackend, simd_backend};
 use crate::tools::{Xorshift, advise_huge_pages};
 
 #[codesnip::entry("KnuthMorrisPratt")]

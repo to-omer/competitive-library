@@ -1,6 +1,6 @@
 use super::{MInt, MIntBase, MIntDotProduct, mint_basic::*};
 #[cfg(target_arch = "x86_64")]
-use super::{SimdBackend, avx512_enabled, simd_backend};
+use super::{SimdBackend, simd_backend};
 
 #[macro_export]
 macro_rules! impl_basic_mint_dot_product {
@@ -70,10 +70,7 @@ macro_rules! impl_basic_mint_dot_product {
         #[cfg(target_arch = "x86_64")]
         {
             if $x.len() >= 32 {
-                if $x.len() >= 512
-                    && avx512_enabled()
-                    && is_x86_feature_detected!("avx512f")
-                {
+                if $x.len() >= 512 && is_x86_feature_detected!("avx512f") {
                     return MInt::new_unchecked(unsafe { $name::dot_product_avx512::<$reverse>($x, $y) });
                 }
                 if is_x86_feature_detected!("avx2") {
@@ -167,7 +164,7 @@ macro_rules! impl_basic_mint_dot_product {
     (@add_scaled simd32, $name:ident, $x:ident, $y:ident, $a:ident) => {
         #[cfg(target_arch = "x86_64")]
         if $x.len() >= 16 && Self::get_mod() <= 1 << 31 {
-            if $x.len() >= 64 && avx512_enabled() && is_x86_feature_detected!("avx512f") {
+            if $x.len() >= 64 && is_x86_feature_detected!("avx512f") {
                 unsafe { Self::add_scaled_avx512($x, $y, $a.inner()) };
                 return;
             }

@@ -1,5 +1,3 @@
-#[cfg(target_arch = "x86_64")]
-use crate::tools::avx512_enabled;
 use crate::{
     data_structure::{BitSet, DoublyLinkedList, WaveletMatrix},
     num::Zero,
@@ -34,11 +32,11 @@ pub use self::subset_sum_problem::SubsetSumProblem;
 mod knapsack_problem;
 #[codesnip::entry("largest_pattern")]
 mod largest_pattern;
-#[codesnip::entry("levenshtein_distance", include("avx_helper"))]
+#[codesnip::entry("levenshtein_distance")]
 mod levenshtein_distance;
 #[codesnip::entry("LexicographicalSubsequence")]
 mod lexicographical_subsequence;
-#[codesnip::entry("longest_common_subsequence", include("avx_helper"))]
+#[codesnip::entry("longest_common_subsequence")]
 mod longest_common_subsequence;
 #[codesnip::entry("LongestIncreasingSubsequence")]
 mod longest_increasing_subsequence;

@@ -1,5 +1,3 @@
-#[cfg(target_arch = "x86_64")]
-use super::{SimdBackend, simd_backend};
 use super::{advise_huge_pages, partial_fft};
 
 /// Matches bytes with `?` as a wildcard on either side.
@@ -37,15 +35,7 @@ fn matching_with_limit(p: &[u8], s: &[u8], limit: usize) -> Vec<bool> {
 }
 
 fn bounded<T>(p: &[u8], s: &[u8], convert: impl FnMut(f64) -> T) -> Vec<T> {
-    #[cfg(target_arch = "x86_64")]
-    if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
-        match simd_backend() {
-            SimdBackend::Avx512 => return unsafe { avx512::run(p, s, convert) },
-            SimdBackend::Avx2 => return unsafe { avx2::run(p, s, convert) },
-            SimdBackend::Scalar => {}
-        }
-    }
-    scalar::run(p, s, convert)
+    crate::avx_helper!(@dispatch_avx2_fma unsafe { avx2::run(p, s, convert) }, scalar::run(p, s, convert))
 }
 
 fn capacity<T>(len: usize) -> Vec<T> {
@@ -55,27 +45,28 @@ fn capacity<T>(len: usize) -> Vec<T> {
 }
 
 macro_rules! matching_kernel {
-    ([$($qualifier:tt)*] $(#[$attr:meta])*; $block:ident, $lanes:literal) => {
+    ($($attr:meta),*) => {
         $(#[$attr])*
-        pub $($qualifier)* fn run<T>(
+        pub fn run<T>(
             p: &[u8],
             s: &[u8],
             mut convert: impl FnMut(f64) -> T,
         ) -> Vec<T> {
-            let n = s.len().next_power_of_two().max(2 * $lanes) / 2;
-            let blocks = n / $lanes;
-            let mut pattern: Vec<$block> = capacity(blocks);
-            let mut text: Vec<$block> = capacity(blocks);
-            let mut product: Vec<$block> = capacity(blocks);
+            const LANES: usize = 4;
+            let n = s.len().next_power_of_two().max(2 * LANES) / 2;
+            let blocks = n / LANES;
+            let mut pattern: Vec<Complex4> = capacity(blocks);
+            let mut text: Vec<Complex4> = capacity(blocks);
+            let mut product: Vec<Complex4> = capacity(blocks);
             // Reuse both transform buffers after adding each term to the product.
             for term in 0..3 {
                 macro_rules! pack_term {
                     ($buffer:ident, $src:ident, $reverse:literal, $coefficient:expr) => {{
                         $buffer.clear();
                         for (i, slot) in $buffer.spare_capacity_mut()[..blocks].iter_mut().enumerate() {
-                            let (x, mask) = values($src, i * $lanes, $reverse);
-                            let (y, other) = values($src, n + i * $lanes, $reverse);
-                            let mut block = $block::default();
+                            let (x, mask) = values($src, i * LANES, $reverse);
+                            let (y, other) = values($src, n + i * LANES, $reverse);
+                            let mut block = Complex4::default();
                             store(&mut block, $coefficient(x, mask), $coefficient(y, other));
                             slot.write(block);
                         }
@@ -99,27 +90,24 @@ macro_rules! matching_kernel {
                 }
                 fft_soa(&mut pattern);
                 fft_soa(&mut text);
-                with_roots(n / 2, |cache| {
+                with_roots(2 * blocks, |cache| {
                     for i in 0..blocks {
-                        let (mut br, mut bi) = load(&pattern[i]);
+                        let (br, bi) = load(&pattern[i]);
                         let (mut rr, mut ri) = if term == 0 {
                             (splat(0.), splat(0.))
                         } else {
                             load(&product[i])
                         };
                         let w = eval_twiddle(cache, 1, blocks, i);
-                        let wr = first(w.re, 1.);
-                        let wi = first(w.im, 0.);
-                        for lane in 0..$lanes {
+                        let wrapped = complex_mul(br, bi, splat(w.re), splat(w.im));
+                        for lane in 0..LANES {
+                            let (br, bi) = (shift(br, wrapped.0, lane), shift(bi, wrapped.1, lane));
                             let ar = splat(text[i].re[lane]);
                             let ai = splat(text[i].im[lane]);
                             multiply_accumulate(&mut rr, &mut ri, ar, ai, br, bi);
-                            if lane + 1 < $lanes {
-                                (br, bi) = complex_mul(rotate(br), rotate(bi), wr, wi);
-                            }
                         }
                         if term == 0 {
-                            let mut block = $block::default();
+                            let mut block = Complex4::default();
                             store(&mut block, rr, ri);
                             product.spare_capacity_mut()[i].write(block);
                         } else {
@@ -136,9 +124,9 @@ macro_rules! matching_kernel {
             let mut result = Vec::with_capacity(s.len() - p.len() + 1);
             for i in p.len() - 1..s.len() {
                 let value = if i < n {
-                    product[i / $lanes].re[i % $lanes]
+                    product[i / LANES].re[i % LANES]
                 } else {
-                    product[(i - n) / $lanes].im[i % $lanes]
+                    product[(i - n) / LANES].im[i % LANES]
                 };
                 result.push(convert(value));
             }
@@ -193,18 +181,16 @@ mod scalar {
         }
         (x, mask)
     }
-    matching_kernel!([]; Complex4, 4);
+    matching_kernel!();
 }
 
 #[cfg(target_arch = "x86_64")]
 mod avx2 {
-    // The dispatcher checks the target features before calling this module.
-    #![allow(unsafe_op_in_unsafe_fn)]
     use super::partial_fft::{avx2::*, eval_twiddle, with_roots};
     use super::{byte_block, capacity};
     #[target_feature(enable = "avx2,fma")]
     #[inline]
-    unsafe fn values(
+    fn values(
         bytes: &[u8],
         start: usize,
         reverse: bool,
@@ -221,35 +207,7 @@ mod avx2 {
         (x, mask)
     }
 
-    matching_kernel!([unsafe] #[target_feature(enable = "avx2,fma")]; Complex4, 4);
-}
-
-#[cfg(target_arch = "x86_64")]
-mod avx512 {
-    // The dispatcher checks the target features before calling this module.
-    #![allow(unsafe_op_in_unsafe_fn)]
-    use super::partial_fft::{avx512::*, eval_twiddle, with_roots};
-    use super::{byte_block, capacity};
-    #[target_feature(enable = "avx2,avx512f,fma")]
-    #[inline]
-    unsafe fn values(
-        bytes: &[u8],
-        start: usize,
-        reverse: bool,
-    ) -> (std::arch::x86_64::__m512d, std::arch::x86_64::__m512d) {
-        use std::arch::x86_64::*;
-        let raw = u64::from_le_bytes(byte_block(bytes, start, reverse));
-        let raw = _mm_cvtsi64_si128(raw as i64);
-        let ch = _mm512_cvtepi32_pd(_mm256_cvtepu8_epi32(raw));
-        let x = _mm512_sub_pd(ch, _mm512_set1_pd(128.));
-        let mask = _mm512_maskz_mov_pd(
-            _mm512_cmp_pd_mask::<_CMP_NEQ_OQ>(ch, _mm512_set1_pd(63.)),
-            _mm512_set1_pd(1.),
-        );
-        (x, mask)
-    }
-
-    matching_kernel!([unsafe] #[target_feature(enable = "avx2,avx512f,fma")]; Complex8, 8);
+    matching_kernel!(target_feature(enable = "avx2,fma"));
 }
 
 #[cfg(test)]
@@ -434,9 +392,6 @@ mod tests {
                     unsafe {
                         if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
                             check(super::avx2::run(&p, &s, |x| x));
-                            if is_x86_feature_detected!("avx512f") {
-                                check(super::avx512::run(&p, &s, |x| x));
-                            }
                         }
                     }
                 }

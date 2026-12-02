@@ -1,5 +1,3 @@
-#[cfg(target_arch = "x86_64")]
-use super::avx512_enabled;
 use std::{collections::HashMap, hash::Hash};
 
 /// Returns the edit distance with unit insertion, deletion, and substitution costs.
@@ -204,7 +202,7 @@ where
 {
     #[cfg(target_arch = "x86_64")]
     if x.len() >= 256 && is_x86_feature_detected!("avx2") {
-        let avx512 = avx512_enabled() && is_x86_feature_detected!("avx512f");
+        let avx512 = is_x86_feature_detected!("avx512f");
         // SAFETY: AVX2 and, when requested, AVX-512F support were checked.
         return unsafe { levenshtein_distance_simd(x, y, avx512, row) };
     }

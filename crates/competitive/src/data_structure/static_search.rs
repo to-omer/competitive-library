@@ -1,14 +1,13 @@
 use super::SimdBackend;
 #[cfg(target_arch = "x86_64")]
-use super::{avx512_enabled, simd};
+use super::simd;
 use std::{marker::PhantomData, ops::Range};
 
 #[inline]
 fn static_search_backend(bits: u32) -> SimdBackend {
     #[cfg(target_arch = "x86_64")]
     {
-        if avx512_enabled()
-            && is_x86_feature_detected!("avx512f")
+        if is_x86_feature_detected!("avx512f")
             && (bits != 16 || is_x86_feature_detected!("avx512bw"))
         {
             return SimdBackend::Avx512;

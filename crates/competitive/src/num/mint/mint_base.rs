@@ -309,11 +309,15 @@ where
         M::Inner::scan(source).map(Self::new)
     }
     fn scan_vec<S: ScanSource>(source: &mut S, size: usize, capacity: usize) -> Vec<Self> {
-        let mut values: Vec<_> = source
+        let mut values: Vec<Self> = source
             .scan_vec::<M::Inner>(size, capacity)
             .into_iter()
-            .map(Self::new)
+            .map(Self::new_unchecked)
             .collect();
+        // A single slice lets the compiler vectorize the conversion without an alias check.
+        for value in &mut values {
+            *value = Self::new(value.x);
+        }
         values.reserve_exact(capacity.saturating_sub(values.len()));
         values
     }
@@ -402,7 +406,7 @@ impl_mint_ref_op_assign!(DivAssign, div_assign, MInt<M>, Div, div);
 mod tests {
     use super::{MInt, MIntBase, MIntConvert};
     #[cfg(target_arch = "x86_64")]
-    use crate::tools::{SimdBackend, avx512_enabled, simd_backend};
+    use crate::tools::{SimdBackend, simd_backend};
     use crate::{
         algebra::{AddMulOperation, DotProduct},
         define_basic_mint32, define_basic_mintbase, impl_basic_mint_dot_product,

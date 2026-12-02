@@ -1,36 +1,13 @@
 use super::{
-    ConvolveSteps, MInt, MIntBase, MIntConvert, One, Zero, advise_huge_pages,
-    fast_fourier_transform::ConvolveRealFft, montgomery::*,
+    ConvolveSteps, MInt, MIntBase, MIntConvert, One, Zero, advise_huge_pages, montgomery::*,
 };
 #[cfg(target_arch = "x86_64")]
-use super::{
-    SimdBackend,
-    mint_fft_convolve::{convolve_mint_avx2, convolve_u64_avx2},
-    montgomery_simd, simd_backend,
-};
+use super::{SimdBackend, mint_fft_convolve::convolve_mint_fft, montgomery_simd, simd_backend};
 use std::{
-    cell::UnsafeCell,
     marker::PhantomData,
     num::Wrapping,
     ops::{Add, AddAssign, Mul, Neg, SubAssign},
 };
-
-#[cfg(target_arch = "x86_64")]
-#[inline]
-fn batch_ntt_simd_backend(len: usize, width: usize) -> SimdBackend {
-    // power_projection uses power-of-two widths; SIMD scalar tails regress for some other widths.
-    if width < 8 || !width.is_power_of_two() || len < width * 4 {
-        SimdBackend::Scalar
-    } else if width == 8 {
-        if is_x86_feature_detected!("avx2") {
-            SimdBackend::Avx2
-        } else {
-            SimdBackend::Scalar
-        }
-    } else {
-        simd_backend()
-    }
-}
 
 pub struct Convolve<M>(PhantomData<fn() -> M>);
 pub type Convolve998244353 = Convolve<Modulo998244353>;
@@ -134,7 +111,7 @@ impl NttInfo {
         }
 
         let (mut i, mut prod, mut inv_prod) = (0, M::N1, M::N1);
-        while i < rank - 2 {
+        while i + 2 < rank {
             let rate3 = mod_mul(root[i + 3], prod, M::MOD, M::R);
             let rate3_2 = mod_mul(rate3, rate3, M::MOD, M::R);
             let rate3_3 = mod_mul(rate3_2, rate3, M::MOD, M::R);
@@ -175,264 +152,79 @@ impl NttInfo {
     }
 }
 
-const LAZY_THRESHOLD: u32 = 1 << 30;
-
-#[inline]
-fn add_scalar<M>(x: u32, y: u32) -> u32
+fn scalar_ntt<M, const INVERSE: bool>(values: &mut [MInt<M>], width: usize)
 where
     M: Montgomery32NttModulus,
 {
-    let modulus = if M::MOD < LAZY_THRESHOLD {
-        M::MOD * 2
-    } else {
-        M::MOD
-    };
-    let sum = x + y;
-    if sum >= modulus { sum - modulus } else { sum }
-}
-
-#[inline]
-fn sub_scalar<M>(x: u32, y: u32) -> u32
-where
-    M: Montgomery32NttModulus,
-{
-    let modulus = if M::MOD < LAZY_THRESHOLD {
-        M::MOD * 2
-    } else {
-        M::MOD
-    };
-    if x < y { x + modulus - y } else { x - y }
-}
-
-#[inline]
-fn mul_scalar<M>(x: u32, y: u32) -> u32
-where
-    M: Montgomery32NttModulus,
-{
-    if M::MOD < LAZY_THRESHOLD {
-        let z = x as u64 * y as u64;
-        ((z + M::R.wrapping_mul(z as u32) as u64 * M::MOD as u64) >> 32) as u32
-    } else {
-        M::mod_mul(x, y)
-    }
-}
-
-fn ntt_scalar<M>(a: &mut [MInt<M>])
-where
-    M: Montgomery32NttModulus,
-{
-    ntt_batch_scalar(a, 1);
-}
-
-fn ntt_batch<M>(a: &mut [MInt<M>], width: usize)
-where
-    M: Montgomery32NttModulus,
-{
-    #[cfg(target_arch = "x86_64")]
-    {
-        match batch_ntt_simd_backend(a.len(), width) {
-            SimdBackend::Avx512 => {
-                // SAFETY: backend detection checked all required AVX-512 features.
-                unsafe { ntt_simd::ntt_batch_avx512(a, width) };
-                return;
-            }
-            SimdBackend::Avx2 => {
-                // SAFETY: backend detection checked AVX2.
-                unsafe { ntt_simd::ntt_batch_avx2::<_, false>(a, width) };
-                return;
-            }
-            SimdBackend::Scalar => {}
-        }
-    }
-    ntt_batch_scalar(a, width);
-}
-
-fn ntt_batch_scalar<M>(a: &mut [MInt<M>], width: usize)
-where
-    M: Montgomery32NttModulus,
-{
-    let n = a.len() / width;
+    let n = values.len() / width;
     if n <= 1 {
         return;
     }
-    let mut v = n / 2;
-    if n.trailing_zeros() & 1 == 1 {
-        let (l, r) = a.split_at_mut(v * width);
-        for (x0, x1) in l.iter_mut().zip(r) {
-            let a0 = *x0;
-            let a1 = *x1;
-            *x0 = a0 + a1;
-            *x1 = a0 - a1;
-        }
-        v >>= 1;
-    }
-    let imag = MInt::<M>::new_unchecked(M::INFO.root[2]);
-    while v > 1 {
-        let mut w1 = MInt::<M>::one();
-        let mut w2 = w1;
-        let mut w3 = w1;
-        for (s, a) in a.chunks_exact_mut((v << 1) * width).enumerate() {
-            let (l, r) = a.split_at_mut(v * width);
-            let (ll, lr) = l.split_at_mut((v >> 1) * width);
-            let (rl, rr) = r.split_at_mut((v >> 1) * width);
-            for (((x0, x1), x2), x3) in ll.iter_mut().zip(lr).zip(rl).zip(rr) {
-                let a0 = *x0;
-                let a1 = *x1 * w1;
-                let a2 = *x2 * w2;
-                let a3 = *x3 * w3;
-                let a0pa2 = a0 + a2;
-                let a0na2 = a0 - a2;
-                let a1pa3 = a1 + a3;
-                let a1na3imag = (a1 - a3) * imag;
-                *x0 = a0pa2 + a1pa3;
-                *x1 = a0pa2 - a1pa3;
-                *x2 = a0na2 + a1na3imag;
-                *x3 = a0na2 - a1na3imag;
+    let levels = n.trailing_zeros();
+    for i in 0..levels {
+        let level = if INVERSE { i + 1 } else { levels - i };
+        let step = 1usize << (level - 1);
+        let root = if INVERSE {
+            &M::INFO.inv_root
+        } else {
+            &M::INFO.root
+        };
+        let root = MInt::<M>::new_unchecked(root[level as usize]);
+        for block in values.chunks_exact_mut(2 * step * width) {
+            let (left, right) = block.split_at_mut(step * width);
+            let mut twiddle = MInt::<M>::one();
+            for (x, y) in left
+                .chunks_exact_mut(width)
+                .zip(right.chunks_exact_mut(width))
+            {
+                for (x, y) in x.iter_mut().zip(y) {
+                    if INVERSE {
+                        let v = *y * twiddle;
+                        (*x, *y) = (*x + v, *x - v);
+                    } else {
+                        (*x, *y) = (*x + *y, (*x - *y) * twiddle);
+                    }
+                }
+                twiddle *= root;
             }
-            let rate = &M::INFO.rate3_packed[s.trailing_ones() as usize];
-            w1 *= MInt::<M>::new_unchecked(rate[1]);
-            w2 *= MInt::<M>::new_unchecked(rate[3]);
-            w3 *= MInt::<M>::new_unchecked(rate[5]);
         }
-        v >>= 2;
+    }
+    if INVERSE {
+        let scale = MInt::<M>::new_unchecked(M::mod_inv(<M as MIntConvert<u32>>::from(n as u32)));
+        for x in values {
+            *x *= scale;
+        }
     }
 }
 
-fn intt_scalar<M>(a: &mut [MInt<M>])
-where
-    M: Montgomery32NttModulus,
-{
-    intt_batch_scalar(a, 1);
-}
-
-fn intt_batch<M>(a: &mut [MInt<M>], width: usize)
+fn transform_batch<M, const INVERSE: bool, const SINGLE: bool>(a: &mut [MInt<M>], width: usize)
 where
     M: Montgomery32NttModulus,
 {
     #[cfg(target_arch = "x86_64")]
-    {
-        match batch_ntt_simd_backend(a.len(), width) {
-            SimdBackend::Avx512 => {
-                // SAFETY: backend detection checked all required AVX-512 features.
-                unsafe { ntt_simd::intt_batch_avx512::<_, false>(a, width) };
-                return;
+    macro_rules! transform {
+        ($backend:ident) => {
+            // SAFETY: the dispatcher checks the features of the selected kernel.
+            unsafe {
+                if INVERSE {
+                    ntt_simd::$backend::intt_batch::<_, SINGLE>(a, width)
+                } else {
+                    ntt_simd::$backend::ntt_batch::<_, SINGLE>(a, width)
+                }
             }
-            SimdBackend::Avx2 => {
-                // SAFETY: backend detection checked AVX2.
-                unsafe { ntt_simd::intt_batch_avx2::<_, false>(a, width) };
-                return;
-            }
-            SimdBackend::Scalar => {}
-        }
+        };
     }
-    intt_batch_scalar(a, width);
+    crate::avx_helper!(@dispatch simd_backend, SimdBackend;
+        transform!(ntt_avx512), transform!(ntt_avx2), scalar_ntt::<_, INVERSE>(a, width)
+    );
 }
 
-fn intt_batch_scalar<M>(a: &mut [MInt<M>], width: usize)
-where
-    M: Montgomery32NttModulus,
-{
-    let n = a.len() / width;
-    if n <= 1 {
-        return;
-    }
-    // MInt is transparent over u32; lazy residues stay below 2 * MOD and are
-    // normalized before the typed slice is used again.
-    let a = unsafe { std::slice::from_raw_parts_mut(a.as_mut_ptr().cast::<u32>(), a.len()) };
-    let mut v = 1;
-    let limit = if n.trailing_zeros() & 1 == 1 {
-        n / 2
-    } else {
-        n
-    };
-    let iimag = M::INFO.inv_root[2];
-    while v < limit {
-        let mut w1 = M::N1;
-        let mut w2 = w1;
-        let mut w3 = w1;
-        for (s, a) in a.chunks_exact_mut((v << 2) * width).enumerate() {
-            let (l, r) = a.split_at_mut((v << 1) * width);
-            let (ll, lr) = l.split_at_mut(v * width);
-            let (rl, rr) = r.split_at_mut(v * width);
-            for (((x0, x1), x2), x3) in ll.iter_mut().zip(lr).zip(rl).zip(rr) {
-                let a0 = *x0;
-                let a1 = *x1;
-                let a2 = *x2;
-                let a3 = *x3;
-                let a0pa1 = add_scalar::<M>(a0, a1);
-                let a0na1 = sub_scalar::<M>(a0, a1);
-                let a2pa3 = add_scalar::<M>(a2, a3);
-                let a2na3iimag = mul_scalar::<M>(sub_scalar::<M>(a2, a3), iimag);
-                *x0 = add_scalar::<M>(a0pa1, a2pa3);
-                *x1 = mul_scalar::<M>(add_scalar::<M>(a0na1, a2na3iimag), w1);
-                *x2 = mul_scalar::<M>(sub_scalar::<M>(a0pa1, a2pa3), w2);
-                *x3 = mul_scalar::<M>(sub_scalar::<M>(a0na1, a2na3iimag), w3);
-            }
-            let rate = &M::INFO.inv_rate3_packed[s.trailing_ones() as usize];
-            w1 = M::mod_mul(w1, rate[1]);
-            w2 = M::mod_mul(w2, rate[3]);
-            w3 = M::mod_mul(w3, rate[5]);
-        }
-        v <<= 2;
-    }
-    if n.trailing_zeros() & 1 == 1 {
-        let (l, r) = a.split_at_mut(n / 2 * width);
-        for (x0, x1) in l.iter_mut().zip(r) {
-            let a0 = *x0;
-            let a1 = *x1;
-            *x0 = add_scalar::<M>(a0, a1);
-            *x1 = sub_scalar::<M>(a0, a1);
-        }
-    }
-    let inv = M::mod_inv(<M as MIntConvert<u32>>::from(n as u32));
-    for a in a {
-        *a = M::mod_mul(*a, inv);
-    }
-}
-
-fn ntt<M>(a: &mut [MInt<M>])
-where
-    M: Montgomery32NttModulus,
-{
-    #[cfg(target_arch = "x86_64")]
-    match simd_backend() {
-        SimdBackend::Avx512 => unsafe { ntt_simd::ntt_batch_avx512(a, 1) },
-        SimdBackend::Avx2 => unsafe { ntt_simd::ntt_batch_avx2::<_, true>(a, 1) },
-        SimdBackend::Scalar => ntt_scalar(a),
-    }
-    #[cfg(not(target_arch = "x86_64"))]
-    ntt_scalar(a);
-}
-
-fn intt<M>(a: &mut [MInt<M>])
-where
-    M: Montgomery32NttModulus,
-{
-    #[cfg(target_arch = "x86_64")]
-    match simd_backend() {
-        SimdBackend::Avx512 => unsafe { ntt_simd::intt_batch_avx512::<_, true>(a, 1) },
-        SimdBackend::Avx2 => unsafe { ntt_simd::intt_batch_avx2::<_, true>(a, 1) },
-        SimdBackend::Scalar => intt_scalar(a),
-    }
-    #[cfg(not(target_arch = "x86_64"))]
-    intt_scalar(a);
-}
-
-fn ntt_rows<M>(a: &mut [MInt<M>], width: usize)
+fn transform_rows<M, const INVERSE: bool>(a: &mut [MInt<M>], width: usize)
 where
     M: Montgomery32NttModulus,
 {
     for row in a.chunks_exact_mut(width) {
-        ntt(row);
-    }
-}
-
-fn intt_rows<M>(a: &mut [MInt<M>], width: usize)
-where
-    M: Montgomery32NttModulus,
-{
-    for row in a.chunks_exact_mut(width) {
-        intt(row);
+        transform_batch::<_, INVERSE, true>(row, 1);
     }
 }
 
@@ -441,7 +233,8 @@ fn use_block_ntt<M>(len: usize) -> bool
 where
     M: Montgomery32NttModulus,
 {
-    len >= 64 && M::MOD < LAZY_THRESHOLD && is_x86_feature_detected!("avx2")
+    assert!(len == 0 || len.is_power_of_two());
+    len >= 64 && M::MOD < ntt_simd::LAZY_THRESHOLD && is_x86_feature_detected!("avx2")
 }
 
 fn pointwise_multiply<M>(f: &mut [MInt<M>], g: &[MInt<M>])
@@ -451,8 +244,8 @@ where
     assert!(f.len() <= g.len());
     crate::avx_helper!(
         @dispatch simd_backend, SimdBackend;
-        unsafe { ntt_simd::pointwise_multiply_avx512(f, g) },
-        unsafe { ntt_simd::pointwise_multiply_avx2(f, g) },
+        unsafe { ntt_simd::ntt_avx512::pointwise_multiply(f, g) },
+        unsafe { ntt_simd::ntt_avx2::pointwise_multiply(f, g) },
         {
             for (f, g) in f.iter_mut().zip(g.iter()) {
                 *f *= *g;
@@ -465,23 +258,20 @@ fn pointwise_multiply_add<M>(sum: &mut [MInt<M>], f: &[MInt<M>], g: &[MInt<M>])
 where
     M: Montgomery32NttModulus,
 {
-    crate::avx_helper!(
-        @dispatch simd_backend, SimdBackend;
-        unsafe { ntt_simd::pointwise_multiply_add_avx512(sum, f, g) },
-        unsafe { ntt_simd::pointwise_multiply_add_avx2(sum, f, g) },
-        {
-            for ((sum, f), g) in sum.iter_mut().zip(f.iter()).zip(g.iter()) {
-                *sum += *f * *g;
-            }
-        }
-    )
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx2") {
+        return unsafe { ntt_simd::ntt_avx2::pointwise_multiply_add(sum, f, g) };
+    }
+    for ((sum, f), g) in sum.iter_mut().zip(f).zip(g) {
+        *sum += *f * *g;
+    }
 }
 
 #[cfg(target_arch = "x86_64")]
 #[allow(unsafe_op_in_unsafe_fn)] // SIMD intrinsics and raw pointers are confined here
 mod ntt_simd;
 
-fn convolve_naive<T, const BLOCKED: bool>(a: &[T], b: &[T]) -> Vec<T>
+fn convolve_naive<T>(a: &[T], b: &[T]) -> Vec<T>
 where
     T: Copy + Zero + AddAssign<T> + Mul<Output = T>,
 {
@@ -491,14 +281,6 @@ where
     let len = a.len() + b.len() - 1;
     let mut c = vec![T::zero(); len];
     let (a, b) = if a.len() >= b.len() { (a, b) } else { (b, a) };
-    if !BLOCKED {
-        for (i, &b) in b.iter().enumerate() {
-            for (a, c) in a.iter().zip(&mut c[i..i + a.len()]).rev() {
-                *c += *a * b;
-            }
-        }
-        return c;
-    }
     // Reverse only when equal page offsets cause load/store aliasing on x86-64.
     let reverse =
         cfg!(target_arch = "x86_64") && (a.as_ptr().addr() ^ c.as_ptr().addr()) & 4095 == 0;
@@ -520,68 +302,6 @@ where
     c
 }
 
-fn convolve_karatsuba<T>(a: &[T], b: &[T]) -> Vec<T>
-where
-    T: Copy + Zero + AddAssign<T> + SubAssign<T> + Mul<Output = T>,
-{
-    if a.len().min(b.len()) <= 30 {
-        return convolve_naive::<_, { !cfg!(target_arch = "x86_64") }>(a, b);
-    }
-    let block_len = a.len().min(b.len()).next_power_of_two();
-    if a.len().max(b.len()) > block_len * 4 {
-        let (a, b) = if a.len() >= b.len() { (a, b) } else { (b, a) };
-        let mut result = vec![T::zero(); a.len() + b.len() - 1];
-        for (i, a) in a.chunks(block_len).enumerate() {
-            for (value, product) in result[i * block_len..]
-                .iter_mut()
-                .zip(convolve_karatsuba(a, b))
-            {
-                *value += product;
-            }
-        }
-        return result;
-    }
-    let m = a.len().max(b.len()).div_ceil(2);
-    let (a0, a1) = if a.len() <= m {
-        (a, &[][..])
-    } else {
-        a.split_at(m)
-    };
-    let (b0, b1) = if b.len() <= m {
-        (b, &[][..])
-    } else {
-        b.split_at(m)
-    };
-    let f00 = convolve_karatsuba(a0, b0);
-    let f11 = convolve_karatsuba(a1, b1);
-    let mut a0a1 = a0.to_vec();
-    for (a0a1, &a1) in a0a1.iter_mut().zip(a1) {
-        *a0a1 += a1;
-    }
-    let mut b0b1 = b0.to_vec();
-    for (b0b1, &b1) in b0b1.iter_mut().zip(b1) {
-        *b0b1 += b1;
-    }
-    let mut f01 = convolve_karatsuba(&a0a1, &b0b1);
-    for (f01, &f00) in f01.iter_mut().zip(&f00) {
-        *f01 -= f00;
-    }
-    for (f01, &f11) in f01.iter_mut().zip(&f11) {
-        *f01 -= f11;
-    }
-    let mut c = vec![T::zero(); a.len() + b.len() - 1];
-    for (c, &f00) in c.iter_mut().zip(&f00) {
-        *c += f00;
-    }
-    for (c, &f01) in c[m..].iter_mut().zip(&f01) {
-        *c += f01;
-    }
-    for (c, &f11) in c[m << 1..].iter_mut().zip(&f11) {
-        *c += f11;
-    }
-    c
-}
-
 #[cold]
 fn convolve_large_ntt<M>(a: Vec<MInt<M>>, b: Vec<MInt<M>>) -> Vec<MInt<M>>
 where
@@ -590,7 +310,6 @@ where
     let len = a.len() + b.len() - 1;
     let ntt_len = 1usize << M::RANK;
     let block_len = ntt_len / 2;
-    let same = a == b;
     let transform = |a: &[MInt<M>]| {
         let mut f = Vec::with_capacity(ntt_len);
         advise_huge_pages(&mut f);
@@ -598,20 +317,13 @@ where
         Convolve::<M>::transform_ntt(f, ntt_len)
     };
     let fa: Vec<_> = a.chunks(block_len).map(transform).collect();
-    let fb: Option<Vec<_>> = if same {
-        None
-    } else {
-        Some(b.chunks(block_len).map(transform).collect())
-    };
-    let b_blocks = fb.as_ref().map_or(fa.len(), Vec::len);
+    let fb: Vec<_> = b.chunks(block_len).map(transform).collect();
     let mut result = vec![MInt::<M>::zero(); len];
-    for diagonal in 0..fa.len() + b_blocks - 1 {
+    for diagonal in 0..fa.len() + fb.len() - 1 {
         let mut spectrum = vec![MInt::<M>::zero(); ntt_len];
-        let start = diagonal.saturating_sub(b_blocks - 1);
-        for i in start..=diagonal.min(fa.len() - 1) {
-            let j = diagonal - i;
-            let g = if let Some(fb) = &fb { &fb[j] } else { &fa[j] };
-            pointwise_multiply_add(&mut spectrum, &fa[i], g);
+        let start = diagonal.saturating_sub(fb.len() - 1);
+        for (f, g) in fa[start..].iter().zip(fb[..=diagonal - start].iter().rev()) {
+            pointwise_multiply_add(&mut spectrum, f, g);
         }
         spectrum = Convolve::<M>::inverse_transform_ntt(spectrum, ntt_len);
         let offset = diagonal * block_len;
@@ -634,15 +346,14 @@ where
         t.len()
     }
     fn transform(mut t: Self::T, len: usize) -> Self::F {
+        let size = len.max(1).next_power_of_two();
         #[cfg(target_arch = "x86_64")]
-        let input_len = t.len();
-        t.resize_with(len.max(1).next_power_of_two(), Zero::zero);
-        #[cfg(target_arch = "x86_64")]
-        if use_block_ntt::<M>(t.len()) {
-            unsafe { ntt_simd::transform_blocks_avx2(&mut t, input_len) };
+        if use_block_ntt::<M>(size) {
+            unsafe { ntt_simd::transform_blocks_avx2(&mut t, size) };
             return t;
         }
-        ntt(&mut t);
+        t.resize_with(size, Zero::zero);
+        transform_batch::<_, false, true>(&mut t, 1);
         t
     }
     fn inverse_transform(mut f: Self::F, len: usize) -> Self::T {
@@ -652,7 +363,7 @@ where
             f.truncate(len);
             return f;
         }
-        intt(&mut f);
+        transform_batch::<_, true, true>(&mut f, 1);
         f.truncate(len);
         f
     }
@@ -672,33 +383,15 @@ where
             unsafe { ntt_simd::multiply_blocks_avx2(&mut f, None) };
             return Self::inverse_transform(f, len);
         }
-        let g = f.clone();
-        Self::multiply(&mut f, &g);
+        for x in &mut f {
+            *x *= *x;
+        }
         Self::inverse_transform(f, len)
     }
-    fn convolve(mut a: Self::T, mut b: Self::T) -> Self::T {
+    fn convolve(a: Self::T, b: Self::T) -> Self::T {
         let len = (Self::length(&a) + Self::length(&b)).saturating_sub(1);
-        let (threshold, naive_threshold) = (100, 60);
-        #[cfg(target_arch = "x86_64")]
-        let (threshold, naive_threshold) = if use_block_ntt::<M>(64) {
-            (
-                60,
-                if M::RANK >= 13 && len <= 8192 {
-                    18
-                } else if M::RANK >= 19 && len <= 262144 {
-                    32
-                } else {
-                    34
-                },
-            )
-        } else {
-            (threshold, naive_threshold)
-        };
-        if Self::length(&a).max(Self::length(&b)) <= threshold {
-            return convolve_karatsuba(&a, &b);
-        }
-        if Self::length(&a).min(Self::length(&b)) <= naive_threshold {
-            return convolve_naive::<_, true>(&a, &b);
+        if a.len().min(b.len()) <= 32 {
+            return convolve_naive(&a, &b);
         }
         let size = len.max(1).next_power_of_two();
         let max_size = 1usize << M::RANK;
@@ -711,47 +404,9 @@ where
         if size > max_size {
             return convolve_large_ntt(a, b);
         }
-        if len <= size / 2 + 2 {
-            let xa = a.pop().unwrap();
-            let xb = b.pop().unwrap();
-            let mut c = vec![MInt::<M>::zero(); len];
-            *c.last_mut().unwrap() = xa * xb;
-            for (a, c) in a.iter().zip(&mut c[b.len()..]) {
-                *c += *a * xb;
-            }
-            for (b, c) in b.iter().zip(&mut c[a.len()..]) {
-                *c += *b * xa;
-            }
-            let d = Self::convolve(a, b);
-            for (d, c) in d.into_iter().zip(&mut c) {
-                *c += d;
-            }
-            return c;
-        }
-        let same = a == b;
-        #[cfg(target_arch = "x86_64")]
-        if use_block_ntt::<M>(size) {
-            let input_len = (a.len(), b.len());
-            // The first NTT stage overwrites an all-zero upper half without reading it.
-            for x in [&mut a, &mut b] {
-                x.reserve(size - x.len());
-                advise_huge_pages(x);
-                let initialized = if x.len() <= size / 2 { size / 2 } else { size };
-                x.resize_with(initialized, Zero::zero);
-            }
-            unsafe { ntt_simd::convolve_blocks_avx2(&mut a, &mut b, same, size, input_len) };
-            a.truncate(len);
-            return a;
-        }
         let mut a = Self::transform(a, len);
-        if same {
-            for a in a.iter_mut() {
-                *a *= *a;
-            }
-        } else {
-            let b = Self::transform(b, len);
-            Self::multiply(&mut a, &b);
-        }
+        let b = Self::transform(b, len);
+        Self::multiply(&mut a, &b);
         Self::inverse_transform(a, len)
     }
 }
@@ -854,26 +509,22 @@ where
     fn convolve(a: Self::T, b: Self::T) -> Self::T {
         let max_len = Self::length(&a).max(Self::length(&b));
         let min_len = Self::length(&a).min(Self::length(&b));
-        let (balanced, short) = crate::avx_helper!(@dispatch_avx2_fma (30, 10), (384, 128));
-        if max_len <= balanced || min_len <= short {
-            return convolve_karatsuba(&a, &b);
+        if min_len <= 32 {
+            return convolve_naive(&a, &b);
         }
         // Limit coefficient growth to leave headroom for FFT roundoff.
         let fft_limit = crate::avx_helper!(@dispatch_avx2_fma
             1usize << ((1u64 << 50) / <M as MIntConvert<u32>>::mod_into() as u64).ilog2().min(20), 0);
         let convolve = |a: Self::T, b: Self::T| {
             let fft_len = (a.len() + b.len() - 1).next_power_of_two();
-            if fft_len <= 256 && a.len() * b.len() <= fft_len * 8 {
-                return convolve_karatsuba(&a, &b);
-            }
             if fft_len <= fft_limit {
                 crate::avx_helper!(@dispatch_avx2_fma return unsafe {
-                    convolve_mint_avx2(a, b)
+                    convolve_mint_fft(a, b)
                 }, ());
             }
             convolve_mint_crt::<M, N1, N2, N3>(a, b)
         };
-        let block_len = min_len.next_power_of_two() * 8 - min_len + 1;
+        let block_len = min_len.next_power_of_two().saturating_mul(8) - min_len + 1;
         let block_len = if min_len <= fft_limit / 2 {
             block_len.min(fft_limit - min_len + 1)
         } else {
@@ -919,7 +570,7 @@ where
     }
     let block_len = ((capacity - 1) / (modulus - 1).pow(2)) as usize;
     if block_len == 0 {
-        return convolve_naive::<_, true>(&a, &b);
+        return convolve_naive(&a, &b);
     }
     let mut result = vec![MInt::<M>::zero(); a.len() + b.len() - 1];
     for (i, a) in a.chunks(block_len).enumerate() {
@@ -1078,20 +729,13 @@ where
     }
 
     fn convolve(a: Self::T, b: Self::T) -> Self::T {
+        const DIRECT_LIMIT: usize = 64;
         let max_len = Self::length(&a).max(Self::length(&b));
         let min_len = Self::length(&a).min(Self::length(&b));
-        let (balanced, short) = crate::avx_helper!(@dispatch_avx2_fma (300, 64), (1536, 512));
-        if max_len <= balanced || min_len <= short {
-            let a_wrapping: &[Wrapping<u64>] =
-                unsafe { std::slice::from_raw_parts(a.as_ptr().cast(), a.len()) };
-            let b_wrapping: &[Wrapping<u64>] =
-                unsafe { std::slice::from_raw_parts(b.as_ptr().cast(), b.len()) };
-            let mut c = std::mem::ManuallyDrop::new(if max_len <= 300 || min_len > 60 {
-                convolve_karatsuba(a_wrapping, b_wrapping)
-            } else {
-                convolve_naive::<_, true>(a_wrapping, b_wrapping)
-            });
-            return unsafe { Vec::from_raw_parts(c.as_mut_ptr().cast(), c.len(), c.capacity()) };
+        if min_len <= DIRECT_LIMIT {
+            let a: Vec<_> = a.into_iter().map(Wrapping).collect();
+            let b: Vec<_> = b.into_iter().map(Wrapping).collect();
+            return convolve_naive(&a, &b).into_iter().map(|x| x.0).collect();
         }
         let len = (Self::length(&a) + Self::length(&b)).saturating_sub(1);
         let block_len = if min_len >= 1 << 20 {
@@ -1100,12 +744,12 @@ where
             (min_len.next_power_of_two() * 8).min(1 << 21) - min_len + 1
         };
         if max_len <= block_len {
-            return convolve_u64_fft(a, b);
+            return convolve_u64_block(&a, &b);
         }
         let mut result = vec![0u64; len];
         for (i, a) in a.chunks(block_len).enumerate() {
             for (j, b) in b.chunks(block_len).enumerate() {
-                if a.len().min(b.len()) <= 60 {
+                if a.len().min(b.len()) <= DIRECT_LIMIT {
                     for (x, &a) in a.iter().enumerate() {
                         for (y, &b) in b.iter().enumerate() {
                             let value = &mut result[(i + j) * block_len + x + y];
@@ -1114,7 +758,7 @@ where
                     }
                     continue;
                 }
-                let product = convolve_u64_fft(a.to_vec(), b.to_vec());
+                let product = convolve_u64_block(a, b);
                 for (value, product) in result[(i + j) * block_len..].iter_mut().zip(product) {
                     *value = value.wrapping_add(product);
                 }
@@ -1124,68 +768,15 @@ where
     }
 }
 
-fn convolve_u64_fft(a: Vec<u64>, b: Vec<u64>) -> Vec<u64> {
-    // Keep limb convolutions below 2^47 at the 2^21 FFT limit.
-    crate::avx_helper!(@dispatch_avx2_fma return unsafe {
-        convolve_u64_avx2(a, b)
-    }, ());
-    convolve_u64_fft_scalar(a, b)
-}
-
-fn convolve_u64_fft_scalar(a: Vec<u64>, b: Vec<u64>) -> Vec<u64> {
-    fn split(values: &[u64]) -> [Vec<i64>; 5] {
-        let mut result = std::array::from_fn(|_| Vec::with_capacity(values.len()));
-        for mut value in values.iter().copied() {
-            for part in &mut result {
-                let digit = ((value << 51) as i64) >> 51;
-                part.push(digit);
-                value = (value >> 13).wrapping_add(u64::from(digit < 0));
-            }
-        }
-        result
+fn convolve_u64_block(a: &[u64], b: &[u64]) -> Vec<u64> {
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx2") {
+        return unsafe { ntt_simd::convolve_u64_avx2(a, b) };
     }
-
     let len = a.len() + b.len() - 1;
-    let transform = |values: &[u64]| {
-        if values.iter().any(|&value| value > u32::MAX as u64) {
-            return split(values).map(|part| ConvolveRealFft::transform(part, len));
-        }
-        let [a, b, c, _, _] = split(values);
-        let a = ConvolveRealFft::transform(a, len);
-        let size = a.len();
-        [
-            a,
-            ConvolveRealFft::transform(b, len),
-            ConvolveRealFft::transform(c, len),
-            vec![Zero::zero(); size],
-            vec![Zero::zero(); size],
-        ]
-    };
-    let fa = transform(&a);
-    drop(a);
-    let fb = transform(&b);
-    drop(b);
-    let values: [Vec<i64>; 5] = std::array::from_fn(|part| {
-        let mut sum = fa[0].clone();
-        ConvolveRealFft::multiply(&mut sum, &fb[part]);
-        for left in 1..=part {
-            let mut product = fa[left].clone();
-            ConvolveRealFft::multiply(&mut product, &fb[part - left]);
-            for (sum, product) in sum.iter_mut().zip(product) {
-                *sum += product;
-            }
-        }
-        ConvolveRealFft::inverse_transform(sum, len)
-    });
-    (0..len)
-        .map(|i| {
-            (values[0][i] as u64)
-                .wrapping_add((values[1][i] as u64) << 13)
-                .wrapping_add((values[2][i] as u64) << 26)
-                .wrapping_add((values[3][i] as u64) << 39)
-                .wrapping_add((values[4][i] as u64) << 52)
-        })
-        .collect()
+    let mut f = U64Convolve::transform(a.to_vec(), len);
+    U64Convolve::multiply(&mut f, &U64Convolve::transform(b.to_vec(), len));
+    U64Convolve::inverse_transform(f, len)
 }
 
 pub trait NttReuse: ConvolveSteps {
@@ -1298,9 +889,87 @@ where
     product
 }
 
-thread_local!(
-    static BIT_REVERSE: UnsafeCell<Vec<Vec<usize>>> = const { UnsafeCell::new(vec![]) };
-);
+fn odd_factors<M>(n: usize) -> Vec<MInt<M>>
+where
+    M: Montgomery32NttModulus,
+{
+    // The right half multiplies the left by one inverse root, giving 1/(2w) in transform order.
+    let mut factors = Vec::with_capacity(n);
+    factors.push(MInt::from(2).inv());
+    for k in 0..n.trailing_zeros() {
+        let root = MInt::<M>::new_unchecked(M::INFO.inv_root[k as usize + 2]);
+        for i in 0..1 << k {
+            factors.push(factors[i] * root);
+        }
+    }
+    factors
+}
+
+fn pair_product<M, const ODD: bool>(a: &[MInt<M>; 2], b: &[MInt<M>; 2]) -> MInt<M>
+where
+    M: Montgomery32NttModulus,
+{
+    let x = if M::MOD <= i32::MAX as u32 {
+        let left = a[0].into_raw() as u64 * b[1].into_raw() as u64;
+        let right = a[1].into_raw() as u64 * b[0].into_raw() as u64;
+        // The sum of two products and its Montgomery correction fit in 64 bits.
+        M::reduce(if ODD {
+            left + (M::MOD as u64).pow(2) - right
+        } else {
+            left + right
+        })
+    } else {
+        let left = a[0] * b[1];
+        let right = a[1] * b[0];
+        (if ODD { left - right } else { left + right }).into_raw()
+    };
+    MInt::new_unchecked(if ODD {
+        x
+    } else {
+        (x >> 1) + (x & 1) * ((M::MOD >> 1) + 1)
+    })
+}
+
+fn odd_product<M>(f: &[MInt<M>], g: &[MInt<M>]) -> Vec<MInt<M>>
+where
+    M: Montgomery32NttModulus,
+{
+    assert_eq!(f.len(), g.len());
+    assert!(f.len() >= 2 && f.len().is_power_of_two());
+    let mut product = odd_factors::<M>(f.len() / 2);
+    for ((value, a), b) in product
+        .iter_mut()
+        .zip(f.as_chunks::<2>().0)
+        .zip(g.as_chunks::<2>().0)
+    {
+        *value *= pair_product::<M, true>(a, b);
+    }
+    product
+}
+
+fn twist<M>(a: &mut [MInt<M>], monic: bool)
+where
+    M: Montgomery32NttModulus,
+{
+    if monic {
+        a[0] -= MInt::<M>::from(2);
+    }
+    let level = a.len().trailing_zeros() as usize + 1;
+    #[cfg(target_arch = "x86_64")]
+    if a.len() >= 16 && M::MOD <= i32::MAX as u32 {
+        match simd_backend() {
+            SimdBackend::Avx512 => return unsafe { ntt_simd::ntt_avx512::twist(a, level) },
+            SimdBackend::Avx2 => return unsafe { ntt_simd::ntt_avx2::twist(a, level) },
+            SimdBackend::Scalar => {}
+        }
+    }
+    let root = MInt::<M>::new_unchecked(M::INFO.root[level]);
+    let mut phase = MInt::one();
+    for x in a {
+        *x *= phase;
+        phase *= root;
+    }
+}
 
 impl<M> NttReuse for Convolve<M>
 where
@@ -1309,35 +978,47 @@ where
     const MULTIPLE: bool = false;
 
     fn transform_ntt(mut t: Self::T, len: usize) -> Self::F {
-        t.resize_with(len.max(1).next_power_of_two(), Zero::zero);
-        ntt(&mut t);
+        let size = len.max(1).next_power_of_two();
+        #[cfg(target_arch = "x86_64")]
+        if use_block_ntt::<M>(size) {
+            unsafe {
+                ntt_simd::transform_blocks_avx2(&mut t, size);
+                ntt_simd::finish_blocks::<M, false>(&mut t);
+            }
+            return t;
+        }
+        t.resize_with(size, Zero::zero);
+        transform_batch::<_, false, true>(&mut t, 1);
         t
     }
 
     fn inverse_transform_ntt(mut f: Self::F, len: usize) -> Self::T {
-        intt(&mut f);
+        #[cfg(target_arch = "x86_64")]
+        if use_block_ntt::<M>(f.len()) {
+            unsafe {
+                ntt_simd::finish_blocks::<M, true>(&mut f);
+                ntt_simd::inverse_transform_blocks_avx2(&mut f);
+            }
+            f.truncate(len);
+            return f;
+        }
+        transform_batch::<_, true, true>(&mut f, 1);
         f.truncate(len);
         f
     }
 
     fn ntt_doubling(mut f: Self::F, monic: bool) -> Self::F {
         let n = f.len();
-        let k = n.trailing_zeros() as usize;
-        let mut a = Self::inverse_transform_ntt(f.clone(), n);
-        if monic {
-            a[0] -= MInt::<M>::from(2);
+        f.extend_from_within(..);
+        let a = &mut f[n..];
+        #[cfg(target_arch = "x86_64")]
+        if use_block_ntt::<M>(n) {
+            unsafe { ntt_simd::double_blocks_avx2(a, monic) };
+            return f;
         }
-        let zeta = MInt::<M>::new_unchecked(M::INFO.root[k + 1]);
-        let zeta2 = zeta * zeta;
-        let mut rot = [MInt::one(), zeta, zeta2, zeta2 * zeta];
-        let step = zeta2 * zeta2;
-        for a in a.chunks_mut(4) {
-            for (a, rot) in a.iter_mut().zip(&mut rot) {
-                *a *= *rot;
-                *rot *= step;
-            }
-        }
-        f.extend(Self::transform_ntt(a, n));
+        transform_batch::<_, true, true>(a, 1);
+        twist(a, monic);
+        transform_batch::<_, false, true>(a, 1);
         f
     }
 
@@ -1348,41 +1029,16 @@ where
         if std::ptr::eq(f, g) {
             return f.as_chunks::<2>().0.iter().map(|a| a[0] * a[1]).collect();
         }
-        let inv2 = MInt::<M>::from(2).inv();
-        let n = f.len() / 2;
-        (0..n)
-            .map(|i| (f[i << 1] * g[i << 1 | 1] + f[i << 1 | 1] * g[i << 1]) * inv2)
+        f.as_chunks::<2>()
+            .0
+            .iter()
+            .zip(g.as_chunks::<2>().0)
+            .map(|(a, b)| pair_product::<M, false>(a, b))
             .collect()
     }
 
     fn odd_mul_normal_neg(f: &Self::F, g: &Self::F) -> Self::F {
-        assert_eq!(f.len(), g.len());
-        assert!(f.len().is_power_of_two());
-        assert!(f.len() >= 2);
-        let mut inv2 = MInt::<M>::from(2).inv();
-        let n = f.len() / 2;
-        let k = f.len().trailing_zeros() as usize;
-        let mut h = vec![MInt::<M>::zero(); n];
-        let w = MInt::<M>::new_unchecked(M::INFO.inv_root[k]);
-        BIT_REVERSE.with(|br| {
-            let br = unsafe { &mut *br.get() };
-            if br.len() < k {
-                br.resize_with(k, Default::default);
-            }
-            let k = k - 1;
-            if br[k].is_empty() {
-                let mut v = vec![0; 1 << k];
-                for i in 0..1 << k {
-                    v[i] = (v[i >> 1] >> 1) | ((i & 1) << k.saturating_sub(1));
-                }
-                br[k] = v;
-            }
-            for &i in &br[k] {
-                h[i] = (f[i << 1] * g[i << 1 | 1] - f[i << 1 | 1] * g[i << 1]) * inv2;
-                inv2 *= w;
-            }
-        });
-        h
+        odd_product(f, g)
     }
 
     fn multiply_prefix(f: &mut Self::F, g: &Self::F) {
@@ -1401,44 +1057,24 @@ where
         py: usize,
         qy: usize,
     ) -> (Vec<MInt<M>>, Vec<MInt<M>>) {
+        assert!(n.is_power_of_two());
         let high_degree = (qy - 1) * 2;
         let rows = (py + qy - 1).max(high_degree).next_power_of_two();
         let cols = n * 2;
         let size = rows * cols;
         let mut p = p_flat;
         p.resize_with(size, MInt::<M>::zero);
-        ntt_rows(&mut p, cols);
-        ntt_batch(&mut p, cols);
+        transform_rows::<_, false>(&mut p, cols);
+        transform_batch::<_, false, false>(&mut p, cols);
 
         let mut q = q_flat;
         q.resize_with(size, MInt::<M>::zero);
-        ntt_rows(&mut q, cols);
+        transform_rows::<_, false>(&mut q, cols);
         let q_high = (rows == high_degree).then(|| q[(qy - 1) * cols..qy * cols].to_vec());
-        ntt_batch(&mut q, cols);
+        transform_batch::<_, false, false>(&mut q, cols);
 
         let half = cols / 2;
-        let mut odd_factor = vec![MInt::<M>::zero(); half];
-        let mut factor = MInt::<M>::from(2).inv();
-        let k = cols.trailing_zeros() as usize;
-        let w = MInt::<M>::new_unchecked(M::INFO.inv_root[k]);
-        BIT_REVERSE.with(|br| {
-            let br = unsafe { &mut *br.get() };
-            if br.len() < k {
-                br.resize_with(k, Default::default);
-            }
-            let k = k - 1;
-            if br[k].is_empty() {
-                let mut v = vec![0; 1 << k];
-                for i in 0..1 << k {
-                    v[i] = (v[i >> 1] >> 1) | ((i & 1) << k.saturating_sub(1));
-                }
-                br[k] = v;
-            }
-            for &i in &br[k] {
-                odd_factor[i] = factor;
-                factor *= w;
-            }
-        });
+        let odd_factor = odd_factors::<M>(half);
 
         let mut pr = vec![MInt::<M>::zero(); rows * half];
         let mut qr = vec![MInt::<M>::zero(); rows * half];
@@ -1447,17 +1083,17 @@ where
                 * odd_factor[i & (half - 1)];
             qr[i] = q[i << 1] * q[i << 1 | 1];
         }
-        intt_batch(&mut pr, half);
-        intt_rows(&mut pr, half);
-        intt_batch(&mut qr, half);
-        intt_rows(&mut qr, half);
+        transform_batch::<_, true, false>(&mut pr, half);
+        transform_rows::<_, true>(&mut pr, half);
+        transform_batch::<_, true, false>(&mut qr, half);
+        transform_rows::<_, true>(&mut qr, half);
 
         if let Some(q_high) = q_high {
             let mut q_high_even = vec![MInt::<M>::zero(); half];
             for i in 0..half {
                 q_high_even[i] = q_high[i << 1] * q_high[i << 1 | 1];
             }
-            intt(&mut q_high_even);
+            transform_batch::<_, true, true>(&mut q_high_even, 1);
             for (value, high) in qr.iter_mut().zip(&q_high_even) {
                 *value -= *high;
             }
@@ -1633,40 +1269,9 @@ where
         where
             M: Montgomery32NttModulus,
         {
-            assert_eq!(f.len(), g.len());
-            assert!(f.len().is_power_of_two());
-            assert!(f.len() >= 2);
-            let mut inv2 = MInt::<M>::from(2).inv();
-            let u = MInt::<M>::new(m) * MInt::<M>::from(f.len() as u32);
-            let n = f.len() / 2;
-            let k = f.len().trailing_zeros() as usize;
-            let mut h = vec![MInt::<M>::zero(); n];
-            let w = MInt::<M>::new_unchecked(M::INFO.inv_root[k]);
-            BIT_REVERSE.with(|br| {
-                let br = unsafe { &mut *br.get() };
-                if br.len() < k {
-                    br.resize_with(k, Default::default);
-                }
-                let k = k - 1;
-                if br[k].is_empty() {
-                    let mut v = vec![0; 1 << k];
-                    for i in 0..1 << k {
-                        v[i] = (v[i >> 1] >> 1) | ((i & 1) << k.saturating_sub(1));
-                    }
-                    br[k] = v;
-                }
-                for &i in &br[k] {
-                    h[i] = (f[i << 1]
-                        * if i == 0 {
-                            g[i << 1 | 1] + u
-                        } else {
-                            g[i << 1 | 1]
-                        }
-                        - f[i << 1 | 1] * g[i << 1])
-                        * inv2;
-                    inv2 *= w;
-                }
-            });
+            let mut h = odd_product(f, g);
+            let u = MInt::<M>::new(m) * MInt::<M>::from((f.len() / 2) as u32);
+            h[0] += f[0] * u;
             h
         }
 
@@ -1724,31 +1329,43 @@ mod tests {
                 for width in 1..=64 {
                     let input: Vec<MInt<M>> = rng.random_iter(..).take(n * width).collect();
                     let mut expected = input.clone();
-                    ntt_batch_scalar(&mut expected, width);
+                    scalar_ntt::<_, false>(&mut expected, width);
 
                     let mut actual = input.clone();
-                    ntt_batch(&mut actual, width);
+                    transform_batch::<_, false, false>(&mut actual, width);
                     assert_eq!(actual, expected);
-                    intt_batch(&mut actual, width);
+                    transform_batch::<_, true, false>(&mut actual, width);
                     assert_eq!(actual, input);
 
                     #[cfg(target_arch = "x86_64")]
                     if is_x86_feature_detected!("avx2") {
                         let mut actual = input.clone();
-                        unsafe { ntt_simd::ntt_batch_avx2::<_, true>(&mut actual, width) };
+                        unsafe { ntt_simd::ntt_avx2::ntt_batch::<_, false>(&mut actual, width) };
                         assert_eq!(actual, expected);
-                        unsafe { ntt_simd::intt_batch_avx2::<_, true>(&mut actual, width) };
+                        unsafe { ntt_simd::ntt_avx2::intt_batch::<_, false>(&mut actual, width) };
                         assert_eq!(actual, input);
                     }
 
                     #[cfg(target_arch = "x86_64")]
                     if avx512_supported() {
                         let mut actual = input.clone();
-                        unsafe { ntt_simd::ntt_batch_avx512(&mut actual, width) };
+                        unsafe { ntt_simd::ntt_avx512::ntt_batch::<_, false>(&mut actual, width) };
                         assert_eq!(actual, expected);
-                        unsafe { ntt_simd::intt_batch_avx512::<_, false>(&mut actual, width) };
+                        unsafe { ntt_simd::ntt_avx512::intt_batch::<_, false>(&mut actual, width) };
                         assert_eq!(actual, input);
                     }
+                }
+                for len in [0, n / 2, n / 2 + 1, n, n + 1] {
+                    let input: Vec<MInt<M>> = rng.random_iter(..).take(len).collect();
+                    let actual = Convolve::<M>::transform_ntt(input.clone(), n);
+                    let mut expected = input.clone();
+                    expected.resize_with(n, Zero::zero);
+                    scalar_ntt::<_, false>(&mut expected, 1);
+                    assert_eq!(actual, expected);
+                    assert_eq!(
+                        Convolve::<M>::inverse_transform_ntt(actual, len.min(n)),
+                        input[..len.min(n)]
+                    );
                 }
             }
         }
@@ -1784,32 +1401,8 @@ mod tests {
                     c[i + j] += a[i] * b[j];
                 }
             }
-            assert_eq!(c, convolve_naive::<_, true>(&a, &b));
-            assert_eq!(c, convolve_naive::<_, true>(&b, &a));
-        }
-    }
-
-    #[test]
-    fn test_convolve_karatsuba() {
-        let mut rng = Xorshift::default();
-        for _ in 0..1000 {
-            let n = if rng.gen_bool(0.1) {
-                rng.random(201..=4096)
-            } else {
-                rng.random(0..=200)
-            };
-            let m = rng.random(0..=200);
-            let a: Vec<u32> = rng.random_iter(0u32..1000).take(n).collect();
-            let b: Vec<u32> = rng.random_iter(0u32..1000).take(m).collect();
-            let mut c = vec![0u32; (n + m).saturating_sub(1)];
-            for i in 0..n {
-                for j in 0..m {
-                    c[i + j] += a[i] * b[j];
-                }
-            }
-            let d = convolve_karatsuba(&a, &b);
-            assert_eq!(c, d);
-            assert_eq!(c, convolve_karatsuba(&b, &a));
+            assert_eq!(c, convolve_naive(&a, &b));
+            assert_eq!(c, convolve_naive(&b, &a));
         }
     }
 
@@ -1921,10 +1514,7 @@ mod tests {
                             .map(MInt::from)
                             .collect()
                     };
-                    assert_eq!(
-                        convolve_naive::<_, true>(&a, &b),
-                        Convolve::<M>::convolve(a, b)
-                    );
+                    assert_eq!(convolve_naive(&a, &b), Convolve::<M>::convolve(a, b));
                 }
             }
         }
@@ -2210,71 +1800,14 @@ mod tests {
         let expected_convolve = |a: &[u64], b: &[u64]| {
             let (n, m) = (a.len(), b.len());
             let mut c = vec![0u64; (n + m).saturating_sub(1)];
-            if let (Some(&x), Some(&y)) = (a.first(), b.first())
-                && a.iter().all(|&v| v == x)
-                && b.iter().all(|&v| v == y)
-            {
-                for (i, value) in c.iter_mut().enumerate() {
-                    let count = (i + 1).min(n).min(m).min(n + m - 1 - i) as u64;
-                    *value = count.wrapping_mul(x).wrapping_mul(y);
-                }
-            } else {
-                for (i, &x) in a.iter().enumerate() {
-                    for (j, &y) in b.iter().enumerate() {
-                        c[i + j] = c[i + j].wrapping_add(x.wrapping_mul(y));
-                    }
+            for (i, &x) in a.iter().enumerate() {
+                for (j, &y) in b.iter().enumerate() {
+                    c[i + j] = c[i + j].wrapping_add(x.wrapping_mul(y));
                 }
             }
             c
         };
-        let mut rng = Xorshift::default();
-        let inputs: Vec<_> = exhaustive_sequences([0u64, 1, u64::MAX], 0..=3).collect();
-        let exhaustive = inputs
-            .iter()
-            .flat_map(|a| inputs.iter().map(move |b| (a.clone(), b.clone())));
-        let mut cases = Vec::new();
-        let lengths: Vec<_> = (0..=5)
-            .flat_map(|n| (0..=5).map(move |m| (n, m)))
-            .chain((0..1000).map(|_| {
-                if rng.gen_bool(0.01) {
-                    (rng.random(1537..=2000), rng.random(513..=800))
-                } else {
-                    (rng.random(0..=400), rng.random(0..=400))
-                }
-            }))
-            .collect();
-        for (n, m) in lengths {
-            let a: Vec<u64> = if rng.gen_bool(0.5) {
-                rng.random_iter(0..=u32::MAX as u64).take(n).collect()
-            } else {
-                rng.random_iter(..).take(n).collect()
-            };
-            let b: Vec<u64> = if rng.gen_bool(0.5) {
-                rng.random_iter(0..=u32::MAX as u64).take(m).collect()
-            } else {
-                rng.random_iter(..).take(m).collect()
-            };
-            cases.push((a, b));
-        }
-        let mut limits = vec![0, 1, u32::MAX as u64, u64::MAX];
-        let mut limit = 0u64;
-        for i in 1..=4 {
-            for bits in i * 13 - 1..=i * 13 {
-                limits.push((1u64 << bits) - 1);
-            }
-            limit = (limit << 13) + ((1 << 12) - 1);
-            limits.extend(limit - 1..=limit + 1);
-        }
-        limits.sort_unstable();
-        limits.dedup();
-        for &a in &limits {
-            for &b in &limits {
-                let n = rng.random(1537..=2000);
-                let m = rng.random(513..=800);
-                cases.push((vec![a; n], vec![b; m]));
-            }
-        }
-        for (a, b) in exhaustive.chain(cases) {
+        let check = |a: Vec<u64>, b: Vec<u64>| {
             let n = a.len();
             let c = expected_convolve(&a, &b);
             let mut f = U64Convolve::transform(a.clone(), c.len());
@@ -2292,54 +1825,77 @@ mod tests {
             assert_eq!(U64Convolve::inverse_transform(f, n), a);
             let square = expected_convolve(&a, &a);
             assert_eq!(U64Convolve::square(a, square.len()), square);
-        }
-
-        for shift in [12, 15] {
-            let n = (1 << 19) + rng.random(1usize..1024);
-            let m = (1 << 19) + rng.random(1usize..1024);
-            let x = (rng.rand64() | 1) << shift;
-            let y = (rng.rand64() | 1) << shift;
-            let alternating = rng.gen_bool(0.5);
-            let a = (0..n)
-                .map(|i| {
-                    if alternating && i & 1 == 1 {
-                        x.wrapping_neg()
-                    } else {
-                        x
-                    }
-                })
-                .collect();
-            let b = (0..m)
-                .map(|i| {
-                    if alternating && i & 1 == 1 {
-                        y.wrapping_neg()
-                    } else {
-                        y
-                    }
-                })
-                .collect();
-            let actual = U64Convolve::convolve(a, b);
-            assert_eq!(actual.len(), n + m - 1);
-            for (i, actual) in actual.into_iter().enumerate() {
-                let count = (i + 1).min(n).min(m).min(n + m - 1 - i) as u64;
-                let expected = count.wrapping_mul(x).wrapping_mul(y);
-                let expected = if alternating && i & 1 == 1 {
-                    expected.wrapping_neg()
-                } else {
-                    expected
-                };
-                assert_eq!(actual, expected, "{n}x{m}/{shift}/{i}");
+        };
+        let inputs: Vec<_> = exhaustive_sequences([0u64, 1, u64::MAX], 0..=3).collect();
+        for a in &inputs {
+            for b in &inputs {
+                check(a.clone(), b.clone());
             }
         }
-        let n = (1 << 21) + rng.random(1usize..1024);
-        let m = rng.random(1537usize..4096);
-        let x = rng.rand64();
-        let y = rng.rand64();
-        let actual = U64Convolve::convolve(vec![x; n], vec![y; m]);
-        assert_eq!(actual.len(), n + m - 1);
-        for (i, actual) in actual.into_iter().enumerate() {
-            let count = (i + 1).min(n).min(m).min(n + m - 1 - i) as u64;
-            assert_eq!(actual, count.wrapping_mul(x).wrapping_mul(y));
+        let mut rng = Xorshift::default();
+        for &max_a in &[u32::MAX as u64, u64::MAX] {
+            for &max_b in &[u32::MAX as u64, u64::MAX] {
+                let lengths: [(_, _); 12] =
+                    std::array::from_fn(|_| (rng.random(0..=96), rng.random(0..=96)));
+                for (n, m) in (0..=5)
+                    .flat_map(|n| (0..=5).map(move |m| (n, m)))
+                    .chain([(31, 2), (64, 65), (65, 65)])
+                    .chain(lengths)
+                {
+                    check(
+                        rng.random_iter(0..=max_a).take(n).collect(),
+                        rng.random_iter(0..=max_b).take(m).collect(),
+                    );
+                }
+            }
+        }
+        let mut limits = vec![0, 1, u32::MAX as u64, u64::MAX];
+        let mut limit = 0u64;
+        for i in 1..=4 {
+            for bits in i * 13 - 1..=i * 13 {
+                limits.push((1u64 << bits) - 1);
+            }
+            limit = (limit << 13) + ((1 << 12) - 1);
+            limits.extend(limit - 1..=limit + 1);
+        }
+        // With a constant left operand, successive prefix coefficients isolate each pair.
+        let b: Vec<_> = limits.iter().copied().cycle().take(65).collect();
+        for a in limits {
+            check(vec![a; 65], b.clone());
+        }
+        for shift in [12, 15] {
+            for alternating in [false, true] {
+                let mut operand = || {
+                    let x = (rng.rand64() | 1) << shift;
+                    (0..65)
+                        .map(|i| {
+                            if alternating && i & 1 == 1 {
+                                x.wrapping_neg()
+                            } else {
+                                x
+                            }
+                        })
+                        .collect()
+                };
+                check(operand(), operand());
+            }
+        }
+        // For a short side of 65, one block holds 960. Test direct and transformed tails.
+        for (n, m) in [(960, 65), (961, 65), (65, 961), (65, 1025)] {
+            let a: Vec<_> = rng.random_iter(..).take(n).collect();
+            let b: Vec<_> = rng.random_iter(..).take(m).collect();
+            let expected = expected_convolve(&a, &b);
+            assert_eq!(U64Convolve::convolve(a, b), expected);
+        }
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("avx2") {
+            // The five fixed primes must reconstruct a block of 2^20 full-width products.
+            let n = 1 << 20;
+            let product = U64Convolve::convolve(vec![u64::MAX; n], vec![u64::MAX; n]);
+            assert_eq!(product.len(), 2 * n - 1);
+            for (i, value) in product.into_iter().enumerate() {
+                assert_eq!(value, (i + 1).min(2 * n - 1 - i) as u64);
+            }
         }
     }
 

@@ -1,9 +1,7 @@
 //! modint
 
 #[cfg(target_arch = "x86_64")]
-use crate::tools::{
-    SimdBackend, advise_huge_pages, avx512_enabled, avx512_supported, simd_backend,
-};
+use crate::tools::{SimdBackend, advise_huge_pages, avx512_supported, simd_backend};
 use crate::{
     algebra::{DotProduct, ProductSum},
     num::{BarrettReduction, One, Zero},

@@ -1,4 +1,4 @@
-use super::{MInt, MIntBase, advise_huge_pages, avx512_enabled};
+use super::{MInt, MIntBase, advise_huge_pages};
 use std::arch::x86_64::*;
 
 struct Kernel {
@@ -273,7 +273,7 @@ where
         let kernel = Kernel {
             modulus,
             inverse,
-            avx512: avx512_enabled() && is_x86_feature_detected!("avx512f"),
+            avx512: is_x86_feature_detected!("avx512f"),
         };
         // SAFETY: padding keeps every leaf dimension divisible by eight. The three matrices
         // and the geometric scratch space are disjoint parts of the allocated buffer.

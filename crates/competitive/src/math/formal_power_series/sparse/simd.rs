@@ -8,6 +8,7 @@ impl<T, const DIVIDE: bool, const INTEGRATE: bool, const LINEAR: bool>
 where
     T: FormalPowerSeriesCoefficient,
 {
+    #[target_feature(enable = "avx2")]
     pub fn packed_recurrence(&self, len: usize, initial: &T) -> Vec<T> {
         let modulus = <T::Base as MIntConvert<usize>>::mod_into() as u32;
         let mut inverse = modulus;
@@ -19,7 +20,7 @@ where
             neg_inverse: inverse.wrapping_neg(),
         };
         let mont = |x: &T| ring.encode(x.clone().into());
-        let wide = len >= 8192 && simd_backend() == SimdBackend::Avx512;
+        let wide = simd_backend() == SimdBackend::Avx512;
         let mut reciprocals = if DIVIDE || INTEGRATE {
             let invert = |i: u32| mont(&(T::one() / T::from(i as usize)));
             unsafe {
@@ -82,13 +83,8 @@ where
             } else if DIVIDE {
                 values[1..16].fill(0);
             }
-            let scan_limit = if DIVIDE { 4 } else { 8 };
             unsafe {
-                if wide && (LINEAR || tap.is_none_or(|(lag, _, _)| lag < scan_limit)) {
-                    avx512::long::<DIVIDE, INTEGRATE, LINEAR>(&mut values, tap, far, ring);
-                } else {
-                    avx2::long::<DIVIDE, INTEGRATE, LINEAR>(&mut values, tap, far, ring);
-                }
+                avx2::long::<DIVIDE, INTEGRATE, LINEAR>(&mut values, tap, far, ring);
             }
         }
         if INTEGRATE && !short {
@@ -98,6 +94,7 @@ where
         values.into_iter().map(|v| T::from(v as usize)).collect()
     }
 
+    #[target_feature(enable = "avx2")]
     fn matrix_recurrence(
         &self,
         values: &mut [u32],
@@ -115,11 +112,6 @@ where
             intercepts[*d] = constant.clone();
             slopes[*d] = slope.clone();
         }
-        let small_inv = if DIVIDE {
-            Self::reciprocals(B)
-        } else {
-            Vec::new()
-        };
         let mut kernel = zero();
         kernel[0] = T::one();
         for i in 1..B {
@@ -129,7 +121,7 @@ where
                 kernel[i] += weight * prev;
             }
             if DIVIDE {
-                kernel[i] *= &small_inv[i];
+                kernel[i] /= T::from(i);
             }
         }
         let width = self.taps[near - 1].0;
@@ -310,46 +302,43 @@ macro_rules! recurrence_kernels {
             let modulus = ring.modulus;
             let advance = splat32(ROW as i32);
             let start = len - (len / 2).next_multiple_of(ROW);
-            let (batches, _) = inv[start..len].as_chunks_mut::<ROW>();
+            let (rows, _) = inv[start..len].as_chunks_mut::<ROW>();
             unsafe {
-                for (b, rows) in batches.chunks_mut(1024).enumerate() {
-                    let first = start + b * 1024 * ROW;
-                    let mut prod = [splat32(1); 4];
-                    let mut x: [Vector; 4] = std::array::from_fn(|i| {
-                        add32(splat32((first + PACKED_LANES * i) as i32), lane_indices())
-                    });
-                    for row in &mut *rows {
-                        for j in 0..4 {
-                            store(row.as_mut_ptr().add(PACKED_LANES * j).cast(), prod[j]);
-                            prod[j] = multiply(ring, prod[j], x[j]);
-                            x[j] = add32(x[j], advance);
-                        }
+                let mut prod = [splat32(1); 4];
+                let mut x: [Vector; 4] = std::array::from_fn(|i| {
+                    add32(splat32((start + PACKED_LANES * i) as i32), lane_indices())
+                });
+                for row in rows.iter_mut() {
+                    for j in 0..4 {
+                        store(row.as_mut_ptr().add(PACKED_LANES * j).cast(), prod[j]);
+                        prod[j] = multiply(ring, prod[j], x[j]);
+                        x[j] = add32(x[j], advance);
                     }
-                    let mut totals = [0u32; ROW];
-                    for (j, z) in prod.iter().enumerate() {
-                        store(totals.as_mut_ptr().add(PACKED_LANES * j).cast(), *z);
-                    }
-                    let mut inverse = [0u32; ROW];
-                    let mut p = ring.encode(1);
-                    for (slot, &v) in inverse.iter_mut().zip(&totals) {
-                        *slot = p;
-                        p = ring.multiply(p, v);
-                    }
-                    p = invert(p);
-                    for (slot, &v) in inverse.iter_mut().zip(&totals).rev() {
-                        *slot = ring.multiply(*slot, p);
-                        p = ring.multiply(p, v);
-                    }
-                    let mut back: [Vector; 4] = std::array::from_fn(|j| {
-                        load(inverse.as_ptr().add(PACKED_LANES * j).cast())
-                    });
-                    for row in rows.iter_mut().rev() {
-                        for j in 0..4 {
-                            x[j] = sub32(x[j], advance);
-                            let p = row.as_mut_ptr().add(PACKED_LANES * j).cast();
-                            store(p, multiply(ring, load(p), back[j]));
-                            back[j] = multiply(ring, back[j], x[j]);
-                        }
+                }
+                let mut totals = [0u32; ROW];
+                for (j, z) in prod.iter().enumerate() {
+                    store(totals.as_mut_ptr().add(PACKED_LANES * j).cast(), *z);
+                }
+                let mut inverse = [0u32; ROW];
+                let mut p = ring.encode(1);
+                for (slot, &v) in inverse.iter_mut().zip(&totals) {
+                    *slot = p;
+                    p = ring.multiply(p, v);
+                }
+                p = invert(p);
+                for (slot, &v) in inverse.iter_mut().zip(&totals).rev() {
+                    *slot = ring.multiply(*slot, p);
+                    p = ring.multiply(p, v);
+                }
+                let mut back: [Vector; 4] = std::array::from_fn(|j| {
+                    load(inverse.as_ptr().add(PACKED_LANES * j).cast())
+                });
+                for row in rows.iter_mut().rev() {
+                    for j in 0..4 {
+                        x[j] = sub32(x[j], advance);
+                        let p = row.as_mut_ptr().add(PACKED_LANES * j).cast();
+                        store(p, multiply(ring, load(p), back[j]));
+                        back[j] = multiply(ring, back[j], x[j]);
                     }
                 }
             }
@@ -500,146 +489,6 @@ macro_rules! recurrence_kernels {
             }
         }
 
-        #[target_feature(enable = $feature)]
-        pub unsafe fn long<const DIVIDE: bool, const INTEGRATE: bool, const LINEAR: bool>(
-            values: &mut [u32],
-            near: Option<(usize, u32, u32)>,
-            far: &[(usize, u32, u32)],
-            ring: Montgomery,
-        ) {
-            unsafe {
-                match near {
-                    Some(tap) if DIVIDE || tap.0 < PACKED_LANES => {
-                        direct::<DIVIDE, INTEGRATE, LINEAR, true, true>(values, tap, far, ring)
-                    }
-                    Some(tap) => {
-                        direct::<DIVIDE, INTEGRATE, LINEAR, true, false>(values, tap, far, ring)
-                    }
-                    None => direct::<DIVIDE, INTEGRATE, LINEAR, false, false>(
-                        values,
-                        (PACKED_LANES, 0, 0),
-                        far,
-                        ring,
-                    ),
-                }
-            }
-        }
-
-        #[target_feature(enable = $feature)]
-        unsafe fn direct<
-            const DIVIDE: bool,
-            const INTEGRATE: bool,
-            const LINEAR: bool,
-            const SINGLE: bool,
-            const SCAN: bool,
-        >(
-            values: &mut [u32],
-            (lag, p, q): (usize, u32, u32),
-            far: &[(usize, u32, u32)],
-            ring: Montgomery,
-        ) {
-            let far = pack_taps(far);
-            let mut powers = [p; PACKED_LANES];
-            if !DIVIDE && SCAN {
-                for i in 1..PACKED_LANES {
-                    powers[i] = ring.multiply(powers[i - 1], p);
-                }
-            }
-            let steps = DISTANCES.map(|distance| {
-                let n = lag * distance;
-                let (index, mask) = shift(n);
-                (n, index, mask, splat32(powers[distance - 1] as i32))
-            });
-            let indices: [i32; PACKED_LANES] =
-                std::array::from_fn(|i| (PACKED_LANES - lag.min(PACKED_LANES) + i % lag) as i32);
-            let history_scale: [u32; PACKED_LANES] = std::array::from_fn(|i| powers[i / lag]);
-            let modulus = splat32(ring.modulus as i32);
-            let mut active = 0;
-            unsafe {
-                let indices = load(indices.as_ptr().cast());
-                let history_scale = load(history_scale.as_ptr().cast());
-                let mut previous = load(values.as_ptr().add(16 - PACKED_LANES).cast());
-                for start in (16..values.len()).step_by(16) {
-                    let [constant, slope] =
-                        far_sums::<LINEAR, true>(&values[..start], &far, &mut active);
-                    for side in 0..(16 / PACKED_LANES) {
-                        let reduce = |sum: &[Vector; GROUPS]| {
-                            let m = splat64(i64::from(ring.modulus));
-                            let r = splat64(i64::from(ring.neg_inverse));
-                            let wide = far.len() > 12;
-                            let lo = reduce_sum(sum[side * 2], m, r, wide);
-                            let hi = reduce_sum(sum[side * 2 + 1], m, r, wide);
-                            canonicalize(pack_far(lo, hi), modulus)
-                        };
-                        let ptr = values.as_mut_ptr().add(start + side * PACKED_LANES);
-                        let input = load(ptr.cast());
-                        let mut bias = reduce(&constant);
-                        if DIVIDE {
-                            bias = multiply(ring, bias, input);
-                        } else if INTEGRATE && start <= far.last().unwrap().0 {
-                            bias = add_mod(bias, input, modulus);
-                        }
-                        if LINEAR {
-                            bias = add_mod(bias, reduce(&slope), modulus);
-                        }
-                        if SINGLE {
-                            let mut factor = splat32(p as i32);
-                            if DIVIDE {
-                                factor = multiply(ring, factor, input);
-                            }
-                            if LINEAR {
-                                factor = add_mod(factor, splat32(q as i32), modulus);
-                            }
-                            if SCAN {
-                                for &(n, index, mask, power) in &steps {
-                                    if n >= PACKED_LANES {
-                                        break;
-                                    }
-                                    let shifted = masked_permute(bias, index, mask);
-                                    bias = add_mod(
-                                        bias,
-                                        multiply(
-                                            ring,
-                                            if DIVIDE { factor } else { power },
-                                            shifted,
-                                        ),
-                                        modulus,
-                                    );
-                                    if DIVIDE {
-                                        factor = blend(
-                                            factor,
-                                            multiply(ring, factor, permute(factor, index)),
-                                            mask,
-                                        );
-                                    }
-                                }
-                            }
-                            let past = if SCAN && lag < PACKED_LANES {
-                                permute(previous, indices)
-                            } else {
-                                load(ptr.sub(lag).cast())
-                            };
-                            bias = add_mod(
-                                bias,
-                                multiply(
-                                    ring,
-                                    if DIVIDE || !SCAN {
-                                        factor
-                                    } else {
-                                        history_scale
-                                    },
-                                    past,
-                                ),
-                                modulus,
-                            );
-                        }
-                        store(ptr.cast(), bias);
-                        previous = bias;
-                    }
-                }
-            }
-        }
-
         #[inline(always)]
         unsafe fn product<const WIDTH: usize, const REVERSE: bool>(
             matrix: &[Vector; 16 * GROUPS],
@@ -785,14 +634,12 @@ macro_rules! recurrence_kernels {
 
         #[target_feature(enable = $feature)]
         fn multiply(ring: Montgomery, a: Vector, b: Vector) -> Vector {
-            unsafe {
-                montgomery_mul(
-                    a,
-                    b,
-                    splat32(ring.neg_inverse as i32),
-                    splat32(ring.modulus as i32),
-                )
-            }
+            montgomery_mul(
+                a,
+                b,
+                splat32(ring.neg_inverse as i32),
+                splat32(ring.modulus as i32),
+            )
         }
     };
 }

@@ -224,7 +224,7 @@ mod mod_sqrt;
         "montgomery_simd",
         "ConvolveSteps",
         "avx_helper",
-        "fast_fourier_transform",
+        "_partial_fft",
         "_huge_pages"
     )
 )]

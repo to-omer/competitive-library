@@ -12,9 +12,9 @@ use crate::math::{Matrix, gcd};
 use crate::num::montgomery_simd;
 use crate::num::{Bounded, IntBase, One, RangeBoundsExt, Saturating, Unsigned, Zero};
 use crate::num::{MIntBase, MIntConvert, mint_basic, montgomery};
-use crate::tools::{Comparator, SimdBackend, Xorshift, comparator, simd_backend};
 #[cfg(target_arch = "x86_64")]
-use crate::tools::{avx512_enabled, prefetch_block};
+use crate::tools::prefetch_block;
+use crate::tools::{Comparator, SimdBackend, Xorshift, comparator, simd_backend};
 
 #[codesnip::entry("Accumulate")]
 pub use self::accumulate::{Accumulate, Accumulate2d, AccumulateKd};
@@ -186,7 +186,7 @@ pub mod binary_search_tree;
 mod binary_trie;
 #[codesnip::entry("BitVector")]
 mod bit_vector;
-#[codesnip::entry("BitSet", include("avx_helper", "discrete_steps"))]
+#[codesnip::entry("BitSet", include("discrete_steps"))]
 mod bitset;
 #[codesnip::entry("BucketQueue")]
 mod bucket_queue;

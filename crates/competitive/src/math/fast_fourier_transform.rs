@@ -7,88 +7,94 @@ pub enum ConvolveRealFft {}
 
 #[cfg(target_arch = "x86_64")]
 pub mod simd {
-    // These primitives are called only after AVX2 and FMA have been detected.
-    #![allow(clippy::missing_safety_doc, unsafe_op_in_unsafe_fn)]
-
     use super::{advise_huge_pages, with_roots};
-    use std::arch::x86_64::*;
-
-    use super::super::partial_fft::{
-        avx2::{Complex4, complex_mul, fft_soa, ifft_soa, load, multiply_accumulate, store},
-        eval_twiddle,
-    };
-
-    #[target_feature(enable = "avx2,fma")]
-    unsafe fn dot_one_soa(a: &mut [Complex4], b: &[Complex4]) {
-        let n = a.len() * 4;
-        with_roots(n / 2, |cache| {
-            for i in 0..a.len() {
-                let (mut br, mut bi) = load(&b[i]);
-                let mut rr = _mm256_setzero_pd();
-                let mut ri = _mm256_setzero_pd();
-                let w = eval_twiddle(cache, 1, a.len(), i);
-                let wr = _mm256_setr_pd(w.re, 1.0, 1.0, 1.0);
-                let wi = _mm256_setr_pd(w.im, 0.0, 0.0, 0.0);
-                for lane in 0..4 {
-                    let ar = _mm256_set1_pd(a[i].re[lane]);
-                    let ai = _mm256_set1_pd(a[i].im[lane]);
-                    multiply_accumulate(&mut rr, &mut ri, ar, ai, br, bi);
-                    if lane != 3 {
-                        br = _mm256_permute4x64_pd::<0x93>(br);
-                        bi = _mm256_permute4x64_pd::<0x93>(bi);
-                        (br, bi) = complex_mul(br, bi, wr, wi);
+    macro_rules! packed_product {
+        ($name:ident, $isa:ident, $block:ident, $lanes:literal, $feature:literal) => {
+            #[target_feature(enable = $feature)]
+            fn $name(
+                a: impl ExactSizeIterator<Item = f64>,
+                b: impl ExactSizeIterator<Item = f64>,
+                range: std::ops::Range<usize>,
+            ) -> Vec<f64> {
+                use super::super::partial_fft::{eval_twiddle, $isa::*};
+                fn pack(input: impl Iterator<Item = f64>, n: usize) -> Vec<$block> {
+                    let mut blocks = Vec::with_capacity(n / $lanes);
+                    advise_huge_pages(&mut blocks);
+                    blocks.resize(n / $lanes, $block::default());
+                    for (i, x) in input.enumerate() {
+                        if i < n {
+                            blocks[i / $lanes].re[i % $lanes] = x;
+                        } else {
+                            blocks[(i - n) / $lanes].im[i % $lanes] = x;
+                        }
                     }
+                    blocks
                 }
-                store(&mut a[i], rr, ri);
+                let n = (range.end.next_power_of_two() / 2).max($lanes);
+                let mut a = pack(a, n);
+                let mut b = pack(b, n);
+                fft_soa(&mut a);
+                fft_soa(&mut b);
+                let count = a.len();
+                with_roots(2 * count, |cache| {
+                    for (i, (x, y)) in a.iter_mut().zip(b).enumerate() {
+                        let w = eval_twiddle(cache, 1, count, i);
+                        let (mut br, mut bi) = load(&y);
+                        let (mut re, mut im) = (splat(0.), splat(0.));
+                        for j in 0..$lanes {
+                            multiply_accumulate(
+                                &mut re,
+                                &mut im,
+                                splat(x.re[j]),
+                                splat(x.im[j]),
+                                br,
+                                bi,
+                            );
+                            if j + 1 < $lanes {
+                                (br, bi) = complex_mul(
+                                    rotate(br),
+                                    rotate(bi),
+                                    first(w.re, 1.),
+                                    first(w.im, 0.),
+                                );
+                            }
+                        }
+                        store(x, re, im);
+                    }
+                });
+                ifft_soa(&mut a);
+                range
+                    .map(|i| {
+                        if i < n {
+                            a[i / $lanes].re[i % $lanes]
+                        } else {
+                            a[(i - n) / $lanes].im[i % $lanes]
+                        }
+                    })
+                    .collect()
             }
-        });
+        };
     }
-
-    #[inline]
-    fn pack_f64(values: impl Iterator<Item = f64>, n: usize) -> Vec<Complex4> {
-        let mut result = Vec::with_capacity(n / 4);
-        advise_huge_pages(&mut result);
-        result.resize(n / 4, Complex4::default());
-        for (i, value) in values.enumerate() {
-            if i < n {
-                result[i >> 2].re[i & 3] = value;
-            } else {
-                result[(i - n) >> 2].im[i & 3] = value;
-            }
-        }
-        result
-    }
+    packed_product!(product_four, avx2, Complex4, 4, "avx2,fma");
+    packed_product!(product_eight, avx512, Complex8, 8, "avx2,fma,avx512f");
 
     #[target_feature(enable = "avx2,fma")]
-    pub unsafe fn convolve_f64_avx2(
+    pub fn convolve_f64(
         a: impl ExactSizeIterator<Item = f64>,
         b: impl ExactSizeIterator<Item = f64>,
         range: std::ops::Range<usize>,
     ) -> Vec<f64> {
-        let n = (range.end.next_power_of_two() / 2).max(4);
-        let mut fa = pack_f64(a, n);
-        let mut fb = pack_f64(b, n);
-        fft_soa(&mut fa);
-        fft_soa(&mut fb);
-        dot_one_soa(&mut fa, &fb);
-        drop(fb);
-        ifft_soa(&mut fa);
-        range
-            .map(|i| {
-                if i < n {
-                    fa[i >> 2].re[i & 3]
-                } else {
-                    fa[(i - n) >> 2].im[i & 3]
-                }
-            })
-            .collect()
+        if is_x86_feature_detected!("avx512f") {
+            return unsafe { product_eight(a, b, range) };
+        }
+        product_four(a, b, range)
     }
     #[target_feature(enable = "avx2")]
-    pub unsafe fn convolve_i64_avx2(a: Vec<i64>, b: Vec<i64>, len: usize) -> Vec<i64> {
+    pub fn convolve_i64_avx2(a: Vec<i64>, b: Vec<i64>, len: usize) -> Vec<i64> {
         super::convolve_i64_naive(a, b, len)
     }
     #[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
-    pub unsafe fn convolve_i64_avx512(a: Vec<i64>, b: Vec<i64>, len: usize) -> Vec<i64> {
+    pub fn convolve_i64_avx512(a: Vec<i64>, b: Vec<i64>, len: usize) -> Vec<i64> {
         super::convolve_i64_naive(a, b, len)
     }
 }
@@ -215,32 +221,20 @@ impl ConvolveSteps for ConvolveRealFft {
     fn convolve(a: Self::T, b: Self::T) -> Self::T {
         let len = (a.len() + b.len()).saturating_sub(1);
         // Keep accumulation overflow-free and exact in the FFT's f64 representation.
-        if (a.len().min(b.len()) <= 32 || {
-            let size = len.next_power_of_two();
-            let log = size.ilog2();
-            let limit = crate::avx_helper!(@dispatch simd_backend, SimdBackend;
-                3 * log + 16, 2 * log + 16, 4 * log + 16
-            );
-            2 * a.len() as u128 * b.len() as u128 <= limit as u128 * size as u128
-        }) && a.iter().map(|x| x.unsigned_abs()).max().unwrap_or(0) as u128
-            * b.iter().map(|x| x.unsigned_abs()).max().unwrap_or(0) as u128
-            <= (1u128 << 53) / a.len().min(b.len()).max(1) as u128
+        if a.len().min(b.len()) <= 64
+            && a.iter().map(|x| x.unsigned_abs()).max().unwrap_or(0) as u128
+                * b.iter().map(|x| x.unsigned_abs()).max().unwrap_or(0) as u128
+                <= (1u128 << 53) / a.len().min(b.len()).max(1) as u128
         {
             return crate::avx_helper!(@dispatch simd_backend, SimdBackend;
-                unsafe {
-                    if a.len().max(b.len()) < 32 {
-                        simd::convolve_i64_avx2(a, b, len)
-                    } else {
-                        simd::convolve_i64_avx512(a, b, len)
-                    }
-                },
+                unsafe { simd::convolve_i64_avx512(a,b,len) },
                 unsafe { simd::convolve_i64_avx2(a, b, len) },
                 convolve_i64_naive(a, b, len)
             );
         }
         if !a.is_empty() && !b.is_empty() {
             crate::avx_helper!(@dispatch_avx2_fma return unsafe {
-                simd::convolve_f64_avx2(
+                simd::convolve_f64(
                     a.into_iter().map(|x| x as f64),
                     b.into_iter().map(|x| x as f64),
                     0..len,
@@ -288,7 +282,7 @@ impl ConvolveRealFft {
         assert!(0 < b.len() && b.len() <= a.len());
         crate::avx_helper!(@dispatch_avx2_fma return unsafe {
             let range = b.len() - 1..a.len();
-            simd::convolve_f64_avx2(a, b, range)
+            simd::convolve_f64(a, b, range)
         }, ());
         middle_product_f64_scalar(a, b)
     }
@@ -381,14 +375,8 @@ pub fn ifft(a: &mut [Complex<f64>]) {
 fn fft_dispatch<const INVERSE: bool>(a: &mut [Complex<f64>]) {
     with_roots(a.len() / 2, |cache| {
         #[cfg(target_arch = "x86_64")]
-        if a.len() >= 16 {
-            match simd_backend() {
-                SimdBackend::Avx512 => {
-                    return unsafe { fft_avx512::<INVERSE>(a, cache) };
-                }
-                SimdBackend::Avx2 => return unsafe { fft_avx2::<INVERSE>(a, cache) },
-                SimdBackend::Scalar => {}
-            }
+        if is_x86_feature_detected!("avx2") {
+            return unsafe { fft_avx2::<INVERSE>(a, cache) };
         }
         fft_kernel!(a, cache, INVERSE);
     });
@@ -396,13 +384,7 @@ fn fft_dispatch<const INVERSE: bool>(a: &mut [Complex<f64>]) {
 
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2")]
-unsafe fn fft_avx2<const INVERSE: bool>(a: &mut [Complex<f64>], cache: &[Complex<f64>]) {
-    fft_kernel!(a, cache, INVERSE);
-}
-
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
-unsafe fn fft_avx512<const INVERSE: bool>(a: &mut [Complex<f64>], cache: &[Complex<f64>]) {
+fn fft_avx2<const INVERSE: bool>(a: &mut [Complex<f64>], cache: &[Complex<f64>]) {
     fft_kernel!(a, cache, INVERSE);
 }
 

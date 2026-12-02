@@ -15,7 +15,8 @@ where
     /// The input has power-of-two length and zero constant term over a commutative ring.
     pub fn exp(weights: &[R::T]) -> Vec<R::T> {
         assert!(weights.len().is_power_of_two() && weights[0] == R::zero());
-        let mut result = vec![R::one()];
+        let mut result = Vec::with_capacity(weights.len());
+        result.push(R::one());
         while result.len() < weights.len() {
             let half = result.len();
             let upper =
@@ -132,8 +133,15 @@ where
         let width = n - 1;
         let ranks = std::array::from_fn(|i| i.count_ones() as usize);
         let zero = std::array::from_fn(|_| R::zero());
-        let mut x = vec![zero.clone(); a.len() / (8 * W) * width];
-        let mut y = x.clone();
+        let len = a.len() / (8 * W) * width;
+        let allocate = || {
+            let mut v = Vec::with_capacity(len);
+            advise_huge_pages(&mut v);
+            v.resize(len, zero.clone());
+            v
+        };
+        let mut x = allocate();
+        let mut y = allocate();
         let mut local = vec![zero.clone(); W.ilog2() as usize + 4];
         let mut result = vec![R::zero(); a.len()];
 
@@ -192,13 +200,11 @@ where
         for _ in 1..n {
             R::mul_assign(&mut scale, &inverse_two);
         }
-        result[0] = R::mul(&a[0], &b[0]);
-        for i in 1..a.len() {
-            result[i] = R::dot_product(
-                &[result[i].clone(), a[0].clone(), a[i].clone()],
-                &[scale.clone(), b[i].clone(), b[0].clone()],
-            );
+        for (out, value) in result[1..].iter_mut().zip(&a[1..]) {
+            *out = R::add(&R::mul(out, &scale), &R::mul(value, &b[0]));
         }
+        R::add_scaled_assign(&mut result[1..], &b[1..], &a[0]);
+        result[0] = R::mul(&a[0], &b[0]);
         result
     }
 
@@ -248,8 +254,15 @@ where
             }
             let base = middle.count_ones() as usize;
             let end = (base + local.len() - 1).min(width);
-            block.fill(zero.clone());
-            for rank in base.max(1)..=end {
+            let start = base.max(1);
+            let used = if REVERSE {
+                width - end..width - start + 1
+            } else {
+                start - 1..end
+            };
+            block[..used.start].fill(zero.clone());
+            block[used.end..].fill(zero.clone());
+            for rank in start..=end {
                 let source = &local[rank - base];
                 let index = if REVERSE { width - rank } else { rank - 1 };
                 block[index].clone_from(source);
@@ -442,5 +455,49 @@ mod tests {
         }
         DynModuloU32::set_mod(1_000_000_007);
         check::<montgomery::Modulo998244353>(&mut rng);
+    }
+
+    #[test]
+    fn subset_product_order() {
+        use crate::{
+            algebra::{AdditiveOperation, ArrayOperation, Associative, Magma, SemiRing, Unital},
+            num::{One, Zero, montgomery::MInt998244353 as M},
+        };
+        crate::define_monoid!(
+            Triangular,
+            [M; 3],
+            |a, b| [a[0] * b[0], a[0] * b[1] + a[1] * b[2], a[2] * b[2]],
+            [M::one(), M::zero(), M::one()]
+        );
+        impl SemiRing for Triangular {
+            type T = [M; 3];
+            type Additive = ArrayOperation<AdditiveOperation<M>, 3>;
+            type Multiplicative = Self;
+            fn inverse_two() -> Option<Self::T> {
+                let half = M::one() / M::from(2);
+                Some([half, M::zero(), half])
+            }
+        }
+
+        let n = 1024;
+        let a = (1..=n)
+            .map(|i| [M::zero(), M::from(i), M::zero()])
+            .collect();
+        let b = (1..=n)
+            .map(|i| [M::zero(), M::zero(), M::from(i)])
+            .collect();
+        let result = SubsetConvolve::<Triangular>::convolve(a, b);
+        for (mask, actual) in result.into_iter().enumerate() {
+            let mut expected = 0usize;
+            let mut sub = mask;
+            loop {
+                expected += (sub + 1) * ((mask ^ sub) + 1);
+                if sub == 0 {
+                    break;
+                }
+                sub = (sub - 1) & mask;
+            }
+            assert_eq!(actual, [M::zero(), M::from(expected), M::zero()]);
+        }
     }
 }

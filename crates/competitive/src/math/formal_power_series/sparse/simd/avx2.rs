@@ -31,6 +31,139 @@ pub unsafe fn integrate(values: &mut [u32], reciprocals: &[u32], ring: Montgomer
 }
 
 #[target_feature(enable = "avx2")]
+pub unsafe fn long<const DIVIDE: bool, const INTEGRATE: bool, const LINEAR: bool>(
+    values: &mut [u32],
+    near: Option<(usize, u32, u32)>,
+    far: &[(usize, u32, u32)],
+    ring: Montgomery,
+) {
+    unsafe {
+        match near {
+            Some(tap) if DIVIDE || tap.0 < PACKED_LANES => {
+                direct::<DIVIDE, INTEGRATE, LINEAR, true, true>(values, tap, far, ring)
+            }
+            Some(tap) => direct::<DIVIDE, INTEGRATE, LINEAR, true, false>(values, tap, far, ring),
+            None => direct::<DIVIDE, INTEGRATE, LINEAR, false, false>(
+                values,
+                (PACKED_LANES, 0, 0),
+                far,
+                ring,
+            ),
+        }
+    }
+}
+
+#[target_feature(enable = "avx2")]
+unsafe fn direct<
+    const DIVIDE: bool,
+    const INTEGRATE: bool,
+    const LINEAR: bool,
+    const SINGLE: bool,
+    const SCAN: bool,
+>(
+    values: &mut [u32],
+    (lag, p, q): (usize, u32, u32),
+    far: &[(usize, u32, u32)],
+    ring: Montgomery,
+) {
+    let far = pack_taps(far);
+    let mut powers = [p; PACKED_LANES];
+    if !DIVIDE && SCAN {
+        for i in 1..PACKED_LANES {
+            powers[i] = ring.multiply(powers[i - 1], p);
+        }
+    }
+    let steps = DISTANCES.map(|distance| {
+        let n = lag * distance;
+        let (index, mask) = shift(n);
+        (n, index, mask, splat32(powers[distance - 1] as i32))
+    });
+    let indices: [i32; PACKED_LANES] =
+        std::array::from_fn(|i| (PACKED_LANES - lag.min(PACKED_LANES) + i % lag) as i32);
+    let history_scale: [u32; PACKED_LANES] = std::array::from_fn(|i| powers[i / lag]);
+    let modulus = splat32(ring.modulus as i32);
+    let mut active = 0;
+    unsafe {
+        let indices = load(indices.as_ptr().cast());
+        let history_scale = load(history_scale.as_ptr().cast());
+        let mut previous = load(values.as_ptr().add(16 - PACKED_LANES).cast());
+        for start in (16..values.len()).step_by(16) {
+            let [constant, slope] = far_sums::<LINEAR, true>(&values[..start], &far, &mut active);
+            for side in 0..(16 / PACKED_LANES) {
+                let reduce = |sum: &[Vector; GROUPS]| {
+                    let m = splat64(i64::from(ring.modulus));
+                    let r = splat64(i64::from(ring.neg_inverse));
+                    let wide = far.len() > 12;
+                    let lo = reduce_sum(sum[side * 2], m, r, wide);
+                    let hi = reduce_sum(sum[side * 2 + 1], m, r, wide);
+                    canonicalize(pack_far(lo, hi), modulus)
+                };
+                let ptr = values.as_mut_ptr().add(start + side * PACKED_LANES);
+                let input = load(ptr.cast());
+                let mut bias = reduce(&constant);
+                if DIVIDE {
+                    bias = multiply(ring, bias, input);
+                } else if INTEGRATE && start <= far.last().unwrap().0 {
+                    bias = add_mod(bias, input, modulus);
+                }
+                if LINEAR {
+                    bias = add_mod(bias, reduce(&slope), modulus);
+                }
+                if SINGLE {
+                    let mut factor = splat32(p as i32);
+                    if DIVIDE {
+                        factor = multiply(ring, factor, input);
+                    }
+                    if LINEAR {
+                        factor = add_mod(factor, splat32(q as i32), modulus);
+                    }
+                    if SCAN {
+                        for &(n, index, mask, power) in &steps {
+                            if n >= PACKED_LANES {
+                                break;
+                            }
+                            let shifted = masked_permute(bias, index, mask);
+                            bias = add_mod(
+                                bias,
+                                multiply(ring, if DIVIDE { factor } else { power }, shifted),
+                                modulus,
+                            );
+                            if DIVIDE {
+                                factor = blend(
+                                    factor,
+                                    multiply(ring, factor, permute(factor, index)),
+                                    mask,
+                                );
+                            }
+                        }
+                    }
+                    let past = if SCAN && lag < PACKED_LANES {
+                        permute(previous, indices)
+                    } else {
+                        load(ptr.sub(lag).cast())
+                    };
+                    bias = add_mod(
+                        bias,
+                        multiply(
+                            ring,
+                            if DIVIDE || !SCAN {
+                                factor
+                            } else {
+                                history_scale
+                            },
+                            past,
+                        ),
+                        modulus,
+                    );
+                }
+                store(ptr.cast(), bias);
+                previous = bias;
+            }
+        }
+    }
+}
+
+#[target_feature(enable = "avx2")]
 unsafe fn load_block(ptr: *const u32) -> [__m256i; 4] {
     std::array::from_fn(|k| unsafe {
         _mm256_cvtepu32_epi64(_mm_loadu_si128(ptr.add(4 * k).cast()))

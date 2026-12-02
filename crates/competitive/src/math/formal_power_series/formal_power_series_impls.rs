@@ -250,7 +250,7 @@ where
         }
         debug_assert!(!self[0].is_zero());
         if let Some(f) =
-            SparseOperation::Inv.coefficients(&self.data, deg, 6, || T::one() / self[0].clone())
+            SparseOperation::Inv.coefficients(&self.data, deg, || T::one() / self[0].clone())
         {
             return Self::from_vec(f);
         }
@@ -302,12 +302,7 @@ where
             return Self::zero();
         }
         debug_assert!(self[0].is_zero());
-        if let Some(f) = SparseOperation::Exp.coefficients(
-            &self.data,
-            deg,
-            if deg <= 256 { 16 } else { 8 },
-            T::one,
-        ) {
+        if let Some(f) = SparseOperation::Exp.coefficients(&self.data, deg, T::one) {
             return Self::from_vec(f);
         }
         Self::exp_or_pow::<false>(&self.data, T::zero(), T::one(), deg)
@@ -522,7 +517,7 @@ where
         if deg == 1 {
             return Self::zeros(1);
         }
-        if let Some(f) = SparseOperation::Log.coefficients(&self.data, deg, 2, T::zero) {
+        if let Some(f) = SparseOperation::Log.coefficients(&self.data, deg, T::zero) {
             return Self::from_vec(f);
         }
         let n = deg - 1;
@@ -599,7 +594,7 @@ where
     {
         let power = T::from(rhs);
         if let Some(f) =
-            SparseOperation::Pow(power.clone()).coefficients(data, deg, 12, || initial.clone())
+            SparseOperation::Pow(power.clone()).coefficients(data, deg, || initial.clone())
         {
             return Self::from_vec(f);
         }
@@ -791,7 +786,7 @@ where
             }
             let inv2 = T::one() / (T::one() + T::one());
             if let Some(f) =
-                SparseOperation::Pow(inv2.clone()).coefficients(&self.data, deg, 4, || s.clone())
+                SparseOperation::Pow(inv2.clone()).coefficients(&self.data, deg, || s.clone())
             {
                 return Some(Self::from_vec(f));
             }

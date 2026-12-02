@@ -1,6 +1,4 @@
 use super::RangeBoundsExt;
-#[cfg(target_arch = "x86_64")]
-use super::avx512_enabled;
 use std::{
     cmp::Ordering,
     ops::{
@@ -48,7 +46,7 @@ impl BitSet {
         let mut bits = Self::new(bytes.len());
         let end = bytes.len() / 64 * 64;
         #[cfg(target_arch = "x86_64")]
-        let parsed = if avx512_enabled() && is_x86_feature_detected!("avx512bw") {
+        let parsed = if is_x86_feature_detected!("avx512bw") {
             // SAFETY: AVX-512BW is available; each complete chunk contains 64 bytes.
             unsafe { simd::parse_binary_avx512(&bytes[..end], bits.words_mut()) }
         } else if is_x86_feature_detected!("avx2") {
@@ -106,7 +104,7 @@ impl BitSet {
         };
         let mut bytes = vec![b'0'; self.size.div_ceil(8) * 8];
         #[cfg(target_arch = "x86_64")]
-        let end = if self.size >= 64 && avx512_enabled() && is_x86_feature_detected!("avx512bw") {
+        let end = if self.size >= 64 && is_x86_feature_detected!("avx512bw") {
             let end = self.size / 64 * 64;
             // SAFETY: AVX-512BW is available; each output chunk holds one 64-bit word.
             unsafe {
@@ -182,7 +180,7 @@ impl BitSet {
             if self.bits[0].0[0] != 0 {
                 return false;
             }
-            if avx512_enabled() && is_x86_feature_detected!("avx512f") {
+            if is_x86_feature_detected!("avx512f") {
                 // SAFETY: blocks are 64-byte aligned and feature detection checked AVX-512F.
                 return unsafe { simd::none_avx512(&self.bits) };
             }
@@ -205,7 +203,7 @@ impl BitSet {
             if words[0] != u64::MAX {
                 return false;
             }
-            let full_blocks_are_set = if avx512_enabled() && is_x86_feature_detected!("avx512f") {
+            let full_blocks_are_set = if is_x86_feature_detected!("avx512f") {
                 // SAFETY: blocks are 64-byte aligned and feature detection checked AVX-512F.
                 Some(unsafe { simd::all_avx512(&self.bits[..full_blocks]) })
             } else if is_x86_feature_detected!("avx2") {
@@ -268,10 +266,7 @@ impl BitSet {
         let words = self.words();
         #[cfg(target_arch = "x86_64")]
         if words.len() >= 8 {
-            if avx512_enabled()
-                && is_x86_feature_detected!("avx512f")
-                && is_x86_feature_detected!("avx512vpopcntdq")
-            {
+            if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512vpopcntdq") {
                 // SAFETY: blocks are aligned and feature detection checked both requirements.
                 return unsafe { simd::count_ones_avx512(&self.bits) };
             }
@@ -367,7 +362,7 @@ impl BitSet {
         );
         #[cfg(target_arch = "x86_64")]
         if self.bits.len() >= SIMD_MIN_BLOCKS {
-            if avx512_enabled() && is_x86_feature_detected!("avx512f") {
+            if is_x86_feature_detected!("avx512f") {
                 // SAFETY: blocks are 64-byte aligned and feature detection checked AVX-512F.
                 unsafe { simd::bitop_avx512::<OP>(&mut self.bits, &rhs.bits) };
                 return;
@@ -401,10 +396,7 @@ impl BitSet {
         }
         #[cfg(target_arch = "x86_64")]
         if self.bits.len() >= SIMD_MIN_BLOCKS {
-            if avx512_enabled()
-                && is_x86_feature_detected!("avx512f")
-                && is_x86_feature_detected!("avx512vbmi2")
-            {
+            if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512vbmi2") {
                 // SAFETY: blocks are aligned and feature detection checked AVX-512F and VBMI2.
                 unsafe { simd::shift_left_avx512::<OR_ASSIGN>(&mut self.bits, rhs) };
                 if self.size & 511 != 0 {
@@ -469,10 +461,7 @@ impl BitSet {
         }
         #[cfg(target_arch = "x86_64")]
         if self.bits.len() >= SIMD_MIN_BLOCKS {
-            if avx512_enabled()
-                && is_x86_feature_detected!("avx512f")
-                && is_x86_feature_detected!("avx512vbmi2")
-            {
+            if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512vbmi2") {
                 // SAFETY: blocks are aligned and feature detection checked AVX-512F and VBMI2.
                 unsafe { simd::shift_right_avx512::<OR_ASSIGN>(&mut self.bits, rhs) };
                 return;

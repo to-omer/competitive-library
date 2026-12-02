@@ -14,25 +14,25 @@ unsafe fn store_block_avx2(a: *mut u32, i: usize, x: __m256i) {
 
 #[inline]
 #[target_feature(enable = "avx2")]
-unsafe fn shrink_avx2(x: __m256i, modulus: __m256i) -> __m256i {
+fn shrink_avx2(x: __m256i, modulus: __m256i) -> __m256i {
     _mm256_min_epu32(x, _mm256_sub_epi32(x, modulus))
 }
 
 #[inline]
 #[target_feature(enable = "avx2")]
-unsafe fn normalize_avx2(x: __m256i, modulus: __m256i, modulus2: __m256i) -> __m256i {
+fn normalize_avx2(x: __m256i, modulus: __m256i, modulus2: __m256i) -> __m256i {
     shrink_avx2(shrink_avx2(x, modulus2), modulus)
 }
 
 #[inline]
 #[target_feature(enable = "avx2")]
-unsafe fn lazy_sub_avx2(x: __m256i, y: __m256i, modulus: __m256i) -> __m256i {
+fn lazy_sub_avx2(x: __m256i, y: __m256i, modulus: __m256i) -> __m256i {
     _mm256_add_epi32(x, _mm256_sub_epi32(modulus, y))
 }
 
 #[inline]
 #[target_feature(enable = "avx2")]
-unsafe fn update_root_avx2(root: __m256i, rate: __m256i, modulus: __m256i) -> __m256i {
+fn update_root_avx2(root: __m256i, rate: __m256i, modulus: __m256i) -> __m256i {
     let correction = montgomery_simd::mul_epu32_256(root, rate);
     let product = _mm256_mul_epu32(root, _mm256_srli_epi64::<32>(rate));
     let correction = _mm256_mul_epu32(correction, modulus);
@@ -56,6 +56,71 @@ where
     _mm256_loadu_si256(rate.as_ptr().cast())
 }
 
+// With q = floor(w * 2^32 / p), x*w - high32(x*q)*p is below 2p.
+macro_rules! shoup_product {
+    ($name:ident, $feature:literal, $vector:ty, $product:ident, $shift:ident,
+     $pack:expr, $low:ident, $sub:ident) => {
+        #[inline]
+        #[target_feature(enable = $feature)]
+        fn $name(x: $vector, factor: $vector, quotient: $vector, modulus: $vector) -> $vector {
+            let even = $shift::<32>($product(x, quotient));
+            let odd = $product($shift::<32>(x), quotient);
+            $sub($low(x, factor), $low(($pack)(even, odd), modulus))
+        }
+    };
+}
+shoup_product!(
+    shoup_mul_256,
+    "avx2",
+    __m256i,
+    _mm256_mul_epu32,
+    _mm256_srli_epi64,
+    |a, b| _mm256_blend_epi32::<0xaa>(a, b),
+    _mm256_mullo_epi32,
+    _mm256_sub_epi32
+);
+shoup_product!(
+    shoup_mul_512,
+    "avx512f",
+    __m512i,
+    _mm512_mul_epu32,
+    _mm512_srli_epi64,
+    |a, b| _mm512_mask_blend_epi32(0xaaaa, a, b),
+    _mm512_mullo_epi32,
+    _mm512_sub_epi32
+);
+#[inline]
+#[target_feature(enable = "avx2")]
+fn block_factors<M>(root: __m256i) -> [(__m256i, __m256i); 3]
+where
+    M: Montgomery32NttModulus,
+{
+    // For a nonzero Montgomery root r, q = floor(2^32 * (r / 2^32 mod p) / p)
+    // equals r * (-1/p) modulo 2^32, and the ordinary root is 1 + high32(q*p).
+    let quotient = montgomery_simd::mul_epu32_256(root, _mm256_set1_epi32(M::R as i32));
+    let factor = _mm256_add_epi32(
+        _mm256_set1_epi32(1),
+        _mm256_srli_epi64::<32>(_mm256_mul_epu32(quotient, _mm256_set1_epi32(M::MOD as i32))),
+    );
+    let gather = |x| _mm256_permutevar8x32_epi32(x, _mm256_setr_epi32(0, 2, 4, 0, 0, 2, 4, 0));
+    let factor = gather(factor);
+    let quotient = gather(quotient);
+    [
+        (
+            _mm256_shuffle_epi32::<0x00>(factor),
+            _mm256_shuffle_epi32::<0x00>(quotient),
+        ),
+        (
+            _mm256_shuffle_epi32::<0x55>(factor),
+            _mm256_shuffle_epi32::<0x55>(quotient),
+        ),
+        (
+            _mm256_shuffle_epi32::<0xaa>(factor),
+            _mm256_shuffle_epi32::<0xaa>(quotient),
+        ),
+    ]
+}
+
 macro_rules! block_butterfly {
     ($forward:ident,$inverse:ident,$features:literal,$step:literal,$broadcast:expr,
     $load:ident,$store:ident,$add:ident,$sub:ident,$min:ident,$mul:path,$add_mod:path,$sub_mod:path) => {
@@ -67,20 +132,10 @@ macro_rules! block_butterfly {
         {
             let modulus = ($broadcast)(_mm256_set1_epi32(M::MOD as i32));
             let modulus2 = ($broadcast)(_mm256_set1_epi32((M::MOD * 2) as i32));
-            let imag = ($broadcast)(_mm256_set1_epi32(M::INFO.root[2] as i32));
+            let imag = ($broadcast)(_mm256_set1_epi32(M::reduce(M::INFO.root[2] as u64) as i32));
             let imag_r = ($broadcast)(_mm256_set1_epi32(M::INFO.root[2].wrapping_mul(M::R) as i32));
-            let indices = _mm256_setr_epi32(0, 2, 0, 4, 0, 2, 0, 4);
-            let r1 = _mm256_permutevar8x32_epi32(root, indices);
-            let r1_r = _mm256_permutevar8x32_epi32(
-                montgomery_simd::mul_epu32_256(root, _mm256_set1_epi32(M::R as i32)),
-                indices,
-            );
-            let r2 = ($broadcast)(_mm256_shuffle_epi32::<0x55>(r1));
-            let nr3 = ($broadcast)(_mm256_shuffle_epi32::<0xff>(r1));
-            let r2_r = ($broadcast)(_mm256_shuffle_epi32::<0x55>(r1_r));
-            let nr3_r = ($broadcast)(_mm256_shuffle_epi32::<0xff>(r1_r));
-            let r1 = ($broadcast)(r1);
-            let r1_r = ($broadcast)(r1_r);
+            let [(r1, r1_r), (r2, r2_r), (nr3, nr3_r)] =
+                block_factors::<M>(root).map(|(x, y)| (($broadcast)(x), ($broadcast)(y)));
             let shrink = |x, m| $min(x, $sub(x, m));
             let lazy_sub = |x, y, m| $add(x, $sub(m, y));
 
@@ -144,23 +199,13 @@ macro_rules! block_butterfly {
         {
             let modulus = ($broadcast)(_mm256_set1_epi32(M::MOD as i32));
             let modulus2 = ($broadcast)(_mm256_set1_epi32((M::MOD * 2) as i32));
-            let imag = ($broadcast)(_mm256_set1_epi32(M::INFO.root[2] as i32));
+            let imag = ($broadcast)(_mm256_set1_epi32(M::reduce(M::INFO.root[2] as u64) as i32));
             let imag_r = ($broadcast)(_mm256_set1_epi32(M::INFO.root[2].wrapping_mul(M::R) as i32));
-            let indices = _mm256_setr_epi32(0, 2, 0, 4, 0, 2, 0, 4);
-            let r1 = _mm256_permutevar8x32_epi32(root, indices);
-            let r1_r = _mm256_permutevar8x32_epi32(
-                montgomery_simd::mul_epu32_256(root, _mm256_set1_epi32(M::R as i32)),
-                indices,
-            );
-            let r2 = ($broadcast)(_mm256_shuffle_epi32::<0x55>(r1));
-            let r3 = ($broadcast)(_mm256_shuffle_epi32::<0xff>(r1));
-            let r2_r = ($broadcast)(_mm256_shuffle_epi32::<0x55>(r1_r));
-            let r3_r = ($broadcast)(_mm256_shuffle_epi32::<0xff>(r1_r));
-            let r1 = ($broadcast)(r1);
-            let r1_r = ($broadcast)(r1_r);
+            let [(r1, r1_r), (r2, r2_r), (r3, r3_r)] =
+                block_factors::<M>(root).map(|(x, y)| (($broadcast)(x), ($broadcast)(y)));
             let shrink = |x, m| $min(x, $sub(x, m));
             let lazy_sub = |x, y, m| $add(x, $sub(m, y));
-            let inv_vec = ($broadcast)(_mm256_set1_epi32(inv as i32));
+            let inv_vec = ($broadcast)(_mm256_set1_epi32(M::reduce(inv as u64) as i32));
             let inv_r = ($broadcast)(_mm256_set1_epi32(inv.wrapping_mul(M::R) as i32));
             let mut j = 0;
             while j < quarter {
@@ -221,7 +266,7 @@ block_butterfly!(
     _mm256_add_epi32,
     _mm256_sub_epi32,
     _mm256_min_epu32,
-    montgomery_simd::montgomery_mul_256_fixed,
+    shoup_mul_256,
     montgomery_simd::add_mod_256,
     montgomery_simd::sub_mod_256
 );
@@ -236,7 +281,7 @@ block_butterfly!(
     _mm512_add_epi32,
     _mm512_sub_epi32,
     _mm512_min_epu32,
-    montgomery_simd::montgomery_mul_512_fixed,
+    shoup_mul_512,
     montgomery_simd::add_mod_512,
     montgomery_simd::sub_mod_512
 );
@@ -320,81 +365,21 @@ unsafe fn ntt_blocks_avx2<M, const REFLECT: bool>(
     let nn = n >> (log_n & 1);
     let tile_len = n.min(64);
     let mut stage_log = log_n & !1;
-    let sparse = nn != n && input_len <= nn << 3;
-    if nn != n && !sparse {
-        let mut i = 0;
-        while i < nn {
-            let x0 = load_block_avx2(a, i);
-            let x1 = load_block_avx2(a, nn + i);
-            store_block_avx2(a, i, montgomery_simd::add_mod_256(x0, x1, modulus2));
-            store_block_avx2(a, nn + i, lazy_sub_avx2(x0, x1, modulus2));
-            i += 1;
-        }
-    }
-    if sparse {
-        let quarter = nn >> 2;
-        let w1 = M::INFO.root[3];
-        let w3 = M::MOD - M::mod_mul(w1, M::INFO.root[2]);
-        let r1 = _mm256_set1_epi32(w1 as i32);
-        let r1_r = _mm256_set1_epi32(w1.wrapping_mul(M::R) as i32);
-        let nr3 = _mm256_set1_epi32(w3 as i32);
-        let nr3_r = _mm256_set1_epi32(w3.wrapping_mul(M::R) as i32);
-        let store = |offset, values: [__m256i; 4]| {
-            for (k, mut y) in values.into_iter().enumerate() {
-                if quarter == 1 {
-                    y = normalize_avx2(y, modulus, modulus2);
-                }
-                store_block_avx2(a, offset + quarter * k, y);
+    if nn != n {
+        if input_len <= nn << 3 {
+            // The radix-two butterfly maps each (x, 0) to (x, x).
+            std::ptr::copy_nonoverlapping(a, a.add(nn << 3), nn << 3);
+        } else {
+            let mut i = 0;
+            while i < nn {
+                let x0 = load_block_avx2(a, i);
+                let x1 = load_block_avx2(a, nn + i);
+                store_block_avx2(a, i, montgomery_simd::add_mod_256(x0, x1, modulus2));
+                store_block_avx2(a, nn + i, lazy_sub_avx2(x0, x1, modulus2));
+                i += 1;
             }
-        };
-        for j in 0..quarter {
-            let x0 = load_block_avx2(a, j);
-            let x1 = load_block_avx2(a, j + quarter);
-            let x2 = load_block_avx2(a, j + quarter * 2);
-            let x3 = load_block_avx2(a, j + quarter * 3);
-            let h0 = _mm256_add_epi32(x0, x2);
-            let h1 = _mm256_add_epi32(x1, x3);
-            let h2 = lazy_sub_avx2(x0, x2, modulus);
-            let h3 = montgomery_simd::montgomery_mul_256_fixed(
-                lazy_sub_avx2(x1, x3, modulus),
-                imag,
-                imag_r,
-                modulus,
-            );
-            store(
-                j,
-                [
-                    montgomery_simd::add_mod_256(h0, h1, modulus2),
-                    lazy_sub_avx2(h0, h1, modulus2),
-                    _mm256_add_epi32(h2, h3),
-                    lazy_sub_avx2(h2, h3, modulus2),
-                ],
-            );
-            let g1 = montgomery_simd::montgomery_mul_256_fixed(x1, r1, r1_r, modulus);
-            let ng3 = montgomery_simd::montgomery_mul_256_fixed(x3, nr3, nr3_r, modulus);
-            let g2 = montgomery_simd::montgomery_mul_256_fixed(x2, imag, imag_r, modulus);
-            let h3 = montgomery_simd::montgomery_mul_256_fixed(
-                _mm256_add_epi32(g1, ng3),
-                imag,
-                imag_r,
-                modulus,
-            );
-            let h1 = montgomery_simd::sub_mod_256(g1, ng3, modulus2);
-            let h0 = montgomery_simd::add_mod_256(x0, g2, modulus2);
-            let h2 = montgomery_simd::sub_mod_256(x0, g2, modulus2);
-            store(
-                nn + j,
-                [
-                    _mm256_add_epi32(h0, h1),
-                    lazy_sub_avx2(h0, h1, modulus2),
-                    _mm256_add_epi32(h2, h3),
-                    lazy_sub_avx2(h2, h3, modulus2),
-                ],
-            );
         }
-        stage_log -= 2;
-    }
-    if nn == n && input_len <= n << 2 {
+    } else if input_len <= n << 2 {
         let quarter = n >> 2;
         let mut i = 0;
         while i < quarter {
@@ -604,12 +589,7 @@ where
 
 #[inline]
 #[target_feature(enable = "avx2")]
-unsafe fn reduce_sum_avx2(
-    even: __m256i,
-    odd: __m256i,
-    r_vec: __m256i,
-    mod_vec: __m256i,
-) -> __m256i {
+fn reduce_sum_avx2(even: __m256i, odd: __m256i, r_vec: __m256i, mod_vec: __m256i) -> __m256i {
     let even_m = _mm256_mul_epu32(even, r_vec);
     let odd_m = _mm256_mul_epu32(odd, r_vec);
     let even = _mm256_add_epi64(even, _mm256_mul_epu32(even_m, mod_vec));
@@ -622,71 +602,95 @@ unsafe fn convolve_8_avx2<M>(f: *mut u32, g: *const u32, n: usize)
 where
     M: Montgomery32NttModulus,
 {
+    const TILE: usize = 64;
     let mod_vec = _mm256_set1_epi32(M::MOD as i32);
     let mod2_vec = _mm256_set1_epi32(M::MOD.wrapping_add(M::MOD) as i32);
     let r_vec = _mm256_set1_epi32(M::R as i32);
-    let mut rr = M::N1;
-    let mut i = 0;
-    while i < n {
-        let rr_i = M::mod_mul(rr, M::INFO.root[2]);
-        let mut work = std::mem::MaybeUninit::<[__m256i; 8]>::uninit();
+    let mut root = M::N1;
+    for tile in (0..n).step_by(TILE) {
+        let count = (n - tile).min(TILE);
+        let mut work = std::mem::MaybeUninit::<[__m256i; 2 * TILE]>::uninit();
         let work = work.as_mut_ptr().cast::<u32>();
-        for (j, ww) in [
-            rr,
-            M::MOD.wrapping_mul(2) - rr,
-            rr_i,
-            M::MOD.wrapping_mul(2) - rr_i,
-        ]
-        .into_iter()
-        .enumerate()
-        {
-            let k = i + j;
-            let ff = load_block_avx2(f, k);
-            // ff, g < MOD and fw < 3 * MOD / 2, so the sum reduces below 4 * MOD.
-            let fw = montgomery_simd::montgomery_mul_256_fixed(
-                ff,
-                _mm256_set1_epi32(ww as i32),
-                _mm256_set1_epi32(ww.wrapping_mul(M::R) as i32),
-                mod_vec,
-            );
-            _mm256_store_si256(work.add(j << 4).cast(), fw);
-            _mm256_store_si256(work.add((j << 4) + 8).cast(), ff);
+        // Each pair of vectors stores the wrapped and unwrapped coefficients of one leaf.
+        for group in (0..count).step_by(4) {
+            let imag_root = M::mod_mul(root, M::INFO.root[2]);
+            for (j, weight) in [
+                root,
+                M::MOD.wrapping_mul(2) - root,
+                imag_root,
+                M::MOD.wrapping_mul(2) - imag_root,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                let k = group + j;
+                let ff = load_block_avx2(f, tile + k);
+                // ff, g < MOD and fw < 3 * MOD / 2, so the sum reduces below 4 * MOD.
+                let fw = montgomery_simd::montgomery_mul_256_fixed(
+                    ff,
+                    _mm256_set1_epi32(weight as i32),
+                    _mm256_set1_epi32(weight.wrapping_mul(M::R) as i32),
+                    mod_vec,
+                );
+                _mm256_store_si256(work.add(k << 4).cast(), fw);
+                _mm256_store_si256(work.add((k << 4) + 8).cast(), ff);
+            }
+
+            let rate = M::INFO.rate3_packed[((tile + group + 4) >> 2).trailing_zeros() as usize][1];
+            root = M::mod_mul(root, rate);
         }
-        let mut even = [_mm256_setzero_si256(); 4];
-        let mut odd = [_mm256_setzero_si256(); 4];
-        let mut l = 0;
-        while l < 8 {
+        for group in (0..count).step_by(4) {
+            let mut even = [_mm256_setzero_si256(); 4];
+            let mut odd = [_mm256_setzero_si256(); 4];
+            let mut l = 0;
+            while l < 8 {
+                let mut j = 0;
+                while j < 4 {
+                    let x = _mm256_loadu_si256(work.add(((group + j) << 4) + 8 - l).cast());
+                    let y = _mm256_set1_epi32(*g.add(((tile + group + j) << 3) + l) as i32);
+                    even[j] = _mm256_add_epi64(even[j], _mm256_mul_epu32(x, y));
+                    odd[j] =
+                        _mm256_add_epi64(odd[j], _mm256_mul_epu32(_mm256_bsrli_epi128::<4>(x), y));
+                    j += 1;
+                }
+                l += 1;
+            }
             let mut j = 0;
             while j < 4 {
-                let x = _mm256_loadu_si256(work.add((j << 4) + 8 - l).cast());
-                let y = _mm256_set1_epi32(*g.add(((i + j) << 3) + l) as i32);
-                even[j] = _mm256_add_epi64(even[j], _mm256_mul_epu32(x, y));
-                odd[j] = _mm256_add_epi64(odd[j], _mm256_mul_epu32(_mm256_bsrli_epi128::<4>(x), y));
+                let x = reduce_sum_avx2(even[j], odd[j], r_vec, mod_vec);
+                // Repeated products must preserve the canonical input range.
+                store_block_avx2(f, tile + group + j, normalize_avx2(x, mod_vec, mod2_vec));
                 j += 1;
             }
-            l += 1;
         }
-        let mut j = 0;
-        while j < 4 {
-            let x = reduce_sum_avx2(even[j], odd[j], r_vec, mod_vec);
-            // Repeated products must preserve the canonical input range.
-            store_block_avx2(f, i + j, normalize_avx2(x, mod_vec, mod2_vec));
-            j += 1;
-        }
-        i += 4;
-        let rate = M::INFO.rate3_packed[(i >> 2).trailing_zeros() as usize][1];
-        rr = M::mod_mul(rr, rate);
     }
 }
 
 #[target_feature(enable = "avx2")]
-pub unsafe fn transform_blocks_avx2<M>(f: &mut [MInt<M>], input_len: usize)
+pub unsafe fn transform_blocks_avx2<M>(f: &mut Vec<MInt<M>>, size: usize)
 where
     M: Montgomery32NttModulus,
 {
-    let n = f.len() >> 3;
-    let f = f.as_mut_ptr() as *mut u32;
-    ntt_blocks_avx2::<M, false>(f, n, input_len, std::ptr::null_mut(), 0);
+    let input_len = f.len().min(size);
+    f.reserve(size - input_len);
+    advise_huge_pages(f);
+    // The first butterfly writes the upper half without reading it when that half is zero.
+    f.resize_with(
+        if input_len <= size / 2 {
+            size / 2
+        } else {
+            size
+        },
+        Zero::zero,
+    );
+    ntt_blocks_avx2::<M, false>(
+        f.as_mut_ptr().cast(),
+        size / 8,
+        input_len,
+        std::ptr::null_mut(),
+        0,
+    );
+    f.set_len(size);
 }
 
 #[target_feature(enable = "avx2")]
@@ -711,25 +715,21 @@ where
 }
 
 #[target_feature(enable = "avx2")]
-pub unsafe fn convolve_blocks_avx2<M>(
-    f: &mut Vec<MInt<M>>,
-    g: &mut Vec<MInt<M>>,
-    same: bool,
-    size: usize,
-    input_len: (usize, usize),
-) where
+pub unsafe fn double_blocks_avx2<M>(a: &mut [MInt<M>], monic: bool)
+where
     M: Montgomery32NttModulus,
 {
-    let n = size >> 3;
-    let f_ptr = f.as_mut_ptr().cast();
-    let g_ptr = if same { f_ptr } else { g.as_mut_ptr().cast() };
-    ntt_blocks_avx2::<M, false>(f_ptr, n, input_len.0, std::ptr::null_mut(), 0);
-    f.set_len(size);
-    if !same {
-        ntt_blocks_avx2::<M, false>(g_ptr, n, input_len.1, std::ptr::null_mut(), 0);
-    }
-    convolve_8_avx2::<M>(f_ptr, g_ptr, n);
-    intt_blocks_avx2::<M>(f_ptr, n);
+    super::finish_blocks::<M, true>(a);
+    inverse_transform_blocks_avx2(a);
+    super::super::twist(a, monic);
+    ntt_blocks_avx2::<M, false>(
+        a.as_mut_ptr().cast(),
+        a.len() / 8,
+        a.len(),
+        std::ptr::null_mut(),
+        0,
+    );
+    super::finish_blocks::<M, false>(a);
 }
 
 #[target_feature(enable = "avx2")]

@@ -1,6 +1,6 @@
-use super::{MInt, MIntDotProduct, ProductSum, montgomery::MontgomeryReduction32};
 #[cfg(target_arch = "x86_64")]
-use super::{avx512_enabled, avx512_supported};
+use super::avx512_supported;
+use super::{MInt, MIntDotProduct, ProductSum, montgomery::MontgomeryReduction32};
 
 impl<M> MIntDotProduct for M
 where
@@ -40,7 +40,7 @@ where
         assert_eq!(x.len(), y.len());
         #[cfg(target_arch = "x86_64")]
         if x.len() >= 16 {
-            if x.len() >= 64 && avx512_enabled() && avx512_supported() {
+            if x.len() >= 64 && avx512_supported() {
                 unsafe { simd::add_scaled_avx512::<Self>(x, y, a) };
                 return;
             }
@@ -69,7 +69,7 @@ where
     };
     #[cfg(target_arch = "x86_64")]
     if x.len() >= 64 && M::MOD < 1 << 31 {
-        if avx512_enabled() && avx512_supported() {
+        if avx512_supported() {
             let sum = unsafe { simd::dot_product_avx512::<REVERSE>(x, y) };
             return reduce_sum(sum);
         }

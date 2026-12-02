@@ -111,16 +111,6 @@ mod main_macros {
             static __ALLOCATOR: HugePageAllocator = HugePageAllocator;
             $crate::main!($($t)*);
         };
-        (avx2; $($t:tt)*) => {
-            #[allow(dead_code)]
-            fn main() {
-                #[target_feature(enable = "avx2")]
-                unsafe fn solve_avx2() {
-                    solve();
-                }
-                unsafe { solve_avx2() }
-            }
-        };
         (large_stack; $($t:tt)*) => {
             #[allow(dead_code)]
             fn main() {

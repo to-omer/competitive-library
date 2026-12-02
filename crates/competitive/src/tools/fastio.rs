@@ -210,7 +210,7 @@ impl<'input> FastInput<'input> {
         mut count: usize,
     ) {
         #[cfg(target_arch = "x86_64")]
-        let written = if count >= Self::DECIMAL_BATCH && std::is_x86_feature_detected!("avx2") {
+        let written = if count >= Self::DECIMAL_BATCH && is_x86_feature_detected!("avx2") {
             unsafe { self.extend_decimal_avx2::<SIGNED>(dst, count) }
         } else {
             0
@@ -460,7 +460,7 @@ impl<'input> FastInput<'input> {
     /// `count` elements, and disjoint from the input.
     pub unsafe fn fill_wide_decimals<const SIGNED: bool>(&mut self, dst: *mut u64, count: usize) {
         #[cfg(target_arch = "x86_64")]
-        let written = if count >= 1024 && std::is_x86_feature_detected!("avx2") {
+        let written = if count >= 1024 && is_x86_feature_detected!("avx2") {
             unsafe { self.wide_decimals_avx2::<SIGNED>(dst, count) }
         } else {
             0
@@ -1604,7 +1604,7 @@ where
 
     fn integer_words<const SIGNED: bool>(&mut self, values: &[u32]) {
         #[cfg(target_arch = "x86_64")]
-        if self.buf.len() >= 92 && std::is_x86_feature_detected!("avx2") {
+        if self.buf.len() >= 92 && is_x86_feature_detected!("avx2") {
             for group in values.chunks(1024) {
                 if group.len() < 8 {
                     self.scalar_words::<SIGNED>(group);

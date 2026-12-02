@@ -1,5 +1,3 @@
-#[cfg(target_arch = "x86_64")]
-use super::avx512_enabled;
 use std::{collections::HashMap, hash::Hash};
 
 pub fn longest_common_subsequence_length<T>(x: &[T], y: &[T]) -> usize
@@ -47,7 +45,7 @@ where
 fn simd_lanes(m: usize) -> usize {
     #[cfg(target_arch = "x86_64")]
     if m >= 256 && is_x86_feature_detected!("avx2") {
-        return if avx512_enabled() && is_x86_feature_detected!("avx512f") {
+        return if is_x86_feature_detected!("avx512f") {
             8
         } else {
             4
