@@ -178,6 +178,9 @@ macro_rules! define_verify {
                             let res = match config.get_testcases_and_checker() {
                                 ::std::result::Result::Ok((cases, checker)) => {
                                     let mut res = ::verify::VerifyResults::new();
+                                    let runs: usize = ::std::env::var("VERIFY_RUNS").map_or(10, |runs| {
+                                        runs.parse().expect("VERIFY_RUNS must be a non-negative integer")
+                                    });
                                     for case in cases {
                                         let name = case.name.to_string();
                                         match case.load_testcase() {
@@ -191,7 +194,7 @@ macro_rules! define_verify {
                                                         buf
                                                     });
                                                     elapseds.push(start.elapsed());
-                                                    if elapseds.len() >= 10 {
+                                                    if elapseds.len() >= runs {
                                                         let status = match result {
                                                             ::std::result::Result::Ok(buf) => #inner,
                                                             ::std::result::Result::Err(err) => ::verify::VerifyStatus::RuntimeError,

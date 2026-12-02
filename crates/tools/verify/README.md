@@ -37,6 +37,8 @@ cargo test --release verify_problem_name -- --ignored --nocapture
 
 set `RUST_LOG` environmental variable as `verify=info` to output progress information
 
+set `VERIFY_RUNS` environmental variable to change the number of runs per testcase (default: 10)
+
 test problem on stdin and stdout
 ```sh
 cargo test --features=verify_test test_problem_name
