@@ -14,7 +14,7 @@ type Vector = __m256i;
 recurrence_kernels!("avx2");
 
 #[target_feature(enable = "avx2")]
-pub unsafe fn integrate(values: &mut [u32], reciprocals: &[u32], ring: Montgomery) {
+pub fn integrate(values: &mut [u32], reciprocals: &[u32], ring: Montgomery) {
     for (x, y) in values
         .as_chunks_mut::<8>()
         .0

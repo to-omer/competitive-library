@@ -234,16 +234,16 @@ macro_rules! ntt_kernel {
         }
 
         #[target_feature(enable = $feature)]
-        unsafe fn normalize<M>(a: &mut [u32])
+        fn normalize<M>(a: &mut [u32])
         where
             M: Montgomery32NttModulus,
         {
             let mod_vec = splat(M::MOD as i32);
             let mut i = 0;
             while i + $lanes <= a.len() {
-                let x = load(a.as_ptr().add(i).cast());
+                let x = unsafe { load(a.as_ptr().add(i).cast()) };
                 let y = min(x, sub(x, mod_vec));
-                store(a.as_mut_ptr().add(i).cast(), y);
+                unsafe { store(a.as_mut_ptr().add(i).cast(), y) };
                 i += $lanes;
             }
             while i < a.len() {
@@ -274,10 +274,10 @@ macro_rules! ntt_kernel {
             let mod_vec = splat(M::MOD as i32);
             let mut i = 0;
             while i + $lanes <= f.len() {
-                let a = load(f.as_ptr().add(i).cast());
-                let b = load(g.as_ptr().add(i).cast());
+                let a = unsafe { load(f.as_ptr().add(i).cast()) };
+                let b = unsafe { load(g.as_ptr().add(i).cast()) };
                 let x = mul_canon(a, b, r_vec, mod_vec);
-                store(f.as_mut_ptr().add(i).cast(), x);
+                unsafe { store(f.as_mut_ptr().add(i).cast(), x) };
                 i += $lanes;
             }
             while i < f.len() {
@@ -288,7 +288,7 @@ macro_rules! ntt_kernel {
 
         #[inline]
         #[target_feature(enable = $feature)]
-        pub unsafe fn ntt_batch<M, const SINGLE: bool>(a: &mut [MInt<M>], width: usize)
+        pub fn ntt_batch<M, const SINGLE: bool>(a: &mut [MInt<M>], width: usize)
         where
             M: Montgomery32NttModulus,
         {
@@ -298,7 +298,7 @@ macro_rules! ntt_kernel {
                 return;
             }
             let ptr = a.as_mut_ptr() as *mut u32;
-            let a = std::slice::from_raw_parts_mut(ptr, a.len());
+            let a = unsafe { std::slice::from_raw_parts_mut(ptr, a.len()) };
             let mod_vec = splat(M::MOD as i32);
             let add_modulus = splat(if M::MOD < LAZY_THRESHOLD {
                 M::MOD * 2
@@ -319,12 +319,18 @@ macro_rules! ntt_kernel {
                 };
                 let mut i = 0;
                 while i + step <= half {
-                    let x0 = load_step(a.as_ptr().add(i), step);
-                    let x1 = load_step(a.as_ptr().add(half + i), step);
+                    let [x0, x1] = unsafe {
+                        [
+                            load_step(a.as_ptr().add(i), step),
+                            load_step(a.as_ptr().add(half + i), step),
+                        ]
+                    };
                     let y0 = add_mod(x0, x1, add_modulus);
                     let y1 = sub_mod(x0, x1, add_modulus);
-                    store_step(a.as_mut_ptr().add(i), y0, step);
-                    store_step(a.as_mut_ptr().add(half + i), y1, step);
+                    unsafe {
+                        store_step(a.as_mut_ptr().add(i), y0, step);
+                        store_step(a.as_mut_ptr().add(half + i), y1, step);
+                    }
                     i += step;
                 }
                 while i < half {
@@ -353,9 +359,13 @@ macro_rules! ntt_kernel {
                 for (s, block) in a.chunks_exact_mut((v << 1) * width).enumerate() {
                     let base = block.as_mut_ptr();
                     let ll = base;
-                    let lr = base.add(half);
-                    let rl = base.add(v * width);
-                    let rr = base.add(v * width + half);
+                    let [lr, rl, rr] = unsafe {
+                        [
+                            base.add(half),
+                            base.add(v * width),
+                            base.add(v * width + half),
+                        ]
+                    };
 
                     let w1v = splat(w1 as i32);
                     let w2v = splat(w2 as i32);
@@ -363,10 +373,14 @@ macro_rules! ntt_kernel {
 
                     let mut i = 0;
                     while i + step <= half {
-                        let x0 = load_step(ll.add(i), step);
-                        let x1 = load_step(lr.add(i), step);
-                        let x2 = load_step(rl.add(i), step);
-                        let x3 = load_step(rr.add(i), step);
+                        let [x0, x1, x2, x3] = unsafe {
+                            [
+                                load_step(ll.add(i), step),
+                                load_step(lr.add(i), step),
+                                load_step(rl.add(i), step),
+                                load_step(rr.add(i), step),
+                            ]
+                        };
 
                         let (a1, a2, a3) = if s == 0 {
                             (x1, x2, x3)
@@ -389,26 +403,34 @@ macro_rules! ntt_kernel {
                         let y2 = add_mod(a0na2, a1na3imag, add_modulus);
                         let y3 = sub_mod(a0na2, a1na3imag, add_modulus);
 
-                        store_step(ll.add(i), y0, step);
-                        store_step(lr.add(i), y1, step);
-                        store_step(rl.add(i), y2, step);
-                        store_step(rr.add(i), y3, step);
+                        unsafe {
+                            store_step(ll.add(i), y0, step);
+                            store_step(lr.add(i), y1, step);
+                            store_step(rl.add(i), y2, step);
+                            store_step(rr.add(i), y3, step);
+                        }
                         i += step;
                     }
                     while i < half {
-                        let a0 = *ll.add(i);
-                        let a1 = mul_scalar::<M>(*lr.add(i), w1);
-                        let a2 = mul_scalar::<M>(*rl.add(i), w2);
-                        let a3 = mul_scalar::<M>(*rr.add(i), w3);
+                        let [a0, a1, a2, a3] = unsafe {
+                            [
+                                *ll.add(i),
+                                mul_scalar::<M>(*lr.add(i), w1),
+                                mul_scalar::<M>(*rl.add(i), w2),
+                                mul_scalar::<M>(*rr.add(i), w3),
+                            ]
+                        };
                         let a0pa2 = add_scalar::<M>(a0, a2);
                         let a0na2 = sub_scalar::<M>(a0, a2);
                         let a1pa3 = add_scalar::<M>(a1, a3);
                         let a1na3 = sub_scalar::<M>(a1, a3);
                         let a1na3imag = mul_scalar::<M>(a1na3, imag);
-                        *ll.add(i) = add_scalar::<M>(a0pa2, a1pa3);
-                        *lr.add(i) = sub_scalar::<M>(a0pa2, a1pa3);
-                        *rl.add(i) = add_scalar::<M>(a0na2, a1na3imag);
-                        *rr.add(i) = sub_scalar::<M>(a0na2, a1na3imag);
+                        unsafe {
+                            *ll.add(i) = add_scalar::<M>(a0pa2, a1pa3);
+                            *lr.add(i) = sub_scalar::<M>(a0pa2, a1pa3);
+                            *rl.add(i) = add_scalar::<M>(a0na2, a1na3imag);
+                            *rr.add(i) = sub_scalar::<M>(a0na2, a1na3imag);
+                        }
                         i += 1;
                     }
                     let rate = &M::INFO.rate3_packed[s.trailing_ones() as usize];
@@ -423,7 +445,7 @@ macro_rules! ntt_kernel {
 
         #[inline]
         #[target_feature(enable = $feature)]
-        pub unsafe fn intt_batch<M, const SINGLE: bool>(a: &mut [MInt<M>], width: usize)
+        pub fn intt_batch<M, const SINGLE: bool>(a: &mut [MInt<M>], width: usize)
         where
             M: Montgomery32NttModulus,
         {
@@ -433,7 +455,7 @@ macro_rules! ntt_kernel {
                 return;
             }
             let ptr = a.as_mut_ptr() as *mut u32;
-            let a = std::slice::from_raw_parts_mut(ptr, a.len());
+            let a = unsafe { std::slice::from_raw_parts_mut(ptr, a.len()) };
             let mod_vec = splat(M::MOD as i32);
             let add_modulus = splat(if M::MOD < LAZY_THRESHOLD {
                 M::MOD * 2
@@ -467,9 +489,13 @@ macro_rules! ntt_kernel {
                 for (s, block) in a.chunks_exact_mut((v << 2) * width).enumerate() {
                     let base = block.as_mut_ptr();
                     let ll = base;
-                    let lr = base.add(quarter);
-                    let rl = base.add(quarter * 2);
-                    let rr = base.add(quarter * 3);
+                    let [lr, rl, rr] = unsafe {
+                        [
+                            base.add(quarter),
+                            base.add(quarter * 2),
+                            base.add(quarter * 3),
+                        ]
+                    };
 
                     let w1v = splat(w1 as i32);
                     let w2v = splat(w2 as i32);
@@ -477,10 +503,14 @@ macro_rules! ntt_kernel {
 
                     let mut i = 0;
                     while i + step <= quarter {
-                        let x0 = load_step(ll.add(i), step);
-                        let x1 = load_step(lr.add(i), step);
-                        let x2 = load_step(rl.add(i), step);
-                        let x3 = load_step(rr.add(i), step);
+                        let [x0, x1, x2, x3] = unsafe {
+                            [
+                                load_step(ll.add(i), step),
+                                load_step(lr.add(i), step),
+                                load_step(rl.add(i), step),
+                                load_step(rr.add(i), step),
+                            ]
+                        };
 
                         let a0pa1 = add_mod(x0, x1, add_modulus);
                         let a0na1 = sub_mod(x0, x1, add_modulus);
@@ -503,25 +533,27 @@ macro_rules! ntt_kernel {
                             )
                         };
 
-                        store_step(ll.add(i), y0, step);
-                        store_step(lr.add(i), y1, step);
-                        store_step(rl.add(i), y2, step);
-                        store_step(rr.add(i), y3, step);
+                        unsafe {
+                            store_step(ll.add(i), y0, step);
+                            store_step(lr.add(i), y1, step);
+                            store_step(rl.add(i), y2, step);
+                            store_step(rr.add(i), y3, step);
+                        }
                         i += step;
                     }
                     while i < quarter {
-                        let a0 = *ll.add(i);
-                        let a1 = *lr.add(i);
-                        let a2 = *rl.add(i);
-                        let a3 = *rr.add(i);
+                        let [a0, a1, a2, a3] =
+                            unsafe { [*ll.add(i), *lr.add(i), *rl.add(i), *rr.add(i)] };
                         let a0pa1 = add_scalar::<M>(a0, a1);
                         let a0na1 = sub_scalar::<M>(a0, a1);
                         let a2pa3 = add_scalar::<M>(a2, a3);
                         let a2na3iimag = mul_scalar::<M>(sub_scalar::<M>(a2, a3), iimag);
-                        *ll.add(i) = add_scalar::<M>(a0pa1, a2pa3);
-                        *lr.add(i) = mul_scalar::<M>(add_scalar::<M>(a0na1, a2na3iimag), w1);
-                        *rl.add(i) = mul_scalar::<M>(sub_scalar::<M>(a0pa1, a2pa3), w2);
-                        *rr.add(i) = mul_scalar::<M>(sub_scalar::<M>(a0na1, a2na3iimag), w3);
+                        unsafe {
+                            *ll.add(i) = add_scalar::<M>(a0pa1, a2pa3);
+                            *lr.add(i) = mul_scalar::<M>(add_scalar::<M>(a0na1, a2na3iimag), w1);
+                            *rl.add(i) = mul_scalar::<M>(sub_scalar::<M>(a0pa1, a2pa3), w2);
+                            *rr.add(i) = mul_scalar::<M>(sub_scalar::<M>(a0na1, a2na3iimag), w3);
+                        }
                         i += 1;
                     }
                     let rate = &M::INFO.inv_rate3_packed[s.trailing_ones() as usize];
@@ -540,12 +572,18 @@ macro_rules! ntt_kernel {
                 };
                 let mut i = 0;
                 while i + step <= half {
-                    let x0 = load_step(a.as_ptr().add(i), step);
-                    let x1 = load_step(a.as_ptr().add(half + i), step);
+                    let [x0, x1] = unsafe {
+                        [
+                            load_step(a.as_ptr().add(i), step),
+                            load_step(a.as_ptr().add(half + i), step),
+                        ]
+                    };
                     let y0 = add_mod(x0, x1, add_modulus);
                     let y1 = sub_mod(x0, x1, add_modulus);
-                    store_step(a.as_mut_ptr().add(i), y0, step);
-                    store_step(a.as_mut_ptr().add(half + i), y1, step);
+                    unsafe {
+                        store_step(a.as_mut_ptr().add(i), y0, step);
+                        store_step(a.as_mut_ptr().add(half + i), y1, step);
+                    }
                     i += step;
                 }
                 while i < half {
@@ -560,9 +598,9 @@ macro_rules! ntt_kernel {
             let inv_vec = splat(inv as i32);
             let mut i = 0;
             while i + $lanes <= a.len() {
-                let x = load(a.as_ptr().add(i).cast());
+                let x = unsafe { load(a.as_ptr().add(i).cast()) };
                 let y = mul_canon(x, inv_vec, r_vec, mod_vec);
-                store(a.as_mut_ptr().add(i).cast(), y);
+                unsafe { store(a.as_mut_ptr().add(i).cast(), y) };
                 i += $lanes;
             }
             while i < a.len() {

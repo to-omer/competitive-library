@@ -12,13 +12,13 @@ use std::arch::x86_64::{
 #[inline]
 #[target_feature(enable = "avx512f")]
 unsafe fn load_step(p: *const u32, _: usize) -> Vector {
-    load(p.cast())
+    unsafe { load(p.cast()) }
 }
 
 #[inline]
 #[target_feature(enable = "avx512f")]
 unsafe fn store_step(p: *mut u32, value: Vector, _: usize) {
-    store(p.cast(), value);
+    unsafe { store(p.cast(), value) };
 }
 
 #[inline]

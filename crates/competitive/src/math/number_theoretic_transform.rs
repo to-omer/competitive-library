@@ -2,7 +2,10 @@ use super::{
     ConvolveSteps, MInt, MIntBase, MIntConvert, One, Zero, advise_huge_pages, montgomery::*,
 };
 #[cfg(target_arch = "x86_64")]
-use super::{SimdBackend, mint_fft_convolve::convolve_mint_fft, montgomery_simd, simd_backend};
+use super::{
+    SimdBackend, avx512_supported, mint_fft_convolve::convolve_mint_fft, montgomery_simd,
+    simd_backend,
+};
 use std::{
     marker::PhantomData,
     num::Wrapping,
@@ -201,31 +204,46 @@ fn transform_batch<M, const INVERSE: bool, const SINGLE: bool>(a: &mut [MInt<M>]
 where
     M: Montgomery32NttModulus,
 {
-    #[cfg(target_arch = "x86_64")]
-    macro_rules! transform {
-        ($backend:ident) => {
-            // SAFETY: the dispatcher checks the features of the selected kernel.
-            unsafe {
-                if INVERSE {
-                    ntt_simd::$backend::intt_batch::<_, SINGLE>(a, width)
-                } else {
-                    ntt_simd::$backend::ntt_batch::<_, SINGLE>(a, width)
-                }
-            }
-        };
-    }
-    crate::avx_helper!(@dispatch simd_backend, SimdBackend;
-        transform!(ntt_avx512), transform!(ntt_avx2), scalar_ntt::<_, INVERSE>(a, width)
-    );
+    transform_batches::<_, INVERSE, SINGLE>(std::iter::once(a), width);
 }
 
 fn transform_rows<M, const INVERSE: bool>(a: &mut [MInt<M>], width: usize)
 where
     M: Montgomery32NttModulus,
 {
-    for row in a.chunks_exact_mut(width) {
-        transform_batch::<_, INVERSE, true>(row, 1);
+    transform_batches::<_, INVERSE, true>(a.chunks_exact_mut(width), 1);
+}
+
+fn transform_batches<'a, M, const INVERSE: bool, const SINGLE: bool>(
+    batches: impl Iterator<Item = &'a mut [MInt<M>]>,
+    width: usize,
+) where
+    M: Montgomery32NttModulus + 'a,
+{
+    #[cfg(target_arch = "x86_64")]
+    macro_rules! transform {
+        ($backend:ident) => {
+            // SAFETY: the dispatcher checks the features of the selected kernel.
+            unsafe {
+                for batch in batches {
+                    if INVERSE {
+                        ntt_simd::$backend::intt_batch::<_, SINGLE>(batch, width);
+                    } else {
+                        ntt_simd::$backend::ntt_batch::<_, SINGLE>(batch, width);
+                    }
+                }
+            }
+        };
     }
+    #[cfg(target_arch = "x86_64")]
+    if is_x86_feature_detected!("avx2") {
+        // Both kernels use the AVX2 four-point butterfly.
+        if avx512_supported() {
+            return transform!(ntt_avx512);
+        }
+        return transform!(ntt_avx2);
+    }
+    batches.for_each(|batch| scalar_ntt::<_, INVERSE>(batch, width));
 }
 
 #[cfg(target_arch = "x86_64")]
@@ -258,6 +276,7 @@ fn pointwise_multiply_add<M>(sum: &mut [MInt<M>], f: &[MInt<M>], g: &[MInt<M>])
 where
     M: Montgomery32NttModulus,
 {
+    assert!(sum.len() == f.len() && sum.len() == g.len());
     #[cfg(target_arch = "x86_64")]
     if is_x86_feature_detected!("avx2") {
         return unsafe { ntt_simd::ntt_avx2::pointwise_multiply_add(sum, f, g) };
@@ -268,7 +287,6 @@ where
 }
 
 #[cfg(target_arch = "x86_64")]
-#[allow(unsafe_op_in_unsafe_fn)] // SIMD intrinsics and raw pointers are confined here
 mod ntt_simd;
 
 fn convolve_naive<T>(a: &[T], b: &[T]) -> Vec<T>
@@ -803,7 +821,7 @@ where
             (min_len.next_power_of_two() * 8).min(1 << 21) - min_len + 1
         };
         if max_len <= block_len {
-            return convolve_u64_block(&a, &b);
+            return unsafe { convolve_u64_block(&a, &b) };
         }
         let mut result = vec![0u64; len];
         for (i, a) in a.chunks(block_len).enumerate() {
@@ -817,7 +835,7 @@ where
                     }
                     continue;
                 }
-                let product = convolve_u64_block(a, b);
+                let product = unsafe { convolve_u64_block(a, b) };
                 for (value, product) in result[(i + j) * block_len..].iter_mut().zip(product) {
                     *value = value.wrapping_add(product);
                 }
@@ -827,7 +845,8 @@ where
     }
 }
 
-fn convolve_u64_block(a: &[u64], b: &[u64]) -> Vec<u64> {
+// The transform size must be a power of two in 64..=2^21 on the SIMD path.
+unsafe fn convolve_u64_block(a: &[u64], b: &[u64]) -> Vec<u64> {
     #[cfg(target_arch = "x86_64")]
     if is_x86_feature_detected!("avx2") {
         return unsafe { ntt_simd::convolve_u64_avx2(a, b) };
@@ -1105,7 +1124,6 @@ where
     }
 
     fn multiply_add(sum: &mut Self::F, f: &Self::F, g: &Self::F) {
-        assert!(sum.len() == f.len() && sum.len() == g.len());
         pointwise_multiply_add(sum, f, g);
     }
 
@@ -1363,8 +1381,6 @@ where
 mod tests {
     use super::*;
     use crate::num::{mint_basic::Modulo1000000009, montgomery::MInt998244353};
-    #[cfg(target_arch = "x86_64")]
-    use crate::tools::avx512_supported;
     use crate::tools::{
         Xorshift,
         testutil::{exhaustive_sequences, sample_usize},
@@ -1406,7 +1422,7 @@ mod tests {
                     }
 
                     #[cfg(target_arch = "x86_64")]
-                    if avx512_supported() {
+                    if is_x86_feature_detected!("avx2") && avx512_supported() {
                         let mut actual = input.clone();
                         unsafe { ntt_simd::ntt_avx512::ntt_batch::<_, false>(&mut actual, width) };
                         assert_eq!(actual, expected);

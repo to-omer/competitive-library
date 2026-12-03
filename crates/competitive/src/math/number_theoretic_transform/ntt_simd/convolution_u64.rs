@@ -1,17 +1,20 @@
 use super::*;
 
+// The caller supplies one block with a supported transform size and CRT coefficient bound.
 #[target_feature(enable = "avx2")]
-pub fn convolve(a: &[u64], b: &[u64]) -> Vec<u64> {
+pub unsafe fn convolve(a: &[u64], b: &[u64]) -> Vec<u64> {
     let len = a.len() + b.len() - 1;
     let size = len.next_power_of_two();
     let mut scratch = Vec::new();
-    let mut residues = [
-        convolve_u64_residues::<0>(a, b, size, &mut scratch),
-        convolve_u64_residues::<1>(a, b, size, &mut scratch),
-        convolve_u64_residues::<2>(a, b, size, &mut scratch),
-        convolve_u64_residues::<3>(a, b, size, &mut scratch),
-        convolve_u64_residues::<4>(a, b, size, &mut scratch),
-    ];
+    let mut residues = unsafe {
+        [
+            convolve_u64_residues::<0>(a, b, size, &mut scratch),
+            convolve_u64_residues::<1>(a, b, size, &mut scratch),
+            convolve_u64_residues::<2>(a, b, size, &mut scratch),
+            convolve_u64_residues::<3>(a, b, size, &mut scratch),
+            convolve_u64_residues::<4>(a, b, size, &mut scratch),
+        ]
+    };
     let factors = const {
         [
             cofactor(0) as u64,
@@ -68,7 +71,7 @@ const fn cofactor(index: usize) -> u128 {
 }
 
 #[target_feature(enable = "avx2")]
-fn convolve_u64_residues<const I: usize>(
+unsafe fn convolve_u64_residues<const I: usize>(
     a: &[u64],
     b: &[u64],
     size: usize,
@@ -98,7 +101,6 @@ fn convolve_u64_residues<const I: usize>(
         let diff = hi.wrapping_sub(sub);
         MInt::<U64Prime<I>>::new_unchecked(diff.min(diff.wrapping_add(p)))
     };
-    // SAFETY: the caller chooses a supported power-of-two size for these primes.
     let f = unsafe { convolve_scaled_blocks(a, b, size, encode, scale, scratch) };
     f.into_iter().map(MInt::into_raw).collect()
 }

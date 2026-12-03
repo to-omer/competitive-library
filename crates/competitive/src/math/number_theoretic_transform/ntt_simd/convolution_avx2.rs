@@ -44,7 +44,7 @@ fn update_root_avx2(root: __m256i, rate: __m256i, modulus: __m256i) -> __m256i {
 
 #[inline]
 #[target_feature(enable = "avx2")]
-unsafe fn packed_rate_avx2<M>(index: usize, inverse: bool) -> __m256i
+fn packed_rate_avx2<M>(index: usize, inverse: bool) -> __m256i
 where
     M: Montgomery32NttModulus,
 {
@@ -53,7 +53,7 @@ where
     } else {
         &M::INFO.rate3_packed[index]
     };
-    _mm256_loadu_si256(rate.as_ptr().cast())
+    unsafe { _mm256_loadu_si256(rate.as_ptr().cast()) }
 }
 
 // With q = floor(w * 2^32 / p), x*w - high32(x*q)*p is below 2p.
@@ -703,6 +703,8 @@ where
     }
 }
 
+// The first butterfly initializes the reserved upper half only for a supported
+// power-of-two transform size (at least 64 coefficients).
 #[target_feature(enable = "avx2")]
 pub unsafe fn transform_blocks_avx2<M>(f: &mut Vec<MInt<M>>, size: usize)
 where

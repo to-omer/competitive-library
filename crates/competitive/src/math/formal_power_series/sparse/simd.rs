@@ -9,7 +9,8 @@ where
     T: FormalPowerSeriesCoefficient,
 {
     #[target_feature(enable = "avx2")]
-    pub fn packed_recurrence(&self, len: usize, initial: &T) -> Vec<T> {
+    // The recurrence needs a complete initial block and positive, sorted lags below len.
+    pub unsafe fn packed_recurrence(&self, len: usize, initial: &T) -> Vec<T> {
         let modulus = <T::Base as MIntConvert<usize>>::mod_into() as u32;
         let mut inverse = modulus;
         for _ in 0..5 {
@@ -23,12 +24,10 @@ where
         let wide = simd_backend() == SimdBackend::Avx512;
         let mut reciprocals = if DIVIDE || INTEGRATE {
             let invert = |i: u32| mont(&(T::one() / T::from(i as usize)));
-            unsafe {
-                if wide {
-                    avx512::batch_reciprocals(len, ring, invert)
-                } else {
-                    avx2::batch_reciprocals(len, ring, invert)
-                }
+            if wide {
+                unsafe { avx512::batch_reciprocals(len, ring, invert) }
+            } else {
+                avx2::batch_reciprocals(len, ring, invert)
             }
         } else {
             Vec::new()
@@ -58,7 +57,7 @@ where
             .map(|(d, constant, slope)| (*d, mont(constant), mont(slope)))
             .collect();
         if matrix {
-            self.matrix_recurrence(&mut values, initial, ring, near, &taps, wide);
+            unsafe { self.matrix_recurrence(&mut values, initial, ring, near, &taps, wide) };
         } else {
             values[0] = initial.clone().into() as u32;
             let (near, far) = taps.split_at(near);
@@ -88,14 +87,14 @@ where
             }
         }
         if INTEGRATE && !short {
-            unsafe { avx2::integrate(&mut values, &reciprocals, ring) };
+            avx2::integrate(&mut values, &reciprocals, ring);
         }
         values.truncate(len);
         values.into_iter().map(|v| T::from(v as usize)).collect()
     }
 
     #[target_feature(enable = "avx2")]
-    fn matrix_recurrence(
+    unsafe fn matrix_recurrence(
         &self,
         values: &mut [u32],
         initial: &T,
@@ -292,7 +291,7 @@ macro_rules! recurrence_kernels {
         const GROUPS: usize = 16 / LANES;
 
         #[target_feature(enable = $feature)]
-        pub unsafe fn batch_reciprocals(
+        pub fn batch_reciprocals(
             len: usize,
             ring: Montgomery,
             invert: impl Fn(u32) -> u32,
@@ -379,6 +378,30 @@ macro_rules! recurrence_kernels {
             let mut active = 0;
             let modulus = splat64(i64::from(ring.modulus));
             let negative_inverse = splat64(i64::from(ring.neg_inverse));
+            macro_rules! product {
+                ($width:expr, $reverse:literal, $matrix:ident, $source:ident) => {{
+                    let mut sums = [zero(); GROUPS];
+                    let mut column = |j: usize| {
+                        if j < $width {
+                            let i = if $reverse { 15 - j } else { j };
+                            let value = broadcast($source[i / LANES], i % LANES);
+                            let first = if $reverse { 0 } else { j / LANES };
+                            for k in first..GROUPS {
+                                sums[k] = add64(sums[k], mul32($matrix[j * GROUPS + k], value));
+                            }
+                        }
+                    };
+                    unroll_columns!(column; 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
+                    std::array::from_fn::<_, GROUPS, _>(|k| {
+                        reduce_sum(
+                            sums[k],
+                            modulus,
+                            negative_inverse,
+                            $width > 12 && ($reverse || k + 1 == GROUPS),
+                        )
+                    })
+                }};
+            }
             unsafe {
                 let mut numerator_columns = [zero(); 16 * GROUPS];
                 let mut direct_columns = numerator_columns;
@@ -403,12 +426,7 @@ macro_rules! recurrence_kernels {
                 let step = splat64(i64::from(ring.encode(16)));
                 for start in (16..values.len()).step_by(16) {
                     let (history, out) = values.split_at_mut(start);
-                    let mut current = product::<WIDTH, true>(
-                        &numerator_columns,
-                        &previous,
-                        modulus,
-                        negative_inverse,
-                    );
+                    let mut current = product!(WIDTH, true, numerator_columns, previous);
                     if FAR {
                         let sums = far_sums::<LINEAR, false>(history, &far, &mut active);
                         let bias = external_bias::<INTEGRATE, LINEAR>(
@@ -423,12 +441,7 @@ macro_rules! recurrence_kernels {
                                 *v = add_mod(*v, step, modulus);
                             }
                         }
-                        let extra = product::<16, false>(
-                            &external_columns,
-                            &bias,
-                            modulus,
-                            negative_inverse,
-                        );
+                        let extra = product!(16, false, external_columns, bias);
                         for k in 0..GROUPS {
                             current[k] = add_mod(
                                 canonicalize(current[k], modulus),
@@ -448,19 +461,9 @@ macro_rules! recurrence_kernels {
                             );
                             current[k] = min32(x, sub32(x, modulus));
                         }
-                        current = product::<16, false>(
-                            &kernel_columns,
-                            &current,
-                            modulus,
-                            negative_inverse,
-                        );
+                        current = product!(16, false, kernel_columns, current);
                         if LINEAR {
-                            let extra = product::<WIDTH, true>(
-                                &direct_columns,
-                                &previous,
-                                modulus,
-                                negative_inverse,
-                            );
+                            let extra = product!(WIDTH, true, direct_columns, previous);
                             for k in 0..GROUPS {
                                 let x = if LANES == 4 && k == 0 {
                                     current[k]
@@ -489,38 +492,8 @@ macro_rules! recurrence_kernels {
             }
         }
 
-        #[inline(always)]
-        unsafe fn product<const WIDTH: usize, const REVERSE: bool>(
-            matrix: &[Vector; 16 * GROUPS],
-            source: &[Vector; GROUPS],
-            modulus: Vector,
-            inverse: Vector,
-        ) -> [Vector; GROUPS] {
-            unsafe {
-                let mut sums = [zero(); GROUPS];
-                let mut column = |j: usize| {
-                    if j < WIDTH {
-                        let i = if REVERSE { 15 - j } else { j };
-                        let value = broadcast(source[i / LANES], i % LANES);
-                        let first = if REVERSE { 0 } else { j / LANES };
-                        for k in first..GROUPS {
-                            sums[k] = add64(sums[k], mul32(matrix[j * GROUPS + k], value));
-                        }
-                    }
-                };
-                unroll_columns!(column; 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15);
-                std::array::from_fn(|k| {
-                    reduce_sum(
-                        sums[k],
-                        modulus,
-                        inverse,
-                        WIDTH > 12 && (REVERSE || k + 1 == GROUPS),
-                    )
-                })
-            }
-        }
-
-        #[inline(always)]
+        #[inline]
+        #[target_feature(enable = $feature)]
         unsafe fn far_sums<const LINEAR: bool, const DIRECT: bool>(
             history: &[u32],
             far: &[(usize, Vector, Vector)],
