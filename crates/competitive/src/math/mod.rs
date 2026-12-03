@@ -160,7 +160,7 @@ mod factorial;
     include(
         "Complex",
         "_partial_fft",
-        "ConvolveSteps",
+        "NumberTheoreticTransform",
         "avx_helper",
         "_huge_pages"
     )

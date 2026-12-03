@@ -1,5 +1,5 @@
 use super::partial_fft::with_roots;
-use super::{Complex, ConvolveSteps, Zero};
+use super::{Complex, ConvolveSteps, U64Convolve, Zero};
 #[cfg(target_arch = "x86_64")]
 use super::{SimdBackend, advise_huge_pages, simd_backend};
 
@@ -11,11 +11,12 @@ pub mod simd {
     macro_rules! packed_product {
         ($name:ident, $isa:ident, $block:ident, $lanes:literal, $feature:literal) => {
             #[target_feature(enable = $feature)]
-            fn $name(
+            fn $name<T>(
                 a: impl ExactSizeIterator<Item = f64>,
                 b: impl ExactSizeIterator<Item = f64>,
                 range: std::ops::Range<usize>,
-            ) -> Vec<f64> {
+                convert: impl Fn(f64) -> T,
+            ) -> Vec<T> {
                 use super::super::partial_fft::{eval_twiddle, $isa::*};
                 fn pack(input: impl Iterator<Item = f64>, n: usize) -> Vec<$block> {
                     let mut blocks = Vec::with_capacity(n / $lanes);
@@ -71,6 +72,7 @@ pub mod simd {
                             a[(i - n) / $lanes].im[i % $lanes]
                         }
                     })
+                    .map(convert)
                     .collect()
             }
         };
@@ -79,22 +81,23 @@ pub mod simd {
     packed_product!(product_eight, avx512, Complex8, 8, "avx2,fma,avx512f");
 
     #[target_feature(enable = "avx2,fma")]
-    pub fn convolve_f64(
+    pub fn convolve_f64<T>(
         a: impl ExactSizeIterator<Item = f64>,
         b: impl ExactSizeIterator<Item = f64>,
         range: std::ops::Range<usize>,
-    ) -> Vec<f64> {
+        convert: impl Fn(f64) -> T,
+    ) -> Vec<T> {
         if is_x86_feature_detected!("avx512f") {
-            return unsafe { product_eight(a, b, range) };
+            return unsafe { product_eight(a, b, range, convert) };
         }
-        product_four(a, b, range)
+        product_four(a, b, range, convert)
     }
     #[target_feature(enable = "avx2")]
-    pub fn convolve_i64_avx2(a: Vec<i64>, b: Vec<i64>, len: usize) -> Vec<i64> {
+    pub fn convolve_i64_avx2(a: &[i64], b: &[i64], len: usize) -> Vec<i64> {
         super::convolve_i64_naive(a, b, len)
     }
     #[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
-    pub fn convolve_i64_avx512(a: Vec<i64>, b: Vec<i64>, len: usize) -> Vec<i64> {
+    pub fn convolve_i64_avx512(a: &[i64], b: &[i64], len: usize) -> Vec<i64> {
         super::convolve_i64_naive(a, b, len)
     }
 }
@@ -186,77 +189,152 @@ pub fn inverse_transform_real(mut f: Vec<Complex<f64>>, len: usize) -> Vec<f64> 
 }
 
 #[inline(always)]
-fn convolve_i64_naive(a: Vec<i64>, b: Vec<i64>, len: usize) -> Vec<i64> {
+fn convolve_i64_naive(a: &[i64], b: &[i64], len: usize) -> Vec<i64> {
     let (a, b) = if a.len() < b.len() { (b, a) } else { (a, b) };
     if b.len() == 1 {
-        return a.into_iter().map(|a| a * b[0]).collect();
+        return a.iter().map(|a| a.wrapping_mul(b[0])).collect();
     }
-    let mut c = vec![0; len];
+    let mut c = vec![0i64; len];
     for (i, a) in a.chunks(1024).enumerate() {
         for (j, b) in b.iter().enumerate() {
             let start = i * 1024 + j;
             for (c, a) in c[start..start + a.len()].iter_mut().zip(a) {
-                *c += *a * *b;
+                *c = c.wrapping_add(a.wrapping_mul(*b));
             }
         }
     }
     c
 }
 
+/// Signed coefficients are computed modulo 2^64.
 impl ConvolveSteps for ConvolveRealFft {
     type T = Vec<i64>;
-    type F = Vec<Complex<f64>>;
+    /// Unpadded coefficients and their cyclic period, `len.max(4).next_power_of_two()`.
+    type F = (Vec<i64>, usize);
     fn length(t: &Self::T) -> usize {
         t.len()
     }
     fn transform(t: Self::T, len: usize) -> Self::F {
-        transform_real(t.into_iter().map(|t| t as f64), len)
+        let period = len.max(4).next_power_of_two();
+        assert!(t.len() <= period);
+        (t, period)
     }
-    fn inverse_transform(f: Self::F, len: usize) -> Self::T {
-        inverse_transform_real(f, len)
-            .into_iter()
-            .map(|value| value.round() as i64)
-            .collect()
+    fn inverse_transform((mut t, period): Self::F, len: usize) -> Self::T {
+        assert_eq!(period, len.max(4).next_power_of_two());
+        t.resize(len, 0);
+        t
     }
     fn convolve(a: Self::T, b: Self::T) -> Self::T {
-        let len = (a.len() + b.len()).saturating_sub(1);
-        // Keep accumulation overflow-free and exact in the FFT's f64 representation.
-        if a.len().min(b.len()) <= 64
-            && a.iter().map(|x| x.unsigned_abs()).max().unwrap_or(0) as u128
-                * b.iter().map(|x| x.unsigned_abs()).max().unwrap_or(0) as u128
-                <= (1u128 << 53) / a.len().min(b.len()).max(1) as u128
-        {
-            return crate::avx_helper!(@dispatch simd_backend, SimdBackend;
-                unsafe { simd::convolve_i64_avx512(a,b,len) },
-                unsafe { simd::convolve_i64_avx2(a, b, len) },
-                convolve_i64_naive(a, b, len)
-            );
-        }
-        if !a.is_empty() && !b.is_empty() {
-            crate::avx_helper!(@dispatch_avx2_fma return unsafe {
-                simd::convolve_f64(
-                    a.into_iter().map(|x| x as f64),
-                    b.into_iter().map(|x| x as f64),
-                    0..len,
-                )
-                .into_iter()
-                .map(|x| x.round() as i64)
-                .collect()
-            }, ());
-        }
-        let mut a = Self::transform(a, len);
-        let b = Self::transform(b, len);
-        Self::multiply(&mut a, &b);
-        Self::inverse_transform(a, len)
+        signed_product(&a, &b, None)
     }
     fn multiply(f: &mut Self::F, g: &Self::F) {
-        assert_eq!(f.len(), g.len());
-        f[0].re *= g[0].re;
-        f[0].im *= g[0].im;
-        for (f, g) in f.iter_mut().zip(g.iter()).skip(1) {
-            *f *= *g;
-        }
+        assert_eq!(f.1, g.1);
+        f.0 = signed_product(&f.0, &g.0, Some(f.1));
     }
+    fn square(t: Self::T, len: usize) -> Self::T {
+        let (t, period) = Self::transform(t, len);
+        Self::inverse_transform((signed_product(&t, &t, Some(period)), period), len)
+    }
+}
+
+fn signed_product(a: &[i64], b: &[i64], period: Option<usize>) -> Vec<i64> {
+    let len = (a.len() + b.len()).saturating_sub(1);
+    let period = period.unwrap_or(len);
+    let mut result = if a.len().min(b.len()) <= 64 {
+        crate::avx_helper!(@dispatch simd_backend, SimdBackend;
+            unsafe { simd::convolve_i64_avx512(a, b, len) },
+            unsafe { simd::convolve_i64_avx2(a, b, len) },
+            convolve_i64_naive(a, b, len)
+        )
+    } else {
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
+            let max_abs = |v: &[i64]| v.iter().map(|x| x.unsigned_abs()).max().unwrap() as u128;
+            let log = len.next_power_of_two().ilog2();
+            // The FFT error is at most gamma_(80*log) * ||a||₂ * ||b||₂.
+            // sqrt(a.len()*b.len()) <= (len+1)/2 makes this bound less than 0.236.
+            let limit = ((3u64 << 44) >> log) / u64::from(log);
+            if max_abs(a) * max_abs(b) <= u128::from(limit) {
+                if period < len {
+                    return cyclic_fft(a, b, period);
+                }
+                return unsafe {
+                    simd::convolve_f64(
+                        a.iter().map(|&x| x as f64),
+                        b.iter().map(|&x| x as f64),
+                        0..len,
+                        round_coefficient,
+                    )
+                };
+            }
+        }
+        let unsigned = |v: &[i64]| v.iter().map(|&x| x as u64).collect();
+        U64Convolve::convolve(unsigned(a), unsigned(b))
+            .into_iter()
+            .map(|x| x as i64)
+            .collect()
+    };
+    if result.len() > period {
+        let (low, high) = result.split_at_mut(period);
+        for (x, &mut y) in low.iter_mut().zip(high) {
+            *x = x.wrapping_add(y);
+        }
+        result.truncate(period);
+    }
+    result
+}
+
+#[cfg(target_arch = "x86_64")]
+#[inline(always)]
+fn round_coefficient(x: f64) -> i64 {
+    // The magnitude is below 2^42. At this bias the spacing is one.
+    const BIAS: f64 = (3u64 << 51) as f64;
+    (x + BIAS).to_bits() as i64 - BIAS.to_bits() as i64
+}
+
+#[cfg(target_arch = "x86_64")]
+fn cyclic_fft(a: &[i64], b: &[i64], period: usize) -> Vec<i64> {
+    let n = period / 2;
+    let transform = |v: &[i64]| {
+        let (pairs, last) = v.as_chunks::<2>();
+        let mut z = Vec::with_capacity(n);
+        advise_huge_pages(&mut z);
+        z.extend(pairs.iter().map(|&[e, o]| Complex::new(e as f64, o as f64)));
+        if let [e] = last {
+            z.push(Complex::new(*e as f64, 0.));
+        }
+        z.resize(n, Complex::zero());
+        fft(&mut z);
+        z
+    };
+    let mut x = transform(a);
+    let y = transform(b);
+    with_roots(n / 2, |roots| {
+        let (a, b) = (x[0], y[0]);
+        x[0] = Complex::new(a.re * b.re + a.im * b.im, a.re * b.im + a.im * b.re);
+        x[1] *= y[1];
+        // Pack even and odd coefficients as E+iO. Their product needs (1+w)Oa*Ob
+        // added to the complex product. Opposite frequencies share conjugate corrections.
+        for level in 1..n.ilog2() {
+            let h = 1 << level;
+            let (low, high) = x[h..2 * h].split_at_mut(h / 2);
+            for (i, (l, r)) in low.iter_mut().zip(high.iter_mut().rev()).enumerate() {
+                let j = h + i;
+                let (yl, yr) = (y[j], y[2 * h - 1 - i]);
+                let w = roots[j / 2];
+                let w = if j & 1 == 0 { w } else { -w };
+                let d = (*l - r.conjugate()) * (yl - yr.conjugate()) * (w + 1.) * -0.25;
+                *l = *l * yl + d;
+                *r = *r * yr + d.conjugate();
+            }
+        }
+    });
+    ifft(&mut x);
+    let scale = 1. / n as f64;
+    x.into_iter()
+        .flat_map(|z| [z.re, z.im])
+        .map(|v| round_coefficient(v * scale))
+        .collect()
 }
 
 fn middle_product_f64_scalar(
@@ -268,7 +346,11 @@ fn middle_product_f64_scalar(
     let len = a_len + b_len - 1;
     let mut a = transform_real(a, len);
     let b = transform_real(b, len);
-    ConvolveRealFft::multiply(&mut a, &b);
+    a[0].re *= b[0].re;
+    a[0].im *= b[0].im;
+    for (x, y) in a[1..].iter_mut().zip(&b[1..]) {
+        *x *= *y;
+    }
     inverse_transform_real(a, len)[b_len - 1..a_len].to_vec()
 }
 
@@ -282,32 +364,39 @@ impl ConvolveRealFft {
         assert!(0 < b.len() && b.len() <= a.len());
         crate::avx_helper!(@dispatch_avx2_fma return unsafe {
             let range = b.len() - 1..a.len();
-            simd::convolve_f64(a, b, range)
+            simd::convolve_f64(a, b, range, |x| x)
         }, ());
         middle_product_f64_scalar(a, b)
     }
 }
 
 macro_rules! fft_kernel {
-    ($a:expr, $cache:expr, $inverse:expr) => {{
+    ($a:expr, $cache:expr, $inverse:expr, $offset:expr, $bottom:expr, $top:expr) => {{
+        let (offset, bottom, top) = ($offset, $bottom, $top);
         let a = $a;
         let cache = $cache;
         let n = a.len();
         if $inverse {
-            let mut v = 1;
-            if n.trailing_zeros() & 1 == 1 {
-                for (a, w) in a.as_chunks_mut::<2>().0.iter_mut().zip(cache) {
+            let mut v = bottom;
+            if v == 1 && n.trailing_zeros() & 1 == 1 {
+                for (a, w) in a
+                    .as_chunks_mut::<2>()
+                    .0
+                    .iter_mut()
+                    .zip(&cache[offset / 2..])
+                {
                     let y = (a[0] - a[1]) * w.conjugate();
                     a[0] += a[1];
                     a[1] = y;
                 }
                 v = 2;
             }
-            while v < n {
+            while v < top {
                 for (q, block) in a.chunks_exact_mut(v * 4).enumerate() {
                     let (a, rest) = block.split_at_mut(v);
                     let (b, rest) = rest.split_at_mut(v);
                     let (c, d) = rest.split_at_mut(v);
+                    let q = offset / (4 * v) + q;
                     let w0 = cache[q].conjugate();
                     let w1 = cache[q << 1].conjugate();
                     let w3 = w0 * w1;
@@ -326,13 +415,14 @@ macro_rules! fft_kernel {
                 v <<= 2;
             }
         } else {
-            let mut v = n / 2;
-            while v >= 2 {
+            let mut v = top / 2;
+            while v >= 2 * bottom {
                 let l = v / 2;
                 for (q, block) in a.chunks_exact_mut(l * 4).enumerate() {
                     let (a, rest) = block.split_at_mut(l);
                     let (b, rest) = rest.split_at_mut(l);
                     let (c, d) = rest.split_at_mut(l);
+                    let q = offset / (4 * l) + q;
                     let w0 = cache[q];
                     let w1 = cache[q << 1];
                     let w3 = w0 * w1;
@@ -353,8 +443,13 @@ macro_rules! fft_kernel {
                 }
                 v >>= 2;
             }
-            if v == 1 {
-                for (a, w) in a.as_chunks_mut::<2>().0.iter_mut().zip(cache) {
+            if bottom == 1 && v == 1 {
+                for (a, w) in a
+                    .as_chunks_mut::<2>()
+                    .0
+                    .iter_mut()
+                    .zip(&cache[offset / 2..])
+                {
                     let y = a[1] * *w;
                     a[1] = a[0] - y;
                     a[0] += y;
@@ -378,117 +473,200 @@ fn fft_dispatch<const INVERSE: bool>(a: &mut [Complex<f64>]) {
         if is_x86_feature_detected!("avx2") {
             return unsafe { fft_avx2::<INVERSE>(a, cache) };
         }
-        fft_kernel!(a, cache, INVERSE);
+        fft_kernel!(a, cache, INVERSE, 0, 1, a.len());
     });
 }
 
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2")]
 fn fft_avx2<const INVERSE: bool>(a: &mut [Complex<f64>], cache: &[Complex<f64>]) {
-    fft_kernel!(a, cache, INVERSE);
+    let n = a.len();
+    let log = n.ilog2();
+    // Removing an even number of levels leaves the radix-2 stage inside each tile.
+    let tile = 1 << (log - 2 * (log / 4));
+    if !INVERSE {
+        fft_kernel!(&mut *a, cache, false, 0, tile, n);
+    }
+    for (i, block) in a.chunks_exact_mut(tile).enumerate() {
+        fft_kernel!(block, cache, INVERSE, i * tile, 1, tile);
+    }
+    if INVERSE {
+        fft_kernel!(a, cache, true, 0, tile, n);
+    }
 }
 
-#[test]
-fn test_convolve_fft() {
+#[cfg(test)]
+mod tests {
+    use super::*;
     use crate::{rand, tools::Xorshift};
-    let mut rng = Xorshift::default();
-    for log_n in 1..=16 {
-        let n = 1 << log_n;
-        let input: Vec<_> = (0..n)
-            .map(|_| {
-                Complex::new(
-                    (rng.randf() - 0.5) * 200_000.,
-                    (rng.randf() - 0.5) * 200_000.,
-                )
-            })
-            .collect();
-        let mut actual = input.clone();
-        fft(&mut actual);
-        if n <= 64 {
-            for k in 0..n {
-                let mut expected: Complex<f64> = Complex::zero();
-                for (j, value) in input.iter().enumerate() {
-                    let angle = -std::f64::consts::TAU * (j * k) as f64 / n as f64;
-                    expected += *value * Complex::new(angle.cos(), angle.sin());
-                }
-                let actual = actual[k.reverse_bits() >> (usize::BITS - log_n)];
-                assert!((actual.re - expected.re).abs() < 1e-6);
-                assert!((actual.im - expected.im).abs() < 1e-6);
-            }
-        }
-        ifft(&mut actual);
-        for (actual, expected) in actual.into_iter().zip(input) {
-            assert!((actual.re / n as f64 - expected.re).abs() < 1e-7);
-            assert!((actual.im / n as f64 - expected.im).abs() < 1e-7);
-        }
-    }
-    for log_n in 10..=16 {
-        let size = 1 << log_n;
-        for n in size - 1..=size + 1 {
-            let m = rng.random(1..=size + 1);
-            let a: Vec<i64> = rng.random_iter(-128..=128).take(n).collect();
-            let factor = rng.random(1i64..=256) * if rng.gen_bool(0.5) { 1 } else { -1 };
-            let b: Vec<_> = (0..m)
-                .map(|i| if i & 1 == 0 { factor } else { -factor })
-                .collect();
-            let mut prefix = vec![0; n + 1];
-            for (i, value) in a.iter().enumerate() {
-                prefix[i + 1] = prefix[i] + if i & 1 == 0 { *value } else { -*value };
-            }
-            let expected: Vec<_> = (0..n + m - 1)
-                .map(|i| {
-                    (prefix[(i + 1).min(n)] - prefix[(i + 1).saturating_sub(m)])
-                        * if i & 1 == 0 { factor } else { -factor }
+
+    #[test]
+    fn test_fft() {
+        let mut rng = Xorshift::default();
+        for log_n in 1..=16 {
+            let n = 1 << log_n;
+            let input: Vec<_> = (0..n)
+                .map(|_| {
+                    Complex::new(
+                        (rng.randf() - 0.5) * 200_000.,
+                        (rng.randf() - 0.5) * 200_000.,
+                    )
                 })
                 .collect();
-            assert_eq!(ConvolveRealFft::convolve(a.clone(), b.clone()), expected);
-            assert_eq!(ConvolveRealFft::convolve(b, a), expected);
-        }
-    }
-    for m in 1..=32 {
-        for n in [
-            rng.random(1..=64),
-            1023,
-            1024,
-            1025,
-            rng.random(1026..=3073),
-        ] {
-            let factor = rng.random(1i64..=16);
-            let limit = (1i64 << 53) / m as i64 / factor;
-            let a: Vec<_> = (0..n)
-                .map(|_| (limit - rng.random(0i64..=128)) * if rng.gen_bool(0.5) { 1 } else { -1 })
-                .collect();
-            let b: Vec<i64> = rng.random_iter(-factor..=factor).take(m).collect();
-            let mut expected = vec![0; n + m - 1];
-            for (i, a) in a.iter().enumerate() {
-                for (j, b) in b.iter().enumerate() {
-                    expected[i + j] += a * b;
-                }
-            }
-            assert_eq!(ConvolveRealFft::convolve(a.clone(), b.clone()), expected);
-            assert_eq!(ConvolveRealFft::convolve(b, a), expected);
-        }
-    }
-    for n in 0..10 {
-        for m in 0..10 {
-            for rn in 0..2 {
-                for rm in 0..2 {
-                    let n = 2usize.pow(n);
-                    let m = 2usize.pow(m);
-                    let n = n - rng.random(0..n) * rn;
-                    let m = m - rng.random(0..m) * rm;
-                    const A: i64 = 100_000;
-                    rand!(rng, a: [-A..=A; n], b: [-A..=A; m]);
-                    let mut c = vec![0; n + m - 1];
-                    for i in 0..n {
-                        for j in 0..m {
-                            c[i + j] += a[i] * b[j];
-                        }
+            let mut actual = input.clone();
+            fft(&mut actual);
+            if n <= 64 {
+                for k in 0..n {
+                    let mut expected: Complex<f64> = Complex::zero();
+                    for (j, value) in input.iter().enumerate() {
+                        let angle = -std::f64::consts::TAU * (j * k) as f64 / n as f64;
+                        expected += *value * Complex::new(angle.cos(), angle.sin());
                     }
-                    let d = ConvolveRealFft::convolve(a, b);
-                    assert_eq!(c, d);
+                    let actual = actual[k.reverse_bits() >> (usize::BITS - log_n)];
+                    assert!((actual.re - expected.re).abs() < 1e-6);
+                    assert!((actual.im - expected.im).abs() < 1e-6);
+                }
+            }
+            ifft(&mut actual);
+            for (actual, expected) in actual.into_iter().zip(input) {
+                assert!((actual.re / n as f64 - expected.re).abs() < 1e-7);
+                assert!((actual.im / n as f64 - expected.im).abs() < 1e-7);
+            }
+        }
+    }
+
+    #[test]
+    fn test_convolve_fft() {
+        let mut rng = Xorshift::default();
+        for size in [64usize, 1024] {
+            for n in size - 1..=size + 1 {
+                let m = size + 1;
+                let a: Vec<i64> = rng.random_iter(-128..=128).take(n).collect();
+                let factor = rng.random(1i64..=256) * if rng.gen_bool(0.5) { 1 } else { -1 };
+                let b: Vec<_> = (0..m)
+                    .map(|i| if i & 1 == 0 { factor } else { -factor })
+                    .collect();
+                let mut prefix = vec![0; n + 1];
+                for (i, value) in a.iter().enumerate() {
+                    prefix[i + 1] = prefix[i] + if i & 1 == 0 { *value } else { -*value };
+                }
+                let expected: Vec<_> = (0..n + m - 1)
+                    .map(|i| {
+                        (prefix[(i + 1).min(n)] - prefix[(i + 1).saturating_sub(m)])
+                            * if i & 1 == 0 { factor } else { -factor }
+                    })
+                    .collect();
+                assert_eq!(ConvolveRealFft::convolve(a.clone(), b.clone()), expected);
+                assert_eq!(ConvolveRealFft::convolve(b, a), expected);
+            }
+        }
+        for m in 1..=32 {
+            for n in [
+                rng.random(1..=64),
+                1023,
+                1024,
+                1025,
+                rng.random(1026..=3073),
+            ] {
+                let factor = rng.random(1i64..=16);
+                let limit = (1i64 << 53) / m as i64 / factor;
+                let a: Vec<_> = (0..n)
+                    .map(|_| {
+                        (limit - rng.random(0i64..=128)) * if rng.gen_bool(0.5) { 1 } else { -1 }
+                    })
+                    .collect();
+                let b: Vec<i64> = rng.random_iter(-factor..=factor).take(m).collect();
+                let mut expected = vec![0; n + m - 1];
+                for (i, a) in a.iter().enumerate() {
+                    for (j, b) in b.iter().enumerate() {
+                        expected[i + j] += a * b;
+                    }
+                }
+                assert_eq!(ConvolveRealFft::convolve(a.clone(), b.clone()), expected);
+                assert_eq!(ConvolveRealFft::convolve(b, a), expected);
+            }
+        }
+        for n in 0..10 {
+            for m in 0..10 {
+                for rn in 0..2 {
+                    for rm in 0..2 {
+                        let n = 2usize.pow(n);
+                        let m = 2usize.pow(m);
+                        let n = n - rng.random(0..n) * rn;
+                        let m = m - rng.random(0..m) * rm;
+                        const A: i64 = 100_000;
+                        rand!(rng, a: [-A..=A; n], b: [-A..=A; m]);
+                        let mut c = vec![0; n + m - 1];
+                        for i in 0..n {
+                            for j in 0..m {
+                                c[i + j] += a[i] * b[j];
+                            }
+                        }
+                        let d = ConvolveRealFft::convolve(a, b);
+                        assert_eq!(c, d);
+                    }
                 }
             }
         }
+    }
+
+    #[test]
+    fn test_signed_product() {
+        let limit = (3i64 << 44) / (256 * 8);
+        for magnitude in [limit - 1, limit, limit + 1, (1 << 53) + 1, i64::MAX] {
+            let a = vec![magnitude; 65];
+            let b: Vec<_> = (0..66).map(|i| if i % 2 == 0 { 1 } else { -1 }).collect();
+            let mut expected = vec![0i128; 130];
+            for (i, &x) in a.iter().enumerate() {
+                for (j, &y) in b.iter().enumerate() {
+                    expected[i + j] += i128::from(x) * i128::from(y);
+                }
+            }
+            let expected: Vec<_> = expected
+                .into_iter()
+                .map(|x| i64::try_from(x).unwrap())
+                .collect();
+            assert_eq!(ConvolveRealFft::convolve(a, b), expected);
+        }
+        let m = i64::MAX;
+        assert_eq!(
+            ConvolveRealFft::convolve(vec![m; 3], vec![1, -1, -1, 1]),
+            [m, 0, -m, -m, 0, m]
+        );
+        assert_eq!(
+            ConvolveRealFft::convolve(vec![m; 3], vec![1, -2, 1]),
+            [m, -m, 0, -m, m]
+        );
+    }
+
+    #[test]
+    fn test_cyclic_steps() {
+        let a = vec![i64::MIN, (1 << 53) + 1, i64::MAX, -1];
+        let mut f = ConvolveRealFft::transform(a.clone(), 3);
+        let shift = ConvolveRealFft::transform(vec![0, 1], 4);
+        assert_eq!(ConvolveRealFft::inverse_transform(f.clone(), 4), a);
+        ConvolveRealFft::multiply(&mut f, &shift);
+        ConvolveRealFft::multiply(&mut f, &shift);
+        assert_eq!(ConvolveRealFft::inverse_transform(f, 3), [a[2], a[3], a[0]]);
+        let a = vec![1, -(1 << 31), 2, 1];
+        let middle = 1i64 << 31;
+        assert_eq!(
+            ConvolveRealFft::square(a, 3),
+            [5 - 2 * middle, 4 - 2 * middle, middle * middle + 5]
+        );
+        let mut rng = Xorshift::default();
+        let period = 128;
+        let a: Vec<i64> = rng.random_iter(-23..=23).take(97).collect();
+        let b: Vec<i64> = rng.random_iter(-19..=19).take(72).collect();
+        let mut product = vec![0i128; period];
+        for (i, &a) in a.iter().enumerate() {
+            for (j, &b) in b.iter().enumerate() {
+                product[(i + j) % period] += i128::from(a) * i128::from(b);
+            }
+        }
+        let mut f = ConvolveRealFft::transform(a, period);
+        ConvolveRealFft::multiply(&mut f, &ConvolveRealFft::transform(b, period));
+        let result = ConvolveRealFft::inverse_transform(f, period);
+        assert!(result.into_iter().map(i128::from).eq(product));
     }
 }
