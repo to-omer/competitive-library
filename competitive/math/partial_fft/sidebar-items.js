@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["ROOTS","ROTATE_CACHE"],"fn":["eval_twiddle","with_roots"],"macro":[["partial_fft",1]],"mod":["avx2","avx512","scalar"]};
+window.SIDEBAR_ITEMS = {"constant":["ROTATE_CACHE"],"fn":["eval_twiddle","root","with_roots"],"macro":[["complex_vectors",1],["partial_fft",1]],"mod":["avx2","avx512","scalar"]};

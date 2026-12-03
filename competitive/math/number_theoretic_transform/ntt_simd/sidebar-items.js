@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["normalize_scalar"],"mod":["convolution_avx2","ntt_avx2","ntt_avx512"]};
+window.SIDEBAR_ITEMS = {"mod":["convolution_avx2","convolution_u64","kernel","ntt_avx2","ntt_avx512"]};

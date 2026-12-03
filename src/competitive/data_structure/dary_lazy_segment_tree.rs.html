@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/data_structure/dary_lazy_segment_tree.rs`."><title>dary_lazy_segment_tree.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (75a3786af 2026-11-30)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/data_structure/dary_lazy_segment_tree.rs`."><title>dary_lazy_segment_tree.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (064405c5f 2026-12-02)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -77,8 +77,8 @@
 </script>
 
 </head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/data_structure/</div>dary_lazy_segment_tree.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<a href=#2 id=2 data-nosnippet>2</a></span><span class="kw">use </span><a href="../tools/avx_helper.rs.html#55-70"><span class="kw">super</span>::prefetch_block</a>;
-<a href=#3 id=3 data-nosnippet>3</a><span class="kw">use super</span>::{<a href="../num/discrete_steps.rs.html#134-192">RangeBoundsExt</a>, <a href="../tools/avx_helper.rs.html#4-8">SimdBackend</a>, <a href="../tools/avx_helper.rs.html#40-51">simd_backend</a>};
+<a href=#2 id=2 data-nosnippet>2</a></span><span class="kw">use </span><a href="../tools/avx_helper.rs.html#36-51"><span class="kw">super</span>::prefetch_block</a>;
+<a href=#3 id=3 data-nosnippet>3</a><span class="kw">use super</span>::{<a href="../num/discrete_steps.rs.html#134-192">RangeBoundsExt</a>, <a href="../tools/avx_helper.rs.html#2-6">SimdBackend</a>, <a href="../tools/avx_helper.rs.html#21-32">simd_backend</a>};
 <a href=#4 id=4 data-nosnippet>4</a><span class="kw">use super</span>::{<a href="simd_monoid_act.rs.html#30-59">SimdAggregateAct</a>, <a href="simd_monoid.rs.html#7-65">SimdMonoid</a>, <a href="mod.rs.html#296">simd_monoid</a>, <a href="simd_monoid_act.rs.html#262-320">simd_monoid_act::simd_act_block</a>};
 <a href=#5 id=5 data-nosnippet>5</a>
 <a href=#6 id=6 data-nosnippet>6</a><span class="attr">#[codesnip::entry(<span class="string">"DaryLazySegmentTree"</span>)]
@@ -88,8 +88,8 @@
 <a href=#10 id=10 data-nosnippet>10</a></span><span class="kw">mod </span><a href="../../../competitive/data_structure/dary_lazy_segment_tree/dary_lazy_tree/index.html">dary_lazy_tree</a> {
 <a href=#11 id=11 data-nosnippet>11</a>    <span class="attr">#![allow(unsafe_op_in_unsafe_fn)] </span><span class="comment">// Backend selection guards the kernel calls.
 <a href=#12 id=12 data-nosnippet>12</a>    </span><span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<a href=#13 id=13 data-nosnippet>13</a>    </span><span class="kw">use </span><a href="../tools/avx_helper.rs.html#55-70"><span class="kw">super</span>::prefetch_block</a>;
-<a href=#14 id=14 data-nosnippet>14</a>    <span class="kw">use super</span>::{<a href="../num/discrete_steps.rs.html#134-192">RangeBoundsExt</a>, <a href="../tools/avx_helper.rs.html#4-8">SimdBackend</a>, <a href="../tools/avx_helper.rs.html#40-51">simd_backend</a>};
+<a href=#13 id=13 data-nosnippet>13</a>    </span><span class="kw">use </span><a href="../tools/avx_helper.rs.html#36-51"><span class="kw">super</span>::prefetch_block</a>;
+<a href=#14 id=14 data-nosnippet>14</a>    <span class="kw">use super</span>::{<a href="../num/discrete_steps.rs.html#134-192">RangeBoundsExt</a>, <a href="../tools/avx_helper.rs.html#2-6">SimdBackend</a>, <a href="../tools/avx_helper.rs.html#21-32">simd_backend</a>};
 <a href=#15 id=15 data-nosnippet>15</a>    <span class="kw">use </span>std::{
 <a href=#16 id=16 data-nosnippet>16</a>        fmt::{<a class="self" href="https://doc.rust-lang.org/nightly/alloc/fmt/index.html">self</a>, <a href="https://doc.rust-lang.org/nightly/core/fmt/macros/derive.Debug.html">Debug</a>, <a href="https://doc.rust-lang.org/nightly/core/fmt/struct.Formatter.html">Formatter</a>},
 <a href=#17 id=17 data-nosnippet>17</a>        ops::{<a href="../../../competitive/data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html">Range</a>, <a href="https://doc.rust-lang.org/nightly/core/ops/range/trait.RangeBounds.html">RangeBounds</a>},
@@ -103,7 +103,7 @@
 <a href=#25 id=25 data-nosnippet>25</a>        branches: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;K::Branch&gt;&gt;,
 <a href=#26 id=26 data-nosnippet>26</a>        total: K::Summary,
 <a href=#27 id=27 data-nosnippet>27</a>        len: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
-<a href=#28 id=28 data-nosnippet>28</a>        backend: <a href="../tools/avx_helper.rs.html#4-8">SimdBackend</a>,
+<a href=#28 id=28 data-nosnippet>28</a>        backend: <a href="../tools/avx_helper.rs.html#2-6">SimdBackend</a>,
 <a href=#29 id=29 data-nosnippet>29</a>        state: K::State,
 <a href=#30 id=30 data-nosnippet>30</a>    }
 <a href=#31 id=31 data-nosnippet>31</a>
@@ -269,13 +269,13 @@
 <a href=#191 id=191 data-nosnippet>191</a>        <span class="kw">pub fn </span>from_keys(keys: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/iter/traits/exact_size/trait.ExactSizeIterator.html">ExactSizeIterator</a>&lt;Item = K::Key&gt;) -&gt; <span class="self">Self </span>{
 <a href=#192 id=192 data-nosnippet>192</a>            <a href="https://doc.rust-lang.org/nightly/core/macro.assert.html">assert!</a>(K::B &gt;= <span class="number">2 </span>&amp;&amp; K::B.is_power_of_two());
 <a href=#193 id=193 data-nosnippet>193</a>            <span class="kw">let </span>state = K::<a href="#111">new_state</a>(<a href="#191">keys</a>.<a href="https://doc.rust-lang.org/nightly/core/iter/traits/exact_size/trait.ExactSizeIterator.html#method.len">len</a>());
-<a href=#194 id=194 data-nosnippet>194</a>            <span class="kw">let </span>backend = <a href="../tools/avx_helper.rs.html#40-51">simd_backend</a>();
+<a href=#194 id=194 data-nosnippet>194</a>            <span class="kw">let </span>backend = <a href="../tools/avx_helper.rs.html#21-32">simd_backend</a>();
 <a href=#195 id=195 data-nosnippet>195</a>            <span class="comment">// SAFETY: the selected backend is supported on this CPU.
 <a href=#196 id=196 data-nosnippet>196</a>            </span><span class="kw">unsafe </span>{
 <a href=#197 id=197 data-nosnippet>197</a>                <span class="kw">match </span><a href="#194">backend</a> {
-<a href=#198 id=198 data-nosnippet>198</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#5">Scalar</a> =&gt; <span class="self">Self</span>::<a href="#318-361">build</a>::&lt;<span class="number">0</span>&gt;(<a href="#191">keys</a>, <a href="#193">state</a>, <a href="#194">backend</a>),
-<a href=#199 id=199 data-nosnippet>199</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#6">Avx2</a> =&gt; <span class="self">Self</span>::<a href="#318-361">build</a>::&lt;<span class="number">1</span>&gt;(<a href="#191">keys</a>, <a href="#193">state</a>, <a href="#194">backend</a>),
-<a href=#200 id=200 data-nosnippet>200</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#7">Avx512</a> =&gt; <span class="self">Self</span>::<a href="#318-361">build</a>::&lt;<span class="number">2</span>&gt;(<a href="#191">keys</a>, <a href="#193">state</a>, <a href="#194">backend</a>),
+<a href=#198 id=198 data-nosnippet>198</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#3">Scalar</a> =&gt; <span class="self">Self</span>::<a href="#318-361">build</a>::&lt;<span class="number">0</span>&gt;(<a href="#191">keys</a>, <a href="#193">state</a>, <a href="#194">backend</a>),
+<a href=#199 id=199 data-nosnippet>199</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#4">Avx2</a> =&gt; <span class="self">Self</span>::<a href="#318-361">build</a>::&lt;<span class="number">1</span>&gt;(<a href="#191">keys</a>, <a href="#193">state</a>, <a href="#194">backend</a>),
+<a href=#200 id=200 data-nosnippet>200</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#5">Avx512</a> =&gt; <span class="self">Self</span>::<a href="#318-361">build</a>::&lt;<span class="number">2</span>&gt;(<a href="#191">keys</a>, <a href="#193">state</a>, <a href="#194">backend</a>),
 <a href=#201 id=201 data-nosnippet>201</a>                }
 <a href=#202 id=202 data-nosnippet>202</a>            }
 <a href=#203 id=203 data-nosnippet>203</a>        }
@@ -286,12 +286,12 @@
 <a href=#208 id=208 data-nosnippet>208</a>            </span>{
 <a href=#209 id=209 data-nosnippet>209</a>                <span class="kw">let </span>block = <a href="#206">index</a> / K::<a href="#94">B</a>;
 <a href=#210 id=210 data-nosnippet>210</a>                <span class="kw">if let </span><a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(leaf) = <a class="self" href="#206">self</a>.leaves.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.get">get</a>(<a href="#209">block</a>) {
-<a href=#211 id=211 data-nosnippet>211</a>                    <a href="../tools/avx_helper.rs.html#55-70">prefetch_block</a>(<a href="#210">leaf</a>);
+<a href=#211 id=211 data-nosnippet>211</a>                    <a href="../tools/avx_helper.rs.html#36-51">prefetch_block</a>(<a href="#210">leaf</a>);
 <a href=#212 id=212 data-nosnippet>212</a>                }
 <a href=#213 id=213 data-nosnippet>213</a>                <span class="kw">if let </span><a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(level) = <a class="self" href="#206">self</a>.branches.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.first">first</a>()
 <a href=#214 id=214 data-nosnippet>214</a>                    &amp;&amp; <span class="kw">let </span><a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(branch) = <a href="#213">level</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.get">get</a>(<a href="#209">block</a> / K::<a href="#94">B</a>)
 <a href=#215 id=215 data-nosnippet>215</a>                {
-<a href=#216 id=216 data-nosnippet>216</a>                    <a href="../tools/avx_helper.rs.html#55-70">prefetch_block</a>(<a href="#214">branch</a>);
+<a href=#216 id=216 data-nosnippet>216</a>                    <a href="../tools/avx_helper.rs.html#36-51">prefetch_block</a>(<a href="#214">branch</a>);
 <a href=#217 id=217 data-nosnippet>217</a>                }
 <a href=#218 id=218 data-nosnippet>218</a>            }
 <a href=#219 id=219 data-nosnippet>219</a>            <span class="kw">let _ </span>= <a href="#206">index</a>;
@@ -364,7 +364,7 @@
 <a href=#286 id=286 data-nosnippet>286</a>            <span class="comment">// SAFETY: construction selects a supported backend for every descendant.
 <a href=#287 id=287 data-nosnippet>287</a>            </span><span class="kw">let </span>change = <span class="kw">unsafe </span>{
 <a href=#288 id=288 data-nosnippet>288</a>                <span class="kw">match </span><a class="self" href="#285">self</a>.backend {
-<a href=#289 id=289 data-nosnippet>289</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#5">Scalar</a> =&gt; <a class="self" href="#285">self</a>.<a href="#380-470">update_node</a>::&lt;<span class="number">0</span>, <a href="#285">TO_LEAF</a>&gt;(
+<a href=#289 id=289 data-nosnippet>289</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#3">Scalar</a> =&gt; <a class="self" href="#285">self</a>.<a href="#380-470">update_node</a>::&lt;<span class="number">0</span>, <a href="#285">TO_LEAF</a>&gt;(
 <a href=#290 id=290 data-nosnippet>290</a>                        <a class="self" href="#285">self</a>.branches.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.len">len</a>(),
 <a href=#291 id=291 data-nosnippet>291</a>                        <span class="number">0</span>,
 <a href=#292 id=292 data-nosnippet>292</a>                        <a class="self" href="#285">self</a>.len,
@@ -372,7 +372,7 @@
 <a href=#294 id=294 data-nosnippet>294</a>                        <a href="#285">action</a>,
 <a href=#295 id=295 data-nosnippet>295</a>                        K::<a href="#115">tag_unit</a>(),
 <a href=#296 id=296 data-nosnippet>296</a>                    ),
-<a href=#297 id=297 data-nosnippet>297</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#6">Avx2</a> =&gt; <a class="self" href="#285">self</a>.<a href="#380-470">update_node</a>::&lt;<span class="number">1</span>, <a href="#285">TO_LEAF</a>&gt;(
+<a href=#297 id=297 data-nosnippet>297</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#4">Avx2</a> =&gt; <a class="self" href="#285">self</a>.<a href="#380-470">update_node</a>::&lt;<span class="number">1</span>, <a href="#285">TO_LEAF</a>&gt;(
 <a href=#298 id=298 data-nosnippet>298</a>                        <a class="self" href="#285">self</a>.branches.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.len">len</a>(),
 <a href=#299 id=299 data-nosnippet>299</a>                        <span class="number">0</span>,
 <a href=#300 id=300 data-nosnippet>300</a>                        <a class="self" href="#285">self</a>.len,
@@ -380,7 +380,7 @@
 <a href=#302 id=302 data-nosnippet>302</a>                        <a href="#285">action</a>,
 <a href=#303 id=303 data-nosnippet>303</a>                        K::<a href="#115">tag_unit</a>(),
 <a href=#304 id=304 data-nosnippet>304</a>                    ),
-<a href=#305 id=305 data-nosnippet>305</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#7">Avx512</a> =&gt; <a class="self" href="#285">self</a>.<a href="#380-470">update_node</a>::&lt;<span class="number">2</span>, <a href="#285">TO_LEAF</a>&gt;(
+<a href=#305 id=305 data-nosnippet>305</a>                    SimdBackend::<a href="../tools/avx_helper.rs.html#5">Avx512</a> =&gt; <a class="self" href="#285">self</a>.<a href="#380-470">update_node</a>::&lt;<span class="number">2</span>, <a href="#285">TO_LEAF</a>&gt;(
 <a href=#306 id=306 data-nosnippet>306</a>                        <a class="self" href="#285">self</a>.branches.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.len">len</a>(),
 <a href=#307 id=307 data-nosnippet>307</a>                        <span class="number">0</span>,
 <a href=#308 id=308 data-nosnippet>308</a>                        <a class="self" href="#285">self</a>.len,
@@ -396,7 +396,7 @@
 <a href=#318 id=318 data-nosnippet>318</a>        <span class="kw">unsafe fn </span>build&lt;<span class="kw">const </span>ISA: <a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>&gt;(
 <a href=#319 id=319 data-nosnippet>319</a>            keys: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/iter/traits/exact_size/trait.ExactSizeIterator.html">ExactSizeIterator</a>&lt;Item = K::Key&gt;,
 <a href=#320 id=320 data-nosnippet>320</a>            state: K::State,
-<a href=#321 id=321 data-nosnippet>321</a>            backend: <a href="../tools/avx_helper.rs.html#4-8">SimdBackend</a>,
+<a href=#321 id=321 data-nosnippet>321</a>            backend: <a href="../tools/avx_helper.rs.html#2-6">SimdBackend</a>,
 <a href=#322 id=322 data-nosnippet>322</a>        ) -&gt; <span class="self">Self </span>{
 <a href=#323 id=323 data-nosnippet>323</a>            <span class="kw">let </span>len = <a href="#319">keys</a>.<a href="https://doc.rust-lang.org/nightly/core/iter/traits/exact_size/trait.ExactSizeIterator.html#method.len">len</a>();
 <a href=#324 id=324 data-nosnippet>324</a>            <span class="kw">let </span><span class="kw-2">mut </span>keys = <a href="#319">keys</a>.<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.map">map</a>(K::<a href="#112">encode</a>).<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.fuse">fuse</a>();
@@ -447,9 +447,9 @@
 <a href=#369 id=369 data-nosnippet>369</a>                <span class="comment">// SAFETY: construction selects a supported backend.
 <a href=#370 id=370 data-nosnippet>370</a>                </span><span class="kw">unsafe </span>{
 <a href=#371 id=371 data-nosnippet>371</a>                    <span class="kw">match </span><a class="self" href="#363">self</a>.backend {
-<a href=#372 id=372 data-nosnippet>372</a>                        SimdBackend::<a href="../tools/avx_helper.rs.html#5">Scalar</a> =&gt; <a class="self" href="#363">self</a>.<a href="#571-577">fold_with</a>::&lt;<span class="number">0</span>&gt;(<a href="#363">range</a>),
-<a href=#373 id=373 data-nosnippet>373</a>                        SimdBackend::<a href="../tools/avx_helper.rs.html#6">Avx2</a> =&gt; <a class="self" href="#363">self</a>.<a href="#571-577">fold_with</a>::&lt;<span class="number">1</span>&gt;(<a href="#363">range</a>),
-<a href=#374 id=374 data-nosnippet>374</a>                        SimdBackend::<a href="../tools/avx_helper.rs.html#7">Avx512</a> =&gt; <a class="self" href="#363">self</a>.<a href="#571-577">fold_with</a>::&lt;<span class="number">2</span>&gt;(<a href="#363">range</a>),
+<a href=#372 id=372 data-nosnippet>372</a>                        SimdBackend::<a href="../tools/avx_helper.rs.html#3">Scalar</a> =&gt; <a class="self" href="#363">self</a>.<a href="#571-577">fold_with</a>::&lt;<span class="number">0</span>&gt;(<a href="#363">range</a>),
+<a href=#373 id=373 data-nosnippet>373</a>                        SimdBackend::<a href="../tools/avx_helper.rs.html#4">Avx2</a> =&gt; <a class="self" href="#363">self</a>.<a href="#571-577">fold_with</a>::&lt;<span class="number">1</span>&gt;(<a href="#363">range</a>),
+<a href=#374 id=374 data-nosnippet>374</a>                        SimdBackend::<a href="../tools/avx_helper.rs.html#5">Avx512</a> =&gt; <a class="self" href="#363">self</a>.<a href="#571-577">fold_with</a>::&lt;<span class="number">2</span>&gt;(<a href="#363">range</a>),
 <a href=#375 id=375 data-nosnippet>375</a>                    }
 <a href=#376 id=376 data-nosnippet>376</a>                }
 <a href=#377 id=377 data-nosnippet>377</a>            }

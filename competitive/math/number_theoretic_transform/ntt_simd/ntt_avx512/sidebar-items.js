@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["add_vec_avx512","intt_batch_avx512","mul_vec_avx512","normalize_avx512","ntt_batch_avx512","pointwise_multiply_add_avx512","pointwise_multiply_avx512","sub_vec_avx512"]};
+window.SIDEBAR_ITEMS = {"fn":["blend_odd","butterfly_halves","finish_blocks","intt_batch","load_step","multiply","normalize","ntt_batch","pointwise_multiply","store_step","transform_four","twist"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["LAZY_THRESHOLD"],"fn":["add_scalar","finish_blocks","mul_scalar","normalize_scalar","sub_scalar"],"macro":[["ntt_kernel",1]]};

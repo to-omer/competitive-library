@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["convolve_f64_avx2","convolve_i64_avx2","convolve_i64_avx512","dot_one_soa","pack_f64"]};
+window.SIDEBAR_ITEMS = {"fn":["convolve_f64","convolve_i64_avx2","convolve_i64_avx512","product_eight","product_four"],"macro":[["packed_product",1]]};

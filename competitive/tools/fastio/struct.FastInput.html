@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Token reader for little-endian targets. Integer reads require a decimal representation that fits the requested type, with at most that type’s maximum number of digits and an optional `-` for signed types."><title>FastInput in competitive::tools::fastio - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (75a3786af 2026-11-30)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Token reader for little-endian targets. Integer reads require a decimal representation that fits the requested type, with at most that type’s maximum number of digits and an optional `-` for signed types."><title>FastInput in competitive::tools::fastio - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (064405c5f 2026-12-02)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -262,7 +262,7 @@ Subsequent <code>ScanSource</code> reads must satisfy this type’s token requir
 <span data-nosnippet>210</span>        <span class="kw-2">mut </span>count: usize,
 <span data-nosnippet>211</span>    ) {
 <span data-nosnippet>212</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>213</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="self">Self</span>::DECIMAL_BATCH &amp;&amp; <span class="macro">std::is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>213</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="self">Self</span>::DECIMAL_BATCH &amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
 <span data-nosnippet>214</span>            <span class="kw">unsafe </span>{ <span class="self">self</span>.extend_decimal_avx2::&lt;SIGNED&gt;(dst, count) }
 <span data-nosnippet>215</span>        } <span class="kw">else </span>{
 <span data-nosnippet>216</span>            <span class="number">0
@@ -339,7 +339,7 @@ Subsequent <code>ScanSource</code> reads must satisfy this type’s token requir
 <span data-nosnippet>287</span>            );
 <span data-nosnippet>288</span>            <span class="kw">let </span>groups = _mm256_madd_epi16(
 <span data-nosnippet>289</span>                _mm256_maddubs_epi16(digits, _mm256_set1_epi16(<span class="number">0x010a</span>)),
-<span data-nosnippet>290</span>                <a href="scanner.rs.html#42-46">_mm256_set1_epi32</a>(<span class="number">0x00010064</span>),
+<span data-nosnippet>290</span>                _mm256_set1_epi32(<span class="number">0x00010064</span>),
 <span data-nosnippet>291</span>            );
 <span data-nosnippet>292</span>            <span class="kw">if </span>SIGNED {
 <span data-nosnippet>293</span>                <span class="kw">let </span>first =
@@ -402,7 +402,7 @@ Subsequent <code>ScanSource</code> reads must satisfy this type’s token requir
 <span data-nosnippet>350</span>                    </span><span class="kw">while </span>count - written &gt;= <span class="number">48 </span>{
 <span data-nosnippet>351</span>                        <span class="kw">let </span>p = <span class="self">self</span>.ptr;
 <span data-nosnippet>352</span>                        <span class="kw">let </span>separators = u128::from(width(p))
-<span data-nosnippet>353</span>                            | (u128::from(width(p.add(<span class="number">32</span>))) &lt;&lt; <span class="number">32</span>)
+<span data-nosnippet>353</span>                            | (u128::from(width(<a href="../algebra/magma.rs.html#58">p</a>.add(<span class="number">32</span>))) &lt;&lt; <span class="number">32</span>)
 <span data-nosnippet>354</span>                            | (u128::from(width(p.add(<span class="number">64</span>))) &lt;&lt; <span class="number">64</span>);
 <span data-nosnippet>355</span>                        <span class="kw">if </span>separators &amp; mask != pattern {
 <span data-nosnippet>356</span>                            <span class="kw">break</span>;
@@ -512,7 +512,7 @@ Subsequent <code>ScanSource</code> reads must satisfy this type’s token requir
 <span data-nosnippet>460</span>    /// `count` elements, and disjoint from the input.
 <span data-nosnippet>461</span>    </span><span class="kw">pub unsafe fn </span>fill_wide_decimals&lt;<span class="kw">const </span>SIGNED: bool&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, dst: <span class="kw-2">*mut </span>u64, count: usize) {
 <span data-nosnippet>462</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">std::is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
 <span data-nosnippet>464</span>            <span class="kw">unsafe </span>{ <span class="self">self</span>.wide_decimals_avx2::&lt;SIGNED&gt;(dst, count) }
 <span data-nosnippet>465</span>        } <span class="kw">else </span>{
 <span data-nosnippet>466</span>            <span class="number">0
@@ -608,7 +608,7 @@ Subsequent <code>ScanSource</code> reads must satisfy this type’s token requir
 <span data-nosnippet>556</span>                    <span class="kw">if </span>SIGNED {
 <span data-nosnippet>557</span>                        <span class="kw">let </span>value = prefix + FastInput::parse_ud16(digits);
 <span data-nosnippet>558</span>                        dst.add(i).write(<span class="kw">if </span><span class="kw-2">*</span>q == <span class="string">b'-' </span>{
-<span data-nosnippet>559</span>                            <a href="../algebra/magma.rs.html#4-18">value</a>.wrapping_neg()
+<span data-nosnippet>559</span>                            value.wrapping_neg()
 <span data-nosnippet>560</span>                        } <span class="kw">else </span>{
 <span data-nosnippet>561</span>                            value
 <span data-nosnippet>562</span>                        });
@@ -775,7 +775,7 @@ Subsequent <code>ScanSource</code> reads must satisfy this type’s token requir
 <span data-nosnippet>723</span>    #[target_feature(enable = <span class="string">"ssse3"</span>)]
 <span data-nosnippet>724</span>    #[inline]
 <span data-nosnippet>725</span>    </span><span class="kw">unsafe fn </span>parse_ud16(digits: std::arch::x86_64::__m128i) -&gt; u64 {
-<span data-nosnippet>726</span>        <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
+<span data-nosnippet>726</span>        <span class="kw">use </span>std::<a href="../num/zero_one.rs.html#2">arch</a>::x86_64::<span class="kw-2">*</span>;
 <span data-nosnippet>727</span>        <span class="kw">let </span>pairs = _mm_maddubs_epi16(digits, _mm_set1_epi16(<span class="number">0x010a</span>));
 <span data-nosnippet>728</span>        <span class="kw">let </span>quads = _mm_madd_epi16(pairs, _mm_set1_epi32(<span class="number">0x00010064</span>));
 <span data-nosnippet>729</span>        <span class="kw">let </span>octets = _mm_add_epi64(
@@ -825,7 +825,7 @@ Subsequent <code>ScanSource</code> reads must satisfy this type’s token requir
 <span data-nosnippet>773</span>                    <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">4 </span>+ four <span class="kw">as </span>usize);
 <span data-nosnippet>774</span>                }
 <span data-nosnippet>775</span>            } <span class="kw">else if </span>(rem &amp; <span class="number">0xf0f0</span>) == <span class="number">0 </span>{
-<span data-nosnippet>776</span>                res = res
+<span data-nosnippet>776</span>                res = <a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Div.html">res</a>
 <span data-nosnippet>777</span>                    .wrapping_mul(<span class="number">100</span>)
 <span data-nosnippet>778</span>                    .wrapping_add((((rem &gt;&gt; <span class="number">8</span>).wrapping_add(rem.wrapping_mul(<span class="number">10</span>))) &amp; <span class="number">0xff</span>) <span class="kw">as </span>u64);
 <span data-nosnippet>779</span>                <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">3</span>);
@@ -869,7 +869,7 @@ Subsequent <code>ScanSource</code> reads must satisfy this type’s token requir
 <span data-nosnippet>817</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">5</span>);
 <span data-nosnippet>818</span>                    } <span class="kw">else if </span>(rem &amp; <span class="number">0xf0f0f0</span>) == <span class="number">0 </span>{
 <span data-nosnippet>819</span>                        res = res.wrapping_mul(<span class="number">1000</span>).wrapping_add(
-<span data-nosnippet>820</span>                            ((rem &amp; <span class="number">0xff</span>) <span class="kw">as </span>u64)
+<span data-nosnippet>820</span>                            ((<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Mul.html">rem</a> &amp; <span class="number">0xff</span>) <span class="kw">as </span>u64)
 <span data-nosnippet>821</span>                                .wrapping_mul(<span class="number">100</span>)
 <span data-nosnippet>822</span>                                .wrapping_add((((rem.wrapping_mul(<span class="number">2561</span>)) &amp; <span class="number">0xff0000</span>) &gt;&gt; <span class="number">16</span>) <span class="kw">as </span>u64),
 <span data-nosnippet>823</span>                        );
@@ -966,7 +966,7 @@ Subsequent <code>ScanSource</code> reads must satisfy this type’s token requir
 <span data-nosnippet>210</span>        <span class="kw-2">mut </span>count: usize,
 <span data-nosnippet>211</span>    ) {
 <span data-nosnippet>212</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>213</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="self">Self</span>::DECIMAL_BATCH &amp;&amp; <span class="macro">std::is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>213</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="self">Self</span>::DECIMAL_BATCH &amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
 <span data-nosnippet>214</span>            <span class="kw">unsafe </span>{ <span class="self">self</span>.extend_decimal_avx2::&lt;SIGNED&gt;(dst, count) }
 <span data-nosnippet>215</span>        } <span class="kw">else </span>{
 <span data-nosnippet>216</span>            <span class="number">0
@@ -1216,7 +1216,7 @@ Subsequent <code>ScanSource</code> reads must satisfy this type’s token requir
 <span data-nosnippet>460</span>    /// `count` elements, and disjoint from the input.
 <span data-nosnippet>461</span>    </span><span class="kw">pub unsafe fn </span>fill_wide_decimals&lt;<span class="kw">const </span>SIGNED: bool&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, dst: <span class="kw-2">*mut </span>u64, count: usize) {
 <span data-nosnippet>462</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">std::is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
 <span data-nosnippet>464</span>            <span class="kw">unsafe </span>{ <span class="self">self</span>.wide_decimals_avx2::&lt;SIGNED&gt;(dst, count) }
 <span data-nosnippet>465</span>        } <span class="kw">else </span>{
 <span data-nosnippet>466</span>            <span class="number">0
@@ -1585,7 +1585,7 @@ Subsequent <code>ScanSource</code> reads must satisfy this type’s token requir
 <span data-nosnippet>829</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">3</span>);
 <span data-nosnippet>830</span>                    } <span class="kw">else if </span>(rem &amp; <span class="number">0xf0</span>) == <span class="number">0 </span>{
 <span data-nosnippet>831</span>                        res = res.wrapping_mul(<span class="number">10</span>).wrapping_add((rem &amp; <span class="number">0x0000000f</span>) <span class="kw">as </span>u64);
-<span data-nosnippet>832</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">2</span>);
+<span data-nosnippet>832</span>                        <span class="self">self</span>.<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Sub.html">ptr</a> = <span class="self">self</span>.ptr.add(<span class="number">2</span>);
 <span data-nosnippet>833</span>                    } <span class="kw">else </span>{
 <span data-nosnippet>834</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">1</span>);
 <span data-nosnippet>835</span>                    }
@@ -1947,7 +1947,7 @@ according to <code>SIGNED</code>. The destination must be aligned, writable for
 <span data-nosnippet>611</span>                {
 <span data-nosnippet>612</span>                    <span class="kw">return </span><span class="bool-val">false</span>;
 <span data-nosnippet>613</span>                }
-<span data-nosnippet>614</span>                <span class="kw">for </span><a href="../algebra/magma.rs.html#15">i</a> <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
+<span data-nosnippet>614</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
 <span data-nosnippet>615</span>                    <span class="kw">let </span>q = p.add(i * STRIDE);
 <span data-nosnippet>616</span>                    <span class="kw">let </span>negative = SIGNED &amp;&amp; <span class="kw-2">*</span>q == <span class="string">b'-'</span>;
 <span data-nosnippet>617</span>                    <span class="kw">let </span><span class="kw-2">mut </span>prefix = ptr::read_unaligned(q.cast::&lt;u32&gt;()) &amp; <span class="number">0x0f0f0f0f</span>;
@@ -1979,7 +1979,7 @@ according to <code>SIGNED</code>. The destination must be aligned, writable for
 <span data-nosnippet>643</span>                    <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
 <span data-nosnippet>644</span>                    <span class="kw">if </span><span class="kw-2">*</span><span class="self">self</span>.ptr.add(<span class="number">19</span>) &lt;= <span class="string">b' ' </span>{
 <span data-nosnippet>645</span>                        <span class="kw">while </span>i &lt; <span class="number">512 </span>&amp;&amp; fixed::&lt;<span class="number">20</span>, SIGNED&gt;(<span class="self">self</span>.ptr, dst.add(i)) {
-<span data-nosnippet>646</span>                            <span class="self">self</span>.ptr = <a class="self" href="../algebra/magma.rs.html#56">self</a>.ptr.add(<span class="number">80</span>);
+<span data-nosnippet>646</span>                            <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">80</span>);
 <span data-nosnippet>647</span>                            i += <span class="number">4</span>;
 <span data-nosnippet>648</span>                        }
 <span data-nosnippet>649</span>                    } <span class="kw">else if </span><span class="kw-2">*</span><span class="self">self</span>.ptr.add(<span class="number">20</span>) &lt;= <span class="string">b' ' </span>{
@@ -2045,7 +2045,7 @@ according to <code>SIGNED</code>. The destination must be aligned, writable for
 <span data-nosnippet>210</span>        <span class="kw-2">mut </span>count: usize,
 <span data-nosnippet>211</span>    ) {
 <span data-nosnippet>212</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>213</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="self">Self</span>::DECIMAL_BATCH &amp;&amp; <span class="macro">std::is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>213</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="self">Self</span>::DECIMAL_BATCH &amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
 <span data-nosnippet>214</span>            <span class="kw">unsafe </span>{ <span class="self">self</span>.<span class="highlight focus">extend_decimal_avx2</span>::&lt;SIGNED&gt;(dst, count) }
 <span data-nosnippet>215</span>        } <span class="kw">else </span>{
 <span data-nosnippet>216</span>            <span class="number">0
@@ -2092,7 +2092,7 @@ according to <code>SIGNED</code>. The destination must be aligned, writable for
 <span data-nosnippet>257</span>        }
 <span data-nosnippet>258</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.wide_decimal" class="method"><a class="src rightside" href="../../../src/competitive/tools/fastio.rs.html#447-455">Source</a><h4 class="code-header">unsafe fn <a href="#method.wide_decimal" class="fn">wide_decimal</a>&lt;const SIGNED: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;(&amp;mut self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-9"><a href="#scraped-examples-9">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[10,10],&#34;../../../src/competitive/tools/fastio.rs.html#471&#34;,&#34;line 471&#34;],[[233,233],&#34;../../../src/competitive/tools/fastio.rs.html#694&#34;,&#34;line 694&#34;]]"><div class="scraped-example-title">crates/competitive/src/tools/fastio.rs (<a href="../../../src/competitive/tools/fastio.rs.html#471">line 471</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>461</span>    <span class="kw">pub unsafe fn </span>fill_wide_decimals&lt;<span class="kw">const </span>SIGNED: bool&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, dst: <span class="kw-2">*mut </span>u64, count: usize) {
 <span data-nosnippet>462</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">std::is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
 <span data-nosnippet>464</span>            <span class="kw">unsafe </span>{ <span class="self">self</span>.wide_decimals_avx2::&lt;SIGNED&gt;(dst, count) }
 <span data-nosnippet>465</span>        } <span class="kw">else </span>{
 <span data-nosnippet>466</span>            <span class="number">0
@@ -2295,7 +2295,7 @@ according to <code>SIGNED</code>. The destination must be aligned, writable for
 <span data-nosnippet>663</span>                <span class="comment">// At least two bytes per token; the margin covers the last token's full width.
 <span data-nosnippet>664</span>                </span><span class="kw">let </span>bytes = (<span class="number">2 </span>* (remaining - <span class="number">32</span>)).min(<span class="number">1 </span>&lt;&lt; <span class="number">17</span>);
 <span data-nosnippet>665</span>                <span class="kw">let </span><span class="kw-2">mut </span>end = <span class="self">self</span>.ptr.add(bytes);
-<span data-nosnippet>666</span>                <span class="kw">while </span><span class="kw-2">*</span><a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">end</a> &gt; <span class="string">b' ' </span>{
+<span data-nosnippet>666</span>                <span class="kw">while </span><span class="kw-2">*</span>end &gt; <span class="string">b' ' </span>{
 <span data-nosnippet>667</span>                    end = end.add(<span class="number">1</span>);
 <span data-nosnippet>668</span>                }
 <span data-nosnippet>669</span>                end = end.add(<span class="number">1</span>);
@@ -2345,7 +2345,7 @@ according to <code>SIGNED</code>. The destination must be aligned, writable for
     count: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
 ) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-10"><a href="#scraped-examples-10">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/tools/fastio.rs.html#464&#34;,&#34;line 464&#34;]]"><div class="scraped-example-title">crates/competitive/src/tools/fastio.rs (<a href="../../../src/competitive/tools/fastio.rs.html#464">line 464</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>461</span>    <span class="kw">pub unsafe fn </span>fill_wide_decimals&lt;<span class="kw">const </span>SIGNED: bool&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, dst: <span class="kw-2">*mut </span>u64, count: usize) {
 <span data-nosnippet>462</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">std::is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
 <span data-nosnippet>464</span>            <span class="kw">unsafe </span>{ <span class="self">self</span>.<span class="highlight focus">wide_decimals_avx2</span>::&lt;SIGNED&gt;(dst, count) }
 <span data-nosnippet>465</span>        } <span class="kw">else </span>{
 <span data-nosnippet>466</span>            <span class="number">0
@@ -2490,7 +2490,7 @@ according to <code>SIGNED</code>. The destination must be aligned, writable for
 <span data-nosnippet>460</span>    /// `count` elements, and disjoint from the input.
 <span data-nosnippet>461</span>    </span><span class="kw">pub unsafe fn </span>fill_wide_decimals&lt;<span class="kw">const </span>SIGNED: bool&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, dst: <span class="kw-2">*mut </span>u64, count: usize) {
 <span data-nosnippet>462</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">std::is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
 <span data-nosnippet>464</span>            <span class="kw">unsafe </span>{ <span class="self">self</span>.wide_decimals_avx2::&lt;SIGNED&gt;(dst, count) }
 <span data-nosnippet>465</span>        } <span class="kw">else </span>{
 <span data-nosnippet>466</span>            <span class="number">0
@@ -2854,12 +2854,12 @@ according to <code>SIGNED</code>. The destination must be aligned, writable for
 <span data-nosnippet>824</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">4</span>);
 <span data-nosnippet>825</span>                    } <span class="kw">else if </span>(rem &amp; <span class="number">0xf0f0</span>) == <span class="number">0 </span>{
 <span data-nosnippet>826</span>                        res = res.wrapping_mul(<span class="number">100</span>).wrapping_add(
-<span data-nosnippet>827</span>                            (((rem &gt;&gt; <span class="number">8</span>).wrapping_add(rem.wrapping_mul(<span class="number">10</span>))) &amp; <span class="number">0xff</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">u64</a>,
+<span data-nosnippet>827</span>                            (((rem &gt;&gt; <span class="number">8</span>).wrapping_add(rem.wrapping_mul(<span class="number">10</span>))) &amp; <span class="number">0xff</span>) <span class="kw">as </span>u64,
 <span data-nosnippet>828</span>                        );
 <span data-nosnippet>829</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">3</span>);
 <span data-nosnippet>830</span>                    } <span class="kw">else if </span>(rem &amp; <span class="number">0xf0</span>) == <span class="number">0 </span>{
 <span data-nosnippet>831</span>                        res = res.wrapping_mul(<span class="number">10</span>).wrapping_add((rem &amp; <span class="number">0x0000000f</span>) <span class="kw">as </span>u64);
-<span data-nosnippet>832</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.<a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html#method.max">ptr</a>.add(<span class="number">2</span>);
+<span data-nosnippet>832</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">2</span>);
 <span data-nosnippet>833</span>                    } <span class="kw">else </span>{
 <span data-nosnippet>834</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">1</span>);
 <span data-nosnippet>835</span>                    }
@@ -3075,7 +3075,7 @@ according to <code>SIGNED</code>. The destination must be aligned, writable for
 <span data-nosnippet>210</span>        <span class="kw-2">mut </span>count: usize,
 <span data-nosnippet>211</span>    ) {
 <span data-nosnippet>212</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>213</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="self">Self</span>::DECIMAL_BATCH &amp;&amp; <span class="macro">std::is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>213</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="self">Self</span>::DECIMAL_BATCH &amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
 <span data-nosnippet>214</span>            <span class="kw">unsafe </span>{ <span class="self">self</span>.extend_decimal_avx2::&lt;SIGNED&gt;(dst, count) }
 <span data-nosnippet>215</span>        } <span class="kw">else </span>{
 <span data-nosnippet>216</span>            <span class="number">0
@@ -3322,7 +3322,7 @@ according to <code>SIGNED</code>. The destination must be aligned, writable for
 <span data-nosnippet>460</span>    /// `count` elements, and disjoint from the input.
 <span data-nosnippet>461</span>    </span><span class="kw">pub unsafe fn </span>fill_wide_decimals&lt;<span class="kw">const </span>SIGNED: bool&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, dst: <span class="kw-2">*mut </span>u64, count: usize) {
 <span data-nosnippet>462</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">std::is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>463</span>        </span><span class="kw">let </span>written = <span class="kw">if </span>count &gt;= <span class="number">1024 </span>&amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
 <span data-nosnippet>464</span>            <span class="kw">unsafe </span>{ <span class="self">self</span>.wide_decimals_avx2::&lt;SIGNED&gt;(dst, count) }
 <span data-nosnippet>465</span>        } <span class="kw">else </span>{
 <span data-nosnippet>466</span>            <span class="number">0
@@ -3686,12 +3686,12 @@ according to <code>SIGNED</code>. The destination must be aligned, writable for
 <span data-nosnippet>824</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">4</span>);
 <span data-nosnippet>825</span>                    } <span class="kw">else if </span>(rem &amp; <span class="number">0xf0f0</span>) == <span class="number">0 </span>{
 <span data-nosnippet>826</span>                        res = res.wrapping_mul(<span class="number">100</span>).wrapping_add(
-<span data-nosnippet>827</span>                            (((rem &gt;&gt; <span class="number">8</span>).wrapping_add(rem.wrapping_mul(<span class="number">10</span>))) &amp; <span class="number">0xff</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">u64</a>,
+<span data-nosnippet>827</span>                            (((rem &gt;&gt; <span class="number">8</span>).wrapping_add(rem.wrapping_mul(<span class="number">10</span>))) &amp; <span class="number">0xff</span>) <span class="kw">as </span>u64,
 <span data-nosnippet>828</span>                        );
 <span data-nosnippet>829</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">3</span>);
 <span data-nosnippet>830</span>                    } <span class="kw">else if </span>(rem &amp; <span class="number">0xf0</span>) == <span class="number">0 </span>{
 <span data-nosnippet>831</span>                        res = res.wrapping_mul(<span class="number">10</span>).wrapping_add((rem &amp; <span class="number">0x0000000f</span>) <span class="kw">as </span>u64);
-<span data-nosnippet>832</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.<a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html#method.max">ptr</a>.add(<span class="number">2</span>);
+<span data-nosnippet>832</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">2</span>);
 <span data-nosnippet>833</span>                    } <span class="kw">else </span>{
 <span data-nosnippet>834</span>                        <span class="self">self</span>.ptr = <span class="self">self</span>.ptr.add(<span class="number">1</span>);
 <span data-nosnippet>835</span>                    }
