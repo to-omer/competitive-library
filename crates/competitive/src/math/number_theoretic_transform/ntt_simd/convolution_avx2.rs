@@ -513,11 +513,13 @@ unsafe fn ntt_blocks_avx2<M, const REFLECT: bool>(
 }
 
 #[target_feature(enable = "avx2")]
-unsafe fn intt_blocks_avx2<M>(a: *mut u32, n: usize)
+pub unsafe fn inverse_transform_blocks_avx2<M>(f: &mut [MInt<M>], scale: u32)
 where
     M: Montgomery32NttModulus,
 {
-    let inv = M::mod_inv(<M as MIntConvert<u32>>::from(n as u32));
+    let n = f.len() / 8;
+    let a = f.as_mut_ptr().cast::<u32>();
+    let inv = M::mod_mul(M::mod_inv(<M as MIntConvert<u32>>::from(n as u32)), scale);
     let modulus = _mm256_set1_epi32(M::MOD as i32);
     let modulus2 = _mm256_set1_epi32(M::MOD.wrapping_mul(2) as i32);
     let wide = matches!(simd_backend(), SimdBackend::Avx512);
@@ -607,6 +609,7 @@ where
     let mod2_vec = _mm256_set1_epi32(M::MOD.wrapping_add(M::MOD) as i32);
     let r_vec = _mm256_set1_epi32(M::R as i32);
     let mut root = M::N1;
+    let wide = matches!(simd_backend(), SimdBackend::Avx512);
     for tile in (0..n).step_by(TILE) {
         let count = (n - tile).min(TILE);
         let mut work = std::mem::MaybeUninit::<[__m256i; 2 * TILE]>::uninit();
@@ -639,6 +642,10 @@ where
             let rate = M::INFO.rate3_packed[((tile + group + 4) >> 2).trailing_zeros() as usize][1];
             root = M::mod_mul(root, rate);
         }
+        if wide {
+            convolve_8_tile_avx512::<M>(f.add(tile << 3), g.add(tile << 3), work, count);
+            continue;
+        }
         for group in (0..count).step_by(4) {
             let mut even = [_mm256_setzero_si256(); 4];
             let mut odd = [_mm256_setzero_si256(); 4];
@@ -662,6 +669,36 @@ where
                 store_block_avx2(f, tile + group + j, normalize_avx2(x, mod_vec, mod2_vec));
                 j += 1;
             }
+        }
+    }
+}
+
+#[target_feature(enable = "avx2,avx512f,avx512dq")]
+unsafe fn convolve_8_tile_avx512<M>(f: *mut u32, g: *const u32, work: *const u32, count: usize)
+where
+    M: Montgomery32NttModulus,
+{
+    let modulus = _mm512_set1_epi32(M::MOD as i32);
+    let modulus2 = _mm256_set1_epi32((2 * M::MOD) as i32);
+    let r = _mm512_set1_epi32(M::R as i32);
+    for group in (0..count).step_by(4) {
+        let mut sum = [_mm512_setzero_si512(); 4];
+        for l in 0..8 {
+            for (j, sum) in sum.iter_mut().enumerate() {
+                let block = group + j;
+                let x = _mm256_loadu_si256(work.add((block << 4) + 8 - l).cast());
+                let x = _mm512_cvtepu32_epi64(x);
+                let y = _mm512_set1_epi32(*g.add((block << 3) + l) as i32);
+                *sum = _mm512_add_epi64(*sum, _mm512_mul_epu32(x, y));
+            }
+        }
+        // Read all of g in the group before writing f because they may alias in a square.
+        for (j, sum) in sum.into_iter().enumerate() {
+            let m = montgomery_simd::mul_epu32_512(sum, r);
+            let reduced = _mm512_add_epi64(sum, _mm512_mul_epu32(m, modulus));
+            let reduced = _mm512_cvtepi64_epi32(_mm512_srli_epi64::<32>(reduced));
+            let reduced = normalize_avx2(reduced, _mm512_castsi512_si256(modulus), modulus2);
+            store_block_avx2(f, group + j, reduced);
         }
     }
 }
@@ -705,22 +742,12 @@ where
 }
 
 #[target_feature(enable = "avx2")]
-pub unsafe fn inverse_transform_blocks_avx2<M>(f: &mut [MInt<M>])
-where
-    M: Montgomery32NttModulus,
-{
-    let n = f.len() >> 3;
-    let f = f.as_mut_ptr() as *mut u32;
-    intt_blocks_avx2::<M>(f, n);
-}
-
-#[target_feature(enable = "avx2")]
 pub unsafe fn double_blocks_avx2<M>(a: &mut [MInt<M>], monic: bool)
 where
     M: Montgomery32NttModulus,
 {
     super::finish_blocks::<M, true>(a);
-    inverse_transform_blocks_avx2(a);
+    inverse_transform_blocks_avx2(a, M::N1);
     super::super::twist(a, monic);
     ntt_blocks_avx2::<M, false>(
         a.as_mut_ptr().cast(),
@@ -768,5 +795,5 @@ pub unsafe fn reversion_product_avx2<M>(
     }
     let a = p.as_mut_ptr().cast();
     convolve_8_avx2::<M>(a, q.as_ptr().cast(), n);
-    intt_blocks_avx2::<M>(a, n);
+    inverse_transform_blocks_avx2(p, M::N1);
 }

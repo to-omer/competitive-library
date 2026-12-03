@@ -279,7 +279,9 @@ where
                     .iter()
                     .cloned(),
             );
-            let factor = C::transform(f.data.clone(), 2 * i);
+            let mut prefix = Vec::with_capacity(2 * i);
+            prefix.extend_from_slice(&f.data);
+            let factor = C::transform(prefix, 2 * i);
             let mut error_fft = C::transform(error, 2 * i);
             C::multiply(&mut error_fft, &factor);
             error = C::inverse_transform(error_fft, 2 * i);
@@ -345,32 +347,36 @@ where
         let modulus = <T::Base as MIntConvert<usize>>::mod_into();
         let mut inv = vec![T::zero(); deg + 1];
         inv[1] = T::one();
+        let mut quotient = modulus;
+        let mut factor = T::zero();
+        let mut remainder = 0;
         for i in 2..=deg {
-            inv[i] = -T::from(modulus / i) * &inv[modulus % i];
+            // For a fixed quotient, p % i decreases by that quotient at every step.
+            if remainder < quotient {
+                quotient = modulus / i;
+                remainder = modulus % i;
+                factor = -T::from(quotient);
+            } else {
+                remainder -= quotient;
+            }
+            inv[i] = factor.clone() * &inv[remainder];
         }
-        let block = deg.next_power_of_two() / 16;
+        let block = deg.next_power_of_two() / 32;
+        #[cfg(target_arch = "x86_64")]
+        let block = if is_x86_feature_detected!("avx512f") {
+            block * 2
+        } else {
+            block
+        };
         let prefix = Self::from_vec(data[..block.min(data.len())].to_vec());
         let logarithm = POW.then(|| prefix.log(block) * &power);
-        let (mut kernel, mut kernel_inverse, previous_inverse_fft) = logarithm
-            .as_ref()
-            .unwrap_or(&prefix)
-            .exp_newton(block, &indices, &inv);
-        if POW {
-            // The differential equation is homogeneous. Scaling the seed fixes g(0).
+        let mut kernel = logarithm.as_ref().unwrap_or(&prefix).exp(block);
+        let kernel_inverse = if POW {
             kernel *= initial;
-            kernel_inverse = (prefix * &kernel).inv(block);
+            (prefix * &kernel).inv(block)
         } else {
-            let mut error_fft = C::transform_ntt(kernel.data.clone(), block);
-            C::multiply_prefix(&mut error_fft, &previous_inverse_fft);
-            let error = C::inverse_transform_ntt(error_fft, block);
-            let mut error_fft =
-                C::transform_ntt(error.into_iter().skip(block / 2).collect(), block);
-            C::multiply_prefix(&mut error_fft, &previous_inverse_fft);
-            let error = C::inverse_transform_ntt(error_fft, block / 2);
-            kernel_inverse
-                .data
-                .extend(error.into_iter().take(block / 2).map(Neg::neg));
-        }
+            kernel.inv(block)
+        };
         let kernel_data = kernel.data;
         let kernel_inverse_data = kernel_inverse.data;
         let kernel_inverse = C::transform(kernel_inverse_data, block * 2);
@@ -435,80 +441,6 @@ where
         Self::from_vec(result)
     }
 
-    fn exp_newton(&self, deg: usize, indices: &[T], inv: &[T]) -> (Self, Self, C::F)
-    where
-        C: NttReuse<T = Vec<T>>,
-        C::F: Clone,
-    {
-        if deg == 1 {
-            let one = Self::one();
-            return (one.clone(), one.clone(), C::transform_ntt(one.data, 1));
-        }
-        let mut f = Self::from_vec(vec![T::one(), self.coeff(1)]);
-        let mut inverse = Self::one();
-        let mut inverse_fft = C::transform_ntt(inverse.data.clone(), 2);
-        let mut m = 2;
-        while m < deg {
-            let f_fft = C::transform_ntt(f.data.clone(), 2 * m);
-
-            let previous_inverse_fft = inverse_fft;
-            let mut error_fft = previous_inverse_fft.clone();
-            C::multiply_prefix(&mut error_fft, &f_fft);
-            let mut error = C::inverse_transform_ntt(error_fft, m);
-            error[..m / 2].fill(T::zero());
-            let mut error_fft = C::transform_ntt(error, m);
-            C::multiply_prefix(&mut error_fft, &previous_inverse_fft);
-            let error = C::inverse_transform_ntt(error_fft, m);
-            inverse
-                .data
-                .extend(error.into_iter().skip(m / 2).map(Neg::neg));
-            inverse_fft = C::transform_ntt(inverse.data.clone(), 2 * m);
-
-            let mut delta = Self::from_vec(
-                self.data
-                    .iter()
-                    .take(m)
-                    .enumerate()
-                    .skip(1)
-                    .map(|(i, value)| value.clone() * &indices[i])
-                    .collect(),
-            );
-            delta.resize(m);
-            let mut delta_fft = C::transform_ntt(delta.data, m);
-            C::multiply_prefix(&mut delta_fft, &f_fft);
-            let mut delta = Self::from_vec(C::inverse_transform_ntt(delta_fft, m));
-            for i in 1..f.length() {
-                delta[i - 1] -= f[i].clone() * &indices[i];
-            }
-            delta.resize(2 * m);
-            for i in (0..m - 1).rev() {
-                delta.data[m + i] = delta.data[i].clone();
-            }
-            delta.data[..m - 1].fill(T::zero());
-            let mut delta_fft = C::transform_ntt(delta.data, 2 * m);
-            C::multiply_prefix(&mut delta_fft, &inverse_fft);
-            let mut delta = C::inverse_transform_ntt(delta_fft, 2 * m);
-            delta.pop();
-            delta.push(T::zero());
-            let target = (2 * m).min(deg);
-            for i in (1..target).rev() {
-                delta[i] = delta[i - 1].clone() * &inv[i];
-            }
-            delta[0] = T::zero();
-            delta[target..].fill(T::zero());
-            for i in m..(2 * m).min(self.length()) {
-                delta[i] += self[i].clone();
-            }
-            delta[..m].fill(T::zero());
-            let mut delta_fft = C::transform_ntt(delta, 2 * m);
-            C::multiply_prefix(&mut delta_fft, &f_fft);
-            let delta = C::inverse_transform_ntt(delta_fft, 2 * m);
-            f.data
-                .extend(delta.into_iter().skip(m).take((deg - m).min(m)));
-            m *= 2;
-        }
-        (f, inverse, inverse_fft)
-    }
     pub fn log(&self, deg: usize) -> Self {
         if deg == 0 {
             return Self::zero();
@@ -520,43 +452,54 @@ where
         if let Some(f) = SparseOperation::Log.coefficients(&self.data, deg, T::zero) {
             return Self::from_vec(f);
         }
-        let n = deg - 1;
+        self.prefix_ref(deg)
+            .diff()
+            .quotient_prefix(self, deg - 1)
+            .integral()
+    }
+
+    pub fn quotient_prefix(self, divisor: &Self, n: usize) -> Self {
         if n <= 64 {
-            return (self.inv(deg) * self.prefix_ref(deg).diff())
-                .prefix(n)
-                .integral();
+            return (divisor.inv(n) * self).prefix(n);
         }
         let half = n.next_power_of_two() / 2;
-        let derivative = self.prefix_ref(deg).diff();
-        let inverse = C::transform(self.inv(half).data, half * 2);
-        let mut quotient = C::transform(derivative.prefix_ref(half).data, half * 2);
+        let divisor_inverse = divisor.inv(half);
+        let tail = n - half;
+        let short_inverse =
+            (tail > 4 && tail <= half / 2).then(|| divisor_inverse.prefix_ref(tail));
+        let inverse = C::transform(divisor_inverse.data, half * 2);
+        let mut quotient = C::transform(self.prefix_ref(half).data, half * 2);
         C::multiply(&mut quotient, &inverse);
         let mut result = C::inverse_transform(quotient, half * 2);
         result.truncate(half);
-        if n - half <= 4 {
-            let inverse = T::one() / self[0].clone();
+        if tail <= 4 {
+            let inverse = T::one() / divisor[0].clone();
             for i in half..n {
-                let mut value = derivative.coeff(i);
-                for j in 1..=i.min(self.length() - 1) {
-                    value -= self[j].clone() * &result[i - j];
+                let mut value = self.coeff(i);
+                for j in 1..=i.min(divisor.length() - 1) {
+                    value -= divisor[j].clone() * &result[i - j];
                 }
                 result.push(value * &inverse);
             }
-            return Self::from_vec(result).integral();
+            return Self::from_vec(result);
         }
         let quotient = C::transform(result.clone(), half * 2);
-        let mut error = C::transform(self.prefix_ref(n).data, half * 2);
+        let mut error = C::transform(divisor.prefix_ref(n).data, half * 2);
         C::multiply(&mut error, &quotient);
         let mut error = C::inverse_transform(error, half * 2);
-        for i in 0..n - half {
-            error[i] = derivative.coeff(half + i) - &error[half + i];
+        for i in 0..tail {
+            error[i] = self.coeff(half + i) - &error[half + i];
         }
-        error.truncate(n - half);
-        let mut error = C::transform(error, half * 2);
-        C::multiply(&mut error, &inverse);
-        let error = C::inverse_transform(error, half * 2);
-        result.extend(error.into_iter().take(n - half));
-        Self::from_vec(result).integral()
+        error.truncate(tail);
+        let correction = if let Some(short_inverse) = short_inverse {
+            C::convolve(error, short_inverse.data)
+        } else {
+            let mut error = C::transform(error, half * 2);
+            C::multiply(&mut error, &inverse);
+            C::inverse_transform(error, half * 2)
+        };
+        result.extend(correction.into_iter().take(tail));
+        Self::from_vec(result)
     }
     pub fn pow(&self, rhs: usize, deg: usize) -> Self
     where
@@ -978,28 +921,54 @@ where
         C: NttReuse<T = Vec<T>>,
         C::F: Clone,
     {
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("avx2") {
+            // SAFETY: AVX2 is available on this CPU.
+            return unsafe { self.evaluate_tree_avx2(points) };
+        }
+        self.evaluate_tree(points)
+    }
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx2")]
+    fn evaluate_tree_avx2(self, points: &[T]) -> Vec<T>
+    where
+        C: NttReuse<T = Vec<T>>,
+        C::F: Clone,
+    {
+        self.evaluate_tree(points)
+    }
+    #[inline(always)]
+    fn evaluate_tree(self, points: &[T]) -> Vec<T>
+    where
+        C: NttReuse<T = Vec<T>>,
+        C::F: Clone,
+    {
         let n = points.len();
         if n <= 32 || self.length() <= 32 {
             return points.iter().map(|p| self.eval(p.clone())).collect();
         }
         let size = n.next_power_of_two();
-        let block = 16;
+        let block = 32;
         let leaves = size / block;
         let mut subproduct_tree = Vec::with_capacity(leaves * 2);
         subproduct_tree.resize_with(leaves * 2, || None);
-        let mut leaf_products = Vec::with_capacity(leaves);
-        for i in 0..leaves {
-            let mut product = vec![T::one()];
-            for j in 0..block {
-                let x = points.get(i * block + j).cloned().unwrap_or_else(T::zero);
-                product.push(T::one());
-                for k in (1..=j).rev() {
-                    product[k] = product[k - 1].clone() - x.clone() * &product[k];
+        let mut leaf_products: Vec<[T; 17]> = Vec::with_capacity(2 * leaves);
+        for start in (0..2 * leaves).step_by(8) {
+            let points = &points[(start * 16).min(n)..];
+            let count = (2 * leaves - start).min(8);
+            let products = Self::leaf_products(points);
+            leaf_products
+                .extend((0..count).map(|lane| std::array::from_fn(|j| products[j][lane].clone())));
+        }
+        let (pairs, _) = leaf_products.as_chunks::<2>();
+        for (i, [left, right]) in pairs.iter().enumerate() {
+            let mut product = vec![T::zero(); block + 1];
+            for (j, a) in left.iter().enumerate() {
+                for (out, b) in product[j..].iter_mut().zip(right) {
+                    *out += a.clone() * b;
                 }
-                product[0] *= -x;
             }
-            subproduct_tree[leaves + i] = Some(C::transform_ntt(product.clone(), block * 2));
-            leaf_products.push(product);
+            subproduct_tree[leaves + i] = Some(C::transform_ntt(product, block * 2));
         }
         for i in (1..leaves).rev() {
             let mut product = subproduct_tree[i * 2].as_ref().unwrap().clone();
@@ -1016,39 +985,76 @@ where
         uptree_t.resize_with(1, Zero::zero);
         let m = self.length();
         let v = Self::from_vec(product).reversed().resized(m);
-        let s = C::transform(self.data, m * 2);
-        uptree_t.push(v.inv(m).middle_product(&s, m * 2).resized(size));
+        uptree_t.push(
+            self.reversed()
+                .quotient_prefix(&v, m)
+                .reversed()
+                .resized(size),
+        );
         for i in 1..leaves {
             let degree = uptree_t[i].length();
             let spectrum = C::transform_ntt(std::mem::take(&mut uptree_t[i].data), degree);
-            let left = subproduct_tree[i * 2].take().unwrap();
-            let right = subproduct_tree[i * 2 + 1].take().unwrap();
-            let mut child = spectrum.clone();
-            C::multiply_prefix(&mut child, &right);
-            let mut child = C::inverse_transform_ntt(child, degree);
-            child.drain(..degree / 2);
-            uptree_t.push(Self::from_vec(child));
-            let mut child = spectrum;
-            C::multiply_prefix(&mut child, &left);
-            let mut child = C::inverse_transform_ntt(child, degree);
-            child.drain(..degree / 2);
-            uptree_t.push(Self::from_vec(child));
+            for node in [i * 2 + 1, i * 2] {
+                let mut child = subproduct_tree[node].take().unwrap();
+                C::multiply_prefix(&mut child, &spectrum);
+                let mut child = C::inverse_transform_ntt(child, degree);
+                child.drain(..degree / 2);
+                uptree_t.push(Self::from_vec(child));
+            }
         }
         let mut result = Vec::with_capacity(n);
-        for ((values, product), points) in uptree_t[leaves..]
+        for ((parent, pair), points) in uptree_t[leaves..]
             .iter()
-            .zip(leaf_products)
+            .zip(pairs)
             .zip(points.chunks(block))
         {
-            let mut remainder = Self::zeros(block);
-            for (j, value) in values.iter().enumerate() {
-                for (r, p) in remainder.data[..=j].iter_mut().zip(&product[block - j..]) {
-                    *r += value.clone() * p;
+            for (side, points) in points.chunks(16).enumerate() {
+                let mut values: [T; 16] = std::array::from_fn(|i| parent[i].clone());
+                for (j, p) in pair[1 - side][..16].iter().enumerate() {
+                    for (value, w) in values.iter_mut().zip(&parent.data[16 - j..]) {
+                        *value += w.clone() * p;
+                    }
                 }
+                let xs = std::array::from_fn(|i| points.get(i).cloned().unwrap_or_else(T::zero));
+                let output = Self::leaf_values(&values, &pair[side], &xs);
+                result.extend(output.into_iter().take(points.len()));
             }
-            result.extend(points.iter().map(|p| remainder.eval(p.clone())));
         }
         result
+    }
+    #[inline(always)]
+    fn leaf_products(xs: &[T]) -> [[T; 8]; 17] {
+        let mut product = std::array::from_fn(|_| std::array::from_fn(|_| T::one()));
+        for j in 0..16 {
+            let x: [T; 8] =
+                std::array::from_fn(|lane| xs.get(16 * lane + j).cloned().unwrap_or_else(T::zero));
+            for k in (1..=j).rev() {
+                for (lane, x) in x.iter().enumerate() {
+                    product[k][lane] = product[k - 1][lane].clone() - x.clone() * &product[k][lane];
+                }
+            }
+            for (p, x) in product[0].iter_mut().zip(x) {
+                *p *= -x;
+            }
+        }
+        product
+    }
+    #[inline(always)]
+    fn leaf_values(values: &[T], product: &[T], xs: &[T; 16]) -> [T; 16] {
+        let mut remainder: [T; 16] = std::array::from_fn(|_| T::zero());
+        for (j, value) in values.iter().enumerate() {
+            for (r, p) in remainder[..=j].iter_mut().zip(&product[16 - j..]) {
+                *r += value.clone() * p;
+            }
+        }
+        let mut output = std::array::from_fn(|_| remainder[15].clone());
+        for coeff in remainder[..15].iter().rev() {
+            for (out, x) in output.iter_mut().zip(xs) {
+                *out *= x;
+                *out += coeff;
+            }
+        }
+        output
     }
     pub fn product_all<I>(iter: I, deg: usize) -> Self
     where

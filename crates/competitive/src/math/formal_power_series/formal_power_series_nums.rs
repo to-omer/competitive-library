@@ -215,10 +215,8 @@ where
         self.data.reverse();
         rhs.data.reverse();
         let n = self.length() - rhs.length() + 1;
-        let mut res = self * rhs.inv(n);
-        res.truncate(n);
-        res.data.reverse();
-        res
+        self.truncate(n);
+        self.quotient_prefix(&rhs, n).reversed()
     }
 }
 impl<T, C> Rem for FormalPowerSeries<T, C>
@@ -228,9 +226,7 @@ where
 {
     type Output = Self;
     fn rem(self, rhs: Self) -> Self::Output {
-        let mut rem = self.clone() - self / rhs.clone() * rhs;
-        rem.trim_tail_zeros();
-        rem
+        self.div_rem(rhs).1
     }
 }
 
@@ -239,11 +235,15 @@ where
     T: FormalPowerSeriesCoefficient,
     C: ConvolveSteps<T = Vec<T>>,
 {
-    pub fn div_rem(self, rhs: Self) -> (Self, Self) {
+    pub fn div_rem(mut self, mut rhs: Self) -> (Self, Self) {
         let div = self.clone() / rhs.clone();
-        let mut rem = self - div.clone() * rhs;
-        rem.trim_tail_zeros();
-        (div, rem)
+        // The remainder has degree below that of the divisor.
+        let len = rhs.length().saturating_sub(1);
+        self.truncate(len);
+        rhs.truncate(len);
+        self -= (div.prefix_ref(len) * rhs).prefix(len);
+        self.trim_tail_zeros();
+        (div, self)
     }
 }
 

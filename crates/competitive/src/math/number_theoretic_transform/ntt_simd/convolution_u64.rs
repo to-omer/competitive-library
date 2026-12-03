@@ -68,16 +68,17 @@ const fn cofactor(index: usize) -> u128 {
 
 #[target_feature(enable = "avx2")]
 fn convolve_u64_residues<const I: usize>(a: &[u64], b: &[u64], size: usize) -> Vec<u32> {
-    // Weight one operand by the inverse CRT cofactor in Montgomery form.
-    let weight = const {
+    // With R = 2^32, encode x as x / R to save a multiplication per input.
+    // The leaf product then holds xy / R^3. The inverse supplies R^3 / cofactor.
+    let scale = const {
         let p = U64Prime::<I>::MOD;
         let r = U64Prime::<I>::R;
-        let one = U64Prime::<I>::N1;
+        let n2 = U64Prime::<I>::N2;
         let c = (cofactor(I) % p as u128) as u32;
-        let inv = mod_pow(mod_mul(c, U64Prime::<I>::N2, p, r), p - 2, p, r, one);
-        mod_mul(inv, U64Prime::<I>::N3, p, r)
+        let inv = mod_pow(mod_mul(c, n2, p, r), p - 2, p, r, U64Prime::<I>::N1);
+        mod_mul(inv, (n2 as u64 * n2 as u64 % p as u64) as u32, p, r)
     };
-    let encode = |input: &[u64], weighted: bool| {
+    let encode = |input: &[u64]| {
         let mut out = Vec::with_capacity(size);
         advise_huge_pages(&mut out);
         out.extend(input.iter().map(|&x| {
@@ -87,17 +88,23 @@ fn convolve_u64_residues<const I: usize>(a: &[u64], b: &[u64], size: usize) -> V
             // Subtract a multiple of p with the same low word as x before division by 2^32.
             let q = lo.wrapping_mul(U64Prime::<I>::R.wrapping_neg());
             let sub = ((q as u64 * p as u64) >> 32) as u32;
-            let val = hi
-                .wrapping_sub(sub)
-                .wrapping_add(if hi < sub { p } else { 0 });
-            MInt::<U64Prime<I>>::new_unchecked(U64Prime::<I>::reduce(
-                val as u64 * if weighted { weight } else { U64Prime::<I>::N2 } as u64,
-            ))
+            // All five primes satisfy 4p < 2^32 < 5p.
+            let hi = hi.min(hi.wrapping_sub(4 * p));
+            let hi = hi.min(hi.wrapping_sub(2 * p));
+            let hi = hi.min(hi.wrapping_sub(p));
+            let diff = hi.wrapping_sub(sub);
+            MInt::<U64Prime<I>>::new_unchecked(diff.min(diff.wrapping_add(p)))
         }));
+        // SAFETY: the AVX2 caller chooses a supported power-of-two size for these primes.
+        unsafe { transform_blocks_avx2(&mut out, size) };
         out
     };
-    Convolve::<U64Prime<I>>::convolve(encode(a, false), encode(b, true))
-        .into_iter()
-        .map(MInt::into_raw)
-        .collect()
+    let mut f = encode(a);
+    // SAFETY: both transformed operands have the same supported block size.
+    unsafe {
+        multiply_blocks_avx2(&mut f, Some(&encode(b)));
+        inverse_transform_blocks_avx2(&mut f, scale);
+    }
+    f.truncate(a.len() + b.len() - 1);
+    f.into_iter().map(MInt::into_raw).collect()
 }

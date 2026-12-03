@@ -359,7 +359,7 @@ where
     fn inverse_transform(mut f: Self::F, len: usize) -> Self::T {
         #[cfg(target_arch = "x86_64")]
         if use_block_ntt::<M>(f.len()) {
-            unsafe { ntt_simd::inverse_transform_blocks_avx2(&mut f) };
+            unsafe { ntt_simd::inverse_transform_blocks_avx2(&mut f, M::N1) };
             f.truncate(len);
             return f;
         }
@@ -390,7 +390,7 @@ where
     }
     fn convolve(a: Self::T, b: Self::T) -> Self::T {
         let len = (Self::length(&a) + Self::length(&b)).saturating_sub(1);
-        if a.len().min(b.len()) <= 32 {
+        if a.len().min(b.len()) <= 8 {
             return convolve_naive(&a, &b);
         }
         let size = len.max(1).next_power_of_two();
@@ -997,7 +997,7 @@ where
         if use_block_ntt::<M>(f.len()) {
             unsafe {
                 ntt_simd::finish_blocks::<M, true>(&mut f);
-                ntt_simd::inverse_transform_blocks_avx2(&mut f);
+                ntt_simd::inverse_transform_blocks_avx2(&mut f, M::N1);
             }
             f.truncate(len);
             return f;
