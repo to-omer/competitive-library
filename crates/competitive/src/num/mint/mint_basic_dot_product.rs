@@ -44,7 +44,8 @@ macro_rules! impl_basic_mint_dot_product {
         assert_eq!($x.len(), $y.len());
         let modulus = Self::get_mod() as $upperty;
         let max_value = modulus - 1;
-        let block = ((<$upperty>::MAX - max_value) / (max_value * max_value).max(1)).min(64) as usize;
+        let block = ((<$upperty>::MAX - max_value) / (max_value * max_value).max(1))
+            .min(usize::MAX as $upperty) as usize;
         let mut result = 0 as $upperty;
         for (i, (x, y)) in $x.chunks(block).zip($y.chunks(block)).enumerate() {
             let start = i * block;
@@ -68,15 +69,8 @@ macro_rules! impl_basic_mint_dot_product {
     }};
     (@dot_product simd32, $name:ident, $x:ident, $y:ident, $basety:ty, $upperty:ty, $reverse:literal) => {{
         #[cfg(target_arch = "x86_64")]
-        {
-            if $x.len() >= 32 {
-                if $x.len() >= 512 && is_x86_feature_detected!("avx512f") {
-                    return MInt::new_unchecked(unsafe { $name::dot_product_avx512::<$reverse>($x, $y) });
-                }
-                if is_x86_feature_detected!("avx2") {
-                    return MInt::new_unchecked(unsafe { $name::dot_product_avx2::<$reverse>($x, $y) });
-                }
-            }
+        if let Some(result) = MInt::try_dot_product_simd::<$reverse>($x, $y) {
+            return MInt::new_unchecked(result);
         }
         $crate::impl_basic_mint_dot_product!(@dot_product scalar, $name, $x, $y, $basety, $upperty, $reverse)
     }};
@@ -86,30 +80,58 @@ macro_rules! impl_basic_mint_dot_product {
             x: &[[MInt<Self>; N]], y: &[[MInt<Self>; N]],
         ) -> [MInt<Self>; N] {
             #[inline(always)]
-            fn product<const N: usize>(x: &[[MInt<$name>; N]], y: &[[MInt<$name>; N]]) -> [MInt<$name>; N] {
+            fn accumulate<const N: usize>(
+                x: &[[MInt<$name>; N]], y: &[[MInt<$name>; N]], sums: &mut [u64],
+                columns: impl Fn(&[MInt<$name>; N]) -> &[MInt<$name>],
+                modulus: u64, block: usize,
+            ) {
+                let (mut x, mut y) = (x, y);
+                while !x.is_empty() {
+                    let length = x.len().min(block);
+                    let (left, rest_x) = x.split_at(length);
+                    let (right, rest_y) = y.split_at(length);
+                    for (x, y) in left.iter().zip(right) {
+                        for ((sum, x), y) in sums.iter_mut().zip(columns(x)).zip(columns(y)) {
+                            *sum += u64::from(x.inner()) * u64::from(y.inner());
+                        }
+                    }
+                    for sum in sums.iter_mut() {
+                        *sum %= modulus;
+                    }
+                    (x, y) = (rest_x, rest_y);
+                }
+            }
+            #[inline(always)]
+            fn product<const N: usize, const TILED: bool>(
+                x: &[[MInt<$name>; N]], y: &[[MInt<$name>; N]],
+            ) -> [MInt<$name>; N] {
                 let modulus = u64::from($name::get_mod());
                 let maximum = modulus - 1;
                 let block = ((u64::MAX - maximum) / (maximum * maximum).max(1)).min(usize::MAX as u64) as usize;
                 let mut sums = [0u64; N];
-                for (x, y) in x.chunks(block).zip(y.chunks(block)) {
-                    for (x, y) in x.iter().zip(y) {
-                        for i in 0..N {
-                            sums[i] += u64::from(x[i].inner()) * u64::from(y[i].inner());
-                        }
+                // Tiling limits the live AVX2 accumulators. With several reduction blocks,
+                // a single pass over the rows keeps the input in traversal order.
+                if TILED && x.len() <= block {
+                    let (tiles, tail) = sums.as_chunks_mut::<32>();
+                    let tail_start = tiles.len() * 32;
+                    for (i, tile) in tiles.iter_mut().enumerate() {
+                        accumulate(x, y, tile, |row| &row.as_chunks::<32>().0[i], modulus, block);
                     }
-                    for sum in &mut sums {
-                        *sum %= modulus;
+                    if !tail.is_empty() {
+                        accumulate(x, y, tail, |row| &row[tail_start..], modulus, block);
                     }
+                } else {
+                    accumulate(x, y, &mut sums, |row| row, modulus, block);
                 }
                 sums.map(|sum| MInt::new_unchecked(sum as u32))
             }
             assert_eq!(x.len(), y.len());
-            $crate::avx_helper!(@versions avx512, avx2; <const N: usize>(
+            $crate::avx_helper!(@versions avx512, avx2; <const N: usize, const TILED: bool>(
                 x: &[[MInt<$name>; N]], y: &[[MInt<$name>; N]],
-            ) -> [MInt<$name>; N] { product(x, y) });
+            ) -> [MInt<$name>; N] { product::<N, TILED>(x, y) });
             // SAFETY: the dispatcher checks the features used by each kernel.
             $crate::avx_helper!(@dispatch simd_backend, SimdBackend;
-                unsafe { avx512(x, y) }, unsafe { avx2(x, y) }, product(x, y)
+                unsafe { avx512::<N, false>(x, y) }, unsafe { avx2::<N, true>(x, y) }, product::<N, false>(x, y)
             )
         }
     };
@@ -151,13 +173,10 @@ macro_rules! impl_basic_mint_dot_product {
     (@matrix_product scalar, $a:ident, $b:ident) => { None };
     (@matrix_product simd32, $a:ident, $b:ident) => {{
         #[cfg(target_arch = "x86_64")]
-        if $a.len() >= 32 && $b.len() >= 32 && $b[0].len() >= 32
-            && Self::get_mod() > 1 && Self::get_mod() < 1 << 30
-            && Self::get_mod() % 2 == 1 && is_x86_feature_detected!("avx2")
         {
-            let scale = ((1u64 << 32) % Self::get_mod() as u64) as u32;
-            return Some(unsafe { MInt::matrix_product_avx2($a, $b, scale) });
+            MInt::try_matrix_product_simd::<false>($a, $b)
         }
+        #[cfg(not(target_arch = "x86_64"))]
         None
     }};
     (@add_scaled scalar, $name:ident, $x:ident, $y:ident, $a:ident) => {};
@@ -165,10 +184,12 @@ macro_rules! impl_basic_mint_dot_product {
         #[cfg(target_arch = "x86_64")]
         if $x.len() >= 16 && Self::get_mod() <= 1 << 31 {
             if $x.len() >= 64 && is_x86_feature_detected!("avx512f") {
+                // SAFETY: AVX-512F was detected.
                 unsafe { Self::add_scaled_avx512($x, $y, $a.inner()) };
                 return;
             }
             if is_x86_feature_detected!("avx2") {
+                // SAFETY: AVX2 was detected.
                 unsafe { Self::add_scaled_avx2($x, $y, $a.inner()) };
                 return;
             }
@@ -178,210 +199,74 @@ macro_rules! impl_basic_mint_dot_product {
     (@simd_functions simd32, $name:ident) => {
         #[cfg(target_arch = "x86_64")]
         impl $name {
-            #[allow(unsafe_op_in_unsafe_fn)]
-            #[target_feature(enable = "avx2")]
-            unsafe fn add_scaled_avx2(x: &mut [MInt<Self>], y: &[MInt<Self>], a: u32) {
-                use std::arch::x86_64::*;
-                let modulus = _mm256_set1_epi32(Self::get_mod() as i32);
-                let factor = _mm256_set1_epi32(a as i32);
-                // This quotient underestimates floor(a*y/m) by at most one.
-                let quotient = _mm256_set1_epi32((((a as u64) << 32) / Self::get_mod() as u64) as i32);
-                let update = |old, value| {
-                    let lo = _mm256_srli_epi64::<32>(_mm256_mul_epu32(value, quotient));
-                    let hi = _mm256_slli_epi64::<32>(_mm256_srli_epi64::<32>(_mm256_mul_epu32(_mm256_srli_epi64::<32>(value), quotient)));
-                    let q = _mm256_or_si256(lo, hi);
-                    let product = _mm256_sub_epi32(_mm256_mullo_epi32(value, factor), _mm256_mullo_epi32(q, modulus));
-                    let product = _mm256_min_epu32(product, _mm256_sub_epi32(product, modulus));
-                    let sum = _mm256_add_epi32(old, product);
-                    _mm256_min_epu32(sum, _mm256_sub_epi32(sum, modulus))
-                };
-                let end = x.len() / 8 * 8;
-                for i in (0..end).step_by(8) {
-                    let value = _mm256_loadu_si256(y.as_ptr().add(i).cast());
-                    let old = _mm256_loadu_si256(x.as_ptr().add(i).cast());
-                    _mm256_storeu_si256(x.as_mut_ptr().add(i).cast(), update(old, value));
-                }
-                if end < x.len() {
-                    let mask = _mm256_cmpgt_epi32(_mm256_set1_epi32((x.len() - end) as i32), _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7));
-                    let value = _mm256_maskload_epi32(y.as_ptr().add(end).cast(), mask);
-                    let old = _mm256_maskload_epi32(x.as_ptr().add(end).cast(), mask);
-                    _mm256_maskstore_epi32(x.as_mut_ptr().add(end).cast(), mask, update(old, value));
+            $crate::impl_basic_mint_dot_product!(@simd_width "avx2", 8, add_scaled_avx2;
+                _mm256_loadu_si256, _mm256_storeu_si256, _mm256_set1_epi32,
+                _mm256_srli_epi64, _mm256_slli_epi64, _mm256_mul_epu32, _mm256_or_si256, _mm256_mullo_epi32,
+                _mm256_sub_epi32, _mm256_add_epi32, _mm256_min_epu32
+            );
+            $crate::impl_basic_mint_dot_product!(@simd_width "avx512f", 16, add_scaled_avx512;
+                _mm512_loadu_si512, _mm512_storeu_si512, _mm512_set1_epi32,
+                _mm512_srli_epi64, _mm512_slli_epi64, _mm512_mul_epu32, _mm512_or_si512, _mm512_mullo_epi32,
+                _mm512_sub_epi32, _mm512_add_epi32, _mm512_min_epu32
+            );
+        }
+    };
+
+    (@scaled_value $value:ident, $old:ident, $factor:ident, $quotient:ident, $modulus:ident;
+        $shr:ident, $shl:ident, $mul:ident, $or:ident, $mullo:ident,
+        $sub32:ident, $add32:ident, $min32:ident
+    ) => {{
+        let lo = $shr::<32>($mul($value, $quotient));
+        let hi = $shl::<32>($shr::<32>($mul($shr::<32>($value), $quotient)));
+        let q = $or(lo, hi);
+        let product = $sub32($mullo($value, $factor), $mullo(q, $modulus));
+        let product = $min32(product, $sub32(product, $modulus));
+        let sum = $add32($old, product);
+        $min32(sum, $sub32(sum, $modulus))
+    }};
+    (@tail_mask 8, $len:expr) => {
+        _mm256_cmpgt_epi32(_mm256_set1_epi32($len as i32), _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7))
+    };
+    (@tail_mask 16, $len:expr) => { (1u16 << $len) - 1 };
+    (@tail_load 8, $ptr:expr, $mask:ident) => { _mm256_maskload_epi32($ptr, $mask) };
+    (@tail_load 16, $ptr:expr, $mask:ident) => { _mm512_maskz_loadu_epi32($mask, $ptr) };
+    (@tail_store 8, $ptr:expr, $mask:ident, $value:ident) => { _mm256_maskstore_epi32($ptr, $mask, $value) };
+    (@tail_store 16, $ptr:expr, $mask:ident, $value:ident) => { _mm512_mask_storeu_epi32($ptr, $mask, $value) };
+    (@simd_width $feature:literal, $lanes:tt, $scaled:ident;
+        $load:ident, $store:ident, $set32:ident, $shr:ident, $shl:ident,
+        $mul:ident, $or:ident, $mullo:ident, $sub32:ident, $add32:ident, $min32:ident
+    ) => {
+        #[target_feature(enable = $feature)]
+        fn $scaled(x: &mut [MInt<Self>], y: &[MInt<Self>], a: u32) {
+            use std::arch::x86_64::*;
+            assert_eq!(x.len(), y.len());
+            let p = Self::get_mod();
+            // The quotient underestimates floor(a*y/m) by at most one.
+            let q = ((u64::from(a) << 32) / u64::from(p)) as u32;
+            let modulus = $set32(p as i32);
+            let factor = $set32(a as i32);
+            let quotient = $set32(q as i32);
+            let end = x.len() / $lanes * $lanes;
+            for i in (0..end).step_by($lanes) {
+                // SAFETY: the complete vectors fit both equally long slices.
+                unsafe {
+                    let value = $load(y.as_ptr().add(i).cast());
+                    let old = $load(x.as_ptr().add(i).cast());
+                    let sum = $crate::impl_basic_mint_dot_product!(@scaled_value value, old, factor, quotient, modulus;
+                        $shr, $shl, $mul, $or, $mullo, $sub32, $add32, $min32);
+                    $store(x.as_mut_ptr().add(i).cast(), sum);
                 }
             }
-
-            #[allow(unsafe_op_in_unsafe_fn)]
-            #[target_feature(enable = "avx512f")]
-            unsafe fn add_scaled_avx512(x: &mut [MInt<Self>], y: &[MInt<Self>], a: u32) {
-                use std::arch::x86_64::*;
-                let modulus = _mm512_set1_epi32(Self::get_mod() as i32);
-                let factor = _mm512_set1_epi32(a as i32);
-                // This quotient underestimates floor(a*y/m) by at most one.
-                let quotient = _mm512_set1_epi32((((a as u64) << 32) / Self::get_mod() as u64) as i32);
-                let end = x.len() / 16 * 16;
-                for i in (0..end).step_by(16) {
-                    let value = _mm512_loadu_si512(y.as_ptr().add(i).cast());
-                    let lo = _mm512_srli_epi64::<32>(_mm512_mul_epu32(value, quotient));
-                    let hi = _mm512_slli_epi64::<32>(_mm512_srli_epi64::<32>(_mm512_mul_epu32(_mm512_srli_epi64::<32>(value), quotient)));
-                    let q = _mm512_or_si512(lo, hi);
-                    let product = _mm512_sub_epi32(_mm512_mullo_epi32(value, factor), _mm512_mullo_epi32(q, modulus));
-                    let product = _mm512_min_epu32(product, _mm512_sub_epi32(product, modulus));
-                    let old = _mm512_loadu_si512(x.as_ptr().add(i).cast());
-                    let sum = _mm512_add_epi32(old, product);
-                    let sum = _mm512_min_epu32(sum, _mm512_sub_epi32(sum, modulus));
-                    _mm512_storeu_si512(x.as_mut_ptr().add(i).cast(), sum);
+            if end < x.len() {
+                let mask = $crate::impl_basic_mint_dot_product!(@tail_mask $lanes, x.len() - end);
+                // SAFETY: the mask selects the remaining elements of both slices.
+                unsafe {
+                    let value = $crate::impl_basic_mint_dot_product!(@tail_load $lanes, y.as_ptr().add(end).cast(), mask);
+                    let old = $crate::impl_basic_mint_dot_product!(@tail_load $lanes, x.as_ptr().add(end).cast(), mask);
+                    let sum = $crate::impl_basic_mint_dot_product!(@scaled_value value, old, factor, quotient, modulus;
+                        $shr, $shl, $mul, $or, $mullo, $sub32, $add32, $min32);
+                    $crate::impl_basic_mint_dot_product!(@tail_store $lanes, x.as_mut_ptr().add(end).cast(), mask, sum);
                 }
-                let a = MInt::new_unchecked(a);
-                for (x, y) in x[end..].iter_mut().zip(&y[end..]) { *x += a * *y; }
-            }
-
-            #[allow(unsafe_op_in_unsafe_fn)]
-            #[target_feature(enable = "avx2")]
-            unsafe fn dot_product_avx2<const REVERSE: bool>(x: &[MInt<Self>], y: &[MInt<Self>]) -> u32 {
-                use std::arch::x86_64::*;
-                assert_eq!(x.len(), y.len());
-                let modulus = Self::get_mod() as u64;
-                let (products, bound) = if modulus <= 1 << 30 {
-                    (8, 2 * modulus)
-                } else if modulus <= 1 << 31 {
-                    (2, modulus)
-                } else {
-                    (
-                        ((u64::MAX - (modulus - 1)) / ((modulus - 1) * (modulus - 1))) as usize,
-                        0,
-                    )
-                };
-                // For moduli up to 2^31, each batch adds less than bound*2^32.
-                let bound = _mm256_set1_epi64x((bound << 32) as i64);
-                let len = x.len();
-                let x = x.as_ptr().cast::<u32>();
-                let y = y.as_ptr().cast::<u32>();
-                let order = _mm256_setr_epi32(7, 6, 5, 4, 3, 2, 1, 0);
-                let mut even = _mm256_setzero_si256();
-                let mut odd = even;
-                let mut offset = 0;
-                let mut result = 0u64;
-                loop {
-                    while offset + 8 <= len {
-                        let end = (offset + 8 * products).min(len / 8 * 8);
-                        while offset < end {
-                            let xv = _mm256_loadu_si256(x.add(offset).cast());
-                            let j = if REVERSE { len - offset - 8 } else { offset };
-                            let mut yv = _mm256_loadu_si256(y.add(j).cast());
-                            if REVERSE {
-                                yv = _mm256_permutevar8x32_epi32(yv, order);
-                            }
-                            even = _mm256_add_epi64(even, _mm256_mul_epu32(xv, yv));
-                            odd = _mm256_add_epi64(
-                                odd,
-                                _mm256_mul_epu32(_mm256_srli_epi64::<32>(xv), _mm256_srli_epi64::<32>(yv)),
-                            );
-                            offset += 8;
-                        }
-                        if modulus > 1 << 31 {
-                            break;
-                        }
-                        even = _mm256_min_epu32(even, _mm256_sub_epi32(even, bound));
-                        odd = _mm256_min_epu32(odd, _mm256_sub_epi32(odd, bound));
-                    }
-                    let mut lanes = [0u64; 8];
-                    _mm256_storeu_si256(lanes.as_mut_ptr().cast(), even);
-                    _mm256_storeu_si256(lanes.as_mut_ptr().add(4).cast(), odd);
-                    let mut low = 0u64;
-                    let mut high = 0u64;
-                    for lane in lanes {
-                        low += lane as u32 as u64;
-                        high += lane >> 32;
-                    }
-                    result = (result + low + (high % modulus) * ((1u64 << 32) % modulus)) % modulus;
-                    if offset + 8 > len {
-                        break;
-                    }
-                    even = _mm256_setzero_si256();
-                    odd = even;
-                }
-                for first in (offset..len).step_by(products) {
-                    for i in first..(first + products).min(len) {
-                        let j = if REVERSE { len - 1 - i } else { i };
-                        result += *x.add(i) as u64 * *y.add(j) as u64;
-                    }
-                    result %= modulus;
-                }
-                result as u32
-            }
-
-            #[allow(unsafe_op_in_unsafe_fn)]
-            #[target_feature(enable = "avx512f")]
-            unsafe fn dot_product_avx512<const REVERSE: bool>(x: &[MInt<Self>], y: &[MInt<Self>]) -> u32 {
-                use std::arch::x86_64::*;
-                assert_eq!(x.len(), y.len());
-                let modulus = Self::get_mod() as u64;
-                let (products, bound) = if modulus <= 1 << 30 {
-                    (8, 2 * modulus)
-                } else if modulus <= 1 << 31 {
-                    (2, modulus)
-                } else {
-                    (
-                        ((u64::MAX - (modulus - 1)) / ((modulus - 1) * (modulus - 1))) as usize,
-                        0,
-                    )
-                };
-                // For moduli up to 2^31, each batch adds less than bound*2^32.
-                let bound = _mm512_set1_epi64((bound << 32) as i64);
-                let len = x.len();
-                let x = x.as_ptr().cast::<u32>();
-                let y = y.as_ptr().cast::<u32>();
-                let order = _mm512_setr_epi32(15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0);
-                let mut even = _mm512_setzero_si512();
-                let mut odd = even;
-                let mut offset = 0;
-                let mut result = 0u64;
-                loop {
-                    while offset + 16 <= len {
-                        let end = (offset + 16 * products).min(len / 16 * 16);
-                        while offset < end {
-                            let xv = _mm512_loadu_si512(x.add(offset).cast());
-                            let j = if REVERSE { len - offset - 16 } else { offset };
-                            let mut yv = _mm512_loadu_si512(y.add(j).cast());
-                            if REVERSE {
-                                yv = _mm512_permutexvar_epi32(order, yv);
-                            }
-                            even = _mm512_add_epi64(even, _mm512_mul_epu32(xv, yv));
-                            odd = _mm512_add_epi64(
-                                odd,
-                                _mm512_mul_epu32(_mm512_srli_epi64::<32>(xv), _mm512_srli_epi64::<32>(yv)),
-                            );
-                            offset += 16;
-                        }
-                        if modulus > 1 << 31 {
-                            break;
-                        }
-                        even = _mm512_min_epu32(even, _mm512_sub_epi32(even, bound));
-                        odd = _mm512_min_epu32(odd, _mm512_sub_epi32(odd, bound));
-                    }
-                    let mut lanes = [0u64; 16];
-                    _mm512_storeu_si512(lanes.as_mut_ptr().cast(), even);
-                    _mm512_storeu_si512(lanes.as_mut_ptr().add(8).cast(), odd);
-                    let mut low = 0u64;
-                    let mut high = 0u64;
-                    for lane in lanes {
-                        low += lane as u32 as u64;
-                        high += lane >> 32;
-                    }
-                    result = (result + low + (high % modulus) * ((1u64 << 32) % modulus)) % modulus;
-                    if offset + 16 > len {
-                        break;
-                    }
-                    even = _mm512_setzero_si512();
-                    odd = even;
-                }
-                for first in (offset..len).step_by(products) {
-                    for i in first..(first + products).min(len) {
-                        let j = if REVERSE { len - 1 - i } else { i };
-                        result += *x.add(i) as u64 * *y.add(j) as u64;
-                    }
-                    result %= modulus;
-                }
-                result as u32
             }
         }
     };
@@ -460,25 +345,6 @@ mod tests {
                             DynModuloU32::dot_product(x, y)
                         };
                         assert_eq!(actual.inner(), expected);
-                        #[cfg(target_arch = "x86_64")]
-                        unsafe {
-                            if is_x86_feature_detected!("avx2") {
-                                let actual = if reverse {
-                                    DynModuloU32::dot_product_avx2::<true>(x, y)
-                                } else {
-                                    DynModuloU32::dot_product_avx2::<false>(x, y)
-                                };
-                                assert_eq!(actual, expected);
-                            }
-                            if is_x86_feature_detected!("avx512f") {
-                                let actual = if reverse {
-                                    DynModuloU32::dot_product_avx512::<true>(x, y)
-                                } else {
-                                    DynModuloU32::dot_product_avx512::<false>(x, y)
-                                };
-                                assert_eq!(actual, expected);
-                            }
-                        }
                     }
                 }
             }
@@ -549,12 +415,12 @@ mod tests {
     fn batched_inner_products() {
         use crate::num::MIntConvert;
 
-        fn check<M>(rng: &mut Xorshift)
+        fn check<M, const WIDTH: usize>(rng: &mut Xorshift)
         where
             M: MIntDotProduct + MIntConvert<u64>,
         {
             let modulus = M::mod_into();
-            let mut make_row = || -> [MInt<M>; 17] {
+            let mut make_row = || -> [MInt<M>; WIDTH] {
                 std::array::from_fn(|i| {
                     MInt::from(match i % 3 {
                         0 => modulus - 1,
@@ -581,11 +447,12 @@ mod tests {
         let mut rng = Xorshift::default();
         for modulus in [1, 2, 17, 998_244_353, 1 << 31, u32::MAX] {
             DynModuloU32::set_mod(modulus);
-            check::<DynModuloU32>(&mut rng);
+            check::<DynModuloU32, 17>(&mut rng);
+            check::<DynModuloU32, 65>(&mut rng);
         }
         for modulus in [1, 2, 998_244_353, 1 << 32, 1 << 48, 1 << 63, u64::MAX] {
             DynModuloU64::set_mod(modulus);
-            check::<DynModuloU64>(&mut rng);
+            check::<DynModuloU64, 17>(&mut rng);
         }
         DynModuloU32::set_mod(1_000_000_007);
         DynModuloU64::set_mod(1_000_000_007);

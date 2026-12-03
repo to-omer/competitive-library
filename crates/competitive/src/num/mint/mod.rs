@@ -1,7 +1,7 @@
 //! modint
 
 #[cfg(target_arch = "x86_64")]
-use crate::tools::{SimdBackend, advise_huge_pages, avx512_supported, simd_backend};
+use crate::tools::{SimdBackend, advise_huge_pages, simd_backend};
 use crate::{
     algebra::{DotProduct, ProductSum},
     num::{BarrettReduction, One, Zero},
@@ -36,7 +36,7 @@ mod mint_basic_dot_product;
 mod mint_dot_product;
 #[codesnip::entry(
     when("montgomery", "MIntDotProduct"),
-    include("simd_matrix", "montgomery_simd", "avx_helper")
+    include("simd_matrix", "montgomery_simd")
 )]
 mod montgomery_dot_product;
 #[cfg(target_arch = "x86_64")]
@@ -44,7 +44,7 @@ mod montgomery_dot_product;
 pub mod montgomery_simd;
 
 #[cfg(target_arch = "x86_64")]
-#[codesnip::entry("simd_matrix", include("MIntBase", "avx_helper", "_huge_pages"))]
+#[codesnip::entry("simd_matrix", include("MIntBase", "_huge_pages"))]
 mod simd_matrix;
 
 #[codesnip::entry(when("MIntBase", "fastio"))]

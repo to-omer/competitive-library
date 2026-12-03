@@ -4,108 +4,121 @@ use std::arch::x86_64::*;
 struct Kernel {
     modulus: u32,
     inverse: u32,
-    avx512: bool,
 }
 
-#[target_feature(enable = "avx2")]
-unsafe fn leaf_avx2(
-    a: *const u32,
-    b: *const u32,
-    c: *mut u32,
-    shape: (usize, usize, usize),
-    modulus: u32,
-    inverse: u32,
-) {
-    let (n, m, p) = shape;
-    unsafe {
-        // Eight products fit in u64 for modulus < 2^30. Subtracting 2*modulus*2^32
-        // keeps each accumulator below that bound without changing its residue.
-        let bound = _mm256_set1_epi64x(((2 * modulus as u64) << 32) as i64);
-        let mv = _mm256_set1_epi32(modulus as i32);
-        let rv = _mm256_set1_epi32(inverse as i32);
-        for i in (0..n).step_by(4) {
-            for j in (0..p).step_by(8) {
-                let mut lo = [_mm256_setzero_si256(); 4];
-                let mut hi = lo;
-                for first in (0..m).step_by(8) {
-                    for k in first..first + 8 {
-                        let b0 = _mm256_loadu_si256(b.add(k * p + j).cast());
-                        let b1 = _mm256_shuffle_epi32::<0xf5>(b0);
-                        for t in 0..4 {
-                            let factor = _mm256_set1_epi32(*a.add((i + t) * m + k) as i32);
-                            lo[t] = _mm256_add_epi64(lo[t], _mm256_mul_epu32(factor, b0));
-                            hi[t] = _mm256_add_epi64(hi[t], _mm256_mul_epu32(factor, b1));
+macro_rules! load {
+    (8, $ptr:expr, $mask:ident) => {{
+        let _ = $mask;
+        _mm256_loadu_si256($ptr)
+    }};
+    (16, $ptr:expr, $mask:ident) => {
+        _mm512_maskz_loadu_epi32($mask, $ptr)
+    };
+}
+
+macro_rules! store {
+    (8, $ptr:expr, $mask:ident, $value:ident) => {
+        _mm256_storeu_si256($ptr, $value)
+    };
+    (16, $ptr:expr, $mask:ident, $value:ident) => {
+        _mm512_mask_storeu_epi32($ptr, $mask, $value)
+    };
+}
+
+macro_rules! leaf {
+    ($feature:literal, $name:ident, $rows:literal, $lanes:tt,
+        $set64:ident, $set32:ident, $zero:ident, $odd:expr,
+        $add64:ident, $mul:ident, $min32:ident, $sub32:ident, $shr:ident, $or:ident
+    ) => {
+        // The matrices hold the full padded shape. The output is disjoint from both inputs.
+        // All dimensions are multiples of eight, and the modulus is odd and below 2^30.
+        #[inline]
+        #[target_feature(enable = $feature)]
+        unsafe fn $name<const FIXED: bool>(
+            a: *const u32,
+            b: *const u32,
+            c: *mut u32,
+            shape: (usize, usize, usize),
+            kernel: &Kernel,
+        ) {
+            let (n, m, p) = if FIXED { (64, 64, 64) } else { shape };
+            let modulus = kernel.modulus;
+            let bound = $set64(((2 * modulus as u64) << 32) as i64);
+            let mv = $set32(modulus as i32);
+            let rv = $set32(kernel.inverse as i32);
+            for i in (0..n).step_by($rows) {
+                for j in (0..p).step_by($lanes) {
+                    let mask = if j + $lanes <= p { 0xffff } else { 0xff };
+                    let mut lo = [$zero(); $rows];
+                    let mut hi = lo;
+                    for first in (0..m).step_by(8) {
+                        for k in first..first + 8 {
+                            // SAFETY: padding covers the active columns and every row in the tile.
+                            let b0 = unsafe { load!($lanes, b.add(k * p + j).cast(), mask) };
+                            let b1 = $odd(b0);
+                            for t in 0..$rows {
+                                let factor = $set32(unsafe { *a.add((i + t) * m + k) } as i32);
+                                lo[t] = $add64(lo[t], $mul(factor, b0));
+                                hi[t] = $add64(hi[t], $mul(factor, b1));
+                            }
+                        }
+                        // Eight products add less than 2*p*2^32. Reduce the high word
+                        // modulo 2*p, leaving the low word intact.
+                        for t in 0..$rows {
+                            lo[t] = $min32(lo[t], $sub32(lo[t], bound));
+                            hi[t] = $min32(hi[t], $sub32(hi[t], bound));
                         }
                     }
-                    for t in 0..4 {
-                        lo[t] = _mm256_min_epu32(lo[t], _mm256_sub_epi32(lo[t], bound));
-                        hi[t] = _mm256_min_epu32(hi[t], _mm256_sub_epi32(hi[t], bound));
+                    for t in 0..$rows {
+                        let x = $add64(lo[t], $mul($mul(lo[t], rv), mv));
+                        let y = $add64(hi[t], $mul($mul(hi[t], rv), mv));
+                        let x = $or($shr::<32>(x), y);
+                        let x = $min32(x, $sub32(x, mv));
+                        let x = $min32(x, $sub32(x, mv));
+                        // SAFETY: the active lanes fit the same padded tile.
+                        unsafe { store!($lanes, c.add((i + t) * p + j).cast(), mask, x) };
                     }
-                }
-                for t in 0..4 {
-                    let x =
-                        _mm256_add_epi64(lo[t], _mm256_mul_epu32(_mm256_mul_epu32(lo[t], rv), mv));
-                    let y =
-                        _mm256_add_epi64(hi[t], _mm256_mul_epu32(_mm256_mul_epu32(hi[t], rv), mv));
-                    let x = _mm256_or_si256(_mm256_srli_epi64::<32>(x), y);
-                    let x = _mm256_min_epu32(x, _mm256_sub_epi32(x, mv));
-                    let x = _mm256_min_epu32(x, _mm256_sub_epi32(x, mv));
-                    _mm256_storeu_si256(c.add((i + t) * p + j).cast(), x);
                 }
             }
         }
-    }
+    };
 }
 
-#[target_feature(enable = "avx512f")]
-unsafe fn leaf_avx512<const FIXED: bool>(
-    a: *const u32,
-    b: *const u32,
-    c: *mut u32,
-    shape: (usize, usize, usize),
-    modulus: u32,
-    inverse: u32,
-) {
-    let (n, m, p) = if FIXED { (64, 64, 64) } else { shape };
-    unsafe {
-        let bound = _mm512_set1_epi64(((2 * modulus as u64) << 32) as i64);
-        let mv = _mm512_set1_epi32(modulus as i32);
-        let rv = _mm512_set1_epi32(inverse as i32);
-        for i in (0..n).step_by(8) {
-            for j in (0..p).step_by(16) {
-                let mask = if j + 16 <= p { 0xffff } else { 0xff };
-                let mut lo = [_mm512_setzero_si512(); 8];
-                let mut hi = lo;
-                for first in (0..m).step_by(8) {
-                    for k in first..first + 8 {
-                        let b0 = _mm512_maskz_loadu_epi32(mask, b.add(k * p + j).cast());
-                        let b1 = _mm512_srli_epi64::<32>(b0);
-                        for t in 0..8 {
-                            let factor = _mm512_set1_epi32(*a.add((i + t) * m + k) as i32);
-                            lo[t] = _mm512_add_epi64(lo[t], _mm512_mul_epu32(factor, b0));
-                            hi[t] = _mm512_add_epi64(hi[t], _mm512_mul_epu32(factor, b1));
-                        }
-                    }
-                    for t in 0..8 {
-                        lo[t] = _mm512_min_epu32(lo[t], _mm512_sub_epi32(lo[t], bound));
-                        hi[t] = _mm512_min_epu32(hi[t], _mm512_sub_epi32(hi[t], bound));
-                    }
-                }
-                for t in 0..8 {
-                    let x =
-                        _mm512_add_epi64(lo[t], _mm512_mul_epu32(_mm512_mul_epu32(lo[t], rv), mv));
-                    let y =
-                        _mm512_add_epi64(hi[t], _mm512_mul_epu32(_mm512_mul_epu32(hi[t], rv), mv));
-                    let x = _mm512_or_si512(_mm512_srli_epi64::<32>(x), y);
-                    let x = _mm512_min_epu32(x, _mm512_sub_epi32(x, mv));
-                    let x = _mm512_min_epu32(x, _mm512_sub_epi32(x, mv));
-                    _mm512_mask_storeu_epi32(c.add((i + t) * p + j).cast(), mask, x);
-                }
-            }
-        }
-    }
-}
+leaf!(
+    "avx2",
+    leaf_avx2,
+    4,
+    8,
+    _mm256_set1_epi64x,
+    _mm256_set1_epi32,
+    _mm256_setzero_si256,
+    _mm256_shuffle_epi32::<0xf5>,
+    _mm256_add_epi64,
+    _mm256_mul_epu32,
+    _mm256_min_epu32,
+    _mm256_sub_epi32,
+    _mm256_srli_epi64,
+    _mm256_or_si256
+);
+leaf!(
+    "avx512f",
+    leaf_avx512,
+    4,
+    16,
+    _mm512_set1_epi64,
+    _mm512_set1_epi32,
+    _mm512_setzero_si512,
+    _mm512_srli_epi64::<32>,
+    _mm512_add_epi64,
+    _mm512_mul_epu32,
+    _mm512_min_epu32,
+    _mm512_sub_epi32,
+    _mm512_srli_epi64,
+    _mm512_or_si512
+);
 
+// All three ranges are valid for len elements, a multiple of eight. The output may alias either input.
+#[inline]
 #[target_feature(enable = "avx2")]
 unsafe fn combine<const SUB: bool>(
     a: *const u32,
@@ -130,27 +143,30 @@ unsafe fn combine<const SUB: bool>(
     }
 }
 
+// Matrices cover the padded shape and work holds a third of their combined size.
+// The AVX512 instantiation also requires AVX-512F.
 #[target_feature(enable = "avx2")]
-unsafe fn multiply(
+unsafe fn multiply<const AVX512: bool>(
     a: *const u32,
     b: *const u32,
     c: *mut u32,
     shape: (usize, usize, usize),
+    depth: usize,
     work: *mut u32,
     kernel: &Kernel,
 ) {
     unsafe {
         let (n, m, p) = shape;
-        let (modulus, inverse) = (kernel.modulus, kernel.inverse);
-        if n.min(m).min(p) <= 64 || n % 16 != 0 || m % 16 != 0 || p % 16 != 0 {
-            if kernel.avx512 {
+        let modulus = kernel.modulus;
+        if depth == 0 {
+            if AVX512 {
                 if shape == (64, 64, 64) {
-                    leaf_avx512::<true>(a, b, c, shape, modulus, inverse);
+                    leaf_avx512::<true>(a, b, c, shape, kernel);
                 } else {
-                    leaf_avx512::<false>(a, b, c, shape, modulus, inverse);
+                    leaf_avx512::<false>(a, b, c, shape, kernel);
                 }
             } else {
-                leaf_avx2(a, b, c, shape, modulus, inverse);
+                leaf_avx2::<false>(a, b, c, shape, kernel);
             }
             return;
         }
@@ -160,26 +176,26 @@ unsafe fn multiply(
         let (a00, a01, a10, a11) = (a, a.add(n * m), a.add(2 * n * m), a.add(3 * n * m));
         let (b00, b01, b10, b11) = (b, b.add(m * p), b.add(2 * m * p), b.add(3 * m * p));
         let (c00, c01, c10, c11) = (c, c.add(n * p), c.add(2 * n * p), c.add(3 * n * p));
-        multiply(a00, b00, c11, (n, m, p), work, kernel);
-        multiply(a01, b10, c00, (n, m, p), work, kernel);
+        multiply::<AVX512>(a00, b00, c11, (n, m, p), depth - 1, work, kernel);
+        multiply::<AVX512>(a01, b10, c00, (n, m, p), depth - 1, work, kernel);
         combine::<false>(c00, c11, c00, n * p, modulus);
         combine::<false>(a10, a11, s, n * m, modulus);
         combine::<true>(b01, b00, t, m * p, modulus);
-        multiply(s, t, c01, (n, m, p), work, kernel);
+        multiply::<AVX512>(s, t, c01, (n, m, p), depth - 1, work, kernel);
         combine::<true>(s, a00, s, n * m, modulus);
         combine::<true>(b11, t, t, m * p, modulus);
-        multiply(s, t, c10, (n, m, p), work, kernel);
+        multiply::<AVX512>(s, t, c10, (n, m, p), depth - 1, work, kernel);
         combine::<false>(c11, c10, c10, n * p, modulus);
         combine::<true>(a01, s, s, n * m, modulus);
-        multiply(s, b11, q, (n, m, p), work, kernel);
+        multiply::<AVX512>(s, b11, q, (n, m, p), depth - 1, work, kernel);
         combine::<false>(c10, c01, c11, n * p, modulus);
         combine::<false>(c11, q, c01, n * p, modulus);
         combine::<true>(t, b10, t, m * p, modulus);
-        multiply(a11, t, q, (n, m, p), work, kernel);
+        multiply::<AVX512>(a11, t, q, (n, m, p), depth - 1, work, kernel);
         combine::<true>(c10, q, c10, n * p, modulus);
         combine::<true>(a00, a10, s, n * m, modulus);
         combine::<true>(b11, b01, t, m * p, modulus);
-        multiply(s, t, q, (n, m, p), work, kernel);
+        multiply::<AVX512>(s, t, q, (n, m, p), depth - 1, work, kernel);
         combine::<false>(c10, q, c10, n * p, modulus);
         combine::<false>(c11, q, c11, n * p, modulus);
     }
@@ -204,19 +220,45 @@ impl<M> MInt<M>
 where
     M: MIntBase<Inner = u32>,
 {
-    /// # Safety
-    /// AVX2 must be available. The modulus must be odd, greater than one and below 2^30.
-    /// `scale` must be below the modulus; entries must have canonical raw representations.
-    #[target_feature(enable = "avx2")]
-    pub unsafe fn matrix_product_avx2(
+    /// Uses a SIMD matrix product for canonical raw residues. Set `MONTGOMERY`
+    /// for residues encoded with radix 2^32.
+    /// Returns `None` without AVX2, with a dimension below 32, or unless the
+    /// modulus is odd and strictly between 1 and 2^30.
+    pub fn try_matrix_product_simd<const MONTGOMERY: bool>(
         a: &[Vec<Self>],
         b: &[Vec<Self>],
+    ) -> Option<Vec<Vec<Self>>> {
+        let modulus = M::get_mod();
+        if a.len() < 32
+            || b.len() < 32
+            || b[0].len() < 32
+            || modulus <= 1
+            || modulus >= 1 << 30
+            || modulus % 2 == 0
+            || !is_x86_feature_detected!("avx2")
+        {
+            return None;
+        }
+        let scale = if MONTGOMERY {
+            1
+        } else {
+            ((1u64 << 32) % modulus as u64) as u32
+        };
+        // SAFETY: AVX2 was detected.
+        Some(unsafe { Self::matrix_product(a, b, modulus, scale) })
+    }
+
+    #[target_feature(enable = "avx2")]
+    fn matrix_product(
+        a: &[Vec<Self>],
+        b: &[Vec<Self>],
+        modulus: u32,
         scale: u32,
     ) -> Vec<Vec<Self>> {
+        let avx512 = is_x86_feature_detected!("avx512f");
         let (n, m, p) = (a.len(), b.len(), b.first().map_or(0, Vec::len));
         assert!(a.iter().all(|row| row.len() == m));
         assert!(b.iter().all(|row| row.len() == p));
-        let modulus = M::get_mod();
         let alignment = if n.min(m).min(p) <= 64 { 8 } else { 32 };
         let (nn, mm, pp) = (
             n.div_ceil(alignment) * alignment,
@@ -231,15 +273,24 @@ where
             y /= 2;
             z /= 2;
         }
-        let entries = nn * mm + mm * pp + nn * pp;
+        let (a_len, b_len, c_len) = (
+            nn.checked_mul(mm).expect("matrix too large"),
+            mm.checked_mul(pp).expect("matrix too large"),
+            nn.checked_mul(pp).expect("matrix too large"),
+        );
+        let entries = a_len
+            .checked_add(b_len)
+            .and_then(|size| size.checked_add(c_len))
+            .expect("matrix too large");
         // A recursive level uses one quarter of its parent's storage; siblings reuse it.
-        let mut data = if entries + entries / 3 >= 1 << 20 {
-            let mut data = Vec::with_capacity(entries + entries / 3);
+        let size = entries.checked_add(entries / 3).expect("matrix too large");
+        let mut data = if size >= 1 << 20 {
+            let mut data = Vec::with_capacity(size);
             advise_huge_pages(&mut data);
-            data.resize(entries + entries / 3, 0u32);
+            data.resize(size, 0u32);
             data
         } else {
-            vec![0u32; entries + entries / 3]
+            vec![0u32; size]
         };
         let quotient = (((scale as u64) << 32) / modulus as u64) as u32;
         let mut inverse = 1u32;
@@ -249,54 +300,59 @@ where
         let inverse = inverse.wrapping_neg();
         for (offset, row, col) in blocks(nn, mm, depth) {
             let (nr, nc) = (nn >> depth, mm >> depth);
-            for i in row..(row + nr).min(n) {
-                // SAFETY: MInt is transparent over u32. Reading raw words preserves Montgomery encoding.
-                let values: &[u32] = unsafe { std::slice::from_raw_parts(a[i].as_ptr().cast(), m) };
-                for j in col..(col + nc).min(m) {
-                    let x = values[j];
+            for (i, source) in a.iter().skip(row).take(nr).enumerate() {
+                let start = offset + i * nc;
+                for (dst, src) in data[start..start + nc]
+                    .iter_mut()
+                    .zip(source.iter().skip(col))
+                {
+                    let x = src.into_raw();
                     let q = ((x as u64 * quotient as u64) >> 32) as u32;
                     let x = x.wrapping_mul(scale).wrapping_sub(q.wrapping_mul(modulus));
-                    data[offset + (i - row) * nc + j - col] = x.min(x.wrapping_sub(modulus));
+                    *dst = x.min(x.wrapping_sub(modulus));
                 }
             }
         }
         for (offset, row, col) in blocks(mm, pp, depth) {
             let (nr, nc) = (mm >> depth, pp >> depth);
-            for i in row..(row + nr).min(m) {
-                // SAFETY: MInt is transparent over u32 and row lengths were checked above.
-                let values: &[u32] = unsafe { std::slice::from_raw_parts(b[i].as_ptr().cast(), p) };
-                for j in col..(col + nc).min(p) {
-                    data[nn * mm + offset + (i - row) * nc + j - col] = values[j];
+            for (i, source) in b.iter().skip(row).take(nr).enumerate() {
+                let start = a_len + offset + i * nc;
+                for (dst, src) in data[start..start + nc]
+                    .iter_mut()
+                    .zip(source.iter().skip(col))
+                {
+                    *dst = src.into_raw();
                 }
             }
         }
-        let kernel = Kernel {
-            modulus,
-            inverse,
-            avx512: is_x86_feature_detected!("avx512f"),
-        };
+        let kernel = Kernel { modulus, inverse };
         // SAFETY: padding keeps every leaf dimension divisible by eight. The three matrices
         // and the geometric scratch space are disjoint parts of the allocated buffer.
         unsafe {
             let ptr = data.as_mut_ptr();
-            multiply(
-                ptr,
-                ptr.add(nn * mm),
-                ptr.add(nn * mm + mm * pp),
-                (nn, mm, pp),
-                ptr.add(entries),
-                &kernel,
-            );
+            let b = ptr.add(a_len);
+            let c = b.add(b_len);
+            let work = ptr.add(entries);
+            let shape = (nn, mm, pp);
+            if avx512 {
+                multiply::<true>(ptr, b, c, shape, depth, work, &kernel);
+            } else {
+                multiply::<false>(ptr, b, c, shape, depth, work, &kernel);
+            }
         }
-        let mut result = vec![vec![MInt::new_unchecked(M::mod_zero()); p]; n];
+        let mut result: Vec<_> = (0..n).map(|_| Vec::with_capacity(p)).collect();
+        // For a fixed row, Morton order visits the blocks from left to right.
         for (offset, row, col) in blocks(nn, pp, depth) {
             let (nr, nc) = (nn >> depth, pp >> depth);
-            for i in row..(row + nr).min(n) {
-                for j in col..(col + nc).min(p) {
-                    result[i][j] = MInt::new_unchecked(
-                        data[nn * mm + mm * pp + offset + (i - row) * nc + j - col],
-                    );
-                }
+            let len = p.saturating_sub(col).min(nc);
+            for (i, row) in result.iter_mut().skip(row).take(nr).enumerate() {
+                let start = a_len + b_len + offset + i * nc;
+                row.extend(
+                    data[start..start + len]
+                        .iter()
+                        .copied()
+                        .map(MInt::new_unchecked),
+                );
             }
         }
         result

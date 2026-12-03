@@ -23,27 +23,11 @@ pub trait MIntDotProduct: MIntBase + Sized {
     /// Computes the inner product of `x` and the reversed `y`.
     fn dot_product_rev(x: &[MInt<Self>], y: &[MInt<Self>]) -> MInt<Self> {
         assert_eq!(x.len(), y.len());
-        const CHUNK_SIZE: usize = if cfg!(all(
-            target_feature = "avx2",
-            not(target_feature = "avx512f")
-        )) {
-            16
-        } else {
-            8
-        };
-        let (x, x_rem) = x.as_chunks::<CHUNK_SIZE>();
-        let (y_rem, y) = y.as_rchunks::<CHUNK_SIZE>();
-        let mut accum = [MInt::new_unchecked(Self::mod_zero()); CHUNK_SIZE];
-        for (x, y) in x.iter().zip(y.iter().rev()) {
-            for i in 0..CHUNK_SIZE {
-                accum[i] += x[i] * y[CHUNK_SIZE - 1 - i];
-            }
-        }
-        let mut sum = accum.into_iter().sum();
-        for (&x, &y) in x_rem.iter().zip(y_rem.iter().rev()) {
-            sum += x * y;
-        }
-        sum
+        x.iter()
+            .zip(y.iter().rev())
+            .fold(MInt::new_unchecked(Self::mod_zero()), |sum, (&x, &y)| {
+                sum + x * y
+            })
     }
 
     /// Computes one inner product per column.
@@ -109,10 +93,157 @@ where
     }
 }
 
+#[cfg(target_arch = "x86_64")]
+mod simd {
+    use super::{MInt, MIntBase};
+
+    macro_rules! reverse {
+        (8, $value:ident) => {
+            _mm256_permutevar8x32_epi32($value, _mm256_setr_epi32(7, 6, 5, 4, 3, 2, 1, 0))
+        };
+        (16, $value:ident) => {
+            _mm512_permutexvar_epi32(
+                _mm512_setr_epi32(15, 14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0),
+                $value,
+            )
+        };
+    }
+
+    macro_rules! dot_product {
+        ($feature:literal, $vector:ident, $lanes:tt, $dot:ident;
+            $load:ident, $set64:ident, $zero:ident, $shr:ident,
+            $mul:ident, $min32:ident, $sub32:ident, $add64:ident
+        ) => {
+            #[target_feature(enable = $feature)]
+            fn $dot<const REVERSE: bool>(x: &[Self], y: &[Self]) -> u32 {
+                use std::arch::x86_64::*;
+                assert_eq!(x.len(), y.len());
+                let modulus = Self::get_mod() as u64;
+                let (products, bound) = if modulus <= 1 << 30 {
+                    (8, 2 * modulus)
+                } else if modulus <= 1 << 31 {
+                    (2, modulus)
+                } else {
+                    (
+                        ((u64::MAX - (modulus - 1)) / ((modulus - 1) * (modulus - 1))) as usize,
+                        0,
+                    )
+                };
+                // For moduli up to 2^31, each batch adds less than bound*2^32.
+                let bound = $set64((bound << 32) as i64);
+                let len = x.len();
+                let end = len / $lanes * $lanes;
+                let mut even = $zero();
+                let mut odd = even;
+                let mut offset = 0;
+                let mut result = 0u64;
+                loop {
+                    while offset + $lanes <= len {
+                        let batch_end = (offset + $lanes * products).min(end);
+                        while offset < batch_end {
+                            let j = if REVERSE {
+                                len - offset - $lanes
+                            } else {
+                                offset
+                            };
+                            // SAFETY: the complete vectors fit at their respective offsets.
+                            let (xv, mut yv) = unsafe {
+                                (
+                                    $load(x.as_ptr().add(offset).cast()),
+                                    $load(y.as_ptr().add(j).cast()),
+                                )
+                            };
+                            if REVERSE {
+                                yv = reverse!($lanes, yv);
+                            }
+                            even = $add64(even, $mul(xv, yv));
+                            odd = $add64(odd, $mul($shr::<32>(xv), $shr::<32>(yv)));
+                            offset += $lanes;
+                        }
+                        if modulus > 1 << 31 {
+                            break;
+                        }
+                        even = $min32(even, $sub32(even, bound));
+                        odd = $min32(odd, $sub32(odd, bound));
+                    }
+                    // SAFETY: the vectors and the array occupy the same number of bytes.
+                    let lanes =
+                        unsafe { std::mem::transmute::<[$vector; 2], [u64; $lanes]>([even, odd]) };
+                    let mut low = 0u64;
+                    let mut high = 0u64;
+                    for lane in lanes {
+                        low += lane as u32 as u64;
+                        high += lane >> 32;
+                    }
+                    result = (result + low + (high % modulus) * ((1u64 << 32) % modulus)) % modulus;
+                    if offset + $lanes > len {
+                        break;
+                    }
+                    even = $zero();
+                    odd = even;
+                }
+                let x = &x[offset..];
+                let y = if REVERSE { &y[..x.len()] } else { &y[offset..] };
+                // At most 15 terms remain, and 15*(p-1)^2 + (p-1) fits for p <= 2^30.
+                let products = if modulus <= 1 << 30 { $lanes } else { products };
+                for (i, x) in x.chunks(products).enumerate() {
+                    let start = i * products;
+                    let product = |(&x, &y): (&Self, &Self)| {
+                        u64::from(x.into_raw()) * u64::from(y.into_raw())
+                    };
+                    let sum: u64 = if REVERSE {
+                        x.iter()
+                            .zip(y[y.len() - start - x.len()..y.len() - start].iter().rev())
+                            .map(product)
+                            .sum()
+                    } else {
+                        x.iter().zip(&y[start..]).map(product).sum()
+                    };
+                    result = (result + sum) % modulus;
+                }
+                result as u32
+            }
+        };
+    }
+
+    impl<M> MInt<M>
+    where
+        M: MIntBase<Inner = u32>,
+    {
+        /// Returns the inner product of the stored residues modulo the modulus when SIMD is used.
+        /// If `REVERSE` is set, pairs the left slice with the right slice in reverse order.
+        #[inline]
+        pub fn try_dot_product_simd<const REVERSE: bool>(x: &[Self], y: &[Self]) -> Option<u32> {
+            if x.len() >= 32 {
+                if is_x86_feature_detected!("avx512f") {
+                    // SAFETY: AVX-512F was detected.
+                    return Some(unsafe { Self::dot_product_avx512::<REVERSE>(x, y) });
+                }
+                if is_x86_feature_detected!("avx2") {
+                    // SAFETY: AVX2 was detected.
+                    return Some(unsafe { Self::dot_product_avx2::<REVERSE>(x, y) });
+                }
+            }
+            None
+        }
+
+        dot_product!("avx2", __m256i, 8, dot_product_avx2;
+            _mm256_loadu_si256, _mm256_set1_epi64x, _mm256_setzero_si256,
+            _mm256_srli_epi64, _mm256_mul_epu32, _mm256_min_epu32, _mm256_sub_epi32, _mm256_add_epi64);
+        dot_product!("avx512f", __m512i, 16, dot_product_avx512;
+            _mm512_loadu_si512, _mm512_set1_epi64, _mm512_setzero_si512,
+            _mm512_srli_epi64, _mm512_mul_epu32, _mm512_min_epu32, _mm512_sub_epi32, _mm512_add_epi64);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::num::{MIntConvert, mint_basic, montgomery};
+    use crate::{
+        algebra::AddMulOperation,
+        math::Matrix,
+        num::{MIntConvert, mint_basic, montgomery},
+    };
 
     #[test]
     fn inverse_two() {
@@ -155,5 +286,87 @@ mod tests {
         check::<Modulo<9>>();
         check::<montgomery::Modulo998244353>();
         check::<Modulo<2_147_483_647>>();
+    }
+
+    #[test]
+    fn scaled_assign_boundaries() {
+        fn check<M>()
+        where
+            M: MIntDotProduct<Inner = u32>,
+        {
+            let p = M::get_mod();
+            // At p = 2^31 - 1, 9 * 1193046471 has low word p, so its Montgomery correction is maximal.
+            let residues = [0, 1, p - 2, p - 1, 1_193_046_471];
+            let raw = |i: usize| MInt::<M>::new_unchecked(residues[i % residues.len()]);
+            for factor in [9, p - 1].map(MInt::<M>::new_unchecked) {
+                for len in [0, 1, 15, 16, 17, 31, 32, 33, 63, 64, 65, 79, 80, 81] {
+                    let mut x: Vec<_> = (0..=len).map(|i| raw(i / residues.len())).collect();
+                    let y: Vec<_> = (0..=len).map(raw).collect();
+                    let expected: Vec<_> = x[1..]
+                        .iter()
+                        .zip(&y[1..])
+                        .map(|(&x, &y)| {
+                            let update = u64::from(factor.inner()) * u64::from(y.inner());
+                            ((update + u64::from(x.inner())) % u64::from(p)) as u32
+                        })
+                        .collect();
+                    M::add_scaled_assign(&mut x[1..], &y[1..], &factor);
+                    assert!(x[1..].iter().map(|x| x.inner()).eq(expected));
+                }
+            }
+        }
+        enum ModuloBoundary {}
+        impl montgomery::MontgomeryReduction32 for ModuloBoundary {
+            const MOD: u32 = (1 << 31) - 1;
+        }
+        for modulus in [(1 << 31) - 1, 1 << 31, (1 << 31) + 1, u32::MAX] {
+            mint_basic::DynMIntU32::set_mod(modulus);
+            check::<mint_basic::DynModuloU32>();
+        }
+        check::<ModuloBoundary>();
+        mint_basic::DynMIntU32::set_mod(1_000_000_007);
+    }
+
+    #[test]
+    fn matrix_product_reduction_boundaries() {
+        fn check<M>()
+        where
+            M: MIntDotProduct<Inner = u32>,
+        {
+            let p = M::get_mod();
+            let mint = MInt::<M>::new_unchecked;
+            for (n, m, k) in [(31, 65, 33), (32, 32, 33), (64, 64, 64), (65, 97, 129)] {
+                let a = Matrix::<AddMulOperation<_>>::new_with((n, m), |i, j| {
+                    mint(match i % 3 {
+                        0 => p - 1,
+                        1 => u32::from(j < 2),
+                        _ => 0,
+                    })
+                });
+                let b = Matrix::new_with((m, k), |i, j| {
+                    mint(if i == 1 && j % 2 == 1 { 1 } else { p - 1 })
+                });
+                let actual = &a * &b;
+                for i in 0..n.min(3) {
+                    for j in 0..k {
+                        let expected: u128 = (0..m)
+                            .map(|t| u128::from(a[i][t].inner()) * u128::from(b[t][j].inner()))
+                            .sum();
+                        assert_eq!(u128::from(actual[i][j].inner()), expected % u128::from(p));
+                    }
+                }
+                for i in 3..n {
+                    assert_eq!(actual[i], actual[i % 3]);
+                }
+            }
+        }
+        enum ModuloBoundary {}
+        impl montgomery::MontgomeryReduction32 for ModuloBoundary {
+            const MOD: u32 = (1 << 30) - 1;
+        }
+        mint_basic::DynMIntU32::set_mod((1 << 30) - 1);
+        check::<mint_basic::DynModuloU32>();
+        check::<ModuloBoundary>();
+        mint_basic::DynMIntU32::set_mod(1_000_000_007);
     }
 }
