@@ -23,6 +23,7 @@ pub trait SimdMonoid: Monoid<T: Copy> {
     unsafe fn broadcast_suffix<const ISA: u8>(values: &mut [Self::T], start: usize, rhs: Self::T) {
         let operands = [rhs; LANES];
         for chunk in values[start..].chunks_mut(LANES) {
+            // SAFETY: both operands have the same length, and the caller guarantees ISA.
             unsafe { Self::operate_lanes::<ISA>(chunk, &operands[..chunk.len()]) };
         }
     }
@@ -46,6 +47,7 @@ pub trait SimdMonoid: Monoid<T: Copy> {
             left[i] = pair[0];
             right[i] = pair[1];
         }
+        // SAFETY: both operands have the same length, and the caller guarantees ISA.
         unsafe { Self::operate_lanes::<ISA>(&mut left[..pairs], &right[..pairs]) };
         // Odd operands are suffixes of the preceding pairs.
         let mut suffix = rest.first().copied().unwrap_or_else(Self::unit);
@@ -58,6 +60,7 @@ pub trait SimdMonoid: Monoid<T: Copy> {
                 right[i] = left[2 * i + 1];
                 left[i] = left[2 * i];
             }
+            // SAFETY: both operands have the same length, and the caller guarantees ISA.
             unsafe { Self::operate_lanes::<ISA>(&mut left[..pairs], &right[..pairs]) };
         }
         Self::operate(&left[0], &suffix)

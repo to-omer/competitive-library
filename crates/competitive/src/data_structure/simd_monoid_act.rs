@@ -309,11 +309,13 @@ pub mod simd_act_block {
         A: SimdMonoidAct,
     {
         if range.is_empty() {
+            // SAFETY: the caller guarantees ISA and keys contains only valid keys.
             unsafe { A::act_lanes::<ISA>(keys, carry) };
         } else {
             let combined = A::operate(&carry, &tag);
-            apply_selected(keys, range, carry, combined, |keys, tag| unsafe {
-                A::act_lanes::<ISA>(keys, tag);
+            apply_selected(keys, range, carry, combined, |keys, tag| {
+                // SAFETY: each slice is a subslice of the caller's valid keys, with the same ISA.
+                unsafe { A::act_lanes::<ISA>(keys, tag) };
             });
         }
     }

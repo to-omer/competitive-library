@@ -12,17 +12,20 @@ pub mod simd_lane_ops {
         M: Magma,
     {
         #[cfg(target_arch = "x86_64")]
-        match ISA {
-            1 => return unsafe { operate_avx2::<M>(lhs, rhs) },
-            2 => return unsafe { operate_avx512::<M>(lhs, rhs) },
-            _ => {}
+        // SAFETY: the caller guarantees the features for ISA.
+        unsafe {
+            match ISA {
+                1 => return operate_avx2::<M>(lhs, rhs),
+                2 => return operate_avx512::<M>(lhs, rhs),
+                _ => {}
+            }
         }
         operate_scalar::<M>(lhs, rhs);
     }
 
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "avx2")]
-    unsafe fn operate_avx2<M>(lhs: &mut [M::T], rhs: &[M::T])
+    fn operate_avx2<M>(lhs: &mut [M::T], rhs: &[M::T])
     where
         M: Magma,
     {
@@ -31,7 +34,7 @@ pub mod simd_lane_ops {
 
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "avx512f")]
-    unsafe fn operate_avx512<M>(lhs: &mut [M::T], rhs: &[M::T])
+    fn operate_avx512<M>(lhs: &mut [M::T], rhs: &[M::T])
     where
         M: Magma,
     {
@@ -66,6 +69,7 @@ mod simd_add_i64 {
         #[inline]
         unsafe fn operate_lanes<const ISA: u8>(lhs: &mut [Wrapping<i64>], rhs: &[Wrapping<i64>]) {
             #[cfg(target_arch = "x86_64")]
+            // SAFETY: operate_lanes requires the features for ISA.
             let (lhs, rhs) = unsafe {
                 match ISA {
                     1 => {
@@ -94,23 +98,19 @@ mod simd_add_i64 {
             start: usize,
             rhs: Wrapping<i64>,
         ) {
-            if let Ok(block) = <&mut [Wrapping<i64>; 16]>::try_from(&mut *values) {
-                #[cfg(target_arch = "x86_64")]
-                if ISA != 0 {
-                    // SAFETY: Wrapping<i64> and u64 have the same layout and all
-                    // bit patterns are valid. The kernels allow start == 16.
-                    let block = unsafe { &mut *block.as_mut_ptr().cast::<[u64; 16]>() };
+            #[cfg(target_arch = "x86_64")]
+            if ISA != 0
+                && let Ok(block) = <&mut [Wrapping<i64>; 16]>::try_from(&mut *values)
+            {
+                // SAFETY: Wrapping<i64> and u64 have the same layout and all bit
+                // patterns are valid. The caller guarantees the features for ISA.
+                unsafe {
+                    let block = &mut *block.as_mut_ptr().cast::<[u64; 16]>();
                     if ISA == 1 {
-                        unsafe { simd::add_suffix_u64x16_avx2(block, start, rhs.0 as u64) };
+                        simd::add_suffix_u64x16_avx2(block, start, rhs.0 as u64);
                     } else {
-                        unsafe { simd::add_suffix_u64x16_avx512(block, start, rhs.0 as u64) };
+                        simd::add_suffix_u64x16_avx512(block, start, rhs.0 as u64);
                     }
-                    return;
-                }
-
-                for (lane, value) in block.iter_mut().enumerate() {
-                    let mask = -(i64::from(lane >= start));
-                    *value += Wrapping(rhs.0 & mask);
                 }
                 return;
             }
@@ -128,10 +128,13 @@ mod simd_add_i64 {
                 for chunk in chunks {
                     // SAFETY: Wrapping<i64> is transparent and the kernels use unaligned loads.
                     let chunk = unsafe { &*chunk.as_ptr().cast::<[i64; 8]>() };
-                    let partial = if ISA == 1 {
-                        unsafe { simd::sum_i64x8_avx2(chunk) }
-                    } else {
-                        unsafe { simd::sum_i64x8_avx512(chunk) }
+                    // SAFETY: reduce_lanes requires the features for ISA.
+                    let partial = unsafe {
+                        if ISA == 1 {
+                            simd::sum_i64x8_avx2(chunk)
+                        } else {
+                            simd::sum_i64x8_avx512(chunk)
+                        }
                     };
                     sum = sum.wrapping_add(partial);
                 }
@@ -149,7 +152,7 @@ mod simd_add_i64 {
     macro_rules! define_add {
         ($name:ident, $feature:literal, $lanes:literal, $load:ident, $store:ident, $add:ident) => {
             #[target_feature(enable = $feature)]
-            unsafe fn $name(lhs: &mut [Wrapping<i64>], rhs: &[Wrapping<i64>]) {
+            fn $name(lhs: &mut [Wrapping<i64>], rhs: &[Wrapping<i64>]) {
                 use std::arch::x86_64::*;
                 for (left, right) in lhs.chunks_exact_mut($lanes).zip(rhs.chunks_exact($lanes)) {
                     // SAFETY: each slice has one full vector, and loads/stores allow unaligned addresses.
@@ -264,6 +267,7 @@ mod simd_xor_u64 {
     impl SimdMonoid for BitXorOperation<u64> {
         #[inline]
         unsafe fn operate_lanes<const ISA: u8>(lhs: &mut [u64], rhs: &[u64]) {
+            // SAFETY: the caller guarantees ISA.
             unsafe { simd_lane_ops::operate::<Self, ISA>(lhs, rhs) };
         }
     }
@@ -280,6 +284,7 @@ mod simd_min_i32 {
     impl SimdMonoid for MinOperation<i32> {
         #[inline]
         unsafe fn operate_lanes<const ISA: u8>(lhs: &mut [i32], rhs: &[i32]) {
+            // SAFETY: the caller guarantees ISA.
             unsafe { simd_lane_ops::operate::<Self, ISA>(lhs, rhs) };
         }
     }
@@ -296,6 +301,7 @@ mod simd_max_i32 {
     impl SimdMonoid for MaxOperation<i32> {
         #[inline]
         unsafe fn operate_lanes<const ISA: u8>(lhs: &mut [i32], rhs: &[i32]) {
+            // SAFETY: the caller guarantees ISA.
             unsafe { simd_lane_ops::operate::<Self, ISA>(lhs, rhs) };
         }
     }

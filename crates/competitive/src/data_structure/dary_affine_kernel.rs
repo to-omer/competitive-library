@@ -28,8 +28,7 @@ pub mod dary_affine_arithmetic {
     };
     pub type Affine = (u32, u32);
 
-    // Internal residues are below 2p. Since 4p < 2^32, addition and Montgomery
-    // multiplication stay in that interval without a final subtraction of p.
+    // Residues are below 2p; an unreduced sum is at most 4p - 2 < 2^32.
     #[inline]
     pub fn mod_add(x: u32, y: u32) -> u32 {
         let z = x + y;
@@ -45,8 +44,18 @@ pub mod dary_affine_arithmetic {
     }
     #[inline]
     pub fn mod_mul(x: u32, y: u32) -> u32 {
+        // With R = 2^32, the corrected product is at most (2p - 1)^2 + (R - 1)p < 2pR.
         let z = x as u64 * y as u64;
         ((z + (z as u32).wrapping_mul(Mod::R) as u64 * Mod::MOD as u64) >> 32) as u32
+    }
+
+    #[inline]
+    pub fn mul_sum(a: u32, b: u32, c: u32, d: u32) -> u32 {
+        // The corrected sum is at most 2(2p - 1)^2 + (R - 1)p < 3pR.
+        let product = a as u64 * b as u64 + c as u64 * d as u64;
+        let reduced = ((product + (product as u32).wrapping_mul(Mod::R) as u64 * Mod::MOD as u64)
+            >> 32) as u32;
+        reduced.min(reduced.wrapping_sub(2 * Mod::MOD))
     }
 
     #[inline]
@@ -76,7 +85,6 @@ pub mod dary_sum_leaf {
 }
 
 #[codesnip::entry("_DarySumVector", include("_DarySumLeaf", "montgomery_simd"))]
-#[allow(unsafe_op_in_unsafe_fn)] // The generic tree checks the selected ISA.
 #[cfg(target_arch = "x86_64")]
 pub mod dary_sum_vector {
     use super::{SumLeaf, dary_affine_arithmetic::*, montgomery_simd::*};
@@ -90,18 +98,24 @@ pub mod dary_sum_vector {
         action: Affine,
         carry: Affine,
     ) {
-        if ISA == 1 {
-            avx2::edit_affine(values, multipliers, len, range, action, carry);
-        } else {
-            avx512::edit_affine(values, multipliers, len, range, action, carry);
+        // SAFETY: the caller guarantees the features for ISA.
+        unsafe {
+            if ISA == 1 {
+                avx2::edit_affine(values, multipliers, len, range, action, carry);
+            } else {
+                avx512::edit_affine(values, multipliers, len, range, action, carry);
+            }
         }
     }
     #[inline]
     pub unsafe fn sum<const ISA: u8>(values: &[u32; B], range: Range<usize>) -> u32 {
-        if ISA == 1 {
-            avx2::sum(values, range)
-        } else {
-            avx512::sum(values, range)
+        // SAFETY: the caller guarantees the features for ISA.
+        unsafe {
+            if ISA == 1 {
+                avx2::sum(values, range)
+            } else {
+                avx512::sum(values, range)
+            }
         }
     }
 
@@ -112,17 +126,20 @@ pub mod dary_sum_vector {
         action: Affine,
         carry: Affine,
     ) -> u32 {
-        if ISA == 1 {
-            avx2::edit_sum(&mut node.0, None, len, 1, range, action, carry)
-        } else {
-            avx512::edit_sum(&mut node.0, None, len, 1, range, action, carry)
+        // SAFETY: the caller guarantees the features for ISA and a valid leaf range.
+        unsafe {
+            if ISA == 1 {
+                avx2::edit_sum(&mut node.0, None, len, 1, range, action, carry)
+            } else {
+                avx512::edit_sum(&mut node.0, None, len, 1, range, action, carry)
+            }
         }
     }
 
     macro_rules! define_vector {
         ($feature:literal, $lanes:expr, $steps:expr, $set:ident, $load:ident, $store:ident, $mul:ident, $add:ident, $sub:ident, $extract:expr) => {
             #[target_feature(enable=$feature)]
-            pub unsafe fn edit_affine(
+            pub fn edit_affine(
                 values: &mut [u32; B],
                 mut multipliers: Option<&mut [u32; B]>,
                 len: usize,
@@ -153,21 +170,25 @@ pub mod dary_sum_vector {
                         $set(0),
                         blend(selected, $set(carry.1 as i32), $set(combined.1 as i32)),
                     );
-                    let p = values.as_mut_ptr().add(base).cast();
-                    $store(p, $add(mul_prepared($load(p), a, a_r, modulus), b, modulus));
-                    if let Some(mul) = &mut multipliers {
-                        let p = mul.as_mut_ptr().add(base).cast();
-                        $store(p, mul_prepared($load(p), a, a_r, modulus));
+                    // SAFETY: base identifies a complete vector in both arrays.
+                    unsafe {
+                        let p = values.as_mut_ptr().add(base).cast();
+                        $store(p, $add(mul_prepared($load(p), a, a_r, modulus), b, modulus));
+                        if let Some(mul) = &mut multipliers {
+                            let p = mul.as_mut_ptr().add(base).cast();
+                            $store(p, mul_prepared($load(p), a, a_r, modulus));
+                        }
                     }
                 }
             }
 
             #[target_feature(enable = $feature)]
-            pub unsafe fn sum(values: &[u32; B], range: Range<usize>) -> u32 {
+            pub fn sum(values: &[u32; B], range: Range<usize>) -> u32 {
                 let modulus = $set(Mod::MOD as i32);
                 let mut result = $set(0);
                 for base in (0..B).step_by($lanes) {
-                    let values = $load(values.as_ptr().add(base).cast());
+                    // SAFETY: base identifies a complete vector in the array.
+                    let values = unsafe { $load(values.as_ptr().add(base).cast()) };
                     result = $add(
                         result,
                         blend(mask(range.start, range.end, base), $set(0), values),
@@ -178,7 +199,7 @@ pub mod dary_sum_vector {
             }
 
             #[target_feature(enable = $feature)]
-            pub unsafe fn edit_sum(
+            pub fn edit_sum(
                 values: &mut [u32; B],
                 mut tags: Option<(&mut [u32; B], &mut [u32; B])>,
                 len: usize,
@@ -229,21 +250,24 @@ pub mod dary_sum_vector {
                     } else {
                         blend(mask(0, count, base), $set(0), offset)
                     };
-                    let old = $load(values.as_ptr().add(base).cast());
-                    selected_sum = $add(selected_sum, blend(selected, $set(0), old), modulus);
-                    let new = $add(mul_prepared(old, a, a_r, modulus), offset, modulus);
-                    $store(values.as_mut_ptr().add(base).cast(), new);
-                    if let Some((mul, add)) = &mut tags {
-                        let old_mul = $load(mul.as_ptr().add(base).cast());
-                        let old_add = $load(add.as_ptr().add(base).cast());
-                        $store(
-                            mul.as_mut_ptr().add(base).cast(),
-                            mul_prepared(old_mul, a, a_r, modulus),
-                        );
-                        $store(
-                            add.as_mut_ptr().add(base).cast(),
-                            $add(mul_prepared(old_add, a, a_r, modulus), b, modulus),
-                        );
+                    // SAFETY: each array contains one full vector from base.
+                    unsafe {
+                        let old = $load(values.as_ptr().add(base).cast());
+                        selected_sum = $add(selected_sum, blend(selected, $set(0), old), modulus);
+                        let new = $add(mul_prepared(old, a, a_r, modulus), offset, modulus);
+                        $store(values.as_mut_ptr().add(base).cast(), new);
+                        if let Some((mul, add)) = &mut tags {
+                            let old_mul = $load(mul.as_ptr().add(base).cast());
+                            let old_add = $load(add.as_ptr().add(base).cast());
+                            $store(
+                                mul.as_mut_ptr().add(base).cast(),
+                                mul_prepared(old_mul, a, a_r, modulus),
+                            );
+                            $store(
+                                add.as_mut_ptr().add(base).cast(),
+                                $add(mul_prepared(old_add, a, a_r, modulus), b, modulus),
+                            );
+                        }
                     }
                 }
                 let previous = reduce(selected_sum);
@@ -268,7 +292,7 @@ pub mod dary_sum_vector {
         use super::*;
         #[inline]
         #[target_feature(enable = "avx2")]
-        unsafe fn reduce(value: __m256i) -> u32 {
+        fn reduce(value: __m256i) -> u32 {
             let even = _mm256_and_si256(value, _mm256_set1_epi64x(u32::MAX as i64));
             let pairs = _mm256_add_epi64(even, _mm256_srli_epi64::<32>(value));
             let halves = _mm_add_epi64(
@@ -281,13 +305,13 @@ pub mod dary_sum_vector {
 
         #[target_feature(enable = "avx2")]
         #[inline]
-        unsafe fn mul_prepared(a: __m256i, b: __m256i, _br: __m256i, p: __m256i) -> __m256i {
+        fn mul_prepared(a: __m256i, b: __m256i, _br: __m256i, p: __m256i) -> __m256i {
             montgomery_mul_256(a, b, _mm256_set1_epi32(Mod::R as i32), p)
         }
 
         #[target_feature(enable = "avx2")]
         #[inline]
-        unsafe fn mask(start: usize, end: usize, base: usize) -> __m256i {
+        fn mask(start: usize, end: usize, base: usize) -> __m256i {
             let lanes = _mm256_add_epi32(
                 _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7),
                 _mm256_set1_epi32(base as i32),
@@ -299,12 +323,12 @@ pub mod dary_sum_vector {
         }
         #[target_feature(enable = "avx2")]
         #[inline]
-        unsafe fn blend(mask: __m256i, left: __m256i, right: __m256i) -> __m256i {
+        fn blend(mask: __m256i, left: __m256i, right: __m256i) -> __m256i {
             _mm256_blendv_epi8(left, right, mask)
         }
         #[target_feature(enable = "avx2")]
         #[inline]
-        unsafe fn add_redundant(a: __m256i, b: __m256i, p: __m256i) -> __m256i {
+        fn add_redundant(a: __m256i, b: __m256i, p: __m256i) -> __m256i {
             add_mod_256(a, b, _mm256_add_epi32(p, p))
         }
         define_vector!(
@@ -324,8 +348,8 @@ pub mod dary_sum_vector {
     pub mod avx512 {
         use super::*;
         #[inline]
-        #[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
-        unsafe fn reduce(value: __m512i) -> u32 {
+        #[target_feature(enable = "avx512f")]
+        fn reduce(value: __m512i) -> u32 {
             let even = _mm512_and_si512(value, _mm512_set1_epi64(u32::MAX as i64));
             let pairs = _mm512_add_epi64(even, _mm512_srli_epi64::<32>(value));
             ((_mm512_reduce_add_epi64(pairs) as u64) % Mod::MOD as u64) as u32
@@ -333,7 +357,7 @@ pub mod dary_sum_vector {
 
         #[target_feature(enable = "avx512f")]
         #[inline]
-        unsafe fn mul_prepared(a: __m512i, b: __m512i, br: __m512i, p: __m512i) -> __m512i {
+        fn mul_prepared(a: __m512i, b: __m512i, br: __m512i, p: __m512i) -> __m512i {
             let a13 = _mm512_srli_epi64::<32>(a);
             let b13 = _mm512_srli_epi64::<32>(b);
             let br13 = _mm512_srli_epi64::<32>(br);
@@ -348,21 +372,21 @@ pub mod dary_sum_vector {
 
         #[target_feature(enable = "avx512f")]
         #[inline]
-        unsafe fn mask(start: usize, end: usize, _base: usize) -> __mmask16 {
+        fn mask(start: usize, end: usize, _base: usize) -> __mmask16 {
             (((1u32 << end) - 1) ^ ((1u32 << start) - 1)) as u16
         }
         #[target_feature(enable = "avx512f")]
         #[inline]
-        unsafe fn blend(mask: __mmask16, left: __m512i, right: __m512i) -> __m512i {
+        fn blend(mask: __mmask16, left: __m512i, right: __m512i) -> __m512i {
             _mm512_mask_blend_epi32(mask, left, right)
         }
         #[target_feature(enable = "avx512f")]
         #[inline]
-        unsafe fn add_redundant(a: __m512i, b: __m512i, p: __m512i) -> __m512i {
+        fn add_redundant(a: __m512i, b: __m512i, p: __m512i) -> __m512i {
             add_mod_512(a, b, _mm512_add_epi32(p, p))
         }
         define_vector!(
-            "avx512f,avx512dq,avx512cd,avx512bw,avx512vl",
+            "avx512f",
             16,
             [1, 2, 4, 8],
             _mm512_set1_epi32,
@@ -388,7 +412,6 @@ pub struct CompositeLeaf {
     "_DaryCompositeLeaf",
     include("_DaryAffineArithmetic", "montgomery_simd")
 )]
-#[allow(unsafe_op_in_unsafe_fn)] // The generic tree checks the selected ISA.
 pub mod dary_composite_leaf {
     #[cfg(target_arch = "x86_64")]
     use super::bitrev_vector;
@@ -407,7 +430,8 @@ pub mod dary_composite_leaf {
     pub unsafe fn refold<const ISA: u8>(node: &CompositeLeaf) -> Affine {
         #[cfg(target_arch = "x86_64")]
         if ISA != 0 {
-            return bitrev_vector::fold::<ISA, true>(node, 0..B);
+            // SAFETY: the caller guarantees ISA; the range is the whole block.
+            return unsafe { bitrev_vector::fold::<ISA, true>(node, 0..B) };
         }
         let pair =
             |a: usize, b: usize| compose((node.mul[a], node.add[a]), (node.mul[b], node.add[b]));
@@ -425,7 +449,8 @@ pub mod dary_composite_leaf {
         // Short fragments avoid the permutation cost of a vector reduction.
         #[cfg(target_arch = "x86_64")]
         if ISA != 0 && range.len() > 3 {
-            return bitrev_vector::fold::<ISA, false>(node, range);
+            // SAFETY: the caller guarantees ISA and bounded endpoints.
+            return unsafe { bitrev_vector::fold::<ISA, false>(node, range) };
         }
         if range.is_empty() {
             return (ONE, 0);
@@ -438,7 +463,6 @@ pub mod dary_composite_leaf {
 }
 
 #[codesnip::entry("_DaryCompositeLeaf")]
-#[allow(unsafe_op_in_unsafe_fn)] // The generic tree checks the selected ISA.
 #[cfg(target_arch = "x86_64")]
 pub mod bitrev_vector {
     use super::montgomery_simd::*;
@@ -448,15 +472,18 @@ pub mod bitrev_vector {
         node: &CompositeLeaf,
         range: Range<usize>,
     ) -> Affine {
-        if ISA == 1 || is_x86_feature_detected!("avx2") {
-            avx2::<FULL>(node, range)
-        } else {
-            avx512::<FULL>(node, range)
+        // SAFETY: the caller guarantees the features for ISA.
+        unsafe {
+            if ISA == 1 {
+                avx2::<FULL>(node, range)
+            } else {
+                fold_avx512::<FULL>(node, range)
+            }
         }
     }
     #[inline]
     #[target_feature(enable = "avx2")]
-    unsafe fn even(x: __m256i, y: __m256i) -> __m256i {
+    fn even(x: __m256i, y: __m256i) -> __m256i {
         let t = _mm256_mul_epu32(x, y);
         let m = _mm256_mul_epu32(t, _mm256_set1_epi32(Mod::R as i32));
         _mm256_srli_epi64::<32>(_mm256_add_epi64(
@@ -466,7 +493,7 @@ pub mod bitrev_vector {
     }
     #[inline]
     #[target_feature(enable = "avx2")]
-    unsafe fn pairs(first: __m256i, second: __m256i) -> __m256i {
+    fn pairs(first: __m256i, second: __m256i) -> __m256i {
         let factor = _mm256_shuffle_epi32::<0xa0>(second);
         let shift = _mm256_blend_epi32::<0xaa>(_mm256_setzero_si256(), second);
         add_mod_256(
@@ -482,7 +509,7 @@ pub mod bitrev_vector {
     }
     #[inline]
     #[target_feature(enable = "avx2")]
-    unsafe fn avx2<const FULL: bool>(node: &CompositeLeaf, range: Range<usize>) -> Affine {
+    fn avx2<const FULL: bool>(node: &CompositeLeaf, range: Range<usize>) -> Affine {
         let p = _mm256_set1_epi32(Mod::MOD as i32);
         let p2 = _mm256_add_epi32(p, p);
         let inv = _mm256_set1_epi32(Mod::R as i32);
@@ -503,16 +530,15 @@ pub mod bitrev_vector {
                     _mm256_cmpgt_epi32(_mm256_set1_epi32(range.end as i32), lanes),
                 )
             };
-            a[base / 8] = _mm256_blendv_epi8(
-                one,
-                _mm256_loadu_si256(node.mul.as_ptr().add(base).cast()),
-                mask,
-            );
-            b[base / 8] = _mm256_blendv_epi8(
-                zero,
-                _mm256_loadu_si256(node.add.as_ptr().add(base).cast()),
-                mask,
-            );
+            // SAFETY: the arrays contain a full vector at either base.
+            let (mul, add) = unsafe {
+                (
+                    _mm256_loadu_si256(node.mul.as_ptr().add(base).cast()),
+                    _mm256_loadu_si256(node.add.as_ptr().add(base).cast()),
+                )
+            };
+            a[base / 8] = _mm256_blendv_epi8(one, mul, mask);
+            b[base / 8] = _mm256_blendv_epi8(zero, add, mask);
         }
         if !FULL && (range.end <= 8 || range.start >= 8) {
             if range.start >= 8 {
@@ -559,66 +585,66 @@ pub mod bitrev_vector {
         }
         reduce256(a, b)
     }
+    macro_rules! packed_compose {
+        ($mul:ident, $add:ident, $r:expr, $p:expr, $p2:expr; $a:expr, $b:expr, $ra:expr, $rb:expr) => {
+            ($mul($a, $ra, $r, $p), $add($mul($b, $ra, $r, $p), $rb, $p2))
+        };
+    }
+
+    macro_rules! reduce_packed {
+        ($mul:ident, $add:ident, $r:ident, $p:ident, $p2:ident;
+         ($a:ident, $b:ident); $($shuffle:expr),+) => {
+            $(
+                let next = $shuffle;
+                ($a, $b) = packed_compose!(
+                    $mul, $add, $r, $p, $p2; $a, $b, next($a), next($b)
+                );
+            )+
+        };
+    }
+
     #[inline]
     #[target_feature(enable = "avx2")]
-    pub unsafe fn reduce256(a: [__m256i; 2], b: [__m256i; 2]) -> Affine {
+    pub fn reduce256(a: [__m256i; 2], b: [__m256i; 2]) -> Affine {
         let p = _mm256_set1_epi32(Mod::MOD as i32);
         let p2 = _mm256_add_epi32(p, p);
         let inv = _mm256_set1_epi32(Mod::R as i32);
-        let mut x = montgomery_mul_256(a[0], a[1], inv, p);
-        let mut y = add_mod_256(montgomery_mul_256(b[0], a[1], inv, p), b[1], p2);
-        for step in 0..3 {
-            let (rx, ry) = match step {
-                0 => (
-                    _mm256_permute2x128_si256::<1>(x, x),
-                    _mm256_permute2x128_si256::<1>(y, y),
-                ),
-                1 => (
-                    _mm256_shuffle_epi32::<0xee>(x),
-                    _mm256_shuffle_epi32::<0xee>(y),
-                ),
-                _ => (
-                    _mm256_shuffle_epi32::<0x55>(x),
-                    _mm256_shuffle_epi32::<0x55>(y),
-                ),
-            };
-            x = montgomery_mul_256(x, rx, inv, p);
-            y = add_mod_256(montgomery_mul_256(y, rx, inv, p), ry, p2);
-        }
+        let (mut a, mut b) = packed_compose!(
+            montgomery_mul_256, add_mod_256, inv, p, p2; a[0], b[0], a[1], b[1]
+        );
+        reduce_packed!(montgomery_mul_256, add_mod_256, inv, p, p2; (a, b);
+            |x| _mm256_permute2x128_si256::<1>(x, x),
+            |x| _mm256_shuffle_epi32::<0xee>(x),
+            |x| _mm256_shuffle_epi32::<0x55>(x)
+        );
         (
-            _mm256_extract_epi32::<0>(x) as u32,
-            _mm256_extract_epi32::<0>(y) as u32,
+            _mm256_extract_epi32::<0>(a) as u32,
+            _mm256_extract_epi32::<0>(b) as u32,
         )
     }
+
     #[inline]
-    #[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
-    unsafe fn avx512<const FULL: bool>(node: &CompositeLeaf, range: Range<usize>) -> Affine {
+    #[target_feature(enable = "avx512f")]
+    pub fn reduce512(mut a: __m512i, mut b: __m512i) -> Affine {
         let p = _mm512_set1_epi32(Mod::MOD as i32);
         let p2 = _mm512_add_epi32(p, p);
         let inv = _mm512_set1_epi32(Mod::R as i32);
-        let mask = if FULL {
-            u16::MAX
-        } else {
-            PREFIX_MASK[range.end] ^ PREFIX_MASK[range.start]
-        };
-        let mut a = _mm512_mask_blend_epi32(
-            mask,
-            _mm512_set1_epi32(ONE as i32),
-            _mm512_loadu_si512(node.mul.as_ptr().cast()),
+        reduce_packed!(montgomery_mul_512, add_mod_512, inv, p, p2; (a, b);
+            |x| _mm512_shuffle_i32x4::<0x4e>(x, x),
+            |x| _mm512_shuffle_i32x4::<0xb1>(x, x),
+            |x| _mm512_shuffle_epi32::<0x4e>(x),
+            |x| _mm512_shuffle_epi32::<0xb1>(x)
         );
-        let mut b = _mm512_maskz_mov_epi32(mask, _mm512_loadu_si512(node.add.as_ptr().cast()));
-        for shift in [8, 4, 2, 1] {
-            let indices: [i32; 16] = std::array::from_fn(|i| (i ^ shift) as i32);
-            let index = _mm512_loadu_si512(indices.as_ptr().cast());
-            let ra = _mm512_permutexvar_epi32(index, a);
-            let rb = _mm512_permutexvar_epi32(index, b);
-            a = montgomery_mul_512(a, ra, inv, p);
-            b = add_mod_512(montgomery_mul_512(b, ra, inv, p), rb, p2);
-        }
         (
             _mm_cvtsi128_si32(_mm512_castsi512_si128(a)) as u32,
             _mm_cvtsi128_si32(_mm512_castsi512_si128(b)) as u32,
         )
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx512f")]
+    fn fold_avx512<const FULL: bool>(node: &CompositeLeaf, range: Range<usize>) -> Affine {
+        avx2::<FULL>(node, range)
     }
 }
 
@@ -629,7 +655,6 @@ pub use self::dary_affine_sum_kernel::DaryAffineSumKernel;
     "DaryAffineSumKernel",
     include("DaryLazySegmentTree", "_DarySumVector")
 )]
-#[allow(unsafe_op_in_unsafe_fn)] // The generic tree checks the selected ISA.
 mod dary_affine_sum_kernel {
     #[cfg(target_arch = "x86_64")]
     use super::dary_sum_vector;
@@ -722,7 +747,8 @@ mod dary_affine_sum_kernel {
         ) -> u32 {
             #[cfg(target_arch = "x86_64")]
             if ISA != 0 {
-                return dary_sum_vector::sum::<ISA>(&node.0, range);
+                // SAFETY: the caller guarantees ISA and a valid range.
+                return unsafe { dary_sum_vector::sum::<ISA>(&node.0, range) };
             }
             (node.0[range].iter().map(|&v| v as u64).sum::<u64>() % Mod::MOD as u64) as u32
         }
@@ -733,7 +759,8 @@ mod dary_affine_sum_kernel {
         ) -> u32 {
             #[cfg(target_arch = "x86_64")]
             if ISA != 0 {
-                return dary_sum_vector::sum::<ISA>(&node.values, range);
+                // SAFETY: the caller guarantees ISA and a valid range.
+                return unsafe { dary_sum_vector::sum::<ISA>(&node.values, range) };
             }
             (node.values[range].iter().map(|&v| v as u64).sum::<u64>() % Mod::MOD as u64) as u32
         }
@@ -750,7 +777,10 @@ mod dary_affine_sum_kernel {
         ) -> u32 {
             #[cfg(target_arch = "x86_64")]
             if ISA != 0 {
-                return dary_sum_vector::edit_sum_leaf::<ISA>(node, len, range, *action, carry);
+                // SAFETY: the caller guarantees ISA and a valid leaf range.
+                return unsafe {
+                    dary_sum_vector::edit_sum_leaf::<ISA>(node, len, range, *action, carry)
+                };
             }
             if carry != (ONE, 0) {
                 for value in &mut node.0[..len] {
@@ -777,7 +807,10 @@ mod dary_affine_sum_kernel {
         ) -> u32 {
             #[cfg(target_arch = "x86_64")]
             if ISA != 0 {
-                return edit_sum_branch::<ISA>(node, len, width, full, edges, *action, carry);
+                // SAFETY: the caller guarantees ISA and valid child ranges.
+                return unsafe {
+                    edit_sum_branch::<ISA>(node, len, width, full, edges, *action, carry)
+                };
             }
             if carry != (ONE, 0) {
                 let count = ((len - 1) >> width.trailing_zeros()) + 1;
@@ -821,20 +854,31 @@ mod dary_affine_sum_kernel {
         carry: Affine,
     ) -> u32 {
         let tags = Some((&mut node.mul, &mut node.add));
-        let mut delta = if full.is_empty() && carry == (ONE, 0) {
-            0
-        } else if ISA == 1 {
-            dary_sum_vector::avx2::edit_sum(&mut node.values, tags, len, width, full, action, carry)
-        } else {
-            dary_sum_vector::avx512::edit_sum(
-                &mut node.values,
-                tags,
-                len,
-                width,
-                full,
-                action,
-                carry,
-            )
+        // SAFETY: the caller guarantees ISA and bounds on full and width.
+        let mut delta = unsafe {
+            if full.is_empty() && carry == (ONE, 0) {
+                0
+            } else if ISA == 1 {
+                dary_sum_vector::avx2::edit_sum(
+                    &mut node.values,
+                    tags,
+                    len,
+                    width,
+                    full,
+                    action,
+                    carry,
+                )
+            } else {
+                dary_sum_vector::avx512::edit_sum(
+                    &mut node.values,
+                    tags,
+                    len,
+                    width,
+                    full,
+                    action,
+                    carry,
+                )
+            }
         };
         for &(lane, change) in edges.iter().flatten() {
             node.values[lane] = mod_add(node.values[lane], change);
@@ -853,7 +897,6 @@ pub use self::dary_affine_point_kernel::DaryAffinePointKernel;
     "DaryAffinePointKernel",
     include("DaryDualSegmentTree", "_DarySumVector")
 )]
-#[allow(unsafe_op_in_unsafe_fn)] // The generic tree checks the selected ISA.
 mod dary_affine_point_kernel {
     #[cfg(target_arch = "x86_64")]
     use super::dary_sum_vector;
@@ -926,7 +969,8 @@ mod dary_affine_point_kernel {
             action: Affine,
             carry: Affine,
         ) {
-            Self::edit::<ISA>(&mut node.0, None, len, range, action, carry);
+            // SAFETY: the caller guarantees ISA and a valid leaf range.
+            unsafe { Self::edit::<ISA>(&mut node.0, None, len, range, action, carry) };
         }
         unsafe fn set_leaf<const ISA: u8>(
             node: &mut SumLeaf,
@@ -935,7 +979,8 @@ mod dary_affine_point_kernel {
             value: u32,
             carry: Affine,
         ) {
-            Self::edit::<ISA>(&mut node.0, None, len, 0..0, (ONE, 0), carry);
+            // SAFETY: the caller guarantees ISA and a valid leaf length.
+            unsafe { Self::edit::<ISA>(&mut node.0, None, len, 0..0, (ONE, 0), carry) };
             node.0[lane] = value;
         }
         unsafe fn edit_branch<const ISA: u8>(
@@ -946,7 +991,10 @@ mod dary_affine_point_kernel {
             action: Affine,
             carry: Affine,
         ) {
-            Self::edit::<ISA>(&mut node.add, Some(&mut node.mul), len, full, action, carry);
+            // SAFETY: the caller guarantees ISA and a valid child range.
+            unsafe {
+                Self::edit::<ISA>(&mut node.add, Some(&mut node.mul), len, full, action, carry)
+            };
             for &lane in edges.iter().flatten() {
                 node.mul[lane] = ONE;
                 node.add[lane] = 0;
@@ -967,7 +1015,17 @@ mod dary_affine_point_kernel {
             }
             #[cfg(target_arch = "x86_64")]
             if ISA != 0 {
-                dary_sum_vector::edit_affine::<ISA>(values, multipliers, len, range, action, carry);
+                // SAFETY: the caller guarantees ISA and a valid range.
+                unsafe {
+                    dary_sum_vector::edit_affine::<ISA>(
+                        values,
+                        multipliers,
+                        len,
+                        range,
+                        action,
+                        carry,
+                    )
+                };
                 return;
             }
             let combined = compose(carry, action);
@@ -993,7 +1051,6 @@ pub use self::dary_assign_composite_kernel::DaryAssignCompositeKernel;
     "DaryAssignCompositeKernel",
     include("DaryLazySegmentTree", "_DaryCompositeLeaf")
 )]
-#[allow(unsafe_op_in_unsafe_fn)] // The generic tree checks the selected ISA.
 mod dary_assign_composite_kernel {
     #[cfg(target_arch = "x86_64")]
     use super::bitrev_vector;
@@ -1191,14 +1248,16 @@ mod dary_assign_composite_kernel {
             node: &CompositeLeaf,
             range: Range<usize>,
         ) -> Affine {
-            dary_composite_leaf::fold::<ISA>(node, range)
+            // SAFETY: the caller guarantees ISA and a valid range.
+            unsafe { dary_composite_leaf::fold::<ISA>(node, range) }
         }
         unsafe fn fold_branch<const ISA: u8>(
             state: &AssignmentPowerStore,
             node: &CompositeBranch,
             range: Range<usize>,
         ) -> Affine {
-            Self::fold_leaf::<ISA>(state, &node.values, range)
+            // SAFETY: the caller guarantees ISA and a valid child range.
+            unsafe { Self::fold_leaf::<ISA>(state, &node.values, range) }
         }
         fn tag(node: &CompositeBranch, lane: usize) -> Self::Tag {
             node.tags[lane]
@@ -1213,9 +1272,12 @@ mod dary_assign_composite_kernel {
         ) -> Affine {
             let previous = (carry != 0).then(|| state.step(carry, 0));
             let value = state.step(*action, 0);
-            node.assign::<ISA>(
-                None, len, range, value, previous, *action, carry, None, &[None; 2],
-            )
+            // SAFETY: the caller guarantees ISA and a valid leaf range.
+            unsafe {
+                node.assign::<ISA>(
+                    None, len, range, value, previous, *action, carry, None, &[None; 2],
+                )
+            }
         }
         unsafe fn edit_branch<const ISA: u8>(
             state: &mut AssignmentPowerStore,
@@ -1259,17 +1321,20 @@ mod dary_assign_composite_kernel {
             } else {
                 None
             };
-            node.values.assign::<ISA>(
-                Some(&mut node.tags),
-                count,
-                full,
-                value,
-                previous,
-                *action,
-                carry,
-                tail,
-                edges,
-            )
+            // SAFETY: the caller guarantees ISA and valid child ranges.
+            unsafe {
+                node.values.assign::<ISA>(
+                    Some(&mut node.tags),
+                    count,
+                    full,
+                    value,
+                    previous,
+                    *action,
+                    carry,
+                    tail,
+                    edges,
+                )
+            }
         }
     }
 
@@ -1289,9 +1354,12 @@ mod dary_assign_composite_kernel {
         ) -> Affine {
             #[cfg(target_arch = "x86_64")]
             if ISA != 0 {
-                return assign_vector::assign::<ISA>(
-                    self, tags, len, range, value, carry, action_tag, carry_tag, tail, edges,
-                );
+                // SAFETY: the caller guarantees ISA and valid child ranges.
+                unsafe {
+                    return assign_vector::assign::<ISA>(
+                        self, tags, len, range, value, carry, action_tag, carry_tag, tail, edges,
+                    );
+                }
             }
             if let Some((mul, add)) = carry {
                 for &lane in &REV[..len] {
@@ -1310,7 +1378,8 @@ mod dary_assign_composite_kernel {
                 tags[range].fill(action_tag);
             }
             self.repair_edges(tags, tail, edges);
-            dary_composite_leaf::refold::<ISA>(self)
+            // SAFETY: the caller guarantees the features for ISA.
+            unsafe { dary_composite_leaf::refold::<ISA>(self) }
         }
 
         fn repair_edges(
@@ -1354,106 +1423,13 @@ mod dary_assign_composite_kernel {
 
         #[inline]
         #[target_feature(enable = "avx2")]
-        unsafe fn expand(mask: u16, base: usize) -> __m256i {
+        fn expand256(mask: u16, base: usize) -> __m256i {
             let bits = _mm256_setr_epi32(1, 2, 4, 8, 16, 32, 64, 128);
             let selected = _mm256_and_si256(_mm256_set1_epi32((mask >> base) as i32), bits);
             _mm256_cmpeq_epi32(selected, bits)
         }
 
         pub unsafe fn assign<const ISA: u8>(
-            node: &mut CompositeLeaf,
-            mut tags: Option<&mut [u32; B]>,
-            len: usize,
-            range: Range<usize>,
-            value: Affine,
-            carry: Option<Affine>,
-            action_tag: u32,
-            carry_tag: u32,
-            tail: Option<(usize, Affine)>,
-            edges: &[Option<(usize, Affine)>; 2],
-        ) -> Affine {
-            if ISA == 1 || is_x86_feature_detected!("avx2") {
-                return avx2(
-                    node, tags, len, range, value, carry, action_tag, carry_tag, tail, edges,
-                );
-            }
-            avx512(
-                node,
-                tags.as_deref_mut(),
-                len,
-                range,
-                value,
-                carry,
-                action_tag,
-                carry_tag,
-            );
-            node.repair_edges(tags, tail, edges);
-            dary_composite_leaf::refold::<ISA>(node)
-        }
-        #[inline]
-        #[target_feature(enable = "avx2")]
-        unsafe fn avx2(
-            node: &mut CompositeLeaf,
-            mut tags: Option<&mut [u32; B]>,
-            len: usize,
-            range: Range<usize>,
-            value: Affine,
-            carry: Option<Affine>,
-            action_tag: u32,
-            carry_tag: u32,
-            tail: Option<(usize, Affine)>,
-            edges: &[Option<(usize, Affine)>; 2],
-        ) -> Affine {
-            let [(valid, selected), (tag_valid, tag_selected)] = masks(len, range);
-            let a = _mm256_set1_epi32(value.0 as i32);
-            let b = _mm256_set1_epi32(value.1 as i32);
-            let tag = _mm256_set1_epi32(action_tag as i32);
-            let mut all_a = [_mm256_setzero_si256(); 2];
-            let mut all_b = all_a;
-            for base in [0, 8] {
-                let selected = expand(selected, base);
-                let pa = node.mul.as_mut_ptr().add(base).cast();
-                let pb = node.add.as_mut_ptr().add(base).cast();
-                let mut x = _mm256_loadu_si256(pa);
-                let mut y = _mm256_loadu_si256(pb);
-                if let Some((a, b)) = carry {
-                    let valid = expand(valid, base);
-                    x = _mm256_blendv_epi8(x, _mm256_set1_epi32(a as i32), valid);
-                    y = _mm256_blendv_epi8(y, _mm256_set1_epi32(b as i32), valid);
-                }
-                x = _mm256_blendv_epi8(x, a, selected);
-                y = _mm256_blendv_epi8(y, b, selected);
-                for &(lane, (a, b)) in tail.iter().chain(edges.iter().flatten()) {
-                    let selected = expand(1 << REV[lane], base);
-                    x = _mm256_blendv_epi8(x, _mm256_set1_epi32(a as i32), selected);
-                    y = _mm256_blendv_epi8(y, _mm256_set1_epi32(b as i32), selected);
-                }
-                _mm256_storeu_si256(pa, x);
-                _mm256_storeu_si256(pb, y);
-                all_a[base / 8] = x;
-                all_b[base / 8] = y;
-                if let Some(tags) = &mut tags {
-                    let tag_selected = expand(tag_selected, base);
-                    let p = tags.as_mut_ptr().add(base).cast();
-                    let mut old = _mm256_loadu_si256(p);
-                    if carry.is_some() {
-                        let tag_valid = expand(tag_valid, base);
-                        old =
-                            _mm256_blendv_epi8(old, _mm256_set1_epi32(carry_tag as i32), tag_valid);
-                    }
-                    _mm256_storeu_si256(p, _mm256_blendv_epi8(old, tag, tag_selected));
-                }
-            }
-            if let Some(tags) = tags {
-                for &(lane, _) in edges.iter().flatten() {
-                    tags[lane] = 0;
-                }
-            }
-            bitrev_vector::reduce256(all_a, all_b)
-        }
-        #[inline]
-        #[target_feature(enable = "avx512f")]
-        unsafe fn avx512(
             node: &mut CompositeLeaf,
             tags: Option<&mut [u32; B]>,
             len: usize,
@@ -1462,44 +1438,116 @@ mod dary_assign_composite_kernel {
             carry: Option<Affine>,
             action_tag: u32,
             carry_tag: u32,
-        ) {
-            let [(valid, selected), (tag_valid, tag_selected)] = masks(len, range);
-            let pa = node.mul.as_mut_ptr().cast();
-            let pb = node.add.as_mut_ptr().cast();
-            let mut a = _mm512_loadu_si512(pa);
-            let mut b = _mm512_loadu_si512(pb);
-            if let Some((ca, cb)) = carry {
-                a = _mm512_mask_blend_epi32(valid, a, _mm512_set1_epi32(ca as i32));
-                b = _mm512_mask_blend_epi32(valid, b, _mm512_set1_epi32(cb as i32));
-            }
-            _mm512_storeu_si512(
-                pa,
-                _mm512_mask_blend_epi32(selected, a, _mm512_set1_epi32(value.0 as i32)),
-            );
-            _mm512_storeu_si512(
-                pb,
-                _mm512_mask_blend_epi32(selected, b, _mm512_set1_epi32(value.1 as i32)),
-            );
-            if let Some(tags) = tags {
-                let p = tags.as_mut_ptr().cast();
-                let mut old = _mm512_loadu_si512(p);
-                if carry.is_some() {
-                    old = _mm512_mask_blend_epi32(
-                        tag_valid,
-                        old,
-                        _mm512_set1_epi32(carry_tag as i32),
-                    );
+            tail: Option<(usize, Affine)>,
+            edges: &[Option<(usize, Affine)>; 2],
+        ) -> Affine {
+            // SAFETY: the caller selected ISA for this CPU and passed valid lanes.
+            unsafe {
+                if ISA == 1 {
+                    avx2(
+                        node, tags, len, range, value, carry, action_tag, carry_tag, tail, edges,
+                    )
+                } else {
+                    avx512(
+                        node, tags, len, range, value, carry, action_tag, carry_tag, tail, edges,
+                    )
                 }
-                _mm512_storeu_si512(
-                    p,
-                    _mm512_mask_blend_epi32(
-                        tag_selected,
-                        old,
-                        _mm512_set1_epi32(action_tag as i32),
-                    ),
-                );
             }
         }
+
+        macro_rules! assign_packed {
+            ($name:ident, $features:literal, $lanes:literal, $set:ident, $load:ident, $store:ident,
+             $mask:expr, $blend:expr, $reduce:expr) => {
+                #[inline]
+                #[target_feature(enable = $features)]
+                fn $name(
+                    node: &mut CompositeLeaf,
+                    mut tags: Option<&mut [u32; B]>,
+                    len: usize,
+                    range: Range<usize>,
+                    value: Affine,
+                    carry: Option<Affine>,
+                    action_tag: u32,
+                    carry_tag: u32,
+                    tail: Option<(usize, Affine)>,
+                    edges: &[Option<(usize, Affine)>; 2],
+                ) -> Affine {
+                    let [(valid, selected), (tag_valid, tag_selected)] = masks(len, range);
+                    let a = $set(value.0 as i32);
+                    let b = $set(value.1 as i32);
+                    let tag = $set(action_tag as i32);
+                    let mut all_a = [$set(0); B / $lanes];
+                    let mut all_b = all_a;
+                    for base in (0..B).step_by($lanes) {
+                        let selected = ($mask)(selected, base);
+                        // SAFETY: each array contains a complete vector from base.
+                        unsafe {
+                            let pa = node.mul.as_mut_ptr().add(base).cast();
+                            let pb = node.add.as_mut_ptr().add(base).cast();
+                            let mut x = $load(pa);
+                            let mut y = $load(pb);
+                            if let Some((a, b)) = carry {
+                                let valid = ($mask)(valid, base);
+                                x = ($blend)(x, $set(a as i32), valid);
+                                y = ($blend)(y, $set(b as i32), valid);
+                            }
+                            x = ($blend)(x, a, selected);
+                            y = ($blend)(y, b, selected);
+                            for &(lane, (a, b)) in tail.iter().chain(edges.iter().flatten()) {
+                                let selected = ($mask)(1 << REV[lane], base);
+                                x = ($blend)(x, $set(a as i32), selected);
+                                y = ($blend)(y, $set(b as i32), selected);
+                            }
+                            $store(pa, x);
+                            $store(pb, y);
+                            all_a[base / $lanes] = x;
+                            all_b[base / $lanes] = y;
+                            if let Some(tags) = &mut tags {
+                                let p = tags.as_mut_ptr().add(base).cast();
+                                let mut old = $load(p);
+                                if carry.is_some() {
+                                    old = ($blend)(
+                                        old,
+                                        $set(carry_tag as i32),
+                                        ($mask)(tag_valid, base),
+                                    );
+                                }
+                                $store(p, ($blend)(old, tag, ($mask)(tag_selected, base)));
+                            }
+                        }
+                    }
+                    if let Some(tags) = tags {
+                        for &(lane, _) in edges.iter().flatten() {
+                            tags[lane] = 0;
+                        }
+                    }
+                    ($reduce)(all_a, all_b)
+                }
+            };
+        }
+
+        assign_packed!(
+            avx2,
+            "avx2",
+            8,
+            _mm256_set1_epi32,
+            _mm256_loadu_si256,
+            _mm256_storeu_si256,
+            expand256,
+            _mm256_blendv_epi8,
+            bitrev_vector::reduce256
+        );
+        assign_packed!(
+            avx512,
+            "avx512f",
+            16,
+            _mm512_set1_epi32,
+            _mm512_loadu_si512,
+            _mm512_storeu_si512,
+            |mask, _| mask,
+            |left, right, mask| _mm512_mask_blend_epi32(mask, left, right),
+            |[a]: [__m512i; 1], [b]: [__m512i; 1]| bitrev_vector::reduce512(a, b)
+        );
     }
 }
 
@@ -1513,7 +1561,6 @@ pub use self::dary_invertible_composite_kernel::{
     "DaryInvertibleCompositeKernel",
     include("DarySegmentTree", "_DaryAffineArithmetic", "montgomery_simd")
 )]
-#[allow(unsafe_op_in_unsafe_fn)] // The generic tree checks the selected ISA.
 mod dary_invertible_composite_kernel {
     #[cfg(target_arch = "x86_64")]
     use super::montgomery_simd;
@@ -1523,14 +1570,6 @@ mod dary_invertible_composite_kernel {
     #[inline]
     fn canonical(x: u32) -> u32 {
         if x >= Mod::MOD { x - Mod::MOD } else { x }
-    }
-    // Two products reduce below 3p; one subtraction of 2p restores [0, 2p).
-    #[inline]
-    fn mul_sum(a: u32, b: u32, c: u32, d: u32) -> u32 {
-        let product = a as u64 * b as u64 + c as u64 * d as u64;
-        let reduced = ((product + (product as u32).wrapping_mul(Mod::R) as u64 * Mod::MOD as u64)
-            >> 32) as u32;
-        reduced.min(reduced.wrapping_sub(2 * Mod::MOD))
     }
     fn invert_affine(x: u32) -> u32 {
         Mod::mod_inv(canonical(x))
@@ -1561,6 +1600,7 @@ mod dary_invertible_composite_kernel {
         #[cfg(target_arch = "x86_64")]
         {
             use super::{SimdBackend, simd_backend};
+            // SAFETY: detection covers the selected features; prefixes matches values in length.
             unsafe {
                 match simd_backend() {
                     SimdBackend::Avx512 => {
@@ -1712,6 +1752,7 @@ mod dary_invertible_composite_kernel {
             node
         }
         fn get(node: &InvertibleAffineBlock, lane: usize) -> InvertibleAffineValue {
+            // SAFETY: ISA 0 uses the portable path and get requires a valid lane.
             unsafe { Self::fold::<0>(node, lane..lane + 1) }
         }
         fn repair_value(v: InvertibleAffineValue, (a, b): (u32, u32)) -> InvertibleAffineValue {
@@ -1751,7 +1792,8 @@ mod dary_invertible_composite_kernel {
             let delta = Self::forward_multiplier(value);
             let (a, b) = Self::inverse_coefficients(value);
             let shift = mul_sum(node.a[lane], b, mod_sub(ONE, a), node.b[lane]);
-            Self::transform::<ISA>(node, lane, a, shift);
+            // SAFETY: the caller guarantees ISA and a valid lane.
+            unsafe { Self::transform::<ISA>(node, lane, a, shift) };
             Self::set_raw(node, lane, mod_mul(delta, old));
             Some((a, shift))
         }
@@ -1773,7 +1815,8 @@ mod dary_invertible_composite_kernel {
                 before_b,
                 mul_sum(before_a, inverse_b, mod_sub(0, a), node.b[lane]),
             );
-            Self::transform::<ISA>(node, lane, a, shift);
+            // SAFETY: the caller guarantees ISA and a valid lane.
+            unsafe { Self::transform::<ISA>(node, lane, a, shift) };
             Self::set_raw(node, lane, new);
             Some((a, shift))
         }
@@ -1787,7 +1830,8 @@ mod dary_invertible_composite_kernel {
             } else {
                 mul_sum(node.a[lane - 1], b, mod_sub(ONE, a), node.b[lane - 1])
             };
-            Self::transform::<ISA>(node, lane, a, shift);
+            // SAFETY: the caller guarantees ISA and a valid lane.
+            unsafe { Self::transform::<ISA>(node, lane, a, shift) };
             node.raw[B - 1] |= 1 << 31;
             Some((a, shift))
         }
@@ -1834,10 +1878,12 @@ mod dary_invertible_composite_kernel {
         ) {
             #[cfg(target_arch = "x86_64")]
             if ISA == 1 {
-                invertible_vector::edit256(node, lane, a, b);
+                // SAFETY: the caller guarantees AVX2.
+                unsafe { invertible_vector::edit256(node, lane, a, b) };
                 return;
             } else if ISA == 2 {
-                invertible_vector::edit512(node, lane, a, b);
+                // SAFETY: the caller guarantees AVX-512F.
+                unsafe { invertible_vector::edit512(node, lane, a, b) };
                 return;
             }
             for i in lane..B {
@@ -1851,48 +1897,65 @@ mod dary_invertible_composite_kernel {
         use super::montgomery_simd::*;
         use super::*;
         use std::arch::x86_64::*;
-        #[target_feature(enable = "avx2")]
-        pub unsafe fn edit256(node: &mut InvertibleAffineBlock, lane: usize, a: u32, b: u32) {
-            let p = _mm256_set1_epi32(Mod::MOD as i32);
-            let p2 = _mm256_add_epi32(p, p);
-            let ar = _mm256_set1_epi32(a.wrapping_mul(Mod::R) as i32);
-            let av = _mm256_set1_epi32(a as i32);
-            let bv = _mm256_set1_epi32(b as i32);
-            for base in [0, 8] {
+        macro_rules! transform_suffix {
+            ($name:ident, $features:literal, $lanes:literal, $set:ident, $load:ident, $store:ident,
+             $add:ident, $mul:ident, $add_mod:ident, $mask:expr, $blend:expr) => {
+                #[target_feature(enable = $features)]
+                pub fn $name(node: &mut InvertibleAffineBlock, lane: usize, a: u32, b: u32) {
+                    let p = $set(Mod::MOD as i32);
+                    let p2 = $add(p, p);
+                    let ar = $set(a.wrapping_mul(Mod::R) as i32);
+                    let av = $set(a as i32);
+                    let bv = $set(b as i32);
+                    for base in (0..B).step_by($lanes) {
+                        let mask = ($mask)(lane, base);
+                        // SAFETY: both arrays contain a full vector at every base.
+                        unsafe {
+                            let pa = node.a.as_mut_ptr().add(base).cast();
+                            let pb = node.b.as_mut_ptr().add(base).cast();
+                            let x = $load(pa);
+                            let y = $load(pb);
+                            let nx = $mul(x, av, ar, p);
+                            let ny = $add_mod($mul(y, av, ar, p), bv, p2);
+                            $store(pa, ($blend)(x, nx, mask));
+                            $store(pb, ($blend)(y, ny, mask));
+                        }
+                    }
+                }
+            };
+        }
+        transform_suffix!(
+            edit256,
+            "avx2",
+            8,
+            _mm256_set1_epi32,
+            _mm256_loadu_si256,
+            _mm256_storeu_si256,
+            _mm256_add_epi32,
+            montgomery_mul_256_fixed,
+            add_mod_256,
+            |lane, base| {
                 let lanes = _mm256_add_epi32(
                     _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7),
                     _mm256_set1_epi32(base as i32),
                 );
-                let mask = _mm256_cmpgt_epi32(lanes, _mm256_set1_epi32(lane as i32 - 1));
-                let pa = node.a.as_mut_ptr().add(base).cast();
-                let pb = node.b.as_mut_ptr().add(base).cast();
-                let x = _mm256_loadu_si256(pa);
-                let y = _mm256_loadu_si256(pb);
-                let nx = montgomery_mul_256_fixed(x, av, ar, p);
-                let ny = add_mod_256(montgomery_mul_256_fixed(y, av, ar, p), bv, p2);
-                _mm256_storeu_si256(pa, _mm256_blendv_epi8(x, nx, mask));
-                _mm256_storeu_si256(pb, _mm256_blendv_epi8(y, ny, mask));
-            }
-        }
-        #[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
-        pub unsafe fn edit512(node: &mut InvertibleAffineBlock, lane: usize, a: u32, b: u32) {
-            let p = _mm512_set1_epi32(Mod::MOD as i32);
-            let ar = _mm512_set1_epi32(a.wrapping_mul(Mod::R) as i32);
-            let av = _mm512_set1_epi32(a as i32);
-            let mask = u16::MAX << lane;
-            let pa = node.a.as_mut_ptr().cast();
-            let pb = node.b.as_mut_ptr().cast();
-            let x = _mm512_loadu_si512(pa);
-            let y = _mm512_loadu_si512(pb);
-            let nx = montgomery_mul_512_fixed(x, av, ar, p);
-            let ny = add_mod_512(
-                montgomery_mul_512_fixed(y, av, ar, p),
-                _mm512_set1_epi32(b as i32),
-                _mm512_add_epi32(p, p),
-            );
-            _mm512_storeu_si512(pa, _mm512_mask_blend_epi32(mask, x, nx));
-            _mm512_storeu_si512(pb, _mm512_mask_blend_epi32(mask, y, ny));
-        }
+                _mm256_cmpgt_epi32(lanes, _mm256_set1_epi32(lane as i32 - 1))
+            },
+            _mm256_blendv_epi8
+        );
+        transform_suffix!(
+            edit512,
+            "avx512f",
+            16,
+            _mm512_set1_epi32,
+            _mm512_loadu_si512,
+            _mm512_storeu_si512,
+            _mm512_add_epi32,
+            montgomery_mul_512_fixed,
+            add_mod_512,
+            |lane, _| (u32::from(u16::MAX) << lane) as u16,
+            |left, right, mask| _mm512_mask_blend_epi32(mask, left, right)
+        );
         macro_rules! invert_batches {
             ($name:ident, $features:literal, $lanes:literal, $chains:literal,
              $splat:ident, $load:ident, $store:ident, $mul:ident) => {
@@ -1904,12 +1967,15 @@ mod dary_invertible_composite_kernel {
                     let p = $splat(Mod::MOD as i32);
                     let inv = $splat(Mod::R as i32);
                     let mut product = [$splat(ONE as i32); $chains];
-                    for base in (0..full).step_by(WIDTH) {
-                        for (chain, product) in product.iter_mut().enumerate() {
-                            let at = base + chain * $lanes;
-                            let x = $load(values.as_ptr().add(at).cast());
-                            $store(prefix.as_mut_ptr().add(at).cast(), *product);
-                            *product = $mul(*product, x, inv, p);
+                    // SAFETY: each access is inside a complete block of both input and prefix arrays.
+                    unsafe {
+                        for base in (0..full).step_by(WIDTH) {
+                            for (chain, product) in product.iter_mut().enumerate() {
+                                let at = base + chain * $lanes;
+                                let x = $load(values.as_ptr().add(at).cast());
+                                $store(prefix.as_mut_ptr().add(at).cast(), *product);
+                                *product = $mul(*product, x, inv, p);
+                            }
                         }
                     }
 
@@ -1917,11 +1983,14 @@ mod dary_invertible_composite_kernel {
                     last[..tail].copy_from_slice(&values[full..]);
                     let mut before = [0; WIDTH];
                     let mut totals = [0; WIDTH];
-                    for (chain, product) in product.iter().copied().enumerate() {
-                        let at = chain * $lanes;
-                        $store(before.as_mut_ptr().add(at).cast(), product);
-                        let x = $load(last.as_ptr().add(at).cast());
-                        $store(totals.as_mut_ptr().add(at).cast(), $mul(product, x, inv, p));
+                    // SAFETY: last, before, and totals each contain WIDTH elements.
+                    unsafe {
+                        for (chain, product) in product.iter().copied().enumerate() {
+                            let at = chain * $lanes;
+                            $store(before.as_mut_ptr().add(at).cast(), product);
+                            let x = $load(last.as_ptr().add(at).cast());
+                            $store(totals.as_mut_ptr().add(at).cast(), $mul(product, x, inv, p));
+                        }
                     }
                     invert_affine_products::<WIDTH>(&mut totals);
                     for i in 0..tail {
@@ -1929,18 +1998,21 @@ mod dary_invertible_composite_kernel {
                         values[full + i] = mod_mul(totals[i], before[i]);
                         totals[i] = mod_mul(totals[i], value);
                     }
-                    for (chain, product) in product.iter_mut().enumerate() {
-                        *product = $load(totals.as_ptr().add(chain * $lanes).cast());
-                    }
-
-                    for base in (0..full).step_by(WIDTH).rev() {
+                    // SAFETY: totals has WIDTH elements, and every loop access is within a full block.
+                    unsafe {
                         for (chain, product) in product.iter_mut().enumerate() {
-                            let at = base + chain * $lanes;
-                            let x = $load(values.as_ptr().add(at).cast());
-                            let before = $load(prefix.as_ptr().add(at).cast());
-                            let out = $mul(*product, before, inv, p);
-                            *product = $mul(*product, x, inv, p);
-                            $store(values.as_mut_ptr().add(at).cast(), out);
+                            *product = $load(totals.as_ptr().add(chain * $lanes).cast());
+                        }
+
+                        for base in (0..full).step_by(WIDTH).rev() {
+                            for (chain, product) in product.iter_mut().enumerate() {
+                                let at = base + chain * $lanes;
+                                let x = $load(values.as_ptr().add(at).cast());
+                                let before = $load(prefix.as_ptr().add(at).cast());
+                                let out = $mul(*product, before, inv, p);
+                                *product = $mul(*product, x, inv, p);
+                                $store(values.as_mut_ptr().add(at).cast(), out);
+                            }
                         }
                     }
                 }
@@ -1959,7 +2031,7 @@ mod dary_invertible_composite_kernel {
         );
         invert_batches!(
             invert512,
-            "avx512f,avx512dq,avx512cd,avx512bw,avx512vl",
+            "avx512f",
             16,
             2,
             _mm512_set1_epi32,
@@ -2075,6 +2147,87 @@ mod tests {
                         expected
                     );
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn test_redundant_residue_boundaries() {
+        use super::dary_affine_arithmetic::{
+            Mod, MontgomeryReduction32, mod_add, mod_mul, mul_sum,
+        };
+
+        let p = Mod::MOD;
+        let radix = 1u128 << 32;
+        let boundary = [0, 1, p - 1, p, p + 1, 2 * p - 1];
+        for a in boundary {
+            for b in boundary {
+                let sum = mod_add(a, b);
+                assert!(sum < 2 * p);
+                assert_eq!(sum % p, (a + b) % p);
+                let product = mod_mul(a, b);
+                assert!(product < 2 * p);
+                assert_eq!(
+                    u128::from(product) * radix % u128::from(p),
+                    u128::from(a) * u128::from(b) % u128::from(p),
+                );
+                for c in boundary {
+                    for d in boundary {
+                        let sum = mul_sum(a, b, c, d);
+                        assert!(sum < 2 * p);
+                        assert_eq!(
+                            u128::from(sum) * radix % u128::from(p),
+                            (u128::from(a) * u128::from(b) + u128::from(c) * u128::from(d))
+                                % u128::from(p),
+                        );
+                    }
+                }
+            }
+        }
+
+        #[cfg(target_arch = "x86_64")]
+        {
+            use super::{
+                dary_affine_arithmetic::{B, ONE, compose},
+                dary_composite_leaf, dary_sum_vector,
+            };
+
+            fn check<const ISA: u8>(p: u32, a: [u32; B], b: [u32; B]) {
+                let node = dary_composite_leaf::leaf(a.into_iter().zip(b));
+                for l in 0..=B {
+                    for r in l..=B {
+                        let range = l..r;
+                        let expected = a[range.clone()]
+                            .iter()
+                            .zip(&b[range.clone()])
+                            .fold((ONE, 0), |acc, (&a, &b)| compose(acc, (a, b)));
+                        let expected_sum =
+                            a[range.clone()].iter().map(|&a| u64::from(a)).sum::<u64>();
+                        // SAFETY: the test detects ISA and all ranges are within the block.
+                        let (actual, sum) = unsafe {
+                            (
+                                dary_composite_leaf::fold::<ISA>(&node, range.clone()),
+                                dary_sum_vector::sum::<ISA>(&a, range),
+                            )
+                        };
+                        assert_eq!(
+                            (actual.0 % p, actual.1 % p),
+                            (expected.0 % p, expected.1 % p)
+                        );
+                        assert!(actual.0 < 2 * p && actual.1 < 2 * p);
+                        assert_eq!(u64::from(sum), expected_sum % u64::from(p));
+                    }
+                }
+            }
+
+            let vary = std::array::from_fn(|i| boundary[i % boundary.len()]);
+            if is_x86_feature_detected!("avx2") {
+                check::<1>(p, [2 * p - 1; B], [2 * p - 1; B]);
+                check::<1>(p, vary, vary.map(|x| 2 * p - 1 - x));
+            }
+            if is_x86_feature_detected!("avx512f") {
+                check::<2>(p, [2 * p - 1; B], [2 * p - 1; B]);
+                check::<2>(p, vary, vary.map(|x| 2 * p - 1 - x));
             }
         }
     }

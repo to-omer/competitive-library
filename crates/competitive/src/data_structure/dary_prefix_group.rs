@@ -58,6 +58,7 @@ where
         value: M::T,
     ) -> Option<M::T> {
         let change = M::rinv_operate(&value, &Self::get(block, lane));
+        // SAFETY: replace and update have the same ISA and lane contract.
         unsafe { Self::update::<ISA>(block, lane, change) }
     }
     unsafe fn update<const ISA: u8>(
@@ -65,6 +66,7 @@ where
         lane: usize,
         change: M::T,
     ) -> Option<M::T> {
+        // SAFETY: the caller guarantees ISA and lane is within the block.
         unsafe { M::broadcast_suffix::<ISA>(block, lane, change) };
         Some(change)
     }
@@ -73,6 +75,7 @@ where
         lane: usize,
         change: M::T,
     ) -> Option<M::T> {
+        // SAFETY: repair and update have the same ISA and lane contract.
         unsafe { Self::update::<ISA>(block, lane, change) }
     }
 }

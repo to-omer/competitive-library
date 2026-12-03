@@ -53,7 +53,8 @@ macro_rules! define_dary_prefix_sum_tree {
             #[inline]
             pub fn update(&mut self, index: usize, value: $value) {
                 assert!(index < self.len);
-                self.add(index, value);
+                // SAFETY: the assertion checks the index.
+                unsafe { self.add(index, value) };
                 self.partition_valid &= self.total.checked_add(value).is_some();
                 self.total = self.total.wrapping_add(value);
             }
@@ -62,7 +63,8 @@ macro_rules! define_dary_prefix_sum_tree {
             #[inline]
             pub fn set(&mut self, index: usize, value: $value) {
                 let previous = self.get(index);
-                self.add(index, value.wrapping_sub(previous));
+                // SAFETY: get checked the index.
+                unsafe { self.add(index, value.wrapping_sub(previous)) };
                 self.partition_valid &= self
                     .total
                     .checked_sub(previous)
@@ -114,6 +116,7 @@ macro_rules! define_dary_prefix_sum_tree {
                         break;
                     }
                     if right % $branch != 0 {
+                        // SAFETY: the endpoint is below len and its lane is nonzero.
                         result = result.wrapping_add(unsafe {
                             *level
                                 .get_unchecked(right / $branch)
@@ -122,6 +125,7 @@ macro_rules! define_dary_prefix_sum_tree {
                         });
                     }
                     if left % $branch != 0 {
+                        // SAFETY: the endpoint is below len and its lane is nonzero.
                         result = result.wrapping_sub(unsafe {
                             *level
                                 .get_unchecked(left / $branch)
@@ -171,16 +175,20 @@ macro_rules! define_dary_prefix_sum_tree {
                     return (self.len, self.total);
                 }
                 #[cfg(target_arch = "x86_64")]
-                return match self.backend {
-                    SimdBackend::Scalar => self.partition_point_scalar(value),
-                    // SAFETY: `simd_backend` only selects supported instruction sets. Tests and
-                    // standalone benchmarks pass supported backends to the private constructor.
-                    SimdBackend::Avx2 => unsafe { self.partition_point_avx2(value) },
-                    // SAFETY: same as above.
-                    SimdBackend::Avx512 => unsafe { self.partition_point_avx512(value) },
+                // SAFETY: the checks establish valid prefixes and value < total. Construction
+                // selects a supported backend.
+                return unsafe {
+                    match self.backend {
+                        SimdBackend::Scalar => self.partition_point_scalar(value),
+                        SimdBackend::Avx2 => self.partition_point_avx2(value),
+                        SimdBackend::Avx512 => self.partition_point_avx512(value),
+                    }
                 };
                 #[cfg(not(target_arch = "x86_64"))]
-                self.partition_point_scalar(value)
+                // SAFETY: the checks establish valid prefixes and value < total.
+                unsafe {
+                    self.partition_point_scalar(value)
+                }
             }
 
             fn zeroed(len: usize, backend: SimdBackend) -> Self {
@@ -251,62 +259,94 @@ macro_rules! define_dary_prefix_sum_tree {
                 }
             }
 
+            /// # Safety
+            /// `index < self.len`.
             #[inline]
-            fn add(&mut self, index: usize, value: $value) {
+            unsafe fn add(&mut self, index: usize, value: $value) {
                 #[cfg(target_arch = "x86_64")]
-                match self.backend {
-                    SimdBackend::Scalar => self.add_scalar(index, value),
-                    // SAFETY: `simd_backend` only selects supported instruction sets. Tests and
-                    // standalone benchmarks pass supported backends to the private constructor.
-                    SimdBackend::Avx2 => unsafe { self.add_avx2(index, value) },
-                    // SAFETY: same as above.
-                    SimdBackend::Avx512 => unsafe { self.add_avx512(index, value) },
+                // SAFETY: the caller bounds the index, and construction selects the backend.
+                unsafe {
+                    match self.backend {
+                        SimdBackend::Scalar => self.add_scalar(index, value),
+                        SimdBackend::Avx2 => self.add_avx2(index, value),
+                        SimdBackend::Avx512 => self.add_avx512(index, value),
+                    }
                 }
                 #[cfg(not(target_arch = "x86_64"))]
-                self.add_scalar(index, value);
+                // SAFETY: the caller bounds the index.
+                unsafe {
+                    self.add_scalar(index, value)
+                };
             }
 
-            #[inline]
-            fn add_scalar(&mut self, mut index: usize, value: $value) {
-                for level in &mut self.levels {
-                    let block = index / $branch;
-                    let lane = index % $branch;
-                    // SAFETY: the public methods validate the leaf index; construction fixes the
-                    // mapping from every child block to its parent.
-                    let prefix = &mut unsafe { level.get_unchecked_mut(block) }.0;
-                    for prefix in &mut prefix[lane..] {
-                        *prefix = prefix.wrapping_add(value);
-                    }
-                    index = block;
+            /// # Safety
+            /// `index < self.len`.
+            #[inline(always)]
+            unsafe fn add_scalar(&mut self, index: usize, value: $value) {
+                // SAFETY: the caller bounds the index.
+                unsafe {
+                    self.add_by(index, value, |prefix, lane, value| {
+                        for prefix in &mut prefix[lane..] {
+                            *prefix = prefix.wrapping_add(value);
+                        }
+                    });
                 }
             }
 
+            /// # Safety
+            /// `index < self.len`, and AVX2 is supported.
             #[cfg(target_arch = "x86_64")]
             #[target_feature(enable = "avx2")]
-            unsafe fn add_avx2(&mut self, mut index: usize, value: $value) {
-                for level in &mut self.levels {
-                    let block = index / $branch;
-                    let lane = index % $branch;
-                    let prefix = &mut unsafe { level.get_unchecked_mut(block) }.0;
-                    unsafe { simd::$add_avx2(prefix, lane, value) };
-                    index = block;
-                }
+            unsafe fn add_avx2(&mut self, index: usize, value: $value) {
+                // SAFETY: the caller bounds the index.
+                unsafe {
+                    self.add_by(index, value, |prefix, lane, value| {
+                        simd::$add_avx2(prefix, lane, value)
+                    })
+                };
             }
 
+            /// # Safety
+            /// `index < self.len`, and AVX-512F is supported.
             #[cfg(target_arch = "x86_64")]
             #[target_feature(enable = "avx512f")]
-            unsafe fn add_avx512(&mut self, mut index: usize, value: $value) {
+            unsafe fn add_avx512(&mut self, index: usize, value: $value) {
+                // SAFETY: the caller bounds the index.
+                unsafe {
+                    self.add_by(index, value, |prefix, lane, value| {
+                        simd::$add_avx512(prefix, lane, value)
+                    })
+                };
+            }
+
+            /// # Safety
+            /// `index < self.len`.
+            #[inline(always)]
+            unsafe fn add_by(
+                &mut self,
+                mut index: usize,
+                value: $value,
+                mut edit: impl FnMut(&mut [$value; $branch], usize, $value),
+            ) {
                 for level in &mut self.levels {
                     let block = index / $branch;
                     let lane = index % $branch;
+                    // SAFETY: the supplied index is valid and each block maps to a stored parent.
                     let prefix = &mut unsafe { level.get_unchecked_mut(block) }.0;
-                    unsafe { simd::$add_avx512(prefix, lane, value) };
+                    edit(prefix, lane, value);
                     index = block;
                 }
             }
 
+            /// # Safety
+            /// Prefixes have not overflowed, `value < self.total`, and `first_gt` returns
+            /// the first lane strictly greater than the remaining value.
             #[inline(always)]
-            fn partition_point_by<F>(&self, mut value: $value, mut first_gt: F) -> (usize, $value)
+            unsafe fn partition_point_by<F>(
+                &self,
+                mut value: $value,
+                mut first_gt: F,
+            ) -> (usize, $value)
             where
                 F: FnMut(&[$value; $branch], $value) -> usize,
             {
@@ -318,6 +358,7 @@ macro_rules! define_dary_prefix_sum_tree {
                     let prefix = &unsafe { level.get_unchecked(node) }.0;
                     let lane = first_gt(prefix, value);
                     if lane != 0 {
+                        // SAFETY: the selected lane is in this real block.
                         value = value.wrapping_sub(unsafe { *prefix.get_unchecked(lane - 1) });
                     }
                     node = node * $branch + lane;
@@ -325,27 +366,42 @@ macro_rules! define_dary_prefix_sum_tree {
                 (node.min(self.len), original - value)
             }
 
+            /// # Safety
+            /// Prefixes have not overflowed and `value < self.total`.
             #[inline(always)]
-            fn partition_point_scalar(&self, value: $value) -> (usize, $value) {
-                self.partition_point_by(value, |prefix, value| {
-                    prefix.partition_point(|&sum| sum <= value)
-                })
+            unsafe fn partition_point_scalar(&self, value: $value) -> (usize, $value) {
+                // SAFETY: the caller guarantees the prefix invariant and bounds the value.
+                unsafe {
+                    self.partition_point_by(value, |prefix, value| {
+                        prefix.partition_point(|&sum| sum <= value)
+                    })
+                }
             }
 
+            /// # Safety
+            /// Prefixes have not overflowed, `value < self.total`, and AVX2 is supported.
             #[cfg(target_arch = "x86_64")]
             #[target_feature(enable = "avx2")]
             unsafe fn partition_point_avx2(&self, value: $value) -> (usize, $value) {
-                self.partition_point_by(value, |prefix, value| unsafe {
-                    simd::$first_gt_avx2(prefix, value)
-                })
+                // SAFETY: the caller guarantees the prefix invariant and bounds the value.
+                unsafe {
+                    self.partition_point_by(value, |prefix, value| {
+                        simd::$first_gt_avx2(prefix, value)
+                    })
+                }
             }
 
+            /// # Safety
+            /// Prefixes have not overflowed, `value < self.total`, and AVX-512F is supported.
             #[cfg(target_arch = "x86_64")]
             #[target_feature(enable = "avx512f")]
             unsafe fn partition_point_avx512(&self, value: $value) -> (usize, $value) {
-                self.partition_point_by(value, |prefix, value| unsafe {
-                    simd::$first_gt_avx512(prefix, value)
-                })
+                // SAFETY: the caller guarantees the prefix invariant and bounds the value.
+                unsafe {
+                    self.partition_point_by(value, |prefix, value| {
+                        simd::$first_gt_avx512(prefix, value)
+                    })
+                }
             }
         }
     };

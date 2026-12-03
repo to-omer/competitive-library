@@ -1,4 +1,3 @@
-#![allow(unsafe_op_in_unsafe_fn)] // Tree dispatch checks the selected ISA.
 #[cfg(target_arch = "x86_64")]
 use super::simd;
 use super::{DarySegmentGroup, DarySegmentKernel};
@@ -61,28 +60,23 @@ macro_rules! define_numeric_kernel {
             }
             unsafe fn fold<const ISA: u8>(block: &Self::Block, range: Range<usize>) -> $value {
                 if $sum {
-                    let r = *block
-                        .0
-                        .get_unchecked(range.end.wrapping_sub(1) & ($branch - 1));
-                    let l = *block
-                        .0
-                        .get_unchecked(range.start.wrapping_sub(1) & ($branch - 1));
+                    let r = block.0[range.end.wrapping_sub(1) & ($branch - 1)];
+                    let l = block.0[range.start.wrapping_sub(1) & ($branch - 1)];
                     return (r & (0 as $value).wrapping_sub((range.end != 0) as $value))
                         .wrapping_sub(
                             l & (0 as $value).wrapping_sub((range.start != 0) as $value),
                         );
                 }
                 #[cfg(target_arch = "x86_64")]
-                if ISA == 1 {
-                    return simd::$range_avx2(&*(block.0.as_ptr().cast()), range.start, range.end);
-                }
-                #[cfg(target_arch = "x86_64")]
-                if ISA == 2 {
-                    return simd::$range_avx512(
-                        &*(block.0.as_ptr().cast()),
-                        range.start,
-                        range.end,
-                    );
+                if ISA != 0 {
+                    // SAFETY: the caller guarantees ISA.
+                    return unsafe {
+                        if ISA == 1 {
+                            simd::$range_avx2(&block.0.as_chunks().0[0], range.start, range.end)
+                        } else {
+                            simd::$range_avx512(&block.0.as_chunks().0[0], range.start, range.end)
+                        }
+                    };
                 }
                 block.0[range]
                     .iter()
@@ -98,10 +92,18 @@ macro_rules! define_numeric_kernel {
                     if value == 0 {
                         None
                     } else {
-                        Self::repair::<ISA>(block, lane, value)
+                        // SAFETY: repair accepts the same lane and ISA as update.
+                        unsafe { Self::repair::<ISA>(block, lane, value) }
                     }
                 } else {
-                    Self::replace::<ISA>(block, lane, Self::combine(Self::get(block, lane), value))
+                    // SAFETY: replace accepts the same lane and ISA as update.
+                    unsafe {
+                        Self::replace::<ISA>(
+                            block,
+                            lane,
+                            Self::combine(Self::get(block, lane), value),
+                        )
+                    }
                 }
             }
             unsafe fn replace<const ISA: u8>(
@@ -114,16 +116,21 @@ macro_rules! define_numeric_kernel {
                     return None;
                 }
                 if $sum {
-                    return Self::repair::<ISA>(block, lane, value.wrapping_sub(old));
+                    // SAFETY: repair accepts the same lane and ISA as replace.
+                    return unsafe { Self::repair::<ISA>(block, lane, value.wrapping_sub(old)) };
                 }
                 block.0[lane] = value;
                 #[cfg(target_arch = "x86_64")]
-                if ISA == 1 {
-                    return Some(simd::$reduce_avx2(&*(block.0.as_ptr().cast())));
-                }
-                #[cfg(target_arch = "x86_64")]
-                if ISA == 2 {
-                    return Some(simd::$reduce_avx512(&*(block.0.as_ptr().cast())));
+                if ISA != 0 {
+                    // SAFETY: the caller guarantees ISA.
+                    let value = unsafe {
+                        if ISA == 1 {
+                            simd::$reduce_avx2(&block.0.as_chunks().0[0])
+                        } else {
+                            simd::$reduce_avx512(&block.0.as_chunks().0[0])
+                        }
+                    };
+                    return Some(value);
                 }
                 Some(block.0.iter().copied().fold($unit, <$value>::$operation))
             }
@@ -135,19 +142,22 @@ macro_rules! define_numeric_kernel {
                 if $sum {
                     #[cfg(target_arch = "x86_64")]
                     if ISA != 0 {
-                        if std::mem::size_of::<$value>() == 4 {
-                            let values = &mut *block.0.as_mut_ptr().cast::<[u32; 16]>();
-                            if ISA == 1 {
-                                simd::add_suffix_u32x16_avx2(values, lane, change as u32);
+                        // SAFETY: the unsigned arrays match the block layout, and the caller guarantees ISA.
+                        unsafe {
+                            if std::mem::size_of::<$value>() == 4 {
+                                let values = &mut *block.0.as_mut_ptr().cast::<[u32; 16]>();
+                                if ISA == 1 {
+                                    simd::add_suffix_u32x16_avx2(values, lane, change as u32);
+                                } else {
+                                    simd::add_suffix_u32x16_avx512(values, lane, change as u32);
+                                }
                             } else {
-                                simd::add_suffix_u32x16_avx512(values, lane, change as u32);
-                            }
-                        } else {
-                            let values = &mut *block.0.as_mut_ptr().cast::<[u64; 16]>();
-                            if ISA == 1 {
-                                simd::add_suffix_u64x16_avx2(values, lane, change as u64);
-                            } else {
-                                simd::add_suffix_u64x16_avx512(values, lane, change as u64);
+                                let values = &mut *block.0.as_mut_ptr().cast::<[u64; 16]>();
+                                if ISA == 1 {
+                                    simd::add_suffix_u64x16_avx2(values, lane, change as u64);
+                                } else {
+                                    simd::add_suffix_u64x16_avx512(values, lane, change as u64);
+                                }
                             }
                         }
                         return Some(change);
@@ -157,7 +167,8 @@ macro_rules! define_numeric_kernel {
                     }
                     Some(change)
                 } else {
-                    Self::replace::<ISA>(block, lane, change)
+                    // SAFETY: replace accepts the same lane and ISA as repair.
+                    unsafe { Self::replace::<ISA>(block, lane, change) }
                 }
             }
         }

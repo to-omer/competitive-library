@@ -8,7 +8,6 @@ pub use self::dary_lazy_tree::{DaryLazyKernel, DaryLazyPointKernel, DaryLazySegm
 
 #[codesnip::entry("DaryLazySegmentTree", include("discrete_steps", "avx_helper"))]
 mod dary_lazy_tree {
-    #![allow(unsafe_op_in_unsafe_fn)] // Backend selection guards the kernel calls.
     #[cfg(target_arch = "x86_64")]
     use super::prefetch_block;
     use super::{RangeBoundsExt, SimdBackend, simd_backend};
@@ -334,8 +333,9 @@ mod dary_lazy_tree {
             let mut values: Vec<_> = leaves
                 .iter()
                 .enumerate()
-                .map(|(i, node)| unsafe {
-                    K::fold_leaf::<ISA>(&state, node, 0..K::B.min(len - i * K::B))
+                .map(|(i, node)| {
+                    // SAFETY: the range covers the actual elements of this leaf and ISA is supported.
+                    unsafe { K::fold_leaf::<ISA>(&state, node, 0..K::B.min(len - i * K::B)) }
                 })
                 .collect();
             let mut branches = Vec::new();
@@ -344,8 +344,15 @@ mod dary_lazy_tree {
                 values = nodes
                     .iter()
                     .enumerate()
-                    .map(|(i, node)| unsafe {
-                        K::fold_branch::<ISA>(&state, node, 0..K::B.min(values.len() - i * K::B))
+                    .map(|(i, node)| {
+                        // SAFETY: the range covers the actual children and ISA is supported.
+                        unsafe {
+                            K::fold_branch::<ISA>(
+                                &state,
+                                node,
+                                0..K::B.min(values.len() - i * K::B),
+                            )
+                        }
                     })
                     .collect();
                 branches.push(nodes);
@@ -386,87 +393,92 @@ mod dary_lazy_tree {
             action: &K::Prepared,
             carry: K::Tag,
         ) -> K::Change {
-            if level == 0 {
-                return K::edit_leaf::<ISA>(
+            // SAFETY: each kernel receives its intersection with the update and ISA is supported.
+            unsafe {
+                if level == 0 {
+                    return K::edit_leaf::<ISA>(
+                        &mut self.state,
+                        &mut self.leaves[index],
+                        len,
+                        range,
+                        action,
+                        carry,
+                    );
+                }
+                let shift = level * K::B.trailing_zeros() as usize;
+                let width = 1 << shift;
+                let first = range.start >> shift;
+                let last = (range.end - 1) >> shift;
+                let first_offset = first * width;
+                let first_len = width.min(len - first_offset);
+                let last_offset = last * width;
+                let last_len = width.min(len - last_offset);
+                let partial_left =
+                    TO_LEAF || range.start != first_offset || range.end - first_offset < first_len;
+                let partial_right = last != first && range.end - last_offset < last_len;
+                let full = first + partial_left as usize..last + 1 - partial_right as usize;
+                let mut edges = [None; 2];
+                if K::PAIRED_UPDATES && partial_left && partial_right {
+                    let left_carry =
+                        K::compose(K::tag(&self.branches[level - 1][index], first), carry);
+                    let right_carry =
+                        K::compose(K::tag(&self.branches[level - 1][index], last), carry);
+                    let (left, right) = self.update_pair::<ISA>(
+                        level - 1,
+                        (
+                            index * K::B + first,
+                            first_len,
+                            range.start - first_offset,
+                            left_carry,
+                        ),
+                        (
+                            index * K::B + last,
+                            last_len,
+                            range.end - last_offset,
+                            right_carry,
+                        ),
+                        action,
+                    );
+                    edges = [Some((first, left)), Some((last, right))];
+                } else {
+                    if partial_left {
+                        let incoming =
+                            K::compose(K::tag(&self.branches[level - 1][index], first), carry);
+                        let change = self.update_node::<ISA, TO_LEAF>(
+                            level - 1,
+                            index * K::B + first,
+                            first_len,
+                            range.start - first_offset..first_len.min(range.end - first_offset),
+                            action,
+                            incoming,
+                        );
+                        edges[0] = Some((first, change));
+                    }
+                    if partial_right {
+                        let incoming =
+                            K::compose(K::tag(&self.branches[level - 1][index], last), carry);
+                        let change = self.update_node::<ISA, TO_LEAF>(
+                            level - 1,
+                            index * K::B + last,
+                            last_len,
+                            0..range.end - last_offset,
+                            action,
+                            incoming,
+                        );
+                        edges[1] = Some((last, change));
+                    }
+                }
+                K::edit_branch::<ISA>(
                     &mut self.state,
-                    &mut self.leaves[index],
+                    &mut self.branches[level - 1][index],
                     len,
-                    range,
+                    width,
+                    full,
+                    &edges,
                     action,
                     carry,
-                );
+                )
             }
-            let shift = level * K::B.trailing_zeros() as usize;
-            let width = 1 << shift;
-            let first = range.start >> shift;
-            let last = (range.end - 1) >> shift;
-            let first_offset = first * width;
-            let first_len = width.min(len - first_offset);
-            let last_offset = last * width;
-            let last_len = width.min(len - last_offset);
-            let partial_left =
-                TO_LEAF || range.start != first_offset || range.end - first_offset < first_len;
-            let partial_right = last != first && range.end - last_offset < last_len;
-            let full = first + partial_left as usize..last + 1 - partial_right as usize;
-            let mut edges = [None; 2];
-            if K::PAIRED_UPDATES && partial_left && partial_right {
-                let left_carry = K::compose(K::tag(&self.branches[level - 1][index], first), carry);
-                let right_carry = K::compose(K::tag(&self.branches[level - 1][index], last), carry);
-                let (left, right) = self.update_pair::<ISA>(
-                    level - 1,
-                    (
-                        index * K::B + first,
-                        first_len,
-                        range.start - first_offset,
-                        left_carry,
-                    ),
-                    (
-                        index * K::B + last,
-                        last_len,
-                        range.end - last_offset,
-                        right_carry,
-                    ),
-                    action,
-                );
-                edges = [Some((first, left)), Some((last, right))];
-            } else {
-                if partial_left {
-                    let incoming =
-                        K::compose(K::tag(&self.branches[level - 1][index], first), carry);
-                    let change = self.update_node::<ISA, TO_LEAF>(
-                        level - 1,
-                        index * K::B + first,
-                        first_len,
-                        range.start - first_offset..first_len.min(range.end - first_offset),
-                        action,
-                        incoming,
-                    );
-                    edges[0] = Some((first, change));
-                }
-                if partial_right {
-                    let incoming =
-                        K::compose(K::tag(&self.branches[level - 1][index], last), carry);
-                    let change = self.update_node::<ISA, TO_LEAF>(
-                        level - 1,
-                        index * K::B + last,
-                        last_len,
-                        0..range.end - last_offset,
-                        action,
-                        incoming,
-                    );
-                    edges[1] = Some((last, change));
-                }
-            }
-            K::edit_branch::<ISA>(
-                &mut self.state,
-                &mut self.branches[level - 1][index],
-                len,
-                width,
-                full,
-                &edges,
-                action,
-                carry,
-            )
         }
 
         // The left range is a suffix and the right range is a prefix of distinct subtrees.
@@ -477,144 +489,154 @@ mod dary_lazy_tree {
             (right, right_len, end, right_carry): (usize, usize, usize, K::Tag),
             action: &K::Prepared,
         ) -> (K::Change, K::Change) {
-            if level == 0 {
-                let a = K::edit_leaf::<ISA>(
+            // SAFETY: both ranges lie in distinct subtrees and ISA is supported.
+            unsafe {
+                if level == 0 {
+                    let a = K::edit_leaf::<ISA>(
+                        &mut self.state,
+                        &mut self.leaves[left],
+                        left_len,
+                        start..left_len,
+                        action,
+                        left_carry,
+                    );
+                    let b = K::edit_leaf::<ISA>(
+                        &mut self.state,
+                        &mut self.leaves[right],
+                        right_len,
+                        0..end,
+                        action,
+                        right_carry,
+                    );
+                    return (a, b);
+                }
+                let shift = level * K::B.trailing_zeros() as usize;
+                let width = 1usize << shift;
+                let l = start >> shift;
+                let r = (end - 1) >> shift;
+                let left_offset = l * width;
+                let right_offset = r * width;
+                let a_len = width.min(left_len - left_offset);
+                let b_len = width.min(right_len - right_offset);
+                let partial_left = start != left_offset;
+                let partial_right = end - right_offset < b_len;
+                let mut left_edges = [None; 2];
+                let mut right_edges = [None; 2];
+                if partial_left && partial_right {
+                    let lc = K::compose(K::tag(&self.branches[level - 1][left], l), left_carry);
+                    let rc = K::compose(K::tag(&self.branches[level - 1][right], r), right_carry);
+                    let (a, b) = self.update_pair::<ISA>(
+                        level - 1,
+                        (left * K::B + l, a_len, start - left_offset, lc),
+                        (right * K::B + r, b_len, end - right_offset, rc),
+                        action,
+                    );
+                    left_edges[0] = Some((l, a));
+                    right_edges[1] = Some((r, b));
+                } else {
+                    if partial_left {
+                        let lc = K::compose(K::tag(&self.branches[level - 1][left], l), left_carry);
+                        let a = self.update_node::<ISA, false>(
+                            level - 1,
+                            left * K::B + l,
+                            a_len,
+                            start - left_offset..a_len,
+                            action,
+                            lc,
+                        );
+                        left_edges[0] = Some((l, a));
+                    }
+                    if partial_right {
+                        let rc =
+                            K::compose(K::tag(&self.branches[level - 1][right], r), right_carry);
+                        let b = self.update_node::<ISA, false>(
+                            level - 1,
+                            right * K::B + r,
+                            b_len,
+                            0..end - right_offset,
+                            action,
+                            rc,
+                        );
+                        right_edges[1] = Some((r, b));
+                    }
+                }
+                let a = K::edit_branch::<ISA>(
                     &mut self.state,
-                    &mut self.leaves[left],
+                    &mut self.branches[level - 1][left],
                     left_len,
-                    start..left_len,
+                    width,
+                    l + partial_left as usize..((left_len - 1) >> shift) + 1,
+                    &left_edges,
                     action,
                     left_carry,
                 );
-                let b = K::edit_leaf::<ISA>(
+                let b = K::edit_branch::<ISA>(
                     &mut self.state,
-                    &mut self.leaves[right],
+                    &mut self.branches[level - 1][right],
                     right_len,
-                    0..end,
+                    width,
+                    0..r + 1 - partial_right as usize,
+                    &right_edges,
                     action,
                     right_carry,
                 );
-                return (a, b);
+                (a, b)
             }
-            let shift = level * K::B.trailing_zeros() as usize;
-            let width = 1usize << shift;
-            let l = start >> shift;
-            let r = (end - 1) >> shift;
-            let left_offset = l * width;
-            let right_offset = r * width;
-            let a_len = width.min(left_len - left_offset);
-            let b_len = width.min(right_len - right_offset);
-            let partial_left = start != left_offset;
-            let partial_right = end - right_offset < b_len;
-            let mut left_edges = [None; 2];
-            let mut right_edges = [None; 2];
-            if partial_left && partial_right {
-                let lc = K::compose(K::tag(&self.branches[level - 1][left], l), left_carry);
-                let rc = K::compose(K::tag(&self.branches[level - 1][right], r), right_carry);
-                let (a, b) = self.update_pair::<ISA>(
-                    level - 1,
-                    (left * K::B + l, a_len, start - left_offset, lc),
-                    (right * K::B + r, b_len, end - right_offset, rc),
-                    action,
-                );
-                left_edges[0] = Some((l, a));
-                right_edges[1] = Some((r, b));
-            } else {
-                if partial_left {
-                    let lc = K::compose(K::tag(&self.branches[level - 1][left], l), left_carry);
-                    let a = self.update_node::<ISA, false>(
-                        level - 1,
-                        left * K::B + l,
-                        a_len,
-                        start - left_offset..a_len,
-                        action,
-                        lc,
-                    );
-                    left_edges[0] = Some((l, a));
-                }
-                if partial_right {
-                    let rc = K::compose(K::tag(&self.branches[level - 1][right], r), right_carry);
-                    let b = self.update_node::<ISA, false>(
-                        level - 1,
-                        right * K::B + r,
-                        b_len,
-                        0..end - right_offset,
-                        action,
-                        rc,
-                    );
-                    right_edges[1] = Some((r, b));
-                }
-            }
-            let a = K::edit_branch::<ISA>(
-                &mut self.state,
-                &mut self.branches[level - 1][left],
-                left_len,
-                width,
-                l + partial_left as usize..((left_len - 1) >> shift) + 1,
-                &left_edges,
-                action,
-                left_carry,
-            );
-            let b = K::edit_branch::<ISA>(
-                &mut self.state,
-                &mut self.branches[level - 1][right],
-                right_len,
-                width,
-                0..r + 1 - partial_right as usize,
-                &right_edges,
-                action,
-                right_carry,
-            );
-            (a, b)
         }
 
         unsafe fn fold_with<const ISA: u8>(&self, range: Range<usize>) -> K::Summary {
-            if K::FOLD_UPWARD {
-                self.fold_upward::<ISA>(range)
-            } else {
-                self.fold_node::<ISA>(self.branches.len(), 0, self.len, range, K::tag_unit())
+            // SAFETY: range is nonempty and bounded by len, and the caller guarantees ISA.
+            unsafe {
+                if K::FOLD_UPWARD {
+                    self.fold_upward::<ISA>(range)
+                } else {
+                    self.fold_node::<ISA>(self.branches.len(), 0, self.len, range, K::tag_unit())
+                }
             }
         }
 
         unsafe fn fold_upward<const ISA: u8>(&self, range: Range<usize>) -> K::Summary {
-            let mut left = range.start / K::B;
-            let mut right = (range.end - 1) / K::B;
-            let l = range.start % K::B;
-            let r = (range.end - 1) % K::B + 1;
-            if left == right {
-                let value = K::fold_leaf::<ISA>(&self.state, &self.leaves[left], l..r);
-                return self.lift(0, left, value, range.len());
-            }
-            let mut suffix = K::fold_leaf::<ISA>(&self.state, &self.leaves[left], l..K::B);
-            let mut prefix = K::fold_leaf::<ISA>(&self.state, &self.leaves[right], 0..r);
-            let mut suffix_len = K::B - l;
-            let mut prefix_len = r;
-            let mut width = K::B;
-            for (at, level) in self.branches.iter().enumerate() {
-                let l = left % K::B;
-                let r = right % K::B;
-                left /= K::B;
-                right /= K::B;
-                suffix = K::map(&self.state, suffix, K::tag(&level[left], l), suffix_len);
-                prefix = K::map(&self.state, prefix, K::tag(&level[right], r), prefix_len);
+            // SAFETY: each fragment stays within its block and the caller guarantees ISA.
+            unsafe {
+                let mut left = range.start / K::B;
+                let mut right = (range.end - 1) / K::B;
+                let l = range.start % K::B;
+                let r = (range.end - 1) % K::B + 1;
                 if left == right {
-                    let middle = K::fold_branch::<ISA>(&self.state, &level[left], l + 1..r);
-                    let value = K::combine(K::combine(suffix, middle), prefix);
-                    return self.lift(at + 1, left, value, range.len());
+                    let value = K::fold_leaf::<ISA>(&self.state, &self.leaves[left], l..r);
+                    return self.lift(0, left, value, range.len());
                 }
-                suffix = K::combine(
-                    suffix,
-                    K::fold_branch::<ISA>(&self.state, &level[left], l + 1..K::B),
-                );
-                prefix = K::combine(
-                    K::fold_branch::<ISA>(&self.state, &level[right], 0..r),
-                    prefix,
-                );
-                suffix_len += (K::B - l - 1) * width;
-                prefix_len += r * width;
-                width *= K::B;
+                let mut suffix = K::fold_leaf::<ISA>(&self.state, &self.leaves[left], l..K::B);
+                let mut prefix = K::fold_leaf::<ISA>(&self.state, &self.leaves[right], 0..r);
+                let mut suffix_len = K::B - l;
+                let mut prefix_len = r;
+                let mut width = K::B;
+                for (at, level) in self.branches.iter().enumerate() {
+                    let l = left % K::B;
+                    let r = right % K::B;
+                    left /= K::B;
+                    right /= K::B;
+                    suffix = K::map(&self.state, suffix, K::tag(&level[left], l), suffix_len);
+                    prefix = K::map(&self.state, prefix, K::tag(&level[right], r), prefix_len);
+                    if left == right {
+                        let middle = K::fold_branch::<ISA>(&self.state, &level[left], l + 1..r);
+                        let value = K::combine(K::combine(suffix, middle), prefix);
+                        return self.lift(at + 1, left, value, range.len());
+                    }
+                    suffix = K::combine(
+                        suffix,
+                        K::fold_branch::<ISA>(&self.state, &level[left], l + 1..K::B),
+                    );
+                    prefix = K::combine(
+                        K::fold_branch::<ISA>(&self.state, &level[right], 0..r),
+                        prefix,
+                    );
+                    suffix_len += (K::B - l - 1) * width;
+                    prefix_len += r * width;
+                    width *= K::B;
+                }
+                unreachable!()
             }
-            unreachable!()
         }
         fn lift(
             &self,
@@ -643,84 +665,87 @@ mod dary_lazy_tree {
             range: Range<usize>,
             carry: K::Tag,
         ) -> K::Summary {
-            if let Some(value) = K::constant(&self.state, carry, range.len()) {
-                return value;
-            }
-            if level == 0 {
-                let count = range.len();
-                return K::map(
-                    &self.state,
-                    K::fold_leaf::<ISA>(&self.state, &self.leaves[index], range),
-                    carry,
-                    count,
-                );
-            }
-            let shift = level * K::B.trailing_zeros() as usize;
-            let width = 1 << shift;
-            let first = range.start >> shift;
-            let last = (range.end - 1) >> shift;
-            let node = &self.branches[level - 1][index];
-            let first_offset = first * width;
-            let first_len = width.min(len - first_offset);
-            if first == last {
-                if range.start == first_offset && range.end == first_offset + first_len {
+            // SAFETY: each recursive range stays within the real children and ISA is supported.
+            unsafe {
+                if let Some(value) = K::constant(&self.state, carry, range.len()) {
+                    return value;
+                }
+                if level == 0 {
+                    let count = range.len();
                     return K::map(
                         &self.state,
-                        K::fold_branch::<ISA>(&self.state, node, first..first + 1),
-                        carry,
-                        first_len,
-                    );
-                }
-                return self.fold_node::<ISA>(
-                    level - 1,
-                    index * K::B + first,
-                    first_len,
-                    range.start - first_offset..range.end - first_offset,
-                    K::compose(K::tag(node, first), carry),
-                );
-            }
-            let mut result = K::unit();
-            let mut full = first..last + 1;
-            if range.start != first_offset {
-                result = self.fold_node::<ISA>(
-                    level - 1,
-                    index * K::B + first,
-                    first_len,
-                    range.start - first_offset..first_len,
-                    K::compose(K::tag(node, first), carry),
-                );
-                full.start += 1;
-            }
-            let last_offset = last * width;
-            let last_end = last_offset + width.min(len - last_offset);
-            let partial_right = range.end != last_end;
-            if partial_right {
-                full.end -= 1;
-            }
-            if !full.is_empty() {
-                let full_end = if partial_right { last_offset } else { last_end };
-                let count = full_end - full.start * width;
-                result = K::combine(
-                    result,
-                    K::map(
-                        &self.state,
-                        K::fold_branch::<ISA>(&self.state, node, full),
+                        K::fold_leaf::<ISA>(&self.state, &self.leaves[index], range),
                         carry,
                         count,
-                    ),
-                );
+                    );
+                }
+                let shift = level * K::B.trailing_zeros() as usize;
+                let width = 1 << shift;
+                let first = range.start >> shift;
+                let last = (range.end - 1) >> shift;
+                let node = &self.branches[level - 1][index];
+                let first_offset = first * width;
+                let first_len = width.min(len - first_offset);
+                if first == last {
+                    if range.start == first_offset && range.end == first_offset + first_len {
+                        return K::map(
+                            &self.state,
+                            K::fold_branch::<ISA>(&self.state, node, first..first + 1),
+                            carry,
+                            first_len,
+                        );
+                    }
+                    return self.fold_node::<ISA>(
+                        level - 1,
+                        index * K::B + first,
+                        first_len,
+                        range.start - first_offset..range.end - first_offset,
+                        K::compose(K::tag(node, first), carry),
+                    );
+                }
+                let mut result = K::unit();
+                let mut full = first..last + 1;
+                if range.start != first_offset {
+                    result = self.fold_node::<ISA>(
+                        level - 1,
+                        index * K::B + first,
+                        first_len,
+                        range.start - first_offset..first_len,
+                        K::compose(K::tag(node, first), carry),
+                    );
+                    full.start += 1;
+                }
+                let last_offset = last * width;
+                let last_end = last_offset + width.min(len - last_offset);
+                let partial_right = range.end != last_end;
+                if partial_right {
+                    full.end -= 1;
+                }
+                if !full.is_empty() {
+                    let full_end = if partial_right { last_offset } else { last_end };
+                    let count = full_end - full.start * width;
+                    result = K::combine(
+                        result,
+                        K::map(
+                            &self.state,
+                            K::fold_branch::<ISA>(&self.state, node, full),
+                            carry,
+                            count,
+                        ),
+                    );
+                }
+                if partial_right {
+                    let right = self.fold_node::<ISA>(
+                        level - 1,
+                        index * K::B + last,
+                        last_end - last_offset,
+                        0..range.end - last_offset,
+                        K::compose(K::tag(node, last), carry),
+                    );
+                    result = K::combine(result, right);
+                }
+                result
             }
-            if partial_right {
-                let right = self.fold_node::<ISA>(
-                    level - 1,
-                    index * K::B + last,
-                    last_end - last_offset,
-                    0..range.end - last_offset,
-                    K::compose(K::tag(node, last), carry),
-                );
-                result = K::combine(result, right);
-            }
-            result
         }
     }
 
@@ -1224,6 +1249,7 @@ mod lazy_monoid_act {
             for (value, &key) in values.iter_mut().zip(keys) {
                 *value = A::lift(key);
             }
+            // SAFETY: the slice contains at most LANES values and the caller guarantees ISA.
             unsafe { M::reduce_lanes::<ISA>(&values[..keys.len()]) }
         }
         unsafe fn fold_branch<const ISA: u8>(
@@ -1231,6 +1257,7 @@ mod lazy_monoid_act {
             node: &Self::Branch,
             range: Range<usize>,
         ) -> M::T {
+            // SAFETY: the slice contains at most LANES values and the caller guarantees ISA.
             unsafe { M::reduce_lanes::<ISA>(&node.values[range]) }
         }
         fn tag(node: &Self::Branch, lane: usize) -> A::Act {
@@ -1245,14 +1272,17 @@ mod lazy_monoid_act {
             carry: A::Act,
         ) -> M::T {
             let keys = &mut node[..len];
-            match *action {
-                Edit::Set(key) => {
-                    unsafe { A::act_lanes::<ISA>(keys, carry) };
-                    keys[range.start] = key;
+            // SAFETY: the caller guarantees ISA and a range within the initialized keys.
+            unsafe {
+                match *action {
+                    Edit::Set(key) => {
+                        A::act_lanes::<ISA>(keys, carry);
+                        keys[range.start] = key;
+                    }
+                    Edit::Apply(tag) => edit_keys::<A, ISA>(keys, range, tag, carry),
                 }
-                Edit::Apply(tag) => unsafe { edit_keys::<A, ISA>(keys, range, tag, carry) },
+                Self::fold_leaf::<ISA>(state, node, 0..len)
             }
-            unsafe { Self::fold_leaf::<ISA>(state, node, 0..len) }
         }
         unsafe fn edit_branch<const ISA: u8>(
             _state: &mut (),
@@ -1272,6 +1302,7 @@ mod lazy_monoid_act {
                 _ => (0..0, carry),
             };
             let equal_span = full.start.min(whole)..full.end.min(whole);
+            // SAFETY: the caller guarantees ISA; the slices contain only real children.
             unsafe {
                 apply_selected(
                     &mut node.values[..whole],
@@ -1294,6 +1325,7 @@ mod lazy_monoid_act {
                 node.values[lane] = change;
                 node.tags[lane] = A::unit();
             }
+            // SAFETY: count is at most LANES and the caller guarantees ISA.
             unsafe { M::reduce_lanes::<ISA>(&node.values[..count]) }
         }
     }

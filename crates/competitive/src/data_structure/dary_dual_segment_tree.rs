@@ -8,7 +8,6 @@ pub use self::dary_dual_tree::{DaryDualKernel, DaryDualSegmentTree};
 
 #[codesnip::entry("DaryDualSegmentTree", include("avx_helper", "discrete_steps"))]
 mod dary_dual_tree {
-    #![allow(unsafe_op_in_unsafe_fn)] // Construction selects a supported ISA for block operations.
     #[cfg(target_arch = "x86_64")]
     use super::prefetch_block;
     use super::{RangeBoundsExt, SimdBackend, simd_backend};
@@ -258,30 +257,33 @@ mod dary_dual_tree {
             value: K::Value,
             carry: K::Tag,
         ) {
-            if level == 0 {
-                K::set_leaf::<ISA>(&mut self.leaves[index], len, position, value, carry);
-                return;
+            // SAFETY: the mapped position stays within the affected subtree and ISA is supported.
+            unsafe {
+                if level == 0 {
+                    K::set_leaf::<ISA>(&mut self.leaves[index], len, position, value, carry);
+                    return;
+                }
+                let shift = level * K::B.trailing_zeros() as usize;
+                let width = 1 << shift;
+                let lane = position >> shift;
+                let incoming = K::compose(K::tag(&self.branches[level - 1][index], lane), carry);
+                self.set_node::<ISA>(
+                    level - 1,
+                    index * K::B + lane,
+                    width.min(len - lane * width),
+                    position - lane * width,
+                    value,
+                    incoming,
+                );
+                K::edit_branch::<ISA>(
+                    &mut self.branches[level - 1][index],
+                    len.div_ceil(width),
+                    0..0,
+                    &[Some(lane), None],
+                    K::unit(),
+                    carry,
+                );
             }
-            let shift = level * K::B.trailing_zeros() as usize;
-            let width = 1 << shift;
-            let lane = position >> shift;
-            let incoming = K::compose(K::tag(&self.branches[level - 1][index], lane), carry);
-            self.set_node::<ISA>(
-                level - 1,
-                index * K::B + lane,
-                width.min(len - lane * width),
-                position - lane * width,
-                value,
-                incoming,
-            );
-            K::edit_branch::<ISA>(
-                &mut self.branches[level - 1][index],
-                len.div_ceil(width),
-                0..0,
-                &[Some(lane), None],
-                K::unit(),
-                carry,
-            );
         }
         unsafe fn update_node<const ISA: u8>(
             &mut self,
@@ -292,54 +294,59 @@ mod dary_dual_tree {
             action: K::Tag,
             carry: K::Tag,
         ) {
-            if level == 0 {
-                K::edit_leaf::<ISA>(&mut self.leaves[index], len, range, action, carry);
-                return;
-            }
-            let shift = level * K::B.trailing_zeros() as usize;
-            let width = 1 << shift;
-            let first = range.start >> shift;
-            let last = (range.end - 1) >> shift;
-            let mut full = first..last + 1;
-            let mut edges = [None; 2];
-            let first_offset = first * width;
-            let first_len = width.min(len - first_offset);
-            if range.start != first_offset || range.end - first_offset < first_len {
-                let incoming = K::compose(K::tag(&self.branches[level - 1][index], first), carry);
-                self.update_node::<ISA>(
-                    level - 1,
-                    index * K::B + first,
-                    first_len,
-                    range.start - first_offset..first_len.min(range.end - first_offset),
+            // SAFETY: each kernel receives its intersection with the update and ISA is supported.
+            unsafe {
+                if level == 0 {
+                    K::edit_leaf::<ISA>(&mut self.leaves[index], len, range, action, carry);
+                    return;
+                }
+                let shift = level * K::B.trailing_zeros() as usize;
+                let width = 1 << shift;
+                let first = range.start >> shift;
+                let last = (range.end - 1) >> shift;
+                let mut full = first..last + 1;
+                let mut edges = [None; 2];
+                let first_offset = first * width;
+                let first_len = width.min(len - first_offset);
+                if range.start != first_offset || range.end - first_offset < first_len {
+                    let incoming =
+                        K::compose(K::tag(&self.branches[level - 1][index], first), carry);
+                    self.update_node::<ISA>(
+                        level - 1,
+                        index * K::B + first,
+                        first_len,
+                        range.start - first_offset..first_len.min(range.end - first_offset),
+                        action,
+                        incoming,
+                    );
+                    full.start += 1;
+                    edges[0] = Some(first);
+                }
+                let last_offset = last * width;
+                let last_len = width.min(len - last_offset);
+                if last != first && range.end - last_offset < last_len {
+                    let incoming =
+                        K::compose(K::tag(&self.branches[level - 1][index], last), carry);
+                    self.update_node::<ISA>(
+                        level - 1,
+                        index * K::B + last,
+                        last_len,
+                        0..range.end - last_offset,
+                        action,
+                        incoming,
+                    );
+                    full.end -= 1;
+                    edges[1] = Some(last);
+                }
+                K::edit_branch::<ISA>(
+                    &mut self.branches[level - 1][index],
+                    len.div_ceil(width),
+                    full,
+                    &edges,
                     action,
-                    incoming,
+                    carry,
                 );
-                full.start += 1;
-                edges[0] = Some(first);
             }
-            let last_offset = last * width;
-            let last_len = width.min(len - last_offset);
-            if last != first && range.end - last_offset < last_len {
-                let incoming = K::compose(K::tag(&self.branches[level - 1][index], last), carry);
-                self.update_node::<ISA>(
-                    level - 1,
-                    index * K::B + last,
-                    last_len,
-                    0..range.end - last_offset,
-                    action,
-                    incoming,
-                );
-                full.end -= 1;
-                edges[1] = Some(last);
-            }
-            K::edit_branch::<ISA>(
-                &mut self.branches[level - 1][index],
-                len.div_ceil(width),
-                full,
-                &edges,
-                action,
-                carry,
-            );
         }
     }
 
@@ -601,6 +608,7 @@ mod dual_monoid_act {
             action: A::Act,
             carry: A::Act,
         ) {
+            // SAFETY: the caller guarantees ISA and range lies within these keys.
             unsafe { edit_keys::<A, ISA>(&mut node[..len], range, action, carry) };
         }
         unsafe fn set_leaf<const ISA: u8>(
@@ -610,6 +618,7 @@ mod dual_monoid_act {
             value: A::Key,
             carry: A::Act,
         ) {
+            // SAFETY: the caller guarantees ISA and the first len keys are initialized.
             unsafe { A::act_lanes::<ISA>(&mut node[..len], carry) };
             node[lane] = value;
         }
@@ -621,6 +630,7 @@ mod dual_monoid_act {
             action: A::Act,
             carry: A::Act,
         ) {
+            // SAFETY: the caller guarantees ISA; the update is split within the valid tags.
             unsafe {
                 if full.is_empty() {
                     A::compose_lanes::<ISA>(&mut node[..len], carry);

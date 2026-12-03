@@ -8,7 +8,6 @@ pub use self::dary_tree::{DarySegmentGroup, DarySegmentKernel, DarySegmentTree};
 
 #[codesnip::entry("DarySegmentTree", include("avx_helper", "discrete_steps"))]
 mod dary_tree {
-    #![allow(unsafe_op_in_unsafe_fn)] // Construction selects a supported ISA for block operations.
     #[cfg(target_arch = "x86_64")]
     use super::prefetch_block;
     use super::{RangeBoundsExt, SimdBackend, simd_backend};
@@ -63,7 +62,10 @@ mod dary_tree {
             lane: usize,
             value: Self::Value,
         ) -> Option<Self::Change> {
-            Self::replace::<ISA>(block, lane, Self::combine(Self::get(block, lane), value))
+            // SAFETY: update and replace require the same ISA and lane.
+            unsafe {
+                Self::replace::<ISA>(block, lane, Self::combine(Self::get(block, lane), value))
+            }
         }
         /// # Safety
         /// ISA and lane must satisfy the block contract; change refers to that child.
@@ -142,18 +144,21 @@ mod dary_tree {
 
         pub fn set(&mut self, index: usize, key: K::Key) {
             assert!(index < self.len);
-            self.set_value::<false>(index, K::encode(key));
+            // SAFETY: the assertion checks the index.
+            unsafe { self.set_value::<false>(index, K::encode(key)) };
         }
 
         pub fn clear(&mut self, index: usize) {
             assert!(index < self.len);
-            self.set_value::<false>(index, K::unit());
+            // SAFETY: the assertion checks the index.
+            unsafe { self.set_value::<false>(index, K::unit()) };
         }
 
         /// Appends the key to the current value at index, in monoid order.
         pub fn update(&mut self, index: usize, key: K::Key) {
             assert!(index < self.len);
-            self.set_value::<true>(index, K::encode(key));
+            // SAFETY: the assertion checks the index.
+            unsafe { self.set_value::<true>(index, K::encode(key)) };
         }
 
         pub fn fold<R>(&self, range: R) -> K::Output
@@ -241,14 +246,18 @@ mod dary_tree {
             let mut levels = Vec::new();
             let total = loop {
                 if blocks.len() <= 1 {
-                    let total = blocks
-                        .first()
-                        .map_or(K::unit(), |b| K::fold::<ISA>(b, 0..K::B));
+                    let total = blocks.first().map_or(K::unit(), |b| {
+                        // SAFETY: ISA is supported and blocks have B lanes.
+                        unsafe { K::fold::<ISA>(b, 0..K::B) }
+                    });
                     levels.push(blocks);
                     break total;
                 }
                 let count = blocks.len();
-                let mut summaries = blocks.iter().map(|b| K::fold::<ISA>(b, 0..K::B));
+                let mut summaries = blocks.iter().map(|b| {
+                    // SAFETY: ISA is supported and blocks have B lanes.
+                    unsafe { K::fold::<ISA>(b, 0..K::B) }
+                });
                 let next: Vec<_> = (0..count.div_ceil(K::B))
                     .map(|_| K::block(summaries.by_ref().take(K::B)))
                     .collect();
@@ -263,8 +272,10 @@ mod dary_tree {
             }
         }
 
-        fn set_value<const APPEND: bool>(&mut self, index: usize, value: K::Value) {
-            // SAFETY: public callers check index and construction selects the ISA.
+        /// # Safety
+        /// `index < self.len`.
+        unsafe fn set_value<const APPEND: bool>(&mut self, index: usize, value: K::Value) {
+            // SAFETY: the caller bounds the index, and construction selects the ISA.
             unsafe {
                 match self.backend {
                     SimdBackend::Scalar => self.replace::<0, APPEND>(index, value),
@@ -280,18 +291,23 @@ mod dary_tree {
             value: K::Value,
         ) {
             let block = &mut self.levels[0][index / K::B];
-            let change = if APPEND {
-                K::update::<ISA>(block, index % K::B, value)
-            } else {
-                K::replace::<ISA>(block, index % K::B, value)
+            // SAFETY: index is valid and the caller guarantees ISA.
+            let change = unsafe {
+                if APPEND {
+                    K::update::<ISA>(block, index % K::B, value)
+                } else {
+                    K::replace::<ISA>(block, index % K::B, value)
+                }
             };
             let Some(mut change) = change else {
                 return;
             };
             index /= K::B;
             for level in &mut self.levels[1..] {
-                let Some(next) = K::repair::<ISA>(&mut level[index / K::B], index % K::B, change)
-                else {
+                // SAFETY: the reduced index identifies the updated child, and ISA is supported.
+                let next =
+                    unsafe { K::repair::<ISA>(&mut level[index / K::B], index % K::B, change) };
+                let Some(next) = next else {
                     return;
                 };
                 change = next;
@@ -303,29 +319,33 @@ mod dary_tree {
         unsafe fn fold_range<const ISA: u8>(&self, mut left: usize, mut right: usize) -> K::Value {
             let mut prefix = K::unit();
             let mut suffix = K::unit();
-            for level in &self.levels {
-                if left >= right {
-                    break;
+            // SAFETY: the endpoints select real blocks, and the caller guarantees ISA.
+            unsafe {
+                for level in &self.levels {
+                    if left >= right {
+                        break;
+                    }
+                    let first = left / K::B;
+                    let last = (right - 1) / K::B;
+                    if first == last {
+                        prefix = K::combine(
+                            prefix,
+                            K::fold::<ISA>(&level[first], left % K::B..(right - 1) % K::B + 1),
+                        );
+                        break;
+                    }
+                    if !left.is_multiple_of(K::B) {
+                        prefix =
+                            K::combine(prefix, K::fold::<ISA>(&level[first], left % K::B..K::B));
+                        left = (first + 1) * K::B;
+                    }
+                    if !right.is_multiple_of(K::B) {
+                        suffix = K::combine(K::fold::<ISA>(&level[last], 0..right % K::B), suffix);
+                        right = last * K::B;
+                    }
+                    left /= K::B;
+                    right /= K::B;
                 }
-                let first = left / K::B;
-                let last = (right - 1) / K::B;
-                if first == last {
-                    prefix = K::combine(
-                        prefix,
-                        K::fold::<ISA>(&level[first], left % K::B..(right - 1) % K::B + 1),
-                    );
-                    break;
-                }
-                if !left.is_multiple_of(K::B) {
-                    prefix = K::combine(prefix, K::fold::<ISA>(&level[first], left % K::B..K::B));
-                    left = (first + 1) * K::B;
-                }
-                if !right.is_multiple_of(K::B) {
-                    suffix = K::combine(K::fold::<ISA>(&level[last], 0..right % K::B), suffix);
-                    right = last * K::B;
-                }
-                left /= K::B;
-                right /= K::B;
             }
             K::combine(prefix, suffix)
         }
@@ -333,28 +353,31 @@ mod dary_tree {
         where
             K: DarySegmentGroup,
         {
-            if right == self.len {
-                let mut index = left;
-                let mut value = K::unit();
-                for level in &self.levels {
-                    value = K::combine(
-                        K::fold::<ISA>(level.get_unchecked(index / K::B), 0..index % K::B),
-                        value,
-                    );
-                    index /= K::B;
+            // SAFETY: the caller bounds both endpoints and guarantees ISA.
+            unsafe {
+                if right == self.len {
+                    let mut index = left;
+                    let mut value = K::unit();
+                    for level in &self.levels {
+                        value = K::combine(
+                            K::fold::<ISA>(level.get_unchecked(index / K::B), 0..index % K::B),
+                            value,
+                        );
+                        index /= K::B;
+                    }
+                    return K::combine(K::inverse(value), self.total);
                 }
-                return K::combine(K::inverse(value), self.total);
-            }
-            match self.levels.len() {
-                1 => self.prefix_pair::<ISA, 1>(left, right),
-                2 => self.prefix_pair::<ISA, 2>(left, right),
-                3 => self.prefix_pair::<ISA, 3>(left, right),
-                4 => self.prefix_pair::<ISA, 4>(left, right),
-                5 => self.prefix_pair::<ISA, 5>(left, right),
-                6 => self.prefix_pair::<ISA, 6>(left, right),
-                7 => self.prefix_pair::<ISA, 7>(left, right),
-                8 => self.prefix_pair::<ISA, 8>(left, right),
-                _ => self.prefix_pair::<ISA, 0>(left, right),
+                match self.levels.len() {
+                    1 => self.prefix_pair::<ISA, 1>(left, right),
+                    2 => self.prefix_pair::<ISA, 2>(left, right),
+                    3 => self.prefix_pair::<ISA, 3>(left, right),
+                    4 => self.prefix_pair::<ISA, 4>(left, right),
+                    5 => self.prefix_pair::<ISA, 5>(left, right),
+                    6 => self.prefix_pair::<ISA, 6>(left, right),
+                    7 => self.prefix_pair::<ISA, 7>(left, right),
+                    8 => self.prefix_pair::<ISA, 8>(left, right),
+                    _ => self.prefix_pair::<ISA, 0>(left, right),
+                }
             }
         }
         unsafe fn prefix_pair<const ISA: u8, const D: usize>(
@@ -367,18 +390,21 @@ mod dary_tree {
         {
             let mut l = K::unit();
             let mut r = K::unit();
-            for at in 0..if D == 0 { self.levels.len() } else { D } {
-                let index_l = left >> (at * K::B.trailing_zeros() as usize);
-                let index_r = right >> (at * K::B.trailing_zeros() as usize);
-                let level = self.levels.get_unchecked(at);
-                l = K::combine(
-                    K::fold::<ISA>(level.get_unchecked(index_l / K::B), 0..index_l % K::B),
-                    l,
-                );
-                r = K::combine(
-                    K::fold::<ISA>(level.get_unchecked(index_r / K::B), 0..index_r % K::B),
-                    r,
-                );
+            // SAFETY: D is the stored depth, endpoints are below len, and ISA is supported.
+            unsafe {
+                for at in 0..if D == 0 { self.levels.len() } else { D } {
+                    let index_l = left >> (at * K::B.trailing_zeros() as usize);
+                    let index_r = right >> (at * K::B.trailing_zeros() as usize);
+                    let level = self.levels.get_unchecked(at);
+                    l = K::combine(
+                        K::fold::<ISA>(level.get_unchecked(index_l / K::B), 0..index_l % K::B),
+                        l,
+                    );
+                    r = K::combine(
+                        K::fold::<ISA>(level.get_unchecked(index_r / K::B), 0..index_r % K::B),
+                        r,
+                    );
+                }
             }
             K::combine(K::inverse(l), r)
         }
@@ -686,14 +712,16 @@ mod dary_tree {
                     value: Self::Value,
                 ) -> Option<Self::Change> {
                     block[lane] = value;
-                    Some(Self::fold::<ISA>(block, 0..B))
+                    // SAFETY: the range is the whole test block and uses the supplied ISA.
+                    Some(unsafe { Self::fold::<ISA>(block, 0..B) })
                 }
                 unsafe fn repair<const ISA: u8>(
                     block: &mut Self::Block,
                     lane: usize,
                     change: Self::Change,
                 ) -> Option<Self::Change> {
-                    Self::replace::<ISA>(block, lane, change)
+                    // SAFETY: repair and replace have the same ISA and lane contract.
+                    unsafe { Self::replace::<ISA>(block, lane, change) }
                 }
             }
             impl<const B: usize> DarySegmentGroup for Permutation<B> {

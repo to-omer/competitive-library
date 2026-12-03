@@ -167,11 +167,14 @@ macro_rules! bound_batch {
             beyond[index] = $values[index] > $this.maximum;
             $values[index] = $values[index].min($this.maximum);
         }
-        let mut result = $search;
+        // SAFETY: the tree is nonempty and the lower-bound keys are at most its maximum.
+        let mut result = unsafe { $search };
         for index in 0..16 {
-            if beyond[index] {
-                result[index] = $this.len;
-            }
+            result[index] = if beyond[index] {
+                $this.len
+            } else {
+                result[index]
+            };
         }
         result
     }};
@@ -192,7 +195,8 @@ macro_rules! bound_batch {
                 $values[index] = value;
             }
         }
-        let mut result = $search;
+        // SAFETY: the tree is nonempty and the upper-bound keys are below its maximum.
+        let mut result = unsafe { $search };
         for index in 0..16 {
             if beyond[index] {
                 result[index] = $this.len;
@@ -277,25 +281,31 @@ impl<T: Copy + Ord, const B: usize> StaticSearchTree<T, B> {
         }
     }
 
+    /// # Safety
+    /// The tree is nonempty. For a lower bound, `position` finds the first key at least
+    /// `value` and `value <= self.maximum`. For an upper bound, it finds the first key
+    /// strictly above `value` and `value < self.maximum`.
     #[inline(always)]
-    fn descend<F>(&self, value: T, mut position: F) -> usize
+    unsafe fn descend<F>(&self, value: T, mut position: F) -> usize
     where
         F: FnMut(&[T; B], T) -> usize,
     {
         let mut block = 0;
         for level in self.levels.iter().rev() {
-            // SAFETY: each separator is the maximum of one real child group. The public entry
-            // point excludes queries beyond the global maximum, so the first matching separator
-            // selects a real group at every level.
+            // SAFETY: the bounded key matches a real separator at each level.
             let values = &unsafe { level.get_unchecked(block) }.0;
             block = block * B + position(values, value);
         }
+        // SAFETY: the selected leaf block is real by the same separator invariant.
         let values = &unsafe { self.values.get_unchecked(block) }.0;
         (block * B + position(values, value)).min(self.len)
     }
 
+    /// # Safety
+    /// `index < self.len`.
     #[inline(always)]
-    fn get(&self, index: usize) -> T {
+    unsafe fn get(&self, index: usize) -> T {
+        // SAFETY: the caller bounds the index.
         unsafe {
             *self
                 .values
@@ -305,54 +315,52 @@ impl<T: Copy + Ord, const B: usize> StaticSearchTree<T, B> {
         }
     }
 
+    /// # Safety
+    /// The requirements of `descend` apply to every key and to `position`.
     #[inline(always)]
-    fn descend_batch<F>(&self, values: &[T; 16], mut position: F) -> [usize; 16]
+    unsafe fn descend_batch<F>(&self, values: &[T; 16], mut position: F) -> [usize; 16]
     where
         F: FnMut(&[T; B], T) -> usize,
     {
         let mut blocks = [0; 16];
         for level in self.levels.iter().rev() {
             for index in 0..16 {
-                // SAFETY: each query is capped at the global maximum before descent. As in
-                // `descend`, every selected separator therefore names a real child group.
+                // SAFETY: each bounded key matches a real separator, as in descend.
                 let block_values = &unsafe { level.get_unchecked(blocks[index]) }.0;
                 blocks[index] = blocks[index] * B + position(block_values, values[index]);
             }
         }
         for index in 0..16 {
             let block = blocks[index];
+            // SAFETY: the selected leaf block is real by the same separator invariant.
             let block_values = &unsafe { self.values.get_unchecked(block) }.0;
             blocks[index] = (block * B + position(block_values, values[index])).min(self.len);
         }
         blocks
     }
 
+    /// # Safety
+    /// The tree is nonempty and `value <= self.maximum`.
     #[inline(always)]
-    fn lower_bound_scalar(&self, value: T) -> usize {
-        self.descend(value, |values, value| {
-            values.partition_point(|&current| current < value)
-        })
+    unsafe fn lower_bound_scalar(&self, value: T) -> usize {
+        // SAFETY: the caller bounds the key and the predicate finds the lower bound.
+        unsafe {
+            self.descend(value, |values, value| {
+                values.partition_point(|&current| current < value)
+            })
+        }
     }
 
+    /// # Safety
+    /// The tree is nonempty and `value < self.maximum`.
     #[inline(always)]
-    fn upper_bound_scalar(&self, value: T) -> usize {
-        self.descend(value, |values, value| {
-            values.partition_point(|&current| current <= value)
-        })
-    }
-
-    #[inline(always)]
-    fn lower_bound_batch_scalar(&self, values: &[T; 16]) -> [usize; 16] {
-        self.descend_batch(values, |values, value| {
-            values.partition_point(|&current| current < value)
-        })
-    }
-
-    #[inline(always)]
-    fn upper_bound_batch_scalar(&self, values: &[T; 16]) -> [usize; 16] {
-        self.descend_batch(values, |values, value| {
-            values.partition_point(|&current| current <= value)
-        })
+    unsafe fn upper_bound_scalar(&self, value: T) -> usize {
+        // SAFETY: the caller bounds the key and the predicate finds the upper bound.
+        unsafe {
+            self.descend(value, |values, value| {
+                values.partition_point(|&current| current <= value)
+            })
+        }
     }
 }
 
@@ -367,166 +375,142 @@ macro_rules! impl_static_search_tree {
         $avx512_features:literal
     ) => {
         impl StaticSearchTree<$value, $branch> {
-            #[inline]
-            fn lower_bound(&self, value: $value) -> usize {
-                if self.len == 0 || value > self.maximum {
-                    return self.len;
-                }
-                #[cfg(target_arch = "x86_64")]
-                return match self.backend {
-                    SimdBackend::Scalar => self.lower_bound_scalar(value),
-                    // SAFETY: `simd_backend` only selects supported instruction sets. Tests and
-                    // standalone benchmarks pass supported backends to the private constructor.
-                    SimdBackend::Avx2 => unsafe { self.lower_bound_avx2(value) },
-                    // SAFETY: same as above.
-                    SimdBackend::Avx512 => unsafe { self.lower_bound_avx512(value) },
-                };
-                #[cfg(not(target_arch = "x86_64"))]
-                self.lower_bound_scalar(value)
-            }
-
-            #[inline]
-            fn upper_bound(&self, value: $value) -> usize {
-                if self.len == 0 {
-                    return 0;
-                }
-                if value >= self.maximum {
-                    return self.len;
-                }
-                #[cfg(target_arch = "x86_64")]
-                return match self.backend {
-                    SimdBackend::Scalar => self.upper_bound_scalar(value),
-                    // SAFETY: `simd_backend` only selects supported instruction sets. Tests and
-                    // standalone benchmarks pass supported backends to the private constructor.
-                    SimdBackend::Avx2 => unsafe { self.upper_bound_avx2(value) },
-                    // SAFETY: same as above.
-                    SimdBackend::Avx512 => unsafe { self.upper_bound_avx512(value) },
-                };
-                #[cfg(not(target_arch = "x86_64"))]
-                self.upper_bound_scalar(value)
-            }
+            impl_search_bound!(
+                lower, >, <, lower_bound, lower_bound_scalar,
+                lower_bound_avx2, lower_bound_avx512, lower_bound_batch,
+                lower_batch_avx2, lower_batch_avx512,
+                $value, $first_ge_avx2, $first_ge_avx512, $avx512_features
+            );
+            impl_search_bound!(
+                upper, >=, <=, upper_bound, upper_bound_scalar,
+                upper_bound_avx2, upper_bound_avx512, upper_bound_batch,
+                upper_batch_avx2, upper_batch_avx512,
+                $value, $first_gt_avx2, $first_gt_avx512, $avx512_features
+            );
 
             #[inline]
             fn contains(&self, value: $value) -> bool {
                 let index = self.lower_bound(value);
-                index < self.len && self.get(index) == value
+                // SAFETY: the comparison bounds the index.
+                index < self.len && unsafe { self.get(index) } == value
             }
+        }
+    };
+}
 
-            #[inline]
-            fn lower_bound_batch(&self, values: &[$value; 16]) -> [usize; 16] {
-                #[cfg(target_arch = "x86_64")]
-                if self.backend == SimdBackend::Avx512 {
-                    // SAFETY: construction selects a supported instruction set.
-                    return unsafe { self.lower_bound_batch_avx512(values) };
+macro_rules! impl_search_bound {
+    (
+        $direction:ident, $beyond:tt, $before:tt, $single:ident, $scalar:ident,
+        $avx2:ident, $avx512:ident, $batch:ident, $batch_avx2:ident, $batch_avx512:ident,
+        $value:ty, $position_avx2:ident, $position_avx512:ident, $features:literal
+    ) => {
+        #[inline]
+        fn $single(&self, value: $value) -> usize {
+            if self.len == 0 || value $beyond self.maximum {
+                return self.len;
+            }
+            #[cfg(target_arch = "x86_64")]
+            // SAFETY: the checks bound the key in a nonempty tree, and construction
+            // checks the CPU for the selected backend.
+            return unsafe {
+                match self.backend {
+                    SimdBackend::Scalar => self.$scalar(value),
+                    SimdBackend::Avx2 => self.$avx2(value),
+                    SimdBackend::Avx512 => self.$avx512(value),
                 }
-                bound_batch!(lower, self, values, {
-                    #[cfg(target_arch = "x86_64")]
-                    let result = if self.backend == SimdBackend::Avx2 {
-                        // SAFETY: same as above.
-                        unsafe { self.lower_bound_batch_avx2(&values) }
-                    } else {
-                        self.lower_bound_batch_scalar(&values)
-                    };
-                    #[cfg(not(target_arch = "x86_64"))]
-                    let result = self.lower_bound_batch_scalar(&values);
-                    result
-                })
-            }
+            };
+            #[cfg(not(target_arch = "x86_64"))]
+            // SAFETY: the checks bound the key in a nonempty tree.
+            unsafe { self.$scalar(value) }
+        }
 
-            #[inline]
-            fn upper_bound_batch(&self, values: &[$value; 16]) -> [usize; 16] {
-                #[cfg(target_arch = "x86_64")]
-                if self.backend == SimdBackend::Avx512 {
-                    // SAFETY: construction selects a supported instruction set.
-                    return unsafe { self.upper_bound_batch_avx512(values) };
+        /// # Safety
+        /// AVX2 is supported and the tree is nonempty.
+        #[doc = concat!("The comparison `value ", stringify!($beyond), " self.maximum` is false.")]
+        #[cfg(target_arch = "x86_64")]
+        #[target_feature(enable = "avx2")]
+        unsafe fn $avx2(&self, value: $value) -> usize {
+            // SAFETY: the caller bounds the key and the SIMD position finds the requested bound.
+            unsafe { self.descend(value, |values, value| simd::$position_avx2(values, value)) }
+        }
+
+        /// # Safety
+        /// The target features are supported and the tree is nonempty.
+        #[doc = concat!("The comparison `value ", stringify!($beyond), " self.maximum` is false.")]
+        #[cfg(target_arch = "x86_64")]
+        #[target_feature(enable = $features)]
+        unsafe fn $avx512(&self, value: $value) -> usize {
+            // SAFETY: the caller bounds the key and the SIMD position finds the requested bound.
+            unsafe { self.descend(value, |values, value| simd::$position_avx512(values, value)) }
+        }
+
+        fn $batch<K: SimdKey>(&self, values: &[K], output: &mut [usize]) {
+            let convert = |value| <$value>::try_from(value).expect("SimdKey::encode exceeds its declared width");
+            let beyond = |value| self.len == 0 || value $beyond self.maximum;
+            #[cfg(target_arch = "x86_64")]
+            match self.backend {
+                SimdBackend::Avx2 => {
+                    return search_batch(values, output, convert,
+                        |value| {
+                            if beyond(value) {
+                                self.len
+                            } else {
+                                // SAFETY: beyond checks the key; construction checks AVX2.
+                                unsafe { self.$avx2(value) }
+                            }
+                        },
+                        // The batch macro bounds the keys. Construction checks AVX2.
+                        |values| bound_batch!($direction, self, values, self.$batch_avx2(&values)),
+                    );
                 }
-                bound_batch!(upper, self, values, {
-                    #[cfg(target_arch = "x86_64")]
-                    let result = if self.backend == SimdBackend::Avx2 {
-                        // SAFETY: same as above.
-                        unsafe { self.upper_bound_batch_avx2(&values) }
+                SimdBackend::Avx512 => {
+                    return search_batch(values, output, convert,
+                        |value| {
+                            if beyond(value) {
+                                self.len
+                            } else {
+                                // SAFETY: beyond checks the key; construction checks the target features.
+                                unsafe { self.$avx512(value) }
+                            }
+                        },
+                        |values| {
+                            // SAFETY: construction checks the target features.
+                            unsafe { self.$batch_avx512(values) }
+                        },
+                    );
+                }
+                SimdBackend::Scalar => {}
+            }
+            search_batch(values, output, convert,
+                |value| {
+                    if beyond(value) {
+                        self.len
                     } else {
-                        self.upper_bound_batch_scalar(&values)
-                    };
-                    #[cfg(not(target_arch = "x86_64"))]
-                    let result = self.upper_bound_batch_scalar(&values);
-                    result
-                })
-            }
+                        // SAFETY: beyond excludes an empty tree and keys outside the bound.
+                        unsafe { self.$scalar(value) }
+                    }
+                },
+                |values| bound_batch!($direction, self, values, self.descend_batch(&values,
+                    |values, value| values.partition_point(|&x| x $before value))),
+            );
+        }
 
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = "avx2")]
-            unsafe fn lower_bound_avx2(&self, value: $value) -> usize {
-                self.descend(value, |values, value| unsafe {
-                    simd::$first_ge_avx2(values, value)
-                })
-            }
+        /// # Safety
+        /// AVX2 is supported and the tree is nonempty.
+        #[doc = concat!("For every key, `value ", stringify!($beyond), " self.maximum` is false.")]
+        #[cfg(target_arch = "x86_64")]
+        #[target_feature(enable = "avx2")]
+        unsafe fn $batch_avx2(&self, values: &[$value; 16]) -> [usize; 16] {
+            // SAFETY: the caller bounds each key and the SIMD position finds the requested bound.
+            unsafe { self.descend_batch(values, |values, value| simd::$position_avx2(values, value)) }
+        }
 
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = "avx2")]
-            unsafe fn upper_bound_avx2(&self, value: $value) -> usize {
-                self.descend(value, |values, value| unsafe {
-                    simd::$first_gt_avx2(values, value)
-                })
-            }
-
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = "avx2")]
-            unsafe fn lower_bound_batch_avx2(&self, values: &[$value; 16]) -> [usize; 16] {
-                self.descend_batch(values, |values, value| unsafe {
-                    simd::$first_ge_avx2(values, value)
-                })
-            }
-
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = "avx2")]
-            unsafe fn upper_bound_batch_avx2(&self, values: &[$value; 16]) -> [usize; 16] {
-                self.descend_batch(values, |values, value| unsafe {
-                    simd::$first_gt_avx2(values, value)
-                })
-            }
-
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = $avx512_features)]
-            unsafe fn lower_bound_avx512(&self, value: $value) -> usize {
-                self.descend(value, |values, value| unsafe {
-                    simd::$first_ge_avx512(values, value)
-                })
-            }
-
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = $avx512_features)]
-            unsafe fn upper_bound_avx512(&self, value: $value) -> usize {
-                self.descend(value, |values, value| unsafe {
-                    simd::$first_gt_avx512(values, value)
-                })
-            }
-
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = $avx512_features)]
-            unsafe fn lower_bound_batch_avx512(&self, values: &[$value; 16]) -> [usize; 16] {
-                bound_batch!(
-                    lower,
-                    self,
-                    values,
-                    self.descend_batch(&values, |values, value| unsafe {
-                        simd::$first_ge_avx512(values, value)
-                    })
-                )
-            }
-
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = $avx512_features)]
-            unsafe fn upper_bound_batch_avx512(&self, values: &[$value; 16]) -> [usize; 16] {
-                bound_batch!(
-                    upper,
-                    self,
-                    values,
-                    self.descend_batch(&values, |values, value| unsafe {
-                        simd::$first_gt_avx512(values, value)
-                    })
-                )
-            }
+        #[cfg(target_arch = "x86_64")]
+        #[target_feature(enable = $features)]
+        fn $batch_avx512(&self, values: &[$value; 16]) -> [usize; 16] {
+            bound_batch!($direction, self, values, self.descend_batch(&values,
+                |values, value| simd::$position_avx512(values, value)
+            ))
         }
     };
 }
@@ -565,12 +549,15 @@ impl StaticSearchTree<u128, 4> {
         if self.len == 0 || value > self.maximum {
             self.len
         } else {
-            self.descend(value, |values, value| {
-                (values[0] < value) as usize
-                    + (values[1] < value) as usize
-                    + (values[2] < value) as usize
-                    + (values[3] < value) as usize
-            })
+            // SAFETY: the checks bound the key, and counting lesser keys gives the lower bound.
+            unsafe {
+                self.descend(value, |values, value| {
+                    (values[0] < value) as usize
+                        + (values[1] < value) as usize
+                        + (values[2] < value) as usize
+                        + (values[3] < value) as usize
+                })
+            }
         }
     }
 
@@ -579,19 +566,23 @@ impl StaticSearchTree<u128, 4> {
         if self.len == 0 || value >= self.maximum {
             self.len
         } else {
-            self.descend(value, |values, value| {
-                (values[0] <= value) as usize
-                    + (values[1] <= value) as usize
-                    + (values[2] <= value) as usize
-                    + (values[3] <= value) as usize
-            })
+            // SAFETY: the checks bound the key, and counting keys at most value gives the upper bound.
+            unsafe {
+                self.descend(value, |values, value| {
+                    (values[0] <= value) as usize
+                        + (values[1] <= value) as usize
+                        + (values[2] <= value) as usize
+                        + (values[3] <= value) as usize
+                })
+            }
         }
     }
 
     #[inline]
     fn contains(&self, value: u128) -> bool {
         let index = self.lower_bound(value);
-        index < self.len && self.get(index) == value
+        // SAFETY: the comparison bounds the index.
+        index < self.len && unsafe { self.get(index) } == value
     }
 
     #[inline]
@@ -739,27 +730,9 @@ impl StaticSearchStorage {
                     *position = search.lower_bound(value.encode());
                 }
             }
-            Self::U16(search) => search_batch(
-                values,
-                output,
-                |value| u16::try_from(value).expect("SimdKey::encode exceeds its declared width"),
-                |value| search.lower_bound(value),
-                |values| search.lower_bound_batch(values),
-            ),
-            Self::U32(search) => search_batch(
-                values,
-                output,
-                |value| u32::try_from(value).expect("SimdKey::encode exceeds its declared width"),
-                |value| search.lower_bound(value),
-                |values| search.lower_bound_batch(values),
-            ),
-            Self::U64(search) => search_batch(
-                values,
-                output,
-                |value| u64::try_from(value).expect("SimdKey::encode exceeds its declared width"),
-                |value| search.lower_bound(value),
-                |values| search.lower_bound_batch(values),
-            ),
+            Self::U16(search) => search.lower_bound_batch(values, output),
+            Self::U32(search) => search.lower_bound_batch(values, output),
+            Self::U64(search) => search.lower_bound_batch(values, output),
             Self::U128(search) => search_batch(
                 values,
                 output,
@@ -784,27 +757,9 @@ impl StaticSearchStorage {
                     *position = search.upper_bound(value.encode());
                 }
             }
-            Self::U16(search) => search_batch(
-                values,
-                output,
-                |value| u16::try_from(value).expect("SimdKey::encode exceeds its declared width"),
-                |value| search.upper_bound(value),
-                |values| search.upper_bound_batch(values),
-            ),
-            Self::U32(search) => search_batch(
-                values,
-                output,
-                |value| u32::try_from(value).expect("SimdKey::encode exceeds its declared width"),
-                |value| search.upper_bound(value),
-                |values| search.upper_bound_batch(values),
-            ),
-            Self::U64(search) => search_batch(
-                values,
-                output,
-                |value| u64::try_from(value).expect("SimdKey::encode exceeds its declared width"),
-                |value| search.upper_bound(value),
-                |values| search.upper_bound_batch(values),
-            ),
+            Self::U16(search) => search.upper_bound_batch(values, output),
+            Self::U32(search) => search.upper_bound_batch(values, output),
+            Self::U64(search) => search.upper_bound_batch(values, output),
             Self::U128(search) => search_batch(
                 values,
                 output,

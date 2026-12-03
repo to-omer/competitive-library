@@ -10,7 +10,6 @@ pub use self::simd_fenwick_tree::{SimdBinaryIndexedTree, SimdFenwickGroup, SimdF
 
 #[codesnip::entry("SimdBinaryIndexedTree", include("avx_helper"))]
 mod simd_fenwick_tree {
-    #![allow(unsafe_op_in_unsafe_fn)] // Backend dispatch guards SIMD block operations.
     #[cfg(target_arch = "x86_64")]
     use super::prefetch_block;
     use super::{SimdBackend, simd_backend};
@@ -105,12 +104,13 @@ mod simd_fenwick_tree {
         pub fn update(&mut self, index: usize, value: K::Key) {
             assert!(index < self.len);
             let value = K::encode(value);
-            // SAFETY: index is in bounds.
+            // SAFETY: the assertion checks the index.
             unsafe { self.add_value(index, value) };
         }
         pub fn accumulate0(&self, end: usize) -> K::Output {
             assert!(end <= self.len);
-            K::decode(self.prefix(end))
+            // SAFETY: the assertion bounds the endpoint.
+            K::decode(unsafe { self.prefix(end) })
         }
         pub fn accumulate(&self, index: usize) -> K::Output {
             assert!(index < self.len);
@@ -121,23 +121,26 @@ mod simd_fenwick_tree {
             K: SimdFenwickGroup,
         {
             assert!(left <= right && right <= self.len);
-            K::decode(self.fold_value::<false>(left, right))
+            // SAFETY: the assertion bounds both endpoints and checks their order.
+            K::decode(unsafe { self.fold_value::<false>(left, right) })
         }
         pub fn get(&self, index: usize) -> K::Output
         where
             K: SimdFenwickGroup,
         {
             assert!(index < self.len);
-            K::decode(self.fold_value::<true>(index, index + 1))
+            // SAFETY: the assertion bounds the one-element range.
+            K::decode(unsafe { self.fold_value::<true>(index, index + 1) })
         }
         pub fn set(&mut self, index: usize, value: K::Key)
         where
             K: SimdFenwickGroup,
         {
             assert!(index < self.len);
-            let old = self.fold_value::<true>(index, index + 1);
+            // SAFETY: the assertion bounds the one-element range.
+            let old = unsafe { self.fold_value::<true>(index, index + 1) };
             let delta = K::combine(K::inverse(old), K::encode(value));
-            // SAFETY: index is in bounds.
+            // SAFETY: the assertion checks the index.
             unsafe { self.add_value(index, delta) };
         }
 
@@ -186,23 +189,32 @@ mod simd_fenwick_tree {
                 backend: simd_backend(),
             }
         }
+        /// # Safety
+        /// `index < self.len`.
         unsafe fn add_value(&mut self, index: usize, value: K::Value) {
-            // The backend was selected on this CPU.
-            match self.backend {
-                SimdBackend::Scalar => self.add::<0>(index, value),
-                SimdBackend::Avx2 => self.add::<1>(index, value),
-                SimdBackend::Avx512 => self.add::<2>(index, value),
+            // SAFETY: the caller bounds the index, and construction selects a supported backend.
+            unsafe {
+                match self.backend {
+                    SimdBackend::Scalar => self.add::<0>(index, value),
+                    SimdBackend::Avx2 => self.add::<1>(index, value),
+                    SimdBackend::Avx512 => self.add::<2>(index, value),
+                }
             }
         }
 
         unsafe fn add<const ISA: u8>(&mut self, mut index: usize, value: K::Value) {
-            for level in &mut self.levels {
-                K::add::<ISA>(level.get_unchecked_mut(index / K::B), index % K::B, value);
-                index /= K::B;
+            // SAFETY: the checked index maps to a real cell at every level, and ISA is supported.
+            unsafe {
+                for level in &mut self.levels {
+                    K::add::<ISA>(level.get_unchecked_mut(index / K::B), index % K::B, value);
+                    index /= K::B;
+                }
             }
         }
-        fn prefix(&self, end: usize) -> K::Value {
-            // SAFETY: public callers bound end; every level includes its end sentinel block.
+        /// # Safety
+        /// `end <= self.len`.
+        unsafe fn prefix(&self, end: usize) -> K::Value {
+            // SAFETY: the caller bounds end, and construction selects a supported backend.
             unsafe {
                 match self.backend {
                     SimdBackend::Scalar => self.prefix_with::<0>(end),
@@ -213,20 +225,25 @@ mod simd_fenwick_tree {
         }
         unsafe fn prefix_with<const ISA: u8>(&self, mut end: usize) -> K::Value {
             let mut value = K::unit();
-            for level in &self.levels {
-                value = K::combine(
-                    value,
-                    K::prefix::<ISA>(level.get_unchecked(end / K::B), end % K::B),
-                );
-                end /= K::B;
+            // SAFETY: every level includes the sentinel block for its end and ISA is supported.
+            unsafe {
+                for level in &self.levels {
+                    value = K::combine(
+                        value,
+                        K::prefix::<ISA>(level.get_unchecked(end / K::B), end % K::B),
+                    );
+                    end /= K::B;
+                }
             }
             value
         }
-        fn fold_value<const POINT: bool>(&self, left: usize, right: usize) -> K::Value
+        /// # Safety
+        /// `left <= right <= self.len`. For `POINT`, the range contains exactly one element.
+        unsafe fn fold_value<const POINT: bool>(&self, left: usize, right: usize) -> K::Value
         where
             K: SimdFenwickGroup,
         {
-            // SAFETY: callers bound both endpoints; each level includes its end sentinel block.
+            // SAFETY: the caller bounds the range, and construction selects a supported backend.
             unsafe {
                 match self.backend {
                     SimdBackend::Scalar => self.difference::<0, POINT>(left, right),
@@ -252,16 +269,19 @@ mod simd_fenwick_tree {
             } else {
                 self.levels.len()
             };
-            match depth {
-                1 => self.difference_depth::<ISA, 1>(left, right),
-                2 => self.difference_depth::<ISA, 2>(left, right),
-                3 => self.difference_depth::<ISA, 3>(left, right),
-                4 => self.difference_depth::<ISA, 4>(left, right),
-                5 => self.difference_depth::<ISA, 5>(left, right),
-                6 => self.difference_depth::<ISA, 6>(left, right),
-                7 => self.difference_depth::<ISA, 7>(left, right),
-                8 => self.difference_depth::<ISA, 8>(left, right),
-                _ => self.difference_depth::<ISA, 0>(left, right),
+            // SAFETY: depth ranges over existing levels and the caller guarantees ISA.
+            unsafe {
+                match depth {
+                    1 => self.difference_depth::<ISA, 1>(left, right),
+                    2 => self.difference_depth::<ISA, 2>(left, right),
+                    3 => self.difference_depth::<ISA, 3>(left, right),
+                    4 => self.difference_depth::<ISA, 4>(left, right),
+                    5 => self.difference_depth::<ISA, 5>(left, right),
+                    6 => self.difference_depth::<ISA, 6>(left, right),
+                    7 => self.difference_depth::<ISA, 7>(left, right),
+                    8 => self.difference_depth::<ISA, 8>(left, right),
+                    _ => self.difference_depth::<ISA, 0>(left, right),
+                }
             }
         }
         unsafe fn difference_depth<const ISA: u8, const D: usize>(
@@ -275,12 +295,15 @@ mod simd_fenwick_tree {
             let mut l = K::unit();
             let mut r = K::unit();
             let depth = if D == 0 { self.levels.len() } else { D };
-            for at in 0..depth {
-                let a = left >> (at * K::B.trailing_zeros() as usize);
-                let b = right >> (at * K::B.trailing_zeros() as usize);
-                let level = self.levels.get_unchecked(at);
-                l = K::combine(l, K::prefix::<ISA>(level.get_unchecked(a / K::B), a % K::B));
-                r = K::combine(r, K::prefix::<ISA>(level.get_unchecked(b / K::B), b % K::B));
+            // SAFETY: depth and endpoints are in bounds, including sentinel blocks, and ISA is supported.
+            unsafe {
+                for at in 0..depth {
+                    let a = left >> (at * K::B.trailing_zeros() as usize);
+                    let b = right >> (at * K::B.trailing_zeros() as usize);
+                    let level = self.levels.get_unchecked(at);
+                    l = K::combine(l, K::prefix::<ISA>(level.get_unchecked(a / K::B), a % K::B));
+                    r = K::combine(r, K::prefix::<ISA>(level.get_unchecked(b / K::B), b % K::B));
+                }
             }
             K::combine(K::inverse(l), r)
         }
@@ -537,7 +560,6 @@ mod fenwick_monoid {
     when("DaryNumericKernel", "SimdBinaryIndexedTree")
 )]
 mod fenwick_numeric {
-    #![allow(unsafe_op_in_unsafe_fn)] // The tree selects an ISA supported by the CPU.
     #[cfg(target_arch = "x86_64")]
     use super::simd;
     use super::{DaryAddKernelI32, DaryAddKernelI64};
@@ -588,11 +610,14 @@ mod fenwick_numeric {
                 ) {
                     #[cfg(target_arch = "x86_64")]
                     if ISA != 0 {
-                        let values = &mut *block.0.as_mut_ptr().cast::<[$unsigned; $branch]>();
-                        if ISA == 1 {
-                            simd::$avx2(values, lane, value as $unsigned);
-                        } else {
-                            simd::$avx512(values, lane, value as $unsigned);
+                        // SAFETY: signed and unsigned arrays have the same layout and the caller guarantees ISA.
+                        unsafe {
+                            let values = &mut *block.0.as_mut_ptr().cast::<[$unsigned; $branch]>();
+                            if ISA == 1 {
+                                simd::$avx2(values, lane, value as $unsigned);
+                            } else {
+                                simd::$avx512(values, lane, value as $unsigned);
+                            }
                         }
                         return;
                     }
@@ -602,7 +627,7 @@ mod fenwick_numeric {
                     }
                 }
                 unsafe fn prefix<const ISA: u8>(block: &Self::Block, end: usize) -> $value {
-                    *block.0.get_unchecked(end.wrapping_sub(1) & ($branch - 1))
+                    block.0[end.wrapping_sub(1) & ($branch - 1)]
                         & (0 as $value).wrapping_sub((end != 0) as $value)
                 }
             }

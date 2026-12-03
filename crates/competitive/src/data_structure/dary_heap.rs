@@ -12,13 +12,19 @@ impl<T: Copy, const D: usize> HeapBlock<T, D> {
         Self([value; D])
     }
 
+    /// # Safety
+    /// `index < D`.
     #[inline(always)]
-    fn get(&self, index: usize) -> T {
+    unsafe fn get(&self, index: usize) -> T {
+        // SAFETY: the caller bounds the lane.
         unsafe { *self.0.get_unchecked(index) }
     }
 
+    /// # Safety
+    /// `index < D`.
     #[inline(always)]
-    fn set(&mut self, index: usize, value: T) {
+    unsafe fn set(&mut self, index: usize, value: T) {
+        // SAFETY: the caller bounds the lane.
         unsafe {
             *self.0.get_unchecked_mut(index) = value;
         }
@@ -41,15 +47,21 @@ impl U128HeapBlock {
         }
     }
 
+    /// # Safety
+    /// `index < 4`.
     #[inline(always)]
-    fn get(&self, index: usize) -> u128 {
+    unsafe fn get(&self, index: usize) -> u128 {
+        // SAFETY: the caller bounds the lane in both arrays.
         unsafe {
             (*self.high.get_unchecked(index) as u128) << 64 | *self.low.get_unchecked(index) as u128
         }
     }
 
+    /// # Safety
+    /// `index < 4`.
     #[inline(always)]
-    fn set(&mut self, index: usize, value: u128) {
+    unsafe fn set(&mut self, index: usize, value: u128) {
+        // SAFETY: the caller bounds the lane in both arrays.
         unsafe {
             *self.low.get_unchecked_mut(index) = value as u64;
             *self.high.get_unchecked_mut(index) = (value >> 64) as u64;
@@ -145,14 +157,18 @@ macro_rules! define_dary_heap {
                 self.len += 1;
                 while hole != 0 {
                     let parent = (hole - 1) / $branch;
-                    let parent_key = self.key(parent);
+                    // SAFETY: the parent precedes the occupied hole.
+                    let parent_key = unsafe { self.key(parent) };
                     if parent_key >= value {
                         break;
                     }
-                    self.set_key(hole, parent_key);
+                    // SAFETY: the new slot was allocated before increasing len, and later
+                    // holes are its ancestors.
+                    unsafe { self.set_key(hole, parent_key) };
                     hole = parent;
                 }
-                self.set_key(hole, value);
+                // SAFETY: the final hole is the new slot or an occupied ancestor.
+                unsafe { self.set_key(hole, value) };
             }
 
             pub fn pop(&mut self) -> Option<$value> {
@@ -166,10 +182,13 @@ macro_rules! define_dary_heap {
                     return Some(Self::decode(result));
                 }
                 let last = self.len - 1;
-                let value = self.key(last);
-                self.set_key(last, <$storage>::MIN);
+                // SAFETY: last is still within the heap.
+                let value = unsafe { self.key(last) };
+                // SAFETY: last is still within the heap.
+                unsafe { self.set_key(last, <$storage>::MIN) };
                 self.len = last;
-                self.sift_down_after_pop(0, value);
+                // SAFETY: at least the root remains after the removal.
+                unsafe { self.sift_down(0, value) };
                 Some(Self::decode(result))
             }
 
@@ -180,7 +199,8 @@ macro_rules! define_dary_heap {
                     return None;
                 }
                 let result = self.root;
-                self.sift_down(0, Self::encode(value));
+                // SAFETY: the empty case returned above, so the root is occupied.
+                unsafe { self.sift_down(0, Self::encode(value)) };
                 Some(Self::decode(result))
             }
 
@@ -220,7 +240,10 @@ macro_rules! define_dary_heap {
                         <$block>::filled(<$storage>::MIN),
                     );
                     for (index, &value) in values.iter().enumerate() {
-                        heap.blocks[index / $branch].set(index % $branch, Self::encode(value));
+                        // SAFETY: the remainder selects a lane of this block.
+                        unsafe {
+                            heap.blocks[index / $branch].set(index % $branch, Self::encode(value))
+                        };
                     }
                     heap.heapify();
                 }
@@ -237,62 +260,79 @@ macro_rules! define_dary_heap {
                 ($decode)(value)
             }
 
+            /// # Safety
+            /// `index < self.len`.
             #[inline(always)]
-            fn key(&self, index: usize) -> $storage {
+            unsafe fn key(&self, index: usize) -> $storage {
                 if index == 0 {
                     self.root
                 } else {
-                    // SAFETY: callers only pass occupied heap indices.
-                    unsafe { self.blocks.get_unchecked((index - 1) / $branch) }
-                        .get((index - 1) % $branch)
+                    // SAFETY: the occupied index identifies a stored block and the remainder is a valid lane.
+                    unsafe {
+                        self.blocks.get_unchecked((index - 1) / $branch).get((index - 1) % $branch)
+                    }
                 }
             }
 
+            /// # Safety
+            /// `index < self.len`, and its slot has been allocated.
             #[inline(always)]
-            fn set_key(&mut self, index: usize, value: $storage) {
+            unsafe fn set_key(&mut self, index: usize, value: $storage) {
                 if index == 0 {
                     self.root = value;
                 } else {
-                    // SAFETY: callers only pass occupied heap indices. `push` allocates the
-                    // destination block before increasing `len`.
-                    unsafe { self.blocks.get_unchecked_mut((index - 1) / $branch) }
-                        .set((index - 1) % $branch, value);
+                    // SAFETY: the allocated index names a stored block and the remainder is a valid lane.
+                    unsafe {
+                        self.blocks.get_unchecked_mut((index - 1) / $branch)
+                            .set((index - 1) % $branch, value)
+                    };
                 }
             }
 
+            /// # Safety
+            /// `hole < self.len`, and `max_index` returns the first maximum lane of a block.
             #[inline(always)]
-            fn sift_down_by<F>(&mut self, mut hole: usize, value: $storage, mut max_index: F)
+            unsafe fn sift_down_by<F>(&mut self, mut hole: usize, value: $storage, mut max_index: F)
             where
                 F: FnMut(&$block) -> usize,
             {
                 if self.len <= 1 {
-                    self.set_key(hole, value);
+                    // SAFETY: the caller guarantees an occupied hole.
+                    unsafe { self.set_key(hole, value) };
                     return;
                 }
                 let last_parent = (self.len - 2) / $branch;
                 while hole <= last_parent {
-                    // SAFETY: the loop condition guarantees a child block. Real children occupy
-                    // its prefix and padding is the type minimum, so the first maximum is always
-                    // a real child.
+                    // SAFETY: the loop condition guarantees a child block.
                     let block = unsafe { self.blocks.get_unchecked(hole) };
                     let lane = max_index(block);
-                    let child_key = block.get(lane);
+                    // SAFETY: the first maximum selects a real lane: real children precede
+                    // padding, and padding is the type minimum.
+                    let child_key = unsafe { block.get(lane) };
                     if child_key <= value {
                         break;
                     }
-                    self.set_key(hole, child_key);
+                    // SAFETY: the hole is the caller's occupied index or a real child.
+                    unsafe { self.set_key(hole, child_key) };
                     hole = hole * $branch + lane + 1;
                 }
-                self.set_key(hole, value);
+                // SAFETY: the hole is the caller's occupied index or a real child.
+                unsafe { self.set_key(hole, value) };
             }
 
-            fn heapify(&mut self) {
+            /// # Safety
+            /// `max_index` returns the first maximum lane of a block.
+            #[inline(always)]
+            unsafe fn heapify_by(&mut self, mut max_index: impl FnMut(&$block) -> usize) {
                 if self.len <= 1 {
                     return;
                 }
                 for parent in (0..=(self.len - 2) / $branch).rev() {
-                    let value = self.key(parent);
-                    self.sift_down(parent, value);
+                    // SAFETY: parent is occupied and the caller guarantees the first maximum.
+                    unsafe {
+                        let value = self.key(parent);
+                        self.sift_down_by(parent, value, &mut max_index);
+                    }
                 }
             }
         }
@@ -399,147 +439,104 @@ define_dary_heap!(
     backend: SimdBackend = simd_backend(),
 );
 
+macro_rules! heap_operations {
+    ($value:ty, $sift:ident, $heapify:ident, $max:expr; $(#[$attr:meta])*) => {
+        /// # Safety
+        /// `hole < self.len`, and any target features on this function are supported.
+        $(#[$attr])*
+        unsafe fn $sift(&mut self, hole: usize, value: $value) {
+            // SAFETY: the caller bounds the hole; the selector returns the first maximum.
+            unsafe { self.sift_down_by(hole, value, $max) }
+        }
+
+        $(#[$attr])*
+        fn $heapify(&mut self) {
+            // SAFETY: the selector returns the first maximum.
+            unsafe { self.heapify_by($max) }
+        }
+    };
+}
+
 macro_rules! impl_simd_heap {
     (
-        $name:ident,
-        $value:ty,
-        $branch:expr,
-        $max_avx2:ident,
-        $max_avx512:ident
-    ) => {
+        ($($name:ident),+), $value:ty, $avx512_features:literal, $avx2_sift:literal,
+        $max_scalar:expr, $max_avx2:expr, $max_avx512:expr
+    ) => {$(
         impl $name {
-            #[inline(always)]
-            fn sift_down_scalar(&mut self, hole: usize, value: $value) {
-                self.sift_down_by(hole, value, |block| max_index(&block.0))
-            }
+            heap_operations!($value, sift_down_scalar, heapify_scalar, $max_scalar;
+                #[inline(always)]
+            );
+            heap_operations!($value, sift_down_avx2, heapify_avx2, $max_avx2;
+                #[cfg(target_arch = "x86_64")]
+                #[target_feature(enable = "avx2")]
+            );
+            heap_operations!($value, sift_down_avx512, heapify_avx512, $max_avx512;
+                #[cfg(target_arch = "x86_64")]
+                #[target_feature(enable = $avx512_features)]
+            );
 
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = "avx2")]
-            unsafe fn sift_down_avx2(&mut self, hole: usize, value: $value) {
-                self.sift_down_by(hole, value, |block| unsafe { simd::$max_avx2(&block.0) })
-            }
-
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = "avx512f")]
-            unsafe fn sift_down_avx512(&mut self, hole: usize, value: $value) {
-                self.sift_down_by(hole, value, |block| unsafe { simd::$max_avx512(&block.0) })
+            /// # Safety
+            /// `hole < self.len`.
+            #[inline]
+            unsafe fn sift_down(&mut self, hole: usize, value: $value) {
+                #[cfg(target_arch = "x86_64")]
+                // SAFETY: the caller bounds the hole, and construction checks the backend.
+                unsafe {
+                    match self.backend {
+                        SimdBackend::Avx2 if $avx2_sift => self.sift_down_avx2(hole, value),
+                        SimdBackend::Avx512 => self.sift_down_avx512(hole, value),
+                        _ => self.sift_down_scalar(hole, value),
+                    }
+                }
+                #[cfg(not(target_arch = "x86_64"))]
+                // SAFETY: the caller bounds the hole.
+                unsafe { self.sift_down_scalar(hole, value) };
             }
 
             #[inline]
-            fn sift_down(&mut self, hole: usize, value: $value) {
+            fn heapify(&mut self) {
                 #[cfg(target_arch = "x86_64")]
                 match self.backend {
-                    SimdBackend::Scalar => self.sift_down_scalar(hole, value),
-                    // SAFETY: automatic construction only selects supported instruction sets;
-                    // explicit construction is private and restricted to tests and benchmarks.
-                    SimdBackend::Avx2 => unsafe { self.sift_down_avx2(hole, value) },
-                    // SAFETY: same as above.
-                    SimdBackend::Avx512 => unsafe { self.sift_down_avx512(hole, value) },
+                    // SAFETY: construction checks the AVX2 feature.
+                    SimdBackend::Avx2 => unsafe { self.heapify_avx2() },
+                    // SAFETY: construction checks the AVX-512 features.
+                    SimdBackend::Avx512 => unsafe { self.heapify_avx512() },
+                    SimdBackend::Scalar => self.heapify_scalar(),
                 }
                 #[cfg(not(target_arch = "x86_64"))]
-                self.sift_down_scalar(hole, value);
-            }
-
-            #[inline(always)]
-            fn sift_down_after_pop(&mut self, hole: usize, value: $value) {
-                self.sift_down(hole, value);
+                self.heapify_scalar();
             }
         }
-    };
+    )+};
 }
 
 impl_simd_heap!(
-    DaryHeapU32,
+    (DaryHeapU32, DaryHeapI32),
     u32,
-    16,
-    max_index_u32x16_avx2,
-    max_index_u32x16_avx512
+    "avx512f",
+    true,
+    |block: &HeapBlock<u32, 16>| max_index(&block.0),
+    |block: &HeapBlock<u32, 16>| simd::max_index_u32x16_avx2(&block.0),
+    |block: &HeapBlock<u32, 16>| simd::max_index_u32x16_avx512(&block.0)
 );
 impl_simd_heap!(
-    DaryHeapI32,
-    u32,
-    16,
-    max_index_u32x16_avx2,
-    max_index_u32x16_avx512
-);
-impl_simd_heap!(
-    DaryHeapU64,
+    (DaryHeapU64, DaryHeapI64),
     u64,
-    8,
-    max_index_u64x8_avx2,
-    max_index_u64x8_avx512
+    "avx512f",
+    true,
+    |block: &HeapBlock<u64, 8>| max_index(&block.0),
+    |block: &HeapBlock<u64, 8>| simd::max_index_u64x8_avx2(&block.0),
+    |block: &HeapBlock<u64, 8>| simd::max_index_u64x8_avx512(&block.0)
 );
 impl_simd_heap!(
-    DaryHeapI64,
-    u64,
-    8,
-    max_index_u64x8_avx2,
-    max_index_u64x8_avx512
+    (DaryHeapU128, DaryHeapI128),
+    u128,
+    "avx512f,avx512vl",
+    false,
+    max_index_u128,
+    |block: &U128HeapBlock| simd::max_index_u128x4_avx2(&block.low, &block.high),
+    |block: &U128HeapBlock| simd::max_index_u128x4_avx512(&block.low, &block.high)
 );
-
-macro_rules! impl_u128_heap {
-    ($name:ident) => {
-        impl $name {
-            #[inline(always)]
-            fn sift_down_scalar(&mut self, hole: usize, value: u128) {
-                self.sift_down_by(hole, value, max_index_u128)
-            }
-
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = "avx2")]
-            unsafe fn sift_down_avx2(&mut self, hole: usize, value: u128) {
-                self.sift_down_by(hole, value, |block| unsafe {
-                    simd::max_index_u128x4_avx2(&block.low, &block.high)
-                })
-            }
-
-            #[cfg(target_arch = "x86_64")]
-            #[target_feature(enable = "avx2,avx512f,avx512vl")]
-            unsafe fn sift_down_avx512(&mut self, hole: usize, value: u128) {
-                self.sift_down_by(hole, value, |block| unsafe {
-                    simd::max_index_u128x4_avx512(&block.low, &block.high)
-                })
-            }
-
-            #[inline]
-            fn sift_down(&mut self, hole: usize, value: u128) {
-                #[cfg(target_arch = "x86_64")]
-                match self.backend {
-                    SimdBackend::Scalar => self.sift_down_scalar(hole, value),
-                    // SAFETY: automatic construction only selects supported instruction sets;
-                    // explicit construction is private and restricted to tests and benchmarks.
-                    SimdBackend::Avx2 => unsafe { self.sift_down_avx2(hole, value) },
-                    // SAFETY: same as above.
-                    SimdBackend::Avx512 => unsafe { self.sift_down_avx512(hole, value) },
-                }
-                #[cfg(not(target_arch = "x86_64"))]
-                self.sift_down_scalar(hole, value);
-            }
-
-            #[inline]
-            fn sift_down_after_pop(&mut self, hole: usize, value: u128) {
-                #[cfg(target_arch = "x86_64")]
-                match self.backend {
-                    SimdBackend::Scalar => self.sift_down_scalar(hole, value),
-                    // Scalar selection avoids SIMD setup overhead below this crossover.
-                    SimdBackend::Avx2 if self.len < 1 << 18 => self.sift_down_scalar(hole, value),
-                    // SAFETY: automatic construction only selects supported instruction sets;
-                    // explicit construction is private and restricted to tests and benchmarks.
-                    SimdBackend::Avx2 => unsafe { self.sift_down_avx2(hole, value) },
-                    // Scalar selection avoids SIMD setup overhead below this crossover.
-                    SimdBackend::Avx512 if self.len < 1 << 15 => self.sift_down_scalar(hole, value),
-                    // SAFETY: same as above.
-                    SimdBackend::Avx512 => unsafe { self.sift_down_avx512(hole, value) },
-                }
-                #[cfg(not(target_arch = "x86_64"))]
-                self.sift_down_scalar(hole, value);
-            }
-        }
-    };
-}
-
-impl_u128_heap!(DaryHeapU128);
-impl_u128_heap!(DaryHeapI128);
 
 #[cfg(kani)]
 mod verification {
@@ -554,7 +551,8 @@ mod verification {
         kani::assume(0 < len && len <= 4);
         let mut block = U128HeapBlock::filled(0);
         for i in 0..len as usize {
-            block.set(i, values[i]);
+            // SAFETY: the assumption bounds len by the block width.
+            unsafe { block.set(i, values[i]) };
         }
         let maximum = max_index_u128(&block);
         kani::assert(
@@ -562,13 +560,14 @@ mod verification {
             "For every nonempty partially filled four-lane u128 block, scalar maximum selection chooses an occupied lane even when all real values equal the zero padding",
         );
         for i in 0..4 {
+            // SAFETY: i is in the block and the assertion above bounds maximum.
+            let (value, max_value) = unsafe { (block.get(i), block.get(maximum)) };
             kani::assert(
-                block.get(i) == if i < len as usize { values[i] } else { 0 },
+                value == if i < len as usize { values[i] } else { 0 },
                 "Split high and low u64 storage preserves every u128 value and leaves padding zero",
             );
             kani::assert(
-                block.get(maximum) >= block.get(i)
-                    && (block.get(maximum) != block.get(i) || maximum <= i),
+                max_value >= value && (max_value != value || maximum <= i),
                 "Scalar u128 maximum selection returns the first maximum over the full 128-bit domain",
             );
         }
