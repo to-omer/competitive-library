@@ -507,41 +507,23 @@ where
         Convolve::<N3>::multiply(&mut f.2, &g.2);
     }
     fn convolve(a: Self::T, b: Self::T) -> Self::T {
-        let max_len = Self::length(&a).max(Self::length(&b));
-        let min_len = Self::length(&a).min(Self::length(&b));
-        if min_len <= 32 {
+        if a.is_empty() || b.is_empty() {
             return convolve_naive(&a, &b);
         }
-        // Limit coefficient growth to leave headroom for FFT roundoff.
-        let fft_limit = crate::avx_helper!(@dispatch_avx2_fma
-            1usize << ((1u64 << 50) / <M as MIntConvert<u32>>::mod_into() as u64).ilog2().min(20), 0);
-        let convolve = |a: Self::T, b: Self::T| {
-            let fft_len = (a.len() + b.len() - 1).next_power_of_two();
-            if fft_len <= fft_limit {
-                crate::avx_helper!(@dispatch_avx2_fma return unsafe {
-                    convolve_mint_fft(a, b)
-                }, ());
-            }
-            convolve_mint_crt::<M, N1, N2, N3>(a, b)
-        };
-        let block_len = min_len.next_power_of_two().saturating_mul(8) - min_len + 1;
-        let block_len = if min_len <= fft_limit / 2 {
-            block_len.min(fft_limit - min_len + 1)
-        } else {
-            block_len
-        };
-        if max_len <= block_len {
-            return convolve(a, b);
-        }
-        let (a, b) = if a.len() >= b.len() { (a, b) } else { (b, a) };
-        let mut result = vec![MInt::<M>::zero(); a.len() + b.len() - 1];
-        for (i, a) in a.chunks(block_len).enumerate() {
-            let product = convolve(a.to_vec(), b.clone());
-            for (value, product) in result[i * block_len..].iter_mut().zip(product) {
-                *value += product;
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("avx512f")
+            && is_x86_feature_detected!("avx2")
+            && is_x86_feature_detected!("fma")
+        {
+            let modulus = <M as MIntConvert<u32>>::mod_into() as u64;
+            let size = (a.len() + b.len() - 1).next_power_of_two();
+            // The product of transform length and modulus bounds the magnitude of each digit plane.
+            if size <= 1 << 20 && size as u64 * modulus <= 1 << 50 {
+                // SAFETY: AVX-512F, AVX2 and FMA are available on this CPU.
+                return unsafe { convolve_mint_fft(a, b) };
             }
         }
-        result
+        convolve_mint_crt::<M, N1, N2, N3>(a, b)
     }
 }
 
@@ -552,21 +534,53 @@ where
     N2: Montgomery32NttModulus,
     N3: Montgomery32NttModulus,
 {
-    let convolve = |a: MVec<M>, b: MVec<M>| {
-        let a_len = a.len();
-        let b_len = b.len();
-        let a = convert_crt_input(a, a_len);
-        let b = convert_crt_input(b, b_len);
-        reconstruct_mint_crt((
-            Convolve::<N1>::convolve(a.0, b.0),
-            Convolve::<N2>::convolve(a.1, b.1),
-            Convolve::<N3>::convolve(a.2, b.2),
-        ))
-    };
     let modulus = <M as MIntConvert<u32>>::mod_into() as u128;
     let capacity = N1::MOD as u128 * N2::MOD as u128 * N3::MOD as u128;
+    let primes = [N1::MOD, N2::MOD, N3::MOD];
+    let cofactors = primes.map(|p| (capacity / p as u128) as u64);
+    let weights = cofactors.map(|c| c % modulus as u64);
+    let correction = ((modulus - capacity % modulus) % modulus) as u64;
+    let reciprocals = const {
+        [
+            (1u64 << 36) / N1::MOD as u64,
+            (1u64 << 36) / N2::MOD as u64,
+            (1u64 << 36) / N3::MOD as u64,
+        ]
+    };
+    let convolve = |a: &[MInt<M>], b: &[MInt<M>]| {
+        let bound = a.len().min(b.len()) as u128 * (modulus - 1).pow(2);
+        let mut scratch = Vec::new();
+        let x = convolve_mint_residues::<M, N1, N2, N3>(a, b, &mut scratch);
+        let y = convolve_mint_residues::<M, N2, N3, N1>(a, b, &mut scratch);
+        let z = convolve_mint_residues::<M, N3, N1, N2>(a, b, &mut scratch);
+        let values = x
+            .into_iter()
+            .zip(y)
+            .zip(z)
+            .map(|((x, y), z)| [x.into_raw(), y.into_raw(), z.into_raw()].map(u64::from));
+        if bound <= capacity / 2 && primes.map(u64::from).iter().sum::<u64>() <= u32::MAX as u64 {
+            // The fractional part of Σ y_i/p_i is c/P < 1/2. Truncating the
+            // reciprocals subtracts less than Σ p_i/2^36 < 3/16, so rounding is exact.
+            values
+                .map(|v| {
+                    let fixed: u64 = (0..3).map(|i| v[i] * reciprocals[i]).sum();
+                    let q = (fixed + (1 << 35)) >> 36;
+                    let low: u64 = (0..3).map(|i| v[i] * weights[i]).sum();
+                    MInt::<M>::from(((low + q * correction) % modulus as u64) as u32)
+                })
+                .collect()
+        } else {
+            values
+                .map(|v| {
+                    let sum: u128 = (0..3).map(|i| v[i] as u128 * cofactors[i] as u128).sum();
+                    let q = (sum >= capacity) as u128 + (sum >= 2 * capacity) as u128;
+                    MInt::<M>::from(((sum - q * capacity) % modulus) as u32)
+                })
+                .collect()
+        }
+    };
     if a.len().min(b.len()) as u128 * (modulus - 1).pow(2) < capacity {
-        return convolve(a, b);
+        return convolve(&a, &b);
     }
     let block_len = ((capacity - 1) / (modulus - 1).pow(2)) as usize;
     if block_len == 0 {
@@ -575,13 +589,58 @@ where
     let mut result = vec![MInt::<M>::zero(); a.len() + b.len() - 1];
     for (i, a) in a.chunks(block_len).enumerate() {
         for (j, b) in b.chunks(block_len).enumerate() {
-            let product = convolve(a.to_vec(), b.to_vec());
+            let product = convolve(a, b);
             for (value, product) in result[(i + j) * block_len..].iter_mut().zip(product) {
                 *value += product;
             }
         }
     }
     result
+}
+
+fn convolve_mint_residues<M, N, N2, N3>(
+    a: &[MInt<M>],
+    b: &[MInt<M>],
+    scratch: &mut Vec<u32>,
+) -> MVec<N>
+where
+    M: MIntConvert<u32>,
+    N: Montgomery32NttModulus,
+    N2: Montgomery32NttModulus,
+    N3: Montgomery32NttModulus,
+{
+    // Raw x represents x/R in the Montgomery transform. Scale xy/R by R²/cofactor.
+    let scale = const {
+        let c = (N2::MOD as u64 * N3::MOD as u64 % N::MOD as u64) as u32;
+        let inv = mod_pow(
+            mod_mul(c, N::N2, N::MOD, N::R),
+            N::MOD - 2,
+            N::MOD,
+            N::R,
+            N::N1,
+        );
+        mod_mul(inv, N::N2, N::MOD, N::R)
+    };
+    let encode = |x: &MInt<M>| {
+        let x: u32 = (*x).into();
+        MInt::<N>::new_unchecked(x % N::MOD)
+    };
+    #[cfg(target_arch = "x86_64")]
+    let size = (a.len() + b.len() - 1).next_power_of_two();
+    #[cfg(target_arch = "x86_64")]
+    if use_block_ntt::<N>(size) && size / 8 <= 1usize << N::RANK {
+        // SAFETY: the transform fits the prime's rank after the eight-coefficient leaves.
+        return unsafe { ntt_simd::convolve_scaled_blocks(a, b, size, encode, scale, scratch) };
+    }
+    let _ = scratch;
+    let mut c = Convolve::<N>::convolve(
+        a.iter().map(encode).collect(),
+        b.iter().map(encode).collect(),
+    );
+    for x in &mut c {
+        *x = MInt::<N>::new_unchecked(N::mod_mul(x.into_raw(), scale));
+    }
+    c
 }
 
 impl<N1, N2, N3> ConvolveSteps for Convolve<(u64, (N1, N2, N3))>
@@ -2147,5 +2206,24 @@ mod tests {
                 expected
             );
         }
+    }
+
+    #[test]
+    fn test_convolve3_periodic_coefficients() {
+        use crate::num::mint_basic::{DynMIntU32 as M, DynModuloU32};
+        M::set_mod(u32::MAX);
+        // The signs concentrate the spectrum while both base-2^16 digits are large.
+        let operand = |x: i64| -> Vec<M> {
+            (0..1 << 17)
+                .map(|i| M::from(if i * 121 % 251 < 126 { x } else { -x }))
+                .collect()
+        };
+        let edge = (1i64 << 31) - (1 << 15);
+        let a = operand(edge - 1);
+        let b = operand(edge - (1 << 16));
+        let expected = a.iter().sum::<M>() * b.iter().sum::<M>();
+        let c = MIntConvolve::<DynModuloU32>::convolve(a, b);
+        assert_eq!(c.into_iter().sum::<M>(), expected);
+        M::set_mod(1_000_000_007);
     }
 }

@@ -708,6 +708,16 @@ pub unsafe fn transform_blocks_avx2<M>(f: &mut Vec<MInt<M>>, size: usize)
 where
     M: Montgomery32NttModulus,
 {
+    transform_block_buffer::<M, _>(f, size);
+}
+
+// T must be u32 or its transparent MInt<M> representation.
+#[target_feature(enable = "avx2")]
+unsafe fn transform_block_buffer<M, T>(f: &mut Vec<T>, size: usize)
+where
+    M: Montgomery32NttModulus,
+    T: Zero,
+{
     let input_len = f.len().min(size);
     f.reserve(size - input_len);
     advise_huge_pages(f);
@@ -739,6 +749,33 @@ where
     let f = f.as_mut_ptr() as *mut u32;
     let g = g.map_or(f.cast_const(), |g| g.as_ptr().cast());
     convolve_8_avx2::<M>(f, g, n);
+}
+
+#[target_feature(enable = "avx2")]
+pub unsafe fn convolve_scaled_blocks<T, M>(
+    a: &[T],
+    b: &[T],
+    size: usize,
+    encode: impl Fn(&T) -> MInt<M>,
+    scale: u32,
+    scratch: &mut Vec<u32>,
+) -> Vec<MInt<M>>
+where
+    M: Montgomery32NttModulus,
+{
+    let mut f = Vec::with_capacity(size);
+    advise_huge_pages(&mut f);
+    f.extend(a.iter().map(&encode));
+    transform_blocks_avx2(&mut f, size);
+    scratch.clear();
+    scratch.reserve(size);
+    advise_huge_pages(scratch);
+    scratch.extend(b.iter().map(|x| encode(x).into_raw()));
+    transform_block_buffer::<M, _>(scratch, size);
+    convolve_8_avx2::<M>(f.as_mut_ptr().cast(), scratch.as_ptr(), size / 8);
+    inverse_transform_blocks_avx2(&mut f, scale);
+    f.truncate(a.len() + b.len() - 1);
+    f
 }
 
 #[target_feature(enable = "avx2")]

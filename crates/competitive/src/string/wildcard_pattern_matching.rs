@@ -10,7 +10,7 @@ pub fn wildcard_pattern_matching(p: &[u8], s: &[u8]) -> Vec<bool> {
 
 // The score is sum(mask_s * mask_p * (s - p)^2), an integer >= 1 on a mismatch.
 // For n,m <= 2^22, 65536 * gamma_3295 * sqrt(n*m) + 2^-900 < 0.100556.
-// This includes fixed-root generation, partial transforms and leaf products.
+// This includes root-table generation, partial transforms and leaf products.
 // Scores from separate tiles or pattern pieces are never added in floating point.
 const FFT_LIMIT: usize = 1 << 22;
 

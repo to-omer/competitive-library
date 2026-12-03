@@ -4,12 +4,13 @@ use super::*;
 pub fn convolve(a: &[u64], b: &[u64]) -> Vec<u64> {
     let len = a.len() + b.len() - 1;
     let size = len.next_power_of_two();
+    let mut scratch = Vec::new();
     let mut residues = [
-        convolve_u64_residues::<0>(a, b, size),
-        convolve_u64_residues::<1>(a, b, size),
-        convolve_u64_residues::<2>(a, b, size),
-        convolve_u64_residues::<3>(a, b, size),
-        convolve_u64_residues::<4>(a, b, size),
+        convolve_u64_residues::<0>(a, b, size, &mut scratch),
+        convolve_u64_residues::<1>(a, b, size, &mut scratch),
+        convolve_u64_residues::<2>(a, b, size, &mut scratch),
+        convolve_u64_residues::<3>(a, b, size, &mut scratch),
+        convolve_u64_residues::<4>(a, b, size, &mut scratch),
     ];
     let factors = const {
         [
@@ -67,7 +68,12 @@ const fn cofactor(index: usize) -> u128 {
 }
 
 #[target_feature(enable = "avx2")]
-fn convolve_u64_residues<const I: usize>(a: &[u64], b: &[u64], size: usize) -> Vec<u32> {
+fn convolve_u64_residues<const I: usize>(
+    a: &[u64],
+    b: &[u64],
+    size: usize,
+    scratch: &mut Vec<u32>,
+) -> Vec<u32> {
     // With R = 2^32, encode x as x / R to save a multiplication per input.
     // The leaf product then holds xy / R^3. The inverse supplies R^3 / cofactor.
     let scale = const {
@@ -78,33 +84,21 @@ fn convolve_u64_residues<const I: usize>(a: &[u64], b: &[u64], size: usize) -> V
         let inv = mod_pow(mod_mul(c, n2, p, r), p - 2, p, r, U64Prime::<I>::N1);
         mod_mul(inv, (n2 as u64 * n2 as u64 % p as u64) as u32, p, r)
     };
-    let encode = |input: &[u64]| {
-        let mut out = Vec::with_capacity(size);
-        advise_huge_pages(&mut out);
-        out.extend(input.iter().map(|&x| {
-            let p = U64Prime::<I>::MOD;
-            let lo = x as u32;
-            let hi = (x >> 32) as u32;
-            // Subtract a multiple of p with the same low word as x before division by 2^32.
-            let q = lo.wrapping_mul(U64Prime::<I>::R.wrapping_neg());
-            let sub = ((q as u64 * p as u64) >> 32) as u32;
-            // All five primes satisfy 4p < 2^32 < 5p.
-            let hi = hi.min(hi.wrapping_sub(4 * p));
-            let hi = hi.min(hi.wrapping_sub(2 * p));
-            let hi = hi.min(hi.wrapping_sub(p));
-            let diff = hi.wrapping_sub(sub);
-            MInt::<U64Prime<I>>::new_unchecked(diff.min(diff.wrapping_add(p)))
-        }));
-        // SAFETY: the AVX2 caller chooses a supported power-of-two size for these primes.
-        unsafe { transform_blocks_avx2(&mut out, size) };
-        out
+    let encode = |&x: &u64| {
+        let p = U64Prime::<I>::MOD;
+        let lo = x as u32;
+        let hi = (x >> 32) as u32;
+        // Subtract a multiple of p with the same low word as x before division by 2^32.
+        let q = lo.wrapping_mul(U64Prime::<I>::R.wrapping_neg());
+        let sub = ((q as u64 * p as u64) >> 32) as u32;
+        // All five primes satisfy 4p < 2^32 < 5p.
+        let hi = hi.min(hi.wrapping_sub(4 * p));
+        let hi = hi.min(hi.wrapping_sub(2 * p));
+        let hi = hi.min(hi.wrapping_sub(p));
+        let diff = hi.wrapping_sub(sub);
+        MInt::<U64Prime<I>>::new_unchecked(diff.min(diff.wrapping_add(p)))
     };
-    let mut f = encode(a);
-    // SAFETY: both transformed operands have the same supported block size.
-    unsafe {
-        multiply_blocks_avx2(&mut f, Some(&encode(b)));
-        inverse_transform_blocks_avx2(&mut f, scale);
-    }
-    f.truncate(a.len() + b.len() - 1);
+    // SAFETY: the caller chooses a supported power-of-two size for these primes.
+    let f = unsafe { convolve_scaled_blocks(a, b, size, encode, scale, scratch) };
     f.into_iter().map(MInt::into_raw).collect()
 }

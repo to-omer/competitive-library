@@ -4,37 +4,6 @@
 
 use super::{Complex, One};
 
-// Correctly rounded exp(-i pi / 2^(k+1)); matching uses only these levels.
-const ROOTS: [Complex<f64>; 20] = {
-    const fn root(re: u64, im: u64) -> Complex<f64> {
-        Complex {
-            re: f64::from_bits(re),
-            im: f64::from_bits(im),
-        }
-    }
-    [
-        root(0x0000000000000000, 0xbff0000000000000),
-        root(0x3fe6a09e667f3bcd, 0xbfe6a09e667f3bcd),
-        root(0x3fed906bcf328d46, 0xbfd87de2a6aea963),
-        root(0x3fef6297cff75cb0, 0xbfc8f8b83c69a60b),
-        root(0x3fefd88da3d12526, 0xbfb917a6bc29b42c),
-        root(0x3feff621e3796d7e, 0xbfa91f65f10dd814),
-        root(0x3feffd886084cd0d, 0xbf992155f7a3667e),
-        root(0x3fefff62169b92db, 0xbf8921d1fcdec784),
-        root(0x3fefffd8858e8a92, 0xbf7921f0fe670071),
-        root(0x3feffff621621d02, 0xbf6921f8becca4ba),
-        root(0x3feffffd88586ee6, 0xbf5921faaee6472e),
-        root(0x3fefffff62161a34, 0xbf4921fb2aecb360),
-        root(0x3fefffffd8858675, 0xbf3921fb49ee4ea6),
-        root(0x3feffffff621619c, 0xbf2921fb51aeb57c),
-        root(0x3feffffffd885867, 0xbf1921fb539ecf31),
-        root(0x3fefffffff62161a, 0xbf0921fb541ad59e),
-        root(0x3fefffffffd88586, 0xbef921fb5439d73a),
-        root(0x3feffffffff62162, 0xbee921fb544197a1),
-        root(0x3feffffffffd8858, 0xbed921fb544387ba),
-        root(0x3fefffffffff6216, 0xbec921fb544403c1),
-    ]
-};
 thread_local! {
     static ROTATE_CACHE: std::cell::RefCell<Vec<Complex<f64>>> =
         std::cell::RefCell::new(vec![Complex::one()]);
@@ -45,24 +14,18 @@ thread_local! {
 pub fn with_roots<T>(n: usize, f: impl FnOnce(&[Complex<f64>]) -> T) -> T {
     assert!(n.is_power_of_two());
     ROTATE_CACHE.with_borrow_mut(|cache| {
-        let mut m = cache.len();
-        if m < n {
-            cache.reserve_exact(n - m);
-            while m < n {
-                let level = m.trailing_zeros() as usize;
-                let p = ROOTS
-                    .get(level)
-                    .copied()
-                    .unwrap_or_else(|| Complex::primitive_nth_root_of_unity(-((m * 4) as f64)));
-                // SAFETY: the first m roots are initialized and capacity is at least 2*m.
-                unsafe {
-                    let roots = cache.as_mut_ptr();
-                    for i in 0..m {
-                        roots.add(m + i).write(*roots.add(i) * p);
-                    }
-                    cache.set_len(2 * m);
+        let start = cache.len();
+        if start < n {
+            cache.reserve_exact(n - start);
+            while cache.len() < n {
+                let m = cache.len();
+                // A fixed split per level keeps each root independent of earlier transforms.
+                let width = 1 << (m.ilog2() / 2);
+                let coarse: Vec<_> = (0..width).map(root).collect();
+                for block in (m..2 * m).step_by(width) {
+                    let fine = root(block);
+                    cache.extend(coarse.iter().map(|&z| z * fine));
                 }
-                m <<= 1;
             }
         }
         f(cache)
@@ -81,6 +44,35 @@ pub fn eval_twiddle(cache: &[Complex<f64>], step: usize, n: usize, k: usize) -> 
         _ => Complex::new(w.im, -w.re),
     }
 }
+
+fn root(index: usize) -> Complex<f64> {
+    let phase = index.reverse_bits();
+    let octant_width = 1usize << (usize::BITS - 2);
+    let octant = phase / octant_width;
+    let offset = phase % octant_width;
+    let offset = if octant & 1 == 0 {
+        offset
+    } else {
+        octant_width - offset
+    };
+    // On [0, π/4] the first omitted terms are smaller than 2^-58.
+    let x = offset as f64 * (std::f64::consts::FRAC_PI_4 / octant_width as f64);
+    let xx = -x * x;
+    let (mut sinc, mut cos) = (1., 1.);
+    for j in (1..=8).rev() {
+        let k = (2 * j) as f64;
+        sinc = 1. + xx * (1. / (k * (k + 1.))) * sinc;
+        cos = 1. + xx * (1. / (k * (k - 1.))) * cos;
+    }
+    let sin = x * sinc;
+    match octant {
+        0 => Complex::new(cos, -sin),
+        1 => Complex::new(sin, -cos),
+        2 => Complex::new(-sin, -cos),
+        _ => Complex::new(-cos, -sin),
+    }
+}
+
 macro_rules! partial_fft {
     ($(#[$attr:meta])*; $block:ident, $lanes:literal) => {
         $(#[$attr])*
@@ -99,8 +91,10 @@ macro_rules! partial_fft {
                         let (a, rest) = a[start..start + width * 4].split_at_mut(width);
                         let (b, rest) = rest.split_at_mut(width);
                         let (c, d) = rest.split_at_mut(width);
-                        let w1 = eval_twiddle(cache, 4, n >> level, q);
-                        let w2 = w1 * w1;
+                        // Doubling the angle shifts the bit-reversed table index right.
+                        let root = 2 * (n >> level) + q;
+                        let w1 = cache[2 * root].conjugate();
+                        let w2 = cache[root].conjugate();
                         let w3 = w1 * w2;
                         let (w1r, w1i) = (splat(w1.re), splat(w1.im));
                         let (w2r, w2i) = (splat(w2.re), splat(w2.im));
@@ -174,8 +168,9 @@ macro_rules! partial_fft {
                         let (a, rest) = a[start..start + width * 4].split_at_mut(width);
                         let (b, rest) = rest.split_at_mut(width);
                         let (c, d) = rest.split_at_mut(width);
-                        let w1 = eval_twiddle(cache, 4, n >> level, q).conjugate();
-                        let w2 = w1 * w1;
+                        let root = 2 * (n >> level) + q;
+                        let w1 = cache[2 * root];
+                        let w2 = cache[root];
                         let w3 = w1 * w2;
                         let (w1r, w1i) = (splat(w1.re), splat(w1.im));
                         let (w2r, w2i) = (splat(w2.re), splat(w2.im));
