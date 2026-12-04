@@ -2187,6 +2187,30 @@ where
         unsafe { self.write_byte_unchecked(b) }
     }
 
+    /// Writes the UTF-8 encoding of bytes interpreted as Latin-1 characters.
+    pub fn latin1(&mut self, values: impl Iterator<Item = u8>) {
+        let mut values = values.fuse();
+        let mut block = [0; 1024];
+        loop {
+            let mut len = 0;
+            for (dst, value) in block.iter_mut().zip(values.by_ref()) {
+                *dst = value;
+                len += 1;
+            }
+            let bytes = &block[..len];
+            if !bytes.is_ascii() {
+                for byte in bytes.iter().copied().chain(values) {
+                    char::from(byte).fast_print(self);
+                }
+                return;
+            }
+            self.bytes(bytes);
+            if len < block.len() {
+                return;
+            }
+        }
+    }
+
     #[inline(always)]
     pub fn bytes(&mut self, s: &[u8]) {
         if s.len() > self.buf.len() {

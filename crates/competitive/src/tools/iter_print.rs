@@ -279,6 +279,17 @@ macro_rules! iter_print {
     (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @sep $e:expr, $($t:tt)*) => {
         $crate::iter_print!(@@inner $mode $writer, $e, $is_head, $($t)*);
     };
+    (@@inner fast $writer:expr, $sep:expr, $is_head:expr, @ns @cw ($ch:literal $iter:expr) $($t:tt)*) => {{
+        let ch = $ch;
+        let offset = ch as u8;
+        $writer.latin1($iter.into_iter().map(|item| item as u8 + offset));
+        $crate::iter_print!(@@inner fast $writer, (), false, $($t)*);
+    }};
+    (@@inner fast $writer:expr, $sep:expr, $is_head:expr, @ns @bw ($b:literal $iter:expr) $($t:tt)*) => {{
+        let offset: u8 = $b;
+        $writer.latin1($iter.into_iter().map(|item| item as u8 + offset));
+        $crate::iter_print!(@@inner fast $writer, (), false, $($t)*);
+    }};
     (@@inner fast $writer:expr, $sep:expr, $is_head:expr, @ns $($t:tt)*) => {
         $crate::iter_print!(@@inner fast $writer, (), $is_head, $($t)*);
     };
@@ -558,6 +569,25 @@ mod tests {
                 iter_print!(fast; writer, @it (0..n).collect::<Vec<_>>().iter());
             }
             assert_eq!(output, expected.as_bytes());
+        }
+    }
+
+    #[test]
+    fn test_byte_characters() {
+        let mut values = vec![0; 1024];
+        values.extend(0..=175u8);
+        values.extend([0; 1024]);
+        for len in [0, 1023, 1024, 1025, values.len()] {
+            let input = &values[..len];
+            let mut written = Vec::new();
+            {
+                let mut writer = FastOutput::new(&mut written);
+                iter_print!(fast; writer, @ns @bw (b'P' input.iter().copied()));
+                // U+0150 has the same low byte as 'P'.
+                iter_print!(fast; writer, @ns @cw ('\u{150}' input.iter().copied()));
+            }
+            let expected: String = input.iter().map(|&b| char::from(b'P' + b)).collect();
+            assert_eq!(written, format!("{expected}\n{expected}\n").as_bytes());
         }
     }
 }
