@@ -85,21 +85,7 @@ impl_rank_select_for_bits!(u8 u16 u32 u64 usize i8 i16 i32 i64 isize u128 i128);
 
 #[inline]
 fn select_word_scalar(mut word: u64, mut rank: usize) -> usize {
-    let count = word.count_ones() as usize;
-    debug_assert!(rank < count);
-    if rank < 4 {
-        for _ in 0..rank {
-            word &= word - 1;
-        }
-        return word.trailing_zeros() as usize;
-    }
-    if count - rank <= 4 {
-        for _ in 0..count - rank - 1 {
-            word &= !(1 << (u64::BITS as usize - 1 - word.leading_zeros() as usize));
-        }
-        return u64::BITS as usize - 1 - word.leading_zeros() as usize;
-    }
-
+    debug_assert!(rank < word.count_ones() as usize);
     let mut offset = 0;
     let mut width = u64::BITS as usize / 2;
     while width != 0 {
@@ -118,13 +104,12 @@ fn select_word_scalar(mut word: u64, mut rank: usize) -> usize {
 }
 
 #[cfg(target_arch = "x86_64")]
-#[allow(unsafe_op_in_unsafe_fn)] // BMI2 is confined to a feature-gated function.
 mod simd {
     use std::arch::x86_64::_pdep_u64;
 
     #[target_feature(enable = "bmi2")]
     #[inline]
-    pub unsafe fn select_word(word: u64, rank: usize) -> usize {
+    pub fn select_word(word: u64, rank: usize) -> usize {
         _pdep_u64(1 << rank, word).trailing_zeros() as usize
     }
 }
@@ -233,7 +218,7 @@ impl BitVector {
     pub fn select_word(bits: u64, rank: usize) -> usize {
         #[cfg(target_arch = "x86_64")]
         if is_x86_feature_detected!("bmi2") {
-            // SAFETY: BMI2 is available and the caller checked the occurrence count.
+            // SAFETY: BMI2 is available.
             return unsafe { simd::select_word(bits, rank) };
         }
         select_word_scalar(bits, rank)
@@ -334,7 +319,7 @@ mod verification {
     use super::*;
 
     #[kani::proof]
-    // The scalar binary selection uses six halvings; its edge scans use at most three steps.
+    // The scalar binary selection uses six halvings.
     #[kani::unwind(7)]
     fn proof_scalar_select() {
         let word: u64 = kani::any();
@@ -351,8 +336,8 @@ mod verification {
             "For every nonzero u64 word and valid rank, exactly rank set bits precede the scalar selection",
         );
         kani::cover!(rank == 0);
-        kani::cover!(rank >= 4 && count - rank <= 4);
-        kani::cover!(rank >= 4 && count - rank > 4);
+        kani::cover!(rank == 31);
+        kani::cover!(rank == 63);
     }
 }
 

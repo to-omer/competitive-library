@@ -128,9 +128,10 @@ impl BitMatrix {
                 row
             })
             .collect();
-        for (i, &p) in pivots.iter().enumerate() {
-            for (row, &c) in basis.iter_mut().zip(&columns) {
-                row.words_mut()[p / 64] |= u64::from(a[i].get(c)) << (p & 63);
+        for (row, &c) in basis.iter_mut().zip(&columns) {
+            let words = row.words_mut();
+            for (&p, pivot) in pivots.iter().zip(&a.data) {
+                words[p / 64] |= u64::from(pivot.get(c)) << (p & 63);
             }
         }
         Some(BitMatrixSolution { particular, basis })
@@ -273,57 +274,48 @@ impl BitMatrix {
                     }
                 }
             }
-            let mut indices = [[0usize; 256]; 4];
             let mut masks = [0usize; 4];
-            for group in 0..block.div_ceil(8) {
-                let mut keys = [0usize; 256];
-                let mut count = 0;
-                for (row, &c) in pivots[first..].iter().enumerate() {
-                    if (c - start) / 8 != group {
-                        continue;
+            for (row, &c) in pivots[first..].iter().enumerate() {
+                let group = (c - start) / 8;
+                let bit = 1 << ((c - start) % 8);
+                let base = group * 256;
+                let (sources, targets) = table[base..base + 2 * bit].split_at_mut(bit);
+                let pivot = &self[first + row].words()[word..];
+                // Earlier pivot columns have lower bits, so every existing key is below bit.
+                let mask = masks[group];
+                let mut key = 0usize;
+                loop {
+                    let target = &mut targets[key].words_mut()[word..];
+                    let source = &sources[key].words()[word..];
+                    for ((x, y), z) in target.iter_mut().zip(source).zip(pivot) {
+                        *x = y ^ z;
                     }
-                    let half = 1 << count;
-                    count += 1;
-                    for index in 0..half {
-                        keys[index + half] = keys[index] | (1 << ((c - start) % 8));
-                        let (lower, upper) = table.split_at_mut(group * 256 + index + half);
-                        let target = &mut upper[0].words_mut()[word..];
-                        let source = &lower[group * 256 + index].words()[word..];
-                        let pivot = &self[first + row].words()[word..];
-                        for ((x, y), z) in target.iter_mut().zip(source).zip(pivot) {
-                            *x = y ^ z;
-                        }
+                    if key == mask {
+                        break;
                     }
+                    key = key.wrapping_sub(mask) & mask;
                 }
-                masks[group] = keys[(1 << count) - 1];
-                for (i, &key) in keys[..1 << count].iter().enumerate() {
-                    indices[group][key] = i;
-                }
+                masks[group] |= bit;
             }
             for i in (rank..n).chain(0..if full { first } else { 0 }) {
-                let key = (self[i].words()[word] >> (start & 63)) as usize;
-                let x = indices[0][key & masks[0]];
+                let words = &mut self[i].words_mut()[word..];
+                let key = (words[0] >> (start & 63)) as usize;
+                let x = key & masks[0];
                 if block <= 8 {
                     if x != 0 {
-                        xor(&mut self[i].words_mut()[word..], &table[x].words()[word..]);
+                        xor(words, &table[x].words()[word..]);
                     }
                     continue;
                 }
-                let y = indices[1][(key >> 8) & masks[1]];
-                let z = indices[2][(key >> 16) & masks[2]];
-                let w = indices[3][(key >> 24) & masks[3]];
+                let y = (key >> 8) & masks[1];
+                let z = (key >> 16) & masks[2];
+                let w = (key >> 24) & masks[3];
                 if x | y | z | w != 0 {
                     let p = &table[x].words()[word..];
                     let q = &table[256 + y].words()[word..];
                     let r = &table[512 + z].words()[word..];
                     let s = &table[768 + w].words()[word..];
-                    for ((((x, y), z), r), s) in self[i].words_mut()[word..]
-                        .iter_mut()
-                        .zip(p)
-                        .zip(q)
-                        .zip(r)
-                        .zip(s)
-                    {
+                    for ((((x, y), z), r), s) in words.iter_mut().zip(p).zip(q).zip(r).zip(s) {
                         *x ^= y ^ z ^ r ^ s;
                     }
                 }
@@ -487,36 +479,18 @@ impl BitMatrix {
         result
     }
 
-    #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx2")]
-    unsafe fn eliminate_avx2(
+    crate::avx_helper!(@versions eliminate_avx512, eliminate_avx2; (
         &mut self,
         cols: usize,
         full: bool,
         require_full_rank: bool,
     ) -> Vec<usize> {
         self.eliminate_impl(cols, full, require_full_rank)
-    }
-    #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
-    unsafe fn eliminate_avx512(
-        &mut self,
-        cols: usize,
-        full: bool,
-        require_full_rank: bool,
-    ) -> Vec<usize> {
-        self.eliminate_impl(cols, full, require_full_rank)
-    }
-    #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx2")]
-    unsafe fn mul_avx2(&self, rhs: &Self) -> Self {
+    });
+
+    crate::avx_helper!(@versions mul_avx512, mul_avx2; (&self, rhs: &Self) -> Self {
         self.mul_impl(rhs)
-    }
-    #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
-    unsafe fn mul_avx512(&self, rhs: &Self) -> Self {
-        self.mul_impl(rhs)
-    }
+    });
 }
 
 #[inline(always)]

@@ -10,8 +10,6 @@ use std::{
 const BIT_AND: u8 = 0;
 const BIT_OR: u8 = 1;
 const BIT_XOR: u8 = 2;
-#[cfg(target_arch = "x86_64")]
-const SIMD_MIN_BLOCKS: usize = 8;
 
 #[repr(C, align(64))]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -46,8 +44,9 @@ impl BitSet {
         let mut bits = Self::new(bytes.len());
         let end = bytes.len() / 64 * 64;
         #[cfg(target_arch = "x86_64")]
-        let parsed = if is_x86_feature_detected!("avx512bw") {
-            // SAFETY: AVX-512BW is available; each complete chunk contains 64 bytes.
+        let parsed = if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512bw")
+        {
+            // SAFETY: AVX-512F and AVX-512BW are available; each complete chunk contains 64 bytes.
             unsafe { simd::parse_binary_avx512(&bytes[..end], bits.words_mut()) }
         } else if is_x86_feature_detected!("avx2") {
             // SAFETY: AVX2 is available; each complete chunk contains 64 bytes.
@@ -104,9 +103,12 @@ impl BitSet {
         };
         let mut bytes = vec![b'0'; self.size.div_ceil(8) * 8];
         #[cfg(target_arch = "x86_64")]
-        let end = if self.size >= 64 && is_x86_feature_detected!("avx512bw") {
+        let end = if self.size >= 64
+            && is_x86_feature_detected!("avx512f")
+            && is_x86_feature_detected!("avx512bw")
+        {
             let end = self.size / 64 * 64;
-            // SAFETY: AVX-512BW is available; each output chunk holds one 64-bit word.
+            // SAFETY: AVX-512F and AVX-512BW are available; each output chunk holds one 64-bit word.
             unsafe {
                 simd::write_binary_avx512(&mut bytes[..end], self.words());
             }
@@ -176,20 +178,20 @@ impl BitSet {
     #[inline]
     pub fn none(&self) -> bool {
         #[cfg(target_arch = "x86_64")]
-        if self.bits.len() >= SIMD_MIN_BLOCKS {
+        if self.bits.len() >= 4 {
             if self.bits[0].0[0] != 0 {
                 return false;
             }
             if is_x86_feature_detected!("avx512f") {
                 // SAFETY: blocks are 64-byte aligned and feature detection checked AVX-512F.
-                return unsafe { simd::none_avx512(&self.bits) };
+                return unsafe { simd::test_avx512::<false>(&self.bits) };
             }
             if is_x86_feature_detected!("avx2") {
                 // SAFETY: 64-byte alignment also satisfies AVX2 and feature detection checked it.
-                return unsafe { simd::none_avx2(&self.bits) };
+                return unsafe { simd::test_avx2::<false>(&self.bits) };
             }
         }
-        self.words().iter().all(|&word| word == 0)
+        self.bits.iter().all(|block| block.0 == [0; 8])
     }
 
     /// Tests whether all bits are set.
@@ -198,17 +200,17 @@ impl BitSet {
         let words = self.words();
         let full_words = self.size >> 6;
         #[cfg(target_arch = "x86_64")]
-        if self.size >> 9 >= SIMD_MIN_BLOCKS {
+        if self.size >= 4 * 512 {
             let full_blocks = self.size >> 9;
             if words[0] != u64::MAX {
                 return false;
             }
             let full_blocks_are_set = if is_x86_feature_detected!("avx512f") {
                 // SAFETY: blocks are 64-byte aligned and feature detection checked AVX-512F.
-                Some(unsafe { simd::all_avx512(&self.bits[..full_blocks]) })
+                Some(unsafe { simd::test_avx512::<true>(&self.bits[..full_blocks]) })
             } else if is_x86_feature_detected!("avx2") {
                 // SAFETY: 64-byte alignment also satisfies AVX2 and feature detection checked it.
-                Some(unsafe { simd::all_avx2(&self.bits[..full_blocks]) })
+                Some(unsafe { simd::test_avx2::<true>(&self.bits[..full_blocks]) })
             } else {
                 None
             };
@@ -265,7 +267,7 @@ impl BitSet {
     pub fn count_ones(&self) -> u64 {
         let words = self.words();
         #[cfg(target_arch = "x86_64")]
-        if words.len() >= 8 {
+        if words.len() >= 4 {
             if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512vpopcntdq") {
                 // SAFETY: blocks are aligned and feature detection checked both requirements.
                 return unsafe { simd::count_ones_avx512(&self.bits) };
@@ -307,13 +309,13 @@ impl BitSet {
     /// Assigns `self | (self << rhs)` to `self`.
     #[inline]
     pub fn shl_bitor_assign(&mut self, rhs: usize) {
-        self.shift_left::<true>(rhs);
+        self.shift::<true, true>(rhs);
     }
 
     /// Assigns `self | (self >> rhs)` to `self`.
     #[inline]
     pub fn shr_bitor_assign(&mut self, rhs: usize) {
-        self.shift_right::<true>(rhs);
+        self.shift::<false, true>(rhs);
     }
 
     /// Returns words in increasing bit-index order; unused high bits in the last word are zero.
@@ -361,30 +363,16 @@ impl BitSet {
             "bitwise operations require equal lengths"
         );
         #[cfg(target_arch = "x86_64")]
-        if self.bits.len() >= SIMD_MIN_BLOCKS {
-            if is_x86_feature_detected!("avx512f") {
-                // SAFETY: blocks are 64-byte aligned and feature detection checked AVX-512F.
-                unsafe { simd::bitop_avx512::<OP>(&mut self.bits, &rhs.bits) };
-                return;
-            }
-            if is_x86_feature_detected!("avx2") {
-                // SAFETY: 64-byte alignment also satisfies AVX2 and feature detection checked it.
-                unsafe { simd::bitop_avx2::<OP>(&mut self.bits, &rhs.bits) };
-                return;
-            }
+        if self.size.div_ceil(64) >= 8 && is_x86_feature_detected!("avx2") {
+            // SAFETY: AVX2 is available.
+            unsafe { simd::bitop_avx2::<OP>(self.words_mut(), rhs.words()) };
+            return;
         }
-        for (lhs, &rhs) in self.words_mut().iter_mut().zip(rhs.words()) {
-            *lhs = match OP {
-                BIT_AND => *lhs & rhs,
-                BIT_OR => *lhs | rhs,
-                BIT_XOR => *lhs ^ rhs,
-                _ => unreachable!(),
-            };
-        }
+        bitop::<OP>(self.words_mut(), rhs.words());
     }
 
     #[inline]
-    fn shift_left<const OR_ASSIGN: bool>(&mut self, rhs: usize) {
+    fn shift<const LEFT: bool, const OR_ASSIGN: bool>(&mut self, rhs: usize) {
         if rhs == 0 {
             return;
         }
@@ -395,113 +383,29 @@ impl BitSet {
             return;
         }
         #[cfg(target_arch = "x86_64")]
-        if self.bits.len() >= SIMD_MIN_BLOCKS {
-            if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512vbmi2") {
-                // SAFETY: blocks are aligned and feature detection checked AVX-512F and VBMI2.
-                unsafe { simd::shift_left_avx512::<OR_ASSIGN>(&mut self.bits, rhs) };
-                if self.size & 511 != 0 {
-                    self.trim();
-                }
-                return;
+        if self.size.div_ceil(64) - rhs / 64 >= 8
+            && is_x86_feature_detected!("avx512f")
+            && is_x86_feature_detected!("avx512vbmi2")
+        {
+            // SAFETY: both CPU features are available and rhs is within the bit length.
+            unsafe { simd::shift_avx512::<LEFT, OR_ASSIGN>(&mut self.bits, rhs) };
+            if LEFT && !self.size.is_multiple_of(512) {
+                self.trim();
             }
-            if is_x86_feature_detected!("avx2") {
-                // SAFETY: feature detection checked AVX2 support.
-                unsafe { simd::shift_left_avx2::<OR_ASSIGN>(self.words_mut(), rhs) };
-                if self.size & 63 != 0 {
-                    self.trim();
-                }
-                return;
-            }
+            return;
         }
-
-        let bits = self.words_mut();
-        let word_shift = rhs >> 6;
-        let bit_shift = rhs & 63;
-        if bit_shift == 0 {
-            for i in (0..bits.len() - word_shift).rev() {
-                if OR_ASSIGN {
-                    bits[i + word_shift] |= bits[i];
-                } else {
-                    bits[i + word_shift] = bits[i];
-                }
-            }
+        let words = self.words_mut();
+        #[cfg(target_arch = "x86_64")]
+        if words.len() - rhs / 64 >= 8 && is_x86_feature_detected!("avx2") {
+            // SAFETY: AVX2 is available and rhs is within the bit length.
+            unsafe { simd::shift_avx2::<LEFT, OR_ASSIGN>(words, rhs) };
         } else {
-            for i in (1..bits.len() - word_shift).rev() {
-                let value = (bits[i] << bit_shift) | (bits[i - 1] >> (64 - bit_shift));
-                if OR_ASSIGN {
-                    bits[i + word_shift] |= value;
-                } else {
-                    bits[i + word_shift] = value;
-                }
-            }
-            if OR_ASSIGN {
-                bits[word_shift] |= bits[0] << bit_shift;
-            } else {
-                bits[word_shift] = bits[0] << bit_shift;
-            }
+            shift_words::<LEFT, OR_ASSIGN>(words, rhs);
         }
-        if !OR_ASSIGN {
-            bits[..word_shift].fill(0);
-        }
-        if self.size & 63 != 0 {
+        #[cfg(not(target_arch = "x86_64"))]
+        shift_words::<LEFT, OR_ASSIGN>(words, rhs);
+        if LEFT && self.size & 63 != 0 {
             self.trim();
-        }
-    }
-
-    #[inline]
-    fn shift_right<const OR_ASSIGN: bool>(&mut self, rhs: usize) {
-        if rhs == 0 {
-            return;
-        }
-        if rhs >= self.size {
-            if !OR_ASSIGN {
-                self.reset();
-            }
-            return;
-        }
-        #[cfg(target_arch = "x86_64")]
-        if self.bits.len() >= SIMD_MIN_BLOCKS {
-            if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512vbmi2") {
-                // SAFETY: blocks are aligned and feature detection checked AVX-512F and VBMI2.
-                unsafe { simd::shift_right_avx512::<OR_ASSIGN>(&mut self.bits, rhs) };
-                return;
-            }
-            if is_x86_feature_detected!("avx2") {
-                // SAFETY: feature detection checked AVX2 support.
-                unsafe { simd::shift_right_avx2::<OR_ASSIGN>(self.words_mut(), rhs) };
-                return;
-            }
-        }
-
-        let bits = self.words_mut();
-        let word_shift = rhs >> 6;
-        let bit_shift = rhs & 63;
-        if bit_shift == 0 {
-            for i in word_shift..bits.len() {
-                if OR_ASSIGN {
-                    bits[i - word_shift] |= bits[i];
-                } else {
-                    bits[i - word_shift] = bits[i];
-                }
-            }
-        } else {
-            for i in word_shift..bits.len() - 1 {
-                let value = (bits[i] >> bit_shift) | (bits[i + 1] << (64 - bit_shift));
-                if OR_ASSIGN {
-                    bits[i - word_shift] |= value;
-                } else {
-                    bits[i - word_shift] = value;
-                }
-            }
-            if OR_ASSIGN {
-                bits[bits.len() - word_shift - 1] |= bits[bits.len() - 1] >> bit_shift;
-            } else {
-                bits[bits.len() - word_shift - 1] = bits[bits.len() - 1] >> bit_shift;
-            }
-        }
-        if !OR_ASSIGN {
-            let end = bits.len() - word_shift;
-            bits[end..].fill(0);
         }
     }
 }
@@ -525,7 +429,7 @@ impl FromIterator<bool> for BitSet {
 impl ShlAssign<usize> for BitSet {
     #[inline]
     fn shl_assign(&mut self, rhs: usize) {
-        self.shift_left::<false>(rhs);
+        self.shift::<true, false>(rhs);
     }
 }
 
@@ -540,7 +444,7 @@ impl Shl<usize> for BitSet {
 impl ShrAssign<usize> for BitSet {
     #[inline]
     fn shr_assign(&mut self, rhs: usize) {
-        self.shift_right::<false>(rhs);
+        self.shift::<false, false>(rhs);
     }
 }
 
@@ -642,23 +546,84 @@ impl Not for &BitSet {
     }
 }
 
+#[inline(always)]
+fn bitop<const OP: u8>(lhs: &mut [u64], rhs: &[u64]) {
+    for (lhs, &rhs) in lhs.iter_mut().zip(rhs) {
+        *lhs = match OP {
+            BIT_AND => *lhs & rhs,
+            BIT_OR => *lhs | rhs,
+            BIT_XOR => *lhs ^ rhs,
+            _ => unreachable!(),
+        };
+    }
+}
+
+#[inline(always)]
+fn shift_words<const LEFT: bool, const OR_ASSIGN: bool>(bits: &mut [u64], rhs: usize) {
+    let word_shift = rhs / 64;
+    let bit_shift = rhs % 64;
+    let len = bits.len();
+    let remaining = len - word_shift;
+    let first = usize::from(bit_shift != 0);
+    for offset in (first..remaining).rev() {
+        let source = if LEFT { offset } else { len - 1 - offset };
+        let target = if LEFT {
+            source + word_shift
+        } else {
+            source - word_shift
+        };
+        let value = if bit_shift == 0 {
+            bits[source]
+        } else if LEFT {
+            (bits[source] << bit_shift) | (bits[source - 1] >> (64 - bit_shift))
+        } else {
+            (bits[source] >> bit_shift) | (bits[source + 1] << (64 - bit_shift))
+        };
+        bits[target] = if OR_ASSIGN {
+            bits[target] | value
+        } else {
+            value
+        };
+    }
+    if bit_shift != 0 {
+        let (target, value) = if LEFT {
+            (word_shift, bits[0] << bit_shift)
+        } else {
+            (remaining - 1, bits[len - 1] >> bit_shift)
+        };
+        bits[target] = if OR_ASSIGN {
+            bits[target] | value
+        } else {
+            value
+        };
+    }
+    if !OR_ASSIGN {
+        if LEFT {
+            bits[..word_shift].fill(0);
+        } else {
+            bits[remaining..].fill(0);
+        }
+    }
+}
+
 #[cfg(target_arch = "x86_64")]
-#[allow(unsafe_op_in_unsafe_fn)] // SIMD intrinsics and raw pointers are confined here
 mod simd {
-    use super::{BIT_AND, BIT_OR, BIT_XOR, Block};
+    use super::{Block, bitop, shift_words};
     use std::arch::x86_64::*;
 
-    #[target_feature(enable = "avx512bw")]
-    pub unsafe fn write_binary_avx512(bytes: &mut [u8], words: &[u64]) {
+    #[target_feature(enable = "avx512f,avx512bw")]
+    pub fn write_binary_avx512(bytes: &mut [u8], words: &[u64]) {
         let one = _mm512_set1_epi8(1);
         let zero = _mm512_set1_epi8(b'0' as i8);
         for (chunk, &word) in bytes.as_chunks_mut::<64>().0.iter_mut().zip(words) {
             let value = _mm512_mask_add_epi8(zero, word, zero, one);
-            _mm512_storeu_si512(chunk.as_mut_ptr().cast(), value);
+            // SAFETY: chunk has space for one 64-byte unaligned store.
+            unsafe { _mm512_storeu_si512(chunk.as_mut_ptr().cast(), value) };
         }
     }
+
     #[target_feature(enable = "avx2")]
-    pub unsafe fn write_binary_avx2(bytes: &mut [u8], words: &[u64]) {
+    pub fn write_binary_avx2(bytes: &mut [u8], words: &[u64]) {
         let indices = _mm256_setr_epi64x(
             0,
             0x0101_0101_0101_0101,
@@ -673,426 +638,294 @@ mod simd {
             let hi = _mm256_shuffle_epi8(_mm256_set1_epi32((word >> 32) as i32), indices);
             let lo = _mm256_add_epi8(one, _mm256_cmpeq_epi8(_mm256_and_si256(lo, mask), zero));
             let hi = _mm256_add_epi8(one, _mm256_cmpeq_epi8(_mm256_and_si256(hi, mask), zero));
-            _mm256_storeu_si256(chunk.as_mut_ptr().cast(), lo);
-            _mm256_storeu_si256(chunk.as_mut_ptr().add(32).cast(), hi);
-        }
-    }
-    #[target_feature(enable = "avx2")]
-    pub unsafe fn parse_binary_avx2(bytes: &[u8], words: &mut [u64]) -> bool {
-        let one = _mm256_set1_epi8(b'1' as i8);
-        let mask = _mm256_set1_epi8(!1);
-        let zero = _mm256_set1_epi8(b'0' as i8);
-        for (chunk, word) in bytes.as_chunks::<64>().0.iter().zip(words) {
-            let a = _mm256_loadu_si256(chunk.as_ptr().cast());
-            let b = _mm256_loadu_si256(chunk.as_ptr().add(32).cast());
-            let valid_a = _mm256_cmpeq_epi8(_mm256_and_si256(a, mask), zero);
-            let valid_b = _mm256_cmpeq_epi8(_mm256_and_si256(b, mask), zero);
-            if _mm256_movemask_epi8(_mm256_and_si256(valid_a, valid_b)) != -1 {
-                return false;
+            // SAFETY: each of the two unaligned stores writes half of the 64-byte chunk.
+            unsafe {
+                _mm256_storeu_si256(chunk.as_mut_ptr().cast(), lo);
+                _mm256_storeu_si256(chunk.as_mut_ptr().add(32).cast(), hi);
             }
-            *word = _mm256_movemask_epi8(_mm256_cmpeq_epi8(a, one)) as u32 as u64
-                | ((_mm256_movemask_epi8(_mm256_cmpeq_epi8(b, one)) as u32 as u64) << 32);
         }
-        true
     }
 
-    #[target_feature(enable = "avx512bw")]
-    pub unsafe fn parse_binary_avx512(bytes: &[u8], words: &mut [u64]) -> bool {
-        let one = _mm512_set1_epi8(b'1' as i8);
-        let mask = _mm512_set1_epi8(!1);
-        let zero = _mm512_set1_epi8(b'0' as i8);
-        for (chunk, word) in bytes.as_chunks::<64>().0.iter().zip(words) {
-            let x = _mm512_loadu_si512(chunk.as_ptr().cast());
-            if _mm512_cmpeq_epi8_mask(_mm512_and_si512(x, mask), zero) != u64::MAX {
-                return false;
+    macro_rules! parse_binary {
+        ($name:ident, $features:literal, $width:literal, $mask:ty,
+         $set:ident, $load:ident, $and:ident, $cmp:expr) => {
+            #[target_feature(enable = $features)]
+            pub fn $name(bytes: &[u8], words: &mut [u64]) -> bool {
+                let one = $set(b'1' as i8);
+                let mask = $set(!1);
+                let zero = $set(b'0' as i8);
+                for (chunk, word) in bytes.as_chunks::<64>().0.iter().zip(words) {
+                    let mut bits = 0;
+                    let mut valid = <$mask>::MAX;
+                    for (i, bytes) in chunk.as_chunks::<$width>().0.iter().enumerate() {
+                        // SAFETY: each array contains exactly one unaligned vector.
+                        let value = unsafe { $load(bytes.as_ptr().cast()) };
+                        valid &= ($cmp)($and(value, mask), zero);
+                        bits |= (($cmp)(value, one) as u64) << (i * $width);
+                    }
+                    if valid != <$mask>::MAX {
+                        return false;
+                    }
+                    *word = bits;
+                }
+                true
             }
-            *word = _mm512_cmpeq_epi8_mask(x, one);
-        }
-        true
+        };
+    }
+
+    parse_binary!(
+        parse_binary_avx2,
+        "avx2",
+        32,
+        u32,
+        _mm256_set1_epi8,
+        _mm256_loadu_si256,
+        _mm256_and_si256,
+        |a, b| _mm256_movemask_epi8(_mm256_cmpeq_epi8(a, b)) as u32
+    );
+    parse_binary!(
+        parse_binary_avx512,
+        "avx512f,avx512bw",
+        64,
+        u64,
+        _mm512_set1_epi8,
+        _mm512_loadu_si512,
+        _mm512_and_si512,
+        _mm512_cmpeq_epi8_mask
+    );
+
+    #[target_feature(enable = "avx2")]
+    pub fn bitop_avx2<const OP: u8>(lhs: &mut [u64], rhs: &[u64]) {
+        bitop::<OP>(lhs, rhs);
     }
 
     #[target_feature(enable = "avx2")]
-    pub unsafe fn bitop_avx2<const OP: u8>(lhs: &mut [Block], rhs: &[Block]) {
-        let lhs_ptr = lhs.as_mut_ptr().cast::<__m256i>();
-        let rhs_ptr = rhs.as_ptr().cast::<__m256i>();
-        for i in 0..lhs.len() * 2 {
-            let lhs_value = _mm256_load_si256(lhs_ptr.add(i));
-            let rhs_value = _mm256_load_si256(rhs_ptr.add(i));
-            let value = match OP {
-                BIT_AND => _mm256_and_si256(lhs_value, rhs_value),
-                BIT_OR => _mm256_or_si256(lhs_value, rhs_value),
-                BIT_XOR => _mm256_xor_si256(lhs_value, rhs_value),
-                _ => unreachable!(),
-            };
-            _mm256_store_si256(lhs_ptr.add(i), value);
-        }
-    }
-
-    #[target_feature(enable = "avx512f")]
-    pub unsafe fn bitop_avx512<const OP: u8>(lhs: &mut [Block], rhs: &[Block]) {
-        for i in 0..lhs.len() {
-            let lhs_value = _mm512_load_si512(lhs.as_ptr().add(i).cast());
-            let rhs_value = _mm512_load_si512(rhs.as_ptr().add(i).cast());
-            let value = match OP {
-                BIT_AND => _mm512_and_si512(lhs_value, rhs_value),
-                BIT_OR => _mm512_or_si512(lhs_value, rhs_value),
-                BIT_XOR => _mm512_xor_si512(lhs_value, rhs_value),
-                _ => unreachable!(),
-            };
-            _mm512_store_si512(lhs.as_mut_ptr().add(i).cast(), value);
-        }
-    }
-
-    #[target_feature(enable = "avx2")]
-    pub unsafe fn count_ones_avx2(bits: &[Block]) -> u64 {
+    #[inline]
+    fn bit_popcount_avx2(value: __m256i) -> __m256i {
         let table = _mm256_set_epi64x(
             0x0403_0302_0302_0201,
             0x0302_0201_0201_0100,
             0x0403_0302_0302_0201,
             0x0302_0201_0201_0100,
         );
-        let low_mask = _mm256_set1_epi8(0x0f);
+        let mask = _mm256_set1_epi8(15);
+        let lo = _mm256_shuffle_epi8(table, _mm256_and_si256(value, mask));
+        let hi = _mm256_shuffle_epi8(table, _mm256_and_si256(_mm256_srli_epi16::<4>(value), mask));
+        _mm256_add_epi8(lo, hi)
+    }
+
+    #[target_feature(enable = "avx2")]
+    pub fn count_ones_avx2(bits: &[Block]) -> u64 {
         let zero = _mm256_setzero_si256();
         let mut sum = zero;
-        let ptr = bits.as_ptr().cast::<__m256i>();
-        let mut i = 0;
-        while i + 16 <= bits.len() * 2 {
-            // Sixteen vectors contribute at most 128 set bits to each byte.
+        let (batches, tail) = bits.as_chunks::<8>();
+        let block_counts = |block: &Block| {
+            let ptr = block.0.as_ptr().cast::<__m256i>();
+            // SAFETY: a 64-byte aligned block contains two aligned 32-byte vectors.
+            let (lo, hi) = unsafe { (_mm256_load_si256(ptr), _mm256_load_si256(ptr.add(1))) };
+            _mm256_add_epi8(bit_popcount_avx2(lo), bit_popcount_avx2(hi))
+        };
+        for batch in batches {
+            // Eight blocks contain at most 16 vectors with at most 8 set bits per byte.
             let mut counts = zero;
-            for offset in 0..16 {
-                let value = _mm256_load_si256(ptr.add(i + offset));
-                let low = _mm256_shuffle_epi8(table, _mm256_and_si256(value, low_mask));
-                let high = _mm256_shuffle_epi8(
-                    table,
-                    _mm256_and_si256(_mm256_srli_epi16::<4>(value), low_mask),
-                );
-                counts = _mm256_add_epi8(counts, _mm256_add_epi8(low, high));
+            for block in batch {
+                counts = _mm256_add_epi8(counts, block_counts(block));
             }
             sum = _mm256_add_epi64(sum, _mm256_sad_epu8(counts, zero));
-            i += 16;
         }
-        while i < bits.len() * 2 {
-            let value = _mm256_load_si256(ptr.add(i));
-            let low = _mm256_shuffle_epi8(table, _mm256_and_si256(value, low_mask));
-            let high = _mm256_shuffle_epi8(
-                table,
-                _mm256_and_si256(_mm256_srli_epi16::<4>(value), low_mask),
-            );
-            sum = _mm256_add_epi64(sum, _mm256_sad_epu8(_mm256_add_epi8(low, high), zero));
-            i += 1;
+        for block in tail {
+            sum = _mm256_add_epi64(sum, _mm256_sad_epu8(block_counts(block), zero));
         }
-        let mut lanes = [0; 4];
-        _mm256_storeu_si256(lanes.as_mut_ptr().cast(), sum);
+        // SAFETY: the register and array have identical widths and every u64 bit pattern is valid.
+        let lanes: [u64; 4] = unsafe { std::mem::transmute(sum) };
         lanes.into_iter().sum()
     }
 
     #[target_feature(enable = "avx512f,avx512vpopcntdq")]
-    pub unsafe fn count_ones_avx512(bits: &[Block]) -> u64 {
+    pub fn count_ones_avx512(bits: &[Block]) -> u64 {
         let mut sum = _mm512_setzero_si512();
-        for i in 0..bits.len() {
-            let value = _mm512_load_si512(bits.as_ptr().add(i).cast());
+        for block in bits {
+            // SAFETY: a Block stores one 64-byte vector and is aligned to 64 bytes.
+            let value = unsafe { _mm512_load_si512(block.0.as_ptr().cast()) };
             sum = _mm512_add_epi64(sum, _mm512_popcnt_epi64(value));
         }
-        let mut lanes = [0; 8];
-        _mm512_storeu_si512(lanes.as_mut_ptr().cast(), sum);
+        // SAFETY: the register and array have identical widths and every u64 bit pattern is valid.
+        let lanes: [u64; 8] = unsafe { std::mem::transmute(sum) };
         lanes.into_iter().sum()
     }
 
-    #[target_feature(enable = "avx2")]
-    pub unsafe fn none_avx2(bits: &[Block]) -> bool {
-        let ptr = bits.as_ptr().cast::<__m256i>();
-        for i in 0..bits.len() * 2 {
-            let value = _mm256_load_si256(ptr.add(i));
-            if _mm256_testz_si256(value, value) == 0 {
-                return false;
+    macro_rules! test_blocks {
+        ($name:ident, $feature:literal, $lanes:literal,
+         $load:ident, $set:ident, $xor:ident, $or:ident, $nonzero:expr) => {
+            #[target_feature(enable = $feature)]
+            pub fn $name<const ALL: bool>(bits: &[Block]) -> bool {
+                let expected = $set(if ALL { -1 } else { 0 });
+                let (batches, tail) = bits.as_chunks::<4>();
+                for batch in batches {
+                    let mut reduced = $set(0);
+                    for block in batch {
+                        for words in block.0.as_chunks::<$lanes>().0 {
+                            // SAFETY: the block and vector-sized chunks have the required alignment.
+                            let value = unsafe { $load(words.as_ptr().cast()) };
+                            reduced = $or(reduced, $xor(value, expected));
+                        }
+                    }
+                    if ($nonzero)(reduced) {
+                        return false;
+                    }
+                }
+                let expected = if ALL { u64::MAX } else { 0 };
+                tail.iter()
+                    .all(|block| block.0.iter().all(|&word| word == expected))
             }
-        }
-        true
+        };
     }
 
-    #[target_feature(enable = "avx512f")]
-    pub unsafe fn none_avx512(bits: &[Block]) -> bool {
-        let mut i = 0;
-        while i + 4 <= bits.len() {
-            let value = _mm512_or_si512(
-                _mm512_or_si512(
-                    _mm512_load_si512(bits.as_ptr().add(i).cast()),
-                    _mm512_load_si512(bits.as_ptr().add(i + 1).cast()),
-                ),
-                _mm512_or_si512(
-                    _mm512_load_si512(bits.as_ptr().add(i + 2).cast()),
-                    _mm512_load_si512(bits.as_ptr().add(i + 3).cast()),
-                ),
-            );
-            if _mm512_test_epi64_mask(value, value) != 0 {
-                return false;
-            }
-            i += 4;
-        }
-        while i < bits.len() {
-            let value = _mm512_load_si512(bits.as_ptr().add(i).cast());
-            if _mm512_test_epi64_mask(value, value) != 0 {
-                return false;
-            }
-            i += 1;
-        }
-        true
-    }
-
-    #[target_feature(enable = "avx2")]
-    pub unsafe fn all_avx2(bits: &[Block]) -> bool {
-        let ones = _mm256_set1_epi64x(-1);
-        let ptr = bits.as_ptr().cast::<__m256i>();
-        for i in 0..bits.len() {
-            let value = _mm256_and_si256(
-                _mm256_load_si256(ptr.add(i * 2)),
-                _mm256_load_si256(ptr.add(i * 2 + 1)),
-            );
-            if _mm256_movemask_epi8(_mm256_cmpeq_epi64(value, ones)) != -1 {
-                return false;
-            }
-        }
-        true
-    }
-
-    #[target_feature(enable = "avx512f")]
-    pub unsafe fn all_avx512(bits: &[Block]) -> bool {
-        let ones = _mm512_set1_epi64(-1);
-        let mut i = 0;
-        while i + 4 <= bits.len() {
-            let value = _mm512_and_si512(
-                _mm512_and_si512(
-                    _mm512_load_si512(bits.as_ptr().add(i).cast()),
-                    _mm512_load_si512(bits.as_ptr().add(i + 1).cast()),
-                ),
-                _mm512_and_si512(
-                    _mm512_load_si512(bits.as_ptr().add(i + 2).cast()),
-                    _mm512_load_si512(bits.as_ptr().add(i + 3).cast()),
-                ),
-            );
-            if _mm512_cmpeq_epi64_mask(value, ones) != u8::MAX {
-                return false;
-            }
-            i += 4;
-        }
-        while i < bits.len() {
-            if _mm512_cmpeq_epi64_mask(_mm512_load_si512(bits.as_ptr().add(i).cast()), ones)
-                != u8::MAX
-            {
-                return false;
-            }
-            i += 1;
-        }
-        true
-    }
+    test_blocks!(
+        test_avx2,
+        "avx2",
+        4,
+        _mm256_load_si256,
+        _mm256_set1_epi64x,
+        _mm256_xor_si256,
+        _mm256_or_si256,
+        |value| _mm256_testz_si256(value, value) == 0
+    );
+    test_blocks!(
+        test_avx512,
+        "avx512f",
+        8,
+        _mm512_load_si512,
+        _mm512_set1_epi64,
+        _mm512_xor_si512,
+        _mm512_or_si512,
+        |value| _mm512_test_epi64_mask(value, value) != 0
+    );
 
     #[target_feature(enable = "avx2")]
-    pub unsafe fn shift_left_avx2<const OR_ASSIGN: bool>(bits: &mut [u64], rhs: usize) {
-        let word_shift = rhs >> 6;
-        let bit_shift = rhs & 63;
-        let lower = word_shift + usize::from(bit_shift != 0);
-        let mut end = bits.len();
+    /// # Safety
+    /// The word offset (rhs / 64) must be less than the length of bits.
+    pub unsafe fn shift_avx2<const LEFT: bool, const OR_ASSIGN: bool>(
+        bits: &mut [u64],
+        rhs: usize,
+    ) {
+        let word_shift = rhs / 64;
+        let bit_shift = rhs % 64;
+        let len = bits.len();
+        let vectors = (len - word_shift - usize::from(bit_shift != 0)) / 4;
         let count = _mm_cvtsi64_si128(bit_shift as i64);
-        while end >= lower + 4 {
-            let start = end - 4;
-            let value = _mm256_loadu_si256(bits.as_ptr().add(start - word_shift).cast());
-            let mut value = if bit_shift == 0 {
-                value
+        let inverse = _mm_cvtsi64_si128((64 - bit_shift) as i64);
+        let ptr = bits.as_mut_ptr();
+        for i in 0..vectors {
+            let target = if LEFT { len - (i + 1) * 4 } else { i * 4 };
+            let source = if LEFT {
+                target - word_shift
             } else {
-                _mm256_or_si256(
-                    _mm256_sll_epi64(value, count),
-                    _mm256_srl_epi64(
-                        _mm256_loadu_si256(bits.as_ptr().add(start - word_shift - 1).cast()),
-                        _mm_cvtsi64_si128((64 - bit_shift) as i64),
-                    ),
-                )
+                target + word_shift
             };
-            if OR_ASSIGN {
-                value = _mm256_or_si256(value, _mm256_loadu_si256(bits.as_ptr().add(start).cast()));
-            }
-            _mm256_storeu_si256(bits.as_mut_ptr().add(start).cast(), value);
-            end = start;
-        }
-        for i in (lower..end).rev() {
-            let source = i - word_shift;
-            let value = if bit_shift == 0 {
-                bits[source]
-            } else {
-                (bits[source] << bit_shift) | (bits[source - 1] >> (64 - bit_shift))
-            };
-            if OR_ASSIGN {
-                bits[i] |= value;
-            } else {
-                bits[i] = value;
-            }
-        }
-        if bit_shift != 0 {
-            if OR_ASSIGN {
-                bits[word_shift] |= bits[0] << bit_shift;
-            } else {
-                bits[word_shift] = bits[0] << bit_shift;
-            }
-        }
-        if !OR_ASSIGN {
-            bits[..word_shift].fill(0);
-        }
-    }
-
-    #[target_feature(enable = "avx2")]
-    pub unsafe fn shift_right_avx2<const OR_ASSIGN: bool>(bits: &mut [u64], rhs: usize) {
-        let word_shift = rhs >> 6;
-        let bit_shift = rhs & 63;
-        let upper = bits.len() - word_shift - usize::from(bit_shift != 0);
-        let mut start = 0;
-        let count = _mm_cvtsi64_si128(bit_shift as i64);
-        while start + 4 <= upper {
-            let value = _mm256_loadu_si256(bits.as_ptr().add(start + word_shift).cast());
-            let mut value = if bit_shift == 0 {
-                value
-            } else {
-                _mm256_or_si256(
-                    _mm256_srl_epi64(value, count),
-                    _mm256_sll_epi64(
-                        _mm256_loadu_si256(bits.as_ptr().add(start + word_shift + 1).cast()),
-                        _mm_cvtsi64_si128((64 - bit_shift) as i64),
-                    ),
-                )
-            };
-            if OR_ASSIGN {
-                value = _mm256_or_si256(value, _mm256_loadu_si256(bits.as_ptr().add(start).cast()));
-            }
-            _mm256_storeu_si256(bits.as_mut_ptr().add(start).cast(), value);
-            start += 4;
-        }
-        for i in start..upper {
-            let source = i + word_shift;
-            let value = if bit_shift == 0 {
-                bits[source]
-            } else {
-                (bits[source] >> bit_shift) | (bits[source + 1] << (64 - bit_shift))
-            };
-            if OR_ASSIGN {
-                bits[i] |= value;
-            } else {
-                bits[i] = value;
+            // SAFETY: each vector fits in bits. For a nonzero bit shift the
+            // range excludes the destination word with no adjacent source.
+            unsafe {
+                let mut value = _mm256_loadu_si256(ptr.add(source).cast());
+                if bit_shift != 0 {
+                    let carry = _mm256_loadu_si256(
+                        ptr.add(if LEFT { source - 1 } else { source + 1 }).cast(),
+                    );
+                    value = if LEFT {
+                        _mm256_or_si256(
+                            _mm256_sll_epi64(value, count),
+                            _mm256_srl_epi64(carry, inverse),
+                        )
+                    } else {
+                        _mm256_or_si256(
+                            _mm256_srl_epi64(value, count),
+                            _mm256_sll_epi64(carry, inverse),
+                        )
+                    };
+                }
+                if OR_ASSIGN {
+                    value = _mm256_or_si256(value, _mm256_loadu_si256(ptr.add(target).cast()));
+                }
+                _mm256_storeu_si256(ptr.add(target).cast(), value);
             }
         }
-        if bit_shift != 0 {
-            if OR_ASSIGN {
-                bits[bits.len() - word_shift - 1] |= bits[bits.len() - 1] >> bit_shift;
-            } else {
-                bits[bits.len() - word_shift - 1] = bits[bits.len() - 1] >> bit_shift;
-            }
-        }
-        if !OR_ASSIGN {
-            let end = bits.len() - word_shift;
-            bits[end..].fill(0);
-        }
+        let tail = if LEFT {
+            &mut bits[..len - vectors * 4]
+        } else {
+            &mut bits[vectors * 4..]
+        };
+        shift_words::<LEFT, OR_ASSIGN>(tail, rhs);
     }
 
     #[target_feature(enable = "avx512f,avx512vbmi2")]
-    pub unsafe fn shift_left_avx512<const OR_ASSIGN: bool>(bits: &mut [Block], rhs: usize) {
-        let block_shift = rhs >> 9;
-        let word_shift = rhs >> 6 & 7;
-        let bit_shift = rhs & 63;
-        if word_shift | bit_shift == 0 {
-            for i in (block_shift..bits.len()).rev() {
-                let mut value = _mm512_load_si512(bits.as_ptr().add(i - block_shift).cast());
-                if OR_ASSIGN {
-                    value = _mm512_or_si512(value, _mm512_load_si512(bits.as_ptr().add(i).cast()));
+    /// # Safety
+    /// The block offset (rhs / 512) must be less than the length of bits.
+    pub unsafe fn shift_avx512<const LEFT: bool, const OR_ASSIGN: bool>(
+        bits: &mut [Block],
+        rhs: usize,
+    ) {
+        let block_shift = rhs / 512;
+        let word_shift = rhs / 64 % 8;
+        let bit_shift = rhs % 64;
+        let len = bits.len();
+        let remaining = len - block_shift;
+        let words = _mm512_setr_epi64(0, 1, 2, 3, 4, 5, 6, 7);
+        let offset = if LEFT { 8 - word_shift } else { word_shift };
+        let current_indices = _mm512_add_epi64(words, _mm512_set1_epi64(offset as i64));
+        let carry_indices = _mm512_add_epi64(
+            current_indices,
+            _mm512_set1_epi64(if LEFT { -1 } else { 1 }),
+        );
+        let count = _mm512_set1_epi64(bit_shift as i64);
+        let ptr = bits.as_mut_ptr();
+        for i in 0..remaining {
+            let source = if LEFT {
+                remaining - 1 - i
+            } else {
+                i + block_shift
+            };
+            let target = if LEFT { source + block_shift } else { i };
+            // SAFETY: the source and destination are within the slices and blocks are aligned.
+            unsafe {
+                let current = _mm512_load_si512(ptr.add(source).cast());
+                let mut value = current;
+                if word_shift | bit_shift != 0 {
+                    let adjacent = if LEFT && source > 0 {
+                        _mm512_load_si512(ptr.add(source - 1).cast())
+                    } else if !LEFT && source + 1 < len {
+                        _mm512_load_si512(ptr.add(source + 1).cast())
+                    } else {
+                        _mm512_setzero_si512()
+                    };
+                    let (lo, hi) = if LEFT {
+                        (adjacent, current)
+                    } else {
+                        (current, adjacent)
+                    };
+                    if word_shift != 0 {
+                        value = _mm512_permutex2var_epi64(lo, current_indices, hi);
+                    }
+                    if bit_shift != 0 {
+                        let carry = _mm512_permutex2var_epi64(lo, carry_indices, hi);
+                        value = if LEFT {
+                            _mm512_shldv_epi64(value, carry, count)
+                        } else {
+                            _mm512_shrdv_epi64(value, carry, count)
+                        };
+                    }
                 }
-                _mm512_store_si512(bits.as_mut_ptr().add(i).cast(), value);
-            }
-        } else {
-            let zero = _mm512_setzero_si512();
-            let indices = _mm512_setr_epi64(0, 1, 2, 3, 4, 5, 6, 7);
-            let current_indices =
-                _mm512_add_epi64(indices, _mm512_set1_epi64((8 - word_shift) as i64));
-            let previous_indices = _mm512_sub_epi64(current_indices, _mm512_set1_epi64(1));
-            let count = _mm512_set1_epi64(bit_shift as i64);
-            for i in (block_shift..bits.len()).rev() {
-                let source = i - block_shift;
-                let previous = if source == 0 {
-                    zero
-                } else {
-                    _mm512_load_si512(bits.as_ptr().add(source - 1).cast())
-                };
-                let current = _mm512_load_si512(bits.as_ptr().add(source).cast());
-                let value = if word_shift == 0 {
-                    current
-                } else {
-                    _mm512_permutex2var_epi64(previous, current_indices, current)
-                };
-                let mut value = if bit_shift == 0 {
-                    value
-                } else {
-                    _mm512_shldv_epi64(
-                        value,
-                        _mm512_permutex2var_epi64(previous, previous_indices, current),
-                        count,
-                    )
-                };
                 if OR_ASSIGN {
-                    value = _mm512_or_si512(value, _mm512_load_si512(bits.as_ptr().add(i).cast()));
+                    value = _mm512_or_si512(value, _mm512_load_si512(ptr.add(target).cast()));
                 }
-                _mm512_store_si512(bits.as_mut_ptr().add(i).cast(), value);
-            }
-        }
-        if !OR_ASSIGN {
-            bits[..block_shift].fill(Block::default());
-        }
-    }
-
-    #[target_feature(enable = "avx512f,avx512vbmi2")]
-    pub unsafe fn shift_right_avx512<const OR_ASSIGN: bool>(bits: &mut [Block], rhs: usize) {
-        let block_shift = rhs >> 9;
-        let word_shift = rhs >> 6 & 7;
-        let bit_shift = rhs & 63;
-        let remaining = bits.len() - block_shift;
-        if word_shift | bit_shift == 0 {
-            for i in 0..remaining {
-                let mut value = _mm512_load_si512(bits.as_ptr().add(i + block_shift).cast());
-                if OR_ASSIGN {
-                    value = _mm512_or_si512(value, _mm512_load_si512(bits.as_ptr().add(i).cast()));
-                }
-                _mm512_store_si512(bits.as_mut_ptr().add(i).cast(), value);
-            }
-        } else {
-            let zero = _mm512_setzero_si512();
-            let indices = _mm512_setr_epi64(0, 1, 2, 3, 4, 5, 6, 7);
-            let current_indices = _mm512_add_epi64(indices, _mm512_set1_epi64(word_shift as i64));
-            let next_indices = _mm512_add_epi64(current_indices, _mm512_set1_epi64(1));
-            let count = _mm512_set1_epi64(bit_shift as i64);
-            for i in 0..remaining {
-                let source = i + block_shift;
-                let current = _mm512_load_si512(bits.as_ptr().add(source).cast());
-                let next = if source + 1 == bits.len() {
-                    zero
-                } else {
-                    _mm512_load_si512(bits.as_ptr().add(source + 1).cast())
-                };
-                let value = if word_shift == 0 {
-                    current
-                } else {
-                    _mm512_permutex2var_epi64(current, current_indices, next)
-                };
-                let mut value = if bit_shift == 0 {
-                    value
-                } else {
-                    _mm512_shrdv_epi64(
-                        value,
-                        _mm512_permutex2var_epi64(current, next_indices, next),
-                        count,
-                    )
-                };
-                if OR_ASSIGN {
-                    value = _mm512_or_si512(value, _mm512_load_si512(bits.as_ptr().add(i).cast()));
-                }
-                _mm512_store_si512(bits.as_mut_ptr().add(i).cast(), value);
+                _mm512_store_si512(ptr.add(target).cast(), value);
             }
         }
         if !OR_ASSIGN {
-            bits[remaining..].fill(Block::default());
+            if LEFT {
+                bits[..block_shift].fill(Block::default());
+            } else {
+                bits[remaining..].fill(Block::default());
+            }
         }
     }
 }
@@ -1122,6 +955,53 @@ mod verification {
         kani::cover!(parsed && words[0] == u64::MAX);
         kani::cover!(parsed && words[0] == 1 << 63);
         kani::cover!(!parsed);
+    }
+
+    #[kani::proof]
+    #[kani::unwind(4)]
+    fn proof_shift_words() {
+        let input: [u64; 3] = kani::any();
+        let len: usize = kani::any();
+        let shift: usize = kani::any();
+        let index: usize = kani::any();
+        kani::assume(len <= input.len() && index < len * 64 && shift <= len * 64);
+        let bit = |words: &[u64], i: usize| (words[i / 64] >> (i % 64)) & 1;
+        let left = if index >= shift {
+            bit(&input, index - shift)
+        } else {
+            0
+        };
+        let right = if index + shift < len * 64 {
+            bit(&input, index + shift)
+        } else {
+            0
+        };
+        let mut shifted = input;
+        shift_words::<true, false>(&mut shifted[..len], shift);
+        kani::assert(
+            bit(&shifted, index) == left,
+            "Left shift copies the source bit or inserts zero",
+        );
+        shifted = input;
+        shift_words::<false, false>(&mut shifted[..len], shift);
+        kani::assert(
+            bit(&shifted, index) == right,
+            "Right shift copies the source bit or inserts zero",
+        );
+        shifted = input;
+        shift_words::<true, true>(&mut shifted[..len], shift);
+        kani::assert(
+            bit(&shifted, index) == bit(&input, index) | left,
+            "Left shift and OR preserves existing and shifted set bits",
+        );
+        shifted = input;
+        shift_words::<false, true>(&mut shifted[..len], shift);
+        kani::assert(
+            bit(&shifted, index) == bit(&input, index) | right,
+            "Right shift and OR preserves existing and shifted set bits",
+        );
+        kani::cover!(shift == 65 && len == 3);
+        kani::cover!(shift == len * 64);
     }
 }
 
@@ -1219,7 +1099,7 @@ mod tests {
                             assert_eq!(output, input);
                         }
                     }
-                    if is_x86_feature_detected!("avx512bw") {
+                    if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512bw") {
                         let mut parsed = BitSet::new(end);
                         // SAFETY: AVX-512BW support was checked; input has full 64-byte chunks.
                         assert_eq!(
@@ -1471,6 +1351,28 @@ mod tests {
             }));
             assert!(result.is_err());
             assert_eq!(lhs, before);
+        }
+    }
+
+    #[test]
+    fn reductions_cover_complete_batches_and_partial_words() {
+        for len in [511, 512, 513, 3583, 3584, 3585, 4095, 4096, 4097, 8193] {
+            let ones = BitSet::ones(len);
+            assert!(ones.all());
+            assert_eq!(ones.count_ones(), len as u64);
+            let mut zeros = BitSet::new(len);
+            assert!(zeros.none());
+            for i in [0, 63, 64, 255, 256, 511.min(len - 1), len - 1] {
+                let mut changed = ones.clone();
+                changed.set(i, false);
+                assert!(!changed.all());
+                assert_eq!(changed.count_ones(), len as u64 - 1);
+                zeros.set(i, true);
+                assert!(!zeros.none());
+                assert_eq!(zeros.count_ones(), 1);
+                zeros.set(i, false);
+            }
+            assert_eq!(zeros.count_ones(), 0);
         }
     }
 }

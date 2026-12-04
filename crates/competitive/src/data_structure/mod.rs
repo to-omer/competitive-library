@@ -332,6 +332,6 @@ pub mod union_find;
 mod vec_map;
 #[codesnip::entry(
     "WaveletMatrix",
-    include("BinaryIndexedTree", "BitVector", "compress", "algebra", "avx_helper")
+    include("BinaryIndexedTree", "BitVector", "compress", "algebra")
 )]
 mod wavelet_matrix;

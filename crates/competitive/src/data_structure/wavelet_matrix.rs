@@ -124,56 +124,62 @@ impl WaveletMatrixQuadVector {
 
 #[cfg(target_arch = "x86_64")]
 mod simd {
-    #![allow(unsafe_op_in_unsafe_fn)] // All entry points check the required CPU features.
-    use super::BitVector;
+    use super::{BitVector, WaveletMatrixQuadVector};
     use std::arch::x86_64::*;
 
-    #[target_feature(enable = "avx2")]
-    pub unsafe fn pack_words(indices: &[u32], bit: usize) -> Vec<u64> {
-        let mut result = Vec::with_capacity(indices.len().div_ceil(64));
-        let shift = _mm_cvtsi32_si128((31 - bit) as i32);
-        for chunk in indices.chunks(64) {
-            let mut word = 0u64;
-            let mut i = 0;
-            while i + 8 <= chunk.len() {
-                let v = _mm256_loadu_si256(chunk.as_ptr().add(i).cast());
-                word |= (_mm256_movemask_ps(_mm256_castsi256_ps(_mm256_sll_epi32(v, shift)))
-                    as u64)
-                    << i;
-                i += 8;
+    macro_rules! pack_words {
+        ($name:ident, $feature:literal, $width:literal, $load:ident, $prepare:expr, $mask:expr) => {
+            #[target_feature(enable = $feature)]
+            #[inline]
+            pub fn $name(indices: &[u32], bit: usize) -> Vec<u64> {
+                let mut result = Vec::with_capacity(indices.len().div_ceil(64));
+                let argument = ($prepare)(bit);
+                for chunk in indices.chunks(64) {
+                    let (vectors, tail) = chunk.as_chunks::<$width>();
+                    let mut word = 0;
+                    for (i, vector) in vectors.iter().enumerate() {
+                        // SAFETY: each array contains one initialized vector.
+                        let v = unsafe { $load(vector.as_ptr().cast()) };
+                        word |= (($mask)(v, argument) as u64) << (i * $width);
+                    }
+                    for (j, &value) in tail.iter().enumerate() {
+                        word |= u64::from(value >> bit & 1) << (vectors.len() * $width + j);
+                    }
+                    result.push(word);
+                }
+                result
             }
-            for (j, &value) in chunk[i..].iter().enumerate() {
-                word |= (((value >> bit) & 1) as u64) << (i + j);
-            }
-            result.push(word);
-        }
-        result
+        };
     }
 
-    #[target_feature(enable = "avx2")]
-    pub unsafe fn partition_avx2(indices: &[u32], words: &[u64], mut one: usize, next: &mut [u32]) {
-        const PERM: [[i32; 8]; 256] = {
-            let mut table = [[0; 8]; 256];
-            let mut mask = 0;
-            while mask < 256 {
-                let mut pos = 0;
-                let mut bit = 0;
-                while bit < 2 {
-                    let mut i = 0;
-                    while i < 8 {
-                        if (mask >> i) & 1 == bit {
-                            table[mask][pos] = i;
-                            pos += 1;
-                        }
-                        i += 1;
-                    }
-                    bit += 1;
-                }
-                mask += 1;
-            }
-            table
-        };
-        let order = _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7);
+    pack_words!(
+        pack_words_avx2,
+        "avx2",
+        8,
+        _mm256_loadu_si256,
+        |bit: usize| _mm_cvtsi32_si128((31 - bit) as i32),
+        |v, shift| _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_sll_epi32(v, shift)))
+    );
+    pack_words!(
+        pack_words_avx512,
+        "avx512f",
+        16,
+        _mm512_loadu_si512,
+        |bit: usize| _mm512_set1_epi32(1 << bit),
+        _mm512_test_epi32_mask
+    );
+
+    #[target_feature(enable = "avx512f")]
+    #[inline]
+    /// # Safety
+    /// Words encode one partition bit per input. One is the number of zero bits among
+    /// them, and next must have at least the length of indices.
+    pub unsafe fn partition_avx512(
+        indices: &[u32],
+        words: &[u64],
+        mut one: usize,
+        next: &mut [u32],
+    ) {
         let mut zero = 0;
         for (chunk, &word) in indices.chunks(64).zip(words) {
             if word == 0 || word == u64::MAX {
@@ -182,36 +188,22 @@ mod simd {
                 *at += chunk.len();
                 continue;
             }
-            let mut i = 0;
-            while i + 8 <= chunk.len() {
-                let value = _mm256_loadu_si256(chunk.as_ptr().add(i).cast());
-                let mask = ((word >> i) & 255) as usize;
+            let (vectors, tail) = chunk.as_chunks::<16>();
+            for (i, vector) in vectors.iter().enumerate() {
+                let mask = (word >> (i * 16)) as u16;
+                // SAFETY: the input is one initialized vector. The masks only write the
+                // slots reserved for the input elements in each partition.
+                unsafe {
+                    let v = _mm512_loadu_si512(vector.as_ptr().cast());
+                    _mm512_mask_compressstoreu_epi32(next.as_mut_ptr().add(zero).cast(), !mask, v);
+                    _mm512_mask_compressstoreu_epi32(next.as_mut_ptr().add(one).cast(), mask, v);
+                }
                 let ones = mask.count_ones() as usize;
-                let zeros = 8 - ones;
-                let packed = _mm256_permutevar8x32_epi32(
-                    value,
-                    _mm256_loadu_si256(PERM[mask].as_ptr().cast()),
-                );
-                let rotated = _mm256_permutevar8x32_epi32(
-                    packed,
-                    _mm256_add_epi32(order, _mm256_set1_epi32(zeros as i32)),
-                );
-                _mm256_maskstore_epi32(
-                    next.as_mut_ptr().add(zero).cast(),
-                    _mm256_cmpgt_epi32(_mm256_set1_epi32(zeros as i32), order),
-                    packed,
-                );
-                _mm256_maskstore_epi32(
-                    next.as_mut_ptr().add(one).cast(),
-                    _mm256_cmpgt_epi32(_mm256_set1_epi32(ones as i32), order),
-                    rotated,
-                );
-                zero += zeros;
                 one += ones;
-                i += 8;
+                zero += 16 - ones;
             }
-            for (j, &value) in chunk[i..].iter().enumerate() {
-                let bit = (word >> (i + j)) & 1 != 0;
+            for (j, &value) in tail.iter().enumerate() {
+                let bit = (word >> (vectors.len() * 16 + j)) & 1 != 0;
                 next[if bit { one } else { zero }] = value;
                 zero += !bit as usize;
                 one += bit as usize;
@@ -219,128 +211,93 @@ mod simd {
         }
     }
 
-    #[target_feature(enable = "avx2")]
+    #[target_feature(enable = "avx512f,avx512vpopcntdq")]
     #[inline]
-    unsafe fn popcount_avx2(value: __m256i) -> __m256i {
-        let lookup = _mm256_setr_epi8(
-            0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4, 0, 1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2,
-            3, 3, 4,
-        );
-        let mask = _mm256_set1_epi8(15);
-        let low = _mm256_shuffle_epi8(lookup, _mm256_and_si256(value, mask));
-        let high = _mm256_shuffle_epi8(
-            lookup,
-            _mm256_and_si256(_mm256_srli_epi16::<4>(value), mask),
-        );
-        _mm256_sad_epu8(_mm256_add_epi8(low, high), _mm256_setzero_si256())
-    }
-
-    #[target_feature(enable = "avx512f")]
-    #[inline]
-    unsafe fn greater_avx512(a: __m512i, b: __m512i) -> __m512i {
+    fn greater_avx512(a: __m512i, b: __m512i) -> __m512i {
         _mm512_maskz_set1_epi64(_mm512_cmpgt_epi64_mask(a, b), -1)
     }
 
-    #[target_feature(enable = "avx512f")]
-    #[inline]
-    unsafe fn gather_avx512<const SCALE: i32>(base: *const i64, index: __m512i) -> __m512i {
-        _mm512_i64gather_epi64::<SCALE>(index, base)
-    }
-
-    macro_rules! rank_lessthan {
-        ($name:ident, $feature:literal, $lanes:literal,
-         $load:ident, $store:ident, $set:ident, $gather:ident,
-         $add:ident, $sub:ident, $and:ident, $andnot:ident, $or:ident,
-         $left:ident, $right:ident, $gt:ident, $popcount:ident) => {
-            #[target_feature(enable = $feature)]
-            pub unsafe fn $name(vectors: &[BitVector], zeros: &[usize], states: &mut [[usize; 4]]) {
-                for chunk in states.chunks_exact_mut($lanes) {
-                    let mut starts = [0u64; $lanes];
-                    let mut ends = [0u64; $lanes];
-                    let mut keys = [0u64; $lanes];
-                    let mut values = [0u64; $lanes];
-                    for (i, state) in chunk.iter().enumerate() {
-                        starts[i] = state[0] as u64;
-                        ends[i] = state[1] as u64;
-                        keys[i] = state[2] as u64;
-                    }
-                    let mut start = $load(starts.as_ptr().cast());
-                    let mut end = $load(ends.as_ptr().cast());
-                    let key = $load(keys.as_ptr().cast());
-                    let mut value = $set(0);
-                    let one = $set(1);
-                    for (level, vector) in vectors.iter().enumerate() {
-                        let d = vectors.len() - 1 - level;
-                        let base = vector.blocks().as_ptr().cast::<i64>();
-                        let rank1 = |position| {
-                            let offset = $and(position, $set(63));
-                            let index = $left($right(position, $set(6)), one);
-                            let bits = $gather::<8>(base, index);
-                            let prefix = $gather::<8>(base, $add(index, one));
-                            $add(prefix, $popcount($and(bits, $sub($left(one, offset), one))))
-                        };
-                        let rank = rank1(start);
-                        let end_rank = rank1(end);
-                        let start0 = $sub(start, rank);
-                        let end0 = $sub(end, end_rank);
-                        let count = $sub(end0, start0);
-                        let mask = $gt($and($right(key, $set(d as i64)), one), $set(0));
-                        let zero = $set(zeros[level] as i64);
-                        start = $or($andnot(mask, start0), $and(mask, $add(zero, rank)));
-                        end = $or($andnot(mask, end0), $and(mask, $add(zero, end_rank)));
-                        value = $add(value, $and(mask, count));
-                    }
-                    $store(values.as_mut_ptr().cast(), value);
-                    for (i, state) in chunk.iter_mut().enumerate() {
-                        state[3] = values[i] as usize;
-                    }
-                }
-            }
-        };
-    }
-
-    rank_lessthan!(
-        rank_lessthan_avx2,
-        "avx2",
-        4,
-        _mm256_loadu_si256,
-        _mm256_storeu_si256,
-        _mm256_set1_epi64x,
-        _mm256_i64gather_epi64,
-        _mm256_add_epi64,
-        _mm256_sub_epi64,
-        _mm256_and_si256,
-        _mm256_andnot_si256,
-        _mm256_or_si256,
-        _mm256_sllv_epi64,
-        _mm256_srlv_epi64,
-        _mm256_cmpgt_epi64,
-        popcount_avx2
-    );
-    rank_lessthan!(
-        rank_lessthan_avx512,
-        "avx512f,avx512vpopcntdq",
-        8,
-        _mm512_loadu_si512,
-        _mm512_storeu_si512,
-        _mm512_set1_epi64,
-        gather_avx512,
-        _mm512_add_epi64,
-        _mm512_sub_epi64,
-        _mm512_and_si512,
-        _mm512_andnot_si512,
-        _mm512_or_si512,
-        _mm512_sllv_epi64,
-        _mm512_srlv_epi64,
-        greater_avx512,
-        _mm512_popcnt_epi64
-    );
-
     #[target_feature(enable = "avx512f,avx512vpopcntdq")]
-    pub unsafe fn quad_avx512(
-        layers: &[super::WaveletMatrixQuadVector],
+    /// # Safety
+    /// Vectors and zeros must describe the same binary wavelet matrix. The initial endpoints
+    /// in each state must lie in `0..=len` for that matrix.
+    pub unsafe fn rank_lessthan_avx512(
+        vectors: &[BitVector],
+        zeros: &[usize],
         states: &mut [[usize; 4]],
     ) {
+        for chunk in states.as_chunks_mut::<8>().0 {
+            let mut starts = [0u64; 8];
+            let mut ends = [0u64; 8];
+            let mut keys = [0u64; 8];
+            let mut values = [0u64; 8];
+            for (i, state) in chunk.iter().enumerate() {
+                starts[i] = state[0] as u64;
+                ends[i] = state[1] as u64;
+                keys[i] = state[2] as u64;
+            }
+            // SAFETY: each initialized array contains one full vector.
+            let (mut start, mut end, key) = unsafe {
+                (
+                    _mm512_loadu_si512(starts.as_ptr().cast()),
+                    _mm512_loadu_si512(ends.as_ptr().cast()),
+                    _mm512_loadu_si512(keys.as_ptr().cast()),
+                )
+            };
+            let mut value = _mm512_setzero_si512();
+            let one = _mm512_set1_epi64(1);
+            for (level, vector) in vectors.iter().enumerate() {
+                let d = vectors.len() - 1 - level;
+                let base = vector.blocks().as_ptr().cast::<i64>();
+                let rank1 = |position| {
+                    let offset = _mm512_and_si512(position, _mm512_set1_epi64(63));
+                    let index =
+                        _mm512_sllv_epi64(_mm512_srlv_epi64(position, _mm512_set1_epi64(6)), one);
+                    // SAFETY: stable partition ranks preserve endpoints in 0..=len.
+                    // Each block within that range stores two consecutive 64-bit fields.
+                    let (bits, prefix) = unsafe {
+                        (
+                            _mm512_i64gather_epi64::<8>(index, base),
+                            _mm512_i64gather_epi64::<8>(_mm512_add_epi64(index, one), base),
+                        )
+                    };
+                    let mask = _mm512_sub_epi64(_mm512_sllv_epi64(one, offset), one);
+                    _mm512_add_epi64(prefix, _mm512_popcnt_epi64(_mm512_and_si512(bits, mask)))
+                };
+                let rank = rank1(start);
+                let end_rank = rank1(end);
+                let start0 = _mm512_sub_epi64(start, rank);
+                let end0 = _mm512_sub_epi64(end, end_rank);
+                let count = _mm512_sub_epi64(end0, start0);
+                let mask = greater_avx512(
+                    _mm512_and_si512(_mm512_srlv_epi64(key, _mm512_set1_epi64(d as i64)), one),
+                    _mm512_setzero_si512(),
+                );
+                let zero = _mm512_set1_epi64(zeros[level] as i64);
+                start = _mm512_or_si512(
+                    _mm512_andnot_si512(mask, start0),
+                    _mm512_and_si512(mask, _mm512_add_epi64(zero, rank)),
+                );
+                end = _mm512_or_si512(
+                    _mm512_andnot_si512(mask, end0),
+                    _mm512_and_si512(mask, _mm512_add_epi64(zero, end_rank)),
+                );
+                value = _mm512_add_epi64(value, _mm512_and_si512(mask, count));
+            }
+            // SAFETY: values has space for one full vector.
+            unsafe { _mm512_storeu_si512(values.as_mut_ptr().cast(), value) };
+            for (i, state) in chunk.iter_mut().enumerate() {
+                state[3] = values[i] as usize;
+            }
+        }
+    }
+
+    #[target_feature(enable = "avx512f,avx512vpopcntdq")]
+    /// # Safety
+    /// Layers must describe the same quad wavelet matrix, and each state's initial endpoints
+    /// must lie in `0..=len` for that matrix. Each rank must be valid for its range, or the
+    /// state must have an empty range and rank zero (batch padding).
+    pub unsafe fn quad_avx512(layers: &[WaveletMatrixQuadVector], states: &mut [[usize; 4]]) {
         for chunk in states.as_chunks_mut::<8>().0 {
             let mut starts = [0u64; 8];
             let mut ends = [0u64; 8];
@@ -351,9 +308,14 @@ mod simd {
                 ends[i] = s[1] as u64;
                 keys[i] = s[2] as u64;
             }
-            let mut start = _mm512_loadu_si512(starts.as_ptr().cast());
-            let mut end = _mm512_loadu_si512(ends.as_ptr().cast());
-            let mut key = _mm512_loadu_si512(keys.as_ptr().cast());
+            // SAFETY: each initialized array contains one full vector.
+            let (mut start, mut end, mut key) = unsafe {
+                (
+                    _mm512_loadu_si512(starts.as_ptr().cast()),
+                    _mm512_loadu_si512(ends.as_ptr().cast()),
+                    _mm512_loadu_si512(keys.as_ptr().cast()),
+                )
+            };
             let mut code = _mm512_set1_epi64(0);
             let one = _mm512_set1_epi64(1);
             macro_rules! blend {
@@ -370,17 +332,30 @@ mod simd {
                         _mm512_srlv_epi64(pos, _mm512_set1_epi64(6)),
                         _mm512_set1_epi64(2),
                     );
-                    let lo = _mm512_and_si512(gather_avx512::<8>(base, i), mask);
-                    let hi =
-                        _mm512_and_si512(gather_avx512::<8>(base, _mm512_add_epi64(i, one)), mask);
+                    // SAFETY: stable partitions keep positions in 0..=len, including padding.
+                    // Each block stores four 64-bit fields.
+                    let (lo, hi, p01, p23) = unsafe {
+                        (
+                            _mm512_i64gather_epi64::<8>(i, base),
+                            _mm512_i64gather_epi64::<8>(_mm512_add_epi64(i, one), base),
+                            _mm512_i64gather_epi64::<8>(
+                                _mm512_add_epi64(i, _mm512_set1_epi64(2)),
+                                base,
+                            ),
+                            _mm512_i64gather_epi64::<8>(
+                                _mm512_add_epi64(i, _mm512_set1_epi64(3)),
+                                base,
+                            ),
+                        )
+                    };
+                    let lo = _mm512_and_si512(lo, mask);
+                    let hi = _mm512_and_si512(hi, mask);
                     let a = _mm512_popcnt_epi64(lo);
                     let b = _mm512_popcnt_epi64(hi);
                     let c = _mm512_popcnt_epi64(_mm512_and_si512(lo, hi));
-                    let p01 = gather_avx512::<8>(base, _mm512_add_epi64(i, _mm512_set1_epi64(2)));
-                    let p23 = gather_avx512::<8>(base, _mm512_add_epi64(i, _mm512_set1_epi64(3)));
                     let r0 = _mm512_add_epi64(
                         _mm512_and_si512(p01, _mm512_set1_epi64(u32::MAX as i64)),
-                        _mm512_add_epi64(_mm512_sub_epi64(_mm512_sub_epi64(offset, a), b), c),
+                        _mm512_sub_epi64(_mm512_sub_epi64(offset, a), _mm512_sub_epi64(b, c)),
                     );
                     let r1 = _mm512_add_epi64(
                         _mm512_srlv_epi64(p01, _mm512_set1_epi64(32)),
@@ -427,7 +402,8 @@ mod simd {
                     ),
                 );
             }
-            _mm512_storeu_si512(result.as_mut_ptr().cast(), code);
+            // SAFETY: result has space for one full vector.
+            unsafe { _mm512_storeu_si512(result.as_mut_ptr().cast(), code) };
             for (i, s) in chunk.iter_mut().enumerate() {
                 s[3] = result[i] as usize;
             }
@@ -445,7 +421,7 @@ pub struct WaveletMatrix<T> {
     quad_vectors: Vec<WaveletMatrixQuadVector>,
     compress: VecCompress<T>,
     #[cfg(target_arch = "x86_64")]
-    backend: super::SimdBackend,
+    has_avx512_vpopcntdq: bool,
 }
 
 impl<T> WaveletMatrix<T>
@@ -455,28 +431,21 @@ where
     pub fn new(v: Vec<T>) -> Self {
         if v.len() <= u32::MAX as usize {
             #[cfg(target_arch = "x86_64")]
-            let backend = super::simd_backend();
+            if is_x86_feature_detected!("avx512f") {
+                // SAFETY: AVX-512F is available and all indices fit in u32.
+                return unsafe { Self::new_avx512(v) };
+            }
+            #[cfg(target_arch = "x86_64")]
+            if is_x86_feature_detected!("avx2") {
+                // SAFETY: AVX2 is available and all indices fit in u32.
+                return unsafe { Self::new_avx2(v) };
+            }
             Self::from_values(
                 v,
                 |i| i as u32,
                 |i| i as usize,
-                |indices, d| {
-                    #[cfg(target_arch = "x86_64")]
-                    if backend != super::SimdBackend::Scalar && is_x86_feature_detected!("avx2") {
-                        // SAFETY: AVX2 is available.
-                        return unsafe { simd::pack_words(indices, d) };
-                    }
-                    Self::pack_words(indices, |i| (i >> d) & 1 != 0)
-                },
-                |indices, words, zeros, next| {
-                    #[cfg(target_arch = "x86_64")]
-                    if backend != super::SimdBackend::Scalar && is_x86_feature_detected!("avx2") {
-                        // SAFETY: AVX2 is available, and the partition buffers have equal length.
-                        unsafe { simd::partition_avx2(indices, words, zeros, next) };
-                        return;
-                    }
-                    Self::partition(indices, words, zeros, next);
-                },
+                |indices, d| Self::pack_words(indices, |i| (i >> d) & 1 != 0),
+                Self::partition,
             )
         } else {
             Self::from_values(
@@ -487,6 +456,38 @@ where
                 Self::partition,
             )
         }
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx2")]
+    /// # Safety
+    /// The number of values must fit in u32.
+    unsafe fn new_avx2(v: Vec<T>) -> Self {
+        Self::from_values(
+            v,
+            |i| i as u32,
+            |i| i as usize,
+            |indices, d| simd::pack_words_avx2(indices, d),
+            Self::partition,
+        )
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    /// # Safety
+    /// The number of values must fit in u32.
+    unsafe fn new_avx512(v: Vec<T>) -> Self {
+        Self::from_values(
+            v,
+            |i| i as u32,
+            |i| i as usize,
+            |indices, d| simd::pack_words_avx512(indices, d),
+            |indices, words, zeros, next| {
+                // SAFETY: from_values packs the bits of the indices, counts their zeros
+                // and provides an output buffer with the same length.
+                unsafe { simd::partition_avx512(indices, words, zeros, next) };
+            },
+        )
     }
 
     fn pack_words<I: Copy>(indices: &[I], bit: impl Fn(I) -> bool) -> Vec<u64> {
@@ -521,6 +522,7 @@ where
         }
     }
 
+    #[inline(always)]
     fn from_values<I: Copy>(
         v: Vec<T>,
         code: impl Fn(usize) -> I,
@@ -581,12 +583,8 @@ where
             quad_vectors,
             compress,
             #[cfg(target_arch = "x86_64")]
-            backend: match super::simd_backend() {
-                super::SimdBackend::Avx512 if !is_x86_feature_detected!("avx512vpopcntdq") => {
-                    super::SimdBackend::Avx2
-                }
-                backend => backend,
-            },
+            has_avx512_vpopcntdq: is_x86_feature_detected!("avx512f")
+                && is_x86_feature_detected!("avx512vpopcntdq"),
         }
     }
 
@@ -710,9 +708,37 @@ where
         range
     }
 
-    fn batch<const OP: u8>(&self, states: &mut [[usize; 4]; 16], count: usize) {
+    /// # Safety
+    /// The first count states must contain valid query ranges and ranks or zero padding.
+    #[inline]
+    unsafe fn batch<const OP: u8>(&self, states: &mut [[usize; 4]; 16], count: usize) {
         #[cfg(target_arch = "x86_64")]
-        if !cfg!(target_feature = "popcnt") && is_x86_feature_detected!("popcnt") {
+        if count >= 8 && self.has_avx512_vpopcntdq {
+            // SAFETY: both CPU features were detected. The caller checked the query
+            // states for this matrix and initialized unused lanes to zero.
+            unsafe {
+                match OP {
+                    QUANTILE if !self.quad_vectors.is_empty() => {
+                        simd::quad_avx512(
+                            &self.quad_vectors,
+                            &mut states[..count.next_multiple_of(8)],
+                        );
+                        return;
+                    }
+                    RANK_LESSTHAN if self.compress.size() > 1 && self.len <= u32::MAX as usize => {
+                        simd::rank_lessthan_avx512(
+                            &self.bit_vectors,
+                            &self.zeros,
+                            &mut states[..count.next_multiple_of(8)],
+                        );
+                        return;
+                    }
+                    _ => {}
+                }
+            }
+        }
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("popcnt") {
             // SAFETY: POPCNT is checked above.
             unsafe {
                 self.batch_popcnt::<OP>(states, count);
@@ -724,7 +750,7 @@ where
 
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "popcnt")]
-    unsafe fn batch_popcnt<const OP: u8>(&self, states: &mut [[usize; 4]; 16], count: usize) {
+    fn batch_popcnt<const OP: u8>(&self, states: &mut [[usize; 4]; 16], count: usize) {
         self.batch_inner::<OP>(states, count);
     }
 
@@ -741,17 +767,6 @@ where
             return;
         }
         if !self.quad_vectors.is_empty() && matches!(OP, ACCESS | RANK | QUANTILE) {
-            #[cfg(target_arch = "x86_64")]
-            if OP == QUANTILE && count >= 8 && self.backend == super::SimdBackend::Avx512 {
-                // SAFETY: checked batch ranges stay within the quad blocks after each
-                // stable partition. Construction restricts quad counters to u32, and
-                // the cached backend includes AVX512F and VPOPCNTDQ.
-                unsafe {
-                    simd::quad_avx512(&self.quad_vectors, &mut states[..count.next_multiple_of(8)]);
-                }
-                return;
-            }
-
             for (level, vector) in self.quad_vectors.iter().enumerate() {
                 let d = (self.quad_vectors.len() - level - 1) * 2;
                 #[cfg(target_arch = "x86_64")]
@@ -790,11 +805,11 @@ where
                         // SAFETY: stable partitions keep both endpoints within the next vector.
                         unsafe {
                             std::arch::x86_64::_mm_prefetch::<{ std::arch::x86_64::_MM_HINT_T0 }>(
-                                next.blocks.as_ptr().add(state[0] / 64).cast(),
+                                next.blocks.as_ptr().wrapping_add(state[0] / 64).cast(),
                             );
                             if OP != ACCESS {
                                 std::arch::x86_64::_mm_prefetch::<{ std::arch::x86_64::_MM_HINT_T0 }>(
-                                    next.blocks.as_ptr().add(state[1] / 64).cast(),
+                                    next.blocks.as_ptr().wrapping_add(state[1] / 64).cast(),
                                 );
                             }
                         }
@@ -805,33 +820,6 @@ where
         }
         let first = (matches!(OP, ACCESS | RANK | QUANTILE)
             && self.compress.size().is_power_of_two()) as usize;
-        #[cfg(target_arch = "x86_64")]
-        if OP == RANK_LESSTHAN && count >= 8 && self.len <= u32::MAX as usize {
-            // SAFETY: the caller checked each initial position. Rank transitions remain in
-            // 0..=len, including the sentinel block. Padding uses position zero. The
-            // backend was detected at construction, and x86-64 blocks contain two u64s.
-            unsafe {
-                match self.backend {
-                    super::SimdBackend::Avx512 => {
-                        simd::rank_lessthan_avx512(
-                            &self.bit_vectors[first..],
-                            &self.zeros[first..],
-                            &mut states[..count.next_multiple_of(8)],
-                        );
-                        return;
-                    }
-                    super::SimdBackend::Avx2 if self.len < 1048576 => {
-                        simd::rank_lessthan_avx2(
-                            &self.bit_vectors[first..],
-                            &self.zeros[first..],
-                            &mut states[..count.next_multiple_of(4)],
-                        );
-                        return;
-                    }
-                    _ => {}
-                }
-            }
-        }
         for d in (0..self.bit_length - first).rev() {
             let level = self.level(d);
             for state in &mut states[..count] {
@@ -844,9 +832,17 @@ where
                 };
                 let end0 = if OP == ACCESS { 0 } else { state[1] - end1 };
                 let count0 = if OP == ACCESS { 0 } else { end0 - start0 };
+                if OP == RANK_LESSTHAN {
+                    let bit = (state[2] >> d) & 1 != 0;
+                    state[0] =
+                        std::hint::select_unpredictable(bit, self.zeros[level] + start1, start0);
+                    state[1] = std::hint::select_unpredictable(bit, self.zeros[level] + end1, end0);
+                    state[3] += std::hint::select_unpredictable(bit, count0, 0);
+                    continue;
+                }
                 let bit = match OP {
                     ACCESS => bit,
-                    RANK | RANK_LESSTHAN => (state[2] >> d) & 1 != 0,
+                    RANK => (state[2] >> d) & 1 != 0,
                     _ => state[2] >= count0,
                 };
                 state[0] = if bit {
@@ -862,9 +858,6 @@ where
                 }
                 if OP == QUANTILE {
                     state[2] -= if bit { count0 } else { 0 };
-                }
-                if OP == RANK_LESSTHAN {
-                    state[3] += if bit { count0 } else { 0 };
                 }
             }
         }
@@ -905,7 +898,8 @@ where
                 assert!(index < self.len);
                 state[0] = index;
             }
-            self.batch::<ACCESS>(&mut states, indices.len());
+            // SAFETY: all input positions were checked and unused lanes are zero.
+            unsafe { self.batch::<ACCESS>(&mut states, indices.len()) };
             result.extend(
                 states[..indices.len()]
                     .iter()
@@ -935,7 +929,8 @@ where
                     *state = [range.start, range.end, index, 0];
                 }
             }
-            self.batch::<RANK>(&mut states, queries.len());
+            // SAFETY: all query endpoints were checked and unused lanes are zero.
+            unsafe { self.batch::<RANK>(&mut states, queries.len()) };
             result.extend(
                 states[..queries.len()]
                     .iter()
@@ -1036,7 +1031,8 @@ where
                 result.push(self.quantile(range.clone(), *k));
                 continue;
             }
-            self.batch::<QUANTILE>(&mut states, queries.len());
+            // SAFETY: all query endpoints and ranks were checked and unused lanes are zero.
+            unsafe { self.batch::<QUANTILE>(&mut states, queries.len()) };
             result.extend(
                 states[..queries.len()]
                     .iter()
@@ -1060,7 +1056,7 @@ where
         }
         let use_batch = ranks.len() < 1024;
         #[cfg(target_arch = "x86_64")]
-        let use_batch = use_batch || self.backend == super::SimdBackend::Avx512;
+        let use_batch = use_batch || self.has_avx512_vpopcntdq;
         // Sparse requests amortize less of the shared traversal's branching work.
         if use_batch && ranks.len() < self.compress.size().div_ceil(16) {
             return self.quantile_batch(ranks.iter().map(|&k| (range.clone(), k)));
@@ -1070,10 +1066,10 @@ where
             let mut stack = vec![(range, 0, 0, 0, ranks)];
             while let Some((range, base, index, level, ranks)) = stack.pop() {
                 if level == self.quad_vectors.len() {
-                    result.resize(
-                        result.len() + ranks.len(),
+                    result.extend(std::iter::repeat_n(
                         self.compress.values()[index].clone(),
-                    );
+                        ranks.len(),
+                    ));
                     continue;
                 }
                 if ranks.len() == 1 {
@@ -1224,7 +1220,8 @@ where
                     0,
                 ];
             }
-            self.batch::<RANK_LESSTHAN>(&mut states, queries.len());
+            // SAFETY: all query endpoints were checked and unused lanes are zero.
+            unsafe { self.batch::<RANK_LESSTHAN>(&mut states, queries.len()) };
             result.extend(states[..queries.len()].iter().map(|state| state[3]));
         }
         result
@@ -1366,7 +1363,8 @@ where
                     states[i * 2 + 1] = [range.start, range.end, upper, 0];
                 }
             }
-            self.batch::<RANK_LESSTHAN>(&mut states, queries.len() * 2);
+            // SAFETY: all query endpoints were checked and unused lanes are zero.
+            unsafe { self.batch::<RANK_LESSTHAN>(&mut states, queries.len() * 2) };
             result.extend(
                 states[..queries.len() * 2]
                     .as_chunks::<2>()
@@ -1702,6 +1700,22 @@ where
         &self,
         queries: impl IntoIterator<Item = (T, Range<usize>)>,
     ) -> Vec<M::T> {
+        self.fold_lessthan_batch_map(queries, |(_, sum)| sum)
+    }
+
+    /// Returns the count and aggregate below each query's threshold, in input order.
+    pub fn fold_lessthan_batch_with_count(
+        &self,
+        queries: impl IntoIterator<Item = (T, Range<usize>)>,
+    ) -> Vec<(usize, M::T)> {
+        self.fold_lessthan_batch_map(queries, |result| result)
+    }
+
+    fn fold_lessthan_batch_map<U>(
+        &self,
+        queries: impl IntoIterator<Item = (T, Range<usize>)>,
+        mut project: impl FnMut((usize, M::T)) -> U,
+    ) -> Vec<U> {
         let queries: Vec<_> = queries.into_iter().collect();
         let mut result = Vec::with_capacity(queries.len());
         for queries in queries.chunks(16) {
@@ -1720,7 +1734,7 @@ where
                 )
                 .into_iter()
                 .take(queries.len())
-                .map(|(_, sum)| sum),
+                .map(&mut project),
             );
         }
         result
@@ -1959,6 +1973,7 @@ mod tests {
                     let mut dynamic = wm.build_point_add::<Sum>(&weights);
                     let mut updated = weights.clone();
                     let mut less_sums = Vec::new();
+                    let mut less_counts_and_sums = Vec::new();
                     for (step, (bounds, range)) in queries.iter().enumerate() {
                         if n != 0 {
                             let i = if step == 0 { n - 1 } else { rng.random(0..n) };
@@ -1995,6 +2010,7 @@ mod tests {
                             updated_sum
                         );
                         less_sums.push(Box::new(sum));
+                        less_counts_and_sums.push((selected.len(), Box::new(sum)));
                         let mut actual = Vec::new();
                         let mut dimensions = Vec::new();
                         wm.query_less_than(bounds.end.clone(), range.clone(), |d, r| {
@@ -2019,6 +2035,12 @@ mod tests {
                             ),
                             less_sums[..q]
                         );
+                        assert_eq!(
+                            fold.fold_lessthan_batch_with_count(
+                                queries[..q].iter().map(|(v, r)| (v.end.clone(), r.clone()))
+                            ),
+                            less_counts_and_sums[..q]
+                        );
                     }
                 });
             }
@@ -2026,23 +2048,12 @@ mod tests {
     }
 
     fn for_each_backend<T>(wm: &mut WaveletMatrix<T>, mut test: impl FnMut(&WaveletMatrix<T>)) {
-        #[cfg(target_arch = "x86_64")]
-        for backend in [
-            crate::tools::SimdBackend::Scalar,
-            crate::tools::SimdBackend::Avx2,
-            crate::tools::SimdBackend::Avx512,
-        ] {
-            if (backend == crate::tools::SimdBackend::Avx2 && !is_x86_feature_detected!("avx2"))
-                || (backend == crate::tools::SimdBackend::Avx512
-                    && !(is_x86_feature_detected!("avx512f")
-                        && is_x86_feature_detected!("avx512vpopcntdq")))
-            {
-                continue;
-            }
-            wm.backend = backend;
-            test(wm);
-        }
-        #[cfg(not(target_arch = "x86_64"))]
         test(wm);
+        #[cfg(target_arch = "x86_64")]
+        if wm.has_avx512_vpopcntdq {
+            wm.has_avx512_vpopcntdq = false;
+            test(wm);
+            wm.has_avx512_vpopcntdq = true;
+        }
     }
 }

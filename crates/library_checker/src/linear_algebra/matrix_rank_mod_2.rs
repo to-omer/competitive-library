@@ -5,10 +5,14 @@ use competitive::{data_structure::BitSet, math::BitMatrix};
 pub fn matrix_rank_mod_2(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, m);
+    if m == 0 {
+        pp!(0);
+        return;
+    }
     // Transpose very tall matrices to avoid allocating millions of short rows.
     let transpose = n / 2 > m;
     let mut a = BitMatrix::zeros(if transpose { (m, n) } else { (n, m) });
-    if transpose && m >= 64 {
+    if transpose {
         let mut words = vec![0u64; m];
         for first in (0..n).step_by(64) {
             words.fill(0);
@@ -21,24 +25,19 @@ pub fn matrix_rank_mod_2(reader: impl Read, writer: impl Write) {
             for (row, &word) in a.data.iter_mut().zip(&words) {
                 row.words_mut()[first / 64] = word;
             }
-        }
-    } else {
-        for i in 0..if m == 0 { 0 } else { n } {
-            sc!(row: &str);
-            if !transpose {
-                a.data[i] = BitSet::from_binary(row).unwrap();
-            } else {
-                for (j, b) in row.bytes().enumerate() {
-                    a[j].words_mut()[i / 64] |= u64::from(b == b'1') << (i % 64);
-                }
-            }
-            if transpose
-                && i == 63
+            if m < 64
+                && first == 0
+                && n >= 64
                 && BitMatrix::new_with((m, 64), |row, col| a[row].get(col)).rank() == m
             {
                 pp!(m);
                 return;
             }
+        }
+    } else {
+        for row in &mut a.data {
+            sc!(s: &str);
+            *row = BitSet::from_binary(s).unwrap();
         }
     }
     pp!(a.rank());

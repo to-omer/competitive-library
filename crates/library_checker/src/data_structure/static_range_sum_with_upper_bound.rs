@@ -27,13 +27,12 @@ pub fn static_range_sum_with_upper_bound(reader: impl Read, writer: impl Write) 
 )]
 pub fn static_range_sum_with_upper_bound_wavelet_matrix(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [i64; n]);
+    sc!(n, q, a: [i64; n], queries: [(usize, usize, i64); iter q]);
     let weights = a.clone();
     let wm = WaveletMatrix::new(a);
     let fold = wm.build_fold::<AdditiveOperation<i64>>(&weights);
-    for _ in 0..q {
-        sc!(l, r, x: i64);
-        let (count, sum) = fold.fold_lessthan_with_count(x + 1, l..r);
+    let results = fold.fold_lessthan_batch_with_count(queries.map(|(l, r, x)| (x + 1, l..r)));
+    for (count, sum) in results {
         pp!(count, sum);
     }
 }
