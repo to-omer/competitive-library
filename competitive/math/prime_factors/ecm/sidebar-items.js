@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BOUND","SIGMAS","START","STEP"],"fn":["find_factor","suyama_curve"],"macro":[["curve_ladder",1]],"mod":["simd"],"static":["PLAN"],"struct":["Curve"],"type":["Point"]};

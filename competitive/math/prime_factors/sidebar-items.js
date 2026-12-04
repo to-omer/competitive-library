@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["divisors","find_factor","prime_factors","prime_factors_flatten"],"struct":["MontgomeryReduction64"]};
+window.SIDEBAR_ITEMS = {"fn":["append_factors","divisors","factor_near_square","find_factor","pollard_rho","prime_factors","prime_factors_flatten","prime_factors_flatten_batch","rho_step","trial_division"],"mod":["ecm"]};

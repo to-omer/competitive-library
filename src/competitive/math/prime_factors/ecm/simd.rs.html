@@ -1,0 +1,439 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/math/prime_factors/ecm/simd.rs`."><title>simd.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../../../" data-static-root-path="../../../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (5989b83b1 2026-12-03)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../../src-files.js"></script><script defer src="../../../../../static.files/main-419f3a3f.js"></script><script defer src="../../../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/math/prime_factors/ecm/</div>simd.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use </span><span class="kw">super</span>::<span class="kw">super</span>::{<a href="../../prime_factors.rs.html#73-85">append_factors</a>, <a href="../../prime_factors.rs.html#87-97">factor_near_square</a>, <a href="../../primality.rs.html#3-55">is_prime</a>, <a href="../../prime_factors.rs.html#114-173">pollard_rho</a>, <a href="../../prime_factors.rs.html#57-71">trial_division</a>};
+<a href=#2 id=2 data-nosnippet>2</a><span class="kw">use super</span>::{<a href="../../montgomery_reduction64.rs.html#7-10">MontgomeryReduction64</a>, <a href="../ecm.rs.html#17-46">PLAN</a>, <a href="../ecm.rs.html#3">Point</a>, <a href="../ecm.rs.html#14">SIGMAS</a>, <a href="../ecm.rs.html#13">START</a>, <a href="../ecm.rs.html#11">STEP</a>, <a href="../../gcd.rs.html#60-80">gcd</a>, <a href="../ecm.rs.html#107-129">suyama_curve</a>};
+<a href=#3 id=3 data-nosnippet>3</a><span class="kw">use </span>std::{<a href="https://doc.rust-lang.org/nightly/core/core_arch/arch/x86_64/index.html">arch::x86_64</a>::<span class="kw-2">*</span>, <a href="https://doc.rust-lang.org/nightly/alloc/collections/vec_deque/struct.VecDeque.html">collections::VecDeque</a>};
+<a href=#4 id=4 data-nosnippet>4</a>
+<a href=#5 id=5 data-nosnippet>5</a><span class="kw">const </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/constant.MASK.html">MASK</a>: <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a> = (<span class="number">1 </span>&lt;&lt; <span class="number">31</span>) - <span class="number">1</span>;
+<a href=#6 id=6 data-nosnippet>6</a>
+<a href=#7 id=7 data-nosnippet>7</a><span class="attr">#[derive(<a href="https://doc.rust-lang.org/nightly/core/clone/derive.Clone.html">Clone</a>, <a href="https://doc.rust-lang.org/nightly/core/marker/derive.Copy.html">Copy</a>)]
+<a href=#8 id=8 data-nosnippet>8</a></span><span class="kw">struct </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/struct.Task.html">Task</a> {
+<a href=#9 id=9 data-nosnippet>9</a>    index: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+<a href=#10 id=10 data-nosnippet>10</a>    modulus: <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>,
+<a href=#11 id=11 data-nosnippet>11</a>    attempt: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+<a href=#12 id=12 data-nosnippet>12</a>}
+<a href=#13 id=13 data-nosnippet>13</a>
+<a href=#14 id=14 data-nosnippet>14</a><span class="attr">#[inline]
+<a href=#15 id=15 data-nosnippet>15</a>#[target_feature(enable = <span class="string">"avx512f"</span>)]
+<a href=#16 id=16 data-nosnippet>16</a></span><span class="kw">fn </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/fn.compare_avx512.html">compare_avx512</a>(a: <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m512i.html">__m512i</a>, b: <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m512i.html">__m512i</a>) -&gt; <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m512i.html">__m512i</a> {
+<a href=#17 id=17 data-nosnippet>17</a>    <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx512f/fn._mm512_maskz_set1_epi64.html">_mm512_maskz_set1_epi64</a>(<a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx512f/fn._mm512_cmpgt_epi64_mask.html">_mm512_cmpgt_epi64_mask</a>(<a href="#16">a</a>, <a href="#16">b</a>), -<span class="number">1</span>)
+<a href=#18 id=18 data-nosnippet>18</a>}
+<a href=#19 id=19 data-nosnippet>19</a>
+<a href=#20 id=20 data-nosnippet>20</a><span class="macro">macro_rules!</span> <a href="../../../../../competitive/math/prime_factors/ecm/simd/macro.ecm_batch.html">ecm_batch</a> {
+<a href=#21 id=21 data-nosnippet>21</a>    (<span class="macro-nonterminal">$module</span>:ident, <span class="macro-nonterminal">$isa</span>:literal, <span class="macro-nonterminal">$register</span>:ty, <span class="macro-nonterminal">$width</span>:literal,
+<a href=#22 id=22 data-nosnippet>22</a>     <span class="macro-nonterminal">$add</span>:path, <span class="macro-nonterminal">$sub</span>:path, <span class="macro-nonterminal">$and</span>:path, <span class="macro-nonterminal">$gt</span>:path, <span class="macro-nonterminal">$shr</span>:path, <span class="macro-nonterminal">$mul</span>:path, <span class="macro-nonterminal">$fill</span>:path) =&gt; {
+<a href=#23 id=23 data-nosnippet>23</a>        <span class="kw">pub mod </span><span class="macro-nonterminal">$module </span>{
+<a href=#24 id=24 data-nosnippet>24</a>            <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#25 id=25 data-nosnippet>25</a>
+<a href=#26 id=26 data-nosnippet>26</a>            <span class="kw">const </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/avx512/constant.WIDTH.html">WIDTH</a>: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a> = <span class="macro-nonterminal">$width</span>;
+<a href=#27 id=27 data-nosnippet>27</a>            <span class="kw">type </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/avx512/type.Lanes.html">Lanes</a> = [<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>; WIDTH];
+<a href=#28 id=28 data-nosnippet>28</a>
+<a href=#29 id=29 data-nosnippet>29</a>            <span class="attr">#[derive(Clone, Copy)]
+<a href=#30 id=30 data-nosnippet>30</a>            </span><span class="kw">struct </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/avx512/struct.Vector.html">Vector</a>(<span class="macro-nonterminal">$register</span>);
+<a href=#31 id=31 data-nosnippet>31</a>
+<a href=#32 id=32 data-nosnippet>32</a>            <span class="kw">impl </span>Vector {
+<a href=#33 id=33 data-nosnippet>33</a>                <span class="attr">#[inline]
+<a href=#34 id=34 data-nosnippet>34</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#35 id=35 data-nosnippet>35</a>                </span><span class="kw">fn </span>add(<span class="self">self</span>, rhs: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
+<a href=#36 id=36 data-nosnippet>36</a>                    <span class="self">Self</span>(<span class="macro-nonterminal">$add</span>(<span class="self">self</span>.<span class="number">0</span>, rhs.<span class="number">0</span>))
+<a href=#37 id=37 data-nosnippet>37</a>                }
+<a href=#38 id=38 data-nosnippet>38</a>                <span class="attr">#[inline]
+<a href=#39 id=39 data-nosnippet>39</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#40 id=40 data-nosnippet>40</a>                </span><span class="kw">fn </span>sub(<span class="self">self</span>, rhs: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
+<a href=#41 id=41 data-nosnippet>41</a>                    <span class="self">Self</span>(<span class="macro-nonterminal">$sub</span>(<span class="self">self</span>.<span class="number">0</span>, rhs.<span class="number">0</span>))
+<a href=#42 id=42 data-nosnippet>42</a>                }
+<a href=#43 id=43 data-nosnippet>43</a>                <span class="attr">#[inline]
+<a href=#44 id=44 data-nosnippet>44</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#45 id=45 data-nosnippet>45</a>                </span><span class="kw">fn </span>and(<span class="self">self</span>, rhs: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
+<a href=#46 id=46 data-nosnippet>46</a>                    <span class="self">Self</span>(<span class="macro-nonterminal">$and</span>(<span class="self">self</span>.<span class="number">0</span>, rhs.<span class="number">0</span>))
+<a href=#47 id=47 data-nosnippet>47</a>                }
+<a href=#48 id=48 data-nosnippet>48</a>                <span class="attr">#[inline]
+<a href=#49 id=49 data-nosnippet>49</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#50 id=50 data-nosnippet>50</a>                </span><span class="kw">fn </span>gt(<span class="self">self</span>, rhs: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
+<a href=#51 id=51 data-nosnippet>51</a>                    <span class="self">Self</span>(<span class="macro-nonterminal">$gt</span>(<span class="self">self</span>.<span class="number">0</span>, rhs.<span class="number">0</span>))
+<a href=#52 id=52 data-nosnippet>52</a>                }
+<a href=#53 id=53 data-nosnippet>53</a>                <span class="attr">#[inline]
+<a href=#54 id=54 data-nosnippet>54</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#55 id=55 data-nosnippet>55</a>                </span><span class="kw">fn </span>high(<span class="self">self</span>) -&gt; <span class="self">Self </span>{
+<a href=#56 id=56 data-nosnippet>56</a>                    <span class="self">Self</span>(<span class="macro-nonterminal">$shr</span>(<span class="self">self</span>.<span class="number">0</span>))
+<a href=#57 id=57 data-nosnippet>57</a>                }
+<a href=#58 id=58 data-nosnippet>58</a>                <span class="attr">#[inline]
+<a href=#59 id=59 data-nosnippet>59</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#60 id=60 data-nosnippet>60</a>                </span><span class="kw">fn </span>mul_low(<span class="self">self</span>, rhs: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
+<a href=#61 id=61 data-nosnippet>61</a>                    <span class="self">Self</span>(<span class="macro-nonterminal">$mul</span>(<span class="self">self</span>.<span class="number">0</span>, rhs.<span class="number">0</span>))
+<a href=#62 id=62 data-nosnippet>62</a>                }
+<a href=#63 id=63 data-nosnippet>63</a>                <span class="attr">#[inline]
+<a href=#64 id=64 data-nosnippet>64</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#65 id=65 data-nosnippet>65</a>                </span><span class="kw">fn </span>splat(x: <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>) -&gt; <span class="self">Self </span>{
+<a href=#66 id=66 data-nosnippet>66</a>                    <span class="self">Self</span>(<span class="macro-nonterminal">$fill</span>(x <span class="kw">as </span>i64))
+<a href=#67 id=67 data-nosnippet>67</a>                }
+<a href=#68 id=68 data-nosnippet>68</a>                <span class="attr">#[inline]
+<a href=#69 id=69 data-nosnippet>69</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#70 id=70 data-nosnippet>70</a>                </span><span class="kw">fn </span>from_lanes(lanes: Lanes) -&gt; <span class="self">Self </span>{
+<a href=#71 id=71 data-nosnippet>71</a>                    <span class="comment">// SAFETY: The register and array have the same 64-bit lane layout.
+<a href=#72 id=72 data-nosnippet>72</a>                    </span><span class="self">Self</span>(<span class="kw">unsafe </span>{ std::mem::transmute::&lt;Lanes, <span class="macro-nonterminal">$register</span>&gt;(lanes) })
+<a href=#73 id=73 data-nosnippet>73</a>                }
+<a href=#74 id=74 data-nosnippet>74</a>                <span class="attr">#[inline]
+<a href=#75 id=75 data-nosnippet>75</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#76 id=76 data-nosnippet>76</a>                </span><span class="kw">fn </span>lanes(<span class="self">self</span>) -&gt; Lanes {
+<a href=#77 id=77 data-nosnippet>77</a>                    <span class="comment">// SAFETY: Every 64-bit bit pattern is a valid array element.
+<a href=#78 id=78 data-nosnippet>78</a>                    </span><span class="kw">unsafe </span>{ std::mem::transmute::&lt;<span class="macro-nonterminal">$register</span>, Lanes&gt;(<span class="self">self</span>.<span class="number">0</span>) }
+<a href=#79 id=79 data-nosnippet>79</a>                }
+<a href=#80 id=80 data-nosnippet>80</a>            }
+<a href=#81 id=81 data-nosnippet>81</a>
+<a href=#82 id=82 data-nosnippet>82</a>            <span class="kw">struct </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/avx512/struct.Curve.html">Curve</a> {
+<a href=#83 id=83 data-nosnippet>83</a>                modulus_low: Vector,
+<a href=#84 id=84 data-nosnippet>84</a>                modulus_high: Vector,
+<a href=#85 id=85 data-nosnippet>85</a>                twice_modulus: Vector,
+<a href=#86 id=86 data-nosnippet>86</a>                inverse: Vector,
+<a href=#87 id=87 data-nosnippet>87</a>                a24: Vector,
+<a href=#88 id=88 data-nosnippet>88</a>            }
+<a href=#89 id=89 data-nosnippet>89</a>
+<a href=#90 id=90 data-nosnippet>90</a>            <span class="kw">impl </span>Curve {
+<a href=#91 id=91 data-nosnippet>91</a>                <span class="attr">#[inline]
+<a href=#92 id=92 data-nosnippet>92</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#93 id=93 data-nosnippet>93</a>                </span><span class="kw">fn </span>mul(<span class="kw-2">&amp;</span><span class="self">self</span>, a: Vector, b: Vector) -&gt; Vector {
+<a href=#94 id=94 data-nosnippet>94</a>                    <span class="comment">// With n &lt; 2^60 and a,b &lt; 2n, ab &lt; n*2^62, so REDC returns &lt; 2n.
+<a href=#95 id=95 data-nosnippet>95</a>                    // At radix 2^31 the first carry numerator is &lt; 2^63. The second
+<a href=#96 id=96 data-nosnippet>96</a>                    // is &lt; 3*2^62 since a1,b1 &lt; 2^30 and modulus_high &lt; 2^29.
+<a href=#97 id=97 data-nosnippet>97</a>                    </span><span class="kw">let </span>mask = Vector::splat(MASK);
+<a href=#98 id=98 data-nosnippet>98</a>                    <span class="kw">let </span>(a0, a1) = (a.and(mask), a.high());
+<a href=#99 id=99 data-nosnippet>99</a>                    <span class="kw">let </span>(b0, b1) = (b.and(mask), b.high());
+<a href=#100 id=100 data-nosnippet>100</a>                    <span class="kw">let </span>low = a0.mul_low(b0);
+<a href=#101 id=101 data-nosnippet>101</a>                    <span class="kw">let </span>q0 = low.mul_low(<span class="self">self</span>.inverse).and(mask);
+<a href=#102 id=102 data-nosnippet>102</a>                    <span class="kw">let </span>mid = low
+<a href=#103 id=103 data-nosnippet>103</a>                        .add(q0.mul_low(<span class="self">self</span>.modulus_low))
+<a href=#104 id=104 data-nosnippet>104</a>                        .high()
+<a href=#105 id=105 data-nosnippet>105</a>                        .add(a0.mul_low(b1))
+<a href=#106 id=106 data-nosnippet>106</a>                        .add(a1.mul_low(b0))
+<a href=#107 id=107 data-nosnippet>107</a>                        .add(q0.mul_low(<span class="self">self</span>.modulus_high));
+<a href=#108 id=108 data-nosnippet>108</a>                    <span class="kw">let </span>q1 = mid.mul_low(<span class="self">self</span>.inverse).and(mask);
+<a href=#109 id=109 data-nosnippet>109</a>                    mid.add(q1.mul_low(<span class="self">self</span>.modulus_low))
+<a href=#110 id=110 data-nosnippet>110</a>                        .high()
+<a href=#111 id=111 data-nosnippet>111</a>                        .add(a1.mul_low(b1))
+<a href=#112 id=112 data-nosnippet>112</a>                        .add(q1.mul_low(<span class="self">self</span>.modulus_high))
+<a href=#113 id=113 data-nosnippet>113</a>                }
+<a href=#114 id=114 data-nosnippet>114</a>
+<a href=#115 id=115 data-nosnippet>115</a>                <span class="attr">#[inline]
+<a href=#116 id=116 data-nosnippet>116</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#117 id=117 data-nosnippet>117</a>                </span><span class="kw">fn </span>sum(<span class="kw-2">&amp;</span><span class="self">self</span>, a: Vector, b: Vector) -&gt; Vector {
+<a href=#118 id=118 data-nosnippet>118</a>                    <span class="kw">let </span>sum = a.add(b);
+<a href=#119 id=119 data-nosnippet>119</a>                    <span class="kw">let </span>limit = <span class="self">self</span>.twice_modulus.sub(Vector::splat(<span class="number">1</span>));
+<a href=#120 id=120 data-nosnippet>120</a>                    sum.sub(sum.gt(limit).and(<span class="self">self</span>.twice_modulus))
+<a href=#121 id=121 data-nosnippet>121</a>                }
+<a href=#122 id=122 data-nosnippet>122</a>
+<a href=#123 id=123 data-nosnippet>123</a>                <span class="attr">#[inline]
+<a href=#124 id=124 data-nosnippet>124</a>                #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#125 id=125 data-nosnippet>125</a>                </span><span class="kw">fn </span>sub(<span class="kw-2">&amp;</span><span class="self">self</span>, a: Vector, b: Vector) -&gt; Vector {
+<a href=#126 id=126 data-nosnippet>126</a>                    a.sub(b).add(b.gt(a).and(<span class="self">self</span>.twice_modulus))
+<a href=#127 id=127 data-nosnippet>127</a>                }
+<a href=#128 id=128 data-nosnippet>128</a>
+<a href=#129 id=129 data-nosnippet>129</a>                <span class="macro">curve_ladder!</span>(Vector, inline, target_feature(enable = <span class="macro-nonterminal">$isa</span>));
+<a href=#130 id=130 data-nosnippet>130</a>            }
+<a href=#131 id=131 data-nosnippet>131</a>
+<a href=#132 id=132 data-nosnippet>132</a>            <span class="attr">#[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#133 id=133 data-nosnippet>133</a>            </span><span class="kw">fn </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/avx512/fn.find_factors.html">find_factors</a>(tasks: [<span class="prelude-ty">Option</span>&lt;Task&gt;; WIDTH]) -&gt; Lanes {
+<a href=#134 id=134 data-nosnippet>134</a>                <span class="kw">let </span><span class="kw-2">mut </span>found = [<span class="number">0</span>; WIDTH];
+<a href=#135 id=135 data-nosnippet>135</a>                <span class="kw">let </span><span class="kw-2">mut </span>viable = [<span class="bool-val">false</span>; WIDTH];
+<a href=#136 id=136 data-nosnippet>136</a>                <span class="kw">let </span><span class="kw-2">mut </span>lanes = [[<span class="number">0</span>; WIDTH]; <span class="number">4</span>];
+<a href=#137 id=137 data-nosnippet>137</a>                <span class="kw">let </span>moduli = tasks.map(|task| task.map_or(<span class="number">29</span>, |task| task.modulus));
+<a href=#138 id=138 data-nosnippet>138</a>                <span class="kw">for </span>(i, task) <span class="kw">in </span>tasks.into_iter().enumerate() {
+<a href=#139 id=139 data-nosnippet>139</a>                    <span class="kw">let </span><span class="prelude-val">Some</span>(task) = task <span class="kw">else </span>{ <span class="kw">continue </span>};
+<a href=#140 id=140 data-nosnippet>140</a>                    <span class="kw">let </span>n = task.modulus;
+<a href=#141 id=141 data-nosnippet>141</a>                    <span class="kw">match </span>suyama_curve(n, SIGMAS[task.attempt]) {
+<a href=#142 id=142 data-nosnippet>142</a>                        <span class="prelude-val">Ok</span>((x, z, a24)) =&gt; {
+<a href=#143 id=143 data-nosnippet>143</a>                            <span class="kw">let </span>encode = |x| ((u128::from(x) &lt;&lt; <span class="number">62</span>) % u128::from(n)) <span class="kw">as </span>u64;
+<a href=#144 id=144 data-nosnippet>144</a>                            <span class="kw">for </span>(column, value) <span class="kw">in </span>lanes.iter_mut().zip([
+<a href=#145 id=145 data-nosnippet>145</a>                                negative_inverse(n),
+<a href=#146 id=146 data-nosnippet>146</a>                                encode(a24),
+<a href=#147 id=147 data-nosnippet>147</a>                                encode(x),
+<a href=#148 id=148 data-nosnippet>148</a>                                encode(z),
+<a href=#149 id=149 data-nosnippet>149</a>                            ]) {
+<a href=#150 id=150 data-nosnippet>150</a>                                column[i] = value;
+<a href=#151 id=151 data-nosnippet>151</a>                            }
+<a href=#152 id=152 data-nosnippet>152</a>                            viable[i] = <span class="bool-val">true</span>;
+<a href=#153 id=153 data-nosnippet>153</a>                        }
+<a href=#154 id=154 data-nosnippet>154</a>                        <span class="prelude-val">Err</span>(d) <span class="kw">if </span>d &lt; n =&gt; found[i] = d,
+<a href=#155 id=155 data-nosnippet>155</a>                        <span class="prelude-val">Err</span>(<span class="kw">_</span>) =&gt; {}
+<a href=#156 id=156 data-nosnippet>156</a>                    }
+<a href=#157 id=157 data-nosnippet>157</a>                }
+<a href=#158 id=158 data-nosnippet>158</a>                <span class="kw">let </span>[inverse, a24, x, z] = lanes.map(|lane| Vector::from_lanes(lane));
+<a href=#159 id=159 data-nosnippet>159</a>                <span class="kw">let </span>modulus = Vector::from_lanes(moduli);
+<a href=#160 id=160 data-nosnippet>160</a>                <span class="kw">let </span>curve = Curve {
+<a href=#161 id=161 data-nosnippet>161</a>                    modulus_low: modulus.and(Vector::splat(MASK)),
+<a href=#162 id=162 data-nosnippet>162</a>                    modulus_high: modulus.high(),
+<a href=#163 id=163 data-nosnippet>163</a>                    twice_modulus: modulus.add(modulus),
+<a href=#164 id=164 data-nosnippet>164</a>                    inverse,
+<a href=#165 id=165 data-nosnippet>165</a>                    a24,
+<a href=#166 id=166 data-nosnippet>166</a>                };
+<a href=#167 id=167 data-nosnippet>167</a>                <span class="kw">let </span><span class="kw-2">mut </span>point = (x, z);
+<a href=#168 id=168 data-nosnippet>168</a>                <span class="kw">for </span><span class="kw-2">&amp;</span>power <span class="kw">in </span><span class="kw-2">&amp;</span>PLAN.<span class="number">0 </span>{
+<a href=#169 id=169 data-nosnippet>169</a>                    point = curve.scale(point, power);
+<a href=#170 id=170 data-nosnippet>170</a>                }
+<a href=#171 id=171 data-nosnippet>171</a>                <span class="kw">if </span>collect_divisors(moduli, point.<span class="number">1</span>.lanes(), <span class="kw-2">&amp;mut </span>viable, <span class="kw-2">&amp;mut </span>found) {
+<a href=#172 id=172 data-nosnippet>172</a>                    <span class="kw">return </span>found;
+<a href=#173 id=173 data-nosnippet>173</a>                }
+<a href=#174 id=174 data-nosnippet>174</a>
+<a href=#175 id=175 data-nosnippet>175</a>                <span class="kw">let </span>small = curve.odd_multiples(point);
+<a href=#176 id=176 data-nosnippet>176</a>                <span class="kw">let </span>jump = curve.double(small[STEP / <span class="number">4</span>]);
+<a href=#177 id=177 data-nosnippet>177</a>                <span class="kw">let </span>(<span class="kw-2">mut </span>large, <span class="kw-2">mut </span>next) = (jump, curve.double(jump));
+<a href=#178 id=178 data-nosnippet>178</a>                <span class="kw">let </span><span class="kw-2">mut </span>product = Vector::splat(<span class="number">1</span>);
+<a href=#179 id=179 data-nosnippet>179</a>                <span class="kw">for </span>(center, <span class="kw-2">mut </span>distances) <span class="kw">in </span>PLAN.<span class="number">1</span>.iter().copied().enumerate().skip(<span class="number">1</span>) {
+<a href=#180 id=180 data-nosnippet>180</a>                    <span class="kw">while </span>distances != <span class="number">0 </span>{
+<a href=#181 id=181 data-nosnippet>181</a>                        <span class="kw">let </span>(x, z) = small[distances.trailing_zeros() <span class="kw">as </span>usize / <span class="number">2</span>];
+<a href=#182 id=182 data-nosnippet>182</a>                        <span class="kw">let </span>difference = curve.sub(curve.mul(x, large.<span class="number">1</span>), curve.mul(z, large.<span class="number">0</span>));
+<a href=#183 id=183 data-nosnippet>183</a>                        product = curve.mul(product, difference);
+<a href=#184 id=184 data-nosnippet>184</a>                        distances &amp;= distances - <span class="number">1</span>;
+<a href=#185 id=185 data-nosnippet>185</a>                    }
+<a href=#186 id=186 data-nosnippet>186</a>                    <span class="kw">if </span>center.is_multiple_of(<span class="number">16</span>) {
+<a href=#187 id=187 data-nosnippet>187</a>                        <span class="kw">if </span>collect_divisors(moduli, product.lanes(), <span class="kw-2">&amp;mut </span>viable, <span class="kw-2">&amp;mut </span>found) {
+<a href=#188 id=188 data-nosnippet>188</a>                            <span class="kw">return </span>found;
+<a href=#189 id=189 data-nosnippet>189</a>                        }
+<a href=#190 id=190 data-nosnippet>190</a>                        product = Vector::splat(<span class="number">1</span>);
+<a href=#191 id=191 data-nosnippet>191</a>                    }
+<a href=#192 id=192 data-nosnippet>192</a>                    (large, next) = (next, curve.add(next, jump, large));
+<a href=#193 id=193 data-nosnippet>193</a>                }
+<a href=#194 id=194 data-nosnippet>194</a>                collect_divisors(moduli, product.lanes(), <span class="kw-2">&amp;mut </span>viable, <span class="kw-2">&amp;mut </span>found);
+<a href=#195 id=195 data-nosnippet>195</a>                found
+<a href=#196 id=196 data-nosnippet>196</a>            }
+<a href=#197 id=197 data-nosnippet>197</a>
+<a href=#198 id=198 data-nosnippet>198</a>            <span class="attr">#[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#199 id=199 data-nosnippet>199</a>            </span><span class="kw">pub fn </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/avx512/fn.factorize.html">factorize</a>(values: <span class="kw">impl </span>IntoIterator&lt;Item = u64&gt;) -&gt; Vec&lt;Vec&lt;u64&gt;&gt; {
+<a href=#200 id=200 data-nosnippet>200</a>                <span class="kw">let </span>(<span class="kw-2">mut </span>factors, <span class="kw-2">mut </span>pending) = prepare(values);
+<a href=#201 id=201 data-nosnippet>201</a>                <span class="kw">while </span>!pending.is_empty() {
+<a href=#202 id=202 data-nosnippet>202</a>                    <span class="kw">let </span>tasks = std::array::from_fn(|<span class="kw">_</span>| pending.pop_front());
+<a href=#203 id=203 data-nosnippet>203</a>                    <span class="kw">for </span>(task, divisor) <span class="kw">in </span>tasks.into_iter().zip(find_factors(tasks)) {
+<a href=#204 id=204 data-nosnippet>204</a>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(task) = task {
+<a href=#205 id=205 data-nosnippet>205</a>                            finish(task, divisor, <span class="kw-2">&amp;mut </span>factors, <span class="kw-2">&amp;mut </span>pending);
+<a href=#206 id=206 data-nosnippet>206</a>                        }
+<a href=#207 id=207 data-nosnippet>207</a>                    }
+<a href=#208 id=208 data-nosnippet>208</a>                }
+<a href=#209 id=209 data-nosnippet>209</a>                factors
+<a href=#210 id=210 data-nosnippet>210</a>            }
+<a href=#211 id=211 data-nosnippet>211</a>
+<a href=#212 id=212 data-nosnippet>212</a>            <span class="attr">#[cfg(test)]
+<a href=#213 id=213 data-nosnippet>213</a>            #[target_feature(enable = <span class="macro-nonterminal">$isa</span>)]
+<a href=#214 id=214 data-nosnippet>214</a>            </span><span class="kw">pub fn </span>check_products() {
+<a href=#215 id=215 data-nosnippet>215</a>                <span class="kw">let </span>n: Lanes = std::array::from_fn(|i| (<span class="number">1 </span>&lt;&lt; <span class="number">60</span>) - <span class="number">2 </span>* i <span class="kw">as </span>u64 - <span class="number">1</span>);
+<a href=#216 id=216 data-nosnippet>216</a>                <span class="kw">let </span>a = n.map(|n| <span class="number">2 </span>* n - <span class="number">1</span>);
+<a href=#217 id=217 data-nosnippet>217</a>                <span class="kw">let </span>b = n.map(|n| <span class="number">2 </span>* n - <span class="number">3</span>);
+<a href=#218 id=218 data-nosnippet>218</a>                <span class="kw">let </span>modulus = Vector::from_lanes(n);
+<a href=#219 id=219 data-nosnippet>219</a>                <span class="kw">let </span>inverse = Vector::from_lanes(n.map(negative_inverse));
+<a href=#220 id=220 data-nosnippet>220</a>                <span class="kw">let </span>curve = Curve {
+<a href=#221 id=221 data-nosnippet>221</a>                    modulus_low: modulus.and(Vector::splat(MASK)),
+<a href=#222 id=222 data-nosnippet>222</a>                    modulus_high: modulus.high(),
+<a href=#223 id=223 data-nosnippet>223</a>                    twice_modulus: modulus.add(modulus),
+<a href=#224 id=224 data-nosnippet>224</a>                    inverse,
+<a href=#225 id=225 data-nosnippet>225</a>                    a24: Vector::splat(<span class="number">0</span>),
+<a href=#226 id=226 data-nosnippet>226</a>                };
+<a href=#227 id=227 data-nosnippet>227</a>                <span class="kw">let </span>products = curve
+<a href=#228 id=228 data-nosnippet>228</a>                    .mul(Vector::from_lanes(a), Vector::from_lanes(b))
+<a href=#229 id=229 data-nosnippet>229</a>                    .lanes();
+<a href=#230 id=230 data-nosnippet>230</a>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..WIDTH {
+<a href=#231 id=231 data-nosnippet>231</a>                    <span class="kw">let </span>n = n[i] <span class="kw">as </span>u128;
+<a href=#232 id=232 data-nosnippet>232</a>                    <span class="kw">let </span>r = products[i] <span class="kw">as </span>u128;
+<a href=#233 id=233 data-nosnippet>233</a>                    <span class="macro">assert!</span>(r &lt; <span class="number">2 </span>* n);
+<a href=#234 id=234 data-nosnippet>234</a>                    <span class="macro">assert_eq!</span>((r &lt;&lt; <span class="number">62</span>) % n, a[i] <span class="kw">as </span>u128 * b[i] <span class="kw">as </span>u128 % n);
+<a href=#235 id=235 data-nosnippet>235</a>                }
+<a href=#236 id=236 data-nosnippet>236</a>            }
+<a href=#237 id=237 data-nosnippet>237</a>        }
+<a href=#238 id=238 data-nosnippet>238</a>    };
+<a href=#239 id=239 data-nosnippet>239</a>}
+<a href=#240 id=240 data-nosnippet>240</a>
+<a href=#241 id=241 data-nosnippet>241</a><a href="#20-239">ecm_batch!</a>(
+<a href=#242 id=242 data-nosnippet>242</a>    <a href="../../../../../competitive/math/prime_factors/ecm/simd/avx2/index.html">avx2</a>,
+<a href=#243 id=243 data-nosnippet>243</a>    <span class="string">"avx2"</span>,
+<a href=#244 id=244 data-nosnippet>244</a>    <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html">__m256i</a>,
+<a href=#245 id=245 data-nosnippet>245</a>    <span class="number">4</span>,
+<a href=#246 id=246 data-nosnippet>246</a>    _mm256_add_epi64,
+<a href=#247 id=247 data-nosnippet>247</a>    _mm256_sub_epi64,
+<a href=#248 id=248 data-nosnippet>248</a>    _mm256_and_si256,
+<a href=#249 id=249 data-nosnippet>249</a>    _mm256_cmpgt_epi64,
+<a href=#250 id=250 data-nosnippet>250</a>    _mm256_srli_epi64::&lt;<span class="number">31</span>&gt;,
+<a href=#251 id=251 data-nosnippet>251</a>    _mm256_mul_epu32,
+<a href=#252 id=252 data-nosnippet>252</a>    _mm256_set1_epi64x
+<a href=#253 id=253 data-nosnippet>253</a>);
+<a href=#254 id=254 data-nosnippet>254</a><a href="#20-239">ecm_batch!</a>(
+<a href=#255 id=255 data-nosnippet>255</a>    <a href="../../../../../competitive/math/prime_factors/ecm/simd/avx512/index.html">avx512</a>,
+<a href=#256 id=256 data-nosnippet>256</a>    <span class="string">"avx512f"</span>,
+<a href=#257 id=257 data-nosnippet>257</a>    <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m512i.html">__m512i</a>,
+<a href=#258 id=258 data-nosnippet>258</a>    <span class="number">8</span>,
+<a href=#259 id=259 data-nosnippet>259</a>    _mm512_add_epi64,
+<a href=#260 id=260 data-nosnippet>260</a>    _mm512_sub_epi64,
+<a href=#261 id=261 data-nosnippet>261</a>    _mm512_and_si512,
+<a href=#262 id=262 data-nosnippet>262</a>    compare_avx512,
+<a href=#263 id=263 data-nosnippet>263</a>    _mm512_srli_epi64::&lt;<span class="number">31</span>&gt;,
+<a href=#264 id=264 data-nosnippet>264</a>    _mm512_mul_epu32,
+<a href=#265 id=265 data-nosnippet>265</a>    _mm512_set1_epi64
+<a href=#266 id=266 data-nosnippet>266</a>);
+<a href=#267 id=267 data-nosnippet>267</a>
+<a href=#268 id=268 data-nosnippet>268</a><span class="attr">#[inline]
+<a href=#269 id=269 data-nosnippet>269</a></span><span class="kw">fn </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/fn.negative_inverse.html">negative_inverse</a>(n: <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>) -&gt; <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a> {
+<a href=#270 id=270 data-nosnippet>270</a>    <span class="kw">let </span><span class="kw-2">mut </span>inverse = <a href="#269">n</a>;
+<a href=#271 id=271 data-nosnippet>271</a>    <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">4 </span>{
+<a href=#272 id=272 data-nosnippet>272</a>        inverse = inverse.wrapping_mul(<span class="number">2u64</span>.wrapping_sub(n.wrapping_mul(inverse)));
+<a href=#273 id=273 data-nosnippet>273</a>    }
+<a href=#274 id=274 data-nosnippet>274</a>    <span class="comment">// For odd n, n² = 1 mod 8. Four Newton steps give 48 correct bits.
+<a href=#275 id=275 data-nosnippet>275</a>    </span><a href="#270">inverse</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.u64.html#method.wrapping_neg">wrapping_neg</a>() &amp; <a href="#5">MASK</a>
+<a href=#276 id=276 data-nosnippet>276</a>}
+<a href=#277 id=277 data-nosnippet>277</a>
+<a href=#278 id=278 data-nosnippet>278</a><span class="kw">fn </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/fn.prepare.html">prepare</a>(values: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.IntoIterator.html">IntoIterator</a>&lt;Item = <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;) -&gt; (<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;&gt;, <a href="https://doc.rust-lang.org/nightly/alloc/collections/vec_deque/struct.VecDeque.html">VecDeque</a>&lt;<a href="#8-12">Task</a>&gt;) {
+<a href=#279 id=279 data-nosnippet>279</a>    <span class="kw">let </span><span class="kw-2">mut </span>factors = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.new">new</a>();
+<a href=#280 id=280 data-nosnippet>280</a>    <span class="kw">let </span><span class="kw-2">mut </span>pending = <a href="https://doc.rust-lang.org/nightly/alloc/collections/vec_deque/struct.VecDeque.html">VecDeque</a>::<a href="https://doc.rust-lang.org/nightly/alloc/collections/vec_deque/struct.VecDeque.html#method.new">new</a>();
+<a href=#281 id=281 data-nosnippet>281</a>    <span class="kw">for </span>value <span class="kw">in </span>values {
+<a href=#282 id=282 data-nosnippet>282</a>        <span class="kw">let </span>(n, <span class="kw-2">mut </span>row) = trial_division(value);
+<a href=#283 id=283 data-nosnippet>283</a>        <span class="kw">if </span>(START..<span class="number">1 </span>&lt;&lt; <span class="number">60</span>).contains(<span class="kw-2">&amp;</span>n) {
+<a href=#284 id=284 data-nosnippet>284</a>            <span class="kw">if </span>is_prime(n) {
+<a href=#285 id=285 data-nosnippet>285</a>                row.push(n);
+<a href=#286 id=286 data-nosnippet>286</a>            } <span class="kw">else if let </span><span class="prelude-val">Some</span>(d) = factor_near_square(n) {
+<a href=#287 id=287 data-nosnippet>287</a>                append_factors(d, <span class="kw-2">&amp;mut </span>row);
+<a href=#288 id=288 data-nosnippet>288</a>                append_factors(n / d, <span class="kw-2">&amp;mut </span>row);
+<a href=#289 id=289 data-nosnippet>289</a>            } <span class="kw">else </span>{
+<a href=#290 id=290 data-nosnippet>290</a>                pending.push_back(Task {
+<a href=#291 id=291 data-nosnippet>291</a>                    index: factors.len(),
+<a href=#292 id=292 data-nosnippet>292</a>                    modulus: n,
+<a href=#293 id=293 data-nosnippet>293</a>                    attempt: <span class="number">0</span>,
+<a href=#294 id=294 data-nosnippet>294</a>                });
+<a href=#295 id=295 data-nosnippet>295</a>            }
+<a href=#296 id=296 data-nosnippet>296</a>        } <span class="kw">else </span>{
+<a href=#297 id=297 data-nosnippet>297</a>            append_factors(n, <span class="kw-2">&amp;mut </span>row);
+<a href=#298 id=298 data-nosnippet>298</a>        }
+<a href=#299 id=299 data-nosnippet>299</a>        row.sort_unstable();
+<a href=#300 id=300 data-nosnippet>300</a>        factors.push(row);
+<a href=#301 id=301 data-nosnippet>301</a>    }
+<a href=#302 id=302 data-nosnippet>302</a>    (<a href="#279">factors</a>, <a href="#280">pending</a>)
+<a href=#303 id=303 data-nosnippet>303</a>}
+<a href=#304 id=304 data-nosnippet>304</a>
+<a href=#305 id=305 data-nosnippet>305</a><span class="attr">#[inline]
+<a href=#306 id=306 data-nosnippet>306</a></span><span class="kw">fn </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/fn.collect_divisors.html">collect_divisors</a>&lt;<span class="kw">const </span>WIDTH: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;(
+<a href=#307 id=307 data-nosnippet>307</a>    moduli: [<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>; <a href="#306">WIDTH</a>],
+<a href=#308 id=308 data-nosnippet>308</a>    products: [<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>; <a href="#306">WIDTH</a>],
+<a href=#309 id=309 data-nosnippet>309</a>    viable: <span class="kw-2">&amp;mut </span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>; <a href="#306">WIDTH</a>],
+<a href=#310 id=310 data-nosnippet>310</a>    found: <span class="kw-2">&amp;mut </span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>; <a href="#306">WIDTH</a>],
+<a href=#311 id=311 data-nosnippet>311</a>) -&gt; <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a> {
+<a href=#312 id=312 data-nosnippet>312</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..WIDTH {
+<a href=#313 id=313 data-nosnippet>313</a>        <span class="kw">if </span>viable[i] {
+<a href=#314 id=314 data-nosnippet>314</a>            <span class="kw">let </span>d = gcd(moduli[i], products[i]);
+<a href=#315 id=315 data-nosnippet>315</a>            <span class="kw">if </span><span class="number">1 </span>&lt; d &amp;&amp; d &lt; moduli[i] {
+<a href=#316 id=316 data-nosnippet>316</a>                found[i] = d;
+<a href=#317 id=317 data-nosnippet>317</a>                viable[i] = <span class="bool-val">false</span>;
+<a href=#318 id=318 data-nosnippet>318</a>            }
+<a href=#319 id=319 data-nosnippet>319</a>        }
+<a href=#320 id=320 data-nosnippet>320</a>    }
+<a href=#321 id=321 data-nosnippet>321</a>    !<a href="#309">viable</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.iter">iter</a>().<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.any">any</a>(|<span class="kw-2">&amp;</span>lane| <a href="#321">lane</a>)
+<a href=#322 id=322 data-nosnippet>322</a>}
+<a href=#323 id=323 data-nosnippet>323</a>
+<a href=#324 id=324 data-nosnippet>324</a><span class="kw">fn </span><a href="../../../../../competitive/math/prime_factors/ecm/simd/fn.finish.html">finish</a>(
+<a href=#325 id=325 data-nosnippet>325</a>    <span class="kw-2">mut </span>task: <a href="#8-12">Task</a>,
+<a href=#326 id=326 data-nosnippet>326</a>    <span class="kw-2">mut </span>divisor: <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>,
+<a href=#327 id=327 data-nosnippet>327</a>    factors: <span class="kw-2">&amp;mut </span>[<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;],
+<a href=#328 id=328 data-nosnippet>328</a>    pending: <span class="kw-2">&amp;mut </span><a href="https://doc.rust-lang.org/nightly/alloc/collections/vec_deque/struct.VecDeque.html">VecDeque</a>&lt;<a href="#8-12">Task</a>&gt;,
+<a href=#329 id=329 data-nosnippet>329</a>) {
+<a href=#330 id=330 data-nosnippet>330</a>    <span class="kw">let </span>n = <a href="#325">task</a>.modulus;
+<a href=#331 id=331 data-nosnippet>331</a>    <span class="kw">if </span><a href="#326">divisor</a> == <span class="number">0 </span>{
+<a href=#332 id=332 data-nosnippet>332</a>        <a href="#325">task</a>.attempt += <span class="number">1</span>;
+<a href=#333 id=333 data-nosnippet>333</a>        <span class="kw">if </span><a href="#325">task</a>.attempt &lt; <a href="../ecm.rs.html#14">SIGMAS</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>() {
+<a href=#334 id=334 data-nosnippet>334</a>            <a href="#328">pending</a>.<a href="https://doc.rust-lang.org/nightly/alloc/collections/vec_deque/struct.VecDeque.html#method.push_back">push_back</a>(<a href="#325">task</a>);
+<a href=#335 id=335 data-nosnippet>335</a>            <span class="kw">return</span>;
+<a href=#336 id=336 data-nosnippet>336</a>        }
+<a href=#337 id=337 data-nosnippet>337</a>        <a href="#326">divisor</a> = <a href="../../prime_factors.rs.html#114-173">pollard_rho</a>::&lt;<span class="bool-val">true</span>&gt;(<a href="#330">n</a>, <span class="kw-2">&amp;</span><a href="../../montgomery_reduction64.rs.html#7-10">MontgomeryReduction64</a>::<a href="../../montgomery_reduction64.rs.html#27-60">new</a>(<a href="#330">n</a>));
+<a href=#338 id=338 data-nosnippet>338</a>    }
+<a href=#339 id=339 data-nosnippet>339</a>    <span class="kw">let </span>row = <span class="kw-2">&amp;mut </span><a href="#327">factors</a>[<a href="#325">task</a>.index];
+<a href=#340 id=340 data-nosnippet>340</a>    <a href="../../prime_factors.rs.html#73-85">append_factors</a>(<a href="#326">divisor</a>, <a href="#339">row</a>);
+<a href=#341 id=341 data-nosnippet>341</a>    <a href="../../prime_factors.rs.html#73-85">append_factors</a>(<a href="#330">n</a> / <a href="#326">divisor</a>, <a href="#339">row</a>);
+<a href=#342 id=342 data-nosnippet>342</a>    <a href="#339">row</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.sort_unstable">sort_unstable</a>();
+<a href=#343 id=343 data-nosnippet>343</a>}
+<a href=#344 id=344 data-nosnippet>344</a>
+<a href=#345 id=345 data-nosnippet>345</a><span class="attr">#[cfg(test)]
+<a href=#346 id=346 data-nosnippet>346</a></span><span class="kw">mod </span>tests {
+<a href=#347 id=347 data-nosnippet>347</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#348 id=348 data-nosnippet>348</a>
+<a href=#349 id=349 data-nosnippet>349</a>    <span class="attr">#[test]
+<a href=#350 id=350 data-nosnippet>350</a>    </span><span class="kw">fn </span>test_montgomery_products_at_bound() {
+<a href=#351 id=351 data-nosnippet>351</a>        <span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<a href=#352 id=352 data-nosnippet>352</a>            <span class="comment">// SAFETY: The CPU supports AVX2.
+<a href=#353 id=353 data-nosnippet>353</a>            </span><span class="kw">unsafe </span>{ avx2::check_products() };
+<a href=#354 id=354 data-nosnippet>354</a>        }
+<a href=#355 id=355 data-nosnippet>355</a>        <span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx512f"</span>) {
+<a href=#356 id=356 data-nosnippet>356</a>            <span class="comment">// SAFETY: The CPU supports AVX-512F.
+<a href=#357 id=357 data-nosnippet>357</a>            </span><span class="kw">unsafe </span>{ avx512::check_products() };
+<a href=#358 id=358 data-nosnippet>358</a>        }
+<a href=#359 id=359 data-nosnippet>359</a>    }
+<a href=#360 id=360 data-nosnippet>360</a>}
+</code></pre></div></section></main></body></html>

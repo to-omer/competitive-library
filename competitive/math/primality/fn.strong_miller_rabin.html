@@ -1,0 +1,233 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `strong_miller_rabin` fn in crate `competitive`."><title>strong_miller_rabin in competitive::math::primality - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (5989b83b1 2026-12-03)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">strong_miller_rabin</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>primality</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">primality</a></div><h1>Function <span class="fn">strong_<wbr>miller_<wbr>rabin</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/primality.rs.html#247-265">Source</a> </span></div><pre class="rust item-decl"><code>fn strong_miller_rabin&lt;const LAZY: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;(
+    mont: &amp;<a class="struct" href="../montgomery_reduction64/struct.MontgomeryReduction64.html" title="struct competitive::math::montgomery_reduction64::MontgomeryReduction64">MontgomeryReduction64</a>,
+    n: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>,
+    one: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>,
+    x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>,
+    s: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
+) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[66,66],&#34;../../../src/competitive/math/primality.rs.html#213&#34;,&#34;line 213&#34;],[[146,146],&#34;../../../src/competitive/math/primality.rs.html#293&#34;,&#34;line 293&#34;],[[147,147],&#34;../../../src/competitive/math/primality.rs.html#294&#34;,&#34;line 294&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/primality.rs (<a href="../../../src/competitive/math/primality.rs.html#213">line 213</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>147</span><span class="kw">fn </span>test&lt;<span class="kw">const </span>LAZY: bool&gt;(mont: <span class="kw-2">&amp;</span>MontgomeryReduction64, n: u64, one: u64, parameter: u64) -&gt; bool {
+<span data-nosnippet>148</span>    <span class="kw">let </span>double = |x| <span class="kw">if </span>x &lt; n - x { x + x } <span class="kw">else </span>{ x - (n - x) };
+<span data-nosnippet>149</span>    <span class="kw">let </span>two = double(one);
+<span data-nosnippet>150</span>    <span class="kw">let </span>encode = |x: u64| {
+<span data-nosnippet>151</span>        <span class="kw">let </span>product = x <span class="kw">as </span>u128 * one <span class="kw">as </span>u128;
+<span data-nosnippet>152</span>        (<span class="kw">if </span>product &lt; n <span class="kw">as </span>u128 {
+<span data-nosnippet>153</span>            product
+<span data-nosnippet>154</span>        } <span class="kw">else </span>{
+<span data-nosnippet>155</span>            product % n <span class="kw">as </span>u128
+<span data-nosnippet>156</span>        }) <span class="kw">as </span>u64
+<span data-nosnippet>157</span>    };
+<span data-nosnippet>158</span>    <span class="kw">let </span>p = encode(parameter);
+<span data-nosnippet>159</span>    <span class="kw">let </span>neg_two = n - two;
+<span data-nosnippet>160</span>    <span class="kw">let </span>neg_p = n - p;
+<span data-nosnippet>161</span>    <span class="kw">let </span>mul_sub = |a, b, c, neg_c| {
+<span data-nosnippet>162</span>        <span class="kw">if </span>LAZY {
+<span data-nosnippet>163</span>            mont.mul::&lt;<span class="bool-val">true</span>&gt;(a, b) + neg_c
+<span data-nosnippet>164</span>        } <span class="kw">else </span>{
+<span data-nosnippet>165</span>            mont.mul_sub(a, b, c)
+<span data-nosnippet>166</span>        }
+<span data-nosnippet>167</span>    };
+<span data-nosnippet>168</span>    <span class="kw">let </span>square = |x| mul_sub(x, x, two, neg_two);
+<span data-nosnippet>169</span>    <span class="kw">let </span>lucas_step = |a: <span class="kw-2">&amp;mut </span>u64, b: <span class="kw-2">&amp;mut </span>u64, bit: u64| {
+<span data-nosnippet>170</span>        <span class="kw">let </span>mid = mul_sub(<span class="kw-2">*</span>a, <span class="kw-2">*</span>b, p, neg_p);
+<span data-nosnippet>171</span>        <span class="kw">let </span>next = square(<span class="kw">if </span>bit == <span class="number">0 </span>{ <span class="kw-2">*</span>a } <span class="kw">else </span>{ <span class="kw-2">*</span>b });
+<span data-nosnippet>172</span>        (<span class="kw-2">*</span>a, <span class="kw-2">*</span>b) = <span class="kw">if </span>bit == <span class="number">0 </span>{ (next, mid) } <span class="kw">else </span>{ (mid, next) };
+<span data-nosnippet>173</span>    };
+<span data-nosnippet>174</span>
+<span data-nosnippet>175</span>    <span class="comment">// h and h+1 have the same bits above their trailing run of identical bits.
+<span data-nosnippet>176</span>    // The Lucas ladder tracks V_k and V_(k+1), so both tests can use this prefix.
+<span data-nosnippet>177</span>    </span><span class="kw">let </span>h = n &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>178</span>    <span class="kw">let </span>s = h.trailing_zeros();
+<span data-nosnippet>179</span>    <span class="kw">let </span>t = (h + <span class="number">1</span>).trailing_zeros();
+<span data-nosnippet>180</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>x, <span class="kw-2">mut </span>a, <span class="kw-2">mut </span>b) = (one, two, p);
+<span data-nosnippet>181</span>    <span class="kw">let </span><span class="kw-2">mut </span>high = <span class="number">64 </span>- h.leading_zeros();
+<span data-nosnippet>182</span>    <span class="kw">if </span>!LAZY {
+<span data-nosnippet>183</span>        <span class="kw">let </span>(width, values): (<span class="kw">_</span>, <span class="kw-2">&amp;</span>[<span class="kw">_</span>]) = <span class="kw">if </span>parameter &lt;= <span class="number">15 </span>{
+<span data-nosnippet>184</span>            (<span class="number">4</span>, <span class="kw-2">&amp;</span>LUCAS_PREFIX[(parameter - <span class="number">3</span>) <span class="kw">as </span>usize])
+<span data-nosnippet>185</span>        } <span class="kw">else </span>{
+<span data-nosnippet>186</span>            (<span class="number">3</span>, <span class="kw-2">&amp;</span>LUCAS_PREFIX_ODD[(parameter <span class="kw">as </span>usize - <span class="number">17</span>) / <span class="number">2</span>])
+<span data-nosnippet>187</span>        };
+<span data-nosnippet>188</span>        <span class="kw">if </span>high &gt;= (s | t) + width {
+<span data-nosnippet>189</span>            high -= width;
+<span data-nosnippet>190</span>            <span class="kw">let </span>prefix = (h &gt;&gt; high) <span class="kw">as </span>usize;
+<span data-nosnippet>191</span>            (x, a, b) = (
+<span data-nosnippet>192</span>                encode(<span class="number">1 </span>&lt;&lt; prefix),
+<span data-nosnippet>193</span>                encode(values[prefix]),
+<span data-nosnippet>194</span>                encode(values[prefix + <span class="number">1</span>]),
+<span data-nosnippet>195</span>            );
+<span data-nosnippet>196</span>        }
+<span data-nosnippet>197</span>    }
+<span data-nosnippet>198</span>    <span class="kw">for </span>i <span class="kw">in </span>(s | t..high).rev() {
+<span data-nosnippet>199</span>        <span class="kw">let </span>bit = (h &gt;&gt; i) &amp; <span class="number">1</span>;
+<span data-nosnippet>200</span>        <span class="comment">// Lazy multiplication returns less than 2n. Lucas adds n-c &lt;= n, so its operands
+<span data-nosnippet>201</span>        // stay below 3n. Products are below 9n² (Lucas) or 8n² (MR), hence below n * 2^64.
+<span data-nosnippet>202</span>        </span><span class="kw">if </span>LAZY {
+<span data-nosnippet>203</span>            x = mont.mul::&lt;<span class="bool-val">true</span>&gt;(x, x &lt;&lt; bit);
+<span data-nosnippet>204</span>        } <span class="kw">else </span>{
+<span data-nosnippet>205</span>            x = mont.mul::&lt;<span class="bool-val">false</span>&gt;(x, x);
+<span data-nosnippet>206</span>            <span class="kw">if </span>bit != <span class="number">0 </span>{
+<span data-nosnippet>207</span>                x = double(x);
+<span data-nosnippet>208</span>            }
+<span data-nosnippet>209</span>        }
+<span data-nosnippet>210</span>        lucas_step(<span class="kw-2">&amp;mut </span>a, <span class="kw-2">&amp;mut </span>b, bit);
+<span data-nosnippet>211</span>    }
+<span data-nosnippet>212</span>    <span class="kw">if </span>s &gt; <span class="number">0 </span>{
+<span data-nosnippet>213</span>        <span class="kw">if </span>!<span class="highlight focus">strong_miller_rabin::&lt;LAZY&gt;</span>(mont, n, one, x, s) {
+<span data-nosnippet>214</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>215</span>        }
+<span data-nosnippet>216</span>        <span class="kw">for _ in </span><span class="number">1</span>..s {
+<span data-nosnippet>217</span>            lucas_step(<span class="kw-2">&amp;mut </span>a, <span class="kw-2">&amp;mut </span>b, <span class="number">0</span>);
+<span data-nosnippet>218</span>        }
+<span data-nosnippet>219</span>        b = mul_sub(a, b, p, neg_p);
+<span data-nosnippet>220</span>    }
+<span data-nosnippet>221</span>    <span class="comment">// Almost extra-strong Lucas test, Q=1 and Jacobi(P²-4, n)=-1.
+<span data-nosnippet>222</span>    </span><span class="kw">let </span>first = canonical::&lt;LAZY&gt;(b, n);
+<span data-nosnippet>223</span>    <span class="kw">if </span>first != two &amp;&amp; first != neg_two {
+<span data-nosnippet>224</span>        <span class="kw">let </span><span class="kw-2">mut </span>zeros = t;
+<span data-nosnippet>225</span>        <span class="kw">while </span>zeros &gt; <span class="number">0 </span>&amp;&amp; canonical::&lt;LAZY&gt;(b, n) != <span class="number">0 </span>{
+<span data-nosnippet>226</span>            b = square(b);
+<span data-nosnippet>227</span>            zeros -= <span class="number">1</span>;
+<span data-nosnippet>228</span>        }
+<span data-nosnippet>229</span>        <span class="kw">if </span>zeros == <span class="number">0 </span>{
+<span data-nosnippet>230</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>231</span>        }
+<span data-nosnippet>232</span>    }
+<span data-nosnippet>233</span>    <span class="kw">if </span>s != <span class="number">0 </span>{
+<span data-nosnippet>234</span>        <span class="kw">return </span><span class="bool-val">true</span>;
+<span data-nosnippet>235</span>    }
+<span data-nosnippet>236</span>    <span class="comment">// The remaining t bits of h are ones. (2x)^(2^t) = 2*2^h, so a
+<span data-nosnippet>237</span>    // single initial doubling replaces the factor of two at each step.
+<span data-nosnippet>238</span>    // Here t &gt;= 1 and the first lazy square is below 16n² &lt; n * 2^64.
+<span data-nosnippet>239</span>    </span>x = <span class="kw">if </span>LAZY { x &lt;&lt; <span class="number">1 </span>} <span class="kw">else </span>{ double(x) };
+<span data-nosnippet>240</span>    <span class="kw">for _ in </span><span class="number">0</span>..t {
+<span data-nosnippet>241</span>        x = mont.mul::&lt;LAZY&gt;(x, x);
+<span data-nosnippet>242</span>    }
+<span data-nosnippet>243</span>    <span class="kw">let </span>x = canonical::&lt;LAZY&gt;(x, n);
+<span data-nosnippet>244</span>    x == two || x == neg_two
+<span data-nosnippet>245</span>}
+<span data-nosnippet>246</span>
+<span data-nosnippet>247</span><span class="kw">fn </span>strong_miller_rabin&lt;<span class="kw">const </span>LAZY: bool&gt;(
+<span data-nosnippet>248</span>    mont: <span class="kw-2">&amp;</span>MontgomeryReduction64,
+<span data-nosnippet>249</span>    n: u64,
+<span data-nosnippet>250</span>    one: u64,
+<span data-nosnippet>251</span>    <span class="kw-2">mut </span>x: u64,
+<span data-nosnippet>252</span>    s: u32,
+<span data-nosnippet>253</span>) -&gt; bool {
+<span data-nosnippet>254</span>    <span class="kw">if </span>canonical::&lt;LAZY&gt;(x, n) == one {
+<span data-nosnippet>255</span>        <span class="kw">return </span><span class="bool-val">true</span>;
+<span data-nosnippet>256</span>    }
+<span data-nosnippet>257</span>    <span class="kw">let </span>minus_one = n - one;
+<span data-nosnippet>258</span>    <span class="kw">for _ in </span><span class="number">0</span>..s {
+<span data-nosnippet>259</span>        <span class="kw">if </span>canonical::&lt;LAZY&gt;(x, n) == minus_one {
+<span data-nosnippet>260</span>            <span class="kw">return </span><span class="bool-val">true</span>;
+<span data-nosnippet>261</span>        }
+<span data-nosnippet>262</span>        x = mont.mul::&lt;LAZY&gt;(x, x);
+<span data-nosnippet>263</span>    }
+<span data-nosnippet>264</span>    canonical::&lt;LAZY&gt;(x, n) == minus_one
+<span data-nosnippet>265</span>}
+<span data-nosnippet>266</span>
+<span data-nosnippet>267</span><span class="kw">fn </span>two_witnesses&lt;<span class="kw">const </span>LAZY: bool&gt;(
+<span data-nosnippet>268</span>    mont: <span class="kw-2">&amp;</span>MontgomeryReduction64,
+<span data-nosnippet>269</span>    n: u64,
+<span data-nosnippet>270</span>    one: u64,
+<span data-nosnippet>271</span>    witness: u64,
+<span data-nosnippet>272</span>) -&gt; bool {
+<span data-nosnippet>273</span>    <span class="kw">let </span>h = n &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>274</span>    <span class="kw">let </span>s = h.trailing_zeros();
+<span data-nosnippet>275</span>    <span class="kw">let </span><span class="kw-2">mut </span>d = (h &gt;&gt; s) &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>276</span>    <span class="kw">let </span>two = <span class="kw">if </span>one &lt; n - one {
+<span data-nosnippet>277</span>        one + one
+<span data-nosnippet>278</span>    } <span class="kw">else </span>{
+<span data-nosnippet>279</span>        one - (n - one)
+<span data-nosnippet>280</span>    };
+<span data-nosnippet>281</span>    <span class="kw">let </span>a = (one <span class="kw">as </span>u128 * witness <span class="kw">as </span>u128 % n <span class="kw">as </span>u128) <span class="kw">as </span>u64;
+<span data-nosnippet>282</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>u, <span class="kw-2">mut </span>v) = (two, a);
+<span data-nosnippet>283</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>x, <span class="kw-2">mut </span>y) = (two, a);
+<span data-nosnippet>284</span>    <span class="kw">while </span>d != <span class="number">0 </span>{
+<span data-nosnippet>285</span>        u = mont.mul::&lt;LAZY&gt;(u, u);
+<span data-nosnippet>286</span>        v = mont.mul::&lt;LAZY&gt;(v, v);
+<span data-nosnippet>287</span>        <span class="kw">if </span>d &amp; <span class="number">1 </span>!= <span class="number">0 </span>{
+<span data-nosnippet>288</span>            x = mont.mul::&lt;LAZY&gt;(x, u);
+<span data-nosnippet>289</span>            y = mont.mul::&lt;LAZY&gt;(y, v);
+<span data-nosnippet>290</span>        }
+<span data-nosnippet>291</span>        d &gt;&gt;= <span class="number">1</span>;
+<span data-nosnippet>292</span>    }
+<span data-nosnippet>293</span>    <span class="highlight">strong_miller_rabin::&lt;LAZY&gt;</span>(mont, n, one, x, s)
+<span data-nosnippet>294</span>        &amp;&amp; (a == <span class="number">0 </span>|| <span class="highlight">strong_miller_rabin::&lt;LAZY&gt;</span>(mont, n, one, y, s))
+<span data-nosnippet>295</span>}</code></pre></div></div></div></section></div></main></body></html>

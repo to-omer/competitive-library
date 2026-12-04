@@ -1,0 +1,553 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `MontgomeryReduction64` struct in crate `competitive`."><title>MontgomeryReduction64 in competitive::math::montgomery_reduction64 - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (5989b83b1 2026-12-03)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc struct"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">MontgomeryReduction64</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Montgomery<wbr>Reduction64</a></h2><h3><a href="#fields">Fields</a></h3><ul class="block structfield"><li><a href="#structfield.inverse" title="inverse">inverse</a></li><li><a href="#structfield.modulus" title="modulus">modulus</a></li></ul><h3><a href="#implementations">Associated Functions</a></h3><ul class="block method"><li><a href="#method.new" title="new">new</a></li></ul><h3><a href="#implementations">Methods</a></h3><ul class="block method"><li><a href="#method.mul" title="mul">mul</a></li><li><a href="#method.mul_sub" title="mul_sub">mul_sub</a></li><li><a href="#method.reduce" title="reduce">reduce</a></li><li><a href="#method.sub" title="sub">sub</a></li></ul><h3><a href="#synthetic-implementations">Auto Trait Implementations</a></h3><ul class="block synthetic-implementation"><li><a href="#impl-Forget-for-MontgomeryReduction64" title="Forget">Forget</a></li><li><a href="#impl-Freeze-for-MontgomeryReduction64" title="Freeze">Freeze</a></li><li><a href="#impl-Move-for-MontgomeryReduction64" title="Move">Move</a></li><li><a href="#impl-RefUnwindSafe-for-MontgomeryReduction64" title="RefUnwindSafe">RefUnwindSafe</a></li><li><a href="#impl-Send-for-MontgomeryReduction64" title="Send">Send</a></li><li><a href="#impl-Sync-for-MontgomeryReduction64" title="Sync">Sync</a></li><li><a href="#impl-Unpin-for-MontgomeryReduction64" title="Unpin">Unpin</a></li><li><a href="#impl-UnsafeUnpin-for-MontgomeryReduction64" title="UnsafeUnpin">UnsafeUnpin</a></li><li><a href="#impl-UnwindSafe-for-MontgomeryReduction64" title="UnwindSafe">UnwindSafe</a></li></ul><h3><a href="#blanket-implementations">Blanket Implementations</a></h3><ul class="block blanket-implementation"><li><a href="#impl-Any-for-T" title="Any">Any</a></li><li><a href="#impl-Borrow%3CT%3E-for-T" title="Borrow&#60;T&#62;">Borrow&#60;T&#62;</a></li><li><a href="#impl-BorrowMut%3CT%3E-for-T" title="BorrowMut&#60;T&#62;">BorrowMut&#60;T&#62;</a></li><li><a href="#impl-From%3CT%3E-for-T" title="From&#60;T&#62;">From&#60;T&#62;</a></li><li><a href="#impl-Into%3CU%3E-for-T" title="Into&#60;U&#62;">Into&#60;U&#62;</a></li><li><a href="#impl-ToArrayVecScalar-for-T" title="ToArrayVecScalar">ToArrayVecScalar</a></li><li><a href="#impl-TryFrom%3CU%3E-for-T" title="TryFrom&#60;U&#62;">TryFrom&#60;U&#62;</a></li><li><a href="#impl-TryInto%3CU%3E-for-T" title="TryInto&#60;U&#62;">TryInto&#60;U&#62;</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>montgomery_<wbr>reduction64</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">montgomery_reduction64</a></div><h1>Struct <span class="struct">Montgomery<wbr>Reduction64</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/montgomery_reduction64.rs.html#7-10">Source</a> </span></div><pre class="rust item-decl"><code>pub struct MontgomeryReduction64 {
+    modulus: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>,
+    inverse: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>,
+}</code></pre><h2 id="fields" class="fields section-header">Fields<a href="#fields" class="anchor">§</a></h2><span id="structfield.modulus" class="structfield section-header"><a href="#structfield.modulus" class="anchor field">§</a><code>modulus: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></code></span><span id="structfield.inverse" class="structfield section-header"><a href="#structfield.inverse" class="anchor field">§</a><code>inverse: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></code></span><h2 id="implementations" class="section-header">Implementations<a href="#implementations" class="anchor">§</a></h2><div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-MontgomeryReduction64" class="impl"><a class="src rightside" href="../../../src/competitive/math/montgomery_reduction64.rs.html#22-94">Source</a><a href="#impl-MontgomeryReduction64" class="anchor">§</a><h3 class="code-header">impl <a class="struct" href="struct.MontgomeryReduction64.html" title="struct competitive::math::montgomery_reduction64::MontgomeryReduction64">MontgomeryReduction64</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.new" class="method"><a class="src rightside" href="../../../src/competitive/math/montgomery_reduction64.rs.html#27-60">Source</a><h4 class="code-header">pub fn <a href="#method.new" class="fn">new</a>(modulus: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>) -&gt; Self</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/math/prime_factors.rs.html#106&#34;,&#34;line 106&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/prime_factors.rs (<a href="../../../src/competitive/math/prime_factors.rs.html#106">line 106</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>99</span><span class="kw">fn </span>find_factor(n: u64) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
+<span data-nosnippet>100</span>    <span class="kw">if </span>is_prime(n) {
+<span data-nosnippet>101</span>        <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>102</span>    }
+<span data-nosnippet>103</span>    <span class="kw">if let </span><span class="prelude-val">Some</span>(d) = factor_near_square(n) {
+<span data-nosnippet>104</span>        <span class="kw">return </span><span class="prelude-val">Some</span>(d);
+<span data-nosnippet>105</span>    }
+<span data-nosnippet>106</span>    <span class="kw">let </span>mont = <span class="highlight focus">MontgomeryReduction64::new</span>(n);
+<span data-nosnippet>107</span>    <span class="prelude-val">Some</span>(<span class="kw">if </span>n &lt; <span class="number">1 </span>&lt;&lt; <span class="number">61 </span>{
+<span data-nosnippet>108</span>        ecm::find_factor::&lt;<span class="bool-val">true</span>&gt;(n, <span class="kw-2">&amp;</span>mont).unwrap_or_else(|| pollard_rho::&lt;<span class="bool-val">true</span>&gt;(n, <span class="kw-2">&amp;</span>mont))
+<span data-nosnippet>109</span>    } <span class="kw">else </span>{
+<span data-nosnippet>110</span>        ecm::find_factor::&lt;<span class="bool-val">false</span>&gt;(n, <span class="kw-2">&amp;</span>mont).unwrap_or_else(|| pollard_rho::&lt;<span class="bool-val">false</span>&gt;(n, <span class="kw-2">&amp;</span>mont))
+<span data-nosnippet>111</span>    })
+<span data-nosnippet>112</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[13,13],&#34;../../../src/competitive/math/prime_factors/ecm/simd.rs.html#337&#34;,&#34;line 337&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/prime_factors/ecm/simd.rs (<a href="../../../src/competitive/math/prime_factors/ecm/simd.rs.html#337">line 337</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>324</span><span class="kw">fn </span>finish(
+<span data-nosnippet>325</span>    <span class="kw-2">mut </span>task: Task,
+<span data-nosnippet>326</span>    <span class="kw-2">mut </span>divisor: u64,
+<span data-nosnippet>327</span>    factors: <span class="kw-2">&amp;mut </span>[Vec&lt;u64&gt;],
+<span data-nosnippet>328</span>    pending: <span class="kw-2">&amp;mut </span>VecDeque&lt;Task&gt;,
+<span data-nosnippet>329</span>) {
+<span data-nosnippet>330</span>    <span class="kw">let </span>n = task.modulus;
+<span data-nosnippet>331</span>    <span class="kw">if </span>divisor == <span class="number">0 </span>{
+<span data-nosnippet>332</span>        task.attempt += <span class="number">1</span>;
+<span data-nosnippet>333</span>        <span class="kw">if </span>task.attempt &lt; SIGMAS.len() {
+<span data-nosnippet>334</span>            pending.push_back(task);
+<span data-nosnippet>335</span>            <span class="kw">return</span>;
+<span data-nosnippet>336</span>        }
+<span data-nosnippet>337</span>        divisor = pollard_rho::&lt;<span class="bool-val">true</span>&gt;(n, <span class="kw-2">&amp;</span><span class="highlight focus">MontgomeryReduction64::new</span>(n));
+<span data-nosnippet>338</span>    }
+<span data-nosnippet>339</span>    <span class="kw">let </span>row = <span class="kw-2">&amp;mut </span>factors[task.index];
+<span data-nosnippet>340</span>    append_factors(divisor, row);
+<span data-nosnippet>341</span>    append_factors(n / divisor, row);
+<span data-nosnippet>342</span>    row.sort_unstable();
+<span data-nosnippet>343</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/math/primitive_root.rs.html#35&#34;,&#34;line 35&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/primitive_root.rs (<a href="../../../src/competitive/math/primitive_root.rs.html#35">line 35</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>30</span><span class="kw">fn </span>primitive_root_with_factors(p: u64, <span class="kw-2">mut </span>factors: Vec&lt;u64&gt;) -&gt; u64 {
+<span data-nosnippet>31</span>    <span class="kw">if </span>p == <span class="number">2 </span>{
+<span data-nosnippet>32</span>        <span class="kw">return </span><span class="number">1</span>;
+<span data-nosnippet>33</span>    }
+<span data-nosnippet>34</span>    factors.dedup();
+<span data-nosnippet>35</span>    <span class="kw">let </span>mont = <span class="highlight focus">MontgomeryReduction64::new</span>(p);
+<span data-nosnippet>36</span>    <span class="kw">let </span>one = p.wrapping_neg() % p;
+<span data-nosnippet>37</span>    <span class="kw">let </span>check = |g| {
+<span data-nosnippet>38</span>        <span class="kw">if </span>p &lt; <span class="number">1 </span>&lt;&lt; <span class="number">62 </span>{
+<span data-nosnippet>39</span>            montgomery_generator::&lt;<span class="bool-val">true</span>&gt;(g, p, one, <span class="kw-2">&amp;</span>mont, <span class="kw-2">&amp;</span>factors)
+<span data-nosnippet>40</span>        } <span class="kw">else </span>{
+<span data-nosnippet>41</span>            montgomery_generator::&lt;<span class="bool-val">false</span>&gt;(g, p, one, <span class="kw-2">&amp;</span>mont, <span class="kw-2">&amp;</span>factors)
+<span data-nosnippet>42</span>        }
+<span data-nosnippet>43</span>    };
+<span data-nosnippet>44</span>    <span class="kw">for </span>g <span class="kw">in </span><span class="number">2</span>..=<span class="number">3</span>.min(p - <span class="number">1</span>) {
+<span data-nosnippet>45</span>        <span class="kw">if </span>check(g) {
+<span data-nosnippet>46</span>            <span class="kw">return </span>g;
+<span data-nosnippet>47</span>        }
+<span data-nosnippet>48</span>    }
+<span data-nosnippet>49</span>    <span class="kw">let </span><span class="kw-2">mut </span>rng = Xorshift::default();
+<span data-nosnippet>50</span>    <span class="kw">loop </span>{
+<span data-nosnippet>51</span>        <span class="kw">let </span>g = ((rng.rand64() <span class="kw">as </span>u128 * (p - <span class="number">2</span>) <span class="kw">as </span>u128) &gt;&gt; <span class="number">64</span>) <span class="kw">as </span>u64 + <span class="number">2</span>;
+<span data-nosnippet>52</span>        <span class="kw">if </span>check(g) {
+<span data-nosnippet>53</span>            <span class="kw">return </span>g;
+<span data-nosnippet>54</span>        }
+<span data-nosnippet>55</span>    }
+<span data-nosnippet>56</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/math/primality.rs.html#19&#34;,&#34;line 19&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/primality.rs (<a href="../../../src/competitive/math/primality.rs.html#19">line 19</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>3</span><span class="kw">pub fn </span>is_prime(n: u64) -&gt; bool {
+<span data-nosnippet>4</span>    <span class="kw">if </span>n.is_multiple_of(<span class="number">2</span>) {
+<span data-nosnippet>5</span>        <span class="kw">return </span>n == <span class="number">2</span>;
+<span data-nosnippet>6</span>    }
+<span data-nosnippet>7</span>    <span class="kw">if </span>n.is_multiple_of(<span class="number">3</span>) {
+<span data-nosnippet>8</span>        <span class="kw">return </span>n == <span class="number">3</span>;
+<span data-nosnippet>9</span>    }
+<span data-nosnippet>10</span>    <span class="kw">if </span>n.is_multiple_of(<span class="number">5</span>) {
+<span data-nosnippet>11</span>        <span class="kw">return </span>n == <span class="number">5</span>;
+<span data-nosnippet>12</span>    }
+<span data-nosnippet>13</span>    <span class="kw">if </span>n.is_multiple_of(<span class="number">7</span>) {
+<span data-nosnippet>14</span>        <span class="kw">return </span>n == <span class="number">7</span>;
+<span data-nosnippet>15</span>    }
+<span data-nosnippet>16</span>    <span class="kw">if </span>n &lt; <span class="number">121 </span>{
+<span data-nosnippet>17</span>        <span class="kw">return </span>n &gt; <span class="number">1</span>;
+<span data-nosnippet>18</span>    }
+<span data-nosnippet>19</span>    <span class="kw">let </span>mont = <span class="highlight focus">MontgomeryReduction64::new</span>(n);
+<span data-nosnippet>20</span>    <span class="kw">let </span>radix = n.wrapping_neg();
+<span data-nosnippet>21</span>    <span class="kw">let </span>one = <span class="kw">if </span>radix &lt; n { radix } <span class="kw">else </span>{ radix % n };
+<span data-nosnippet>22</span>    <span class="kw">let </span><span class="kw-2">mut </span>p = PARAMETER[(n % <span class="number">840 </span>/ <span class="number">2</span>) <span class="kw">as </span>usize] <span class="kw">as </span>u64;
+<span data-nosnippet>23</span>    <span class="kw">if </span>p == <span class="number">0 </span>{
+<span data-nosnippet>24</span>        <span class="kw">let </span>symbols = nonresidue::&lt;<span class="number">11</span>&gt;(n)
+<span data-nosnippet>25</span>            | nonresidue::&lt;<span class="number">13</span>&gt;(n)
+<span data-nosnippet>26</span>            | nonresidue::&lt;<span class="number">17</span>&gt;(n)
+<span data-nosnippet>27</span>            | nonresidue::&lt;<span class="number">19</span>&gt;(n)
+<span data-nosnippet>28</span>            | nonresidue::&lt;<span class="number">23</span>&gt;(n)
+<span data-nosnippet>29</span>            | nonresidue::&lt;<span class="number">29</span>&gt;(n)
+<span data-nosnippet>30</span>            | nonresidue::&lt;<span class="number">31</span>&gt;(n)
+<span data-nosnippet>31</span>            | nonresidue::&lt;<span class="number">37</span>&gt;(n)
+<span data-nosnippet>32</span>            | nonresidue::&lt;<span class="number">41</span>&gt;(n)
+<span data-nosnippet>33</span>            | nonresidue::&lt;<span class="number">43</span>&gt;(n);
+<span data-nosnippet>34</span>        <span class="kw">let </span>q = symbols.trailing_zeros() <span class="kw">as </span>u64;
+<span data-nosnippet>35</span>        <span class="kw">if </span>q == <span class="number">64 </span>{
+<span data-nosnippet>36</span>            <span class="kw">let </span>bucket = ((n ^ (n &gt;&gt; <span class="number">32</span>)).wrapping_mul(<span class="number">0xdb4f0b9175ae2165</span>) &gt;&gt; <span class="number">59</span>) <span class="kw">as </span>usize;
+<span data-nosnippet>37</span>            <span class="kw">let </span>witness = WITNESSES[bucket] <span class="kw">as </span>u64;
+<span data-nosnippet>38</span>            <span class="kw">return if </span>n &lt; <span class="number">1 </span>&lt;&lt; <span class="number">62 </span>{
+<span data-nosnippet>39</span>                two_witnesses::&lt;<span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;</span>mont, n, one, witness)
+<span data-nosnippet>40</span>            } <span class="kw">else </span>{
+<span data-nosnippet>41</span>                two_witnesses::&lt;<span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;</span>mont, n, one, witness)
+<span data-nosnippet>42</span>            };
+<span data-nosnippet>43</span>        }
+<span data-nosnippet>44</span>        <span class="kw">if </span>n.is_multiple_of(q) {
+<span data-nosnippet>45</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>46</span>        }
+<span data-nosnippet>47</span>        <span class="comment">// Every prime factor of q-4 is smaller than q, so (q*(q-4) / n) = -1.
+<span data-nosnippet>48</span>        </span>p = q - <span class="number">2</span>;
+<span data-nosnippet>49</span>    }
+<span data-nosnippet>50</span>    <span class="kw">if </span>n &lt; <span class="number">1 </span>&lt;&lt; <span class="number">60 </span>{
+<span data-nosnippet>51</span>        test::&lt;<span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;</span>mont, n, one, p)
+<span data-nosnippet>52</span>    } <span class="kw">else </span>{
+<span data-nosnippet>53</span>        test::&lt;<span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;</span>mont, n, one, p)
+<span data-nosnippet>54</span>    }
+<span data-nosnippet>55</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.sub" class="method"><a class="src rightside" href="../../../src/competitive/math/montgomery_reduction64.rs.html#63-66">Source</a><h4 class="code-header">pub fn <a href="#method.sub" class="fn">sub</a>(&amp;self, lhs: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>, rhs: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/competitive/math/montgomery_reduction64.rs.html#91&#34;,&#34;line 91&#34;],[[9,9],&#34;../../../src/competitive/math/montgomery_reduction64.rs.html#91&#34;,&#34;line 91&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/montgomery_reduction64.rs (<a href="../../../src/competitive/math/montgomery_reduction64.rs.html#91">line 91</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>82</span>    <span class="kw">fn </span>reduce&lt;<span class="kw">const </span>LAZY: bool&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, product: u128, subtrahend: u64) -&gt; u64 {
+<span data-nosnippet>83</span>        <span class="kw">let </span>high = (product &gt;&gt; <span class="number">64</span>) <span class="kw">as </span>u64;
+<span data-nosnippet>84</span>        <span class="kw">let </span>quotient = (product <span class="kw">as </span>u64).wrapping_mul(<span class="self">self</span>.inverse);
+<span data-nosnippet>85</span>        <span class="kw">let </span>correction = ((quotient <span class="kw">as </span>u128 * <span class="self">self</span>.modulus <span class="kw">as </span>u128) &gt;&gt; <span class="number">64</span>) <span class="kw">as </span>u64;
+<span data-nosnippet>86</span>        <span class="comment">// A product below modulus * 2^64 gives a residue in [0, 2 * modulus).
+<span data-nosnippet>87</span>        </span><span class="kw">if </span>LAZY {
+<span data-nosnippet>88</span>            high.wrapping_add(<span class="self">self</span>.modulus).wrapping_sub(correction)
+<span data-nosnippet>89</span>        } <span class="kw">else </span>{
+<span data-nosnippet>90</span>            <span class="comment">// Subtracting subtrahend * 2^64 leaves the low half and quotient intact.
+<span data-nosnippet>91</span>            </span><span class="self">self</span>.<span class="highlight focus">sub</span>(<span class="self">self</span>.<span class="highlight">sub</span>(high, subtrahend), correction)
+<span data-nosnippet>92</span>        }
+<span data-nosnippet>93</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.mul" class="method"><a class="src rightside" href="../../../src/competitive/math/montgomery_reduction64.rs.html#70-72">Source</a><h4 class="code-header">pub fn <a href="#method.mul" class="fn">mul</a>&lt;const LAZY: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;(&amp;self, lhs: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>, rhs: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/math/prime_factors/ecm.rs.html#210&#34;,&#34;line 210&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/prime_factors/ecm.rs (<a href="../../../src/competitive/math/prime_factors/ecm.rs.html#210">line 210</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>209</span>    <span class="kw">fn </span>mul(<span class="kw-2">&amp;</span><span class="self">self</span>, a: u64, b: u64) -&gt; u64 {
+<span data-nosnippet>210</span>        <span class="self">self</span>.mont.<span class="highlight focus">mul</span>::&lt;LAZY&gt;(a, b)
+<span data-nosnippet>211</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/competitive/math/primitive_root.rs.html#67&#34;,&#34;line 67&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/primitive_root.rs (<a href="../../../src/competitive/math/primitive_root.rs.html#67">line 67</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>58</span><span class="kw">fn </span>montgomery_generator&lt;<span class="kw">const </span>LAZY: bool&gt;(
+<span data-nosnippet>59</span>    g: u64,
+<span data-nosnippet>60</span>    p: u64,
+<span data-nosnippet>61</span>    one: u64,
+<span data-nosnippet>62</span>    mont: <span class="kw-2">&amp;</span>MontgomeryReduction64,
+<span data-nosnippet>63</span>    factors: <span class="kw-2">&amp;</span>[u64],
+<span data-nosnippet>64</span>) -&gt; bool {
+<span data-nosnippet>65</span>    <span class="kw">let </span>base = (g <span class="kw">as </span>u128 * one <span class="kw">as </span>u128 % p <span class="kw">as </span>u128) <span class="kw">as </span>u64;
+<span data-nosnippet>66</span>    factors.iter().all(|<span class="kw-2">&amp;</span>q| {
+<span data-nosnippet>67</span>        <span class="kw">let </span>result = power(base, (p - <span class="number">1</span>) / q, one, |a, b| mont.<span class="highlight focus">mul</span>::&lt;LAZY&gt;(a, b));
+<span data-nosnippet>68</span>        result != one &amp;&amp; (!LAZY || result != one + p)
+<span data-nosnippet>69</span>    })
+<span data-nosnippet>70</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[24,24],&#34;../../../src/competitive/math/prime_factors.rs.html#138&#34;,&#34;line 138&#34;],[[63,63],&#34;../../../src/competitive/math/prime_factors.rs.html#177&#34;,&#34;line 177&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/prime_factors.rs (<a href="../../../src/competitive/math/prime_factors.rs.html#138">line 138</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>114</span><span class="kw">fn </span>pollard_rho&lt;<span class="kw">const </span>LAZY: bool&gt;(n: u64, mont: <span class="kw-2">&amp;</span>MontgomeryReduction64) -&gt; u64 {
+<span data-nosnippet>115</span>    <span class="kw">const </span>BATCH: usize = <span class="number">1024</span>;
+<span data-nosnippet>116</span>    <span class="kw">let </span><span class="kw-2">mut </span>rng = Xorshift::default();
+<span data-nosnippet>117</span>    <span class="kw">let </span><span class="kw-2">mut </span>seeds = [<span class="number">0</span>, <span class="number">1</span>];
+<span data-nosnippet>118</span>    <span class="kw">let </span><span class="kw-2">mut </span>constants = [<span class="number">1</span>, <span class="number">2</span>];
+<span data-nosnippet>119</span>    <span class="comment">// Lazy iterates and products stay below 2n, so this difference is in (0, 4n).
+<span data-nosnippet>120</span>    // The batched product is below 8n² &lt; n * 2^64 and reduces back below 2n.
+<span data-nosnippet>121</span>    </span><span class="kw">let </span>diff = |x: u64, y: u64| <span class="kw">if </span>LAZY { x + <span class="number">2 </span>* n - y } <span class="kw">else </span>{ x.abs_diff(y) };
+<span data-nosnippet>122</span>    <span class="kw">loop </span>{
+<span data-nosnippet>123</span>        <span class="kw">let </span><span class="kw-2">mut </span>y = seeds;
+<span data-nosnippet>124</span>        <span class="lifetime">'rounds</span>: <span class="kw">for </span>power <span class="kw">in </span><span class="number">5</span>..=<span class="number">20 </span>{
+<span data-nosnippet>125</span>            <span class="kw">let </span>width = <span class="number">1 </span>&lt;&lt; power;
+<span data-nosnippet>126</span>            <span class="kw">let </span>x = y;
+<span data-nosnippet>127</span>            <span class="kw">for _ in </span><span class="number">0</span>..width / <span class="number">2 </span>{
+<span data-nosnippet>128</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<span data-nosnippet>129</span>                    y[i] = rho_step::&lt;LAZY&gt;(mont, n, y[i], constants[i]);
+<span data-nosnippet>130</span>                }
+<span data-nosnippet>131</span>            }
+<span data-nosnippet>132</span>            <span class="kw">for </span>offset <span class="kw">in </span>(<span class="number">0</span>..width).step_by(BATCH) {
+<span data-nosnippet>133</span>                <span class="kw">let </span>saved = y;
+<span data-nosnippet>134</span>                <span class="kw">let </span><span class="kw-2">mut </span>product = [<span class="number">1</span>; <span class="number">2</span>];
+<span data-nosnippet>135</span>                <span class="kw">for _ in </span><span class="number">0</span>..BATCH.min(width - offset) {
+<span data-nosnippet>136</span>                    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<span data-nosnippet>137</span>                        y[i] = rho_step::&lt;LAZY&gt;(mont, n, y[i], constants[i]);
+<span data-nosnippet>138</span>                        product[i] = mont.<span class="highlight focus">mul</span>::&lt;LAZY&gt;(product[i], diff(x[i], y[i]));
+<span data-nosnippet>139</span>                    }
+<span data-nosnippet>140</span>                }
+<span data-nosnippet>141</span>                <span class="kw">let </span><span class="kw-2">mut </span>stalled = <span class="bool-val">false</span>;
+<span data-nosnippet>142</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<span data-nosnippet>143</span>                    <span class="kw">let </span><span class="kw-2">mut </span>g = gcd(product[i], n);
+<span data-nosnippet>144</span>                    <span class="kw">if </span>g == <span class="number">1 </span>{
+<span data-nosnippet>145</span>                        <span class="kw">continue</span>;
+<span data-nosnippet>146</span>                    }
+<span data-nosnippet>147</span>                    <span class="kw">if </span>g == n {
+<span data-nosnippet>148</span>                        <span class="kw">let </span><span class="kw-2">mut </span>z = saved[i];
+<span data-nosnippet>149</span>                        <span class="kw">loop </span>{
+<span data-nosnippet>150</span>                            z = rho_step::&lt;LAZY&gt;(mont, n, z, constants[i]);
+<span data-nosnippet>151</span>                            g = gcd(diff(x[i], z), n);
+<span data-nosnippet>152</span>                            <span class="kw">if </span>g != <span class="number">1 </span>{
+<span data-nosnippet>153</span>                                <span class="kw">break</span>;
+<span data-nosnippet>154</span>                            }
+<span data-nosnippet>155</span>                        }
+<span data-nosnippet>156</span>                    }
+<span data-nosnippet>157</span>                    <span class="kw">if </span>g != n {
+<span data-nosnippet>158</span>                        <span class="kw">return </span>g;
+<span data-nosnippet>159</span>                    }
+<span data-nosnippet>160</span>                    stalled = <span class="bool-val">true</span>;
+<span data-nosnippet>161</span>                }
+<span data-nosnippet>162</span>                <span class="kw">if </span>stalled {
+<span data-nosnippet>163</span>                    <span class="kw">break </span><span class="lifetime">'rounds</span>;
+<span data-nosnippet>164</span>                }
+<span data-nosnippet>165</span>            }
+<span data-nosnippet>166</span>        }
+<span data-nosnippet>167</span>        <span class="kw">let </span>bound = <span class="kw">if </span>LAZY { n / <span class="number">16 </span>} <span class="kw">else </span>{ n - <span class="number">1 </span>};
+<span data-nosnippet>168</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<span data-nosnippet>169</span>            seeds[i] = ((rng.rand64() <span class="kw">as </span>u128 * n <span class="kw">as </span>u128) &gt;&gt; <span class="number">64</span>) <span class="kw">as </span>u64;
+<span data-nosnippet>170</span>            constants[i] = ((rng.rand64() <span class="kw">as </span>u128 * bound <span class="kw">as </span>u128) &gt;&gt; <span class="number">64</span>) <span class="kw">as </span>u64 + <span class="number">1</span>;
+<span data-nosnippet>171</span>        }
+<span data-nosnippet>172</span>    }
+<span data-nosnippet>173</span>}
+<span data-nosnippet>174</span>
+<span data-nosnippet>175</span><span class="attr">#[inline]
+<span data-nosnippet>176</span></span><span class="kw">fn </span>rho_step&lt;<span class="kw">const </span>LAZY: bool&gt;(mont: <span class="kw-2">&amp;</span>MontgomeryReduction64, n: u64, x: u64, c: u64) -&gt; u64 {
+<span data-nosnippet>177</span>    <span class="kw">let </span>square = mont.<span class="highlight">mul</span>::&lt;LAZY&gt;(x, x);
+<span data-nosnippet>178</span>    <span class="comment">// With x &lt; 2n and n &lt; 2^61, the high half of x² is below n/2.
+<span data-nosnippet>179</span>    // The lazy reduction adds at most n, so square + c &lt; 25n/16 when c &lt;= n/16.
+<span data-nosnippet>180</span>    // The initial constants 1 and 2 also satisfy this bound after trial division.
+<span data-nosnippet>181</span>    </span><span class="kw">if </span>LAZY || square &lt; n - c {
+<span data-nosnippet>182</span>        square + c
+<span data-nosnippet>183</span>    } <span class="kw">else </span>{
+<span data-nosnippet>184</span>        square - (n - c)
+<span data-nosnippet>185</span>    }
+<span data-nosnippet>186</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/math/primality.rs.html#163&#34;,&#34;line 163&#34;],[[56,56],&#34;../../../src/competitive/math/primality.rs.html#203&#34;,&#34;line 203&#34;],[[58,58],&#34;../../../src/competitive/math/primality.rs.html#205&#34;,&#34;line 205&#34;],[[94,94],&#34;../../../src/competitive/math/primality.rs.html#241&#34;,&#34;line 241&#34;],[[115,115],&#34;../../../src/competitive/math/primality.rs.html#262&#34;,&#34;line 262&#34;],[[138,138],&#34;../../../src/competitive/math/primality.rs.html#285&#34;,&#34;line 285&#34;],[[139,139],&#34;../../../src/competitive/math/primality.rs.html#286&#34;,&#34;line 286&#34;],[[141,141],&#34;../../../src/competitive/math/primality.rs.html#288&#34;,&#34;line 288&#34;],[[142,142],&#34;../../../src/competitive/math/primality.rs.html#289&#34;,&#34;line 289&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/primality.rs (<a href="../../../src/competitive/math/primality.rs.html#163">line 163</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>147</span><span class="kw">fn </span>test&lt;<span class="kw">const </span>LAZY: bool&gt;(mont: <span class="kw-2">&amp;</span>MontgomeryReduction64, n: u64, one: u64, parameter: u64) -&gt; bool {
+<span data-nosnippet>148</span>    <span class="kw">let </span>double = |x| <span class="kw">if </span>x &lt; n - x { x + x } <span class="kw">else </span>{ x - (n - x) };
+<span data-nosnippet>149</span>    <span class="kw">let </span>two = double(one);
+<span data-nosnippet>150</span>    <span class="kw">let </span>encode = |x: u64| {
+<span data-nosnippet>151</span>        <span class="kw">let </span>product = x <span class="kw">as </span>u128 * one <span class="kw">as </span>u128;
+<span data-nosnippet>152</span>        (<span class="kw">if </span>product &lt; n <span class="kw">as </span>u128 {
+<span data-nosnippet>153</span>            product
+<span data-nosnippet>154</span>        } <span class="kw">else </span>{
+<span data-nosnippet>155</span>            product % n <span class="kw">as </span>u128
+<span data-nosnippet>156</span>        }) <span class="kw">as </span>u64
+<span data-nosnippet>157</span>    };
+<span data-nosnippet>158</span>    <span class="kw">let </span>p = encode(parameter);
+<span data-nosnippet>159</span>    <span class="kw">let </span>neg_two = n - two;
+<span data-nosnippet>160</span>    <span class="kw">let </span>neg_p = n - p;
+<span data-nosnippet>161</span>    <span class="kw">let </span>mul_sub = |a, b, c, neg_c| {
+<span data-nosnippet>162</span>        <span class="kw">if </span>LAZY {
+<span data-nosnippet>163</span>            mont.<span class="highlight focus">mul</span>::&lt;<span class="bool-val">true</span>&gt;(a, b) + neg_c
+<span data-nosnippet>164</span>        } <span class="kw">else </span>{
+<span data-nosnippet>165</span>            mont.mul_sub(a, b, c)
+<span data-nosnippet>166</span>        }
+<span data-nosnippet>167</span>    };
+<span data-nosnippet>168</span>    <span class="kw">let </span>square = |x| mul_sub(x, x, two, neg_two);
+<span data-nosnippet>169</span>    <span class="kw">let </span>lucas_step = |a: <span class="kw-2">&amp;mut </span>u64, b: <span class="kw-2">&amp;mut </span>u64, bit: u64| {
+<span data-nosnippet>170</span>        <span class="kw">let </span>mid = mul_sub(<span class="kw-2">*</span>a, <span class="kw-2">*</span>b, p, neg_p);
+<span data-nosnippet>171</span>        <span class="kw">let </span>next = square(<span class="kw">if </span>bit == <span class="number">0 </span>{ <span class="kw-2">*</span>a } <span class="kw">else </span>{ <span class="kw-2">*</span>b });
+<span data-nosnippet>172</span>        (<span class="kw-2">*</span>a, <span class="kw-2">*</span>b) = <span class="kw">if </span>bit == <span class="number">0 </span>{ (next, mid) } <span class="kw">else </span>{ (mid, next) };
+<span data-nosnippet>173</span>    };
+<span data-nosnippet>174</span>
+<span data-nosnippet>175</span>    <span class="comment">// h and h+1 have the same bits above their trailing run of identical bits.
+<span data-nosnippet>176</span>    // The Lucas ladder tracks V_k and V_(k+1), so both tests can use this prefix.
+<span data-nosnippet>177</span>    </span><span class="kw">let </span>h = n &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>178</span>    <span class="kw">let </span>s = h.trailing_zeros();
+<span data-nosnippet>179</span>    <span class="kw">let </span>t = (h + <span class="number">1</span>).trailing_zeros();
+<span data-nosnippet>180</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>x, <span class="kw-2">mut </span>a, <span class="kw-2">mut </span>b) = (one, two, p);
+<span data-nosnippet>181</span>    <span class="kw">let </span><span class="kw-2">mut </span>high = <span class="number">64 </span>- h.leading_zeros();
+<span data-nosnippet>182</span>    <span class="kw">if </span>!LAZY {
+<span data-nosnippet>183</span>        <span class="kw">let </span>(width, values): (<span class="kw">_</span>, <span class="kw-2">&amp;</span>[<span class="kw">_</span>]) = <span class="kw">if </span>parameter &lt;= <span class="number">15 </span>{
+<span data-nosnippet>184</span>            (<span class="number">4</span>, <span class="kw-2">&amp;</span>LUCAS_PREFIX[(parameter - <span class="number">3</span>) <span class="kw">as </span>usize])
+<span data-nosnippet>185</span>        } <span class="kw">else </span>{
+<span data-nosnippet>186</span>            (<span class="number">3</span>, <span class="kw-2">&amp;</span>LUCAS_PREFIX_ODD[(parameter <span class="kw">as </span>usize - <span class="number">17</span>) / <span class="number">2</span>])
+<span data-nosnippet>187</span>        };
+<span data-nosnippet>188</span>        <span class="kw">if </span>high &gt;= (s | t) + width {
+<span data-nosnippet>189</span>            high -= width;
+<span data-nosnippet>190</span>            <span class="kw">let </span>prefix = (h &gt;&gt; high) <span class="kw">as </span>usize;
+<span data-nosnippet>191</span>            (x, a, b) = (
+<span data-nosnippet>192</span>                encode(<span class="number">1 </span>&lt;&lt; prefix),
+<span data-nosnippet>193</span>                encode(values[prefix]),
+<span data-nosnippet>194</span>                encode(values[prefix + <span class="number">1</span>]),
+<span data-nosnippet>195</span>            );
+<span data-nosnippet>196</span>        }
+<span data-nosnippet>197</span>    }
+<span data-nosnippet>198</span>    <span class="kw">for </span>i <span class="kw">in </span>(s | t..high).rev() {
+<span data-nosnippet>199</span>        <span class="kw">let </span>bit = (h &gt;&gt; i) &amp; <span class="number">1</span>;
+<span data-nosnippet>200</span>        <span class="comment">// Lazy multiplication returns less than 2n. Lucas adds n-c &lt;= n, so its operands
+<span data-nosnippet>201</span>        // stay below 3n. Products are below 9n² (Lucas) or 8n² (MR), hence below n * 2^64.
+<span data-nosnippet>202</span>        </span><span class="kw">if </span>LAZY {
+<span data-nosnippet>203</span>            x = mont.<span class="highlight">mul</span>::&lt;<span class="bool-val">true</span>&gt;(x, x &lt;&lt; bit);
+<span data-nosnippet>204</span>        } <span class="kw">else </span>{
+<span data-nosnippet>205</span>            x = mont.<span class="highlight">mul</span>::&lt;<span class="bool-val">false</span>&gt;(x, x);
+<span data-nosnippet>206</span>            <span class="kw">if </span>bit != <span class="number">0 </span>{
+<span data-nosnippet>207</span>                x = double(x);
+<span data-nosnippet>208</span>            }
+<span data-nosnippet>209</span>        }
+<span data-nosnippet>210</span>        lucas_step(<span class="kw-2">&amp;mut </span>a, <span class="kw-2">&amp;mut </span>b, bit);
+<span data-nosnippet>211</span>    }
+<span data-nosnippet>212</span>    <span class="kw">if </span>s &gt; <span class="number">0 </span>{
+<span data-nosnippet>213</span>        <span class="kw">if </span>!strong_miller_rabin::&lt;LAZY&gt;(mont, n, one, x, s) {
+<span data-nosnippet>214</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>215</span>        }
+<span data-nosnippet>216</span>        <span class="kw">for _ in </span><span class="number">1</span>..s {
+<span data-nosnippet>217</span>            lucas_step(<span class="kw-2">&amp;mut </span>a, <span class="kw-2">&amp;mut </span>b, <span class="number">0</span>);
+<span data-nosnippet>218</span>        }
+<span data-nosnippet>219</span>        b = mul_sub(a, b, p, neg_p);
+<span data-nosnippet>220</span>    }
+<span data-nosnippet>221</span>    <span class="comment">// Almost extra-strong Lucas test, Q=1 and Jacobi(P²-4, n)=-1.
+<span data-nosnippet>222</span>    </span><span class="kw">let </span>first = canonical::&lt;LAZY&gt;(b, n);
+<span data-nosnippet>223</span>    <span class="kw">if </span>first != two &amp;&amp; first != neg_two {
+<span data-nosnippet>224</span>        <span class="kw">let </span><span class="kw-2">mut </span>zeros = t;
+<span data-nosnippet>225</span>        <span class="kw">while </span>zeros &gt; <span class="number">0 </span>&amp;&amp; canonical::&lt;LAZY&gt;(b, n) != <span class="number">0 </span>{
+<span data-nosnippet>226</span>            b = square(b);
+<span data-nosnippet>227</span>            zeros -= <span class="number">1</span>;
+<span data-nosnippet>228</span>        }
+<span data-nosnippet>229</span>        <span class="kw">if </span>zeros == <span class="number">0 </span>{
+<span data-nosnippet>230</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>231</span>        }
+<span data-nosnippet>232</span>    }
+<span data-nosnippet>233</span>    <span class="kw">if </span>s != <span class="number">0 </span>{
+<span data-nosnippet>234</span>        <span class="kw">return </span><span class="bool-val">true</span>;
+<span data-nosnippet>235</span>    }
+<span data-nosnippet>236</span>    <span class="comment">// The remaining t bits of h are ones. (2x)^(2^t) = 2*2^h, so a
+<span data-nosnippet>237</span>    // single initial doubling replaces the factor of two at each step.
+<span data-nosnippet>238</span>    // Here t &gt;= 1 and the first lazy square is below 16n² &lt; n * 2^64.
+<span data-nosnippet>239</span>    </span>x = <span class="kw">if </span>LAZY { x &lt;&lt; <span class="number">1 </span>} <span class="kw">else </span>{ double(x) };
+<span data-nosnippet>240</span>    <span class="kw">for _ in </span><span class="number">0</span>..t {
+<span data-nosnippet>241</span>        x = mont.<span class="highlight">mul</span>::&lt;LAZY&gt;(x, x);
+<span data-nosnippet>242</span>    }
+<span data-nosnippet>243</span>    <span class="kw">let </span>x = canonical::&lt;LAZY&gt;(x, n);
+<span data-nosnippet>244</span>    x == two || x == neg_two
+<span data-nosnippet>245</span>}
+<span data-nosnippet>246</span>
+<span data-nosnippet>247</span><span class="kw">fn </span>strong_miller_rabin&lt;<span class="kw">const </span>LAZY: bool&gt;(
+<span data-nosnippet>248</span>    mont: <span class="kw-2">&amp;</span>MontgomeryReduction64,
+<span data-nosnippet>249</span>    n: u64,
+<span data-nosnippet>250</span>    one: u64,
+<span data-nosnippet>251</span>    <span class="kw-2">mut </span>x: u64,
+<span data-nosnippet>252</span>    s: u32,
+<span data-nosnippet>253</span>) -&gt; bool {
+<span data-nosnippet>254</span>    <span class="kw">if </span>canonical::&lt;LAZY&gt;(x, n) == one {
+<span data-nosnippet>255</span>        <span class="kw">return </span><span class="bool-val">true</span>;
+<span data-nosnippet>256</span>    }
+<span data-nosnippet>257</span>    <span class="kw">let </span>minus_one = n - one;
+<span data-nosnippet>258</span>    <span class="kw">for _ in </span><span class="number">0</span>..s {
+<span data-nosnippet>259</span>        <span class="kw">if </span>canonical::&lt;LAZY&gt;(x, n) == minus_one {
+<span data-nosnippet>260</span>            <span class="kw">return </span><span class="bool-val">true</span>;
+<span data-nosnippet>261</span>        }
+<span data-nosnippet>262</span>        x = mont.<span class="highlight">mul</span>::&lt;LAZY&gt;(x, x);
+<span data-nosnippet>263</span>    }
+<span data-nosnippet>264</span>    canonical::&lt;LAZY&gt;(x, n) == minus_one
+<span data-nosnippet>265</span>}
+<span data-nosnippet>266</span>
+<span data-nosnippet>267</span><span class="kw">fn </span>two_witnesses&lt;<span class="kw">const </span>LAZY: bool&gt;(
+<span data-nosnippet>268</span>    mont: <span class="kw-2">&amp;</span>MontgomeryReduction64,
+<span data-nosnippet>269</span>    n: u64,
+<span data-nosnippet>270</span>    one: u64,
+<span data-nosnippet>271</span>    witness: u64,
+<span data-nosnippet>272</span>) -&gt; bool {
+<span data-nosnippet>273</span>    <span class="kw">let </span>h = n &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>274</span>    <span class="kw">let </span>s = h.trailing_zeros();
+<span data-nosnippet>275</span>    <span class="kw">let </span><span class="kw-2">mut </span>d = (h &gt;&gt; s) &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>276</span>    <span class="kw">let </span>two = <span class="kw">if </span>one &lt; n - one {
+<span data-nosnippet>277</span>        one + one
+<span data-nosnippet>278</span>    } <span class="kw">else </span>{
+<span data-nosnippet>279</span>        one - (n - one)
+<span data-nosnippet>280</span>    };
+<span data-nosnippet>281</span>    <span class="kw">let </span>a = (one <span class="kw">as </span>u128 * witness <span class="kw">as </span>u128 % n <span class="kw">as </span>u128) <span class="kw">as </span>u64;
+<span data-nosnippet>282</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>u, <span class="kw-2">mut </span>v) = (two, a);
+<span data-nosnippet>283</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>x, <span class="kw-2">mut </span>y) = (two, a);
+<span data-nosnippet>284</span>    <span class="kw">while </span>d != <span class="number">0 </span>{
+<span data-nosnippet>285</span>        u = mont.<span class="highlight">mul</span>::&lt;LAZY&gt;(u, u);
+<span data-nosnippet>286</span>        v = mont.<span class="highlight">mul</span>::&lt;LAZY&gt;(v, v);
+<span data-nosnippet>287</span>        <span class="kw">if </span>d &amp; <span class="number">1 </span>!= <span class="number">0 </span>{
+<span data-nosnippet>288</span>            x = mont.<span class="highlight">mul</span>::&lt;LAZY&gt;(x, u);
+<span data-nosnippet>289</span>            y = mont.<span class="highlight">mul</span>::&lt;LAZY&gt;(y, v);
+<span data-nosnippet>290</span>        }
+<span data-nosnippet>291</span>        d &gt;&gt;= <span class="number">1</span>;
+<span data-nosnippet>292</span>    }
+<span data-nosnippet>293</span>    strong_miller_rabin::&lt;LAZY&gt;(mont, n, one, x, s)
+<span data-nosnippet>294</span>        &amp;&amp; (a == <span class="number">0 </span>|| strong_miller_rabin::&lt;LAZY&gt;(mont, n, one, y, s))
+<span data-nosnippet>295</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.mul_sub" class="method"><a class="src rightside" href="../../../src/competitive/math/montgomery_reduction64.rs.html#76-78">Source</a><h4 class="code-header">pub fn <a href="#method.mul_sub" class="fn">mul_sub</a>(&amp;self, lhs: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>, rhs: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>, subtrahend: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[18,18],&#34;../../../src/competitive/math/primality.rs.html#165&#34;,&#34;line 165&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/primality.rs (<a href="../../../src/competitive/math/primality.rs.html#165">line 165</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>147</span><span class="kw">fn </span>test&lt;<span class="kw">const </span>LAZY: bool&gt;(mont: <span class="kw-2">&amp;</span>MontgomeryReduction64, n: u64, one: u64, parameter: u64) -&gt; bool {
+<span data-nosnippet>148</span>    <span class="kw">let </span>double = |x| <span class="kw">if </span>x &lt; n - x { x + x } <span class="kw">else </span>{ x - (n - x) };
+<span data-nosnippet>149</span>    <span class="kw">let </span>two = double(one);
+<span data-nosnippet>150</span>    <span class="kw">let </span>encode = |x: u64| {
+<span data-nosnippet>151</span>        <span class="kw">let </span>product = x <span class="kw">as </span>u128 * one <span class="kw">as </span>u128;
+<span data-nosnippet>152</span>        (<span class="kw">if </span>product &lt; n <span class="kw">as </span>u128 {
+<span data-nosnippet>153</span>            product
+<span data-nosnippet>154</span>        } <span class="kw">else </span>{
+<span data-nosnippet>155</span>            product % n <span class="kw">as </span>u128
+<span data-nosnippet>156</span>        }) <span class="kw">as </span>u64
+<span data-nosnippet>157</span>    };
+<span data-nosnippet>158</span>    <span class="kw">let </span>p = encode(parameter);
+<span data-nosnippet>159</span>    <span class="kw">let </span>neg_two = n - two;
+<span data-nosnippet>160</span>    <span class="kw">let </span>neg_p = n - p;
+<span data-nosnippet>161</span>    <span class="kw">let </span>mul_sub = |a, b, c, neg_c| {
+<span data-nosnippet>162</span>        <span class="kw">if </span>LAZY {
+<span data-nosnippet>163</span>            mont.mul::&lt;<span class="bool-val">true</span>&gt;(a, b) + neg_c
+<span data-nosnippet>164</span>        } <span class="kw">else </span>{
+<span data-nosnippet>165</span>            mont.<span class="highlight focus">mul_sub</span>(a, b, c)
+<span data-nosnippet>166</span>        }
+<span data-nosnippet>167</span>    };
+<span data-nosnippet>168</span>    <span class="kw">let </span>square = |x| mul_sub(x, x, two, neg_two);
+<span data-nosnippet>169</span>    <span class="kw">let </span>lucas_step = |a: <span class="kw-2">&amp;mut </span>u64, b: <span class="kw-2">&amp;mut </span>u64, bit: u64| {
+<span data-nosnippet>170</span>        <span class="kw">let </span>mid = mul_sub(<span class="kw-2">*</span>a, <span class="kw-2">*</span>b, p, neg_p);
+<span data-nosnippet>171</span>        <span class="kw">let </span>next = square(<span class="kw">if </span>bit == <span class="number">0 </span>{ <span class="kw-2">*</span>a } <span class="kw">else </span>{ <span class="kw-2">*</span>b });
+<span data-nosnippet>172</span>        (<span class="kw-2">*</span>a, <span class="kw-2">*</span>b) = <span class="kw">if </span>bit == <span class="number">0 </span>{ (next, mid) } <span class="kw">else </span>{ (mid, next) };
+<span data-nosnippet>173</span>    };
+<span data-nosnippet>174</span>
+<span data-nosnippet>175</span>    <span class="comment">// h and h+1 have the same bits above their trailing run of identical bits.
+<span data-nosnippet>176</span>    // The Lucas ladder tracks V_k and V_(k+1), so both tests can use this prefix.
+<span data-nosnippet>177</span>    </span><span class="kw">let </span>h = n &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>178</span>    <span class="kw">let </span>s = h.trailing_zeros();
+<span data-nosnippet>179</span>    <span class="kw">let </span>t = (h + <span class="number">1</span>).trailing_zeros();
+<span data-nosnippet>180</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>x, <span class="kw-2">mut </span>a, <span class="kw-2">mut </span>b) = (one, two, p);
+<span data-nosnippet>181</span>    <span class="kw">let </span><span class="kw-2">mut </span>high = <span class="number">64 </span>- h.leading_zeros();
+<span data-nosnippet>182</span>    <span class="kw">if </span>!LAZY {
+<span data-nosnippet>183</span>        <span class="kw">let </span>(width, values): (<span class="kw">_</span>, <span class="kw-2">&amp;</span>[<span class="kw">_</span>]) = <span class="kw">if </span>parameter &lt;= <span class="number">15 </span>{
+<span data-nosnippet>184</span>            (<span class="number">4</span>, <span class="kw-2">&amp;</span>LUCAS_PREFIX[(parameter - <span class="number">3</span>) <span class="kw">as </span>usize])
+<span data-nosnippet>185</span>        } <span class="kw">else </span>{
+<span data-nosnippet>186</span>            (<span class="number">3</span>, <span class="kw-2">&amp;</span>LUCAS_PREFIX_ODD[(parameter <span class="kw">as </span>usize - <span class="number">17</span>) / <span class="number">2</span>])
+<span data-nosnippet>187</span>        };
+<span data-nosnippet>188</span>        <span class="kw">if </span>high &gt;= (s | t) + width {
+<span data-nosnippet>189</span>            high -= width;
+<span data-nosnippet>190</span>            <span class="kw">let </span>prefix = (h &gt;&gt; high) <span class="kw">as </span>usize;
+<span data-nosnippet>191</span>            (x, a, b) = (
+<span data-nosnippet>192</span>                encode(<span class="number">1 </span>&lt;&lt; prefix),
+<span data-nosnippet>193</span>                encode(values[prefix]),
+<span data-nosnippet>194</span>                encode(values[prefix + <span class="number">1</span>]),
+<span data-nosnippet>195</span>            );
+<span data-nosnippet>196</span>        }
+<span data-nosnippet>197</span>    }
+<span data-nosnippet>198</span>    <span class="kw">for </span>i <span class="kw">in </span>(s | t..high).rev() {
+<span data-nosnippet>199</span>        <span class="kw">let </span>bit = (h &gt;&gt; i) &amp; <span class="number">1</span>;
+<span data-nosnippet>200</span>        <span class="comment">// Lazy multiplication returns less than 2n. Lucas adds n-c &lt;= n, so its operands
+<span data-nosnippet>201</span>        // stay below 3n. Products are below 9n² (Lucas) or 8n² (MR), hence below n * 2^64.
+<span data-nosnippet>202</span>        </span><span class="kw">if </span>LAZY {
+<span data-nosnippet>203</span>            x = mont.mul::&lt;<span class="bool-val">true</span>&gt;(x, x &lt;&lt; bit);
+<span data-nosnippet>204</span>        } <span class="kw">else </span>{
+<span data-nosnippet>205</span>            x = mont.mul::&lt;<span class="bool-val">false</span>&gt;(x, x);
+<span data-nosnippet>206</span>            <span class="kw">if </span>bit != <span class="number">0 </span>{
+<span data-nosnippet>207</span>                x = double(x);
+<span data-nosnippet>208</span>            }
+<span data-nosnippet>209</span>        }
+<span data-nosnippet>210</span>        lucas_step(<span class="kw-2">&amp;mut </span>a, <span class="kw-2">&amp;mut </span>b, bit);
+<span data-nosnippet>211</span>    }
+<span data-nosnippet>212</span>    <span class="kw">if </span>s &gt; <span class="number">0 </span>{
+<span data-nosnippet>213</span>        <span class="kw">if </span>!strong_miller_rabin::&lt;LAZY&gt;(mont, n, one, x, s) {
+<span data-nosnippet>214</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>215</span>        }
+<span data-nosnippet>216</span>        <span class="kw">for _ in </span><span class="number">1</span>..s {
+<span data-nosnippet>217</span>            lucas_step(<span class="kw-2">&amp;mut </span>a, <span class="kw-2">&amp;mut </span>b, <span class="number">0</span>);
+<span data-nosnippet>218</span>        }
+<span data-nosnippet>219</span>        b = mul_sub(a, b, p, neg_p);
+<span data-nosnippet>220</span>    }
+<span data-nosnippet>221</span>    <span class="comment">// Almost extra-strong Lucas test, Q=1 and Jacobi(P²-4, n)=-1.
+<span data-nosnippet>222</span>    </span><span class="kw">let </span>first = canonical::&lt;LAZY&gt;(b, n);
+<span data-nosnippet>223</span>    <span class="kw">if </span>first != two &amp;&amp; first != neg_two {
+<span data-nosnippet>224</span>        <span class="kw">let </span><span class="kw-2">mut </span>zeros = t;
+<span data-nosnippet>225</span>        <span class="kw">while </span>zeros &gt; <span class="number">0 </span>&amp;&amp; canonical::&lt;LAZY&gt;(b, n) != <span class="number">0 </span>{
+<span data-nosnippet>226</span>            b = square(b);
+<span data-nosnippet>227</span>            zeros -= <span class="number">1</span>;
+<span data-nosnippet>228</span>        }
+<span data-nosnippet>229</span>        <span class="kw">if </span>zeros == <span class="number">0 </span>{
+<span data-nosnippet>230</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>231</span>        }
+<span data-nosnippet>232</span>    }
+<span data-nosnippet>233</span>    <span class="kw">if </span>s != <span class="number">0 </span>{
+<span data-nosnippet>234</span>        <span class="kw">return </span><span class="bool-val">true</span>;
+<span data-nosnippet>235</span>    }
+<span data-nosnippet>236</span>    <span class="comment">// The remaining t bits of h are ones. (2x)^(2^t) = 2*2^h, so a
+<span data-nosnippet>237</span>    // single initial doubling replaces the factor of two at each step.
+<span data-nosnippet>238</span>    // Here t &gt;= 1 and the first lazy square is below 16n² &lt; n * 2^64.
+<span data-nosnippet>239</span>    </span>x = <span class="kw">if </span>LAZY { x &lt;&lt; <span class="number">1 </span>} <span class="kw">else </span>{ double(x) };
+<span data-nosnippet>240</span>    <span class="kw">for _ in </span><span class="number">0</span>..t {
+<span data-nosnippet>241</span>        x = mont.mul::&lt;LAZY&gt;(x, x);
+<span data-nosnippet>242</span>    }
+<span data-nosnippet>243</span>    <span class="kw">let </span>x = canonical::&lt;LAZY&gt;(x, n);
+<span data-nosnippet>244</span>    x == two || x == neg_two
+<span data-nosnippet>245</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.reduce" class="method"><a class="src rightside" href="../../../src/competitive/math/montgomery_reduction64.rs.html#82-93">Source</a><h4 class="code-header">fn <a href="#method.reduce" class="fn">reduce</a>&lt;const LAZY: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;(&amp;self, product: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">u128</a>, subtrahend: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-4"><a href="#scraped-examples-4">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/math/montgomery_reduction64.rs.html#71&#34;,&#34;line 71&#34;],[[7,7],&#34;../../../src/competitive/math/montgomery_reduction64.rs.html#77&#34;,&#34;line 77&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/montgomery_reduction64.rs (<a href="../../../src/competitive/math/montgomery_reduction64.rs.html#71">line 71</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>70</span>    <span class="kw">pub fn </span>mul&lt;<span class="kw">const </span>LAZY: bool&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, lhs: u64, rhs: u64) -&gt; u64 {
+<span data-nosnippet>71</span>        <span class="self">self</span>.<span class="highlight focus">reduce</span>::&lt;LAZY&gt;(lhs <span class="kw">as </span>u128 * rhs <span class="kw">as </span>u128, <span class="number">0</span>)
+<span data-nosnippet>72</span>    }
+<span data-nosnippet>73</span>
+<span data-nosnippet>74</span>    <span class="attr">#[cfg_attr(verus_keep_ghost, verifier::external)]
+<span data-nosnippet>75</span>    #[inline]
+<span data-nosnippet>76</span>    </span><span class="kw">pub fn </span>mul_sub(<span class="kw-2">&amp;</span><span class="self">self</span>, lhs: u64, rhs: u64, subtrahend: u64) -&gt; u64 {
+<span data-nosnippet>77</span>        <span class="self">self</span>.<span class="highlight">reduce</span>::&lt;<span class="bool-val">false</span>&gt;(lhs <span class="kw">as </span>u128 * rhs <span class="kw">as </span>u128, subtrahend)
+<span data-nosnippet>78</span>    }</code></pre></div></div></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-MontgomeryReduction64" class="impl"><a href="#impl-Forget-for-MontgomeryReduction64" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.MontgomeryReduction64.html" title="struct competitive::math::montgomery_reduction64::MontgomeryReduction64">MontgomeryReduction64</a></h3></section><section id="impl-Freeze-for-MontgomeryReduction64" class="impl"><a href="#impl-Freeze-for-MontgomeryReduction64" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.MontgomeryReduction64.html" title="struct competitive::math::montgomery_reduction64::MontgomeryReduction64">MontgomeryReduction64</a></h3></section><section id="impl-Move-for-MontgomeryReduction64" class="impl"><a href="#impl-Move-for-MontgomeryReduction64" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Move.html" title="trait core::marker::Move">Move</a> for <a class="struct" href="struct.MontgomeryReduction64.html" title="struct competitive::math::montgomery_reduction64::MontgomeryReduction64">MontgomeryReduction64</a></h3></section><section id="impl-RefUnwindSafe-for-MontgomeryReduction64" class="impl"><a href="#impl-RefUnwindSafe-for-MontgomeryReduction64" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a> for <a class="struct" href="struct.MontgomeryReduction64.html" title="struct competitive::math::montgomery_reduction64::MontgomeryReduction64">MontgomeryReduction64</a></h3></section><section id="impl-Send-for-MontgomeryReduction64" class="impl"><a href="#impl-Send-for-MontgomeryReduction64" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a> for <a class="struct" href="struct.MontgomeryReduction64.html" title="struct competitive::math::montgomery_reduction64::MontgomeryReduction64">MontgomeryReduction64</a></h3></section><section id="impl-Sync-for-MontgomeryReduction64" class="impl"><a href="#impl-Sync-for-MontgomeryReduction64" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a> for <a class="struct" href="struct.MontgomeryReduction64.html" title="struct competitive::math::montgomery_reduction64::MontgomeryReduction64">MontgomeryReduction64</a></h3></section><section id="impl-Unpin-for-MontgomeryReduction64" class="impl"><a href="#impl-Unpin-for-MontgomeryReduction64" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Unpin.html" title="trait core::marker::Unpin">Unpin</a> for <a class="struct" href="struct.MontgomeryReduction64.html" title="struct competitive::math::montgomery_reduction64::MontgomeryReduction64">MontgomeryReduction64</a></h3></section><section id="impl-UnsafeUnpin-for-MontgomeryReduction64" class="impl"><a href="#impl-UnsafeUnpin-for-MontgomeryReduction64" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a> for <a class="struct" href="struct.MontgomeryReduction64.html" title="struct competitive::math::montgomery_reduction64::MontgomeryReduction64">MontgomeryReduction64</a></h3></section><section id="impl-UnwindSafe-for-MontgomeryReduction64" class="impl"><a href="#impl-UnwindSafe-for-MontgomeryReduction64" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.UnwindSafe.html" title="trait core::panic::unwind_safe::UnwindSafe">UnwindSafe</a> for <a class="struct" href="struct.MontgomeryReduction64.html" title="struct competitive::math::montgomery_reduction64::MontgomeryReduction64">MontgomeryReduction64</a></h3></section></div><h2 id="blanket-implementations" class="section-header">Blanket Implementations<a href="#blanket-implementations" class="anchor">§</a></h2><div id="blanket-implementations-list"><details class="toggle implementors-toggle"><summary><section id="impl-Any-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/any.rs.html#142">Source</a><a href="#impl-Any-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/any/trait.Any.html" title="trait core::any::Any">Any</a> for T<div class="where">where
+    T: 'static + ?<a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.type_id" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/any.rs.html#143">Source</a><a href="#method.type_id" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/any/trait.Any.html#tymethod.type_id" class="fn">type_id</a>(&amp;self) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/core/any/struct.TypeId.html" title="struct core::any::TypeId">TypeId</a></h4></section></summary><div class='docblock'>Gets the <code>TypeId</code> of <code>self</code>. <a href="https://doc.rust-lang.org/nightly/core/any/trait.Any.html#tymethod.type_id">Read more</a></div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-Borrow%3CT%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#212">Source</a><a href="#impl-Borrow%3CT%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/borrow/trait.Borrow.html" title="trait core::borrow::Borrow">Borrow</a>&lt;T&gt; for T<div class="where">where
+    T: ?<a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.borrow" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#214">Source</a><a href="#method.borrow" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.Borrow.html#tymethod.borrow" class="fn">borrow</a>(&amp;self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;T</a></h4></section></summary><div class='docblock'>Immutably borrows from an owned value. <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.Borrow.html#tymethod.borrow">Read more</a></div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-BorrowMut%3CT%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#221">Source</a><a href="#impl-BorrowMut%3CT%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/borrow/trait.BorrowMut.html" title="trait core::borrow::BorrowMut">BorrowMut</a>&lt;T&gt; for T<div class="where">where
+    T: ?<a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.borrow_mut" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#222">Source</a><a href="#method.borrow_mut" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.BorrowMut.html#tymethod.borrow_mut" class="fn">borrow_mut</a>(&amp;mut self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;mut T</a></h4></section></summary><div class='docblock'>Mutably borrows from an owned value. <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.BorrowMut.html#tymethod.borrow_mut">Read more</a></div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-From%3CT%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#787">Source</a><a href="#impl-From%3CT%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html" title="trait core::convert::From">From</a>&lt;T&gt; for T</h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.from" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#790">Source</a><a href="#method.from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html#tymethod.from" class="fn">from</a>(t: T) -&gt; T</h4></section></summary><div class="docblock"><p>Returns the argument unchanged.</p>
+</div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-Into%3CU%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#769-771">Source</a><a href="#impl-Into%3CU%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T, U&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;U&gt; for T<div class="where">where
+    U: <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html" title="trait core::convert::From">From</a>&lt;T&gt;,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.into" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#779">Source</a><a href="#method.into" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html#tymethod.into" class="fn">into</a>(self) -&gt; U</h4></section></summary><div class="docblock"><p>Calls <code>U::from(self)</code>.</p>
+<p>That is, this conversion is whatever the implementation of
+<code><a href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html" title="trait core::convert::From">From</a>&lt;T&gt; for U</code> chooses to do.</p>
+</div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-ToArrayVecScalar-for-T" class="impl"><a class="src rightside" href="../../../src/competitive/math/array_vec.rs.html#20-24">Source</a><a href="#impl-ToArrayVecScalar-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="../array_vec/trait.ToArrayVecScalar.html" title="trait competitive::math::array_vec::ToArrayVecScalar">ToArrayVecScalar</a> for T</h3></section></summary><div class="impl-items"><section id="method.to_array_vec_scalar" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/math/array_vec.rs.html#21-23">Source</a><a href="#method.to_array_vec_scalar" class="anchor">§</a><h4 class="code-header">fn <a href="../array_vec/trait.ToArrayVecScalar.html#tymethod.to_array_vec_scalar" class="fn">to_array_vec_scalar</a>(self) -&gt; <a class="struct" href="../array_vec/struct.ArrayVecScalar.html" title="struct competitive::math::array_vec::ArrayVecScalar">ArrayVecScalar</a>&lt;T&gt;</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TryFrom%3CU%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#814-816">Source</a><a href="#impl-TryFrom%3CU%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T, U&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;U&gt; for T<div class="where">where
+    U: <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;T&gt;,</div></h3></section></summary><div class="impl-items"><details class="toggle" open><summary><section id="associatedtype.Error" class="associatedtype trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#818">Source</a><a href="#associatedtype.Error" class="anchor">§</a><h4 class="code-header">type <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#associatedtype.Error" class="associatedtype">Error</a> = <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.never.html">!</a></h4></section></summary><div class='docblock'>The type returned in the event of a conversion error.</div></details><details class="toggle method-toggle" open><summary><section id="method.try_from" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#821">Source</a><a href="#method.try_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#tymethod.try_from" class="fn">try_from</a>(value: U) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;T, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.never.html">!</a>&gt;</h4></section></summary><div class='docblock'>Performs the conversion.</div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TryInto%3CU%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#798-800">Source</a><a href="#impl-TryInto%3CU%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T, U&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryInto.html" title="trait core::convert::TryInto">TryInto</a>&lt;U&gt; for T<div class="where">where
+    U: <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;T&gt;,</div></h3></section></summary><div class="impl-items"><details class="toggle" open><summary><section id="associatedtype.Error-1" class="associatedtype trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#802">Source</a><a href="#associatedtype.Error-1" class="anchor">§</a><h4 class="code-header">type <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryInto.html#associatedtype.Error" class="associatedtype">Error</a> = &lt;U as <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;T&gt;&gt;::<a class="associatedtype" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#associatedtype.Error" title="type core::convert::TryFrom::Error">Error</a></h4></section></summary><div class='docblock'>The type returned in the event of a conversion error.</div></details><details class="toggle method-toggle" open><summary><section id="method.try_into" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#805">Source</a><a href="#method.try_into" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryInto.html#tymethod.try_into" class="fn">try_into</a>(self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;U, &lt;U as <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;T&gt;&gt;::<a class="associatedtype" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#associatedtype.Error" title="type core::convert::TryFrom::Error">Error</a>&gt;</h4></section></summary><div class='docblock'>Performs the conversion.</div></details></div></details></div></section></div></main></body></html>

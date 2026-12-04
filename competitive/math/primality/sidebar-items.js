@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["canonical","is_prime","jacobi","lucas_prefix","nonresidue","strong_miller_rabin","test","two_witnesses"],"static":["LUCAS_PREFIX","LUCAS_PREFIX_ODD","PARAMETER","WITNESSES"]};

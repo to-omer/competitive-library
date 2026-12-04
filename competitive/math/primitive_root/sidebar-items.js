@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["check_primitive_root","primitive_root"]};
+window.SIDEBAR_ITEMS = {"fn":["check_primitive_root","montgomery_generator","power","primitive_root","primitive_root_with_factors","primitive_roots"]};
