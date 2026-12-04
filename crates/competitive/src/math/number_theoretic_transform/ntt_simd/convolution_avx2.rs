@@ -787,7 +787,7 @@ where
 {
     super::finish_blocks::<M, true>(a);
     inverse_transform_blocks_avx2(a, M::N1);
-    super::super::twist(a, monic);
+    super::super::twist::<_, false>(a, monic);
     ntt_blocks_avx2::<M, false>(
         a.as_mut_ptr().cast(),
         a.len() / 8,

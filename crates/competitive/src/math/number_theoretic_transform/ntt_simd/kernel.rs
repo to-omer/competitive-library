@@ -206,16 +206,21 @@ macro_rules! ntt_kernel {
         }
 
         #[target_feature(enable = $feature)]
-        pub fn twist<M>(a: &mut [MInt<M>], level: usize)
+        pub fn twist<M, const INVERSE: bool>(a: &mut [MInt<M>], level: usize)
         where
             M: Montgomery32NttModulus,
         {
-            let root = M::INFO.root[level];
+            let roots = if INVERSE {
+                &M::INFO.inv_root
+            } else {
+                &M::INFO.root
+            };
+            let root = roots[level];
             let mut phases = [M::N1; $lanes];
             for i in 1..$lanes {
                 phases[i] = M::mod_mul(phases[i - 1], root);
             }
-            let stride = M::INFO.root[level - ($lanes as usize).trailing_zeros() as usize];
+            let stride = roots[level - ($lanes as usize).trailing_zeros() as usize];
             let stride = splat(stride as i32);
             let modulus = splat(M::MOD as i32);
             let inverse = splat(M::R as i32);

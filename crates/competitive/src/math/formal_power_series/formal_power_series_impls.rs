@@ -947,6 +947,10 @@ where
         if n <= 32 || self.length() <= 32 {
             return points.iter().map(|p| self.eval(p.clone())).collect();
         }
+        let width = C::ntt_batch_width();
+        if width > 1 && n > 32 * width {
+            return self.evaluate_tree_batched(points, width);
+        }
         let size = n.next_power_of_two();
         let block = 32;
         let leaves = size / block;
@@ -1022,6 +1026,201 @@ where
         }
         result
     }
+    #[inline(always)]
+    fn evaluate_tree_batched(self, points: &[T], width: usize) -> Vec<T>
+    where
+        C: NttReuse<T = Vec<T>>,
+        C::F: Clone,
+    {
+        let n = points.len();
+        let size = n.next_power_of_two();
+        let lane_size = size / width;
+        let base = 16;
+        let leaves = lane_size / base;
+        let mut lane_tree = vec![Vec::new(); 2 * leaves];
+        let used_leaves = n.div_ceil(base * width);
+        let mut products = Vec::with_capacity(used_leaves);
+        for (leaf, spectrum) in lane_tree[leaves..].iter_mut().take(used_leaves).enumerate() {
+            let start = leaf * base * width;
+            let mut roots = vec![T::zero(); base * width];
+            for (dst, src) in roots.iter_mut().zip(&points[start.min(n)..]) {
+                *dst = -src.clone();
+            }
+            let mut product = vec![T::zero(); (base + 1) * width];
+            product[..width].fill(T::one());
+            for (i, xs) in roots.chunks_exact(width).enumerate() {
+                for k in (1..=i + 1).rev() {
+                    let (low, high) = product.split_at_mut(k * width);
+                    let low = &low[(k - 1) * width..];
+                    for ((a, b), x) in high[..width].iter_mut().zip(low).zip(xs) {
+                        *a = b.clone() + a.clone() * x;
+                    }
+                }
+                for (a, x) in product[..width].iter_mut().zip(xs) {
+                    *a *= x;
+                }
+            }
+            *spectrum = product.clone();
+            spectrum.resize(2 * base * width, T::zero());
+            C::transform_interleaved(spectrum, width, false);
+            products.push(product);
+        }
+        for i in (1..leaves).rev() {
+            let left = &lane_tree[2 * i];
+            if left.is_empty() {
+                continue;
+            }
+            let mut product = left.clone();
+            let right = &mut lane_tree[2 * i + 1];
+            if right.is_empty() {
+                // Every missing point contributes x to the monic product.
+                right.resize(product.len(), T::zero());
+                let half = right.len() / 2;
+                right[half..half + width].fill(T::one());
+                C::transform_interleaved(right, width, false);
+            }
+            C::multiply_interleaved(&mut product, right);
+            if i > 1 {
+                let k = product.len();
+                product.extend_from_within(..);
+                let upper = &mut product[k..];
+                C::transform_interleaved(upper, width, true);
+                let two = T::one() + T::one();
+                for a in &mut upper[..width] {
+                    *a -= &two;
+                }
+                C::twist_interleaved(upper, width, false);
+                C::transform_interleaved(upper, width, false);
+            }
+            lane_tree[i] = product;
+        }
+        // Each lane represents a separate tree. Join their roots with ordinary transforms.
+        let mut lane_products = std::mem::take(&mut lane_tree[1]);
+        C::transform_interleaved(&mut lane_products, width, true);
+        for a in &mut lane_products[..width] {
+            *a -= T::one();
+        }
+        lane_products.resize(size + width, T::one());
+        let mut tree = vec![None; 2 * width];
+        for i in 0..width {
+            let coefficients = lane_products
+                .iter()
+                .skip(i)
+                .step_by(width)
+                .cloned()
+                .collect();
+            tree[width + i] = Some(C::transform_ntt(coefficients, lane_size * 2));
+        }
+        for i in (1..width).rev() {
+            let mut f = tree[2 * i].as_ref().unwrap().clone();
+            C::multiply_prefix(&mut f, tree[2 * i + 1].as_ref().unwrap());
+            if i > 1 {
+                f = C::ntt_doubling(f, true);
+            }
+            tree[i] = Some(f);
+        }
+        let mut product = C::inverse_transform_ntt(tree[1].take().unwrap(), size);
+        product[0] -= T::one();
+        product.push(T::one());
+        let m = self.length();
+        let divisor = Self::from_vec(product).reversed().prefix(m);
+        let root = self
+            .reversed()
+            .quotient_prefix(&divisor, m)
+            .reversed()
+            .prefix(size);
+        let mut level = vec![C::transform_ntt(root.data, size)];
+        let mut next = Vec::new();
+        let mut windows = vec![T::zero(); size];
+        let mut degree = size;
+        // Scatter the top tree's leaf windows back into their original lanes.
+        while degree > lane_size {
+            let half = degree / 2;
+            for (i, f) in level.drain(..).enumerate() {
+                let index = size / degree + i;
+                for side in 0..2 {
+                    let mut g = tree[2 * index + 1 - side].take().unwrap();
+                    C::multiply_prefix(&mut g, &f);
+                    if half == lane_size {
+                        for (a, b) in windows
+                            .iter_mut()
+                            .skip(2 * i + side)
+                            .step_by(width)
+                            .zip(C::inverse_transform_ntt(g, degree).into_iter().skip(half))
+                        {
+                            *a = b;
+                        }
+                    } else {
+                        next.push(C::ntt_high_half(g, half));
+                    }
+                }
+            }
+            std::mem::swap(&mut level, &mut next);
+            degree = half;
+        }
+        C::transform_interleaved(&mut windows, width, false);
+        let mut level = vec![windows];
+        let mut degree = size;
+        let mut result = Vec::with_capacity(n);
+        let inv2 = T::one() / (T::one() + T::one());
+        while degree > base * width {
+            let mut next = Vec::with_capacity(level.len() * 2);
+            let half = degree / 2;
+            for (i, f) in level.into_iter().enumerate() {
+                let index = size / degree + i;
+                for side in 0..2 {
+                    let j = 2 * i + side;
+                    if j * half >= n {
+                        break;
+                    }
+                    let mut g = std::mem::take(&mut lane_tree[2 * index + 1 - side]);
+                    C::multiply_interleaved(&mut g, &f);
+                    if half == base * width {
+                        C::transform_interleaved(&mut g, width, true);
+                        let w = &g[half..];
+                        let product = &products[j];
+                        let mut polynomial = vec![T::zero(); half];
+                        for (i, row) in w.chunks_exact(width).enumerate() {
+                            for (output, coeff) in polynomial[..(i + 1) * width]
+                                .chunks_exact_mut(width)
+                                .zip(product[(base - i) * width..].chunks_exact(width))
+                            {
+                                for ((a, b), c) in output.iter_mut().zip(coeff).zip(row) {
+                                    *a += b.clone() * c;
+                                }
+                            }
+                        }
+                        let end = ((j + 1) * half).min(n);
+                        let xs = &points[j * half..end];
+                        for xs in xs.chunks(width) {
+                            let mut eval = polynomial[half - width..].to_vec();
+                            for row in polynomial[..half - width].rchunks_exact(width) {
+                                for ((y, x), c) in eval.iter_mut().zip(xs).zip(row) {
+                                    *y = y.clone() * x + c;
+                                }
+                            }
+                            result.extend(eval.into_iter().take(xs.len()));
+                        }
+                    } else {
+                        // The cyclic and negacyclic transforms give low + high and low − high.
+                        let (low, high) = g.split_at_mut(half);
+                        C::transform_interleaved(high, width, true);
+                        C::twist_interleaved(high, width, true);
+                        C::transform_interleaved(high, width, false);
+                        for (a, b) in low.iter_mut().zip(high) {
+                            *a = (a.clone() - &*b) * &inv2;
+                        }
+                        g.truncate(half);
+                        next.push(g);
+                    }
+                }
+            }
+            level = next;
+            degree = half;
+        }
+        result
+    }
+
     #[inline(always)]
     fn leaf_products(xs: &[T]) -> [[T; 8]; 17] {
         let mut product = std::array::from_fn(|_| std::array::from_fn(|_| T::one()));
@@ -1842,6 +2041,15 @@ mod tests {
             let points: Vec<_> = rng.random_iter(..).take(m).collect();
             let expected = points.iter().map(|&x| f.eval(x)).collect::<Vec<_>>();
             assert_eq!(expected, f.multipoint_evaluation(&points));
+        }
+
+        for (n, m) in [(65, 512), (65, 513), (1025, 1024), (257, 1025)] {
+            let f = Fps998244353::from_vec(rng.random_iter(..).take(n).collect());
+            let mut points: Vec<_> = rng.random_iter(..).take(m).collect();
+            points[0] = MInt998244353::zero();
+            points[m - 1] = points[1];
+            let expected: Vec<_> = points.iter().map(|&x| f.eval(x)).collect();
+            assert_eq!(f.multipoint_evaluation(&points), expected);
         }
     }
 
