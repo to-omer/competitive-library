@@ -16,6 +16,9 @@ const FFT_LIMIT: usize = 1 << 22;
 
 fn matching_with_limit(p: &[u8], s: &[u8], limit: usize) -> Vec<bool> {
     if s.len() <= limit {
+        if let Some(result) = near_power_of_two(p, s) {
+            return result;
+        }
         return bounded(p, s, |value| value.abs() < 0.5);
     }
     let mut result = vec![true; s.len() - p.len() + 1];
@@ -32,6 +35,49 @@ fn matching_with_limit(p: &[u8], s: &[u8], limit: usize) -> Vec<bool> {
         }
     }
     result
+}
+
+fn near_power_of_two(p: &[u8], s: &[u8]) -> Option<Vec<bool>> {
+    let width = s.len().next_power_of_two() / 2;
+    let overhang = s.len() - width;
+    let outputs = s.len() - p.len() + 1;
+    if width < 64 || overhang.saturating_mul(p.len().min(outputs)) > 8 * width {
+        return None;
+    }
+
+    // Split the larger dimension so the first part of the correlation fits in width.
+    if p.len() <= outputs {
+        let mut result = bounded(p, &s[..width], |value| value.abs() < 0.5);
+        result.extend(direct_matches(p, &s[width - p.len() + 1..]));
+        Some(result)
+    } else {
+        let split = width - outputs + 1;
+        let mut result = bounded(&p[..split], &s[..width], |value| value.abs() < 0.5);
+        for (answer, tail) in result
+            .iter_mut()
+            .zip(direct_matches(&p[split..], &s[split..]))
+        {
+            *answer &= tail;
+        }
+        Some(result)
+    }
+}
+
+fn direct_matches<'a>(p: &'a [u8], s: &'a [u8]) -> impl Iterator<Item = bool> + 'a {
+    let (blocks, rest) = p.as_chunks::<32>();
+    s.windows(p.len()).map(move |window| {
+        let (text, tail) = window.as_chunks::<32>();
+        blocks.iter().zip(text).all(|(a, b)| {
+            let mut mismatch = false;
+            for (&a, &b) in a.iter().zip(b) {
+                mismatch |= (a != b) & (a != b'?') & (b != b'?');
+            }
+            !mismatch
+        }) && rest
+            .iter()
+            .zip(tail)
+            .all(|(&a, &b)| a == b || a == b'?' || b == b'?')
+    })
 }
 
 fn bounded<T>(p: &[u8], s: &[u8], convert: impl FnMut(f64) -> T) -> Vec<T> {
@@ -58,17 +104,52 @@ macro_rules! matching_kernel {
             let mut pattern: Vec<Complex4> = capacity(blocks);
             let mut text: Vec<Complex4> = capacity(blocks);
             let mut product: Vec<Complex4> = capacity(blocks);
+            product.resize(blocks, Complex4::default());
             // Reuse both transform buffers after adding each term to the product.
             for term in 0..3 {
                 macro_rules! pack_term {
                     ($buffer:ident, $src:ident, $reverse:literal, $coefficient:expr) => {{
                         $buffer.clear();
-                        for (i, slot) in $buffer.spare_capacity_mut()[..blocks].iter_mut().enumerate() {
-                            let (x, mask) = values($src, i * LANES, $reverse);
-                            let (y, other) = values($src, n + i * LANES, $reverse);
+                        let split = $src.len().min(n);
+                        let (lo, hi) = if $reverse {
+                            let (hi, lo) = $src.split_at($src.len() - split);
+                            (lo, hi)
+                        } else {
+                            $src.split_at(split)
+                        };
+                        let (mut real, real_tail) = words(lo, $reverse);
+                        let (imag, imag_tail) = words(hi, $reverse);
+                        let mut slots = $buffer.spare_capacity_mut()[..blocks].iter_mut();
+                        for (hi, (lo, slot)) in imag.zip(real.by_ref().zip(slots.by_ref())) {
+                            let (x, mask) = values(lo, $reverse);
+                            let (y, other) = values(hi, $reverse);
                             let mut block = Complex4::default();
                             store(&mut block, $coefficient(x, mask), $coefficient(y, other));
                             slot.write(block);
+                        }
+                        // The imaginary half can exist only if the real half is full.
+                        let mut imag_tail = imag_tail.map(|word| {
+                            let (x, mask) = values(word, $reverse);
+                            $coefficient(x, mask)
+                        });
+                        for (word, slot) in real.zip(slots.by_ref()) {
+                            let (x, mask) = values(word, $reverse);
+                            let mut block = Complex4::default();
+                            store(
+                                &mut block,
+                                $coefficient(x, mask),
+                                imag_tail.take().unwrap_or_else(|| splat(0.)),
+                            );
+                            slot.write(block);
+                        }
+                        if let Some(word) = real_tail {
+                            let (x, mask) = values(word, $reverse);
+                            let mut block = Complex4::default();
+                            store(&mut block, $coefficient(x, mask), splat(0.));
+                            slots.next().unwrap().write(block);
+                        }
+                        for slot in slots {
+                            slot.write(Complex4::default());
                         }
                         // SAFETY: every slot in the new length was initialized above.
                         unsafe { $buffer.set_len(blocks); }
@@ -91,95 +172,87 @@ macro_rules! matching_kernel {
                 fft_soa(&mut pattern);
                 fft_soa(&mut text);
                 with_roots(2 * blocks, |cache| {
-                    for i in 0..blocks {
-                        let (br, bi) = load(&pattern[i]);
-                        let (mut rr, mut ri) = if term == 0 {
-                            (splat(0.), splat(0.))
-                        } else {
-                            load(&product[i])
-                        };
+                    for (i, ((p, s), out)) in pattern.iter().zip(&text).zip(&mut product).enumerate() {
+                        let (br, bi) = load(p);
+                        let (mut rr, mut ri) = load(out);
                         let w = eval_twiddle(cache, 1, blocks, i);
                         let wrapped = complex_mul(br, bi, splat(w.re), splat(w.im));
                         for lane in 0..LANES {
                             let (br, bi) = (shift(br, wrapped.0, lane), shift(bi, wrapped.1, lane));
-                            let ar = splat(text[i].re[lane]);
-                            let ai = splat(text[i].im[lane]);
+                            let ar = splat(s.re[lane]);
+                            let ai = splat(s.im[lane]);
                             multiply_accumulate(&mut rr, &mut ri, ar, ai, br, bi);
                         }
-                        if term == 0 {
-                            let mut block = Complex4::default();
-                            store(&mut block, rr, ri);
-                            product.spare_capacity_mut()[i].write(block);
-                        } else {
-                            store(&mut product[i], rr, ri);
-                        }
+                        store(out, rr, ri);
                     }
                 });
-                if term == 0 {
-                    // SAFETY: the first product initialized every frequency block.
-                    unsafe { product.set_len(blocks); }
-                }
             }
             ifft_soa(&mut product);
-            let mut result = Vec::with_capacity(s.len() - p.len() + 1);
-            for i in p.len() - 1..s.len() {
-                let value = if i < n {
-                    product[i / LANES].re[i % LANES]
-                } else {
-                    product[(i - n) / LANES].im[i % LANES]
+            let first = p.len() - 1;
+            let last = s.len();
+            let mut result = Vec::with_capacity(last - first);
+            macro_rules! push_range {
+                ($field:ident, $start:expr, $end:expr) => {
+                    let start = $start;
+                    let end = $end;
+                    if start < end {
+                        let start_block = start / LANES;
+                        let end_block = (end - 1) / LANES;
+                        let start_lane = start % LANES;
+                        let end_lane = (end - 1) % LANES + 1;
+                        if start_block == end_block {
+                            result.extend(product[start_block].$field[start_lane..end_lane].iter().copied().map(&mut convert));
+                        } else {
+                            result.extend(product[start_block].$field[start_lane..].iter().copied().map(&mut convert));
+                            for block in &product[start_block + 1..end_block] {
+                                result.extend(block.$field.map(&mut convert));
+                            }
+                            result.extend(product[end_block].$field[..end_lane].iter().copied().map(&mut convert));
+                        }
+                    }
                 };
-                result.push(convert(value));
             }
+            push_range!(re, first.min(n), last.min(n));
+            push_range!(im, first.saturating_sub(n), last.saturating_sub(n));
             result
         }
 
     };
 }
 
-#[cfg(target_arch = "x86_64")]
 #[inline]
-fn byte_block<const LANES: usize>(bytes: &[u8], start: usize, reverse: bool) -> [u8; LANES] {
-    let count = bytes.len().saturating_sub(start).min(LANES);
-    let mut block = [b'?'; LANES];
-    if count == LANES {
-        let at = if reverse {
-            bytes.len() - start - LANES
-        } else {
-            start
-        };
-        block.copy_from_slice(&bytes[at..at + LANES]);
-        if reverse {
-            block.reverse();
-        }
+fn words(
+    bytes: &[u8],
+    reverse: bool,
+) -> (impl ExactSizeIterator<Item = [u8; 4]> + '_, Option<[u8; 4]>) {
+    let (words, rest) = if reverse {
+        let (rest, words) = bytes.as_rchunks();
+        (words, rest)
     } else {
-        for (lane, value) in block.iter_mut().take(count).enumerate() {
-            *value = bytes[if reverse {
-                bytes.len() - start - lane - 1
-            } else {
-                start + lane
-            }];
-        }
-    }
-    block
+        bytes.as_chunks()
+    };
+    let tail = (!rest.is_empty()).then(|| {
+        let mut tail = [b'?'; 4];
+        let start = if reverse { 4 - rest.len() } else { 0 };
+        tail[start..start + rest.len()].copy_from_slice(rest);
+        tail
+    });
+    let words = (0..words.len()).map(move |i| words[if reverse { words.len() - 1 - i } else { i }]);
+    (words, tail)
 }
 
 mod scalar {
-    use super::capacity;
     use super::partial_fft::{eval_twiddle, scalar::*, with_roots};
-    fn values(bytes: &[u8], start: usize, reverse: bool) -> ([f64; 4], [f64; 4]) {
-        let count = bytes.len().saturating_sub(start).min(4);
-        let mut x = [0.; 4];
-        let mut mask = [0.; 4];
-        for lane in 0..count {
-            let ch = bytes[if reverse {
-                bytes.len() - start - lane - 1
-            } else {
-                start + lane
-            }];
-            x[lane] = f64::from(ch) - 128.;
-            mask[lane] = f64::from(ch != b'?');
+    use super::{capacity, words};
+    #[inline]
+    fn values(mut bytes: [u8; 4], reverse: bool) -> ([f64; 4], [f64; 4]) {
+        if reverse {
+            bytes.reverse();
         }
-        (x, mask)
+        (
+            bytes.map(|ch| f64::from(ch) - 128.),
+            bytes.map(|ch| f64::from(ch != b'?')),
+        )
     }
     matching_kernel!();
 }
@@ -187,16 +260,19 @@ mod scalar {
 #[cfg(target_arch = "x86_64")]
 mod avx2 {
     use super::partial_fft::{avx2::*, eval_twiddle, with_roots};
-    use super::{byte_block, capacity};
+    use super::{capacity, words};
     #[target_feature(enable = "avx2,fma")]
     #[inline]
     fn values(
-        bytes: &[u8],
-        start: usize,
+        bytes: [u8; 4],
         reverse: bool,
     ) -> (std::arch::x86_64::__m256d, std::arch::x86_64::__m256d) {
         use std::arch::x86_64::*;
-        let raw = u32::from_le_bytes(byte_block(bytes, start, reverse));
+        let raw = if reverse {
+            u32::from_be_bytes(bytes)
+        } else {
+            u32::from_le_bytes(bytes)
+        };
         let raw = _mm_cvtsi32_si128(raw as i32);
         let ch = _mm256_cvtepi32_pd(_mm_cvtepu8_epi32(raw));
         let x = _mm256_sub_pd(ch, _mm256_set1_pd(128.));
