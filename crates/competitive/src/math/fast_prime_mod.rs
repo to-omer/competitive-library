@@ -1,4 +1,4 @@
-use super::{Xorshift, miller_rabin, primitive_root};
+use super::{Xorshift, is_prime, primitive_root};
 
 const K: usize = 1 << 21;
 const POW_BLOCK_BITS: u32 = 15;
@@ -48,10 +48,7 @@ impl<const P: u32, const BUILD_INV: bool, const BUILD_POW: bool>
             "at least one of BUILD_INV or BUILD_POW must be true"
         );
         assert!(P < 1 << 30, "P must be less than 2^30");
-        assert!(
-            P % 2 == 1 && miller_rabin(P as u64),
-            "P must be an odd prime"
-        );
+        assert!(P % 2 == 1 && is_prime(P as u64), "P must be an odd prime");
 
         let (root, pow_lo, pow_hi, log) = if BUILD_POW {
             let root = if P == 998_244_353 {

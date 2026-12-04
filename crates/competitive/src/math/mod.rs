@@ -81,8 +81,6 @@ pub use self::linear_congruence::{solve_linear_congruence, solve_simultaneous_li
 pub use self::linear_diophantine::solve_linear_diophantine;
 #[codesnip::entry("Matrix")]
 pub use self::matrix::Matrix;
-#[codesnip::entry("miller_rabin")]
-pub use self::miller_rabin::{miller_rabin, miller_rabin_with_br};
 #[codesnip::entry("min_plus_convolution")]
 pub use self::min_plus_convolution::*;
 #[codesnip::entry("MIntMatrix")]
@@ -94,15 +92,19 @@ pub use self::number_theoretic_transform::{
 pub use self::polynomial::*;
 #[codesnip::entry("PowPrec")]
 pub use self::pow_prec::PowPrec;
+#[codesnip::entry("is_prime")]
+pub use self::primality::is_prime;
 pub use self::prime::*;
 #[codesnip::entry("prime_factors")]
-pub use self::prime_factors::{divisors, prime_factors, prime_factors_flatten};
+pub use self::prime_factors::{
+    divisors, prime_factors, prime_factors_flatten, prime_factors_flatten_batch,
+};
 #[codesnip::entry("PrimeList")]
 pub use self::prime_list::{PrimeList, with_prime_list};
 #[codesnip::entry("PrimeTable")]
 pub use self::prime_table::PrimeTable;
 #[codesnip::entry("primitive_root")]
-pub use self::primitive_root::{check_primitive_root, primitive_root};
+pub use self::primitive_root::{check_primitive_root, primitive_root, primitive_roots};
 #[codesnip::entry("RelaxedConvolution")]
 pub use self::relaxed_convolution::RelaxedConvolution;
 #[codesnip::entry("SubsetConvolve")]
@@ -166,10 +168,7 @@ mod factorial;
     )
 )]
 mod fast_fourier_transform;
-#[codesnip::entry(
-    "FastPrimeMod",
-    include("BarrettReduction", "miller_rabin", "primitive_root", "Xorshift")
-)]
+#[codesnip::entry("FastPrimeMod", include("is_prime", "primitive_root", "Xorshift"))]
 mod fast_prime_mod;
 #[codesnip::entry("floor_sum", include("algebra", "ring", "integer", "BarrettReduction"))]
 mod floor_sum;
@@ -202,8 +201,6 @@ mod linear_congruence;
 mod linear_diophantine;
 #[codesnip::entry("Matrix", include("zero_one", "ring"))]
 mod matrix;
-#[codesnip::entry("miller_rabin", include("BarrettReduction"))]
-mod miller_rabin;
 #[codesnip::entry("min_plus_convolution", include("integer", "NumberTheoreticTransform"))]
 mod min_plus_convolution;
 #[cfg(target_arch = "x86_64")]
@@ -216,6 +213,8 @@ mod mint_fft_convolve;
 mod mint_matrix;
 #[codesnip::entry("mod_sqrt", include("MIntBase"))]
 mod mod_sqrt;
+#[codesnip::entry("is_prime")]
+mod montgomery_reduction64;
 #[codesnip::entry(
     "NumberTheoreticTransform",
     include(
@@ -234,14 +233,19 @@ pub mod partial_fft;
 mod polynomial;
 #[codesnip::entry("PowPrec", include("MIntBase", "prime_factors"))]
 mod pow_prec;
+#[codesnip::entry("is_prime")]
+mod primality;
 mod prime;
-#[codesnip::entry("prime_factors", include("miller_rabin", "gcd", "Xorshift"))]
+#[codesnip::entry("prime_factors", include("is_prime", "gcd", "Xorshift"))]
 mod prime_factors;
 #[codesnip::entry("PrimeList")]
 mod prime_list;
 #[codesnip::entry("PrimeTable")]
 mod prime_table;
-#[codesnip::entry("primitive_root", include("prime_factors"))]
+#[codesnip::entry(
+    "primitive_root",
+    include("BarrettReduction", "is_prime", "prime_factors")
+)]
 mod primitive_root;
 #[codesnip::entry("RelaxedConvolution", include("ConvolveSteps", "zero_one"))]
 mod relaxed_convolution;
