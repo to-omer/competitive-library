@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/data_structure/simd_monoid_act.rs`."><title>simd_monoid_act.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (064405c5f 2026-12-02)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/data_structure/simd_monoid_act.rs`."><title>simd_monoid_act.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (5989b83b1 2026-12-03)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -76,14 +76,14 @@
   });
 </script>
 
-</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/data_structure/</div>simd_monoid_act.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{<a href="../algebra/action.rs.html#7-26">MonoidAct</a>, <a href="simd_monoid.rs.html#7-65">SimdMonoid</a>, <a href="../algebra/action.rs.html#75-77">UpdateAct</a>, <a href="mod.rs.html#296">simd_monoid</a>};
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/data_structure/</div>simd_monoid_act.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{<a href="../algebra/action.rs.html#7-26">MonoidAct</a>, <a href="simd_monoid.rs.html#7-68">SimdMonoid</a>, <a href="../algebra/action.rs.html#75-77">UpdateAct</a>, <a href="mod.rs.html#296">simd_monoid</a>};
 <a href=#2 id=2 data-nosnippet>2</a>
 <a href=#3 id=3 data-nosnippet>3</a><span class="attr">#[codesnip::entry(<span class="string">"SimdMonoidAct"</span>)]
 <a href=#4 id=4 data-nosnippet>4</a></span><span class="kw">pub use </span><span class="self">self</span>::monoid_action::{<a href="#30-59">SimdAggregateAct</a>, <a href="#10-27">SimdMonoidAct</a>};
 <a href=#5 id=5 data-nosnippet>5</a>
 <a href=#6 id=6 data-nosnippet>6</a><span class="attr">#[codesnip::entry(<span class="string">"SimdMonoidAct"</span>, include(<span class="string">"SimdMonoid"</span>, <span class="string">"MonoidAct"</span>))]
 <a href=#7 id=7 data-nosnippet>7</a></span><span class="kw">mod </span><a href="../../../competitive/data_structure/simd_monoid_act/monoid_action/index.html">monoid_action</a> {
-<a href=#8 id=8 data-nosnippet>8</a>    <span class="kw">use super</span>::{<a href="../algebra/action.rs.html#7-26">MonoidAct</a>, <a href="simd_monoid.rs.html#7-65">SimdMonoid</a>, <a href="../algebra/action.rs.html#75-77">UpdateAct</a>};
+<a href=#8 id=8 data-nosnippet>8</a>    <span class="kw">use super</span>::{<a href="../algebra/action.rs.html#7-26">MonoidAct</a>, <a href="simd_monoid.rs.html#7-68">SimdMonoid</a>, <a href="../algebra/action.rs.html#75-77">UpdateAct</a>};
 <a href=#9 id=9 data-nosnippet>9</a>
 <a href=#10 id=10 data-nosnippet>10</a>    <span class="kw">pub trait </span><a href="../../../competitive/data_structure/simd_monoid_act/monoid_action/trait.SimdMonoidAct.html">SimdMonoidAct</a>: <a href="../algebra/action.rs.html#7-26">MonoidAct</a>&lt;Key: <a href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html">Copy</a>, Act: <a href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html">Copy</a>&gt; {
 <a href=#11 id=11 data-nosnippet>11</a>        <span class="doccomment">/// Applies a broadcast tag to every key. Tags compose in old-then-later order.
@@ -107,7 +107,7 @@
 <a href=#29 id=29 data-nosnippet>29</a>    <span class="doccomment">/// Acting on an ordered fold must equal acting on each key, lifting, and folding.
 <a href=#30 id=30 data-nosnippet>30</a>    </span><span class="kw">pub trait </span><a href="../../../competitive/data_structure/simd_monoid_act/monoid_action/trait.SimdAggregateAct.html">SimdAggregateAct</a>&lt;M&gt;: <a href="#10-27">SimdMonoidAct</a>
 <a href=#31 id=31 data-nosnippet>31</a>    <span class="kw">where
-<a href=#32 id=32 data-nosnippet>32</a>        </span>M: <a href="simd_monoid.rs.html#7-65">SimdMonoid</a>,
+<a href=#32 id=32 data-nosnippet>32</a>        </span>M: <a href="simd_monoid.rs.html#7-68">SimdMonoid</a>,
 <a href=#33 id=33 data-nosnippet>33</a>    {
 <a href=#34 id=34 data-nosnippet>34</a>        <span class="doccomment">/// Enables aggregate queries to check for tags that replace the old fold.
 <a href=#35 id=35 data-nosnippet>35</a>        </span><span class="kw">const </span>HAS_CONSTANT_TAGS: <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a> = <span class="bool-val">false</span>;
@@ -157,7 +157,7 @@
 <a href=#79 id=79 data-nosnippet>79</a>
 <a href=#80 id=80 data-nosnippet>80</a>    <span class="kw">impl</span>&lt;M&gt; <a href="#30-59">SimdAggregateAct</a>&lt;M&gt; <span class="kw">for </span><a href="../algebra/action.rs.html#75-77">UpdateAct</a>&lt;M::T&gt;
 <a href=#81 id=81 data-nosnippet>81</a>    <span class="kw">where
-<a href=#82 id=82 data-nosnippet>82</a>        </span>M: <a href="simd_monoid.rs.html#7-65">SimdMonoid</a>,
+<a href=#82 id=82 data-nosnippet>82</a>        </span>M: <a href="simd_monoid.rs.html#7-68">SimdMonoid</a>,
 <a href=#83 id=83 data-nosnippet>83</a>    {
 <a href=#84 id=84 data-nosnippet>84</a>        <span class="kw">const </span>HAS_CONSTANT_TAGS: <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a> = <span class="bool-val">true</span>;
 <a href=#85 id=85 data-nosnippet>85</a>
@@ -339,7 +339,7 @@
 <a href=#261 id=261 data-nosnippet>261</a><span class="attr">#[codesnip::entry(<span class="string">"_SimdMonoidActBlock"</span>, include(<span class="string">"SimdMonoidAct"</span>))]
 <a href=#262 id=262 data-nosnippet>262</a></span><span class="kw">pub mod </span><a href="../../../competitive/data_structure/simd_monoid_act/simd_act_block/index.html">simd_act_block</a> {
 <a href=#263 id=263 data-nosnippet>263</a>    <span class="kw">use </span><a href="#10-27"><span class="kw">super</span>::SimdMonoidAct</a>;
-<a href=#264 id=264 data-nosnippet>264</a>    <span class="kw">use </span><a href="simd_monoid.rs.html#67"><span class="kw">super</span>::simd_monoid::LANES</a>;
+<a href=#264 id=264 data-nosnippet>264</a>    <span class="kw">use </span><a href="simd_monoid.rs.html#70"><span class="kw">super</span>::simd_monoid::LANES</a>;
 <a href=#265 id=265 data-nosnippet>265</a>    <span class="kw">use </span><a href="../../../competitive/data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html">std::ops::Range</a>;
 <a href=#266 id=266 data-nosnippet>266</a>
 <a href=#267 id=267 data-nosnippet>267</a>    <span class="attr">#[inline]
@@ -363,13 +363,13 @@
 <a href=#285 id=285 data-nosnippet>285</a>        }
 <a href=#286 id=286 data-nosnippet>286</a>    }
 <a href=#287 id=287 data-nosnippet>287</a>
-<a href=#288 id=288 data-nosnippet>288</a>    <span class="kw">pub fn </span><a href="../../../competitive/data_structure/simd_monoid_act/simd_act_block/fn.leaf.html">leaf</a>&lt;T&gt;(<span class="kw-2">mut </span>keys: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html">Iterator</a>&lt;Item = T&gt;) -&gt; [T; <a href="simd_monoid.rs.html#67">LANES</a>]
+<a href=#288 id=288 data-nosnippet>288</a>    <span class="kw">pub fn </span><a href="../../../competitive/data_structure/simd_monoid_act/simd_act_block/fn.leaf.html">leaf</a>&lt;T&gt;(<span class="kw-2">mut </span>keys: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html">Iterator</a>&lt;Item = T&gt;) -&gt; [T; <a href="simd_monoid.rs.html#70">LANES</a>]
 <a href=#289 id=289 data-nosnippet>289</a>    <span class="kw">where
 <a href=#290 id=290 data-nosnippet>290</a>        </span>T: <a href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html">Copy</a>,
 <a href=#291 id=291 data-nosnippet>291</a>    {
 <a href=#292 id=292 data-nosnippet>292</a>        <span class="kw">let </span>first = <a href="#288">keys</a>.<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#tymethod.next">next</a>().<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.expect">expect</a>(<span class="string">"missing leaf key"</span>);
 <a href=#293 id=293 data-nosnippet>293</a>        <span class="comment">// Only the supplied lanes participate in queries and updates.
-<a href=#294 id=294 data-nosnippet>294</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>block = [<a href="#292">first</a>; <a href="simd_monoid.rs.html#67">LANES</a>];
+<a href=#294 id=294 data-nosnippet>294</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>block = [<a href="#292">first</a>; <a href="simd_monoid.rs.html#70">LANES</a>];
 <a href=#295 id=295 data-nosnippet>295</a>        <span class="kw">for </span>(lane, key) <span class="kw">in </span>keys.enumerate() {
 <a href=#296 id=296 data-nosnippet>296</a>            block[lane + <span class="number">1</span>] = key;
 <a href=#297 id=297 data-nosnippet>297</a>        }
@@ -387,13 +387,15 @@
 <a href=#309 id=309 data-nosnippet>309</a>        </span>A: <a href="#10-27">SimdMonoidAct</a>,
 <a href=#310 id=310 data-nosnippet>310</a>    {
 <a href=#311 id=311 data-nosnippet>311</a>        <span class="kw">if </span><a href="#305">range</a>.<a href="../../../competitive/data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html#method.is_empty">is_empty</a>() {
-<a href=#312 id=312 data-nosnippet>312</a>            <span class="kw">unsafe </span>{ A::<a href="#16">act_lanes</a>::&lt;<a href="#303">ISA</a>&gt;(<a href="#304">keys</a>, <a href="#307">carry</a>) };
-<a href=#313 id=313 data-nosnippet>313</a>        } <span class="kw">else </span>{
-<a href=#314 id=314 data-nosnippet>314</a>            <span class="kw">let </span>combined = A::<a href="../algebra/action.rs.html#20-22">operate</a>(<span class="kw-2">&amp;</span><a href="#307">carry</a>, <span class="kw-2">&amp;</span><a href="#306">tag</a>);
-<a href=#315 id=315 data-nosnippet>315</a>            <a href="#268-286">apply_selected</a>(<a href="#304">keys</a>, <a href="#305">range</a>, <a href="#307">carry</a>, <a href="#314">combined</a>, |keys, tag| <span class="kw">unsafe </span>{
-<a href=#316 id=316 data-nosnippet>316</a>                A::<a href="#16">act_lanes</a>::&lt;<a href="#303">ISA</a>&gt;(<a href="#315">keys</a>, <a href="#315">tag</a>);
-<a href=#317 id=317 data-nosnippet>317</a>            });
-<a href=#318 id=318 data-nosnippet>318</a>        }
-<a href=#319 id=319 data-nosnippet>319</a>    }
-<a href=#320 id=320 data-nosnippet>320</a>}
+<a href=#312 id=312 data-nosnippet>312</a>            <span class="comment">// SAFETY: the caller guarantees ISA and keys contains only valid keys.
+<a href=#313 id=313 data-nosnippet>313</a>            </span><span class="kw">unsafe </span>{ A::<a href="#16">act_lanes</a>::&lt;<a href="#303">ISA</a>&gt;(<a href="#304">keys</a>, <a href="#307">carry</a>) };
+<a href=#314 id=314 data-nosnippet>314</a>        } <span class="kw">else </span>{
+<a href=#315 id=315 data-nosnippet>315</a>            <span class="kw">let </span>combined = A::<a href="../algebra/action.rs.html#20-22">operate</a>(<span class="kw-2">&amp;</span><a href="#307">carry</a>, <span class="kw-2">&amp;</span><a href="#306">tag</a>);
+<a href=#316 id=316 data-nosnippet>316</a>            <a href="#268-286">apply_selected</a>(<a href="#304">keys</a>, <a href="#305">range</a>, <a href="#307">carry</a>, <a href="#315">combined</a>, |keys, tag| {
+<a href=#317 id=317 data-nosnippet>317</a>                <span class="comment">// SAFETY: each slice is a subslice of the caller's valid keys, with the same ISA.
+<a href=#318 id=318 data-nosnippet>318</a>                </span><span class="kw">unsafe </span>{ A::<a href="#16">act_lanes</a>::&lt;<a href="#303">ISA</a>&gt;(<a href="#316">keys</a>, <a href="#316">tag</a>) };
+<a href=#319 id=319 data-nosnippet>319</a>            });
+<a href=#320 id=320 data-nosnippet>320</a>        }
+<a href=#321 id=321 data-nosnippet>321</a>    }
+<a href=#322 id=322 data-nosnippet>322</a>}
 </code></pre></div></section></main></body></html>

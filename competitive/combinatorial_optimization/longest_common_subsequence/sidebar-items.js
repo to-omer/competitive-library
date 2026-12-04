@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["advance_avx2","advance_avx512","longest_common_subsequence","longest_common_subsequence_length","simd_lanes"],"struct":["LcsState"]};
+window.SIDEBAR_ITEMS = {"enum":["Simd"],"fn":["advance_avx2","advance_avx512","longest_common_subsequence","longest_common_subsequence_length"],"macro":[["advance_staggered",1]],"struct":["LcsState"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["dot_product","dot_product_scalar","reduce_sum"],"mod":["simd"],"struct":["MontgomeryProductSum"]};
+window.SIDEBAR_ITEMS = {"fn":["dot_product","reduce_sum"],"mod":["simd"],"struct":["MontgomeryProductSum"]};

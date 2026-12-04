@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["assign","avx2","avx512","expand","masks"]};
+window.SIDEBAR_ITEMS = {"fn":["assign","avx2","avx512","expand256","masks"],"macro":[["assign_packed",1]]};

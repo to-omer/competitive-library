@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["BatchIter"],"fn":["bulk_simd_enabled"],"macro":[["impl_fast_scan_integer",1]],"struct":["U32Tokens"]};
+window.SIDEBAR_ITEMS = {"enum":["BatchIter"],"fn":["bulk_simd_enabled","decimal_batch"],"macro":[["impl_fast_scan_integer",1]],"struct":["U32Tokens"]};

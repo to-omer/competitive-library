@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"trait":["MIntDotProduct"]};
+window.SIDEBAR_ITEMS = {"mod":["simd"],"trait":["MIntDotProduct"]};

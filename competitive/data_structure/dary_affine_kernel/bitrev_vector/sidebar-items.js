@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["avx2","avx512","even","fold","pairs","reduce256"]};
+window.SIDEBAR_ITEMS = {"fn":["avx2","even","fold","fold_avx512","pairs","reduce256","reduce512"],"macro":[["packed_compose",1],["reduce_packed",1]]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"macro":[["dot_product",1],["reverse",1]]};

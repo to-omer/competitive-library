@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["edit256","edit512","invert256","invert512"],"macro":[["invert_batches",1]]};
+window.SIDEBAR_ITEMS = {"fn":["edit256","edit512","invert256","invert512"],"macro":[["invert_batches",1],["transform_suffix",1]]};
