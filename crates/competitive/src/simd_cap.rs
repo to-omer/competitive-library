@@ -5,7 +5,12 @@
 macro_rules! is_x86_feature_detected {
     ($feature:tt) => {
         cfg!(simd_max = "avx2")
-            && const { matches!($feature.as_bytes(), b"avx2" | b"fma" | b"bmi2" | b"popcnt") }
+            && const {
+                matches!(
+                    $feature.as_bytes(),
+                    b"avx2" | b"fma" | b"bmi2" | b"popcnt" | b"pclmulqdq"
+                )
+            }
             && ::std::is_x86_feature_detected!($feature)
     };
 }

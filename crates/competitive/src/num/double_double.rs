@@ -170,6 +170,7 @@ fn two_sum(a: f64, b: f64) -> (f64, f64) {
     (sum, (a - (sum - v)) + (b - v))
 }
 
+#[inline]
 fn quick_two_sum(a: f64, b: f64) -> (f64, f64) {
     let sum = a + b;
     (sum, b - (sum - a))
@@ -178,7 +179,7 @@ fn quick_two_sum(a: f64, b: f64) -> (f64, f64) {
 fn two_prod(a: f64, b: f64) -> (f64, f64) {
     let product = a * b;
     // Avoid a libm call when the target has no hardware FMA.
-    let error = if cfg!(any(target_arch = "aarch64", target_feature = "fma")) {
+    let error = if cfg!(target_arch = "aarch64") {
         a.mul_add(b, -product)
     } else {
         let split = |value| {
@@ -999,8 +1000,13 @@ impl Mul<f64> for DoubleDouble {
         if !product.is_finite() || product == 0.0 {
             return Self::from(product);
         }
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("fma") {
+            // SAFETY: FMA is available on this CPU.
+            return unsafe { mul_f64_fma(self.0, self.1, rhs, product) };
+        }
         let (product, error) = two_prod(self.0, rhs);
-        let error = if cfg!(any(target_arch = "aarch64", target_feature = "fma")) {
+        let error = if cfg!(target_arch = "aarch64") {
             self.1.mul_add(rhs, error)
         } else {
             self.1 * rhs + error
@@ -1017,8 +1023,13 @@ impl Mul<DoubleDouble> for DoubleDouble {
         if !product.is_finite() || product == 0.0 {
             return Self::from(product);
         }
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("fma") {
+            // SAFETY: FMA is available on this CPU.
+            return unsafe { mul_dd_fma(self.0, self.1, rhs.0, rhs.1, product) };
+        }
         let (product, error) = two_prod(self.0, rhs.0);
-        let error = if cfg!(any(target_arch = "aarch64", target_feature = "fma")) {
+        let error = if cfg!(target_arch = "aarch64") {
             self.0.mul_add(rhs.1, self.1.mul_add(rhs.0, error))
         } else {
             self.0 * rhs.1 + self.1 * rhs.0 + error
@@ -1026,6 +1037,24 @@ impl Mul<DoubleDouble> for DoubleDouble {
         let (high, low) = quick_two_sum(product, error);
         Self(high, low)
     }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "fma")]
+fn mul_f64_fma(x0: f64, x1: f64, y: f64, product: f64) -> DoubleDouble {
+    let error = x0.mul_add(y, -product);
+    let error = x1.mul_add(y, error);
+    let (high, low) = quick_two_sum(product, error);
+    DoubleDouble(high, low)
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "fma")]
+fn mul_dd_fma(x0: f64, x1: f64, y0: f64, y1: f64, product: f64) -> DoubleDouble {
+    let error = x0.mul_add(y0, -product);
+    let error = x0.mul_add(y1, x1.mul_add(y0, error));
+    let (high, low) = quick_two_sum(product, error);
+    DoubleDouble(high, low)
 }
 
 impl_float_expansion!(DoubleDouble, 2, 0, 1);

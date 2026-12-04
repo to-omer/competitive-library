@@ -13,34 +13,18 @@ mod gf2_63 {
         type T = u64;
         fn operate(x: &Self::T, y: &Self::T) -> Self::T {
             #[cfg(target_arch = "x86_64")]
-            {
-                use core::arch::x86_64::{_mm_clmulepi64_si128, _mm_extract_epi64, _mm_set_epi64x};
-                unsafe {
-                    let a = _mm_set_epi64x(0, *x as i64);
-                    let b = _mm_set_epi64x(0, *y as i64);
-                    let c = _mm_clmulepi64_si128(a, b, 0);
-                    let lo = _mm_extract_epi64(c, 0) as u64;
-                    let hi = _mm_extract_epi64(c, 1) as u64;
-                    let hi = (hi << 1) | (lo >> 63);
-                    let lo = lo & !(!(0u64) << 63);
-                    lo ^ hi ^ (hi << 1)
+            if is_x86_feature_detected!("pclmulqdq") {
+                // SAFETY: PCLMULQDQ is available on this CPU.
+                return unsafe { multiply_pclmul(*x, *y) };
+            }
+            let x = *x as u128;
+            let mut bit = 0u128;
+            for i in 0u32..63 {
+                if y >> i & 1 != 0 {
+                    bit ^= x << i;
                 }
             }
-            #[cfg(not(target_arch = "x86_64"))]
-            {
-                let x = *x as u128;
-                let mut bit = 0u128;
-                for i in 0u32..63 {
-                    if y >> i & 1 != 0 {
-                        bit ^= x << i;
-                    }
-                }
-                let hi = (bit >> 64) as u64;
-                let lo = (bit & ((1 << 64) - 1)) as u64;
-                let hi = (hi << 1) | (lo >> 63);
-                let lo = lo & !(!(0u64) << 63);
-                lo ^ hi ^ (hi << 1)
-            }
+            reduce(bit as u64, (bit >> 64) as u64)
         }
     }
     impl Unital for Gf2_63 {
@@ -54,6 +38,57 @@ mod gf2_63 {
         type T = u64;
         type Additive = BitXorOperation<u64>;
         type Multiplicative = Self;
+    }
+
+    #[inline]
+    fn reduce(lo: u64, hi: u64) -> u64 {
+        let hi = (hi << 1) | (lo >> 63);
+        let lo = lo & (Gf2_63::MOD - 1);
+        lo ^ hi ^ (hi << 1)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "pclmulqdq")]
+    fn multiply_pclmul(x: u64, y: u64) -> u64 {
+        use core::arch::x86_64::{
+            _mm_clmulepi64_si128, _mm_cvtsi64_si128, _mm_cvtsi128_si64, _mm_unpackhi_epi64,
+        };
+
+        let product =
+            _mm_clmulepi64_si128(_mm_cvtsi64_si128(x as i64), _mm_cvtsi64_si128(y as i64), 0);
+        let lo = _mm_cvtsi128_si64(product) as u64;
+        let hi = _mm_cvtsi128_si64(_mm_unpackhi_epi64(product, product)) as u64;
+        reduce(lo, hi)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::Gf2_63;
+        use crate::{
+            algebra::SemiRing,
+            tools::{Xorshift, testutil::integer_pairs},
+        };
+
+        #[test]
+        fn test_gf2_63_mul() {
+            const POLYNOMIAL: u64 = Gf2_63::MOD | 3;
+            let mut rng = Xorshift::default();
+            let pairs = rng.random_iter((0..Gf2_63::MOD, 0..Gf2_63::MOD));
+            for (x, y) in integer_pairs(0..=Gf2_63::MOD - 1).chain(pairs.take(1024)) {
+                let mut expected = 0;
+                let mut term = x;
+                for i in 0..63 {
+                    if y >> i & 1 != 0 {
+                        expected ^= term;
+                    }
+                    term <<= 1;
+                    if term & Gf2_63::MOD != 0 {
+                        term ^= POLYNOMIAL;
+                    }
+                }
+                assert_eq!(Gf2_63::mul(&x, &y), expected, "x={x:#x}, y={y:#x}");
+            }
+        }
     }
 }
 
