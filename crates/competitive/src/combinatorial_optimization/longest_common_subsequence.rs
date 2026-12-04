@@ -11,9 +11,9 @@ where
     if x.len() == 1 {
         return usize::from(y.contains(&x[0]));
     }
-    // SAFETY: simd_lanes checks the CPU features required by the selected lane count.
-    let (mut state, x, y) = unsafe { LcsState::new(x, y, simd_lanes(x.len())) };
-    state.lengths(&x, &y, false, |_| {})
+    let (mut state, x, y) = LcsState::new(x, y, Simd::detect(x.len()), false);
+    // SAFETY: both slices consist of offsets allocated by this state.
+    unsafe { state.lengths(&x, &y, false, |_| {}) }
 }
 
 /// Returns one longest common subsequence as increasing pairs of indices into `x` and `y`.
@@ -36,36 +36,57 @@ where
         }
         return indices;
     }
-    // SAFETY: simd_lanes checks the CPU features required by the selected lane count.
-    let (mut state, x, y) = unsafe { LcsState::new(x, y, simd_lanes(x.len())) };
-    state.reconstruct(&x, &y, 0, 0, flipped, &mut indices);
+    let (mut state, x, y) = LcsState::new(x, y, Simd::detect(x.len().div_ceil(2)), true);
+    // SAFETY: both slices consist of offsets allocated by this state.
+    unsafe { state.reconstruct(&x, &y, 0, 0, flipped, &mut indices) };
     indices
 }
 
-fn simd_lanes(m: usize) -> usize {
+#[derive(Clone, Copy)]
+enum Simd {
+    Scalar,
     #[cfg(target_arch = "x86_64")]
-    if m >= 256 && is_x86_feature_detected!("avx2") {
-        return if is_x86_feature_detected!("avx512f") {
-            8
-        } else {
-            4
-        };
+    Avx2,
+    #[cfg(target_arch = "x86_64")]
+    Avx512,
+}
+
+impl Simd {
+    fn detect(m: usize) -> Self {
+        #[cfg(target_arch = "x86_64")]
+        if m >= 256 && is_x86_feature_detected!("avx2") {
+            return if is_x86_feature_detected!("avx512f") {
+                Self::Avx512
+            } else {
+                Self::Avx2
+            };
+        }
+        let _ = m;
+        Self::Scalar
     }
-    let _ = m;
-    1
+
+    fn lanes(self) -> usize {
+        match self {
+            Self::Scalar => 1,
+            #[cfg(target_arch = "x86_64")]
+            Self::Avx2 => 4,
+            #[cfg(target_arch = "x86_64")]
+            Self::Avx512 => 8,
+        }
+    }
 }
 
 struct LcsState {
     masks: Vec<u64>,
-    lanes: usize,
+    simd: Simd,
 }
 
 impl LcsState {
-    // lanes is 1, 4, or 8, with AVX2 available for 4/8 and AVX-512F for 8.
-    unsafe fn new<T>(x: &[T], y: &[T], lanes: usize) -> (Self, Vec<usize>, Vec<usize>)
+    fn new<T>(x: &[T], y: &[T], simd: Simd, keep_absent: bool) -> (Self, Vec<usize>, Vec<usize>)
     where
         T: Eq + Hash,
     {
+        let lanes = simd.lanes();
         let mut ids = HashMap::new();
         let mut pattern: Vec<_> = x
             .iter()
@@ -75,15 +96,17 @@ impl LcsState {
             })
             .collect();
         let absent = ids.len();
-        let mut text: Vec<_> = y
-            .iter()
-            .map(|value| ids.get(value).copied().unwrap_or(absent))
-            .collect();
-        drop(ids);
         let mut offsets = vec![usize::MAX; absent + 1];
-        for &id in &text {
-            offsets[id] = 0;
+        let mut text = Vec::with_capacity(y.len());
+        for value in y {
+            if let Some(&id) = ids.get(value) {
+                text.push(id);
+                offsets[id] = 0;
+            } else if keep_absent {
+                text.push(absent);
+            }
         }
+        drop(ids);
         let mut mask_len = 0;
         for offset in &mut offsets[..absent] {
             if *offset == 0 {
@@ -103,12 +126,14 @@ impl LcsState {
         }
         let state = Self {
             masks: vec![0; mask_len + 3 * lanes],
-            lanes,
+            simd,
         };
         (state, pattern, text)
     }
 
-    fn lengths<F>(&mut self, x: &[usize], y: &[usize], reverse: bool, mut row: F) -> usize
+    /// # Safety
+    /// The slices must consist of offsets allocated by this state.
+    unsafe fn lengths<F>(&mut self, x: &[usize], y: &[usize], reverse: bool, mut row: F) -> usize
     where
         F: FnMut(usize),
     {
@@ -121,7 +146,7 @@ impl LcsState {
         };
         let n = y.len();
         // Seven zero-mask columns on each side cover the staggered SIMD lanes.
-        let absent = self.masks.len() - self.lanes;
+        let absent = self.masks.len() - self.simd.lanes();
         let mut text = vec![absent; n + 14];
         if reverse {
             for (id, &value) in text[7..n + 7].iter_mut().zip(y.iter().rev()) {
@@ -136,7 +161,7 @@ impl LcsState {
         #[cfg(target_arch = "x86_64")]
         let start = {
             let mut start = start;
-            if self.lanes == 8 {
+            if matches!(self.simd, Simd::Avx512) {
                 start = pattern.len() / 512 * 512;
                 // SAFETY: construction requires AVX-512F. Mask rows have eight words,
                 // and text/horizontal have seven padding entries on each side.
@@ -144,7 +169,7 @@ impl LcsState {
                     advance_avx512(&pattern[..start], &text, &mut horizontal, masks);
                 }
             }
-            if self.lanes >= 4 {
+            if !matches!(self.simd, Simd::Scalar) {
                 let end = pattern.len() / 256 * 256;
                 // SAFETY: construction requires AVX2; mask rows have at least four words,
                 // and the same padding and offset bounds apply.
@@ -180,7 +205,9 @@ impl LcsState {
         length
     }
 
-    fn reconstruct(
+    /// # Safety
+    /// The slices must consist of offsets allocated by this state.
+    unsafe fn reconstruct(
         &mut self,
         x: &[usize],
         y: &[usize],
@@ -190,7 +217,8 @@ impl LcsState {
         indices: &mut Vec<(usize, usize)>,
     ) {
         if x.len() > y.len() {
-            return self.reconstruct(y, x, y_offset, x_offset, !flipped, indices);
+            // SAFETY: both slices still belong to the same mask table.
+            return unsafe { self.reconstruct(y, x, y_offset, x_offset, !flipped, indices) };
         }
         if x.len() <= 1 {
             if let Some(value) = x.first()
@@ -236,128 +264,141 @@ impl LcsState {
         let middle = x.len() / 2;
         let mut forward = Vec::with_capacity(y.len() + 1);
         forward.push(0);
-        self.lengths(&x[..middle], y, false, |score| forward.push(score));
+        // SAFETY: both slices still belong to the same mask table.
+        unsafe { self.lengths(&x[..middle], y, false, |score| forward.push(score)) };
         let mut split = y.len();
         let mut length = forward[split];
         let mut index = y.len();
-        self.lengths(&x[middle..], y, true, |score| {
-            index -= 1;
-            let candidate = forward[index] + score;
-            if candidate > length {
-                length = candidate;
-                split = index;
-            }
-        });
+        // SAFETY: both slices still belong to the same mask table.
+        unsafe {
+            self.lengths(&x[middle..], y, true, |score| {
+                index -= 1;
+                let candidate = forward[index] + score;
+                if candidate > length {
+                    length = candidate;
+                    split = index;
+                }
+            });
+        }
         drop(forward);
         if length == 0 {
             return;
         }
-        self.reconstruct(
-            &x[..middle],
-            &y[..split],
-            x_offset,
-            y_offset,
-            flipped,
-            indices,
-        );
-        self.reconstruct(
-            &x[middle..],
-            &y[split..],
-            x_offset + middle,
-            y_offset + split,
-            flipped,
-            indices,
-        );
-    }
-}
-
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx2")]
-unsafe fn advance_avx2(
-    pattern: &[usize],
-    text: &[usize],
-    horizontal: &mut [u8],
-    masks: &mut [u64],
-) {
-    use std::arch::x86_64::*;
-    let n = text.len() - 14;
-    let offsets = _mm256_set_epi64x(3, 2, 1, 0);
-    for group in pattern.as_chunks::<256>().0 {
-        for (i, &id) in group.iter().enumerate() {
-            masks[id + i / 64] |= 1 << (i % 64);
-        }
-        let mut state = _mm256_set1_epi64x(-1);
-        let mut carry = _mm256_setzero_si256();
-        for t in 0..n + 3 {
-            let incoming = _mm256_blend_epi32::<3>(
-                _mm256_permute4x64_epi64::<0x93>(carry),
-                _mm256_set1_epi64x(i64::from(horizontal[t + 7])),
+        // SAFETY: both recursive calls use subslices of this state's inputs.
+        unsafe {
+            self.reconstruct(
+                &x[..middle],
+                &y[..split],
+                x_offset,
+                y_offset,
+                flipped,
+                indices,
             );
-            // SAFETY: t + 4 through t + 7 are inside the padded text. Each
-            // gathered index is offset + lane within a complete mask row.
-            let eq = unsafe {
-                let ids = _mm256_loadu_si256(text.as_ptr().add(t + 4).cast());
-                let indices = _mm256_add_epi64(_mm256_permute4x64_epi64::<0x1b>(ids), offsets);
-                _mm256_i64gather_epi64::<8>(masks.as_ptr().cast(), indices)
-            };
-            let matched = _mm256_and_si256(state, eq);
-            let sum = _mm256_add_epi64(_mm256_add_epi64(state, matched), incoming);
-            carry =
-                _mm256_srli_epi64::<63>(_mm256_or_si256(matched, _mm256_andnot_si256(sum, state)));
-            horizontal[t + 4] = _mm256_extract_epi64::<3>(carry) as u8;
-            state = _mm256_or_si256(sum, _mm256_xor_si256(state, matched));
-        }
-        for (i, &id) in group.iter().enumerate() {
-            masks[id + i / 64] = 0;
+            self.reconstruct(
+                &x[middle..],
+                &y[split..],
+                x_offset + middle,
+                y_offset + split,
+                flipped,
+                indices,
+            );
         }
     }
 }
 
 #[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "avx512f")]
-unsafe fn advance_avx512(
-    pattern: &[usize],
-    text: &[usize],
-    horizontal: &mut [u8],
-    masks: &mut [u64],
-) {
-    use std::arch::x86_64::*;
-    let n = text.len() - 14;
-    let offsets = _mm512_set_epi64(7, 6, 5, 4, 3, 2, 1, 0);
-    let reverse = _mm512_set_epi64(0, 1, 2, 3, 4, 5, 6, 7);
-    let rotate = _mm512_set_epi64(6, 5, 4, 3, 2, 1, 0, 7);
-    for group in pattern.as_chunks::<512>().0 {
-        for (i, &id) in group.iter().enumerate() {
-            masks[id + i / 64] |= 1 << (i % 64);
+macro_rules! advance_staggered {
+    ($(#[$doc:meta])* [$($safety:tt)*] $name:ident, $feature:literal, $lanes:literal,
+     $splat:expr, $zero:expr, $insert:expr, $rotate:expr, $matches:expr, $add:expr, $and:expr, $shr:expr, $or:expr, $andnot:expr, $last:expr, $xor:expr $(,)?) => {
+        $(#[$doc])*
+        #[target_feature(enable = $feature)]
+        #[inline]
+        $($safety)* fn $name(
+            pattern: &[usize],
+            text: &[usize],
+            horizontal: &mut [u8],
+            masks: &mut [u64],
+        ) {
+            let n = text.len() - 14;
+            for group in pattern.as_chunks::<{ 64 * $lanes }>().0 {
+                for (i, &id) in group.iter().enumerate() {
+                    masks[id + i / 64] |= 1 << (i % 64);
+                }
+                let mut state = $splat(-1);
+                let mut carry = $zero();
+                for t in 0..n + $lanes - 1 {
+                    let incoming = $insert($rotate(carry), $splat(i64::from(horizontal[t + 7])));
+                    let eq = $matches(masks, text, t);
+                    let matched = $and(state, eq);
+                    let sum = $add($add(state, matched), incoming);
+                    carry = $shr($or(matched, $andnot(sum, state)));
+                    horizontal[t + 8 - $lanes] = $last(carry) as u8;
+                    state = $or(sum, $xor(state, matched));
+                }
+                for (i, &id) in group.iter().enumerate() {
+                    masks[id + i / 64] = 0;
+                }
+            }
         }
-        let mut state = _mm512_set1_epi64(-1);
-        let mut carry = _mm512_setzero_si512();
-        for t in 0..n + 7 {
-            let incoming = _mm512_mask_mov_epi64(
-                _mm512_permutexvar_epi64(rotate, carry),
-                1,
-                _mm512_set1_epi64(i64::from(horizontal[t + 7])),
-            );
-            // SAFETY: t through t + 7 are inside the padded text. Each gathered
-            // index is offset + lane within a complete mask row.
-            let eq = unsafe {
-                let ids = _mm512_loadu_si512(text.as_ptr().add(t).cast());
-                let indices = _mm512_add_epi64(_mm512_permutexvar_epi64(reverse, ids), offsets);
-                _mm512_i64gather_epi64::<8>(indices, masks.as_ptr().cast())
-            };
-            let matched = _mm512_and_si512(state, eq);
-            let sum = _mm512_add_epi64(_mm512_add_epi64(state, matched), incoming);
-            carry =
-                _mm512_srli_epi64::<63>(_mm512_or_si512(matched, _mm512_andnot_si512(sum, state)));
-            let out = _mm512_extracti32x4_epi32::<3>(carry);
-            horizontal[t] = _mm_cvtsi128_si64(_mm_srli_si128::<8>(out)) as u8;
-            state = _mm512_or_si512(sum, _mm512_xor_si512(state, matched));
-        }
-        for (i, &id) in group.iter().enumerate() {
-            masks[id + i / 64] = 0;
-        }
-    }
+    };
 }
+
+#[cfg(target_arch = "x86_64")]
+use std::arch::x86_64::*;
+
+#[cfg(target_arch = "x86_64")]
+advance_staggered!(
+    [] advance_avx2,
+    "avx2",
+    4,
+    _mm256_set1_epi64x,
+    _mm256_setzero_si256,
+    _mm256_blend_epi32::<3>,
+    _mm256_permute4x64_epi64::<0x93>,
+    |masks: &[u64], text: &[usize], t| {
+        let words: [u64; 4] = std::array::from_fn(|lane| masks[text[t + 7 - lane] + lane]);
+        // SAFETY: the array and the vector have the same size, and all bits are valid.
+        unsafe { std::mem::transmute::<[u64; 4], __m256i>(words) }
+    },
+    _mm256_add_epi64,
+    _mm256_and_si256,
+    _mm256_srli_epi64::<63>,
+    _mm256_or_si256,
+    _mm256_andnot_si256,
+    _mm256_extract_epi64::<3>,
+    _mm256_xor_si256,
+);
+
+#[cfg(target_arch = "x86_64")]
+advance_staggered!(
+    /// # Safety
+    /// Text must have seven padding entries on each side. Every text
+    /// offset must address at least eight words in the mask table.
+    [unsafe] advance_avx512,
+    "avx512f",
+    8,
+    _mm512_set1_epi64,
+    _mm512_setzero_si512,
+    |v, low| _mm512_mask_mov_epi64(v, 1, low),
+    |v| _mm512_permutexvar_epi64(_mm512_set_epi64(6, 5, 4, 3, 2, 1, 0, 7), v),
+    |masks: &[u64], text: &[usize], t| {
+        let reverse = _mm512_set_epi64(0, 1, 2, 3, 4, 5, 6, 7);
+        let lanes = _mm512_set_epi64(7, 6, 5, 4, 3, 2, 1, 0);
+        // SAFETY: the text window and every gathered mask fit the padded storage.
+        unsafe {
+            let ids = _mm512_loadu_si512(text.as_ptr().add(t).cast());
+            let indices = _mm512_add_epi64(_mm512_permutexvar_epi64(reverse, ids), lanes);
+            _mm512_i64gather_epi64::<8>(indices, masks.as_ptr().cast())
+        }
+    },
+    _mm512_add_epi64,
+    _mm512_and_si512,
+    _mm512_srli_epi64::<63>,
+    _mm512_or_si512,
+    _mm512_andnot_si512,
+    |v| _mm_cvtsi128_si64(_mm_srli_si128::<8>(_mm512_extracti32x4_epi32::<3>(v))),
+    _mm512_xor_si512,
+);
 
 #[cfg(test)]
 mod tests {
@@ -390,21 +431,19 @@ mod tests {
         let expected = naive_lengths(x, y);
         assert_eq!(longest_common_subsequence_length(x, y), expected[y.len()]);
         assert_eq!(longest_common_subsequence_length(y, x), expected[y.len()]);
-        for lanes in [1, 4, 8] {
-            #[cfg(not(target_arch = "x86_64"))]
-            if lanes != 1 {
-                continue;
-            }
+        let paths = [
+            Some(Simd::Scalar),
             #[cfg(target_arch = "x86_64")]
-            if (lanes >= 4 && !is_x86_feature_detected!("avx2"))
-                || (lanes == 8 && !is_x86_feature_detected!("avx512f"))
-            {
-                continue;
-            }
+            is_x86_feature_detected!("avx2").then_some(Simd::Avx2),
+            #[cfg(target_arch = "x86_64")]
+            (is_x86_feature_detected!("avx2") && is_x86_feature_detected!("avx512f"))
+                .then_some(Simd::Avx512),
+        ];
+        for simd in paths.into_iter().flatten() {
             let mut row = vec![0];
-            // SAFETY: the CPU features required by each lane count were checked.
-            let (mut state, x, y) = unsafe { LcsState::new(x, y, lanes) };
-            let actual = state.lengths(&x, &y, false, |score| row.push(score));
+            let (mut state, x, y) = LcsState::new(x, y, simd, true);
+            // SAFETY: both slices consist of offsets allocated by this state.
+            let actual = unsafe { state.lengths(&x, &y, false, |score| row.push(score)) };
             assert_eq!(actual, expected[y.len()]);
             assert_eq!(row, expected);
         }
@@ -499,5 +538,24 @@ mod tests {
         let x: Vec<_> = (0..1538).map(Token).collect();
         let y: Vec<_> = (100..1700).map(Token).collect();
         check_reconstruction(&x, &y);
+    }
+
+    #[test]
+    fn test_longest_common_subsequence_prefix_scores() {
+        let m = 513;
+        let x = vec![0u8; m];
+        let mut y = vec![1; 65_539];
+        y[m..3 * m].fill(0);
+        let (mut state, x, y) = LcsState::new(&x, &y, Simd::detect(m), true);
+        let mut prefix = 0usize;
+        // SAFETY: both slices consist of offsets allocated by this state.
+        let length = unsafe {
+            state.lengths(&x, &y, false, |score| {
+                prefix += 1;
+                assert_eq!(score, prefix.saturating_sub(m).min(m));
+            })
+        };
+        assert_eq!(prefix, y.len());
+        assert_eq!(length, m);
     }
 }
