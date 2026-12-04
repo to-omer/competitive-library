@@ -24,13 +24,7 @@ impl ScanSource for FastInput<'_> {
     #[inline]
     fn prefers_bulk_scan<T: Scan>(&self, size: usize, width: usize) -> bool {
         let fields = width.saturating_mul(T::LAYOUT.u32_token_bounds().0.max(1));
-        size.saturating_mul(fields) >= Self::DECIMAL_BATCH
-            && (bulk_simd_enabled()
-                || width == 1
-                    && matches!(
-                        T::LAYOUT.field(),
-                        Some(DecimalField::U32 | DecimalField::I32)
-                    ))
+        size.saturating_mul(fields) >= decimal_batch(T::LAYOUT.field()) && bulk_simd_enabled()
     }
 
     fn try_read_decimal_rows<T, const N: usize>(
@@ -40,10 +34,7 @@ impl ScanSource for FastInput<'_> {
         kind: DecimalField,
         mut decode: impl FnMut([u64; N]) -> T,
     ) -> Option<Vec<T>> {
-        if size.saturating_mul(N) < Self::DECIMAL_BATCH
-            || !bulk_simd_enabled()
-                && (N != 1 || matches!(kind, DecimalField::U64 | DecimalField::I64))
-        {
+        if size.saturating_mul(N) < decimal_batch(Some(kind)) || !bulk_simd_enabled() {
             return None;
         }
         macro_rules! rows {
@@ -103,12 +94,20 @@ impl ScanSource for FastInput<'_> {
         if size == 0 {
             self.skip_whitespace();
         }
-        if !self.prefers_bulk_scan::<T>(size, 1) {
+        let small = match T::LAYOUT.field() {
+            Some(DecimalField::U32 | DecimalField::I32) => size < 544,
+            Some(DecimalField::U64 | DecimalField::I64) => size < 1024,
+            None => false,
+        };
+        if small || !self.prefers_bulk_scan::<T>(size, 1) {
             return BatchIter::Scalar(std::iter::repeat_with(move || self.scan::<T>()).take(size));
         }
         let batch = (65536 / size_of::<T::Output>().max(1)).max(1);
         let first = size.min(batch);
         let mut loaded = self.scan_vec::<T>(first, first).into_iter();
+        if first == size {
+            return BatchIter::Loaded(loaded);
+        }
         BatchIter::Bulk((0..size).map(move |i| {
             if let Some(value) = loaded.next() {
                 return value;
@@ -136,6 +135,14 @@ impl ScanSource for FastInput<'_> {
 }
 
 #[inline]
+fn decimal_batch(kind: Option<DecimalField>) -> usize {
+    match kind {
+        Some(DecimalField::U64 | DecimalField::I64) => FastInput::WIDE_DECIMAL_BATCH,
+        _ => FastInput::DECIMAL_BATCH,
+    }
+}
+
+#[inline]
 fn bulk_simd_enabled() -> bool {
     #[cfg(target_arch = "x86_64")]
     {
@@ -147,12 +154,13 @@ fn bulk_simd_enabled() -> bool {
     }
 }
 
-enum BatchIter<A, B> {
+enum BatchIter<A, B, T> {
     Scalar(A),
     Bulk(B),
+    Loaded(std::vec::IntoIter<T>),
 }
 
-impl<T, A, B> Iterator for BatchIter<A, B>
+impl<T, A, B> Iterator for BatchIter<A, B, T>
 where
     A: Iterator<Item = T>,
     B: Iterator<Item = T>,
@@ -164,6 +172,7 @@ where
         match self {
             Self::Scalar(iter) => iter.next(),
             Self::Bulk(iter) => iter.next(),
+            Self::Loaded(iter) => iter.next(),
         }
     }
 
@@ -172,6 +181,7 @@ where
         match self {
             Self::Scalar(iter) => iter.size_hint(),
             Self::Bulk(iter) => iter.size_hint(),
+            Self::Loaded(iter) => iter.size_hint(),
         }
     }
 
@@ -183,11 +193,12 @@ where
         match self {
             Self::Scalar(iter) => iter.fold(init, f),
             Self::Bulk(iter) => iter.fold(init, f),
+            Self::Loaded(iter) => iter.fold(init, f),
         }
     }
 }
 
-impl<T, A, B> ExactSizeIterator for BatchIter<A, B>
+impl<T, A, B> ExactSizeIterator for BatchIter<A, B, T>
 where
     A: ExactSizeIterator<Item = T>,
     B: ExactSizeIterator<Item = T>,
@@ -737,7 +748,7 @@ mod tests {
                     }
                 }
                 text.push_str("END\n                ");
-                for n in [0, 1, 47, 48, 49, 511, 512, 513, 1023, 1024, 1025, 32767, 32768, 32769, 65535, 65536, 65537, 65567, 65568, 65569, values.len()] {
+                for n in [0, 1, 47, 48, 49, 511, 512, 513, 543, 544, 545, 575, 576, 577, 1023, 1024, 1025, 32767, 32768, 32769, 65535, 65536, 65537, 65567, 65568, 65569, values.len()] {
                     let mut scanner = unsafe { FastInput::from_slice(text.as_bytes()) };
                     let actual = crate::scan_value!(scanner, [$ty; n; capacity n + 3]);
                     assert!(actual.capacity() >= n + 3);
