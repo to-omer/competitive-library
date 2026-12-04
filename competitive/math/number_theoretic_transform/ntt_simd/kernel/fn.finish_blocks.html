@@ -83,7 +83,7 @@
 <span data-nosnippet>787</span>{
 <span data-nosnippet>788</span>    <span class="highlight focus"><span class="kw">super</span>::finish_blocks::&lt;M, <span class="bool-val">true</span>&gt;</span>(a);
 <span data-nosnippet>789</span>    inverse_transform_blocks_avx2(a, M::N1);
-<span data-nosnippet>790</span>    <span class="kw">super</span>::<span class="kw">super</span>::twist(a, monic);
+<span data-nosnippet>790</span>    <span class="kw">super</span>::<span class="kw">super</span>::twist::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>&gt;(a, monic);
 <span data-nosnippet>791</span>    ntt_blocks_avx2::&lt;M, <span class="bool-val">false</span>&gt;(
 <span data-nosnippet>792</span>        a.as_mut_ptr().cast(),
 <span data-nosnippet>793</span>        a.len() / <span class="number">8</span>,
@@ -92,32 +92,32 @@
 <span data-nosnippet>796</span>        <span class="number">0</span>,
 <span data-nosnippet>797</span>    );
 <span data-nosnippet>798</span>    <span class="highlight"><span class="kw">super</span>::finish_blocks::&lt;M, <span class="bool-val">false</span>&gt;</span>(a);
-<span data-nosnippet>799</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[6,6],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1064&#34;,&#34;line 1064&#34;],[[19,19],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1077&#34;,&#34;line 1077&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1064">line 1064</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1058</span>    <span class="kw">fn </span>transform_ntt(<span class="kw-2">mut </span>t: <span class="self">Self</span>::T, len: usize) -&gt; <span class="self">Self</span>::F {
-<span data-nosnippet>1059</span>        <span class="kw">let </span>size = len.max(<span class="number">1</span>).next_power_of_two();
-<span data-nosnippet>1060</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1061</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(size) {
-<span data-nosnippet>1062</span>            <span class="kw">unsafe </span>{
-<span data-nosnippet>1063</span>                ntt_simd::transform_blocks_avx2(<span class="kw-2">&amp;mut </span>t, size);
-<span data-nosnippet>1064</span>                <span class="highlight focus">ntt_simd::finish_blocks::&lt;M, <span class="bool-val">false</span>&gt;</span>(<span class="kw-2">&amp;mut </span>t);
-<span data-nosnippet>1065</span>            }
-<span data-nosnippet>1066</span>            <span class="kw">return </span>t;
-<span data-nosnippet>1067</span>        }
-<span data-nosnippet>1068</span>        t.resize_with(size, Zero::zero);
-<span data-nosnippet>1069</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>t, <span class="number">1</span>);
-<span data-nosnippet>1070</span>        t
-<span data-nosnippet>1071</span>    }
-<span data-nosnippet>1072</span>
-<span data-nosnippet>1073</span>    <span class="kw">fn </span>inverse_transform_ntt(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F, len: usize) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>1074</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1075</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
-<span data-nosnippet>1076</span>            <span class="kw">unsafe </span>{
-<span data-nosnippet>1077</span>                <span class="highlight">ntt_simd::finish_blocks::&lt;M, <span class="bool-val">true</span>&gt;</span>(<span class="kw-2">&amp;mut </span>f);
-<span data-nosnippet>1078</span>                ntt_simd::inverse_transform_blocks_avx2(<span class="kw-2">&amp;mut </span>f, M::N1);
-<span data-nosnippet>1079</span>            }
-<span data-nosnippet>1080</span>            f.truncate(len);
-<span data-nosnippet>1081</span>            <span class="kw">return </span>f;
-<span data-nosnippet>1082</span>        }
-<span data-nosnippet>1083</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>f, <span class="number">1</span>);
-<span data-nosnippet>1084</span>        f.truncate(len);
-<span data-nosnippet>1085</span>        f
-<span data-nosnippet>1086</span>    }</code></pre></div></div></div></details></div></section></div></main></body></html>
+<span data-nosnippet>799</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[6,6],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1113&#34;,&#34;line 1113&#34;],[[19,19],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1126&#34;,&#34;line 1126&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1113">line 1113</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1107</span>    <span class="kw">fn </span>transform_ntt(<span class="kw-2">mut </span>t: <span class="self">Self</span>::T, len: usize) -&gt; <span class="self">Self</span>::F {
+<span data-nosnippet>1108</span>        <span class="kw">let </span>size = len.max(<span class="number">1</span>).next_power_of_two();
+<span data-nosnippet>1109</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1110</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(size) {
+<span data-nosnippet>1111</span>            <span class="kw">unsafe </span>{
+<span data-nosnippet>1112</span>                ntt_simd::transform_blocks_avx2(<span class="kw-2">&amp;mut </span>t, size);
+<span data-nosnippet>1113</span>                <span class="highlight focus">ntt_simd::finish_blocks::&lt;M, <span class="bool-val">false</span>&gt;</span>(<span class="kw-2">&amp;mut </span>t);
+<span data-nosnippet>1114</span>            }
+<span data-nosnippet>1115</span>            <span class="kw">return </span>t;
+<span data-nosnippet>1116</span>        }
+<span data-nosnippet>1117</span>        t.resize_with(size, Zero::zero);
+<span data-nosnippet>1118</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>t, <span class="number">1</span>);
+<span data-nosnippet>1119</span>        t
+<span data-nosnippet>1120</span>    }
+<span data-nosnippet>1121</span>
+<span data-nosnippet>1122</span>    <span class="kw">fn </span>inverse_transform_ntt(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F, len: usize) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>1123</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1124</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
+<span data-nosnippet>1125</span>            <span class="kw">unsafe </span>{
+<span data-nosnippet>1126</span>                <span class="highlight">ntt_simd::finish_blocks::&lt;M, <span class="bool-val">true</span>&gt;</span>(<span class="kw-2">&amp;mut </span>f);
+<span data-nosnippet>1127</span>                ntt_simd::inverse_transform_blocks_avx2(<span class="kw-2">&amp;mut </span>f, M::N1);
+<span data-nosnippet>1128</span>            }
+<span data-nosnippet>1129</span>            f.truncate(len);
+<span data-nosnippet>1130</span>            <span class="kw">return </span>f;
+<span data-nosnippet>1131</span>        }
+<span data-nosnippet>1132</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>f, <span class="number">1</span>);
+<span data-nosnippet>1133</span>        f.truncate(len);
+<span data-nosnippet>1134</span>        f
+<span data-nosnippet>1135</span>    }</code></pre></div></div></div></details></div></section></div></main></body></html>

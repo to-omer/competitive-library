@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["FFT_LIMIT"],"fn":["bounded","byte_block","capacity","matching_with_limit","wildcard_pattern_matching"],"macro":[["matching_kernel",1]],"mod":["avx2","scalar"]};
+window.SIDEBAR_ITEMS = {"constant":["FFT_LIMIT"],"fn":["bounded","capacity","direct_matches","matching_with_limit","near_power_of_two","wildcard_pattern_matching","words"],"macro":[["matching_kernel",1]],"mod":["avx2","scalar"]};
