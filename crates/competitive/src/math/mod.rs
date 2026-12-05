@@ -112,7 +112,7 @@ pub use self::subset_convolve::SubsetConvolve;
 
 #[codesnip::entry(
     "ArbitraryModBinomial",
-    include("BarrettReduction", "integer", "linear_congruence", "prime_factors")
+    include("BarrettReduction", "integer", "prime_factors", "primitive_root")
 )]
 mod arbitrary_mod_binomial;
 #[codesnip::entry("ArrayVec")]
