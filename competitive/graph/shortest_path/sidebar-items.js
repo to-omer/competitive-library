@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["NoParent"],"struct":["OptionSp","PathFoldingSp","RecordParent","ShortestPathBuilder","ShortestPathWithParent","StandardSp"],"trait":["ParentPolicy","ShortestPathExt","ShortestPathSemiRing"]};
+window.SIDEBAR_ITEMS = {"enum":["NoParent"],"struct":["OptionSp","PathFoldingSp","RecordParent","RecordSettledParent","ShortestPathBuilder","ShortestPathWithParent","StandardSp"],"trait":["DijkstraQueue","ParentPolicy","PathParent","ShortestPathExt","ShortestPathSemiRing"]};
