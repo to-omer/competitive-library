@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["pow32","pow64"],"struct":["ArbitraryModBinomial","PrimePowerBinomial"]};
+window.SIDEBAR_ITEMS = {"constant":["ODD_PP_H_MASK","ODD_PP_H_SHIFT","ODD_PP_LOG_MASK","ODD_PP_MAX_MOD","ODD_PP_MAX_W","ODD_PP_SW_MASK","ODD_PP_SW_SHIFT","ODD_PP_TOP_SHIFT","POW2_MAX_E","POW2_MAX_W","SMALL_PRIME_MAX_BASE","SMALL_PRIME_ZERO"],"enum":["PrimePowerBinomial"],"fn":["pow_mod"],"struct":["ArbitraryModBinomial","FastDiv64","GenericBinomial","LargePrimeBinomial","OddPrimePowerBinomial","Pow2Binomial","SmallPrimeBinomial"]};

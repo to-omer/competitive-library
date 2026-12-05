@@ -370,63 +370,353 @@
 <span data-nosnippet>44</span>        swap(<span class="kw-2">&amp;mut </span>m, <span class="kw-2">&amp;mut </span>a);
 <span data-nosnippet>45</span>    }
 <span data-nosnippet>46</span>    ans.<span class="number">0
-<span data-nosnippet>47</span></span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#46&#34;,&#34;line 46&#34;],[[3,3],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#47&#34;,&#34;line 47&#34;],[[4,4],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#48&#34;,&#34;line 48&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/arbitrary_mod_binomial.rs (<a href="../../../src/competitive/math/arbitrary_mod_binomial.rs.html#46">line 46</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>44</span>    <span class="kw">fn </span>new(p: u64, e: u32, max_n: u64) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>45</span>        <span class="kw">let </span>m = p.checked_pow(e).expect(<span class="string">"prime power overflow"</span>);
-<span data-nosnippet>46</span>        <span class="kw">let </span>bp = <span class="highlight focus">BarrettReduction::new</span>(p);
-<span data-nosnippet>47</span>        <span class="kw">let </span>bm = <span class="highlight">BarrettReduction::new</span>(m);
-<span data-nosnippet>48</span>        <span class="kw">let </span>bm128 = <span class="highlight">BarrettReduction::new</span>(m <span class="kw">as </span>u128);
-<span data-nosnippet>49</span>        <span class="kw">let </span>size = max_n.min(m - <span class="number">1</span>);
-<span data-nosnippet>50</span>        <span class="macro">assert!</span>(size &lt; usize::MAX <span class="kw">as </span>u64);
-<span data-nosnippet>51</span>        <span class="kw">let </span>size = size <span class="kw">as </span>usize;
-<span data-nosnippet>52</span>        <span class="kw">let </span><span class="kw-2">mut </span>fact = <span class="macro">vec!</span>[<span class="number">1u64</span>; size + <span class="number">1</span>];
-<span data-nosnippet>53</span>        <span class="kw">let </span><span class="kw-2">mut </span>inv_fact = <span class="macro">vec!</span>[<span class="number">1u64</span>; size + <span class="number">1</span>];
-<span data-nosnippet>54</span>        <span class="kw">if </span>m &lt; <span class="number">1 </span>&lt;&lt; <span class="number">31 </span>{
-<span data-nosnippet>55</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">2</span>..=size {
-<span data-nosnippet>56</span>                fact[i] = <span class="kw">if </span>bp.rem(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
-<span data-nosnippet>57</span>                    fact[i - <span class="number">1</span>]
-<span data-nosnippet>58</span>                } <span class="kw">else </span>{
-<span data-nosnippet>59</span>                    bm.rem(fact[i - <span class="number">1</span>] * i <span class="kw">as </span>u64)
-<span data-nosnippet>60</span>                };
-<span data-nosnippet>61</span>            }
-<span data-nosnippet>62</span>            inv_fact[size] = fact[size].mod_inv(m);
-<span data-nosnippet>63</span>            <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">3</span>..=size).rev() {
-<span data-nosnippet>64</span>                inv_fact[i - <span class="number">1</span>] = <span class="kw">if </span>bp.rem(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
-<span data-nosnippet>65</span>                    inv_fact[i]
-<span data-nosnippet>66</span>                } <span class="kw">else </span>{
-<span data-nosnippet>67</span>                    bm.rem(inv_fact[i] * i <span class="kw">as </span>u64)
-<span data-nosnippet>68</span>                };
-<span data-nosnippet>69</span>            }
-<span data-nosnippet>70</span>        } <span class="kw">else </span>{
-<span data-nosnippet>71</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">2</span>..=size {
-<span data-nosnippet>72</span>                fact[i] = <span class="kw">if </span>bp.rem(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
-<span data-nosnippet>73</span>                    fact[i - <span class="number">1</span>]
-<span data-nosnippet>74</span>                } <span class="kw">else </span>{
-<span data-nosnippet>75</span>                    bm128.rem(fact[i - <span class="number">1</span>] <span class="kw">as </span>u128 * i <span class="kw">as </span>u128) <span class="kw">as </span>u64
-<span data-nosnippet>76</span>                };
-<span data-nosnippet>77</span>            }
-<span data-nosnippet>78</span>            inv_fact[size] = fact[size].mod_inv(m);
-<span data-nosnippet>79</span>            <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">3</span>..=size).rev() {
-<span data-nosnippet>80</span>                inv_fact[i - <span class="number">1</span>] = <span class="kw">if </span>bp.rem(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
-<span data-nosnippet>81</span>                    inv_fact[i]
-<span data-nosnippet>82</span>                } <span class="kw">else </span>{
-<span data-nosnippet>83</span>                    bm128.rem(inv_fact[i] <span class="kw">as </span>u128 * i <span class="kw">as </span>u128) <span class="kw">as </span>u64
-<span data-nosnippet>84</span>                };
-<span data-nosnippet>85</span>            }
-<span data-nosnippet>86</span>        }
-<span data-nosnippet>87</span>        <span class="kw">let </span>delta = <span class="kw">if </span>p == <span class="number">2 </span>&amp;&amp; e &gt;= <span class="number">3 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ m - <span class="number">1 </span>};
-<span data-nosnippet>88</span>        <span class="self">Self </span>{
-<span data-nosnippet>89</span>            p,
-<span data-nosnippet>90</span>            e,
-<span data-nosnippet>91</span>            m,
-<span data-nosnippet>92</span>            size,
-<span data-nosnippet>93</span>            fact,
-<span data-nosnippet>94</span>            inv_fact,
-<span data-nosnippet>95</span>            delta,
-<span data-nosnippet>96</span>            bp,
-<span data-nosnippet>97</span>            bm,
-<span data-nosnippet>98</span>            bm128,
-<span data-nosnippet>99</span>        }
-<span data-nosnippet>100</span>    }</code></pre></div></div></div></details></div></details><section id="method.new_with_im" class="method"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#20-22">Source</a><h4 class="code-header">pub const fn <a href="#method.new_with_im" class="fn">new_with_im</a>(m: T, im: T) -&gt; Self</h4></section><details class="toggle method-toggle" open><summary><section id="method.get_mod" class="method"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#23-25">Source</a><h4 class="code-header">pub const fn <a href="#method.get_mod" class="fn">get_mod</a>(&amp;self) -&gt; T</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#338&#34;,&#34;line 338&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/discrete_logarithm.rs (<a href="../../../src/competitive/math/discrete_logarithm.rs.html#338">line 338</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>337</span>    <span class="kw">fn </span>relation(<span class="kw-2">&amp;</span><span class="self">self</span>, value: <span class="kw-2">&amp;mut </span>u64, exponent: <span class="kw-2">&amp;mut </span>u64) -&gt; Vec&lt;u64&gt; {
+<span data-nosnippet>47</span></span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[25,25],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#301&#34;,&#34;line 301&#34;],[[199,199],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#475&#34;,&#34;line 475&#34;],[[200,200],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#476&#34;,&#34;line 476&#34;],[[201,201],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#477&#34;,&#34;line 477&#34;],[[311,311],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#587&#34;,&#34;line 587&#34;],[[312,312],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#588&#34;,&#34;line 588&#34;],[[313,313],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#589&#34;,&#34;line 589&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/arbitrary_mod_binomial.rs (<a href="../../../src/competitive/math/arbitrary_mod_binomial.rs.html#301">line 301</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>276</span>    <span class="kw">fn </span>new(p: u32, b: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>277</span>        <span class="kw">let </span>pu = p <span class="kw">as </span>usize;
+<span data-nosnippet>278</span>        <span class="kw">let </span>g = primitive_root(p <span class="kw">as </span>u64) <span class="kw">as </span>u32;
+<span data-nosnippet>279</span>        <span class="kw">let </span><span class="kw-2">mut </span>g_pow = <span class="macro">vec!</span>[<span class="number">1u32</span>; pu - <span class="number">1</span>];
+<span data-nosnippet>280</span>        <span class="kw">let </span><span class="kw-2">mut </span>dlog = <span class="macro">vec!</span>[SMALL_PRIME_ZERO; pu];
+<span data-nosnippet>281</span>        dlog[<span class="number">1</span>] = <span class="number">0</span>;
+<span data-nosnippet>282</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..pu - <span class="number">1 </span>{
+<span data-nosnippet>283</span>            g_pow[i] = g_pow[i - <span class="number">1</span>] * g % p;
+<span data-nosnippet>284</span>            dlog[g_pow[i] <span class="kw">as </span>usize] = i <span class="kw">as </span>u8;
+<span data-nosnippet>285</span>        }
+<span data-nosnippet>286</span>        <span class="kw">let </span><span class="kw-2">mut </span>log_tab = <span class="macro">vec!</span>[SMALL_PRIME_ZERO; b * b];
+<span data-nosnippet>287</span>        <span class="kw">let </span><span class="kw-2">mut </span>row = <span class="macro">vec!</span>[<span class="number">0u32</span>; b];
+<span data-nosnippet>288</span>        row[<span class="number">0</span>] = <span class="number">1</span>;
+<span data-nosnippet>289</span>        <span class="kw">for </span>a <span class="kw">in </span><span class="number">0</span>..b {
+<span data-nosnippet>290</span>            <span class="kw">for </span>c <span class="kw">in </span>(<span class="number">1</span>..=a).rev() {
+<span data-nosnippet>291</span>                row[c] = (row[c] + row[c - <span class="number">1</span>]) % p;
+<span data-nosnippet>292</span>            }
+<span data-nosnippet>293</span>            <span class="kw">for </span>c <span class="kw">in </span><span class="number">0</span>..=a {
+<span data-nosnippet>294</span>                log_tab[a * b + c] = dlog[row[c] <span class="kw">as </span>usize];
+<span data-nosnippet>295</span>            }
+<span data-nosnippet>296</span>        }
+<span data-nosnippet>297</span>        <span class="self">Self </span>{
+<span data-nosnippet>298</span>            b,
+<span data-nosnippet>299</span>            div_b3: FastDiv64::new((b * b * b) <span class="kw">as </span>u64),
+<span data-nosnippet>300</span>            div_b: FastDiv64::new(b <span class="kw">as </span>u64),
+<span data-nosnippet>301</span>            div_pm1: <span class="highlight focus">BarrettReduction::new</span>(p - <span class="number">1</span>),
+<span data-nosnippet>302</span>            log_tab,
+<span data-nosnippet>303</span>            g_pow,
+<span data-nosnippet>304</span>        }
+<span data-nosnippet>305</span>    }
+<span data-nosnippet>306</span>
+<span data-nosnippet>307</span>    <span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, n: u64, k: u64) -&gt; u64 {
+<span data-nosnippet>308</span>        <span class="kw">let </span>bu = <span class="self">self</span>.b;
+<span data-nosnippet>309</span>        <span class="kw">let </span><span class="kw-2">mut </span>lsum = <span class="number">0u32</span>;
+<span data-nosnippet>310</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>n, <span class="kw-2">mut </span>n3) = <span class="self">self</span>.div_b3.div_rem_any(n);
+<span data-nosnippet>311</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>k, <span class="kw-2">mut </span>k3) = <span class="self">self</span>.div_b3.div_rem_any(k);
+<span data-nosnippet>312</span>        <span class="kw">loop </span>{
+<span data-nosnippet>313</span>            <span class="kw">let </span>(nt, n0) = <span class="self">self</span>.div_b.div_rem(n3);
+<span data-nosnippet>314</span>            <span class="kw">let </span>(n2, n1) = <span class="self">self</span>.div_b.div_rem(nt);
+<span data-nosnippet>315</span>            <span class="kw">let </span>(kt, k0) = <span class="self">self</span>.div_b.div_rem(k3);
+<span data-nosnippet>316</span>            <span class="kw">let </span>(k2, k1) = <span class="self">self</span>.div_b.div_rem(kt);
+<span data-nosnippet>317</span>            <span class="kw">let </span>v0 = <span class="self">self</span>.log_tab[n0 <span class="kw">as </span>usize * bu + k0 <span class="kw">as </span>usize];
+<span data-nosnippet>318</span>            <span class="kw">let </span>v1 = <span class="self">self</span>.log_tab[n1 <span class="kw">as </span>usize * bu + k1 <span class="kw">as </span>usize];
+<span data-nosnippet>319</span>            <span class="kw">let </span>v2 = <span class="self">self</span>.log_tab[n2 <span class="kw">as </span>usize * bu + k2 <span class="kw">as </span>usize];
+<span data-nosnippet>320</span>            <span class="kw">if </span>(v0 | v1 | v2) &gt;= SMALL_PRIME_ZERO {
+<span data-nosnippet>321</span>                <span class="kw">return </span><span class="number">0</span>;
+<span data-nosnippet>322</span>            }
+<span data-nosnippet>323</span>            lsum += v0 <span class="kw">as </span>u32 + v1 <span class="kw">as </span>u32 + v2 <span class="kw">as </span>u32;
+<span data-nosnippet>324</span>            <span class="kw">if </span>k == <span class="number">0 </span>{
+<span data-nosnippet>325</span>                <span class="kw">return </span><span class="self">self</span>.g_pow[<span class="self">self</span>.div_pm1.rem(lsum) <span class="kw">as </span>usize] <span class="kw">as </span>u64;
+<span data-nosnippet>326</span>            }
+<span data-nosnippet>327</span>            (n, n3) = <span class="self">self</span>.div_b3.div_rem(n);
+<span data-nosnippet>328</span>            (k, k3) = <span class="self">self</span>.div_b3.div_rem(k);
+<span data-nosnippet>329</span>        }
+<span data-nosnippet>330</span>    }
+<span data-nosnippet>331</span>}
+<span data-nosnippet>332</span>
+<span data-nosnippet>333</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>334</span></span><span class="kw">struct </span>LargePrimeBinomial {
+<span data-nosnippet>335</span>    p: u32,
+<span data-nosnippet>336</span>    div_p: FastDiv64,
+<span data-nosnippet>337</span>    fact: Vec&lt;u32&gt;,
+<span data-nosnippet>338</span>}
+<span data-nosnippet>339</span>
+<span data-nosnippet>340</span><span class="kw">impl </span>LargePrimeBinomial {
+<span data-nosnippet>341</span>    <span class="kw">fn </span>new(p: u32) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>342</span>        <span class="kw">let </span>div_p = FastDiv64::new(p <span class="kw">as </span>u64);
+<span data-nosnippet>343</span>        <span class="kw">let </span><span class="kw-2">mut </span>fact = <span class="macro">vec!</span>[<span class="number">1u32</span>; p <span class="kw">as </span>usize];
+<span data-nosnippet>344</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..p <span class="kw">as </span>usize {
+<span data-nosnippet>345</span>            fact[i] = div_p.rem(fact[i - <span class="number">1</span>] <span class="kw">as </span>u64 * i <span class="kw">as </span>u64) <span class="kw">as </span>u32;
+<span data-nosnippet>346</span>        }
+<span data-nosnippet>347</span>        <span class="self">Self </span>{ p, div_p, fact }
+<span data-nosnippet>348</span>    }
+<span data-nosnippet>349</span>
+<span data-nosnippet>350</span>    <span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, n: u64, k: u64) -&gt; u64 {
+<span data-nosnippet>351</span>        <span class="kw">let </span>pm1 = (<span class="self">self</span>.p - <span class="number">1</span>) <span class="kw">as </span>usize;
+<span data-nosnippet>352</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>res, <span class="kw-2">mut </span>neg) = (<span class="number">1u64</span>, <span class="number">0usize</span>);
+<span data-nosnippet>353</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>n, <span class="kw-2">mut </span>n0) = <span class="self">self</span>.div_p.div_rem_any(n);
+<span data-nosnippet>354</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>k, <span class="kw-2">mut </span>k0) = <span class="self">self</span>.div_p.div_rem_any(k);
+<span data-nosnippet>355</span>        <span class="kw">loop </span>{
+<span data-nosnippet>356</span>            <span class="kw">if </span>n0 &lt; k0 {
+<span data-nosnippet>357</span>                <span class="kw">return </span><span class="number">0</span>;
+<span data-nosnippet>358</span>            }
+<span data-nosnippet>359</span>            <span class="kw">let </span>(ni, ki) = (n0 <span class="kw">as </span>usize, k0 <span class="kw">as </span>usize);
+<span data-nosnippet>360</span>            neg ^= ni;
+<span data-nosnippet>361</span>            <span class="kw">let </span>fn_fk = <span class="self">self</span>.fact[ni] <span class="kw">as </span>u64 * <span class="self">self</span>.fact[pm1 - ki] <span class="kw">as </span>u64;
+<span data-nosnippet>362</span>            <span class="kw">let </span>t = <span class="self">self</span>.div_p.rem(fn_fk);
+<span data-nosnippet>363</span>            <span class="kw">let </span>d = <span class="self">self</span>.div_p.rem(t * <span class="self">self</span>.fact[pm1 - (ni - ki)] <span class="kw">as </span>u64);
+<span data-nosnippet>364</span>            res = <span class="self">self</span>.div_p.rem(res * d);
+<span data-nosnippet>365</span>            <span class="kw">if </span>k == <span class="number">0 </span>{
+<span data-nosnippet>366</span>                <span class="kw">return if </span>neg &amp; <span class="number">1 </span>== <span class="number">1 </span>{
+<span data-nosnippet>367</span>                    <span class="self">self</span>.p <span class="kw">as </span>u64 - res
+<span data-nosnippet>368</span>                } <span class="kw">else </span>{
+<span data-nosnippet>369</span>                    res
+<span data-nosnippet>370</span>                };
+<span data-nosnippet>371</span>            }
+<span data-nosnippet>372</span>            (n, n0) = <span class="self">self</span>.div_p.div_rem(n);
+<span data-nosnippet>373</span>            (k, k0) = <span class="self">self</span>.div_p.div_rem(k);
+<span data-nosnippet>374</span>        }
+<span data-nosnippet>375</span>    }
+<span data-nosnippet>376</span>}
+<span data-nosnippet>377</span>
+<span data-nosnippet>378</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>379</span></span><span class="kw">struct </span>OddPrimePowerBinomial {
+<span data-nosnippet>380</span>    lim_scaled: u32,
+<span data-nosnippet>381</span>    h: u32,
+<span data-nosnippet>382</span>    qmod: u32,
+<span data-nosnippet>383</span>    phi: u32,
+<span data-nosnippet>384</span>    log_w: u32,
+<span data-nosnippet>385</span>    l_h: u32,
+<span data-nosnippet>386</span>    div_s: FastDiv64,
+<span data-nosnippet>387</span>    div_w: FastDiv64,
+<span data-nosnippet>388</span>    div_wlo: FastDiv64,
+<span data-nosnippet>389</span>    div_m: FastDiv64,
+<span data-nosnippet>390</span>    div_pm1: BarrettReduction&lt;u32&gt;,
+<span data-nosnippet>391</span>    div_phi: BarrettReduction&lt;u32&gt;,
+<span data-nosnippet>392</span>    div_q: BarrettReduction&lt;u32&gt;,
+<span data-nosnippet>393</span>    tab: Vec&lt;u64&gt;,
+<span data-nosnippet>394</span>    ds: Vec&lt;u16&gt;,
+<span data-nosnippet>395</span>    shift_q: Vec&lt;u16&gt;,
+<span data-nosnippet>396</span>    g_pow: Vec&lt;u32&gt;,
+<span data-nosnippet>397</span>    p_pow: Vec&lt;u32&gt;,
+<span data-nosnippet>398</span>}
+<span data-nosnippet>399</span>
+<span data-nosnippet>400</span><span class="kw">impl </span>OddPrimePowerBinomial {
+<span data-nosnippet>401</span>    <span class="kw">fn </span>new(p: u32, e: u32, m: u32, h: u32, b: u32) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>402</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>s, <span class="kw-2">mut </span>w_size) = (<span class="number">1u32</span>, b <span class="kw">as </span>u64);
+<span data-nosnippet>403</span>        <span class="kw">while </span>w_size * p <span class="kw">as </span>u64 &lt;= ODD_PP_MAX_W {
+<span data-nosnippet>404</span>            w_size <span class="kw-2">*</span>= p <span class="kw">as </span>u64;
+<span data-nosnippet>405</span>            s += <span class="number">1</span>;
+<span data-nosnippet>406</span>        }
+<span data-nosnippet>407</span>        <span class="kw">let </span>(w, s_u32, w_lo) = (h + s - <span class="number">1</span>, p.pow(s), b / p);
+<span data-nosnippet>408</span>        <span class="kw">let </span>div_m = FastDiv64::new(m <span class="kw">as </span>u64);
+<span data-nosnippet>409</span>        <span class="kw">let </span>mul_m = |a: u64, b: u64| div_m.rem(a * b);
+<span data-nosnippet>410</span>        <span class="kw">let </span>(qmod, phi) = (m / b, m / p * (p - <span class="number">1</span>));
+<span data-nosnippet>411</span>        <span class="kw">let </span>g1 = pow_mod(primitive_root(p <span class="kw">as </span>u64), (m / p) <span class="kw">as </span>u64, mul_m);
+<span data-nosnippet>412</span>        <span class="kw">let </span>g = mul_m(g1, p <span class="kw">as </span>u64 + <span class="number">1</span>);
+<span data-nosnippet>413</span>        <span class="kw">let </span><span class="kw-2">mut </span>g_pow = <span class="macro">vec!</span>[<span class="number">1u32</span>; phi <span class="kw">as </span>usize];
+<span data-nosnippet>414</span>        <span class="kw">let </span><span class="kw-2">mut </span>dlog = <span class="macro">vec!</span>[<span class="number">0u32</span>; m <span class="kw">as </span>usize];
+<span data-nosnippet>415</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..phi <span class="kw">as </span>usize {
+<span data-nosnippet>416</span>            g_pow[i] = mul_m(g_pow[i - <span class="number">1</span>] <span class="kw">as </span>u64, g) <span class="kw">as </span>u32;
+<span data-nosnippet>417</span>            dlog[g_pow[i] <span class="kw">as </span>usize] = i <span class="kw">as </span>u32;
+<span data-nosnippet>418</span>        }
+<span data-nosnippet>419</span>        <span class="kw">let </span><span class="kw-2">mut </span>log_fac = <span class="macro">vec!</span>[<span class="number">0u32</span>; b <span class="kw">as </span>usize];
+<span data-nosnippet>420</span>        <span class="kw">let </span><span class="kw-2">mut </span>h_tab = <span class="macro">vec!</span>[<span class="number">0u32</span>; b <span class="kw">as </span>usize];
+<span data-nosnippet>421</span>        <span class="kw">for </span>r <span class="kw">in </span><span class="number">1</span>..b <span class="kw">as </span>usize {
+<span data-nosnippet>422</span>            (log_fac[r], h_tab[r]) = (log_fac[r - <span class="number">1</span>], h_tab[r - <span class="number">1</span>]);
+<span data-nosnippet>423</span>            <span class="kw">if </span>!(r <span class="kw">as </span>u32).is_multiple_of(p) {
+<span data-nosnippet>424</span>                <span class="kw">let </span>d = dlog[r];
+<span data-nosnippet>425</span>                log_fac[r] = (log_fac[r] + d) % phi;
+<span data-nosnippet>426</span>                h_tab[r] = (h_tab[r] + g_pow[((phi - d) % phi) <span class="kw">as </span>usize] % qmod) % qmod;
+<span data-nosnippet>427</span>            }
+<span data-nosnippet>428</span>        }
+<span data-nosnippet>429</span>        <span class="kw">let </span>l_h = dlog[b <span class="kw">as </span>usize + <span class="number">1</span>];
+<span data-nosnippet>430</span>        <span class="kw">let </span>max_exp = e.max(w) <span class="kw">as </span>usize;
+<span data-nosnippet>431</span>        <span class="kw">let </span><span class="kw-2">mut </span>p_pow = <span class="macro">vec!</span>[<span class="number">1u32</span>; max_exp + <span class="number">1</span>];
+<span data-nosnippet>432</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..=max_exp {
+<span data-nosnippet>433</span>            p_pow[i] = p_pow[i - <span class="number">1</span>] * p;
+<span data-nosnippet>434</span>        }
+<span data-nosnippet>435</span>        <span class="kw">let </span><span class="kw-2">mut </span>tab = <span class="macro">vec!</span>[<span class="number">0u64</span>; w_size <span class="kw">as </span>usize];
+<span data-nosnippet>436</span>        <span class="kw">for </span>(x, slot) <span class="kw">in </span>tab.iter_mut().enumerate() {
+<span data-nosnippet>437</span>            <span class="kw">let </span>xu = x <span class="kw">as </span>u32;
+<span data-nosnippet>438</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>lg, <span class="kw-2">mut </span>hs, <span class="kw-2">mut </span>hc) = (<span class="number">0u64</span>, <span class="number">0u64</span>, <span class="number">0u64</span>);
+<span data-nosnippet>439</span>            <span class="kw">for </span>t <span class="kw">in </span><span class="number">0</span>..s <span class="kw">as </span>usize {
+<span data-nosnippet>440</span>                <span class="kw">let </span>rt = ((xu / p_pow[t]) % b) <span class="kw">as </span>usize;
+<span data-nosnippet>441</span>                <span class="kw">let </span>ht = h_tab[rt] <span class="kw">as </span>u64;
+<span data-nosnippet>442</span>                lg += log_fac[rt] <span class="kw">as </span>u64;
+<span data-nosnippet>443</span>                hc += (xu / p_pow[h <span class="kw">as </span>usize + t]) <span class="kw">as </span>u64 * ht;
+<span data-nosnippet>444</span>                hs += (p_pow[s <span class="kw">as </span>usize - <span class="number">1 </span>- t] % qmod) <span class="kw">as </span>u64 * ht;
+<span data-nosnippet>445</span>            }
+<span data-nosnippet>446</span>            lg += (hc % qmod <span class="kw">as </span>u64) * l_h <span class="kw">as </span>u64;
+<span data-nosnippet>447</span>            <span class="kw">let </span>h_val = hs % qmod <span class="kw">as </span>u64;
+<span data-nosnippet>448</span>            <span class="kw">let </span>sw = ((xu % w_lo) * s_u32) <span class="kw">as </span>u64;
+<span data-nosnippet>449</span>            <span class="kw">let </span>top = ((xu / w_lo) % qmod) <span class="kw">as </span>u64;
+<span data-nosnippet>450</span>            <span class="kw-2">*</span>slot = (lg % phi <span class="kw">as </span>u64)
+<span data-nosnippet>451</span>                | (h_val &lt;&lt; ODD_PP_H_SHIFT)
+<span data-nosnippet>452</span>                | (sw &lt;&lt; ODD_PP_SW_SHIFT)
+<span data-nosnippet>453</span>                | (top &lt;&lt; ODD_PP_TOP_SHIFT);
+<span data-nosnippet>454</span>        }
+<span data-nosnippet>455</span>        <span class="kw">let </span>ds_len = s_u32.max(w_lo) <span class="kw">as </span>usize;
+<span data-nosnippet>456</span>        <span class="kw">let </span><span class="kw-2">mut </span>ds = <span class="macro">vec!</span>[<span class="number">0u16</span>; ds_len];
+<span data-nosnippet>457</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="number">1</span>..ds_len {
+<span data-nosnippet>458</span>            ds[x] = ds[x / p <span class="kw">as </span>usize] + (x % p <span class="kw">as </span>usize) <span class="kw">as </span>u16;
+<span data-nosnippet>459</span>        }
+<span data-nosnippet>460</span>        <span class="kw">let </span>shift_q = (<span class="number">0</span>..qmod)
+<span data-nosnippet>461</span>            .map(|q| ((q <span class="kw">as </span>u64 * s_u32 <span class="kw">as </span>u64) % qmod <span class="kw">as </span>u64) <span class="kw">as </span>u16)
+<span data-nosnippet>462</span>            .collect();
+<span data-nosnippet>463</span>        p_pow.truncate(e <span class="kw">as </span>usize);
+<span data-nosnippet>464</span>        <span class="self">Self </span>{
+<span data-nosnippet>465</span>            lim_scaled: e * (p - <span class="number">1</span>),
+<span data-nosnippet>466</span>            h,
+<span data-nosnippet>467</span>            qmod,
+<span data-nosnippet>468</span>            phi,
+<span data-nosnippet>469</span>            log_w: log_fac[b <span class="kw">as </span>usize - <span class="number">1</span>],
+<span data-nosnippet>470</span>            l_h,
+<span data-nosnippet>471</span>            div_s: FastDiv64::new(s_u32 <span class="kw">as </span>u64),
+<span data-nosnippet>472</span>            div_w: FastDiv64::new(w_size),
+<span data-nosnippet>473</span>            div_wlo: FastDiv64::new(w_lo.max(<span class="number">3</span>) <span class="kw">as </span>u64),
+<span data-nosnippet>474</span>            div_m,
+<span data-nosnippet>475</span>            div_pm1: <span class="highlight">BarrettReduction::new</span>(p - <span class="number">1</span>),
+<span data-nosnippet>476</span>            div_phi: <span class="highlight">BarrettReduction::new</span>(phi),
+<span data-nosnippet>477</span>            div_q: <span class="highlight">BarrettReduction::new</span>(qmod),
+<span data-nosnippet>478</span>            tab,
+<span data-nosnippet>479</span>            ds,
+<span data-nosnippet>480</span>            shift_q,
+<span data-nosnippet>481</span>            g_pow,
+<span data-nosnippet>482</span>            p_pow,
+<span data-nosnippet>483</span>        }
+<span data-nosnippet>484</span>    }
+<span data-nosnippet>485</span>
+<span data-nosnippet>486</span>    <span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, orig_n: u64, orig_k: u64) -&gt; u64 {
+<span data-nosnippet>487</span>        <span class="kw">let </span>s_u32 = <span class="self">self</span>.div_s.d <span class="kw">as </span>u32;
+<span data-nosnippet>488</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>n, <span class="kw-2">mut </span>nr) = <span class="self">self</span>.div_s.div_rem_any(orig_n);
+<span data-nosnippet>489</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>k, <span class="kw-2">mut </span>kr) = <span class="self">self</span>.div_s.div_rem_any(orig_k);
+<span data-nosnippet>490</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>cn, <span class="kw-2">mut </span>ck, <span class="kw-2">mut </span>cr) = ([<span class="number">0u16</span>; <span class="number">42</span>], [<span class="number">0u16</span>; <span class="number">42</span>], [<span class="number">0u16</span>; <span class="number">42</span>]);
+<span data-nosnippet>491</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>cin, <span class="kw-2">mut </span>val_scaled, <span class="kw-2">mut </span>used) = (<span class="number">0u32</span>, <span class="number">0u32</span>, <span class="number">0usize</span>);
+<span data-nosnippet>492</span>        <span class="kw">loop </span>{
+<span data-nosnippet>493</span>            <span class="kw">let </span>(nru, kru) = (nr <span class="kw">as </span>u32, kr <span class="kw">as </span>u32);
+<span data-nosnippet>494</span>            <span class="kw">let </span>sub = kru + cin;
+<span data-nosnippet>495</span>            <span class="kw">let </span>(rr, cout) = <span class="kw">if </span>nru &gt;= sub {
+<span data-nosnippet>496</span>                (nru - sub, <span class="number">0u32</span>)
+<span data-nosnippet>497</span>            } <span class="kw">else </span>{
+<span data-nosnippet>498</span>                (nru + s_u32 - sub, <span class="number">1u32</span>)
+<span data-nosnippet>499</span>            };
+<span data-nosnippet>500</span>            val_scaled += <span class="self">self</span>.ds[kru <span class="kw">as </span>usize] <span class="kw">as </span>u32 + <span class="self">self</span>.ds[rr <span class="kw">as </span>usize] <span class="kw">as </span>u32 + cin
+<span data-nosnippet>501</span>                - <span class="self">self</span>.ds[nru <span class="kw">as </span>usize] <span class="kw">as </span>u32
+<span data-nosnippet>502</span>                - cout;
+<span data-nosnippet>503</span>            <span class="kw">if </span>val_scaled &gt;= <span class="self">self</span>.lim_scaled {
+<span data-nosnippet>504</span>                <span class="kw">return </span><span class="number">0</span>;
+<span data-nosnippet>505</span>            }
+<span data-nosnippet>506</span>            (cn[used], ck[used], cr[used]) = (nru <span class="kw">as </span>u16, kru <span class="kw">as </span>u16, rr <span class="kw">as </span>u16);
+<span data-nosnippet>507</span>            used += <span class="number">1</span>;
+<span data-nosnippet>508</span>            cin = cout;
+<span data-nosnippet>509</span>            <span class="kw">if </span>k == <span class="number">0 </span>&amp;&amp; cin == <span class="number">0 </span>{
+<span data-nosnippet>510</span>                <span class="kw">break</span>;
+<span data-nosnippet>511</span>            }
+<span data-nosnippet>512</span>            (n, nr) = <span class="self">self</span>.div_s.div_rem(n);
+<span data-nosnippet>513</span>            (k, kr) = <span class="self">self</span>.div_s.div_rem(k);
+<span data-nosnippet>514</span>        }
+<span data-nosnippet>515</span>        <span class="kw">let </span>val = <span class="self">self</span>.div_pm1.div(val_scaled);
+<span data-nosnippet>516</span>        <span class="kw">let </span>low_c = <span class="kw">if </span><span class="self">self</span>.h &gt; <span class="number">1 </span>{
+<span data-nosnippet>517</span>            <span class="kw">let </span>n0 = <span class="self">self</span>.div_wlo.div_rem_any(orig_n).<span class="number">1 </span><span class="kw">as </span>u32;
+<span data-nosnippet>518</span>            <span class="kw">let </span>k0 = <span class="self">self</span>.div_wlo.div_rem_any(orig_k).<span class="number">1 </span><span class="kw">as </span>u32;
+<span data-nosnippet>519</span>            <span class="kw">let </span>(r0, ch1) = <span class="kw">if </span>n0 &gt;= k0 {
+<span data-nosnippet>520</span>                (n0 - k0, <span class="number">0u32</span>)
+<span data-nosnippet>521</span>            } <span class="kw">else </span>{
+<span data-nosnippet>522</span>                (n0 + <span class="self">self</span>.div_wlo.d <span class="kw">as </span>u32 - k0, <span class="number">1u32</span>)
+<span data-nosnippet>523</span>            };
+<span data-nosnippet>524</span>            <span class="kw">let </span>d = <span class="self">self</span>.ds[k0 <span class="kw">as </span>usize] <span class="kw">as </span>u32 + <span class="self">self</span>.ds[r0 <span class="kw">as </span>usize] <span class="kw">as </span>u32
+<span data-nosnippet>525</span>                - <span class="self">self</span>.ds[n0 <span class="kw">as </span>usize] <span class="kw">as </span>u32
+<span data-nosnippet>526</span>                - ch1;
+<span data-nosnippet>527</span>            <span class="self">self</span>.div_pm1.div(d)
+<span data-nosnippet>528</span>        } <span class="kw">else </span>{
+<span data-nosnippet>529</span>            <span class="number">0
+<span data-nosnippet>530</span>        </span>};
+<span data-nosnippet>531</span>        <span class="kw">let </span>high_c = val - low_c;
+<span data-nosnippet>532</span>        <span class="kw">let </span>(nq_tail, xn_init) = <span class="self">self</span>.div_w.div_rem(n);
+<span data-nosnippet>533</span>        <span class="kw">let </span><span class="kw-2">mut </span>vn = <span class="self">self</span>.tab[xn_init <span class="kw">as </span>usize];
+<span data-nosnippet>534</span>        <span class="kw">let </span><span class="kw-2">mut </span>vk = <span class="self">self</span>.tab[<span class="number">0</span>];
+<span data-nosnippet>535</span>        <span class="kw">let </span><span class="kw-2">mut </span>vr = vn;
+<span data-nosnippet>536</span>        <span class="kw">let </span><span class="kw-2">mut </span>lsum = (<span class="number">2 </span>* used <span class="kw">as </span>u32) * <span class="self">self</span>.phi + high_c * <span class="self">self</span>.log_w;
+<span data-nosnippet>537</span>        <span class="kw">let </span>qmod = <span class="self">self</span>.qmod;
+<span data-nosnippet>538</span>        <span class="kw">let </span><span class="kw-2">mut </span>qn = (nq_tail % qmod <span class="kw">as </span>u64) <span class="kw">as </span>u32;
+<span data-nosnippet>539</span>        <span class="kw">let </span><span class="kw-2">mut </span>qk = <span class="number">0u32</span>;
+<span data-nosnippet>540</span>        <span class="kw">let </span><span class="kw-2">mut </span>hsum = <span class="number">2 </span>* (used <span class="kw">as </span>u32) * qmod * qmod;
+<span data-nosnippet>541</span>        <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..used).rev() {
+<span data-nosnippet>542</span>            qn = <span class="self">self</span>.shift_q[qn <span class="kw">as </span>usize] <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a> + (vn &gt;&gt; ODD_PP_TOP_SHIFT) <span class="kw">as </span>u32;
+<span data-nosnippet>543</span>            <span class="kw">if </span>qn &gt;= qmod {
+<span data-nosnippet>544</span>                qn -= qmod;
+<span data-nosnippet>545</span>            }
+<span data-nosnippet>546</span>            qk = <span class="self">self</span>.shift_q[qk <span class="kw">as </span>usize] <span class="kw">as </span>u32 + (vk &gt;&gt; ODD_PP_TOP_SHIFT) <span class="kw">as </span>u32;
+<span data-nosnippet>547</span>            <span class="kw">if </span>qk &gt;= qmod {
+<span data-nosnippet>548</span>                qk -= qmod;
+<span data-nosnippet>549</span>            }
+<span data-nosnippet>550</span>            <span class="kw">let </span>xn = ((vn &gt;&gt; ODD_PP_SW_SHIFT) &amp; ODD_PP_SW_MASK) <span class="kw">as </span>usize + cn[j] <span class="kw">as </span>usize;
+<span data-nosnippet>551</span>            <span class="kw">let </span>xk = ((vk &gt;&gt; ODD_PP_SW_SHIFT) &amp; ODD_PP_SW_MASK) <span class="kw">as </span>usize + ck[j] <span class="kw">as </span>usize;
+<span data-nosnippet>552</span>            <span class="kw">let </span>xr = ((vr &gt;&gt; ODD_PP_SW_SHIFT) &amp; ODD_PP_SW_MASK) <span class="kw">as </span>usize + cr[j] <span class="kw">as </span>usize;
+<span data-nosnippet>553</span>            (vn, vk, vr) = (<span class="self">self</span>.tab[xn], <span class="self">self</span>.tab[xk], <span class="self">self</span>.tab[xr]);
+<span data-nosnippet>554</span>            lsum = lsum
+<span data-nosnippet>555</span>                .wrapping_add((vn &amp; ODD_PP_LOG_MASK) <span class="kw">as </span>u32)
+<span data-nosnippet>556</span>                .wrapping_sub((vk &amp; ODD_PP_LOG_MASK) <span class="kw">as </span>u32)
+<span data-nosnippet>557</span>                .wrapping_sub((vr &amp; ODD_PP_LOG_MASK) <span class="kw">as </span>u32);
+<span data-nosnippet>558</span>            <span class="kw">let </span>hn = ((vn &gt;&gt; ODD_PP_H_SHIFT) &amp; ODD_PP_H_MASK) <span class="kw">as </span>i32;
+<span data-nosnippet>559</span>            <span class="kw">let </span>hk = ((vk &gt;&gt; ODD_PP_H_SHIFT) &amp; ODD_PP_H_MASK) <span class="kw">as </span>i32;
+<span data-nosnippet>560</span>            <span class="kw">let </span>hr = ((vr &gt;&gt; ODD_PP_H_SHIFT) &amp; ODD_PP_H_MASK) <span class="kw">as </span>i32;
+<span data-nosnippet>561</span>            <span class="comment">// xk + xr + c_in = xn + c_w * W with c_in, c_w in {0, 1} and W &gt;= 3 implies c_w = 1 iff xk + xr &gt; xn.
+<span data-nosnippet>562</span>            </span><span class="kw">let </span>cw = <span class="kw">if </span>xk + xr &gt; xn { hr } <span class="kw">else </span>{ <span class="number">0 </span>};
+<span data-nosnippet>563</span>            <span class="kw">let </span>delta = (qn <span class="kw">as </span>i32) * (hn - hr) - (qk <span class="kw">as </span>i32) * (hk - hr) + cw;
+<span data-nosnippet>564</span>            hsum = hsum.wrapping_add_signed(delta);
+<span data-nosnippet>565</span>        }
+<span data-nosnippet>566</span>        lsum += <span class="self">self</span>.div_q.rem(hsum) * <span class="self">self</span>.l_h;
+<span data-nosnippet>567</span>        <span class="kw">let </span>res = <span class="self">self</span>.g_pow[<span class="self">self</span>.div_phi.rem(lsum) <span class="kw">as </span>usize] <span class="kw">as </span>u64;
+<span data-nosnippet>568</span>        <span class="self">self</span>.div_m.rem(res * <span class="self">self</span>.p_pow[val <span class="kw">as </span>usize] <span class="kw">as </span>u64)
+<span data-nosnippet>569</span>    }
+<span data-nosnippet>570</span>}
+<span data-nosnippet>571</span>
+<span data-nosnippet>572</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>573</span></span><span class="kw">struct </span>GenericBinomial {
+<span data-nosnippet>574</span>    p: u64,
+<span data-nosnippet>575</span>    e: u32,
+<span data-nosnippet>576</span>    m: u64,
+<span data-nosnippet>577</span>    delta: u64,
+<span data-nosnippet>578</span>    bp: BarrettReduction&lt;u64&gt;,
+<span data-nosnippet>579</span>    bm: BarrettReduction&lt;u64&gt;,
+<span data-nosnippet>580</span>    bm128: BarrettReduction&lt;u128&gt;,
+<span data-nosnippet>581</span>    fact: Vec&lt;u64&gt;,
+<span data-nosnippet>582</span>    inv_fact: Vec&lt;u64&gt;,
+<span data-nosnippet>583</span>}
+<span data-nosnippet>584</span>
+<span data-nosnippet>585</span><span class="kw">impl </span>GenericBinomial {
+<span data-nosnippet>586</span>    <span class="kw">fn </span>new(p: u64, e: u32, m: u64, max_n: u64) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>587</span>        <span class="kw">let </span>bp = <span class="highlight">BarrettReduction::new</span>(p);
+<span data-nosnippet>588</span>        <span class="kw">let </span>bm = <span class="highlight">BarrettReduction::new</span>(m);
+<span data-nosnippet>589</span>        <span class="kw">let </span>bm128 = <span class="highlight">BarrettReduction::new</span>(m <span class="kw">as </span>u128);
+<span data-nosnippet>590</span>        <span class="kw">let </span>size = max_n.min(m - <span class="number">1</span>);
+<span data-nosnippet>591</span>        <span class="macro">assert!</span>(size &lt; usize::MAX <span class="kw">as </span>u64);
+<span data-nosnippet>592</span>        <span class="kw">let </span>size = size <span class="kw">as </span>usize;
+<span data-nosnippet>593</span>        <span class="kw">let </span><span class="kw-2">mut </span>fact = <span class="macro">vec!</span>[<span class="number">1u64</span>; size + <span class="number">1</span>];
+<span data-nosnippet>594</span>        <span class="kw">let </span><span class="kw-2">mut </span>inv_fact = <span class="macro">vec!</span>[<span class="number">1u64</span>; size + <span class="number">1</span>];
+<span data-nosnippet>595</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">2</span>..=size {
+<span data-nosnippet>596</span>            fact[i] = <span class="kw">if </span>bp.rem(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
+<span data-nosnippet>597</span>                fact[i - <span class="number">1</span>]
+<span data-nosnippet>598</span>            } <span class="kw">else </span>{
+<span data-nosnippet>599</span>                bm128.rem(fact[i - <span class="number">1</span>] <span class="kw">as </span>u128 * i <span class="kw">as </span>u128) <span class="kw">as </span>u64
+<span data-nosnippet>600</span>            };
+<span data-nosnippet>601</span>        }
+<span data-nosnippet>602</span>        inv_fact[size] = fact[size].mod_inv(m);
+<span data-nosnippet>603</span>        <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">3</span>..=size).rev() {
+<span data-nosnippet>604</span>            inv_fact[i - <span class="number">1</span>] = <span class="kw">if </span>bp.rem(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
+<span data-nosnippet>605</span>                inv_fact[i]
+<span data-nosnippet>606</span>            } <span class="kw">else </span>{
+<span data-nosnippet>607</span>                bm128.rem(inv_fact[i] <span class="kw">as </span>u128 * i <span class="kw">as </span>u128) <span class="kw">as </span>u64
+<span data-nosnippet>608</span>            };
+<span data-nosnippet>609</span>        }
+<span data-nosnippet>610</span>        <span class="kw">let </span>delta = <span class="kw">if </span>p == <span class="number">2 </span>&amp;&amp; e &gt;= <span class="number">3 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ m - <span class="number">1 </span>};
+<span data-nosnippet>611</span>        <span class="self">Self </span>{
+<span data-nosnippet>612</span>            p,
+<span data-nosnippet>613</span>            e,
+<span data-nosnippet>614</span>            m,
+<span data-nosnippet>615</span>            delta,
+<span data-nosnippet>616</span>            bp,
+<span data-nosnippet>617</span>            bm,
+<span data-nosnippet>618</span>            bm128,
+<span data-nosnippet>619</span>            fact,
+<span data-nosnippet>620</span>            inv_fact,
+<span data-nosnippet>621</span>        }
+<span data-nosnippet>622</span>    }</code></pre></div></div></div></details></div></details><section id="method.new_with_im" class="method"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#20-22">Source</a><h4 class="code-header">pub const fn <a href="#method.new_with_im" class="fn">new_with_im</a>(m: T, im: T) -&gt; Self</h4></section><details class="toggle method-toggle" open><summary><section id="method.get_mod" class="method"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#23-25">Source</a><h4 class="code-header">pub const fn <a href="#method.get_mod" class="fn">get_mod</a>(&amp;self) -&gt; T</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#338&#34;,&#34;line 338&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/discrete_logarithm.rs (<a href="../../../src/competitive/math/discrete_logarithm.rs.html#338">line 338</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>337</span>    <span class="kw">fn </span>relation(<span class="kw-2">&amp;</span><span class="self">self</span>, value: <span class="kw-2">&amp;mut </span>u64, exponent: <span class="kw-2">&amp;mut </span>u64) -&gt; Vec&lt;u64&gt; {
 <span data-nosnippet>338</span>        <span class="kw">let </span>p = <span class="self">self</span>.modulus.<span class="highlight focus">get_mod</span>() <span class="kw">as </span>u64;
 <span data-nosnippet>339</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>num, <span class="kw-2">mut </span>den) = <span class="kw">loop </span>{
 <span data-nosnippet>340</span>            <span class="kw-2">*</span>value = <span class="self">self</span>.modulus.rem(<span class="kw-2">*</span>value <span class="kw">as </span>u128 * <span class="self">self</span>.generator <span class="kw">as </span>u128) <span class="kw">as </span>u64;
@@ -496,211 +786,176 @@
 <span data-nosnippet>44</span>        swap(<span class="kw-2">&amp;mut </span>m, <span class="kw-2">&amp;mut </span>a);
 <span data-nosnippet>45</span>    }
 <span data-nosnippet>46</span>    ans.<span class="number">0
-<span data-nosnippet>47</span></span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#111&#34;,&#34;line 111&#34;],[[10,10],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#112&#34;,&#34;line 112&#34;],[[54,54],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#156&#34;,&#34;line 156&#34;],[[55,55],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#157&#34;,&#34;line 157&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/arbitrary_mod_binomial.rs (<a href="../../../src/competitive/math/arbitrary_mod_binomial.rs.html#111">line 111</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>102</span>    <span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>n: u64, <span class="kw-2">mut </span>k: u64) -&gt; u64 {
-<span data-nosnippet>103</span>        <span class="kw">if </span>k &gt; n {
-<span data-nosnippet>104</span>            <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>105</span>        }
-<span data-nosnippet>106</span>        <span class="macro">assert!</span>(<span class="self">self</span>.size <span class="kw">as </span>u64 &gt;= n.min(<span class="self">self</span>.m - <span class="number">1</span>));
-<span data-nosnippet>107</span>        <span class="kw">if </span><span class="self">self</span>.m &lt; <span class="number">1 </span>&lt;&lt; <span class="number">31 </span>{
-<span data-nosnippet>108</span>            <span class="kw">let </span><span class="kw-2">mut </span>res = <span class="number">1u64</span>;
-<span data-nosnippet>109</span>            <span class="kw">if </span><span class="self">self</span>.e == <span class="number">1 </span>{
-<span data-nosnippet>110</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>111</span>                    <span class="kw">let </span>(nn, n0) = <span class="self">self</span>.bp.<span class="highlight focus">div_rem</span>(n);
-<span data-nosnippet>112</span>                    <span class="kw">let </span>(nk, k0) = <span class="self">self</span>.bp.<span class="highlight">div_rem</span>(k);
-<span data-nosnippet>113</span>                    <span class="kw">if </span>n0 &lt; k0 {
-<span data-nosnippet>114</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>115</span>                    }
-<span data-nosnippet>116</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.fact[n0 <span class="kw">as </span>usize]);
-<span data-nosnippet>117</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.inv_fact[k0 <span class="kw">as </span>usize]);
-<span data-nosnippet>118</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.inv_fact[(n0 - k0) <span class="kw">as </span>usize]);
-<span data-nosnippet>119</span>                    n = nn;
-<span data-nosnippet>120</span>                    k = nk;
-<span data-nosnippet>121</span>                }
-<span data-nosnippet>122</span>            } <span class="kw">else </span>{
-<span data-nosnippet>123</span>                <span class="kw">let </span><span class="kw-2">mut </span>r = n - k;
-<span data-nosnippet>124</span>                <span class="kw">let </span><span class="kw-2">mut </span>e0 = <span class="number">0</span>;
-<span data-nosnippet>125</span>                <span class="kw">let </span><span class="kw-2">mut </span>eq = <span class="number">0</span>;
-<span data-nosnippet>126</span>                <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>127</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>128</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.fact[<span class="self">self</span>.bm.rem(n) <span class="kw">as </span>usize]);
-<span data-nosnippet>129</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.rem(k) <span class="kw">as </span>usize]);
-<span data-nosnippet>130</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.rem(r) <span class="kw">as </span>usize]);
-<span data-nosnippet>131</span>                    n = <span class="self">self</span>.bp.div(n);
-<span data-nosnippet>132</span>                    k = <span class="self">self</span>.bp.div(k);
-<span data-nosnippet>133</span>                    r = <span class="self">self</span>.bp.div(r);
-<span data-nosnippet>134</span>                    <span class="kw">let </span>eps = n - k - r;
-<span data-nosnippet>135</span>                    e0 += eps;
-<span data-nosnippet>136</span>                    <span class="kw">if </span>e0 &gt;= <span class="self">self</span>.e <span class="kw">as </span>u64 {
-<span data-nosnippet>137</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>138</span>                    }
-<span data-nosnippet>139</span>                    i += <span class="number">1</span>;
-<span data-nosnippet>140</span>                    <span class="kw">if </span>i &gt;= <span class="self">self</span>.e {
-<span data-nosnippet>141</span>                        eq ^= eps &amp; <span class="number">1</span>;
-<span data-nosnippet>142</span>                    }
-<span data-nosnippet>143</span>                }
-<span data-nosnippet>144</span>                <span class="kw">if </span>eq == <span class="number">1 </span>{
-<span data-nosnippet>145</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.delta);
-<span data-nosnippet>146</span>                }
-<span data-nosnippet>147</span>                res = <span class="self">self
-<span data-nosnippet>148</span>                    </span>.bm
-<span data-nosnippet>149</span>                    .rem(res * pow32(<span class="self">self</span>.p <span class="kw">as _</span>, e0 <span class="kw">as _</span>, <span class="kw-2">&amp;</span><span class="self">self</span>.bm) <span class="kw">as </span>u64);
-<span data-nosnippet>150</span>            }
-<span data-nosnippet>151</span>            res
-<span data-nosnippet>152</span>        } <span class="kw">else </span>{
-<span data-nosnippet>153</span>            <span class="kw">let </span><span class="kw-2">mut </span>res = <span class="number">1u128</span>;
-<span data-nosnippet>154</span>            <span class="kw">if </span><span class="self">self</span>.e == <span class="number">1 </span>{
-<span data-nosnippet>155</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>156</span>                    <span class="kw">let </span>(nn, n0) = <span class="self">self</span>.bp.<span class="highlight">div_rem</span>(n);
-<span data-nosnippet>157</span>                    <span class="kw">let </span>(nk, k0) = <span class="self">self</span>.bp.<span class="highlight">div_rem</span>(k);
-<span data-nosnippet>158</span>                    <span class="kw">if </span>n0 &lt; k0 {
-<span data-nosnippet>159</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>160</span>                    }
-<span data-nosnippet>161</span>                    res = <span class="self">self</span>.bm128.rem(res * <span class="self">self</span>.fact[n0 <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>162</span>                    res = <span class="self">self</span>.bm128.rem(res * <span class="self">self</span>.inv_fact[k0 <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>163</span>                    res = <span class="self">self
-<span data-nosnippet>164</span>                        </span>.bm128
-<span data-nosnippet>165</span>                        .rem(res * <span class="self">self</span>.inv_fact[(n0 - k0) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>166</span>                    n = nn;
-<span data-nosnippet>167</span>                    k = nk;
-<span data-nosnippet>168</span>                }
-<span data-nosnippet>169</span>            } <span class="kw">else </span>{
-<span data-nosnippet>170</span>                <span class="kw">let </span><span class="kw-2">mut </span>r = n - k;
-<span data-nosnippet>171</span>                <span class="kw">let </span><span class="kw-2">mut </span>e0 = <span class="number">0</span>;
-<span data-nosnippet>172</span>                <span class="kw">let </span><span class="kw-2">mut </span>eq = <span class="number">0</span>;
-<span data-nosnippet>173</span>                <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>174</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>175</span>                    res = <span class="self">self
-<span data-nosnippet>176</span>                        </span>.bm128
-<span data-nosnippet>177</span>                        .rem(res * <span class="self">self</span>.fact[<span class="self">self</span>.bm.rem(n) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>178</span>                    res = <span class="self">self
-<span data-nosnippet>179</span>                        </span>.bm128
-<span data-nosnippet>180</span>                        .rem(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.rem(k) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>181</span>                    res = <span class="self">self
-<span data-nosnippet>182</span>                        </span>.bm128
-<span data-nosnippet>183</span>                        .rem(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.rem(r) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>184</span>                    n = <span class="self">self</span>.bp.div(n);
-<span data-nosnippet>185</span>                    k = <span class="self">self</span>.bp.div(k);
-<span data-nosnippet>186</span>                    r = <span class="self">self</span>.bp.div(r);
-<span data-nosnippet>187</span>                    <span class="kw">let </span>eps = n - k - r;
-<span data-nosnippet>188</span>                    e0 += eps;
-<span data-nosnippet>189</span>                    <span class="kw">if </span>e0 &gt;= <span class="self">self</span>.e <span class="kw">as </span>u64 {
-<span data-nosnippet>190</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>191</span>                    }
-<span data-nosnippet>192</span>                    i += <span class="number">1</span>;
-<span data-nosnippet>193</span>                    <span class="kw">if </span>i &gt;= <span class="self">self</span>.e {
-<span data-nosnippet>194</span>                        eq ^= eps &amp; <span class="number">1</span>;
-<span data-nosnippet>195</span>                    }
-<span data-nosnippet>196</span>                }
-<span data-nosnippet>197</span>                <span class="kw">if </span>eq == <span class="number">1 </span>{
-<span data-nosnippet>198</span>                    res = <span class="self">self</span>.bm128.rem(res * <span class="self">self</span>.delta <span class="kw">as </span>u128);
-<span data-nosnippet>199</span>                }
-<span data-nosnippet>200</span>                res = <span class="self">self</span>.bm128.rem(res * pow64(<span class="self">self</span>.p, e0, <span class="kw-2">&amp;</span><span class="self">self</span>.bm128) <span class="kw">as </span>u128);
-<span data-nosnippet>201</span>            }
-<span data-nosnippet>202</span>            res <span class="kw">as </span>u64
-<span data-nosnippet>203</span>        }
-<span data-nosnippet>204</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.div" class="method"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#29-31">Source</a><h4 class="code-header">pub fn <a href="#method.div" class="fn">div</a>(&amp;self, a: T) -&gt; T</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[29,29],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#131&#34;,&#34;line 131&#34;],[[30,30],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#132&#34;,&#34;line 132&#34;],[[31,31],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#133&#34;,&#34;line 133&#34;],[[82,82],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#184&#34;,&#34;line 184&#34;],[[83,83],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#185&#34;,&#34;line 185&#34;],[[84,84],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#186&#34;,&#34;line 186&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/arbitrary_mod_binomial.rs (<a href="../../../src/competitive/math/arbitrary_mod_binomial.rs.html#131">line 131</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>102</span>    <span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>n: u64, <span class="kw-2">mut </span>k: u64) -&gt; u64 {
-<span data-nosnippet>103</span>        <span class="kw">if </span>k &gt; n {
-<span data-nosnippet>104</span>            <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>105</span>        }
-<span data-nosnippet>106</span>        <span class="macro">assert!</span>(<span class="self">self</span>.size <span class="kw">as </span>u64 &gt;= n.min(<span class="self">self</span>.m - <span class="number">1</span>));
-<span data-nosnippet>107</span>        <span class="kw">if </span><span class="self">self</span>.m &lt; <span class="number">1 </span>&lt;&lt; <span class="number">31 </span>{
-<span data-nosnippet>108</span>            <span class="kw">let </span><span class="kw-2">mut </span>res = <span class="number">1u64</span>;
-<span data-nosnippet>109</span>            <span class="kw">if </span><span class="self">self</span>.e == <span class="number">1 </span>{
-<span data-nosnippet>110</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>111</span>                    <span class="kw">let </span>(nn, n0) = <span class="self">self</span>.bp.div_rem(n);
-<span data-nosnippet>112</span>                    <span class="kw">let </span>(nk, k0) = <span class="self">self</span>.bp.div_rem(k);
-<span data-nosnippet>113</span>                    <span class="kw">if </span>n0 &lt; k0 {
-<span data-nosnippet>114</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>115</span>                    }
-<span data-nosnippet>116</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.fact[n0 <span class="kw">as </span>usize]);
-<span data-nosnippet>117</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.inv_fact[k0 <span class="kw">as </span>usize]);
-<span data-nosnippet>118</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.inv_fact[(n0 - k0) <span class="kw">as </span>usize]);
-<span data-nosnippet>119</span>                    n = nn;
-<span data-nosnippet>120</span>                    k = nk;
-<span data-nosnippet>121</span>                }
-<span data-nosnippet>122</span>            } <span class="kw">else </span>{
-<span data-nosnippet>123</span>                <span class="kw">let </span><span class="kw-2">mut </span>r = n - k;
-<span data-nosnippet>124</span>                <span class="kw">let </span><span class="kw-2">mut </span>e0 = <span class="number">0</span>;
-<span data-nosnippet>125</span>                <span class="kw">let </span><span class="kw-2">mut </span>eq = <span class="number">0</span>;
-<span data-nosnippet>126</span>                <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>127</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>128</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.fact[<span class="self">self</span>.bm.rem(n) <span class="kw">as </span>usize]);
-<span data-nosnippet>129</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.rem(k) <span class="kw">as </span>usize]);
-<span data-nosnippet>130</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.rem(r) <span class="kw">as </span>usize]);
-<span data-nosnippet>131</span>                    n = <span class="self">self</span>.bp.<span class="highlight focus">div</span>(n);
-<span data-nosnippet>132</span>                    k = <span class="self">self</span>.bp.<span class="highlight">div</span>(k);
-<span data-nosnippet>133</span>                    r = <span class="self">self</span>.bp.<span class="highlight">div</span>(r);
-<span data-nosnippet>134</span>                    <span class="kw">let </span>eps = n - k - r;
-<span data-nosnippet>135</span>                    e0 += eps;
-<span data-nosnippet>136</span>                    <span class="kw">if </span>e0 &gt;= <span class="self">self</span>.e <span class="kw">as </span>u64 {
-<span data-nosnippet>137</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>138</span>                    }
-<span data-nosnippet>139</span>                    i += <span class="number">1</span>;
-<span data-nosnippet>140</span>                    <span class="kw">if </span>i &gt;= <span class="self">self</span>.e {
-<span data-nosnippet>141</span>                        eq ^= eps &amp; <span class="number">1</span>;
-<span data-nosnippet>142</span>                    }
-<span data-nosnippet>143</span>                }
-<span data-nosnippet>144</span>                <span class="kw">if </span>eq == <span class="number">1 </span>{
-<span data-nosnippet>145</span>                    res = <span class="self">self</span>.bm.rem(res * <span class="self">self</span>.delta);
-<span data-nosnippet>146</span>                }
-<span data-nosnippet>147</span>                res = <span class="self">self
-<span data-nosnippet>148</span>                    </span>.bm
-<span data-nosnippet>149</span>                    .rem(res * pow32(<span class="self">self</span>.p <span class="kw">as _</span>, e0 <span class="kw">as _</span>, <span class="kw-2">&amp;</span><span class="self">self</span>.bm) <span class="kw">as </span>u64);
-<span data-nosnippet>150</span>            }
-<span data-nosnippet>151</span>            res
-<span data-nosnippet>152</span>        } <span class="kw">else </span>{
-<span data-nosnippet>153</span>            <span class="kw">let </span><span class="kw-2">mut </span>res = <span class="number">1u128</span>;
-<span data-nosnippet>154</span>            <span class="kw">if </span><span class="self">self</span>.e == <span class="number">1 </span>{
-<span data-nosnippet>155</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>156</span>                    <span class="kw">let </span>(nn, n0) = <span class="self">self</span>.bp.div_rem(n);
-<span data-nosnippet>157</span>                    <span class="kw">let </span>(nk, k0) = <span class="self">self</span>.bp.div_rem(k);
-<span data-nosnippet>158</span>                    <span class="kw">if </span>n0 &lt; k0 {
-<span data-nosnippet>159</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>160</span>                    }
-<span data-nosnippet>161</span>                    res = <span class="self">self</span>.bm128.rem(res * <span class="self">self</span>.fact[n0 <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>162</span>                    res = <span class="self">self</span>.bm128.rem(res * <span class="self">self</span>.inv_fact[k0 <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>163</span>                    res = <span class="self">self
-<span data-nosnippet>164</span>                        </span>.bm128
-<span data-nosnippet>165</span>                        .rem(res * <span class="self">self</span>.inv_fact[(n0 - k0) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>166</span>                    n = nn;
-<span data-nosnippet>167</span>                    k = nk;
-<span data-nosnippet>168</span>                }
-<span data-nosnippet>169</span>            } <span class="kw">else </span>{
-<span data-nosnippet>170</span>                <span class="kw">let </span><span class="kw-2">mut </span>r = n - k;
-<span data-nosnippet>171</span>                <span class="kw">let </span><span class="kw-2">mut </span>e0 = <span class="number">0</span>;
-<span data-nosnippet>172</span>                <span class="kw">let </span><span class="kw-2">mut </span>eq = <span class="number">0</span>;
-<span data-nosnippet>173</span>                <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>174</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>175</span>                    res = <span class="self">self
-<span data-nosnippet>176</span>                        </span>.bm128
-<span data-nosnippet>177</span>                        .rem(res * <span class="self">self</span>.fact[<span class="self">self</span>.bm.rem(n) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>178</span>                    res = <span class="self">self
-<span data-nosnippet>179</span>                        </span>.bm128
-<span data-nosnippet>180</span>                        .rem(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.rem(k) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>181</span>                    res = <span class="self">self
-<span data-nosnippet>182</span>                        </span>.bm128
-<span data-nosnippet>183</span>                        .rem(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.rem(r) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>184</span>                    n = <span class="self">self</span>.bp.<span class="highlight">div</span>(n);
-<span data-nosnippet>185</span>                    k = <span class="self">self</span>.bp.<span class="highlight">div</span>(k);
-<span data-nosnippet>186</span>                    r = <span class="self">self</span>.bp.<span class="highlight">div</span>(r);
-<span data-nosnippet>187</span>                    <span class="kw">let </span>eps = n - k - r;
-<span data-nosnippet>188</span>                    e0 += eps;
-<span data-nosnippet>189</span>                    <span class="kw">if </span>e0 &gt;= <span class="self">self</span>.e <span class="kw">as </span>u64 {
-<span data-nosnippet>190</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>191</span>                    }
-<span data-nosnippet>192</span>                    i += <span class="number">1</span>;
-<span data-nosnippet>193</span>                    <span class="kw">if </span>i &gt;= <span class="self">self</span>.e {
-<span data-nosnippet>194</span>                        eq ^= eps &amp; <span class="number">1</span>;
-<span data-nosnippet>195</span>                    }
-<span data-nosnippet>196</span>                }
-<span data-nosnippet>197</span>                <span class="kw">if </span>eq == <span class="number">1 </span>{
-<span data-nosnippet>198</span>                    res = <span class="self">self</span>.bm128.rem(res * <span class="self">self</span>.delta <span class="kw">as </span>u128);
-<span data-nosnippet>199</span>                }
-<span data-nosnippet>200</span>                res = <span class="self">self</span>.bm128.rem(res * pow64(<span class="self">self</span>.p, e0, <span class="kw-2">&amp;</span><span class="self">self</span>.bm128) <span class="kw">as </span>u128);
-<span data-nosnippet>201</span>            }
-<span data-nosnippet>202</span>            res <span class="kw">as </span>u64
-<span data-nosnippet>203</span>        }
-<span data-nosnippet>204</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.rem" class="method"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#32-34">Source</a><h4 class="code-header">pub fn <a href="#method.rem" class="fn">rem</a>(&amp;self, a: T) -&gt; T</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-4"><a href="#scraped-examples-4">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/num/mint/mint_basic.rs.html#144&#34;,&#34;line 144&#34;],[[17,17],&#34;../../../src/competitive/num/mint/mint_basic.rs.html#160&#34;,&#34;line 160&#34;]]"><div class="scraped-example-title">crates/competitive/src/num/mint/mint_basic.rs (<a href="../../../src/competitive/num/mint/mint_basic.rs.html#144">line 144</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>143</span>    <span class="kw">fn </span>rem(x: u64) -&gt; u64 {
+<span data-nosnippet>47</span></span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.div" class="method"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#29-31">Source</a><h4 class="code-header">pub fn <a href="#method.div" class="fn">div</a>(&amp;self, a: T) -&gt; T</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[29,29],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#515&#34;,&#34;line 515&#34;],[[41,41],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#527&#34;,&#34;line 527&#34;],[[152,152],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#638&#34;,&#34;line 638&#34;],[[152,152],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#638&#34;,&#34;line 638&#34;],[[152,152],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#638&#34;,&#34;line 638&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/arbitrary_mod_binomial.rs (<a href="../../../src/competitive/math/arbitrary_mod_binomial.rs.html#515">line 515</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>486</span>    <span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, orig_n: u64, orig_k: u64) -&gt; u64 {
+<span data-nosnippet>487</span>        <span class="kw">let </span>s_u32 = <span class="self">self</span>.div_s.d <span class="kw">as </span>u32;
+<span data-nosnippet>488</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>n, <span class="kw-2">mut </span>nr) = <span class="self">self</span>.div_s.div_rem_any(orig_n);
+<span data-nosnippet>489</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>k, <span class="kw-2">mut </span>kr) = <span class="self">self</span>.div_s.div_rem_any(orig_k);
+<span data-nosnippet>490</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>cn, <span class="kw-2">mut </span>ck, <span class="kw-2">mut </span>cr) = ([<span class="number">0u16</span>; <span class="number">42</span>], [<span class="number">0u16</span>; <span class="number">42</span>], [<span class="number">0u16</span>; <span class="number">42</span>]);
+<span data-nosnippet>491</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>cin, <span class="kw-2">mut </span>val_scaled, <span class="kw-2">mut </span>used) = (<span class="number">0u32</span>, <span class="number">0u32</span>, <span class="number">0usize</span>);
+<span data-nosnippet>492</span>        <span class="kw">loop </span>{
+<span data-nosnippet>493</span>            <span class="kw">let </span>(nru, kru) = (nr <span class="kw">as </span>u32, kr <span class="kw">as </span>u32);
+<span data-nosnippet>494</span>            <span class="kw">let </span>sub = kru + cin;
+<span data-nosnippet>495</span>            <span class="kw">let </span>(rr, cout) = <span class="kw">if </span>nru &gt;= sub {
+<span data-nosnippet>496</span>                (nru - sub, <span class="number">0u32</span>)
+<span data-nosnippet>497</span>            } <span class="kw">else </span>{
+<span data-nosnippet>498</span>                (nru + s_u32 - sub, <span class="number">1u32</span>)
+<span data-nosnippet>499</span>            };
+<span data-nosnippet>500</span>            val_scaled += <span class="self">self</span>.ds[kru <span class="kw">as </span>usize] <span class="kw">as </span>u32 + <span class="self">self</span>.ds[rr <span class="kw">as </span>usize] <span class="kw">as </span>u32 + cin
+<span data-nosnippet>501</span>                - <span class="self">self</span>.ds[nru <span class="kw">as </span>usize] <span class="kw">as </span>u32
+<span data-nosnippet>502</span>                - cout;
+<span data-nosnippet>503</span>            <span class="kw">if </span>val_scaled &gt;= <span class="self">self</span>.lim_scaled {
+<span data-nosnippet>504</span>                <span class="kw">return </span><span class="number">0</span>;
+<span data-nosnippet>505</span>            }
+<span data-nosnippet>506</span>            (cn[used], ck[used], cr[used]) = (nru <span class="kw">as </span>u16, kru <span class="kw">as </span>u16, rr <span class="kw">as </span>u16);
+<span data-nosnippet>507</span>            used += <span class="number">1</span>;
+<span data-nosnippet>508</span>            cin = cout;
+<span data-nosnippet>509</span>            <span class="kw">if </span>k == <span class="number">0 </span>&amp;&amp; cin == <span class="number">0 </span>{
+<span data-nosnippet>510</span>                <span class="kw">break</span>;
+<span data-nosnippet>511</span>            }
+<span data-nosnippet>512</span>            (n, nr) = <span class="self">self</span>.div_s.div_rem(n);
+<span data-nosnippet>513</span>            (k, kr) = <span class="self">self</span>.div_s.div_rem(k);
+<span data-nosnippet>514</span>        }
+<span data-nosnippet>515</span>        <span class="kw">let </span>val = <span class="self">self</span>.div_pm1.<span class="highlight focus">div</span>(val_scaled);
+<span data-nosnippet>516</span>        <span class="kw">let </span>low_c = <span class="kw">if </span><span class="self">self</span>.h &gt; <span class="number">1 </span>{
+<span data-nosnippet>517</span>            <span class="kw">let </span>n0 = <span class="self">self</span>.div_wlo.div_rem_any(orig_n).<span class="number">1 </span><span class="kw">as </span>u32;
+<span data-nosnippet>518</span>            <span class="kw">let </span>k0 = <span class="self">self</span>.div_wlo.div_rem_any(orig_k).<span class="number">1 </span><span class="kw">as </span>u32;
+<span data-nosnippet>519</span>            <span class="kw">let </span>(r0, ch1) = <span class="kw">if </span>n0 &gt;= k0 {
+<span data-nosnippet>520</span>                (n0 - k0, <span class="number">0u32</span>)
+<span data-nosnippet>521</span>            } <span class="kw">else </span>{
+<span data-nosnippet>522</span>                (n0 + <span class="self">self</span>.div_wlo.d <span class="kw">as </span>u32 - k0, <span class="number">1u32</span>)
+<span data-nosnippet>523</span>            };
+<span data-nosnippet>524</span>            <span class="kw">let </span>d = <span class="self">self</span>.ds[k0 <span class="kw">as </span>usize] <span class="kw">as </span>u32 + <span class="self">self</span>.ds[r0 <span class="kw">as </span>usize] <span class="kw">as </span>u32
+<span data-nosnippet>525</span>                - <span class="self">self</span>.ds[n0 <span class="kw">as </span>usize] <span class="kw">as </span>u32
+<span data-nosnippet>526</span>                - ch1;
+<span data-nosnippet>527</span>            <span class="self">self</span>.div_pm1.<span class="highlight">div</span>(d)
+<span data-nosnippet>528</span>        } <span class="kw">else </span>{
+<span data-nosnippet>529</span>            <span class="number">0
+<span data-nosnippet>530</span>        </span>};
+<span data-nosnippet>531</span>        <span class="kw">let </span>high_c = val - low_c;
+<span data-nosnippet>532</span>        <span class="kw">let </span>(nq_tail, xn_init) = <span class="self">self</span>.div_w.div_rem(n);
+<span data-nosnippet>533</span>        <span class="kw">let </span><span class="kw-2">mut </span>vn = <span class="self">self</span>.tab[xn_init <span class="kw">as </span>usize];
+<span data-nosnippet>534</span>        <span class="kw">let </span><span class="kw-2">mut </span>vk = <span class="self">self</span>.tab[<span class="number">0</span>];
+<span data-nosnippet>535</span>        <span class="kw">let </span><span class="kw-2">mut </span>vr = vn;
+<span data-nosnippet>536</span>        <span class="kw">let </span><span class="kw-2">mut </span>lsum = (<span class="number">2 </span>* used <span class="kw">as </span>u32) * <span class="self">self</span>.phi + high_c * <span class="self">self</span>.log_w;
+<span data-nosnippet>537</span>        <span class="kw">let </span>qmod = <span class="self">self</span>.qmod;
+<span data-nosnippet>538</span>        <span class="kw">let </span><span class="kw-2">mut </span>qn = (nq_tail % qmod <span class="kw">as </span>u64) <span class="kw">as </span>u32;
+<span data-nosnippet>539</span>        <span class="kw">let </span><span class="kw-2">mut </span>qk = <span class="number">0u32</span>;
+<span data-nosnippet>540</span>        <span class="kw">let </span><span class="kw-2">mut </span>hsum = <span class="number">2 </span>* (used <span class="kw">as </span>u32) * qmod * qmod;
+<span data-nosnippet>541</span>        <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..used).rev() {
+<span data-nosnippet>542</span>            qn = <span class="self">self</span>.shift_q[qn <span class="kw">as </span>usize] <span class="kw">as </span>u32 + (vn &gt;&gt; ODD_PP_TOP_SHIFT) <span class="kw">as </span>u32;
+<span data-nosnippet>543</span>            <span class="kw">if </span>qn &gt;= qmod {
+<span data-nosnippet>544</span>                qn -= qmod;
+<span data-nosnippet>545</span>            }
+<span data-nosnippet>546</span>            qk = <span class="self">self</span>.shift_q[qk <span class="kw">as </span>usize] <span class="kw">as </span>u32 + (vk &gt;&gt; ODD_PP_TOP_SHIFT) <span class="kw">as </span>u32;
+<span data-nosnippet>547</span>            <span class="kw">if </span>qk &gt;= qmod {
+<span data-nosnippet>548</span>                qk -= qmod;
+<span data-nosnippet>549</span>            }
+<span data-nosnippet>550</span>            <span class="kw">let </span>xn = ((vn &gt;&gt; ODD_PP_SW_SHIFT) &amp; ODD_PP_SW_MASK) <span class="kw">as </span>usize + cn[j] <span class="kw">as </span>usize;
+<span data-nosnippet>551</span>            <span class="kw">let </span>xk = ((vk &gt;&gt; ODD_PP_SW_SHIFT) &amp; ODD_PP_SW_MASK) <span class="kw">as </span>usize + ck[j] <span class="kw">as </span>usize;
+<span data-nosnippet>552</span>            <span class="kw">let </span>xr = ((vr &gt;&gt; ODD_PP_SW_SHIFT) &amp; ODD_PP_SW_MASK) <span class="kw">as </span>usize + cr[j] <span class="kw">as </span>usize;
+<span data-nosnippet>553</span>            (vn, vk, vr) = (<span class="self">self</span>.tab[xn], <span class="self">self</span>.tab[xk], <span class="self">self</span>.tab[xr]);
+<span data-nosnippet>554</span>            lsum = lsum
+<span data-nosnippet>555</span>                .wrapping_add((vn &amp; ODD_PP_LOG_MASK) <span class="kw">as </span>u32)
+<span data-nosnippet>556</span>                .wrapping_sub((vk &amp; ODD_PP_LOG_MASK) <span class="kw">as </span>u32)
+<span data-nosnippet>557</span>                .wrapping_sub((vr &amp; ODD_PP_LOG_MASK) <span class="kw">as </span>u32);
+<span data-nosnippet>558</span>            <span class="kw">let </span>hn = ((vn &gt;&gt; ODD_PP_H_SHIFT) &amp; ODD_PP_H_MASK) <span class="kw">as </span>i32;
+<span data-nosnippet>559</span>            <span class="kw">let </span>hk = ((vk &gt;&gt; ODD_PP_H_SHIFT) &amp; ODD_PP_H_MASK) <span class="kw">as </span>i32;
+<span data-nosnippet>560</span>            <span class="kw">let </span>hr = ((vr &gt;&gt; ODD_PP_H_SHIFT) &amp; ODD_PP_H_MASK) <span class="kw">as </span>i32;
+<span data-nosnippet>561</span>            <span class="comment">// xk + xr + c_in = xn + c_w * W with c_in, c_w in {0, 1} and W &gt;= 3 implies c_w = 1 iff xk + xr &gt; xn.
+<span data-nosnippet>562</span>            </span><span class="kw">let </span>cw = <span class="kw">if </span>xk + xr &gt; xn { hr } <span class="kw">else </span>{ <span class="number">0 </span>};
+<span data-nosnippet>563</span>            <span class="kw">let </span>delta = (qn <span class="kw">as </span>i32) * (hn - hr) - (qk <span class="kw">as </span>i32) * (hk - hr) + cw;
+<span data-nosnippet>564</span>            hsum = hsum.wrapping_add_signed(delta);
+<span data-nosnippet>565</span>        }
+<span data-nosnippet>566</span>        lsum += <span class="self">self</span>.div_q.rem(hsum) * <span class="self">self</span>.l_h;
+<span data-nosnippet>567</span>        <span class="kw">let </span>res = <span class="self">self</span>.g_pow[<span class="self">self</span>.div_phi.rem(lsum) <span class="kw">as </span>usize] <span class="kw">as </span>u64;
+<span data-nosnippet>568</span>        <span class="self">self</span>.div_m.rem(res * <span class="self">self</span>.p_pow[val <span class="kw">as </span>usize] <span class="kw">as </span>u64)
+<span data-nosnippet>569</span>    }
+<span data-nosnippet>570</span>}
+<span data-nosnippet>571</span>
+<span data-nosnippet>572</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>573</span></span><span class="kw">struct </span>GenericBinomial {
+<span data-nosnippet>574</span>    p: u64,
+<span data-nosnippet>575</span>    e: u32,
+<span data-nosnippet>576</span>    m: u64,
+<span data-nosnippet>577</span>    delta: u64,
+<span data-nosnippet>578</span>    bp: BarrettReduction&lt;u64&gt;,
+<span data-nosnippet>579</span>    bm: BarrettReduction&lt;u64&gt;,
+<span data-nosnippet>580</span>    bm128: BarrettReduction&lt;u128&gt;,
+<span data-nosnippet>581</span>    fact: Vec&lt;u64&gt;,
+<span data-nosnippet>582</span>    inv_fact: Vec&lt;u64&gt;,
+<span data-nosnippet>583</span>}
+<span data-nosnippet>584</span>
+<span data-nosnippet>585</span><span class="kw">impl </span>GenericBinomial {
+<span data-nosnippet>586</span>    <span class="kw">fn </span>new(p: u64, e: u32, m: u64, max_n: u64) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>587</span>        <span class="kw">let </span>bp = BarrettReduction::new(p);
+<span data-nosnippet>588</span>        <span class="kw">let </span>bm = BarrettReduction::new(m);
+<span data-nosnippet>589</span>        <span class="kw">let </span>bm128 = BarrettReduction::new(m <span class="kw">as </span>u128);
+<span data-nosnippet>590</span>        <span class="kw">let </span>size = max_n.min(m - <span class="number">1</span>);
+<span data-nosnippet>591</span>        <span class="macro">assert!</span>(size &lt; usize::MAX <span class="kw">as </span>u64);
+<span data-nosnippet>592</span>        <span class="kw">let </span>size = size <span class="kw">as </span>usize;
+<span data-nosnippet>593</span>        <span class="kw">let </span><span class="kw-2">mut </span>fact = <span class="macro">vec!</span>[<span class="number">1u64</span>; size + <span class="number">1</span>];
+<span data-nosnippet>594</span>        <span class="kw">let </span><span class="kw-2">mut </span>inv_fact = <span class="macro">vec!</span>[<span class="number">1u64</span>; size + <span class="number">1</span>];
+<span data-nosnippet>595</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">2</span>..=size {
+<span data-nosnippet>596</span>            fact[i] = <span class="kw">if </span>bp.rem(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
+<span data-nosnippet>597</span>                fact[i - <span class="number">1</span>]
+<span data-nosnippet>598</span>            } <span class="kw">else </span>{
+<span data-nosnippet>599</span>                bm128.rem(fact[i - <span class="number">1</span>] <span class="kw">as </span>u128 * i <span class="kw">as </span>u128) <span class="kw">as </span>u64
+<span data-nosnippet>600</span>            };
+<span data-nosnippet>601</span>        }
+<span data-nosnippet>602</span>        inv_fact[size] = fact[size].mod_inv(m);
+<span data-nosnippet>603</span>        <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">3</span>..=size).rev() {
+<span data-nosnippet>604</span>            inv_fact[i - <span class="number">1</span>] = <span class="kw">if </span>bp.rem(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
+<span data-nosnippet>605</span>                inv_fact[i]
+<span data-nosnippet>606</span>            } <span class="kw">else </span>{
+<span data-nosnippet>607</span>                bm128.rem(inv_fact[i] <span class="kw">as </span>u128 * i <span class="kw">as </span>u128) <span class="kw">as </span>u64
+<span data-nosnippet>608</span>            };
+<span data-nosnippet>609</span>        }
+<span data-nosnippet>610</span>        <span class="kw">let </span>delta = <span class="kw">if </span>p == <span class="number">2 </span>&amp;&amp; e &gt;= <span class="number">3 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ m - <span class="number">1 </span>};
+<span data-nosnippet>611</span>        <span class="self">Self </span>{
+<span data-nosnippet>612</span>            p,
+<span data-nosnippet>613</span>            e,
+<span data-nosnippet>614</span>            m,
+<span data-nosnippet>615</span>            delta,
+<span data-nosnippet>616</span>            bp,
+<span data-nosnippet>617</span>            bm,
+<span data-nosnippet>618</span>            bm128,
+<span data-nosnippet>619</span>            fact,
+<span data-nosnippet>620</span>            inv_fact,
+<span data-nosnippet>621</span>        }
+<span data-nosnippet>622</span>    }
+<span data-nosnippet>623</span>
+<span data-nosnippet>624</span>    <span class="attr">#[cold]
+<span data-nosnippet>625</span>    </span><span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>n: u64, <span class="kw-2">mut </span>k: u64) -&gt; u64 {
+<span data-nosnippet>626</span>        <span class="macro">assert!</span>((<span class="self">self</span>.fact.len() - <span class="number">1</span>) <span class="kw">as </span>u64 &gt;= n.min(<span class="self">self</span>.m - <span class="number">1</span>));
+<span data-nosnippet>627</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>r, <span class="kw-2">mut </span>e0, <span class="kw-2">mut </span>eq, <span class="kw-2">mut </span>i, <span class="kw-2">mut </span>res) = (n - k, <span class="number">0u64</span>, <span class="number">0u64</span>, <span class="number">0u32</span>, <span class="number">1u128</span>);
+<span data-nosnippet>628</span>        <span class="kw">while </span>n != r {
+<span data-nosnippet>629</span>            res = <span class="self">self
+<span data-nosnippet>630</span>                </span>.bm128
+<span data-nosnippet>631</span>                .rem(res * <span class="self">self</span>.fact[<span class="self">self</span>.bm.rem(n) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
+<span data-nosnippet>632</span>            res = <span class="self">self
+<span data-nosnippet>633</span>                </span>.bm128
+<span data-nosnippet>634</span>                .rem(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.rem(k) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
+<span data-nosnippet>635</span>            res = <span class="self">self
+<span data-nosnippet>636</span>                </span>.bm128
+<span data-nosnippet>637</span>                .rem(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.rem(r) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
+<span data-nosnippet>638</span>            (n, k, r) = (<span class="self">self</span>.bp.<span class="highlight">div</span>(n), <span class="self">self</span>.bp.<span class="highlight">div</span>(k), <span class="self">self</span>.bp.<span class="highlight">div</span>(r));
+<span data-nosnippet>639</span>            <span class="kw">let </span>eps = n - k - r;
+<span data-nosnippet>640</span>            e0 += eps;
+<span data-nosnippet>641</span>            <span class="kw">if </span>e0 &gt;= <span class="self">self</span>.e <span class="kw">as </span>u64 {
+<span data-nosnippet>642</span>                <span class="kw">return </span><span class="number">0</span>;
+<span data-nosnippet>643</span>            }
+<span data-nosnippet>644</span>            i += <span class="number">1</span>;
+<span data-nosnippet>645</span>            <span class="kw">if </span>i &gt;= <span class="self">self</span>.e {
+<span data-nosnippet>646</span>                eq ^= eps &amp; <span class="number">1</span>;
+<span data-nosnippet>647</span>            }
+<span data-nosnippet>648</span>        }
+<span data-nosnippet>649</span>        <span class="kw">if </span>eq == <span class="number">1 </span>{
+<span data-nosnippet>650</span>            res = <span class="self">self</span>.bm128.rem(res * <span class="self">self</span>.delta <span class="kw">as </span>u128);
+<span data-nosnippet>651</span>        }
+<span data-nosnippet>652</span>        <span class="kw">let </span>mul = |a: u64, b: u64| <span class="self">self</span>.bm128.rem(a <span class="kw">as </span>u128 * b <span class="kw">as </span>u128) <span class="kw">as </span>u64;
+<span data-nosnippet>653</span>        res = <span class="self">self</span>.bm128.rem(res * pow_mod(<span class="self">self</span>.p, e0, mul) <span class="kw">as </span>u128);
+<span data-nosnippet>654</span>        res <span class="kw">as </span>u64
+<span data-nosnippet>655</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.rem" class="method"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#32-34">Source</a><h4 class="code-header">pub fn <a href="#method.rem" class="fn">rem</a>(&amp;self, a: T) -&gt; T</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-4"><a href="#scraped-examples-4">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/num/mint/mint_basic.rs.html#144&#34;,&#34;line 144&#34;],[[17,17],&#34;../../../src/competitive/num/mint/mint_basic.rs.html#160&#34;,&#34;line 160&#34;]]"><div class="scraped-example-title">crates/competitive/src/num/mint/mint_basic.rs (<a href="../../../src/competitive/num/mint/mint_basic.rs.html#144">line 144</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>143</span>    <span class="kw">fn </span>rem(x: u64) -&gt; u64 {
 <span data-nosnippet>144</span>        DYN_MODULUS_U32.with(|cell| <span class="kw">unsafe </span>{ (<span class="kw-2">*</span>cell.get()).<span class="highlight focus">rem</span>(x) })
 <span data-nosnippet>145</span>    }
 <span data-nosnippet>146</span>}
@@ -726,208 +981,7 @@
 <span data-nosnippet>25</span>) -&gt; bool {
 <span data-nosnippet>26</span>    pf.iter()
 <span data-nosnippet>27</span>        .all(|<span class="kw-2">&amp;</span>(q, <span class="kw">_</span>)| power(g <span class="kw">as </span>u128, phi / q, <span class="number">1</span>, |a, b| br.<span class="highlight focus">rem</span>(a * b)) &gt; <span class="number">1</span>)
-<span data-nosnippet>28</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#8&#34;,&#34;line 8&#34;],[[7,7],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#10&#34;,&#34;line 10&#34;],[[18,18],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#21&#34;,&#34;line 21&#34;],[[20,20],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#23&#34;,&#34;line 23&#34;],[[53,53],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#56&#34;,&#34;line 56&#34;],[[56,56],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#59&#34;,&#34;line 59&#34;],[[61,61],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#64&#34;,&#34;line 64&#34;],[[64,64],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#67&#34;,&#34;line 67&#34;],[[69,69],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#72&#34;,&#34;line 72&#34;],[[72,72],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#75&#34;,&#34;line 75&#34;],[[77,77],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#80&#34;,&#34;line 80&#34;],[[80,80],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#83&#34;,&#34;line 83&#34;],[[113,113],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#116&#34;,&#34;line 116&#34;],[[114,114],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#117&#34;,&#34;line 117&#34;],[[115,115],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#118&#34;,&#34;line 118&#34;],[[125,125],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#128&#34;,&#34;line 128&#34;],[[125,125],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#128&#34;,&#34;line 128&#34;],[[126,126],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#129&#34;,&#34;line 129&#34;],[[126,126],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#129&#34;,&#34;line 129&#34;],[[127,127],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#130&#34;,&#34;line 130&#34;],[[127,127],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#130&#34;,&#34;line 130&#34;],[[142,142],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#145&#34;,&#34;line 145&#34;],[[146,146],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#149&#34;,&#34;line 149&#34;],[[158,158],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#161&#34;,&#34;line 161&#34;],[[159,159],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#162&#34;,&#34;line 162&#34;],[[162,162],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#165&#34;,&#34;line 165&#34;],[[174,174],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#177&#34;,&#34;line 177&#34;],[[174,174],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#177&#34;,&#34;line 177&#34;],[[177,177],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#180&#34;,&#34;line 180&#34;],[[177,177],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#180&#34;,&#34;line 180&#34;],[[180,180],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#183&#34;,&#34;line 183&#34;],[[180,180],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#183&#34;,&#34;line 183&#34;],[[195,195],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#198&#34;,&#34;line 198&#34;],[[197,197],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#200&#34;,&#34;line 200&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/arbitrary_mod_binomial.rs (<a href="../../../src/competitive/math/arbitrary_mod_binomial.rs.html#8">line 8</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>3</span><span class="kw">fn </span>pow64(x: u64, <span class="kw-2">mut </span>y: u64, br: <span class="kw-2">&amp;</span>BarrettReduction&lt;u128&gt;) -&gt; u64 {
-<span data-nosnippet>4</span>    <span class="kw">let </span><span class="kw-2">mut </span>x = x <span class="kw">as </span>u128;
-<span data-nosnippet>5</span>    <span class="kw">let </span><span class="kw-2">mut </span>z: u128 = <span class="number">1</span>;
-<span data-nosnippet>6</span>    <span class="kw">while </span>y &gt; <span class="number">0 </span>{
-<span data-nosnippet>7</span>        <span class="kw">if </span>y &amp; <span class="number">1 </span>== <span class="number">1 </span>{
-<span data-nosnippet>8</span>            z = br.<span class="highlight focus">rem</span>(z * x);
-<span data-nosnippet>9</span>        }
-<span data-nosnippet>10</span>        x = br.<span class="highlight">rem</span>(x * x);
-<span data-nosnippet>11</span>        y &gt;&gt;= <span class="number">1</span>;
-<span data-nosnippet>12</span>    }
-<span data-nosnippet>13</span>    z <span class="kw">as </span>u64
-<span data-nosnippet>14</span>}
-<span data-nosnippet>15</span>
-<span data-nosnippet>16</span><span class="kw">fn </span>pow32(x: u32, <span class="kw-2">mut </span>y: u64, br: <span class="kw-2">&amp;</span>BarrettReduction&lt;u64&gt;) -&gt; u32 {
-<span data-nosnippet>17</span>    <span class="kw">let </span><span class="kw-2">mut </span>x = x <span class="kw">as </span>u64;
-<span data-nosnippet>18</span>    <span class="kw">let </span><span class="kw-2">mut </span>z: u64 = <span class="number">1</span>;
-<span data-nosnippet>19</span>    <span class="kw">while </span>y &gt; <span class="number">0 </span>{
-<span data-nosnippet>20</span>        <span class="kw">if </span>y &amp; <span class="number">1 </span>== <span class="number">1 </span>{
-<span data-nosnippet>21</span>            z = br.<span class="highlight">rem</span>(z * x);
-<span data-nosnippet>22</span>        }
-<span data-nosnippet>23</span>        x = br.<span class="highlight">rem</span>(x * x);
-<span data-nosnippet>24</span>        y &gt;&gt;= <span class="number">1</span>;
-<span data-nosnippet>25</span>    }
-<span data-nosnippet>26</span>    z <span class="kw">as </span>u32
-<span data-nosnippet>27</span>}
-<span data-nosnippet>28</span>
-<span data-nosnippet>29</span><span class="attr">#[derive(Debug)]
-<span data-nosnippet>30</span></span><span class="kw">struct </span>PrimePowerBinomial {
-<span data-nosnippet>31</span>    p: u64,
-<span data-nosnippet>32</span>    e: u32,
-<span data-nosnippet>33</span>    m: u64,
-<span data-nosnippet>34</span>    size: usize,
-<span data-nosnippet>35</span>    fact: Vec&lt;u64&gt;,
-<span data-nosnippet>36</span>    inv_fact: Vec&lt;u64&gt;,
-<span data-nosnippet>37</span>    delta: u64,
-<span data-nosnippet>38</span>    bp: BarrettReduction&lt;u64&gt;,
-<span data-nosnippet>39</span>    bm: BarrettReduction&lt;u64&gt;,
-<span data-nosnippet>40</span>    bm128: BarrettReduction&lt;u128&gt;,
-<span data-nosnippet>41</span>}
-<span data-nosnippet>42</span>
-<span data-nosnippet>43</span><span class="kw">impl </span>PrimePowerBinomial {
-<span data-nosnippet>44</span>    <span class="kw">fn </span>new(p: u64, e: u32, max_n: u64) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>45</span>        <span class="kw">let </span>m = p.checked_pow(e).expect(<span class="string">"prime power overflow"</span>);
-<span data-nosnippet>46</span>        <span class="kw">let </span>bp = BarrettReduction::new(p);
-<span data-nosnippet>47</span>        <span class="kw">let </span>bm = BarrettReduction::new(m);
-<span data-nosnippet>48</span>        <span class="kw">let </span>bm128 = BarrettReduction::new(m <span class="kw">as </span>u128);
-<span data-nosnippet>49</span>        <span class="kw">let </span>size = max_n.min(m - <span class="number">1</span>);
-<span data-nosnippet>50</span>        <span class="macro">assert!</span>(size &lt; usize::MAX <span class="kw">as </span>u64);
-<span data-nosnippet>51</span>        <span class="kw">let </span>size = size <span class="kw">as </span>usize;
-<span data-nosnippet>52</span>        <span class="kw">let </span><span class="kw-2">mut </span>fact = <span class="macro">vec!</span>[<span class="number">1u64</span>; size + <span class="number">1</span>];
-<span data-nosnippet>53</span>        <span class="kw">let </span><span class="kw-2">mut </span>inv_fact = <span class="macro">vec!</span>[<span class="number">1u64</span>; size + <span class="number">1</span>];
-<span data-nosnippet>54</span>        <span class="kw">if </span>m &lt; <span class="number">1 </span>&lt;&lt; <span class="number">31 </span>{
-<span data-nosnippet>55</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">2</span>..=size {
-<span data-nosnippet>56</span>                fact[i] = <span class="kw">if </span>bp.<span class="highlight">rem</span>(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
-<span data-nosnippet>57</span>                    fact[i - <span class="number">1</span>]
-<span data-nosnippet>58</span>                } <span class="kw">else </span>{
-<span data-nosnippet>59</span>                    bm.<span class="highlight">rem</span>(fact[i - <span class="number">1</span>] * i <span class="kw">as </span>u64)
-<span data-nosnippet>60</span>                };
-<span data-nosnippet>61</span>            }
-<span data-nosnippet>62</span>            inv_fact[size] = fact[size].mod_inv(m);
-<span data-nosnippet>63</span>            <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">3</span>..=size).rev() {
-<span data-nosnippet>64</span>                inv_fact[i - <span class="number">1</span>] = <span class="kw">if </span>bp.<span class="highlight">rem</span>(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
-<span data-nosnippet>65</span>                    inv_fact[i]
-<span data-nosnippet>66</span>                } <span class="kw">else </span>{
-<span data-nosnippet>67</span>                    bm.<span class="highlight">rem</span>(inv_fact[i] * i <span class="kw">as </span>u64)
-<span data-nosnippet>68</span>                };
-<span data-nosnippet>69</span>            }
-<span data-nosnippet>70</span>        } <span class="kw">else </span>{
-<span data-nosnippet>71</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">2</span>..=size {
-<span data-nosnippet>72</span>                fact[i] = <span class="kw">if </span>bp.<span class="highlight">rem</span>(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
-<span data-nosnippet>73</span>                    fact[i - <span class="number">1</span>]
-<span data-nosnippet>74</span>                } <span class="kw">else </span>{
-<span data-nosnippet>75</span>                    bm128.<span class="highlight">rem</span>(fact[i - <span class="number">1</span>] <span class="kw">as </span>u128 * i <span class="kw">as </span>u128) <span class="kw">as </span>u64
-<span data-nosnippet>76</span>                };
-<span data-nosnippet>77</span>            }
-<span data-nosnippet>78</span>            inv_fact[size] = fact[size].mod_inv(m);
-<span data-nosnippet>79</span>            <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">3</span>..=size).rev() {
-<span data-nosnippet>80</span>                inv_fact[i - <span class="number">1</span>] = <span class="kw">if </span>bp.<span class="highlight">rem</span>(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
-<span data-nosnippet>81</span>                    inv_fact[i]
-<span data-nosnippet>82</span>                } <span class="kw">else </span>{
-<span data-nosnippet>83</span>                    bm128.<span class="highlight">rem</span>(inv_fact[i] <span class="kw">as </span>u128 * i <span class="kw">as </span>u128) <span class="kw">as </span>u64
-<span data-nosnippet>84</span>                };
-<span data-nosnippet>85</span>            }
-<span data-nosnippet>86</span>        }
-<span data-nosnippet>87</span>        <span class="kw">let </span>delta = <span class="kw">if </span>p == <span class="number">2 </span>&amp;&amp; e &gt;= <span class="number">3 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ m - <span class="number">1 </span>};
-<span data-nosnippet>88</span>        <span class="self">Self </span>{
-<span data-nosnippet>89</span>            p,
-<span data-nosnippet>90</span>            e,
-<span data-nosnippet>91</span>            m,
-<span data-nosnippet>92</span>            size,
-<span data-nosnippet>93</span>            fact,
-<span data-nosnippet>94</span>            inv_fact,
-<span data-nosnippet>95</span>            delta,
-<span data-nosnippet>96</span>            bp,
-<span data-nosnippet>97</span>            bm,
-<span data-nosnippet>98</span>            bm128,
-<span data-nosnippet>99</span>        }
-<span data-nosnippet>100</span>    }
-<span data-nosnippet>101</span>
-<span data-nosnippet>102</span>    <span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>n: u64, <span class="kw-2">mut </span>k: u64) -&gt; u64 {
-<span data-nosnippet>103</span>        <span class="kw">if </span>k &gt; n {
-<span data-nosnippet>104</span>            <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>105</span>        }
-<span data-nosnippet>106</span>        <span class="macro">assert!</span>(<span class="self">self</span>.size <span class="kw">as </span>u64 &gt;= n.min(<span class="self">self</span>.m - <span class="number">1</span>));
-<span data-nosnippet>107</span>        <span class="kw">if </span><span class="self">self</span>.m &lt; <span class="number">1 </span>&lt;&lt; <span class="number">31 </span>{
-<span data-nosnippet>108</span>            <span class="kw">let </span><span class="kw-2">mut </span>res = <span class="number">1u64</span>;
-<span data-nosnippet>109</span>            <span class="kw">if </span><span class="self">self</span>.e == <span class="number">1 </span>{
-<span data-nosnippet>110</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>111</span>                    <span class="kw">let </span>(nn, n0) = <span class="self">self</span>.bp.div_rem(n);
-<span data-nosnippet>112</span>                    <span class="kw">let </span>(nk, k0) = <span class="self">self</span>.bp.div_rem(k);
-<span data-nosnippet>113</span>                    <span class="kw">if </span>n0 &lt; k0 {
-<span data-nosnippet>114</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>115</span>                    }
-<span data-nosnippet>116</span>                    res = <span class="self">self</span>.bm.<span class="highlight">rem</span>(res * <span class="self">self</span>.fact[n0 <span class="kw">as </span>usize]);
-<span data-nosnippet>117</span>                    res = <span class="self">self</span>.bm.<span class="highlight">rem</span>(res * <span class="self">self</span>.inv_fact[k0 <span class="kw">as </span>usize]);
-<span data-nosnippet>118</span>                    res = <span class="self">self</span>.bm.<span class="highlight">rem</span>(res * <span class="self">self</span>.inv_fact[(n0 - k0) <span class="kw">as </span>usize]);
-<span data-nosnippet>119</span>                    n = nn;
-<span data-nosnippet>120</span>                    k = nk;
-<span data-nosnippet>121</span>                }
-<span data-nosnippet>122</span>            } <span class="kw">else </span>{
-<span data-nosnippet>123</span>                <span class="kw">let </span><span class="kw-2">mut </span>r = n - k;
-<span data-nosnippet>124</span>                <span class="kw">let </span><span class="kw-2">mut </span>e0 = <span class="number">0</span>;
-<span data-nosnippet>125</span>                <span class="kw">let </span><span class="kw-2">mut </span>eq = <span class="number">0</span>;
-<span data-nosnippet>126</span>                <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>127</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>128</span>                    res = <span class="self">self</span>.bm.<span class="highlight">rem</span>(res * <span class="self">self</span>.fact[<span class="self">self</span>.bm.<span class="highlight">rem</span>(n) <span class="kw">as </span>usize]);
-<span data-nosnippet>129</span>                    res = <span class="self">self</span>.bm.<span class="highlight">rem</span>(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.<span class="highlight">rem</span>(k) <span class="kw">as </span>usize]);
-<span data-nosnippet>130</span>                    res = <span class="self">self</span>.bm.<span class="highlight">rem</span>(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.<span class="highlight">rem</span>(r) <span class="kw">as </span>usize]);
-<span data-nosnippet>131</span>                    n = <span class="self">self</span>.bp.div(n);
-<span data-nosnippet>132</span>                    k = <span class="self">self</span>.bp.div(k);
-<span data-nosnippet>133</span>                    r = <span class="self">self</span>.bp.div(r);
-<span data-nosnippet>134</span>                    <span class="kw">let </span>eps = n - k - r;
-<span data-nosnippet>135</span>                    e0 += eps;
-<span data-nosnippet>136</span>                    <span class="kw">if </span>e0 &gt;= <span class="self">self</span>.e <span class="kw">as </span>u64 {
-<span data-nosnippet>137</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>138</span>                    }
-<span data-nosnippet>139</span>                    i += <span class="number">1</span>;
-<span data-nosnippet>140</span>                    <span class="kw">if </span>i &gt;= <span class="self">self</span>.e {
-<span data-nosnippet>141</span>                        eq ^= eps &amp; <span class="number">1</span>;
-<span data-nosnippet>142</span>                    }
-<span data-nosnippet>143</span>                }
-<span data-nosnippet>144</span>                <span class="kw">if </span>eq == <span class="number">1 </span>{
-<span data-nosnippet>145</span>                    res = <span class="self">self</span>.bm.<span class="highlight">rem</span>(res * <span class="self">self</span>.delta);
-<span data-nosnippet>146</span>                }
-<span data-nosnippet>147</span>                res = <span class="self">self
-<span data-nosnippet>148</span>                    </span>.bm
-<span data-nosnippet>149</span>                    .<span class="highlight">rem</span>(res * pow32(<span class="self">self</span>.p <span class="kw">as _</span>, e0 <span class="kw">as _</span>, <span class="kw-2">&amp;</span><span class="self">self</span>.bm) <span class="kw">as </span>u64);
-<span data-nosnippet>150</span>            }
-<span data-nosnippet>151</span>            res
-<span data-nosnippet>152</span>        } <span class="kw">else </span>{
-<span data-nosnippet>153</span>            <span class="kw">let </span><span class="kw-2">mut </span>res = <span class="number">1u128</span>;
-<span data-nosnippet>154</span>            <span class="kw">if </span><span class="self">self</span>.e == <span class="number">1 </span>{
-<span data-nosnippet>155</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>156</span>                    <span class="kw">let </span>(nn, n0) = <span class="self">self</span>.bp.div_rem(n);
-<span data-nosnippet>157</span>                    <span class="kw">let </span>(nk, k0) = <span class="self">self</span>.bp.div_rem(k);
-<span data-nosnippet>158</span>                    <span class="kw">if </span>n0 &lt; k0 {
-<span data-nosnippet>159</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>160</span>                    }
-<span data-nosnippet>161</span>                    res = <span class="self">self</span>.bm128.<span class="highlight">rem</span>(res * <span class="self">self</span>.fact[n0 <span class="kw">as </span>usize] <span class="kw">as </span><a href="../num/zero_one.rs.html#1-14">u128</a>);
-<span data-nosnippet>162</span>                    res = <span class="self">self</span>.bm128.<span class="highlight">rem</span>(res * <span class="self">self</span>.inv_fact[k0 <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>163</span>                    res = <span class="self">self
-<span data-nosnippet>164</span>                        </span>.bm128
-<span data-nosnippet>165</span>                        .<span class="highlight">rem</span>(res * <span class="self">self</span>.inv_fact[(n0 - k0) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>166</span>                    n = nn;
-<span data-nosnippet>167</span>                    k = nk;
-<span data-nosnippet>168</span>                }
-<span data-nosnippet>169</span>            } <span class="kw">else </span>{
-<span data-nosnippet>170</span>                <span class="kw">let </span><span class="kw-2">mut </span>r = n - k;
-<span data-nosnippet>171</span>                <span class="kw">let </span><span class="kw-2">mut </span>e0 = <span class="number">0</span>;
-<span data-nosnippet>172</span>                <span class="kw">let </span><span class="kw-2">mut </span>eq = <span class="number">0</span>;
-<span data-nosnippet>173</span>                <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>174</span>                <span class="kw">while </span>n &gt; <span class="number">0 </span>{
-<span data-nosnippet>175</span>                    res = <span class="self">self
-<span data-nosnippet>176</span>                        </span>.bm128
-<span data-nosnippet>177</span>                        .<span class="highlight">rem</span>(res * <span class="self">self</span>.fact[<span class="self">self</span>.bm.<span class="highlight">rem</span>(n) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>178</span>                    res = <span class="self">self
-<span data-nosnippet>179</span>                        </span>.bm128
-<span data-nosnippet>180</span>                        .<span class="highlight">rem</span>(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.<span class="highlight">rem</span>(k) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>181</span>                    res = <span class="self">self
-<span data-nosnippet>182</span>                        </span>.bm128
-<span data-nosnippet>183</span>                        .<span class="highlight">rem</span>(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.<span class="highlight">rem</span>(r) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
-<span data-nosnippet>184</span>                    n = <span class="self">self</span>.bp.div(n);
-<span data-nosnippet>185</span>                    k = <span class="self">self</span>.bp.div(k);
-<span data-nosnippet>186</span>                    r = <span class="self">self</span>.bp.div(r);
-<span data-nosnippet>187</span>                    <span class="kw">let </span>eps = n - k - r;
-<span data-nosnippet>188</span>                    e0 += eps;
-<span data-nosnippet>189</span>                    <span class="kw">if </span>e0 &gt;= <span class="self">self</span>.e <span class="kw">as </span>u64 {
-<span data-nosnippet>190</span>                        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>191</span>                    }
-<span data-nosnippet>192</span>                    i += <span class="number">1</span>;
-<span data-nosnippet>193</span>                    <span class="kw">if </span>i &gt;= <span class="self">self</span>.e {
-<span data-nosnippet>194</span>                        eq ^= eps &amp; <span class="number">1</span>;
-<span data-nosnippet>195</span>                    }
-<span data-nosnippet>196</span>                }
-<span data-nosnippet>197</span>                <span class="kw">if </span>eq == <span class="number">1 </span>{
-<span data-nosnippet>198</span>                    res = <span class="self">self</span>.bm128.<span class="highlight">rem</span>(res * <span class="self">self</span>.delta <span class="kw">as </span>u128);
-<span data-nosnippet>199</span>                }
-<span data-nosnippet>200</span>                res = <span class="self">self</span>.bm128.<span class="highlight">rem</span>(res * pow64(<span class="self">self</span>.p, e0, <span class="kw-2">&amp;</span><span class="self">self</span>.bm128) <span class="kw">as </span>u128);
-<span data-nosnippet>201</span>            }
-<span data-nosnippet>202</span>            res <span class="kw">as </span>u64
-<span data-nosnippet>203</span>        }
-<span data-nosnippet>204</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#86&#34;,&#34;line 86&#34;],[[6,6],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#89&#34;,&#34;line 89&#34;],[[180,180],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#263&#34;,&#34;line 263&#34;],[[210,210],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#293&#34;,&#34;line 293&#34;],[[257,257],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#340&#34;,&#34;line 340&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/discrete_logarithm.rs (<a href="../../../src/competitive/math/discrete_logarithm.rs.html#86">line 86</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>83</span><span class="kw">fn </span>prime_field_log(a: u64, b: u64, p: u64) -&gt; <span class="prelude-ty">Option</span>&lt;(u64, u64)&gt; {
+<span data-nosnippet>28</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#86&#34;,&#34;line 86&#34;],[[6,6],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#89&#34;,&#34;line 89&#34;],[[180,180],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#263&#34;,&#34;line 263&#34;],[[210,210],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#293&#34;,&#34;line 293&#34;],[[257,257],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#340&#34;,&#34;line 340&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/discrete_logarithm.rs (<a href="../../../src/competitive/math/discrete_logarithm.rs.html#86">line 86</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>83</span><span class="kw">fn </span>prime_field_log(a: u64, b: u64, p: u64) -&gt; <span class="prelude-ty">Option</span>&lt;(u64, u64)&gt; {
 <span data-nosnippet>84</span>    <span class="kw">if </span>p &lt;= u32::MAX.into() {
 <span data-nosnippet>85</span>        <span class="kw">let </span>br = BarrettReduction::&lt;u64&gt;::new(p);
 <span data-nosnippet>86</span>        pohlig_hellman::&lt;<span class="number">4</span>&gt;(a, b, p, |x, y| br.<span class="highlight focus">rem</span>(x * y))
@@ -1217,7 +1271,355 @@
 <span data-nosnippet>370</span>        }
 <span data-nosnippet>371</span>        row[<span class="self">self</span>.primes.len()] = <span class="kw-2">*</span>exponent;
 <span data-nosnippet>372</span>        row
-<span data-nosnippet>373</span>    }</code></pre></div></div></div></details></div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-BarrettReduction%3CT%3E" class="impl"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#4">Source</a><a href="#impl-Clone-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;</h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#4">Source</a><a href="#method.clone" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone" class="fn">clone</a>(&amp;self) -&gt; Self</h4></section></summary><div class='docblock'>Returns a duplicate of the value. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_from" class="method trait-impl"><span class="rightside"><span class="since" title="Stable since Rust version 1.0.0, const unstable">1.0.0 (const: <a href="https://github.com/rust-lang/rust/issues/142757" title="Tracking issue for const_clone">unstable</a>)</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#245-247">Source</a></span><a href="#method.clone_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from" class="fn">clone_from</a>(&amp;mut self, source: &amp;Self)</h4></section></summary><div class='docblock'>Performs copy-assignment from <code>source</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from">Read more</a></div></details></div></details><section id="impl-Copy-for-BarrettReduction%3CT%3E" class="impl"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#4">Source</a><a href="#impl-Copy-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;</h3></section><details class="toggle implementors-toggle" open><summary><section id="impl-Debug-for-BarrettReduction%3CT%3E" class="impl"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#4">Source</a><a href="#impl-Debug-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html" title="trait core::fmt::Debug">Debug</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html" title="trait core::fmt::Debug">Debug</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;</h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.fmt" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#4">Source</a><a href="#method.fmt" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt" class="fn">fmt</a>(&amp;self, f: &amp;mut <a class="struct" href="https://doc.rust-lang.org/nightly/core/fmt/struct.Formatter.html" title="struct core::fmt::Formatter">Formatter</a>&lt;'_&gt;) -&gt; <a class="type" href="https://doc.rust-lang.org/nightly/core/fmt/type.Result.html" title="type core::fmt::Result">Result</a></h4></section></summary><div class='docblock'>Formats the value using the given formatter. <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt">Read more</a></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-BarrettReduction%3CT%3E" class="impl"><a href="#impl-Forget-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;</h3></section><section id="impl-Freeze-for-BarrettReduction%3CT%3E" class="impl"><a href="#impl-Freeze-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;<div class="where">where
+<span data-nosnippet>373</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[18,18],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#325&#34;,&#34;line 325&#34;],[[259,259],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#566&#34;,&#34;line 566&#34;],[[260,260],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#567&#34;,&#34;line 567&#34;],[[289,289],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#596&#34;,&#34;line 596&#34;],[[292,292],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#599&#34;,&#34;line 599&#34;],[[297,297],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#604&#34;,&#34;line 604&#34;],[[300,300],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#607&#34;,&#34;line 607&#34;],[[324,324],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#631&#34;,&#34;line 631&#34;],[[324,324],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#631&#34;,&#34;line 631&#34;],[[327,327],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#634&#34;,&#34;line 634&#34;],[[327,327],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#634&#34;,&#34;line 634&#34;],[[330,330],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#637&#34;,&#34;line 637&#34;],[[330,330],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#637&#34;,&#34;line 637&#34;],[[343,343],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#650&#34;,&#34;line 650&#34;],[[345,345],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#652&#34;,&#34;line 652&#34;],[[346,346],&#34;../../../src/competitive/math/arbitrary_mod_binomial.rs.html#653&#34;,&#34;line 653&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/arbitrary_mod_binomial.rs (<a href="../../../src/competitive/math/arbitrary_mod_binomial.rs.html#325">line 325</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>307</span>    <span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, n: u64, k: u64) -&gt; u64 {
+<span data-nosnippet>308</span>        <span class="kw">let </span>bu = <span class="self">self</span>.b;
+<span data-nosnippet>309</span>        <span class="kw">let </span><span class="kw-2">mut </span>lsum = <span class="number">0u32</span>;
+<span data-nosnippet>310</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>n, <span class="kw-2">mut </span>n3) = <span class="self">self</span>.div_b3.div_rem_any(n);
+<span data-nosnippet>311</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>k, <span class="kw-2">mut </span>k3) = <span class="self">self</span>.div_b3.div_rem_any(k);
+<span data-nosnippet>312</span>        <span class="kw">loop </span>{
+<span data-nosnippet>313</span>            <span class="kw">let </span>(nt, n0) = <span class="self">self</span>.div_b.div_rem(n3);
+<span data-nosnippet>314</span>            <span class="kw">let </span>(n2, n1) = <span class="self">self</span>.div_b.div_rem(nt);
+<span data-nosnippet>315</span>            <span class="kw">let </span>(kt, k0) = <span class="self">self</span>.div_b.div_rem(k3);
+<span data-nosnippet>316</span>            <span class="kw">let </span>(k2, k1) = <span class="self">self</span>.div_b.div_rem(kt);
+<span data-nosnippet>317</span>            <span class="kw">let </span>v0 = <span class="self">self</span>.log_tab[n0 <span class="kw">as </span>usize * bu + k0 <span class="kw">as </span>usize];
+<span data-nosnippet>318</span>            <span class="kw">let </span>v1 = <span class="self">self</span>.log_tab[n1 <span class="kw">as </span>usize * bu + k1 <span class="kw">as </span>usize];
+<span data-nosnippet>319</span>            <span class="kw">let </span>v2 = <span class="self">self</span>.log_tab[n2 <span class="kw">as </span>usize * bu + k2 <span class="kw">as </span>usize];
+<span data-nosnippet>320</span>            <span class="kw">if </span>(v0 | v1 | v2) &gt;= SMALL_PRIME_ZERO {
+<span data-nosnippet>321</span>                <span class="kw">return </span><span class="number">0</span>;
+<span data-nosnippet>322</span>            }
+<span data-nosnippet>323</span>            lsum += v0 <span class="kw">as </span>u32 + v1 <span class="kw">as </span>u32 + v2 <span class="kw">as </span>u32;
+<span data-nosnippet>324</span>            <span class="kw">if </span>k == <span class="number">0 </span>{
+<span data-nosnippet>325</span>                <span class="kw">return </span><span class="self">self</span>.g_pow[<span class="self">self</span>.div_pm1.<span class="highlight focus">rem</span>(lsum) <span class="kw">as </span>usize] <span class="kw">as </span>u64;
+<span data-nosnippet>326</span>            }
+<span data-nosnippet>327</span>            (n, n3) = <span class="self">self</span>.div_b3.div_rem(n);
+<span data-nosnippet>328</span>            (k, k3) = <span class="self">self</span>.div_b3.div_rem(k);
+<span data-nosnippet>329</span>        }
+<span data-nosnippet>330</span>    }
+<span data-nosnippet>331</span>}
+<span data-nosnippet>332</span>
+<span data-nosnippet>333</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>334</span></span><span class="kw">struct </span>LargePrimeBinomial {
+<span data-nosnippet>335</span>    p: u32,
+<span data-nosnippet>336</span>    div_p: FastDiv64,
+<span data-nosnippet>337</span>    fact: Vec&lt;u32&gt;,
+<span data-nosnippet>338</span>}
+<span data-nosnippet>339</span>
+<span data-nosnippet>340</span><span class="kw">impl </span>LargePrimeBinomial {
+<span data-nosnippet>341</span>    <span class="kw">fn </span>new(p: u32) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>342</span>        <span class="kw">let </span>div_p = FastDiv64::new(p <span class="kw">as </span>u64);
+<span data-nosnippet>343</span>        <span class="kw">let </span><span class="kw-2">mut </span>fact = <span class="macro">vec!</span>[<span class="number">1u32</span>; p <span class="kw">as </span>usize];
+<span data-nosnippet>344</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..p <span class="kw">as </span>usize {
+<span data-nosnippet>345</span>            fact[i] = div_p.rem(fact[i - <span class="number">1</span>] <span class="kw">as </span>u64 * i <span class="kw">as </span>u64) <span class="kw">as </span>u32;
+<span data-nosnippet>346</span>        }
+<span data-nosnippet>347</span>        <span class="self">Self </span>{ p, div_p, fact }
+<span data-nosnippet>348</span>    }
+<span data-nosnippet>349</span>
+<span data-nosnippet>350</span>    <span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, n: u64, k: u64) -&gt; u64 {
+<span data-nosnippet>351</span>        <span class="kw">let </span>pm1 = (<span class="self">self</span>.p - <span class="number">1</span>) <span class="kw">as </span>usize;
+<span data-nosnippet>352</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>res, <span class="kw-2">mut </span>neg) = (<span class="number">1u64</span>, <span class="number">0usize</span>);
+<span data-nosnippet>353</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>n, <span class="kw-2">mut </span>n0) = <span class="self">self</span>.div_p.div_rem_any(n);
+<span data-nosnippet>354</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>k, <span class="kw-2">mut </span>k0) = <span class="self">self</span>.div_p.div_rem_any(k);
+<span data-nosnippet>355</span>        <span class="kw">loop </span>{
+<span data-nosnippet>356</span>            <span class="kw">if </span>n0 &lt; k0 {
+<span data-nosnippet>357</span>                <span class="kw">return </span><span class="number">0</span>;
+<span data-nosnippet>358</span>            }
+<span data-nosnippet>359</span>            <span class="kw">let </span>(ni, ki) = (n0 <span class="kw">as </span>usize, k0 <span class="kw">as </span>usize);
+<span data-nosnippet>360</span>            neg ^= ni;
+<span data-nosnippet>361</span>            <span class="kw">let </span>fn_fk = <span class="self">self</span>.fact[ni] <span class="kw">as </span>u64 * <span class="self">self</span>.fact[pm1 - ki] <span class="kw">as </span>u64;
+<span data-nosnippet>362</span>            <span class="kw">let </span>t = <span class="self">self</span>.div_p.rem(fn_fk);
+<span data-nosnippet>363</span>            <span class="kw">let </span>d = <span class="self">self</span>.div_p.rem(t * <span class="self">self</span>.fact[pm1 - (ni - ki)] <span class="kw">as </span>u64);
+<span data-nosnippet>364</span>            res = <span class="self">self</span>.div_p.rem(res * d);
+<span data-nosnippet>365</span>            <span class="kw">if </span>k == <span class="number">0 </span>{
+<span data-nosnippet>366</span>                <span class="kw">return if </span>neg &amp; <span class="number">1 </span>== <span class="number">1 </span>{
+<span data-nosnippet>367</span>                    <span class="self">self</span>.p <span class="kw">as </span>u64 - res
+<span data-nosnippet>368</span>                } <span class="kw">else </span>{
+<span data-nosnippet>369</span>                    res
+<span data-nosnippet>370</span>                };
+<span data-nosnippet>371</span>            }
+<span data-nosnippet>372</span>            (n, n0) = <span class="self">self</span>.div_p.div_rem(n);
+<span data-nosnippet>373</span>            (k, k0) = <span class="self">self</span>.div_p.div_rem(k);
+<span data-nosnippet>374</span>        }
+<span data-nosnippet>375</span>    }
+<span data-nosnippet>376</span>}
+<span data-nosnippet>377</span>
+<span data-nosnippet>378</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>379</span></span><span class="kw">struct </span>OddPrimePowerBinomial {
+<span data-nosnippet>380</span>    lim_scaled: u32,
+<span data-nosnippet>381</span>    h: u32,
+<span data-nosnippet>382</span>    qmod: u32,
+<span data-nosnippet>383</span>    phi: u32,
+<span data-nosnippet>384</span>    log_w: u32,
+<span data-nosnippet>385</span>    l_h: u32,
+<span data-nosnippet>386</span>    div_s: FastDiv64,
+<span data-nosnippet>387</span>    div_w: FastDiv64,
+<span data-nosnippet>388</span>    div_wlo: FastDiv64,
+<span data-nosnippet>389</span>    div_m: FastDiv64,
+<span data-nosnippet>390</span>    div_pm1: BarrettReduction&lt;u32&gt;,
+<span data-nosnippet>391</span>    div_phi: BarrettReduction&lt;u32&gt;,
+<span data-nosnippet>392</span>    div_q: BarrettReduction&lt;u32&gt;,
+<span data-nosnippet>393</span>    tab: Vec&lt;u64&gt;,
+<span data-nosnippet>394</span>    ds: Vec&lt;u16&gt;,
+<span data-nosnippet>395</span>    shift_q: Vec&lt;u16&gt;,
+<span data-nosnippet>396</span>    g_pow: Vec&lt;u32&gt;,
+<span data-nosnippet>397</span>    p_pow: Vec&lt;u32&gt;,
+<span data-nosnippet>398</span>}
+<span data-nosnippet>399</span>
+<span data-nosnippet>400</span><span class="kw">impl </span>OddPrimePowerBinomial {
+<span data-nosnippet>401</span>    <span class="kw">fn </span>new(p: u32, e: u32, m: u32, h: u32, b: u32) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>402</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>s, <span class="kw-2">mut </span>w_size) = (<span class="number">1u32</span>, b <span class="kw">as </span>u64);
+<span data-nosnippet>403</span>        <span class="kw">while </span>w_size * p <span class="kw">as </span>u64 &lt;= ODD_PP_MAX_W {
+<span data-nosnippet>404</span>            w_size <span class="kw-2">*</span>= p <span class="kw">as </span>u64;
+<span data-nosnippet>405</span>            s += <span class="number">1</span>;
+<span data-nosnippet>406</span>        }
+<span data-nosnippet>407</span>        <span class="kw">let </span>(w, s_u32, w_lo) = (h + s - <span class="number">1</span>, p.pow(s), b / p);
+<span data-nosnippet>408</span>        <span class="kw">let </span>div_m = FastDiv64::new(m <span class="kw">as </span>u64);
+<span data-nosnippet>409</span>        <span class="kw">let </span>mul_m = |a: u64, b: u64| div_m.rem(a * b);
+<span data-nosnippet>410</span>        <span class="kw">let </span>(qmod, phi) = (m / b, m / p * (p - <span class="number">1</span>));
+<span data-nosnippet>411</span>        <span class="kw">let </span>g1 = pow_mod(primitive_root(p <span class="kw">as </span>u64), (m / p) <span class="kw">as </span>u64, mul_m);
+<span data-nosnippet>412</span>        <span class="kw">let </span>g = mul_m(g1, p <span class="kw">as </span>u64 + <span class="number">1</span>);
+<span data-nosnippet>413</span>        <span class="kw">let </span><span class="kw-2">mut </span>g_pow = <span class="macro">vec!</span>[<span class="number">1u32</span>; phi <span class="kw">as </span>usize];
+<span data-nosnippet>414</span>        <span class="kw">let </span><span class="kw-2">mut </span>dlog = <span class="macro">vec!</span>[<span class="number">0u32</span>; m <span class="kw">as </span>usize];
+<span data-nosnippet>415</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..phi <span class="kw">as </span>usize {
+<span data-nosnippet>416</span>            g_pow[i] = mul_m(g_pow[i - <span class="number">1</span>] <span class="kw">as </span>u64, g) <span class="kw">as </span>u32;
+<span data-nosnippet>417</span>            dlog[g_pow[i] <span class="kw">as </span>usize] = i <span class="kw">as </span>u32;
+<span data-nosnippet>418</span>        }
+<span data-nosnippet>419</span>        <span class="kw">let </span><span class="kw-2">mut </span>log_fac = <span class="macro">vec!</span>[<span class="number">0u32</span>; b <span class="kw">as </span>usize];
+<span data-nosnippet>420</span>        <span class="kw">let </span><span class="kw-2">mut </span>h_tab = <span class="macro">vec!</span>[<span class="number">0u32</span>; b <span class="kw">as </span>usize];
+<span data-nosnippet>421</span>        <span class="kw">for </span>r <span class="kw">in </span><span class="number">1</span>..b <span class="kw">as </span>usize {
+<span data-nosnippet>422</span>            (log_fac[r], h_tab[r]) = (log_fac[r - <span class="number">1</span>], h_tab[r - <span class="number">1</span>]);
+<span data-nosnippet>423</span>            <span class="kw">if </span>!(r <span class="kw">as </span>u32).is_multiple_of(p) {
+<span data-nosnippet>424</span>                <span class="kw">let </span>d = dlog[r];
+<span data-nosnippet>425</span>                log_fac[r] = (log_fac[r] + d) % phi;
+<span data-nosnippet>426</span>                h_tab[r] = (h_tab[r] + g_pow[((phi - d) % phi) <span class="kw">as </span>usize] % qmod) % qmod;
+<span data-nosnippet>427</span>            }
+<span data-nosnippet>428</span>        }
+<span data-nosnippet>429</span>        <span class="kw">let </span>l_h = dlog[b <span class="kw">as </span>usize + <span class="number">1</span>];
+<span data-nosnippet>430</span>        <span class="kw">let </span>max_exp = e.max(w) <span class="kw">as </span>usize;
+<span data-nosnippet>431</span>        <span class="kw">let </span><span class="kw-2">mut </span>p_pow = <span class="macro">vec!</span>[<span class="number">1u32</span>; max_exp + <span class="number">1</span>];
+<span data-nosnippet>432</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..=max_exp {
+<span data-nosnippet>433</span>            p_pow[i] = p_pow[i - <span class="number">1</span>] * p;
+<span data-nosnippet>434</span>        }
+<span data-nosnippet>435</span>        <span class="kw">let </span><span class="kw-2">mut </span>tab = <span class="macro">vec!</span>[<span class="number">0u64</span>; w_size <span class="kw">as </span>usize];
+<span data-nosnippet>436</span>        <span class="kw">for </span>(x, slot) <span class="kw">in </span>tab.iter_mut().enumerate() {
+<span data-nosnippet>437</span>            <span class="kw">let </span>xu = x <span class="kw">as </span>u32;
+<span data-nosnippet>438</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>lg, <span class="kw-2">mut </span>hs, <span class="kw-2">mut </span>hc) = (<span class="number">0u64</span>, <span class="number">0u64</span>, <span class="number">0u64</span>);
+<span data-nosnippet>439</span>            <span class="kw">for </span>t <span class="kw">in </span><span class="number">0</span>..s <span class="kw">as </span>usize {
+<span data-nosnippet>440</span>                <span class="kw">let </span>rt = ((xu / p_pow[t]) % b) <span class="kw">as </span>usize;
+<span data-nosnippet>441</span>                <span class="kw">let </span>ht = h_tab[rt] <span class="kw">as </span>u64;
+<span data-nosnippet>442</span>                lg += log_fac[rt] <span class="kw">as </span>u64;
+<span data-nosnippet>443</span>                hc += (xu / p_pow[h <span class="kw">as </span>usize + t]) <span class="kw">as </span>u64 * ht;
+<span data-nosnippet>444</span>                hs += (p_pow[s <span class="kw">as </span>usize - <span class="number">1 </span>- t] % qmod) <span class="kw">as </span>u64 * ht;
+<span data-nosnippet>445</span>            }
+<span data-nosnippet>446</span>            lg += (hc % qmod <span class="kw">as </span>u64) * l_h <span class="kw">as </span>u64;
+<span data-nosnippet>447</span>            <span class="kw">let </span>h_val = hs % qmod <span class="kw">as </span>u64;
+<span data-nosnippet>448</span>            <span class="kw">let </span>sw = ((xu % w_lo) * s_u32) <span class="kw">as </span>u64;
+<span data-nosnippet>449</span>            <span class="kw">let </span>top = ((xu / w_lo) % qmod) <span class="kw">as </span>u64;
+<span data-nosnippet>450</span>            <span class="kw-2">*</span>slot = (lg % phi <span class="kw">as </span>u64)
+<span data-nosnippet>451</span>                | (h_val &lt;&lt; ODD_PP_H_SHIFT)
+<span data-nosnippet>452</span>                | (sw &lt;&lt; ODD_PP_SW_SHIFT)
+<span data-nosnippet>453</span>                | (top &lt;&lt; ODD_PP_TOP_SHIFT);
+<span data-nosnippet>454</span>        }
+<span data-nosnippet>455</span>        <span class="kw">let </span>ds_len = s_u32.max(w_lo) <span class="kw">as </span>usize;
+<span data-nosnippet>456</span>        <span class="kw">let </span><span class="kw-2">mut </span>ds = <span class="macro">vec!</span>[<span class="number">0u16</span>; ds_len];
+<span data-nosnippet>457</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="number">1</span>..ds_len {
+<span data-nosnippet>458</span>            ds[x] = ds[x / p <span class="kw">as </span>usize] + (x % p <span class="kw">as </span>usize) <span class="kw">as </span>u16;
+<span data-nosnippet>459</span>        }
+<span data-nosnippet>460</span>        <span class="kw">let </span>shift_q = (<span class="number">0</span>..qmod)
+<span data-nosnippet>461</span>            .map(|q| ((q <span class="kw">as </span>u64 * s_u32 <span class="kw">as </span>u64) % qmod <span class="kw">as </span>u64) <span class="kw">as </span>u16)
+<span data-nosnippet>462</span>            .collect();
+<span data-nosnippet>463</span>        p_pow.truncate(e <span class="kw">as </span>usize);
+<span data-nosnippet>464</span>        <span class="self">Self </span>{
+<span data-nosnippet>465</span>            lim_scaled: e * (p - <span class="number">1</span>),
+<span data-nosnippet>466</span>            h,
+<span data-nosnippet>467</span>            qmod,
+<span data-nosnippet>468</span>            phi,
+<span data-nosnippet>469</span>            log_w: log_fac[b <span class="kw">as </span>usize - <span class="number">1</span>],
+<span data-nosnippet>470</span>            l_h,
+<span data-nosnippet>471</span>            div_s: FastDiv64::new(s_u32 <span class="kw">as </span>u64),
+<span data-nosnippet>472</span>            div_w: FastDiv64::new(w_size),
+<span data-nosnippet>473</span>            div_wlo: FastDiv64::new(w_lo.max(<span class="number">3</span>) <span class="kw">as </span>u64),
+<span data-nosnippet>474</span>            div_m,
+<span data-nosnippet>475</span>            div_pm1: BarrettReduction::new(p - <span class="number">1</span>),
+<span data-nosnippet>476</span>            div_phi: BarrettReduction::new(phi),
+<span data-nosnippet>477</span>            div_q: BarrettReduction::new(qmod),
+<span data-nosnippet>478</span>            tab,
+<span data-nosnippet>479</span>            ds,
+<span data-nosnippet>480</span>            shift_q,
+<span data-nosnippet>481</span>            g_pow,
+<span data-nosnippet>482</span>            p_pow,
+<span data-nosnippet>483</span>        }
+<span data-nosnippet>484</span>    }
+<span data-nosnippet>485</span>
+<span data-nosnippet>486</span>    <span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, orig_n: u64, orig_k: u64) -&gt; u64 {
+<span data-nosnippet>487</span>        <span class="kw">let </span>s_u32 = <span class="self">self</span>.div_s.d <span class="kw">as </span>u32;
+<span data-nosnippet>488</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>n, <span class="kw-2">mut </span>nr) = <span class="self">self</span>.div_s.div_rem_any(orig_n);
+<span data-nosnippet>489</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>k, <span class="kw-2">mut </span>kr) = <span class="self">self</span>.div_s.div_rem_any(orig_k);
+<span data-nosnippet>490</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>cn, <span class="kw-2">mut </span>ck, <span class="kw-2">mut </span>cr) = ([<span class="number">0u16</span>; <span class="number">42</span>], [<span class="number">0u16</span>; <span class="number">42</span>], [<span class="number">0u16</span>; <span class="number">42</span>]);
+<span data-nosnippet>491</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>cin, <span class="kw-2">mut </span>val_scaled, <span class="kw-2">mut </span>used) = (<span class="number">0u32</span>, <span class="number">0u32</span>, <span class="number">0usize</span>);
+<span data-nosnippet>492</span>        <span class="kw">loop </span>{
+<span data-nosnippet>493</span>            <span class="kw">let </span>(nru, kru) = (nr <span class="kw">as </span>u32, kr <span class="kw">as </span>u32);
+<span data-nosnippet>494</span>            <span class="kw">let </span>sub = kru + cin;
+<span data-nosnippet>495</span>            <span class="kw">let </span>(rr, cout) = <span class="kw">if </span>nru &gt;= sub {
+<span data-nosnippet>496</span>                (nru - sub, <span class="number">0u32</span>)
+<span data-nosnippet>497</span>            } <span class="kw">else </span>{
+<span data-nosnippet>498</span>                (nru + s_u32 - sub, <span class="number">1u32</span>)
+<span data-nosnippet>499</span>            };
+<span data-nosnippet>500</span>            val_scaled += <span class="self">self</span>.ds[kru <span class="kw">as </span>usize] <span class="kw">as </span>u32 + <span class="self">self</span>.ds[rr <span class="kw">as </span>usize] <span class="kw">as </span>u32 + cin
+<span data-nosnippet>501</span>                - <span class="self">self</span>.ds[nru <span class="kw">as </span>usize] <span class="kw">as </span>u32
+<span data-nosnippet>502</span>                - cout;
+<span data-nosnippet>503</span>            <span class="kw">if </span>val_scaled &gt;= <span class="self">self</span>.lim_scaled {
+<span data-nosnippet>504</span>                <span class="kw">return </span><span class="number">0</span>;
+<span data-nosnippet>505</span>            }
+<span data-nosnippet>506</span>            (cn[used], ck[used], cr[used]) = (nru <span class="kw">as </span>u16, kru <span class="kw">as </span>u16, rr <span class="kw">as </span>u16);
+<span data-nosnippet>507</span>            used += <span class="number">1</span>;
+<span data-nosnippet>508</span>            cin = cout;
+<span data-nosnippet>509</span>            <span class="kw">if </span>k == <span class="number">0 </span>&amp;&amp; cin == <span class="number">0 </span>{
+<span data-nosnippet>510</span>                <span class="kw">break</span>;
+<span data-nosnippet>511</span>            }
+<span data-nosnippet>512</span>            (n, nr) = <span class="self">self</span>.div_s.div_rem(n);
+<span data-nosnippet>513</span>            (k, kr) = <span class="self">self</span>.div_s.div_rem(k);
+<span data-nosnippet>514</span>        }
+<span data-nosnippet>515</span>        <span class="kw">let </span>val = <span class="self">self</span>.div_pm1.div(val_scaled);
+<span data-nosnippet>516</span>        <span class="kw">let </span>low_c = <span class="kw">if </span><span class="self">self</span>.h &gt; <span class="number">1 </span>{
+<span data-nosnippet>517</span>            <span class="kw">let </span>n0 = <span class="self">self</span>.div_wlo.div_rem_any(orig_n).<span class="number">1 </span><span class="kw">as </span>u32;
+<span data-nosnippet>518</span>            <span class="kw">let </span>k0 = <span class="self">self</span>.div_wlo.div_rem_any(orig_k).<span class="number">1 </span><span class="kw">as </span>u32;
+<span data-nosnippet>519</span>            <span class="kw">let </span>(r0, ch1) = <span class="kw">if </span>n0 &gt;= k0 {
+<span data-nosnippet>520</span>                (n0 - k0, <span class="number">0u32</span>)
+<span data-nosnippet>521</span>            } <span class="kw">else </span>{
+<span data-nosnippet>522</span>                (n0 + <span class="self">self</span>.div_wlo.d <span class="kw">as </span>u32 - k0, <span class="number">1u32</span>)
+<span data-nosnippet>523</span>            };
+<span data-nosnippet>524</span>            <span class="kw">let </span>d = <span class="self">self</span>.ds[k0 <span class="kw">as </span>usize] <span class="kw">as </span>u32 + <span class="self">self</span>.ds[r0 <span class="kw">as </span>usize] <span class="kw">as </span>u32
+<span data-nosnippet>525</span>                - <span class="self">self</span>.ds[n0 <span class="kw">as </span>usize] <span class="kw">as </span>u32
+<span data-nosnippet>526</span>                - ch1;
+<span data-nosnippet>527</span>            <span class="self">self</span>.div_pm1.div(d)
+<span data-nosnippet>528</span>        } <span class="kw">else </span>{
+<span data-nosnippet>529</span>            <span class="number">0
+<span data-nosnippet>530</span>        </span>};
+<span data-nosnippet>531</span>        <span class="kw">let </span>high_c = val - low_c;
+<span data-nosnippet>532</span>        <span class="kw">let </span>(nq_tail, xn_init) = <span class="self">self</span>.div_w.div_rem(n);
+<span data-nosnippet>533</span>        <span class="kw">let </span><span class="kw-2">mut </span>vn = <span class="self">self</span>.tab[xn_init <span class="kw">as </span>usize];
+<span data-nosnippet>534</span>        <span class="kw">let </span><span class="kw-2">mut </span>vk = <span class="self">self</span>.tab[<span class="number">0</span>];
+<span data-nosnippet>535</span>        <span class="kw">let </span><span class="kw-2">mut </span>vr = vn;
+<span data-nosnippet>536</span>        <span class="kw">let </span><span class="kw-2">mut </span>lsum = (<span class="number">2 </span>* used <span class="kw">as </span>u32) * <span class="self">self</span>.phi + high_c * <span class="self">self</span>.log_w;
+<span data-nosnippet>537</span>        <span class="kw">let </span>qmod = <span class="self">self</span>.qmod;
+<span data-nosnippet>538</span>        <span class="kw">let </span><span class="kw-2">mut </span>qn = (nq_tail % qmod <span class="kw">as </span>u64) <span class="kw">as </span>u32;
+<span data-nosnippet>539</span>        <span class="kw">let </span><span class="kw-2">mut </span>qk = <span class="number">0u32</span>;
+<span data-nosnippet>540</span>        <span class="kw">let </span><span class="kw-2">mut </span><a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">hsum</a> = <span class="number">2 </span>* (used <span class="kw">as </span>u32) * qmod * qmod;
+<span data-nosnippet>541</span>        <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..used).rev() {
+<span data-nosnippet>542</span>            qn = <span class="self">self</span>.shift_q[qn <span class="kw">as </span>usize] <span class="kw">as </span>u32 + (vn &gt;&gt; ODD_PP_TOP_SHIFT) <span class="kw">as </span>u32;
+<span data-nosnippet>543</span>            <span class="kw">if </span>qn &gt;= qmod {
+<span data-nosnippet>544</span>                qn -= qmod;
+<span data-nosnippet>545</span>            }
+<span data-nosnippet>546</span>            qk = <span class="self">self</span>.shift_q[qk <span class="kw">as </span>usize] <span class="kw">as </span>u32 + (vk &gt;&gt; ODD_PP_TOP_SHIFT) <span class="kw">as </span>u32;
+<span data-nosnippet>547</span>            <span class="kw">if </span>qk &gt;= qmod {
+<span data-nosnippet>548</span>                qk -= qmod;
+<span data-nosnippet>549</span>            }
+<span data-nosnippet>550</span>            <span class="kw">let </span>xn = ((vn &gt;&gt; ODD_PP_SW_SHIFT) &amp; ODD_PP_SW_MASK) <span class="kw">as </span>usize + cn[j] <span class="kw">as </span>usize;
+<span data-nosnippet>551</span>            <span class="kw">let </span>xk = ((vk &gt;&gt; ODD_PP_SW_SHIFT) &amp; ODD_PP_SW_MASK) <span class="kw">as </span>usize + ck[j] <span class="kw">as </span>usize;
+<span data-nosnippet>552</span>            <span class="kw">let </span>xr = ((vr &gt;&gt; ODD_PP_SW_SHIFT) &amp; ODD_PP_SW_MASK) <span class="kw">as </span>usize + cr[j] <span class="kw">as </span>usize;
+<span data-nosnippet>553</span>            (vn, vk, vr) = (<span class="self">self</span>.tab[xn], <span class="self">self</span>.tab[xk], <span class="self">self</span>.tab[xr]);
+<span data-nosnippet>554</span>            lsum = lsum
+<span data-nosnippet>555</span>                .wrapping_add((vn &amp; ODD_PP_LOG_MASK) <span class="kw">as </span>u32)
+<span data-nosnippet>556</span>                .wrapping_sub((vk &amp; ODD_PP_LOG_MASK) <span class="kw">as </span>u32)
+<span data-nosnippet>557</span>                .wrapping_sub((vr &amp; ODD_PP_LOG_MASK) <span class="kw">as </span>u32);
+<span data-nosnippet>558</span>            <span class="kw">let </span>hn = ((vn &gt;&gt; ODD_PP_H_SHIFT) &amp; ODD_PP_H_MASK) <span class="kw">as </span>i32;
+<span data-nosnippet>559</span>            <span class="kw">let </span>hk = ((vk &gt;&gt; ODD_PP_H_SHIFT) &amp; ODD_PP_H_MASK) <span class="kw">as </span>i32;
+<span data-nosnippet>560</span>            <span class="kw">let </span>hr = ((vr &gt;&gt; ODD_PP_H_SHIFT) &amp; ODD_PP_H_MASK) <span class="kw">as </span>i32;
+<span data-nosnippet>561</span>            <span class="comment">// xk + xr + c_in = xn + c_w * W with c_in, c_w in {0, 1} and W &gt;= 3 implies c_w = 1 iff xk + xr &gt; xn.
+<span data-nosnippet>562</span>            </span><span class="kw">let </span>cw = <span class="kw">if </span>xk + xr &gt; xn { hr } <span class="kw">else </span>{ <span class="number">0 </span>};
+<span data-nosnippet>563</span>            <span class="kw">let </span>delta = (qn <span class="kw">as </span>i32) * (hn - hr) - (qk <span class="kw">as </span>i32) * (hk - hr) + cw;
+<span data-nosnippet>564</span>            hsum = hsum.wrapping_add_signed(delta);
+<span data-nosnippet>565</span>        }
+<span data-nosnippet>566</span>        lsum += <span class="self">self</span>.div_q.<span class="highlight">rem</span>(hsum) * <span class="self">self</span>.l_h;
+<span data-nosnippet>567</span>        <span class="kw">let </span>res = <span class="self">self</span>.g_pow[<span class="self">self</span>.div_phi.<span class="highlight">rem</span>(lsum) <span class="kw">as </span>usize] <span class="kw">as </span>u64;
+<span data-nosnippet>568</span>        <span class="self">self</span>.div_m.rem(res * <span class="self">self</span>.p_pow[val <span class="kw">as </span>usize] <span class="kw">as </span>u64)
+<span data-nosnippet>569</span>    }
+<span data-nosnippet>570</span>}
+<span data-nosnippet>571</span>
+<span data-nosnippet>572</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>573</span></span><span class="kw">struct </span>GenericBinomial {
+<span data-nosnippet>574</span>    p: u64,
+<span data-nosnippet>575</span>    e: u32,
+<span data-nosnippet>576</span>    m: u64,
+<span data-nosnippet>577</span>    delta: u64,
+<span data-nosnippet>578</span>    bp: BarrettReduction&lt;u64&gt;,
+<span data-nosnippet>579</span>    bm: BarrettReduction&lt;u64&gt;,
+<span data-nosnippet>580</span>    bm128: BarrettReduction&lt;u128&gt;,
+<span data-nosnippet>581</span>    fact: Vec&lt;u64&gt;,
+<span data-nosnippet>582</span>    inv_fact: Vec&lt;u64&gt;,
+<span data-nosnippet>583</span>}
+<span data-nosnippet>584</span>
+<span data-nosnippet>585</span><span class="kw">impl </span>GenericBinomial {
+<span data-nosnippet>586</span>    <span class="kw">fn </span>new(p: u64, e: u32, m: u64, max_n: u64) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>587</span>        <span class="kw">let </span>bp = BarrettReduction::new(p);
+<span data-nosnippet>588</span>        <span class="kw">let </span>bm = BarrettReduction::new(m);
+<span data-nosnippet>589</span>        <span class="kw">let </span>bm128 = BarrettReduction::new(m <span class="kw">as </span>u128);
+<span data-nosnippet>590</span>        <span class="kw">let </span>size = max_n.min(m - <span class="number">1</span>);
+<span data-nosnippet>591</span>        <span class="macro">assert!</span>(size &lt; usize::MAX <span class="kw">as </span>u64);
+<span data-nosnippet>592</span>        <span class="kw">let </span>size = size <span class="kw">as </span>usize;
+<span data-nosnippet>593</span>        <span class="kw">let </span><span class="kw-2">mut </span><a href="../algebra/magma.rs.html#165">fact</a> = <span class="macro">vec!</span>[<span class="number">1u64</span>; size + <span class="number">1</span>];
+<span data-nosnippet>594</span>        <span class="kw">let </span><span class="kw-2">mut </span>inv_fact = <span class="macro">vec!</span>[<span class="number">1u64</span>; size + <span class="number">1</span>];
+<span data-nosnippet>595</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">2</span>..=size {
+<span data-nosnippet>596</span>            fact[i] = <span class="kw">if </span>bp.<span class="highlight">rem</span>(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
+<span data-nosnippet>597</span>                fact[i - <span class="number">1</span>]
+<span data-nosnippet>598</span>            } <span class="kw">else </span>{
+<span data-nosnippet>599</span>                bm128.<span class="highlight">rem</span>(fact[i - <span class="number">1</span>] <span class="kw">as </span>u128 * i <span class="kw">as </span>u128) <span class="kw">as </span>u64
+<span data-nosnippet>600</span>            };
+<span data-nosnippet>601</span>        }
+<span data-nosnippet>602</span>        inv_fact[size] = fact[size].mod_inv(m);
+<span data-nosnippet>603</span>        <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">3</span>..=size).rev() {
+<span data-nosnippet>604</span>            inv_fact[i - <span class="number">1</span>] = <span class="kw">if </span>bp.<span class="highlight">rem</span>(i <span class="kw">as </span>u64) == <span class="number">0 </span>{
+<span data-nosnippet>605</span>                inv_fact[i]
+<span data-nosnippet>606</span>            } <span class="kw">else </span>{
+<span data-nosnippet>607</span>                bm128.<span class="highlight">rem</span>(inv_fact[i] <span class="kw">as </span>u128 * i <span class="kw">as </span>u128) <span class="kw">as </span>u64
+<span data-nosnippet>608</span>            };
+<span data-nosnippet>609</span>        }
+<span data-nosnippet>610</span>        <span class="kw">let </span>delta = <span class="kw">if </span>p == <span class="number">2 </span>&amp;&amp; e &gt;= <span class="number">3 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ m - <span class="number">1 </span>};
+<span data-nosnippet>611</span>        <span class="self">Self </span>{
+<span data-nosnippet>612</span>            p,
+<span data-nosnippet>613</span>            e,
+<span data-nosnippet>614</span>            m,
+<span data-nosnippet>615</span>            delta,
+<span data-nosnippet>616</span>            bp,
+<span data-nosnippet>617</span>            bm,
+<span data-nosnippet>618</span>            bm128,
+<span data-nosnippet>619</span>            fact,
+<span data-nosnippet>620</span>            inv_fact,
+<span data-nosnippet>621</span>        }
+<span data-nosnippet>622</span>    }
+<span data-nosnippet>623</span>
+<span data-nosnippet>624</span>    <span class="attr">#[cold]
+<span data-nosnippet>625</span>    </span><span class="kw">fn </span>combination(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>n: u64, <span class="kw-2">mut </span>k: u64) -&gt; u64 {
+<span data-nosnippet>626</span>        <span class="macro">assert!</span>((<span class="self">self</span>.fact.len() - <span class="number">1</span>) <span class="kw">as </span>u64 &gt;= n.min(<span class="self">self</span>.m - <span class="number">1</span>));
+<span data-nosnippet>627</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>r, <span class="kw-2">mut </span>e0, <span class="kw-2">mut </span>eq, <span class="kw-2">mut </span>i, <span class="kw-2">mut </span>res) = (n - k, <span class="number">0u64</span>, <span class="number">0u64</span>, <span class="number">0u32</span>, <span class="number">1u128</span>);
+<span data-nosnippet>628</span>        <span class="kw">while </span>n != r {
+<span data-nosnippet>629</span>            res = <span class="self">self
+<span data-nosnippet>630</span>                </span>.bm128
+<span data-nosnippet>631</span>                .<span class="highlight">rem</span>(res * <span class="self">self</span>.fact[<span class="self">self</span>.bm.<span class="highlight">rem</span>(n) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
+<span data-nosnippet>632</span>            res = <span class="self">self
+<span data-nosnippet>633</span>                </span>.bm128
+<span data-nosnippet>634</span>                .<span class="highlight">rem</span>(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.<span class="highlight">rem</span>(k) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
+<span data-nosnippet>635</span>            res = <span class="self">self
+<span data-nosnippet>636</span>                </span>.bm128
+<span data-nosnippet>637</span>                .<span class="highlight">rem</span>(res * <span class="self">self</span>.inv_fact[<span class="self">self</span>.bm.<span class="highlight">rem</span>(r) <span class="kw">as </span>usize] <span class="kw">as </span>u128);
+<span data-nosnippet>638</span>            (n, k, r) = (<span class="self">self</span>.bp.div(n), <span class="self">self</span>.bp.div(k), <span class="self">self</span>.bp.div(r));
+<span data-nosnippet>639</span>            <span class="kw">let </span>eps = n - k - r;
+<span data-nosnippet>640</span>            e0 += eps;
+<span data-nosnippet>641</span>            <span class="kw">if </span>e0 &gt;= <span class="self">self</span>.e <span class="kw">as </span>u64 {
+<span data-nosnippet>642</span>                <span class="kw">return </span><span class="number">0</span>;
+<span data-nosnippet>643</span>            }
+<span data-nosnippet>644</span>            i += <span class="number">1</span>;
+<span data-nosnippet>645</span>            <span class="kw">if </span>i &gt;= <span class="self">self</span>.e {
+<span data-nosnippet>646</span>                eq ^= eps &amp; <span class="number">1</span>;
+<span data-nosnippet>647</span>            }
+<span data-nosnippet>648</span>        }
+<span data-nosnippet>649</span>        <span class="kw">if </span>eq == <span class="number">1 </span>{
+<span data-nosnippet>650</span>            res = <span class="self">self</span>.bm128.<span class="highlight">rem</span>(res * <span class="self">self</span>.delta <span class="kw">as </span>u128);
+<span data-nosnippet>651</span>        }
+<span data-nosnippet>652</span>        <span class="kw">let </span>mul = |a: u64, b: u64| <span class="self">self</span>.bm128.<span class="highlight">rem</span>(a <span class="kw">as </span>u128 * b <span class="kw">as </span>u128) <span class="kw">as </span>u64;
+<span data-nosnippet>653</span>        res = <span class="self">self</span>.bm128.<span class="highlight">rem</span>(res * pow_mod(<span class="self">self</span>.p, e0, mul) <span class="kw">as </span>u128);
+<span data-nosnippet>654</span>        res <span class="kw">as </span>u64
+<span data-nosnippet>655</span>    }</code></pre></div></div></div></details></div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-BarrettReduction%3CT%3E" class="impl"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#4">Source</a><a href="#impl-Clone-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;</h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#4">Source</a><a href="#method.clone" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone" class="fn">clone</a>(&amp;self) -&gt; Self</h4></section></summary><div class='docblock'>Returns a duplicate of the value. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_from" class="method trait-impl"><span class="rightside"><span class="since" title="Stable since Rust version 1.0.0, const unstable">1.0.0 (const: <a href="https://github.com/rust-lang/rust/issues/142757" title="Tracking issue for const_clone">unstable</a>)</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#245-247">Source</a></span><a href="#method.clone_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from" class="fn">clone_from</a>(&amp;mut self, source: &amp;Self)</h4></section></summary><div class='docblock'>Performs copy-assignment from <code>source</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from">Read more</a></div></details></div></details><section id="impl-Copy-for-BarrettReduction%3CT%3E" class="impl"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#4">Source</a><a href="#impl-Copy-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;</h3></section><details class="toggle implementors-toggle" open><summary><section id="impl-Debug-for-BarrettReduction%3CT%3E" class="impl"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#4">Source</a><a href="#impl-Debug-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html" title="trait core::fmt::Debug">Debug</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html" title="trait core::fmt::Debug">Debug</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;</h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.fmt" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/num/barrett_reduction.rs.html#4">Source</a><a href="#method.fmt" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt" class="fn">fmt</a>(&amp;self, f: &amp;mut <a class="struct" href="https://doc.rust-lang.org/nightly/core/fmt/struct.Formatter.html" title="struct core::fmt::Formatter">Formatter</a>&lt;'_&gt;) -&gt; <a class="type" href="https://doc.rust-lang.org/nightly/core/fmt/type.Result.html" title="type core::fmt::Result">Result</a></h4></section></summary><div class='docblock'>Formats the value using the given formatter. <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt">Read more</a></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-BarrettReduction%3CT%3E" class="impl"><a href="#impl-Forget-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;</h3></section><section id="impl-Freeze-for-BarrettReduction%3CT%3E" class="impl"><a href="#impl-Freeze-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;<div class="where">where
     T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,</div></h3></section><section id="impl-Move-for-BarrettReduction%3CT%3E" class="impl"><a href="#impl-Move-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Move.html" title="trait core::marker::Move">Move</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;</h3></section><section id="impl-RefUnwindSafe-for-BarrettReduction%3CT%3E" class="impl"><a href="#impl-RefUnwindSafe-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;<div class="where">where
     T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a>,</div></h3></section><section id="impl-Send-for-BarrettReduction%3CT%3E" class="impl"><a href="#impl-Send-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;<div class="where">where
     T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a>,</div></h3></section><section id="impl-Sync-for-BarrettReduction%3CT%3E" class="impl"><a href="#impl-Sync-for-BarrettReduction%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a> for <a class="struct" href="struct.BarrettReduction.html" title="struct competitive::num::barrett_reduction::BarrettReduction">BarrettReduction</a>&lt;T&gt;<div class="where">where
