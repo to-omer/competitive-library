@@ -8,6 +8,7 @@ macro_rules! define_radix_heap {
             buckets: [Vec<($key, T)>; $buckets],
             last: $key,
             len: usize,
+            nonempty: u64,
         }
 
         impl<T> $name<T> {
@@ -16,6 +17,7 @@ macro_rules! define_radix_heap {
                     buckets: std::array::from_fn(|_| Vec::new()),
                     last: 0,
                     len: 0,
+                    nonempty: 0,
                 }
             }
 
@@ -32,34 +34,40 @@ macro_rules! define_radix_heap {
             /// # Panics
             ///
             /// Panics if `key` is less than the key most recently removed.
+            #[inline]
             pub fn push(&mut self, key: $key, value: T) {
                 assert!(key >= self.last, "key is less than the last removed key");
-                self.buckets[Self::bucket_index(key, self.last)].push((key, value));
+                self.insert(key, value);
                 self.len += 1;
             }
 
+            #[inline]
             pub fn pop(&mut self) -> Option<($key, T)> {
-                if self.len == 0 {
+                if let Some(entry) = self.buckets[0].pop() {
+                    self.len -= 1;
+                    return Some(entry);
+                }
+                if self.nonempty == 0 {
                     return None;
                 }
-                if self.buckets[0].is_empty() {
-                    let index = (1..self.buckets.len())
-                        .find(|&index| !self.buckets[index].is_empty())
-                        .unwrap();
-                    self.last = self.buckets[index]
-                        .iter()
-                        .map(|&(key, _)| key)
-                        .min()
-                        .unwrap();
-                    let mut values = std::mem::take(&mut self.buckets[index]);
-                    while let Some((key, value)) = values.pop() {
-                        let next = Self::bucket_index(key, self.last);
-                        debug_assert!(next < index);
-                        self.buckets[next].push((key, value));
-                    }
-                    self.buckets[index] = values;
-                }
+                let index = self.nonempty.trailing_zeros() as usize + 1;
+                self.nonempty &= self.nonempty - 1;
                 self.len -= 1;
+                if self.buckets[index].len() == 1 {
+                    let entry = self.buckets[index].pop().unwrap();
+                    self.last = entry.0;
+                    return Some(entry);
+                }
+                self.last = self.buckets[index]
+                    .iter()
+                    .map(|&(key, _)| key)
+                    .min()
+                    .unwrap();
+                let mut values = std::mem::take(&mut self.buckets[index]);
+                for (key, value) in values.drain(..) {
+                    self.insert(key, value);
+                }
+                self.buckets[index] = values;
                 self.buckets[0].pop()
             }
 
@@ -69,6 +77,16 @@ macro_rules! define_radix_heap {
                 }
                 self.last = 0;
                 self.len = 0;
+                self.nonempty = 0;
+            }
+
+            #[inline]
+            fn insert(&mut self, key: $key, value: T) {
+                let index = Self::bucket_index(key, self.last);
+                if index != 0 {
+                    self.nonempty |= 1 << (index - 1);
+                }
+                self.buckets[index].push((key, value));
             }
 
             #[inline]

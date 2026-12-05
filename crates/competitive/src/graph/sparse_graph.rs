@@ -1,5 +1,8 @@
-use super::{DirectedGraph, EdgeMap, Graph, MarkedScan, Neighbor, Scan, ScanSource, VertexMap};
-use std::{iter::Copied, marker::PhantomData, ops, slice};
+use super::{
+    DirectedGraph, EdgeListGraphScanner, EdgeMap, Graph, MarkedScan, Neighbor, Scan, ScanSource,
+    VertexMap,
+};
+use std::{marker::PhantomData, ops, slice};
 
 type Marker<T> = PhantomData<fn() -> T>;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -13,8 +16,8 @@ pub enum BidirectionalEdge {}
 #[derive(Debug, Clone)]
 pub struct SparseGraph<D> {
     vsize: usize,
-    start: Vec<usize>,
-    neighbors: Vec<Neighbor<usize, usize>>,
+    start: Vec<u32>,
+    neighbors: Vec<Neighbor<u32, u32>>,
     pub edges: Vec<(usize, usize)>,
     _marker: Marker<D>,
 }
@@ -63,85 +66,19 @@ where
 
 impl SparseGraphConstruction for DirectedEdge {
     fn construct_graph(vsize: usize, edges: Vec<(usize, usize)>) -> SparseGraph<Self> {
-        let mut start: Vec<_> = vec![0usize; vsize + 1];
-        for (from, _) in edges.iter().cloned() {
-            start[from] += 1;
-        }
-        for i in 1..=vsize {
-            start[i] += start[i - 1];
-        }
-        let mut neighbors = Vec::<Neighbor<usize, usize>>::with_capacity(edges.len());
-        let ptr = neighbors.as_mut_ptr();
-        for (id, (from, to)) in edges.iter().cloned().enumerate() {
-            start[from] -= 1;
-            unsafe { ptr.add(start[from]).write(Neighbor::new(to, id)) };
-        }
-        unsafe { neighbors.set_len(edges.len()) };
-        SparseGraph {
-            vsize,
-            start,
-            neighbors,
-            edges,
-            _marker: PhantomData,
-        }
+        construct_graph::<Self, false, false>(vsize, edges)
     }
 }
 
 impl SparseGraphConstruction for UndirectedEdge {
     fn construct_graph(vsize: usize, edges: Vec<(usize, usize)>) -> SparseGraph<Self> {
-        let mut start: Vec<_> = vec![0usize; vsize + 1];
-        for (from, to) in edges.iter().cloned() {
-            start[to] += 1;
-            start[from] += 1;
-        }
-        for i in 1..=vsize {
-            start[i] += start[i - 1];
-        }
-        let mut neighbors = Vec::<Neighbor<usize, usize>>::with_capacity(edges.len() * 2);
-        let ptr = neighbors.as_mut_ptr();
-        for (id, (from, to)) in edges.iter().cloned().enumerate() {
-            start[from] -= 1;
-            unsafe { ptr.add(start[from]).write(Neighbor::new(to, id)) };
-            start[to] -= 1;
-            unsafe { ptr.add(start[to]).write(Neighbor::new(from, id)) };
-        }
-        unsafe { neighbors.set_len(edges.len() * 2) };
-        SparseGraph {
-            vsize,
-            start,
-            neighbors,
-            edges,
-            _marker: PhantomData,
-        }
+        construct_graph::<Self, true, false>(vsize, edges)
     }
 }
 
 impl SparseGraphConstruction for BidirectionalEdge {
     fn construct_graph(vsize: usize, edges: Vec<(usize, usize)>) -> SparseGraph<Self> {
-        let mut start: Vec<_> = vec![0usize; vsize + 1];
-        for (from, to) in edges.iter().cloned() {
-            start[to] += 1;
-            start[from] += 1;
-        }
-        for i in 1..=vsize {
-            start[i] += start[i - 1];
-        }
-        let mut neighbors = Vec::<Neighbor<usize, usize>>::with_capacity(edges.len() * 2);
-        let ptr = neighbors.as_mut_ptr();
-        for (id, (from, to)) in edges.iter().cloned().enumerate() {
-            start[from] -= 1;
-            unsafe { ptr.add(start[from]).write(Neighbor::new(to, id * 2)) };
-            start[to] -= 1;
-            unsafe { ptr.add(start[to]).write(Neighbor::new(from, id * 2 + 1)) };
-        }
-        unsafe { neighbors.set_len(edges.len() * 2) };
-        SparseGraph {
-            vsize,
-            start,
-            neighbors,
-            edges,
-            _marker: PhantomData,
-        }
+        construct_graph::<Self, true, true>(vsize, edges)
     }
 }
 
@@ -219,11 +156,8 @@ where
 {
     type Output = (SparseGraph<D>, Vec<<T as Scan>::Output>);
     fn mscan<I: ScanSource>(self, iter: &mut I) -> Option<Self::Output> {
-        let mut builder = SparseGraphBuilder::new_with_esize(self.vsize, self.esize);
-        for _ in 0..self.esize {
-            builder.add_edge(U::scan(iter)?, U::scan(iter)?, T::scan(iter)?);
-        }
-        Some(builder.build())
+        let (list, rest) = EdgeListGraphScanner::<U, T>::new(self.vsize, self.esize).mscan(iter)?;
+        Some((SparseGraph::from_edges(self.vsize, list.into_edges()), rest))
     }
 }
 
@@ -273,7 +207,10 @@ where
     where
         D: 'g;
     type Neighbors<'g>
-        = Copied<slice::Iter<'g, Neighbor<usize, usize>>>
+        = std::iter::Map<
+        slice::Iter<'g, Neighbor<u32, u32>>,
+        fn(&Neighbor<u32, u32>) -> Neighbor<usize, usize>,
+    >
     where
         D: 'g;
 
@@ -289,9 +226,10 @@ where
 
     #[inline]
     fn neighbors(&self, vertex: Self::Vertex) -> Self::Neighbors<'_> {
-        self.neighbors[self.start[vertex]..self.start[vertex + 1]]
+        let span = self.start[vertex] as usize..self.start[vertex + 1] as usize;
+        self.neighbors[span]
             .iter()
-            .copied()
+            .map(|arc| Neighbor::new(arc.to as usize, arc.label as usize))
     }
 }
 
@@ -366,6 +304,48 @@ where
     #[inline]
     fn vmap_get_mut<'a>(&self, map: &'a mut Self::Vmap, vid: Self::Vertex) -> &'a mut T {
         &mut map[vid]
+    }
+}
+
+fn construct_graph<D, const REVERSE: bool, const ARC_LABELS: bool>(
+    vsize: usize,
+    edges: Vec<(usize, usize)>,
+) -> SparseGraph<D> {
+    let arc_count = edges.len() << usize::from(REVERSE);
+    let mut start = vec![0u32; vsize + 1];
+    for &(from, to) in &edges {
+        start[from] += 1;
+        if REVERSE {
+            start[to] += 1;
+        }
+    }
+    for i in 1..=vsize {
+        start[i] += start[i - 1];
+    }
+    let mut neighbors = Vec::<Neighbor<u32, u32>>::with_capacity(arc_count);
+    let ptr = neighbors.as_mut_ptr();
+    for (id, &(from, to)) in edges.iter().enumerate() {
+        let label = (id as u32) << u32::from(ARC_LABELS);
+        start[from] -= 1;
+        unsafe {
+            ptr.add(start[from] as usize)
+                .write(Neighbor::new(to as u32, label))
+        };
+        if REVERSE {
+            start[to] -= 1;
+            unsafe {
+                ptr.add(start[to] as usize)
+                    .write(Neighbor::new(from as u32, label + u32::from(ARC_LABELS)))
+            };
+        }
+    }
+    unsafe { neighbors.set_len(arc_count) };
+    SparseGraph {
+        vsize,
+        start,
+        neighbors,
+        edges,
+        _marker: PhantomData,
     }
 }
 

@@ -119,13 +119,45 @@ where
     }
 }
 
+pub trait DijkstraQueue<K, V>: Default {
+    fn push(&mut self, distance: K, vertex: V);
+    fn pop(&mut self) -> Option<(K, V)>;
+}
+
+impl<K: Ord, V> DijkstraQueue<K, V> for BinaryHeap<PartialIgnoredOrd<Reverse<K>, V>> {
+    #[inline]
+    fn push(&mut self, distance: K, vertex: V) {
+        self.push(PartialIgnoredOrd(Reverse(distance), vertex));
+    }
+
+    #[inline]
+    fn pop(&mut self) -> Option<(K, V)> {
+        self.pop()
+            .map(|PartialIgnoredOrd(Reverse(distance), vertex)| (distance, vertex))
+    }
+}
+
 pub trait ParentPolicy<G>
 where
     G: Graph,
 {
     type State;
+    type Dijkstra: ParentPolicy<G>;
     fn init(graph: &G) -> Self::State;
+    fn record_settled(_graph: &G, _state: &mut Self::State, _vertex: G::Vertex) {}
     fn save_parent(graph: &G, state: &mut Self::State, from: G::Vertex, to: G::Vertex);
+}
+
+pub trait PathParent<G>: ParentPolicy<G>
+where
+    G: Graph,
+{
+    fn extend_reverse_path(
+        graph: &G,
+        state: &Self::State,
+        target: G::Vertex,
+        path: &mut Vec<G::Vertex>,
+    );
 }
 
 pub enum NoParent {}
@@ -134,6 +166,7 @@ where
     G: Graph,
 {
     type State = ();
+    type Dijkstra = Self;
     fn init(_graph: &G) {}
     fn save_parent(_graph: &G, _state: &mut Self::State, _from: G::Vertex, _to: G::Vertex) {}
 }
@@ -141,14 +174,75 @@ where
 pub struct RecordParent;
 impl<G> ParentPolicy<G> for RecordParent
 where
-    G: Graph + VertexMap<Option<<G as Graph>::Vertex>>,
+    G: Graph + VertexMap<Option<<G as Graph>::Vertex>> + VertexMap<usize>,
 {
     type State = <G as VertexMap<Option<<G as Graph>::Vertex>>>::Vmap;
+    type Dijkstra = RecordSettledParent;
     fn init(graph: &G) -> Self::State {
         graph.construct_vmap(|| None)
     }
     fn save_parent(graph: &G, state: &mut Self::State, from: G::Vertex, to: G::Vertex) {
         *graph.vmap_get_mut(state, to) = Some(from);
+    }
+}
+
+impl<G> PathParent<G> for RecordParent
+where
+    G: Graph + VertexMap<Option<<G as Graph>::Vertex>> + VertexMap<usize>,
+{
+    fn extend_reverse_path(
+        graph: &G,
+        state: &Self::State,
+        mut cur: G::Vertex,
+        path: &mut Vec<G::Vertex>,
+    ) {
+        while let &Some(parent) = graph.vmap_get(state, cur) {
+            path.push(parent);
+            cur = parent;
+        }
+    }
+}
+
+pub struct RecordSettledParent;
+
+impl<G> ParentPolicy<G> for RecordSettledParent
+where
+    G: Graph + VertexMap<usize>,
+{
+    type State = (<G as VertexMap<usize>>::Vmap, Vec<(usize, G::Vertex)>);
+    type Dijkstra = Self;
+
+    fn init(graph: &G) -> Self::State {
+        (graph.construct_vmap(|| usize::MAX), Vec::new())
+    }
+
+    #[inline]
+    fn record_settled(graph: &G, state: &mut Self::State, vertex: G::Vertex) {
+        state.1.push((*graph.vmap_get(&state.0, vertex), vertex));
+    }
+
+    #[inline]
+    fn save_parent(graph: &G, state: &mut Self::State, _from: G::Vertex, to: G::Vertex) {
+        *graph.vmap_get_mut(&mut state.0, to) = state.1.len() - 1;
+    }
+}
+
+impl<G> PathParent<G> for RecordSettledParent
+where
+    G: Graph + VertexMap<usize>,
+{
+    fn extend_reverse_path(
+        graph: &G,
+        state: &Self::State,
+        target: G::Vertex,
+        path: &mut Vec<G::Vertex>,
+    ) {
+        let mut index = *graph.vmap_get(&state.0, target);
+        while index != usize::MAX {
+            let (parent, vertex) = state.1[index];
+            path.push(vertex);
+            index = parent;
+        }
     }
 }
 
@@ -162,22 +256,19 @@ where
     pub parent: P::State,
 }
 
-impl<G, S> ShortestPathWithParent<G, S, RecordParent>
+impl<G, S, P> ShortestPathWithParent<G, S, P>
 where
-    G: Graph + VertexMap<S::T> + VertexMap<Option<<G as Graph>::Vertex>>,
+    G: Graph + VertexMap<S::T>,
     S: ShortestPathSemiRing,
+    P: PathParent<G>,
 {
     pub fn path_to(&self, graph: &G, target: G::Vertex) -> Option<Vec<G::Vertex>> {
         let dist: &S::T = graph.vmap_get(&self.dist, target);
         if dist == &S::inf() {
             return None;
         }
-        let mut cur = target;
-        let mut path = vec![cur];
-        while let &Some(p) = graph.vmap_get(&self.parent, cur) {
-            path.push(p);
-            cur = p;
-        }
+        let mut path = vec![target];
+        P::extend_reverse_path(graph, &self.parent, target, &mut path);
         path.reverse();
         Some(path)
     }
@@ -260,22 +351,41 @@ pub trait ShortestPathExt: Graph {
 }
 impl<G> ShortestPathExt for G where G: Graph + ?Sized {}
 
-pub struct ShortestPathBuilder<'a, G, S, P = NoParent>
-where
+pub struct ShortestPathBuilder<
+    'a,
+    G,
+    S,
+    P = NoParent,
+    Q = BinaryHeap<
+        PartialIgnoredOrd<Reverse<<S as ShortestPathSemiRing>::T>, <G as Graph>::Vertex>,
+    >,
+> where
     G: Graph,
     S: ShortestPathSemiRing,
     P: ParentPolicy<G>,
 {
     graph: &'a G,
-    _marker: PhantomData<fn() -> (S, P)>,
+    // The marker only carries the policy types.
+    #[allow(clippy::type_complexity)]
+    _marker: PhantomData<fn() -> (S, P, Q)>,
 }
 
-impl<'a, G, S, P> ShortestPathBuilder<'a, G, S, P>
+impl<'a, G, S, P, Q> ShortestPathBuilder<'a, G, S, P, Q>
 where
     G: Graph,
     S: ShortestPathSemiRing,
     P: ParentPolicy<G>,
 {
+    pub fn with_queue<R>(self) -> ShortestPathBuilder<'a, G, S, P, R>
+    where
+        R: DijkstraQueue<S::T, G::Vertex>,
+    {
+        ShortestPathBuilder {
+            graph: self.graph,
+            _marker: PhantomData,
+        }
+    }
+
     fn bfs_distance_core<M, I>(&self, sources: I, weight: &M) -> ShortestPathWithParent<G, S, P>
     where
         G: VertexMap<S::T>,
@@ -314,21 +424,22 @@ where
         sources: I,
         weight: &M,
         mut stop: impl FnMut(G::Vertex) -> bool,
-    ) -> ShortestPathWithParent<G, S, P>
+    ) -> ShortestPathWithParent<G, S, P::Dijkstra>
     where
         G: VertexMap<S::T>,
         M: Fn(G::Label) -> S::T + ?Sized,
         I: IntoIterator<Item = G::Vertex>,
+        Q: DijkstraQueue<S::T, G::Vertex>,
     {
         let graph = self.graph;
         let mut dist = graph.construct_vmap(S::inf);
-        let mut parent = P::init(graph);
-        let mut heap = BinaryHeap::new();
+        let mut parent = P::Dijkstra::init(graph);
+        let mut heap = Q::default();
         for source in sources.into_iter() {
             *graph.vmap_get_mut(&mut dist, source) = S::source();
-            heap.push(PartialIgnoredOrd(Reverse(S::source()), source));
+            heap.push(S::source(), source);
         }
-        while let Some(PartialIgnoredOrd(Reverse(d), u)) = heap.pop() {
+        while let Some((d, u)) = heap.pop() {
             let current = graph.vmap_get(&dist, u);
             if current != &d {
                 continue;
@@ -336,14 +447,15 @@ where
             if stop(u) {
                 break;
             }
+            P::Dijkstra::record_settled(graph, &mut parent, u);
             let d = current.clone();
             for neighbor in graph.neighbors(u) {
                 let v = neighbor.to;
                 let weight = weight(neighbor.label);
                 let nd = S::mul(&d, &weight);
                 if S::add_assign(graph.vmap_get_mut(&mut dist, v), &nd) {
-                    P::save_parent(graph, &mut parent, u, v);
-                    heap.push(PartialIgnoredOrd(Reverse(nd), v));
+                    P::Dijkstra::save_parent(graph, &mut parent, u, v);
+                    heap.push(nd, v);
                 }
             }
         }
@@ -402,14 +514,14 @@ where
     }
 }
 
-impl<'a, G, S> ShortestPathBuilder<'a, G, S, NoParent>
+impl<'a, G, S, Q> ShortestPathBuilder<'a, G, S, NoParent, Q>
 where
     G: Graph,
     S: ShortestPathSemiRing,
 {
-    pub fn with_parent(self) -> ShortestPathBuilder<'a, G, S, RecordParent>
+    pub fn with_parent(self) -> ShortestPathBuilder<'a, G, S, RecordParent, Q>
     where
-        G: VertexMap<Option<<G as Graph>::Vertex>>,
+        G: VertexMap<Option<<G as Graph>::Vertex>> + VertexMap<usize>,
     {
         ShortestPathBuilder {
             graph: self.graph,
@@ -431,6 +543,7 @@ where
         G: VertexMap<S::T>,
         M: Fn(G::Label) -> S::T,
         I: IntoIterator<Item = G::Vertex>,
+        Q: DijkstraQueue<S::T, G::Vertex>,
     {
         self.dijkstra_core(sources, &weight, |_| false).dist
     }
@@ -486,9 +599,9 @@ where
     }
 }
 
-impl<'a, G, S> ShortestPathBuilder<'a, G, S, RecordParent>
+impl<'a, G, S, Q> ShortestPathBuilder<'a, G, S, RecordParent, Q>
 where
-    G: Graph + VertexMap<Option<<G as Graph>::Vertex>>,
+    G: Graph + VertexMap<Option<<G as Graph>::Vertex>> + VertexMap<usize>,
     S: ShortestPathSemiRing,
 {
     pub fn bfs_distance<M, I>(&self, sources: I, weight: M) -> ShortestPathWithParent<G, S>
@@ -500,11 +613,16 @@ where
         self.bfs_distance_core(sources, &weight)
     }
 
-    pub fn dijkstra<M, I>(&self, sources: I, weight: M) -> ShortestPathWithParent<G, S>
+    pub fn dijkstra<M, I>(
+        &self,
+        sources: I,
+        weight: M,
+    ) -> ShortestPathWithParent<G, S, RecordSettledParent>
     where
         G: VertexMap<S::T>,
         M: Fn(G::Label) -> S::T,
         I: IntoIterator<Item = G::Vertex>,
+        Q: DijkstraQueue<S::T, G::Vertex>,
     {
         self.dijkstra_core(sources, &weight, |_| false)
     }
@@ -524,7 +642,7 @@ where
     }
 }
 
-impl<'a, G, M, P> ShortestPathBuilder<'a, G, StandardSp<M>, P>
+impl<'a, G, M, P, Q> ShortestPathBuilder<'a, G, StandardSp<M>, P, Q>
 where
     G: Graph,
     M: Monoid<T: Bounded + Ord>,
@@ -536,11 +654,12 @@ where
         sources: I,
         target: G::Vertex,
         weight: W,
-    ) -> ShortestPathWithParent<G, StandardSp<M>, P>
+    ) -> ShortestPathWithParent<G, StandardSp<M>, P::Dijkstra>
     where
         G: VertexMap<M::T>,
         W: Fn(G::Label) -> M::T,
         I: IntoIterator<Item = G::Vertex>,
+        Q: DijkstraQueue<M::T, G::Vertex>,
     {
         self.dijkstra_core(sources, &weight, |u| u == target)
     }
@@ -602,6 +721,10 @@ mod tests {
             assert_eq!(dijkstra, closure_dijkstra);
             assert_eq!(dijkstra, bellman_ford);
             assert_eq!(dijkstra, warshall_floyd);
+            let mut cost: HashMap<_, _> = HashMap::new();
+            for (&(u, v), &w) in edges.iter().zip(w.iter()) {
+                cost.entry((u, v)).or_insert(w as u64).chmin(w as u64);
+            }
             for (target, (&first, &last)) in dijkstra[0].iter().zip(&dijkstra[n - 1]).enumerate() {
                 let point = g
                     .standard_sp_additive()
@@ -612,6 +735,22 @@ mod tests {
                     .min()
                     .map_or(u64::MAX, |distance| distance as u64);
                 assert_eq!(point.dist[target], expected);
+                let radix = g
+                    .standard_sp_additive()
+                    .with_parent()
+                    .with_queue::<RadixHeapU64<_>>()
+                    .dijkstra_to([0, n - 1], target, |eid| w[eid] as u64);
+                assert_eq!(radix.dist[target], expected);
+                let path = radix.path_to(&g, target);
+                assert_eq!(path.is_some(), expected != u64::MAX);
+                if let Some(path) = path {
+                    assert!([0, n - 1].contains(&path[0]));
+                    assert_eq!(path.last(), Some(&target));
+                    assert_eq!(
+                        path.windows(2).map(|w| cost[&(w[0], w[1])]).sum::<u64>(),
+                        expected
+                    );
+                }
             }
         }
     }

@@ -7,8 +7,8 @@ use crate::{
     },
     algorithm::BitDpExt,
     data_structure::{
-        FibHashMap, MergingUnionFind, PairingHeap, RangeMinimumQuery, SegmentTree, UnionFind,
-        WaveletMatrix,
+        FibHashMap, MergingUnionFind, PairingHeap, RadixHeapU64, RangeMinimumQuery, SegmentTree,
+        UnionFind, WaveletMatrix,
     },
     math::Matrix,
     num::{Bounded, One, Zero},
@@ -83,6 +83,8 @@ mod bipartite_matching;
 mod closure;
 #[codesnip::entry("count_spanning_tree", include("EdgeListGraph", "Matrix"))]
 mod count_spanning_tree;
+#[codesnip::entry(when("shortest_path", "RadixHeap"))]
+mod dijkstra_radix;
 #[codesnip::entry(
     "dulmage_mendelsohn_decomposition",
     include("BipartiteMatching", "SparseGraph", "StronglyConnectedComponent")
@@ -135,7 +137,7 @@ mod regular_bipartite_edge_coloring;
     include("Graph", "ring", "PartialIgnoredOrd", "bounded")
 )]
 pub mod shortest_path;
-#[codesnip::entry("SparseGraph", include("scanner", "Graph"))]
+#[codesnip::entry("SparseGraph", include("EdgeListGraph", "Graph"))]
 mod sparse_graph;
 #[codesnip::entry("steiner_tree", include("shortest_path", "BitDp", "UnionFind"))]
 mod steiner_tree;

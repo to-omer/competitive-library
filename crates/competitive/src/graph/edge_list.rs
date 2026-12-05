@@ -34,6 +34,10 @@ impl EdgeListGraph {
     pub fn from_edges(vsize: usize, edges: Vec<(usize, usize)>) -> Self {
         Self { vsize, edges }
     }
+
+    pub fn into_edges(self) -> Vec<(usize, usize)> {
+        self.edges
+    }
 }
 impl std::ops::Index<usize> for EdgeListGraph {
     type Output = (usize, usize);
@@ -63,11 +67,67 @@ impl<U: Scan<Output = usize>, T: Scan> MarkedScan for EdgeListGraphScanner<U, T>
     fn mscan<I: ScanSource>(self, iter: &mut I) -> Option<Self::Output> {
         let mut edges = Vec::with_capacity(self.esize);
         let mut rest = Vec::with_capacity(self.esize);
+        if let Some(field) = U::LAYOUT.field()
+            && T::LAYOUT.field() == Some(field)
+            && iter
+                .try_read_decimal_rows(self.esize, self.esize, field, |[u, v, weight]| {
+                    edges.push((U::from_decimal(u), U::from_decimal(v)));
+                    rest.push(T::from_decimal(weight));
+                })
+                .is_some()
+        {
+            return Some((EdgeListGraph::from_edges(self.vsize, edges), rest));
+        }
         for _ in 0..self.esize {
             edges.push((U::scan(iter)?, U::scan(iter)?));
             rest.push(T::scan(iter)?);
         }
         let graph = EdgeListGraph::from_edges(self.vsize, edges);
         Some((graph, rest))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tools::{FastInput, Scanner, UsizeFromU32};
+    use std::fmt::Write as _;
+
+    #[test]
+    fn test_edge_list_graph_scanner() {
+        let mut input = String::new();
+        let records = 6000;
+        for i in 0..records {
+            writeln!(input, "{} {} {}", i % 3, i % 7, u32::MAX - i).unwrap();
+        }
+        input.push_str("42                 ");
+        let marker = || EdgeListGraphScanner::<UsizeFromU32, u32>::new(7, records as usize);
+        let mut scalar = Scanner::new(&input);
+        let (scalar_graph, scalar_weights) = marker().mscan(&mut scalar).unwrap();
+        let mut fast = unsafe { FastInput::from_slice(input.as_bytes()) };
+        let (graph, weights) = marker().mscan(&mut fast).unwrap();
+        assert_eq!(graph.vertices_size(), 7);
+        assert_eq!(graph.edges().len(), records as usize);
+        assert_eq!(weights.len(), records as usize);
+        assert!(graph.edges().eq(scalar_graph.edges()));
+        assert_eq!(weights, scalar_weights);
+        for (i, (&(u, v), weight)) in graph.edges().zip(weights).enumerate() {
+            assert_eq!((u, v, weight), (i % 3, i % 7, u32::MAX - i as u32));
+        }
+        assert_eq!(scalar.read_u32(), Some(42));
+        assert_eq!(fast.read_u32(), Some(42));
+
+        let mut invalid = Scanner::new("0 1 2 1 0");
+        assert!(
+            EdgeListGraphScanner::<UsizeFromU32, u32>::new(2, 2)
+                .mscan(&mut invalid)
+                .is_none()
+        );
+        let mut invalid = Scanner::new("4294967296 1 1");
+        assert!(
+            EdgeListGraphScanner::<UsizeFromU32, u32>::new(2, 1)
+                .mscan(&mut invalid)
+                .is_none()
+        );
     }
 }

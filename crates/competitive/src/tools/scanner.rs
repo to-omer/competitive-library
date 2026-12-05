@@ -191,7 +191,7 @@ pub trait ScanSource: Sized {
         rows.extend((0..size).map(|_| std::array::from_fn(|_| self.scan::<T>())));
         rows
     }
-    /// Returns `None` without consuming input when the source has no bulk decoder.
+    /// Returns `None` without consuming input or calling `decode` when no bulk decoder is used.
     fn try_read_decimal_rows<T, const N: usize>(
         &mut self,
         _size: usize,
@@ -631,6 +631,25 @@ impl Scan for Usize1 {
     type Output = usize;
     fn scan<I: ScanSource>(iter: &mut I) -> Option<Self::Output> {
         <usize as Scan>::scan(iter)?.checked_sub(1)
+    }
+}
+
+#[derive(Debug, Copy, Clone)]
+pub enum UsizeFromU32 {}
+
+impl Scan for UsizeFromU32 {
+    type Output = usize;
+    // Both decoding paths widen the same unsigned field.
+    const LAYOUT: ScanLayout<Self> = unsafe { ScanLayout::new(Some(DecimalField::U32), (1, 1)) };
+
+    #[inline]
+    fn from_decimal(bits: u64) -> usize {
+        bits as usize
+    }
+
+    #[inline]
+    fn scan<S: ScanSource>(source: &mut S) -> Option<usize> {
+        source.read_u32().map(|value| value as usize)
     }
 }
 #[derive(Debug, Copy, Clone)]
