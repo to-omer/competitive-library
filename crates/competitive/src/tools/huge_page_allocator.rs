@@ -49,6 +49,9 @@ unsafe impl GlobalAlloc for HugePageAllocator {
                 return System.realloc(ptr, layout, new_size);
             }
             let new_layout = Layout::from_size_align_unchecked(new_size, layout.align());
+            if page_layout(new_layout) == page_layout(layout) {
+                return ptr;
+            }
             let new_ptr = self.alloc(new_layout);
             if !new_ptr.is_null() {
                 std::ptr::copy_nonoverlapping(ptr, new_ptr, layout.size().min(new_size));
