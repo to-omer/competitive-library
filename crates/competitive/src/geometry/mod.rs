@@ -1,9 +1,9 @@
 use crate::{
-    algebra::{ArrayOperation, Invertible, RangeMinCountRangeAdd, Ring, SemiRing},
+    algebra::{ArrayOperation, Invertible, Ring, SemiRing},
     algorithm::SliceSortExt,
-    data_structure::{BinaryIndexedTree, LazySegmentTree, StaticSearch},
+    data_structure::{BinaryIndexedTree, StaticSearch},
     num::{Complex, Float, Zero},
-    tools::TotalOrd,
+    tools::{TotalOrd, prefetch_block},
 };
 
 #[codesnip::entry("Approx")]
@@ -27,10 +27,7 @@ pub use self::static_rectangle_add_rectangle_sum::StaticRectangleAddRectangleSum
 
 #[codesnip::entry("Approx")]
 mod approx;
-#[codesnip::entry(
-    "area_of_union_of_rectangles",
-    include("LazySegmentTree", "StaticSearch", "sort")
-)]
+#[codesnip::entry("area_of_union_of_rectangles", include("sort", "avx_helper"))]
 mod area_of_union_of_rectangles;
 #[codesnip::entry("Ccw", include("Approx", "Complex", "zero_one"))]
 mod ccw;
