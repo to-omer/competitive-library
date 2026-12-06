@@ -1,10 +1,10 @@
-use std::mem::swap;
+use std::{collections::VecDeque, mem::swap};
 
 #[derive(Debug, Clone)]
 pub struct GeneralMatching {
     size: usize,
-    edges: Vec<(usize, usize)>,
-    partners: Partners,
+    edges: Vec<(u32, u32)>,
+    mate: Vec<u32>,
     matching_size: usize,
     status: Status,
 }
@@ -16,18 +16,12 @@ enum Status {
     AtActiveBound,
 }
 
-#[derive(Debug, Clone)]
-enum Partners {
-    Saturated(Vec<u32>),
-    Wide(Vec<usize>),
-}
-
 impl GeneralMatching {
     pub fn new(size: usize) -> Self {
         Self {
             size,
             edges: Vec::new(),
-            partners: Partners::Wide(Vec::new()),
+            mate: Vec::new(),
             matching_size: 0,
             status: Status::Maximum,
         }
@@ -35,12 +29,11 @@ impl GeneralMatching {
     pub fn add_edge(&mut self, u: usize, v: usize) {
         assert!(u < self.size && v < self.size);
         if u != v && self.matching_size < self.size / 2 {
-            self.edges.push((u, v));
+            self.edges.push((u as u32, v as u32));
             // Both endpoints were already counted in the non-isolated vertex bound.
             if self.status == Status::AtActiveBound
-                && let Partners::Wide(mate) = &self.partners
-                && mate[u] < self.size
-                && mate[v] < self.size
+                && self.mate[u] < self.size as u32
+                && self.mate[v] < self.size as u32
             {
                 return;
             }
@@ -49,184 +42,100 @@ impl GeneralMatching {
     }
     pub fn from_edges(size: usize, edges: &[(usize, usize)]) -> Self {
         let mut this = Self::new(size);
-        (this.partners, this.matching_size) = Self::initial_matching(size, edges);
-        if this.matching_size < size / 2 {
-            this.edges
-                .extend(edges.iter().copied().filter(|&(u, v)| u != v));
-            if !this.edges.is_empty() {
-                this.status = Status::Dirty;
-            }
+        (this.mate, this.matching_size) = Self::initial_matching(size, edges.iter().copied());
+        if this.matching_size != 0 && this.matching_size < size / 2 {
+            this.edges.extend(
+                edges
+                    .iter()
+                    .filter(|&&(u, v)| u != v)
+                    .map(|&(u, v)| (u as u32, v as u32)),
+            );
+            this.status = Status::Dirty;
         }
         this
     }
     pub fn maximum_matching(&mut self) -> Vec<(usize, usize)> {
         if self.status == Status::Dirty {
-            let mut status = Status::Maximum;
+            let edges = self.edges.iter().map(|&(u, v)| (u as usize, v as usize));
             if self.matching_size == 0 {
-                (self.partners, self.matching_size) =
-                    Self::initial_matching(self.size, &self.edges);
+                (self.mate, self.matching_size) = Self::initial_matching(self.size, edges);
             }
-            if let Partners::Wide(mate) = &mut self.partners
-                && self.matching_size < self.size / 2
-            {
-                let (count, upper) = Self::complete(mate, self.matching_size, &self.edges);
+            if self.matching_size < self.size / 2 {
+                let (count, upper) =
+                    Self::complete(&mut self.mate, self.matching_size, &self.edges);
                 self.matching_size = count;
-                if count == upper {
-                    status = Status::AtActiveBound;
-                }
+                self.status = if count == upper {
+                    Status::AtActiveBound
+                } else {
+                    Status::Maximum
+                };
+            } else {
+                self.status = Status::Maximum;
             }
-            self.status = status;
             if self.matching_size == self.size / 2 {
                 self.edges = Vec::new();
             }
         }
-        let collect = |(u, v): (usize, usize)| (u < v && v < self.size).then_some((u, v));
         let mut pairs = Vec::with_capacity(self.matching_size);
-        match &self.partners {
-            Partners::Saturated(mate) => {
-                pairs.extend(
-                    mate.iter()
-                        .map(|&v| v as usize)
-                        .enumerate()
-                        .filter_map(collect),
-                );
-            }
-            Partners::Wide(mate) => {
-                pairs.extend(mate.iter().copied().enumerate().filter_map(collect))
-            }
-        }
+        pairs.extend(self.mate.iter().enumerate().filter_map(|(u, &v)| {
+            let v = v as usize;
+            (u < v && v < self.size).then_some((u, v))
+        }));
         pairs
     }
-    fn initial_matching(size: usize, edges: &[(usize, usize)]) -> (Partners, usize) {
-        fn greedy<T>(
-            size: usize,
-            edges: &[(usize, usize)],
-            encode: impl Fn(usize) -> T,
-            decode: impl Fn(T) -> usize,
-        ) -> (Vec<T>, usize)
-        where
-            T: Copy + Eq,
-        {
-            let free = encode(size);
-            let mut mate = vec![free; size];
-            let mut count = 0;
-            for &(u, v) in edges.iter().rev() {
-                assert!(u < size && v < size);
-                if u != v && mate[u] == free && mate[v] == free {
-                    mate[u] = encode(v);
-                    mate[v] = encode(u);
-                    count += 1;
-                }
-            }
-            if count < size / 2 {
-                let mut neighbor = vec![size; size];
-                for &(u, v) in edges.iter().rev() {
-                    if u == v {
-                        continue;
-                    }
-                    let (a, b) = if mate[u] == free {
-                        (u, v)
-                    } else if mate[v] == free {
-                        (v, u)
-                    } else {
-                        continue;
-                    };
-                    // Maximality of the greedy matching guarantees that b has a partner.
-                    let c = decode(mate[b]);
-                    let d = neighbor[c];
-                    if d != size && d != a && mate[d] == free {
-                        mate[a] = encode(b);
-                        mate[b] = encode(a);
-                        mate[c] = encode(d);
-                        mate[d] = encode(c);
-                        count += 1;
-                        if count == size / 2 {
-                            break;
-                        }
-                    } else {
-                        neighbor[b] = a;
-                    }
-                }
-            }
-            (mate, count)
-        }
 
-        if u32::try_from(size).is_ok() {
-            let (mate, count) = greedy(size, edges, |v| v as u32, |v| v as usize);
-            if count == size / 2 {
-                (Partners::Saturated(mate), count)
-            } else {
-                (
-                    Partners::Wide(mate.into_iter().map(|v| v as usize).collect()),
-                    count,
-                )
+    fn initial_matching<I>(size: usize, edges: I) -> (Vec<u32>, usize)
+    where
+        I: DoubleEndedIterator<Item = (usize, usize)>,
+    {
+        let free = size as u32;
+        let mut mate = vec![free; size];
+        let mut count = 0;
+        for (u, v) in edges.rev() {
+            assert!(u < size && v < size);
+            if u != v && mate[u] == free && mate[v] == free {
+                mate[u] = v as u32;
+                mate[v] = u as u32;
+                count += 1;
             }
-        } else {
-            let (mate, count) = greedy(size, edges, |v| v, |v| v);
-            (Partners::Wide(mate), count)
         }
+        (mate, count)
     }
 
-    fn complete(mate: &mut [usize], mut count: usize, edges: &[(usize, usize)]) -> (usize, usize) {
+    fn complete(mate: &mut [u32], mut count: usize, stored_edges: &[(u32, u32)]) -> (usize, usize) {
+        let edges = stored_edges.iter().map(|&(u, v)| (u as usize, v as usize));
         let size = mate.len();
         let mut degree = vec![0; size];
         let mut neighbors_xor = vec![0; size];
-        for &(u, v) in edges {
+        for (u, v) in edges.clone() {
             degree[u] += 1;
             degree[v] += 1;
             neighbors_xor[u] ^= v;
             neighbors_xor[v] ^= u;
         }
-        let upper = degree.iter().filter(|&&d| d != 0).count() / 2;
+        let active_vertices = degree.iter().filter(|&&d| d != 0).count();
+        let upper = active_vertices / 2;
         if count == upper {
             return (count, upper);
         }
-        if !degree.contains(&1) && degree.contains(&2) {
-            let mut candidate = vec![size; size];
-            let mut candidate_size = 0;
-            for &(u, v) in edges {
-                if degree[u] != 2 || degree[v] != 2 || candidate[u] != size || candidate[v] != size
-                {
-                    continue;
-                }
-                // On a-u-v-b, prefer two disjoint end edges to the middle edge.
-                let a = neighbors_xor[u] ^ v;
-                let b = neighbors_xor[v] ^ u;
-                if a != v && b != u && a != b && candidate[a] == size && candidate[b] == size {
-                    candidate[a] = u;
-                    candidate[u] = a;
-                    candidate[b] = v;
-                    candidate[v] = b;
-                    candidate_size += 2;
-                } else {
-                    candidate[u] = v;
-                    candidate[v] = u;
-                    candidate_size += 1;
-                }
-            }
-            if candidate_size > count {
-                mate.copy_from_slice(&candidate);
-                count = candidate_size;
-                if count == upper {
-                    return (count, upper);
-                }
-            }
+        if active_vertices < size - size / 4 {
+            return Self::complete_compact(mate, count, stored_edges, degree, active_vertices);
         }
         for root in 0..size {
             let mut u = root;
             while degree[u] == 1 {
                 let v = neighbors_xor[u];
-                if mate[u] == size {
-                    let old = mate[v];
+                if mate[u] == size as u32 {
+                    let old = mate[v] as usize;
                     // A partner already peeled from the graph fixes this matching edge.
                     if old == size || degree[old] != 0 {
                         if old == size {
                             count += 1;
                         } else {
-                            mate[old] = size;
+                            mate[old] = size as u32;
                         }
-                        mate[u] = v;
-                        mate[v] = u;
+                        mate[u] = v as u32;
+                        mate[v] = u as u32;
                     }
                 }
                 degree[u] = 0;
@@ -236,15 +145,15 @@ impl GeneralMatching {
             }
         }
         let mut free = (0..size)
-            .filter(|&v| mate[v] == size && degree[v] != 0)
+            .filter(|&v| mate[v] == size as u32 && degree[v] != 0)
             .count();
         if free < 2 {
             return (count, upper);
         }
-        for &(u, v) in edges.iter().rev() {
-            if mate[u] == size && mate[v] == size {
-                mate[u] = v;
-                mate[v] = u;
+        for (u, v) in edges.clone().rev() {
+            if mate[u] == size as u32 && mate[v] == size as u32 {
+                mate[u] = v as u32;
+                mate[v] = u as u32;
                 count += 1;
                 free -= 2;
                 if free < 2 {
@@ -252,31 +161,42 @@ impl GeneralMatching {
                 }
             }
         }
-        if Self::certifies_maximum(mate, &degree, edges) {
+        if Self::certifies_maximum(mate, &degree, edges.clone()) {
             return (count, upper);
         }
 
-        let active: Vec<_> = (0..size)
-            .map(|v| degree[v] != 0 && (mate[v] == size || degree[mate[v]] != 0))
+        let mut active: Vec<_> = (0..size)
+            .map(|v| degree[v] != 0 && (mate[v] == size as u32 || degree[mate[v] as usize] != 0))
             .collect();
-        let mut start = vec![0; size + 1];
-        for &(u, v) in edges {
-            if active[u] && active[v] {
-                start[u] += 1;
-                start[v] += 1;
+        if edges.len() > size.saturating_mul(16) {
+            Self::freeze_certified_components(mate, edges.clone(), &mut active);
+        }
+        let mut start = degree;
+        start.push(0);
+        if active.iter().zip(&start).any(|(&a, &d)| !a && d != 0) {
+            start.fill(0);
+            for (u, v) in edges.clone() {
+                if active[u] && active[v] {
+                    start[u] += 1;
+                    start[v] += 1;
+                }
             }
         }
+        let has_leaf = start.contains(&1);
         for v in 0..size {
             start[v + 1] += start[v];
         }
-        let mut adj = vec![0; start[size]];
-        for &(u, v) in edges.iter().rev() {
+        let mut adj = vec![0u32; start[size]];
+        for (u, v) in edges.rev() {
             if active[u] && active[v] {
                 start[u] -= 1;
-                adj[start[u]] = v;
+                adj[start[u]] = v as u32;
                 start[v] -= 1;
-                adj[start[v]] = u;
+                adj[start[v]] = u as u32;
             }
+        }
+        if has_leaf && adj.len() <= size.saturating_mul(12) {
+            count = Self::peel_leaves(mate, count, &mut start, &mut adj);
         }
         let mut search = Search {
             size,
@@ -284,18 +204,148 @@ impl GeneralMatching {
             adj: &adj,
             mate,
             matching_size: count,
-            parent: vec![size; size + 1],
-            base: (0..=size).collect(),
+            parent: vec![size as u32; size + 1],
+            base: vec![size as u32; size + 1],
             state: vec![Search::UNSEEN; size],
+            tree: vec![size as u32; size],
             seen: vec![0; size],
-            queue: Vec::new(),
+            queue: VecDeque::new(),
             timestamp: 0,
         };
-        search.compute();
+        search.compute(upper);
         (search.matching_size, upper)
     }
 
-    fn certifies_maximum(mate: &[usize], degree: &[usize], edges: &[(usize, usize)]) -> bool {
+    fn complete_compact(
+        mate: &mut [u32],
+        count: usize,
+        edges: &[(u32, u32)],
+        mut positions: Vec<usize>,
+        active_vertices: usize,
+    ) -> (usize, usize) {
+        let size = mate.len();
+        let mut vertices = Vec::with_capacity(active_vertices);
+        for (v, position) in positions.iter_mut().enumerate() {
+            if *position != 0 {
+                *position = vertices.len();
+                vertices.push(v);
+            }
+        }
+        let mut compact_mate: Vec<_> = vertices
+            .iter()
+            .map(|&v| {
+                let w = mate[v] as usize;
+                if w == size {
+                    active_vertices as u32
+                } else {
+                    positions[w] as u32
+                }
+            })
+            .collect();
+        let compact_edges: Vec<_> = edges
+            .iter()
+            .map(|&(u, v)| (positions[u as usize] as u32, positions[v as usize] as u32))
+            .collect();
+        let result = Self::complete(&mut compact_mate, count, &compact_edges);
+        for (&v, w) in vertices.iter().zip(compact_mate) {
+            mate[v] = if w as usize == active_vertices {
+                size as u32
+            } else {
+                vertices[w as usize] as u32
+            };
+        }
+        result
+    }
+
+    fn peel_leaves(
+        mate: &mut [u32],
+        mut count: usize,
+        start: &mut [usize],
+        adj: &mut Vec<u32>,
+    ) -> usize {
+        let size = mate.len();
+        let mut degree: Vec<_> = start.windows(2).map(|p| p[1] - p[0]).collect();
+        let mut leaves: Vec<_> = (0..size).filter(|&v| degree[v] == 1).collect();
+        while let Some(u) = leaves.pop() {
+            if degree[u] != 1 {
+                continue;
+            }
+            let v = adj[start[u]..start[u + 1]]
+                .iter()
+                .map(|&v| v as usize)
+                .find(|&v| degree[v] != 0)
+                .unwrap();
+            // A maximum matching can pair a free leaf with its only neighbor.
+            if mate[u] == size as u32 {
+                let old = mate[v] as usize;
+                if old == size {
+                    count += 1;
+                } else {
+                    mate[old] = size as u32;
+                }
+                mate[u] = v as u32;
+                mate[v] = u as u32;
+            }
+            degree[u] = 0;
+            degree[v] = 0;
+            for &x in &adj[start[v]..start[v + 1]] {
+                let d = &mut degree[x as usize];
+                if *d != 0 {
+                    *d -= 1;
+                    if *d == 1 {
+                        leaves.push(x as usize);
+                    }
+                }
+            }
+        }
+        let mut write = 0;
+        for u in 0..size {
+            let from = start[u];
+            start[u] = write;
+            if degree[u] != 0 {
+                for read in from..start[u + 1] {
+                    let v = adj[read];
+                    if degree[v as usize] != 0 {
+                        adj[write] = v;
+                        write += 1;
+                    }
+                }
+            }
+        }
+        adj.truncate(write);
+        start[size] = write;
+        count
+    }
+
+    fn freeze_certified_components(
+        mate: &[u32],
+        edges: impl Iterator<Item = (usize, usize)>,
+        active: &mut [bool],
+    ) {
+        let size = mate.len();
+        let mut base: Vec<_> = (0..size as u32).collect();
+        let mut exposed: Vec<_> = mate.iter().map(|&v| u8::from(v == size as u32)).collect();
+        for (u, v) in edges {
+            if base[u] != base[v] && active[u] && active[v] {
+                let u = find(&mut base, u);
+                let v = find(&mut base, v);
+                if u != v {
+                    base[u] = v as u32;
+                    exposed[v] = (exposed[u] + exposed[v]).min(2);
+                }
+            }
+        }
+        for (u, keep) in active.iter_mut().enumerate() {
+            // A component with at most one exposed vertex meets its own upper bound.
+            *keep &= exposed[find(&mut base, u)] >= 2;
+        }
+    }
+
+    fn certifies_maximum(
+        mate: &[u32],
+        degree: &[usize],
+        edges: impl Iterator<Item = (usize, usize)>,
+    ) -> bool {
         use std::cmp::Ordering::{Greater, Less};
 
         let size = mate.len();
@@ -304,15 +354,15 @@ impl GeneralMatching {
         // one exposed vertex.
         let role: Vec<_> = (0..size)
             .map(|v| {
-                if mate[v] == size {
+                if mate[v] == size as u32 {
                     Less
                 } else {
-                    degree[v].cmp(&degree[mate[v]])
+                    degree[v].cmp(&degree[mate[v] as usize])
                 }
             })
             .collect();
-        let mut base: Vec<_> = (0..size).collect();
-        for &(u, v) in edges {
+        let mut base: Vec<_> = (0..size as u32).collect();
+        for (u, v) in edges {
             if role[u] == Greater || role[v] == Greater || base[u] == base[v] {
                 continue;
             }
@@ -324,19 +374,19 @@ impl GeneralMatching {
             // A component's root is exposed in the remaining matching if any vertex is.
             match (role[u], role[v]) {
                 (Less, Less) => return false,
-                (_, Less) => base[u] = v,
-                _ => base[v] = u,
+                (_, Less) => base[u] = v as u32,
+                _ => base[v] = u as u32,
             }
         }
         true
     }
 }
 
-fn find(base: &mut [usize], mut v: usize) -> usize {
-    while base[v] != v {
-        let parent = base[v];
+fn find(base: &mut [u32], mut v: usize) -> usize {
+    while base[v] as usize != v {
+        let parent = base[v] as usize;
         base[v] = base[parent];
-        v = base[v];
+        v = base[v] as usize;
     }
     v
 }
@@ -344,56 +394,96 @@ fn find(base: &mut [usize], mut v: usize) -> usize {
 struct Search<'a> {
     size: usize,
     start: &'a [usize],
-    adj: &'a [usize],
-    mate: &'a mut [usize],
+    adj: &'a [u32],
+    mate: &'a mut [u32],
     matching_size: usize,
-    parent: Vec<usize>,
-    base: Vec<usize>,
+    parent: Vec<u32>,
+    base: Vec<u32>,
     state: Vec<u8>,
+    tree: Vec<u32>,
     seen: Vec<usize>,
-    queue: Vec<usize>,
+    queue: VecDeque<(usize, usize)>,
     timestamp: usize,
 }
 impl Search<'_> {
-    fn compute(&mut self) {
+    fn compute(&mut self, upper: usize) {
         for u in 0..self.size {
-            if self.mate[u] != self.size {
+            if self.mate[u] != self.size as u32 {
                 continue;
             }
             if let Some(&v) = self.adj[self.start[u]..self.start[u + 1]]
                 .iter()
-                .find(|&&v| self.mate[v] == self.size)
+                .find(|&&v| self.mate[v as usize] == self.size as u32)
             {
-                self.mate[u] = v;
-                self.mate[v] = u;
+                let v = v as usize;
+                self.mate[u] = v as u32;
+                self.mate[v] = u as u32;
                 self.matching_size += 1;
             } else if let Some((&v, rest)) =
                 self.adj[self.start[u]..self.start[u + 1]].split_first()
                 && rest.iter().all(|&w| w == v)
             {
-                let old = self.mate[v];
-                self.mate[old] = self.size;
-                self.mate[v] = u;
-                self.mate[u] = v;
+                let v = v as usize;
+                let old = self.mate[v] as usize;
+                self.mate[old] = self.size as u32;
+                self.mate[v] = u as u32;
+                self.mate[u] = v as u32;
             }
         }
-        let mut free = (0..self.size)
-            .filter(|&v| self.mate[v] == self.size && self.start[v] != self.start[v + 1])
-            .count();
-        if free < 2 {
-            return;
+        let mut roots: Vec<_> = (0..self.size)
+            .filter(|&v| self.mate[v] == self.size as u32 && self.start[v] != self.start[v + 1])
+            .collect();
+        if roots.len() >= 64 && self.adj.len() / 4 <= upper {
+            let mut seen = vec![false; self.size];
+            let mut vertices = Vec::new();
+            let mut component_roots = Vec::new();
+            for root in roots {
+                if seen[root] {
+                    continue;
+                }
+                vertices.clear();
+                vertices.push(root);
+                seen[root] = true;
+                let mut head = 0;
+                while head < vertices.len() {
+                    let u = vertices[head];
+                    head += 1;
+                    for &v in &self.adj[self.start[u]..self.start[u + 1]] {
+                        let v = v as usize;
+                        if !seen[v] {
+                            seen[v] = true;
+                            vertices.push(v);
+                        }
+                    }
+                }
+                component_roots.clear();
+                component_roots.extend(
+                    vertices
+                        .iter()
+                        .copied()
+                        .filter(|&v| self.mate[v] == self.size as u32),
+                );
+                self.augment_roots(&mut component_roots, Some(&vertices));
+            }
+        } else {
+            self.augment_roots(&mut roots, None);
         }
+    }
 
-        for v in 0..self.size {
-            if self.mate[v] == self.size && self.start[v] != self.start[v + 1] {
-                free -= 1;
-                if self.augment_from(v) {
-                    self.matching_size += 1;
-                    free -= 1;
+    fn augment_roots(&mut self, roots: &mut Vec<usize>, component: Option<&[usize]>) {
+        while roots.len() >= 2 {
+            let before = self.matching_size;
+            self.augment_forest(roots);
+            if self.matching_size == before {
+                break;
+            }
+            roots.retain(|&v| self.mate[v] == self.size as u32);
+            if let Some(vertices) = component {
+                for &v in vertices {
+                    self.state[v] = Self::UNSEEN;
                 }
-                if free < 2 {
-                    break;
-                }
+            } else {
+                self.state.fill(Self::UNSEEN);
             }
         }
     }
@@ -412,92 +502,113 @@ impl Search<'_> {
                     return u;
                 }
                 self.seen[u] = self.timestamp;
-                u = find(&mut self.base, self.parent[self.mate[u]]);
+                u = find(&mut self.base, self.parent[self.mate[u] as usize] as usize);
             }
             swap(&mut u, &mut v);
         }
     }
 
-    fn contract(&mut self, mut v: usize, mut child: usize, ancestor: usize) {
+    fn contract(&mut self, mut v: usize, mut child: usize, ancestor: usize, root: u32) {
         while find(&mut self.base, v) != ancestor {
-            self.parent[v] = child;
-            child = self.mate[v];
+            self.parent[v] = child as u32;
+            child = self.mate[v] as usize;
             if self.state[child] == Self::INNER {
                 self.state[child] = Self::OUTER;
-                self.queue.push(child);
+                self.tree[child] = root;
+                self.queue.push_back((child, self.start[child]));
             }
-            if self.base[v] == v {
-                self.base[v] = ancestor;
+            if self.base[v] as usize == v {
+                self.base[v] = ancestor as u32;
             }
-            if self.base[child] == child {
-                self.base[child] = ancestor;
+            if self.base[child] as usize == child {
+                self.base[child] = ancestor as u32;
             }
-            v = self.parent[child];
+            v = self.parent[child] as usize;
         }
     }
 
-    fn augment(&mut self, mut u: usize, mut v: usize) {
-        for &outer in &self.queue {
-            self.base[outer] = outer;
-            self.state[outer] = Self::UNSEEN;
-            let inner = self.mate[outer];
-            if inner != self.size {
-                self.base[inner] = inner;
-                self.state[inner] = Self::UNSEEN;
+    fn augment(&mut self, u: usize, v: usize) {
+        let stems = [self.mate[u] as usize, self.mate[v] as usize];
+        self.mate[u] = v as u32;
+        self.mate[v] = u as u32;
+        for mut v in stems {
+            while v != self.size {
+                let u = self.parent[v] as usize;
+                let next = self.mate[u] as usize;
+                self.mate[u] = v as u32;
+                self.mate[v] = u as u32;
+                v = next;
             }
-        }
-        while u != self.size {
-            let next = self.mate[u];
-            self.mate[u] = v;
-            self.mate[v] = u;
-            v = next;
-            u = self.parent[v];
         }
     }
 
-    fn augment_from(&mut self, root: usize) -> bool {
+    fn augment_forest(&mut self, roots: &[usize]) {
         self.queue.clear();
-        self.state[root] = Self::OUTER;
-        self.queue.push(root);
-        let mut head = 0;
-        while head < self.queue.len() {
-            let u = self.queue[head];
-            head += 1;
-            for edge in self.start[u]..self.start[u + 1] {
-                let v = self.adj[edge];
+        for &root in roots {
+            self.state[root] = Self::OUTER;
+            self.base[root] = root as u32;
+            self.tree[root] = root as u32;
+            self.queue.push_back((root, self.start[root]));
+        }
+        let mut remaining = roots.len();
+        let mut scanned = 0;
+        while let Some((u, start)) = self.queue.pop_front() {
+            let root = self.tree[u];
+            // A used tree is frozen for this phase. Its new matching stays within
+            // the two trees joined by the augmentation.
+            if self.mate[root as usize] != self.size as u32 {
+                continue;
+            }
+            let end = self.start[u + 1];
+            let mut edge = start;
+            while edge < end {
+                let v = self.adj[edge] as usize;
+                edge += 1;
                 if self.state[v] == Self::UNSEEN {
-                    self.parent[v] = u;
-                    if self.mate[v] == self.size {
-                        self.augment(u, v);
-                        return true;
-                    }
+                    self.parent[v] = u as u32;
                     self.state[v] = Self::INNER;
-                    let v = self.mate[v];
-                    self.state[v] = Self::OUTER;
-                    self.queue.push(v);
-                    if let Some(&end) = self.adj[self.start[v]..self.start[v + 1]]
-                        .iter()
-                        .find(|&&w| self.mate[w] == self.size && self.state[w] == Self::UNSEEN)
-                    {
-                        self.augment(v, end);
-                        return true;
+                    self.base[v] = v as u32;
+                    let w = self.mate[v] as usize;
+                    self.state[w] = Self::OUTER;
+                    self.base[w] = w as u32;
+                    self.tree[w] = root;
+                    self.queue.push_back((w, self.start[w]));
+                    if edge < end {
+                        // Give the other trees a turn before growing another branch.
+                        self.queue.push_back((u, edge));
                     }
-                } else if self.state[v] == Self::OUTER
-                    && self.base[u] != self.base[v]
-                    && find(&mut self.base, u) != find(&mut self.base, v)
-                {
-                    let ancestor = self.lca(u, v);
-                    self.contract(u, v, ancestor);
-                    self.contract(v, u, ancestor);
+                    break;
+                } else if self.state[v] == Self::OUTER {
+                    let other = self.tree[v];
+                    if other != root {
+                        if self.mate[other as usize] != self.size as u32 {
+                            // A restart can revisit the frozen trees with the new matching.
+                            if remaining != roots.len()
+                                && scanned + (edge - start) <= self.adj.len() / 256
+                            {
+                                return;
+                            }
+                            continue;
+                        }
+                        self.augment(u, v);
+                        self.matching_size += 1;
+                        remaining -= 2;
+                        if remaining < 2 {
+                            return;
+                        }
+                        break;
+                    }
+                    if self.base[u] != self.base[v]
+                        && find(&mut self.base, u) != find(&mut self.base, v)
+                    {
+                        let ancestor = self.lca(u, v);
+                        self.contract(u, v, ancestor, root);
+                        self.contract(v, u, ancestor, root);
+                    }
                 }
             }
+            scanned += edge - start;
         }
-        // Edges from this tree to unsearched vertices leave inner vertices.
-        // An alternating path entering it cannot leave through another inner vertex.
-        for &v in &self.queue {
-            self.state[v] = Self::INNER;
-        }
-        false
     }
 }
 
@@ -542,12 +653,12 @@ mod tests {
         const N: usize = 10;
         let mut rng = Xorshift::default();
         for _ in 0..Q {
-            rand!(rng, n: 1..=N);
+            rand!(rng, n: 1..=N, sparsity: 1..=3usize);
             let mut edges = vec![];
             for i in 0..n {
                 for j in i + 1..n {
-                    rand!(rng, b: 0..2usize);
-                    if b == 1 {
+                    rand!(rng, b: 0..sparsity);
+                    if b == 0 {
                         edges.push((i, j));
                     }
                 }
@@ -628,5 +739,29 @@ mod tests {
                 used[v] = true;
             }
         }
+    }
+
+    #[test]
+    fn matching_across_search_phases() {
+        let mut edges = Vec::new();
+        let mut matched = Vec::new();
+        let mut v = 4;
+        for (start, end) in [(0, 1), (0, 3), (2, 1)] {
+            for _ in 0..2 {
+                edges.extend([(start, v), (v + 1, v + 2), (v + 3, v + 4), (v + 5, end)]);
+                matched.extend([(v, v + 1), (v + 2, v + 3), (v + 4, v + 5)]);
+                v += 6;
+            }
+        }
+        edges.extend(matched);
+        // The free vertices of the triangles and two edges removed as leaves let the search
+        // run per component.
+        let size = v + 3 * 64 + 4;
+        for u in (v..size - 4).step_by(3) {
+            edges.extend([(u, u + 1), (u + 1, u + 2), (u + 2, u)]);
+        }
+        edges.extend([(size - 4, size - 3), (size - 2, size - 1)]);
+        let pairs = GeneralMatching::from_edges(size, &edges).maximum_matching();
+        assert_eq!(pairs.len(), v / 2 + 64 + 2);
     }
 }
