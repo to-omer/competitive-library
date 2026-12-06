@@ -1,6 +1,6 @@
 use std::alloc::{GlobalAlloc, Layout, System};
 
-/// A system allocator that aligns allocations of at least 2 MiB for transparent huge pages
+/// A system allocator that aligns allocations of at least 256 KiB for transparent huge pages
 /// on Linux x86-64. Select it with `#[global_allocator]` or `main!(huge_pages; ...)`.
 /// Large allocations are rounded up to a multiple of 2 MiB; other targets use `System`.
 /// The `main!` option requires the `HugePageAllocator` snippet alongside `main`.
@@ -70,7 +70,7 @@ fn page_layout(layout: Layout) -> Option<Layout> {
 }
 
 fn use_huge_pages(size: usize) -> bool {
-    cfg!(all(target_os = "linux", target_arch = "x86_64")) && size >= 1 << 21
+    cfg!(all(target_os = "linux", target_arch = "x86_64")) && size >= 1 << 18
 }
 
 #[cfg(test)]
@@ -79,7 +79,16 @@ mod tests {
 
     #[test]
     fn test_allocation() {
-        let sizes = [1, 4096, (1 << 21) - 1, 1 << 21, (1 << 21) + 1, 1 << 22];
+        let sizes = [
+            1,
+            4096,
+            (1 << 18) - 1,
+            1 << 18,
+            (1 << 21) - 1,
+            1 << 21,
+            (1 << 21) + 1,
+            1 << 22,
+        ];
         for align in [1, 64, 1 << 22] {
             for &size in &sizes {
                 unsafe {
@@ -92,8 +101,7 @@ mod tests {
                             .iter()
                             .all(|&x| x == 0)
                     );
-                    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
-                    if size >= 1 << 21 {
+                    if use_huge_pages(size) {
                         assert_eq!(ptr.addr() % (1 << 21), 0);
                     }
                     std::ptr::write_bytes(ptr, 0x5a, size);

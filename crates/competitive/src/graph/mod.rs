@@ -12,7 +12,7 @@ use crate::{
     },
     math::Matrix,
     num::{Bounded, One, Zero},
-    tools::{MarkedScan, PartialIgnoredOrd, Scan, ScanSource, comparator},
+    tools::{MarkedScan, PartialIgnoredOrd, Scan, ScanSource, comparator, prefetch_block},
     tree::{Cluster, StaticTopTreeDp, XorLinkedRootedTree},
 };
 
@@ -149,5 +149,5 @@ mod topological_sort;
     include("EdgeListGraph", "XorLinkedRootedTree", "zero_one")
 )]
 mod tree_diameter;
-#[codesnip::entry("TwoSatisfiability", include("StronglyConnectedComponent"))]
+#[codesnip::entry("TwoSatisfiability", include("avx_helper"))]
 mod two_satisfiability;
