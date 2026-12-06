@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Partners","Status"],"fn":["find"],"struct":["GeneralMatching","Search"]};
+window.SIDEBAR_ITEMS = {"enum":["Status"],"fn":["find"],"struct":["GeneralMatching","Search"]};
