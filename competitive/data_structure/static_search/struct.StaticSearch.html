@@ -181,42 +181,7 @@ directly instead.</p>
 <span data-nosnippet>57</span>            }
 <span data-nosnippet>58</span>        }
 <span data-nosnippet>59</span>    }
-<span data-nosnippet>60</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/geometry/area_of_union_of_rectangles.rs.html#12&#34;,&#34;line 12&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/area_of_union_of_rectangles.rs (<a href="../../../src/competitive/geometry/area_of_union_of_rectangles.rs.html#12">line 12</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>4</span><span class="kw">pub fn </span>area_of_union_of_rectangles(rectangles: <span class="kw-2">&amp;</span>[(u32, u32, u32, u32)]) -&gt; u64 {
-<span data-nosnippet>5</span>    <span class="kw">let </span>endpoints: Vec&lt;<span class="kw">_</span>&gt; = rectangles.iter().flat_map(|<span class="kw-2">&amp;</span>(<span class="kw">_</span>, d, <span class="kw">_</span>, u)| [d, u]).collect();
-<span data-nosnippet>6</span>    <span class="kw">let </span><span class="kw-2">mut </span>ys = endpoints.clone();
-<span data-nosnippet>7</span>    ys.radix_sort_by_key(|<span class="kw-2">&amp;</span>y| y);
-<span data-nosnippet>8</span>    ys.dedup();
-<span data-nosnippet>9</span>    <span class="kw">if </span>ys.len() &lt; <span class="number">2 </span>{
-<span data-nosnippet>10</span>        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>11</span>    }
-<span data-nosnippet>12</span>    <span class="kw">let </span>search = <span class="highlight focus">StaticSearch::from_sorted</span>(<span class="kw-2">&amp;</span>ys);
-<span data-nosnippet>13</span>    <span class="kw">let </span><span class="kw-2">mut </span>positions = <span class="macro">vec!</span>[<span class="number">0</span>; endpoints.len()];
-<span data-nosnippet>14</span>    search.lower_bound_batch(<span class="kw-2">&amp;</span>endpoints, <span class="kw-2">&amp;mut </span>positions);
-<span data-nosnippet>15</span>    <span class="kw">let </span><span class="kw-2">mut </span>events: Vec&lt;<span class="kw">_</span>&gt; = rectangles
-<span data-nosnippet>16</span>        .iter()
-<span data-nosnippet>17</span>        .zip(positions.as_chunks().<span class="number">0</span>)
-<span data-nosnippet>18</span>        .flat_map(|(<span class="kw-2">&amp;</span>(l, <span class="kw">_</span>, r, <span class="kw">_</span>), <span class="kw-2">&amp;</span>[d, u])| {
-<span data-nosnippet>19</span>            <span class="kw">let </span>d = d <span class="kw">as </span>u32;
-<span data-nosnippet>20</span>            <span class="kw">let </span>u = u <span class="kw">as </span>u32;
-<span data-nosnippet>21</span>            [(l, d, u, <span class="number">1</span>), (r, d, u, -<span class="number">1</span>)]
-<span data-nosnippet>22</span>        })
-<span data-nosnippet>23</span>        .collect();
-<span data-nosnippet>24</span>    events.radix_sort_by_key(|<span class="kw-2">&amp;</span>(x, ..)| x);
-<span data-nosnippet>25</span>    <span class="kw">let </span><span class="kw-2">mut </span>seg = LazySegmentTree::&lt;RangeMinCountRangeAdd&lt;i32&gt;&gt;::from_vec(
-<span data-nosnippet>26</span>        ys.windows(<span class="number">2</span>).map(|w| (<span class="number">0</span>, (w[<span class="number">1</span>] - w[<span class="number">0</span>]) <span class="kw">as </span>usize)).collect(),
-<span data-nosnippet>27</span>    );
-<span data-nosnippet>28</span>    <span class="kw">let </span>height = (ys[ys.len() - <span class="number">1</span>] - ys[<span class="number">0</span>]) <span class="kw">as </span>usize;
-<span data-nosnippet>29</span>    <span class="kw">let </span><span class="kw-2">mut </span>prev_x = <span class="number">0</span>;
-<span data-nosnippet>30</span>    <span class="kw">let </span><span class="kw-2">mut </span>area = <span class="number">0</span>;
-<span data-nosnippet>31</span>    <span class="kw">for </span>(x, d, u, delta) <span class="kw">in </span>events {
-<span data-nosnippet>32</span>        <span class="kw">let </span>(minimum, count) = seg.fold_all();
-<span data-nosnippet>33</span>        <span class="kw">let </span>covered = height - <span class="kw">if </span>minimum == <span class="number">0 </span>{ count } <span class="kw">else </span>{ <span class="number">0 </span>};
-<span data-nosnippet>34</span>        area += (x - prev_x) <span class="kw">as </span>u64 * covered <span class="kw">as </span>u64;
-<span data-nosnippet>35</span>        seg.update(d <span class="kw">as </span>usize..u <span class="kw">as </span>usize, delta);
-<span data-nosnippet>36</span>        prev_x = x;
-<span data-nosnippet>37</span>    }
-<span data-nosnippet>38</span>    area
-<span data-nosnippet>39</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[51,51],&#34;../../../src/library_checker/data_structure/ordered_set.rs.html#63&#34;,&#34;line 63&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/ordered_set.rs (<a href="../../../src/library_checker/data_structure/ordered_set.rs.html#63">line 63</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>12</span><span class="kw">pub fn </span>ordered_set(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>60</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[51,51],&#34;../../../src/library_checker/data_structure/ordered_set.rs.html#63&#34;,&#34;line 63&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/ordered_set.rs (<a href="../../../src/library_checker/data_structure/ordered_set.rs.html#63">line 63</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>12</span><span class="kw">pub fn </span>ordered_set(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>13</span>    <span class="macro">prepare_io!</span>(buffered; reader, writer);
 <span data-nosnippet>14</span>    <span class="macro">sc!</span>(n, q, a: [u32; n], queries: [(u8, u32); q]);
 <span data-nosnippet>15</span>    <span class="kw">let </span><span class="kw-2">mut </span>updates: Vec&lt;<span class="kw">_</span>&gt; = queries
@@ -487,42 +452,7 @@ for query-heavy workloads.</p>
 <span data-nosnippet>57</span>            }
 <span data-nosnippet>58</span>        }
 <span data-nosnippet>59</span>    }
-<span data-nosnippet>60</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../src/competitive/geometry/area_of_union_of_rectangles.rs.html#14&#34;,&#34;line 14&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/area_of_union_of_rectangles.rs (<a href="../../../src/competitive/geometry/area_of_union_of_rectangles.rs.html#14">line 14</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>4</span><span class="kw">pub fn </span>area_of_union_of_rectangles(rectangles: <span class="kw-2">&amp;</span>[(u32, u32, u32, u32)]) -&gt; u64 {
-<span data-nosnippet>5</span>    <span class="kw">let </span>endpoints: Vec&lt;<span class="kw">_</span>&gt; = rectangles.iter().flat_map(|<span class="kw-2">&amp;</span>(<span class="kw">_</span>, d, <span class="kw">_</span>, u)| [d, u]).collect();
-<span data-nosnippet>6</span>    <span class="kw">let </span><span class="kw-2">mut </span>ys = endpoints.clone();
-<span data-nosnippet>7</span>    ys.radix_sort_by_key(|<span class="kw-2">&amp;</span>y| y);
-<span data-nosnippet>8</span>    ys.dedup();
-<span data-nosnippet>9</span>    <span class="kw">if </span>ys.len() &lt; <span class="number">2 </span>{
-<span data-nosnippet>10</span>        <span class="kw">return </span><span class="number">0</span>;
-<span data-nosnippet>11</span>    }
-<span data-nosnippet>12</span>    <span class="kw">let </span>search = StaticSearch::from_sorted(<span class="kw-2">&amp;</span>ys);
-<span data-nosnippet>13</span>    <span class="kw">let </span><span class="kw-2">mut </span>positions = <span class="macro">vec!</span>[<span class="number">0</span>; endpoints.len()];
-<span data-nosnippet>14</span>    search.<span class="highlight focus">lower_bound_batch</span>(<span class="kw-2">&amp;</span>endpoints, <span class="kw-2">&amp;mut </span>positions);
-<span data-nosnippet>15</span>    <span class="kw">let </span><span class="kw-2">mut </span>events: Vec&lt;<span class="kw">_</span>&gt; = rectangles
-<span data-nosnippet>16</span>        .iter()
-<span data-nosnippet>17</span>        .zip(positions.as_chunks().<span class="number">0</span>)
-<span data-nosnippet>18</span>        .flat_map(|(<span class="kw-2">&amp;</span>(l, <span class="kw">_</span>, r, <span class="kw">_</span>), <span class="kw-2">&amp;</span>[d, u])| {
-<span data-nosnippet>19</span>            <span class="kw">let </span>d = d <span class="kw">as </span>u32;
-<span data-nosnippet>20</span>            <span class="kw">let </span>u = u <span class="kw">as </span>u32;
-<span data-nosnippet>21</span>            [(l, d, u, <span class="number">1</span>), (r, d, u, -<span class="number">1</span>)]
-<span data-nosnippet>22</span>        })
-<span data-nosnippet>23</span>        .collect();
-<span data-nosnippet>24</span>    events.radix_sort_by_key(|<span class="kw-2">&amp;</span>(x, ..)| x);
-<span data-nosnippet>25</span>    <span class="kw">let </span><span class="kw-2">mut </span>seg = LazySegmentTree::&lt;RangeMinCountRangeAdd&lt;i32&gt;&gt;::from_vec(
-<span data-nosnippet>26</span>        ys.windows(<span class="number">2</span>).map(|w| (<span class="number">0</span>, (w[<span class="number">1</span>] - w[<span class="number">0</span>]) <span class="kw">as </span>usize)).collect(),
-<span data-nosnippet>27</span>    );
-<span data-nosnippet>28</span>    <span class="kw">let </span>height = (ys[ys.len() - <span class="number">1</span>] - ys[<span class="number">0</span>]) <span class="kw">as </span>usize;
-<span data-nosnippet>29</span>    <span class="kw">let </span><span class="kw-2">mut </span>prev_x = <span class="number">0</span>;
-<span data-nosnippet>30</span>    <span class="kw">let </span><span class="kw-2">mut </span>area = <span class="number">0</span>;
-<span data-nosnippet>31</span>    <span class="kw">for </span>(x, d, u, delta) <span class="kw">in </span>events {
-<span data-nosnippet>32</span>        <span class="kw">let </span>(minimum, count) = seg.fold_all();
-<span data-nosnippet>33</span>        <span class="kw">let </span>covered = height - <span class="kw">if </span>minimum == <span class="number">0 </span>{ count } <span class="kw">else </span>{ <span class="number">0 </span>};
-<span data-nosnippet>34</span>        area += (x - prev_x) <span class="kw">as </span>u64 * covered <span class="kw">as </span>u64;
-<span data-nosnippet>35</span>        seg.update(d <span class="kw">as </span>usize..u <span class="kw">as </span>usize, delta);
-<span data-nosnippet>36</span>        prev_x = x;
-<span data-nosnippet>37</span>    }
-<span data-nosnippet>38</span>    area
-<span data-nosnippet>39</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[57,57],&#34;../../../src/library_checker/data_structure/ordered_set.rs.html#69&#34;,&#34;line 69&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/ordered_set.rs (<a href="../../../src/library_checker/data_structure/ordered_set.rs.html#69">line 69</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>12</span><span class="kw">pub fn </span>ordered_set(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>60</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[57,57],&#34;../../../src/library_checker/data_structure/ordered_set.rs.html#69&#34;,&#34;line 69&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/ordered_set.rs (<a href="../../../src/library_checker/data_structure/ordered_set.rs.html#69">line 69</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>12</span><span class="kw">pub fn </span>ordered_set(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>13</span>    <span class="macro">prepare_io!</span>(buffered; reader, writer);
 <span data-nosnippet>14</span>    <span class="macro">sc!</span>(n, q, a: [u32; n], queries: [(u8, u32); q]);
 <span data-nosnippet>15</span>    <span class="kw">let </span><span class="kw-2">mut </span>updates: Vec&lt;<span class="kw">_</span>&gt; = queries

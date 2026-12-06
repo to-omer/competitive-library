@@ -1,0 +1,117 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `sweep_avx2` fn in crate `competitive`."><title>sweep_avx2 in competitive::geometry::area_of_union_of_rectangles - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (522d96a57 2026-12-05)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">sweep_avx2</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>geometry::<wbr>area_<wbr>of_<wbr>union_<wbr>of_<wbr>rectangles</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">geometry</a>::<wbr><a href="index.html">area_of_union_of_rectangles</a></div><h1>Function <span class="fn">sweep_<wbr>avx2</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/geometry/area_of_union_of_rectangles.rs.html#114-118">Source</a> </span></div><pre class="rust item-decl"><code>fn sweep_avx2(events: &amp;[(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>)], ys: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>]) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[35,35],&#34;../../../src/competitive/geometry/area_of_union_of_rectangles.rs.html#41&#34;,&#34;line 41&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/area_of_union_of_rectangles.rs (<a href="../../../src/competitive/geometry/area_of_union_of_rectangles.rs.html#41">line 41</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>6</span><span class="kw">pub fn </span>area_of_union_of_rectangles(rectangles: <span class="kw-2">&amp;</span>[(u32, u32, u32, u32)]) -&gt; u64 {
+<span data-nosnippet>7</span>    <span class="kw">let </span>capacity = <span class="number">2 </span>* rectangles.len();
+<span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>endpoints = Vec::with_capacity(capacity);
+<span data-nosnippet>9</span>    <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>(l, d, r, u)) <span class="kw">in </span>rectangles.iter().enumerate() {
+<span data-nosnippet>10</span>        <span class="kw">if </span>l &lt; r &amp;&amp; d &lt; u {
+<span data-nosnippet>11</span>            endpoints.push((d, <span class="number">2 </span>* i <span class="kw">as </span>u32));
+<span data-nosnippet>12</span>            endpoints.push((u, <span class="number">2 </span>* i <span class="kw">as </span>u32 + <span class="number">1</span>));
+<span data-nosnippet>13</span>        }
+<span data-nosnippet>14</span>    }
+<span data-nosnippet>15</span>    <span class="kw">if </span>endpoints.is_empty() {
+<span data-nosnippet>16</span>        <span class="kw">return </span><span class="number">0</span>;
+<span data-nosnippet>17</span>    }
+<span data-nosnippet>18</span>    endpoints.radix_sort_by_key(|<span class="kw-2">&amp;</span>(y, <span class="kw">_</span>)| y);
+<span data-nosnippet>19</span>    <span class="kw">let </span><span class="kw-2">mut </span>ranks = <span class="macro">vec!</span>[<span class="number">0</span>; capacity];
+<span data-nosnippet>20</span>    <span class="kw">let </span><span class="kw-2">mut </span>ys = Vec::with_capacity(endpoints.len());
+<span data-nosnippet>21</span>    ys.push(endpoints[<span class="number">0</span>].<span class="number">0</span>);
+<span data-nosnippet>22</span>    <span class="kw">for </span>(y, slot) <span class="kw">in </span>endpoints {
+<span data-nosnippet>23</span>        <span class="kw">if </span>y != ys[ys.len() - <span class="number">1</span>] {
+<span data-nosnippet>24</span>            ys.push(y);
+<span data-nosnippet>25</span>        }
+<span data-nosnippet>26</span>        ranks[slot <span class="kw">as </span>usize] = (ys.len() - <span class="number">1</span>) <span class="kw">as </span>u32;
+<span data-nosnippet>27</span>    }
+<span data-nosnippet>28</span>
+<span data-nosnippet>29</span>    <span class="kw">let </span><span class="kw-2">mut </span>events = Vec::with_capacity(capacity);
+<span data-nosnippet>30</span>    <span class="kw">for </span>(<span class="kw-2">&amp;</span>(l, <span class="kw">_</span>, r, <span class="kw">_</span>), <span class="kw-2">&amp;</span>[d, u]) <span class="kw">in </span>rectangles.iter().zip(ranks.as_chunks().<span class="number">0</span>) {
+<span data-nosnippet>31</span>        <span class="kw">if </span>d &lt; u {
+<span data-nosnippet>32</span>            events.push((l, d, u));
+<span data-nosnippet>33</span>            events.push((r, u, d));
+<span data-nosnippet>34</span>        }
+<span data-nosnippet>35</span>    }
+<span data-nosnippet>36</span>    events.radix_sort_by_key(|<span class="kw-2">&amp;</span>(x, <span class="kw">_</span>, <span class="kw">_</span>)| x);
+<span data-nosnippet>37</span>
+<span data-nosnippet>38</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>39</span>    </span><span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>40</span>        <span class="comment">// SAFETY: AVX2 was detected above.
+<span data-nosnippet>41</span>        </span><span class="kw">return unsafe </span>{ <span class="highlight focus">sweep_avx2</span>(<span class="kw-2">&amp;</span>events, <span class="kw-2">&amp;</span>ys) };
+<span data-nosnippet>42</span>    }
+<span data-nosnippet>43</span>    sweep::&lt;<span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;</span>events, <span class="kw-2">&amp;</span>ys, CoverageBlock::update_scalar)
+<span data-nosnippet>44</span>}</code></pre></div></div></div></section></div></main></body></html>

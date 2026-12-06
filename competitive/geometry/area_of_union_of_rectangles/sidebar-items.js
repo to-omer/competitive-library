@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["area_of_union_of_rectangles"]};
+window.SIDEBAR_ITEMS = {"constant":["WIDTH"],"fn":["area_of_union_of_rectangles","sweep","sweep_avx2","update"],"struct":["CoverageBlock"]};
