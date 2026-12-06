@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["TwoSatisfiability"]};
+window.SIDEBAR_ITEMS = {"constant":["LAG"],"enum":["Step"],"struct":["Graph","Search","TwoSatisfiability"]};

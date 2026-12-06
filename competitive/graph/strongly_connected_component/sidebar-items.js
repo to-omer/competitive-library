@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["StronglyConnectedComponent"]};
+window.SIDEBAR_ITEMS = {"fn":["bits","compress_avx2","decompose","decompose_permutation","kahn","keep_rest","keep_rest_avx2","link_edges","scan","scan_avx2","write_sinks","write_sinks_avx2"],"struct":["StronglyConnectedComponent"]};
