@@ -517,36 +517,30 @@ fn decompose(
 }
 
 /// Splits a graph whose vertices all have in- and out-degree one into its cycles. Walkers
-/// claim vertices in turn so that their cache misses overlap; a walker that reaches a claimed
-/// vertex unites its walk with the owner's.
+/// claim vertices in turn so that their cache misses overlap. As every vertex has one
+/// predecessor, a walk ends at the first vertex of a walk, so the walks it runs into form
+/// one cycle of walks per cycle of the graph.
 #[codesnip::entry("StronglyConnectedComponent")]
 fn decompose_permutation(mut rows: Vec<u64>) -> StronglyConnectedComponent {
     const WALKERS: usize = 16;
     const CLAIMED: u64 = 1 << 63;
     let n = rows.len();
-    let mut parent: Vec<u32> = Vec::new();
+    // The walk that each walk runs into.
+    let mut runs_into: Vec<u32> = Vec::new();
     let mut scan = 0;
-    let mut start = |rows: &mut [u64], parent: &mut Vec<u32>| {
+    let mut start = |rows: &mut [u64], runs_into: &mut Vec<u32>| {
         while scan < n && rows[scan] >= CLAIMED {
             scan += 1;
         }
         let v = *rows.get(scan)?;
-        let id = parent.len() as u32;
-        parent.push(id);
+        let id = runs_into.len() as u32;
+        runs_into.push(id);
         rows[scan] = CLAIMED | u64::from(id);
         let next = v as u32 - 1;
         prefetch_block(&rows[next as usize]);
         Some((next, id))
     };
-    let find = |parent: &mut [u32], mut x: u32| {
-        while parent[x as usize] != x {
-            let grand = parent[parent[x as usize] as usize];
-            parent[x as usize] = grand;
-            x = grand;
-        }
-        x
-    };
-    let mut walkers: Vec<(u32, u32)> = std::iter::from_fn(|| start(&mut rows, &mut parent))
+    let mut walkers: Vec<(u32, u32)> = std::iter::from_fn(|| start(&mut rows, &mut runs_into))
         .take(WALKERS)
         .collect();
     while !walkers.is_empty() {
@@ -562,10 +556,8 @@ fn decompose_permutation(mut rows: Vec<u64>) -> StronglyConnectedComponent {
                 j += 1;
                 continue;
             }
-            let a = find(&mut parent, id);
-            let b = find(&mut parent, row as u32);
-            parent[a as usize] = b;
-            if let Some(walker) = start(&mut rows, &mut parent) {
+            runs_into[id as usize] = row as u32;
+            if let Some(walker) = start(&mut rows, &mut runs_into) {
                 walkers[j] = walker;
                 j += 1;
             } else {
@@ -573,26 +565,23 @@ fn decompose_permutation(mut rows: Vec<u64>) -> StronglyConnectedComponent {
             }
         }
     }
-    // Number the cycles at their roots (marked by the top bit), label every walk with its
-    // cycle, and sort the vertices by cycle.
-    const ROOT: u32 = 1 << 31;
+    // Replace the links of each cycle of walks with its number (marked by the top bit), and
+    // sort the vertices by cycle.
+    const LABELED: u32 = 1 << 31;
     let mut cycles = 0;
-    for (x, p) in (0..).zip(&mut parent) {
-        if *p == x {
-            *p = ROOT | cycles;
-            cycles += 1;
+    for x in 0..runs_into.len() {
+        if runs_into[x] & LABELED != 0 {
+            continue;
         }
-    }
-    for x in 0..parent.len() {
-        let mut root = x;
-        while parent[root] & ROOT == 0 {
-            root = parent[root] as usize;
+        let mut y = x;
+        while runs_into[y] & LABELED == 0 {
+            y = std::mem::replace(&mut runs_into[y], LABELED | cycles) as usize;
         }
-        parent[x] = parent[root];
+        cycles += 1;
     }
     let mut starts = vec![0u32; cycles as usize + 1];
     for row in &mut rows {
-        *row = u64::from(parent[*row as u32 as usize] & !ROOT);
+        *row = u64::from(runs_into[*row as u32 as usize] & !LABELED);
         starts[*row as usize] += 1;
     }
     for i in 1..cycles as usize {
