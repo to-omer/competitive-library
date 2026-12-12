@@ -105,13 +105,13 @@ impl GeneralMatching {
     fn complete(mate: &mut [u32], mut count: usize, stored_edges: &[(u32, u32)]) -> (usize, usize) {
         let edges = stored_edges.iter().map(|&(u, v)| (u as usize, v as usize));
         let size = mate.len();
-        let mut degree = vec![0; size];
-        let mut neighbors_xor = vec![0; size];
+        let mut degree = vec![0u32; size];
+        let mut neighbors_xor = vec![0u32; size];
         for (u, v) in edges.clone() {
             degree[u] += 1;
             degree[v] += 1;
-            neighbors_xor[u] ^= v;
-            neighbors_xor[v] ^= u;
+            neighbors_xor[u] ^= v as u32;
+            neighbors_xor[v] ^= u as u32;
         }
         let active_vertices = degree.iter().filter(|&&d| d != 0).count();
         let upper = active_vertices / 2;
@@ -124,7 +124,7 @@ impl GeneralMatching {
         for root in 0..size {
             let mut u = root;
             while degree[u] == 1 {
-                let v = neighbors_xor[u];
+                let v = neighbors_xor[u] as usize;
                 if mate[u] == size as u32 {
                     let old = mate[v] as usize;
                     // A partner already peeled from the graph fixes this matching edge.
@@ -140,7 +140,7 @@ impl GeneralMatching {
                 }
                 degree[u] = 0;
                 degree[v] -= 1;
-                neighbors_xor[v] ^= u;
+                neighbors_xor[v] ^= u as u32;
                 u = v;
             }
         }
@@ -171,8 +171,7 @@ impl GeneralMatching {
         if edges.len() > size.saturating_mul(16) {
             Self::freeze_certified_components(mate, edges.clone(), &mut active);
         }
-        let mut start = degree;
-        start.push(0);
+        let mut start: Vec<_> = degree.into_iter().map(|d| d as usize).chain([0]).collect();
         if active.iter().zip(&start).any(|(&a, &d)| !a && d != 0) {
             start.fill(0);
             for (u, v) in edges.clone() {
@@ -220,14 +219,14 @@ impl GeneralMatching {
         mate: &mut [u32],
         count: usize,
         edges: &[(u32, u32)],
-        mut positions: Vec<usize>,
+        mut positions: Vec<u32>,
         active_vertices: usize,
     ) -> (usize, usize) {
         let size = mate.len();
         let mut vertices = Vec::with_capacity(active_vertices);
         for (v, position) in positions.iter_mut().enumerate() {
             if *position != 0 {
-                *position = vertices.len();
+                *position = vertices.len() as u32;
                 vertices.push(v);
             }
         }
@@ -238,13 +237,13 @@ impl GeneralMatching {
                 if w == size {
                     active_vertices as u32
                 } else {
-                    positions[w] as u32
+                    positions[w]
                 }
             })
             .collect();
         let compact_edges: Vec<_> = edges
             .iter()
-            .map(|&(u, v)| (positions[u as usize] as u32, positions[v as usize] as u32))
+            .map(|&(u, v)| (positions[u as usize], positions[v as usize]))
             .collect();
         let result = Self::complete(&mut compact_mate, count, &compact_edges);
         for (&v, w) in vertices.iter().zip(compact_mate) {
@@ -343,7 +342,7 @@ impl GeneralMatching {
 
     fn certifies_maximum(
         mate: &[u32],
-        degree: &[usize],
+        degree: &[u32],
         edges: impl Iterator<Item = (usize, usize)>,
     ) -> bool {
         use std::cmp::Ordering::{Greater, Less};
@@ -551,8 +550,7 @@ impl Search<'_> {
             self.queue.push_back((root, self.start[root]));
         }
         let mut remaining = roots.len();
-        let mut scanned = 0;
-        while let Some((u, start)) = self.queue.pop_front() {
+        while let Some((u, mut edge)) = self.queue.pop_front() {
             let root = self.tree[u];
             // A used tree is frozen for this phase. Its new matching stays within
             // the two trees joined by the augmentation.
@@ -560,7 +558,6 @@ impl Search<'_> {
                 continue;
             }
             let end = self.start[u + 1];
-            let mut edge = start;
             while edge < end {
                 let v = self.adj[edge] as usize;
                 edge += 1;
@@ -582,12 +579,6 @@ impl Search<'_> {
                     let other = self.tree[v];
                     if other != root {
                         if self.mate[other as usize] != self.size as u32 {
-                            // A restart can revisit the frozen trees with the new matching.
-                            if remaining != roots.len()
-                                && scanned + (edge - start) <= self.adj.len() / 256
-                            {
-                                return;
-                            }
                             continue;
                         }
                         self.augment(u, v);
@@ -607,7 +598,6 @@ impl Search<'_> {
                     }
                 }
             }
-            scanned += edge - start;
         }
     }
 }
