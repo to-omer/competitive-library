@@ -76,10 +76,10 @@
   });
 </script>
 
-</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">library_checker/tree/</div>dynamic_tree_vertex_add_path_sum.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use </span><a href="https://to-omer.github.io/competitive-library/competitive/prelude/index.html">competitive::prelude</a>::<span class="kw-2">*</span>;
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">library_checker/tree/</div>dynamic_tree_vertex_add_path_sum.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use </span><a href="https://to-omer.github.io/competitive-library/competitive/prelude/index.html">competitive::prelude</a>::<span class="kw-2">*</span>;
 <a href=#2 id=2 data-nosnippet>2</a><span class="kw">use </span>competitive::{
 <a href=#3 id=3 data-nosnippet>3</a>    algebra::{<a href="https://to-omer.github.io/competitive-library/competitive/algebra/operations/additive_operation_impl/struct.AdditiveOperation.html">AdditiveOperation</a>, <a href="https://to-omer.github.io/competitive-library/competitive/algebra/lazy_map/struct.EmptyActLazy.html">EmptyActLazy</a>},
-<a href=#4 id=4 data-nosnippet>4</a>    tree::{<a href="https://to-omer.github.io/competitive-library/competitive/tree/link_cut_tree/type.PathLinkCutTree.html">PathLinkCutTree</a>, <a href="https://to-omer.github.io/competitive-library/competitive/tree/top_tree/struct.TopTree.html">TopTree</a>, <a href="https://to-omer.github.io/competitive-library/competitive/tree/top_tree/trait.TopTreeSpec.html">TopTreeSpec</a>},
+<a href=#4 id=4 data-nosnippet>4</a>    tree::{<a href="https://to-omer.github.io/competitive-library/competitive/tree/offline_dynamic_tree_path_fold/struct.OfflineDynamicTreePathFold.html">OfflineDynamicTreePathFold</a>, <a href="https://to-omer.github.io/competitive-library/competitive/tree/link_cut_tree/type.PathFoldLinkCutTree.html">PathFoldLinkCutTree</a>, <a href="https://to-omer.github.io/competitive-library/competitive/tree/top_tree/struct.TopTree.html">TopTree</a>, <a href="https://to-omer.github.io/competitive-library/competitive/tree/top_tree/trait.TopTreeSpec.html">TopTreeSpec</a>},
 <a href=#5 id=5 data-nosnippet>5</a>};
 <a href=#6 id=6 data-nosnippet>6</a>
 <a href=#7 id=7 data-nosnippet>7</a><span class="attr">#[codesnip::entry(<span class="string">"SumTopTree"</span>, include(<span class="string">"TopTree"</span>))]
@@ -127,43 +127,69 @@
 <a href=#49 id=49 data-nosnippet>49</a></span><span class="kw">pub fn </span><a href="../../../library_checker/tree/dynamic_tree_vertex_add_path_sum/fn.dynamic_tree_vertex_add_path_sum.html">dynamic_tree_vertex_add_path_sum</a>(reader: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/alloc/io/read/trait.Read.html">Read</a>, writer: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/io/write/trait.Write.html">Write</a>) {
 <a href=#50 id=50 data-nosnippet>50</a>    <a href="https://to-omer.github.io/competitive-library/competitive/macro.prepare_io.html">prepare_io!</a>(reader, writer);
 <a href=#51 id=51 data-nosnippet>51</a>    <a href="#50">sc!</a>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<a href=#52 id=52 data-nosnippet>52</a>    <span class="kw">let </span><span class="kw-2">mut </span>tree = <a href="https://to-omer.github.io/competitive-library/competitive/tree/link_cut_tree/type.PathLinkCutTree.html">PathLinkCutTree</a>::&lt;<a href="https://to-omer.github.io/competitive-library/competitive/algebra/lazy_map/struct.EmptyActLazy.html">EmptyActLazy</a>&lt;<a href="https://to-omer.github.io/competitive-library/competitive/algebra/operations/additive_operation_impl/struct.AdditiveOperation.html">AdditiveOperation</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">i64</a>&gt;&gt;&gt;::<a href="https://to-omer.github.io/competitive-library/competitive/tree/link_cut_tree/struct.LinkCutTree.html#method.from_edges">from_edges</a>(<a href="#51">a</a>, <span class="kw-2">&amp;</span><a href="#51">edges</a>);
-<a href=#53 id=53 data-nosnippet>53</a>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<a href=#54 id=54 data-nosnippet>54</a>        <span class="macro">sc!</span>(query: Query);
-<a href=#55 id=55 data-nosnippet>55</a>        <span class="kw">match </span>query {
-<a href=#56 id=56 data-nosnippet>56</a>            Query::Relink { u, v, w, x } =&gt; {
-<a href=#57 id=57 data-nosnippet>57</a>                tree.cut(u, v);
-<a href=#58 id=58 data-nosnippet>58</a>                tree.link(w, x);
-<a href=#59 id=59 data-nosnippet>59</a>            }
-<a href=#60 id=60 data-nosnippet>60</a>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
-<a href=#61 id=61 data-nosnippet>61</a>            Query::Sum { u, v } =&gt; {
-<a href=#62 id=62 data-nosnippet>62</a>                <span class="macro">pp!</span>(tree.fold_path(u, v));
-<a href=#63 id=63 data-nosnippet>63</a>            }
-<a href=#64 id=64 data-nosnippet>64</a>        }
-<a href=#65 id=65 data-nosnippet>65</a>    }
-<a href=#66 id=66 data-nosnippet>66</a>}
-<a href=#67 id=67 data-nosnippet>67</a>
-<a href=#68 id=68 data-nosnippet>68</a><span class="attr">#[verify::library_checker(
-<a href=#69 id=69 data-nosnippet>69</a>    <span class="string">"dynamic_tree_vertex_add_path_sum"</span>,
-<a href=#70 id=70 data-nosnippet>70</a>    include(<span class="string">"Query"</span>, <span class="string">"SumTopTree"</span>),
-<a href=#71 id=71 data-nosnippet>71</a>    huge_pages
-<a href=#72 id=72 data-nosnippet>72</a>)]
-<a href=#73 id=73 data-nosnippet>73</a></span><span class="kw">pub fn </span><a href="../../../library_checker/tree/dynamic_tree_vertex_add_path_sum/fn.dynamic_tree_vertex_add_path_sum_top_tree.html">dynamic_tree_vertex_add_path_sum_top_tree</a>(reader: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/alloc/io/read/trait.Read.html">Read</a>, writer: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/io/write/trait.Write.html">Write</a>) {
-<a href=#74 id=74 data-nosnippet>74</a>    <a href="https://to-omer.github.io/competitive-library/competitive/macro.prepare_io.html">prepare_io!</a>(reader, writer);
-<a href=#75 id=75 data-nosnippet>75</a>    <a href="#74">sc!</a>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<a href=#76 id=76 data-nosnippet>76</a>    <span class="kw">let </span><span class="kw-2">mut </span>tree = <a href="https://to-omer.github.io/competitive-library/competitive/tree/top_tree/struct.TopTree.html">TopTree</a>::&lt;<a href="#8">SumTopTree</a>&gt;::<a href="https://to-omer.github.io/competitive-library/competitive/tree/top_tree/struct.TopTree.html#method.from_edges">from_edges</a>(<a href="#75">a</a>, <span class="kw-2">&amp;</span><a href="#75">edges</a>);
-<a href=#77 id=77 data-nosnippet>77</a>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<a href=#78 id=78 data-nosnippet>78</a>        <span class="macro">sc!</span>(query: Query);
-<a href=#79 id=79 data-nosnippet>79</a>        <span class="kw">match </span>query {
-<a href=#80 id=80 data-nosnippet>80</a>            Query::Relink { u, v, w, x } =&gt; {
-<a href=#81 id=81 data-nosnippet>81</a>                tree.cut(u, v);
-<a href=#82 id=82 data-nosnippet>82</a>                tree.link(w, x);
-<a href=#83 id=83 data-nosnippet>83</a>            }
-<a href=#84 id=84 data-nosnippet>84</a>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
-<a href=#85 id=85 data-nosnippet>85</a>            Query::Sum { u, v } =&gt; {
-<a href=#86 id=86 data-nosnippet>86</a>                <span class="macro">pp!</span>(tree.fold_path(u, v));
-<a href=#87 id=87 data-nosnippet>87</a>            }
-<a href=#88 id=88 data-nosnippet>88</a>        }
-<a href=#89 id=89 data-nosnippet>89</a>    }
-<a href=#90 id=90 data-nosnippet>90</a>}
+<a href=#52 id=52 data-nosnippet>52</a>    <span class="kw">let </span><span class="kw-2">mut </span>tree =
+<a href=#53 id=53 data-nosnippet>53</a>        <a href="https://to-omer.github.io/competitive-library/competitive/tree/link_cut_tree/type.PathFoldLinkCutTree.html">PathFoldLinkCutTree</a>::&lt;<a href="https://to-omer.github.io/competitive-library/competitive/algebra/lazy_map/struct.EmptyActLazy.html">EmptyActLazy</a>&lt;<a href="https://to-omer.github.io/competitive-library/competitive/algebra/operations/additive_operation_impl/struct.AdditiveOperation.html">AdditiveOperation</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">i64</a>&gt;&gt;&gt;::<a href="https://to-omer.github.io/competitive-library/competitive/tree/link_cut_tree/struct.LinkCutTree.html#method.from_edges">from_edges</a>(<a href="#51">a</a>, <span class="kw-2">&amp;</span><a href="#51">edges</a>);
+<a href=#54 id=54 data-nosnippet>54</a>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<a href=#55 id=55 data-nosnippet>55</a>        <span class="macro">sc!</span>(query: Query);
+<a href=#56 id=56 data-nosnippet>56</a>        <span class="kw">match </span>query {
+<a href=#57 id=57 data-nosnippet>57</a>            Query::Relink { u, v, w, x } =&gt; tree.relink(u, v, w, x),
+<a href=#58 id=58 data-nosnippet>58</a>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
+<a href=#59 id=59 data-nosnippet>59</a>            Query::Sum { u, v } =&gt; {
+<a href=#60 id=60 data-nosnippet>60</a>                <span class="macro">pp!</span>(tree.fold_path(u, v));
+<a href=#61 id=61 data-nosnippet>61</a>            }
+<a href=#62 id=62 data-nosnippet>62</a>        }
+<a href=#63 id=63 data-nosnippet>63</a>    }
+<a href=#64 id=64 data-nosnippet>64</a>}
+<a href=#65 id=65 data-nosnippet>65</a>
+<a href=#66 id=66 data-nosnippet>66</a><span class="attr">#[verify::library_checker(
+<a href=#67 id=67 data-nosnippet>67</a>    <span class="string">"dynamic_tree_vertex_add_path_sum"</span>,
+<a href=#68 id=68 data-nosnippet>68</a>    include(<span class="string">"Query"</span>, <span class="string">"SumTopTree"</span>),
+<a href=#69 id=69 data-nosnippet>69</a>    huge_pages
+<a href=#70 id=70 data-nosnippet>70</a>)]
+<a href=#71 id=71 data-nosnippet>71</a></span><span class="kw">pub fn </span><a href="../../../library_checker/tree/dynamic_tree_vertex_add_path_sum/fn.dynamic_tree_vertex_add_path_sum_top_tree.html">dynamic_tree_vertex_add_path_sum_top_tree</a>(reader: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/alloc/io/read/trait.Read.html">Read</a>, writer: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/io/write/trait.Write.html">Write</a>) {
+<a href=#72 id=72 data-nosnippet>72</a>    <a href="https://to-omer.github.io/competitive-library/competitive/macro.prepare_io.html">prepare_io!</a>(reader, writer);
+<a href=#73 id=73 data-nosnippet>73</a>    <a href="#72">sc!</a>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">let </span><span class="kw-2">mut </span>tree = <a href="https://to-omer.github.io/competitive-library/competitive/tree/top_tree/struct.TopTree.html">TopTree</a>::&lt;<a href="#8">SumTopTree</a>&gt;::<a href="https://to-omer.github.io/competitive-library/competitive/tree/top_tree/struct.TopTree.html#method.from_edges">from_edges</a>(<a href="#73">a</a>, <span class="kw-2">&amp;</span><a href="#73">edges</a>);
+<a href=#75 id=75 data-nosnippet>75</a>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<a href=#76 id=76 data-nosnippet>76</a>        <span class="macro">sc!</span>(query: Query);
+<a href=#77 id=77 data-nosnippet>77</a>        <span class="kw">match </span>query {
+<a href=#78 id=78 data-nosnippet>78</a>            Query::Relink { u, v, w, x } =&gt; {
+<a href=#79 id=79 data-nosnippet>79</a>                tree.cut(u, v);
+<a href=#80 id=80 data-nosnippet>80</a>                tree.link(w, x);
+<a href=#81 id=81 data-nosnippet>81</a>            }
+<a href=#82 id=82 data-nosnippet>82</a>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
+<a href=#83 id=83 data-nosnippet>83</a>            Query::Sum { u, v } =&gt; {
+<a href=#84 id=84 data-nosnippet>84</a>                <span class="macro">pp!</span>(tree.fold_path(u, v));
+<a href=#85 id=85 data-nosnippet>85</a>            }
+<a href=#86 id=86 data-nosnippet>86</a>        }
+<a href=#87 id=87 data-nosnippet>87</a>    }
+<a href=#88 id=88 data-nosnippet>88</a>}
+<a href=#89 id=89 data-nosnippet>89</a>
+<a href=#90 id=90 data-nosnippet>90</a><span class="attr">#[verify::library_checker(
+<a href=#91 id=91 data-nosnippet>91</a>    <span class="string">"dynamic_tree_vertex_add_path_sum"</span>,
+<a href=#92 id=92 data-nosnippet>92</a>    include(<span class="string">"OfflineDynamicTreePathFold"</span>, <span class="string">"Query"</span>),
+<a href=#93 id=93 data-nosnippet>93</a>    huge_pages
+<a href=#94 id=94 data-nosnippet>94</a>)]
+<a href=#95 id=95 data-nosnippet>95</a></span><span class="kw">pub fn </span><a href="../../../library_checker/tree/dynamic_tree_vertex_add_path_sum/fn.dynamic_tree_vertex_add_path_sum_offline.html">dynamic_tree_vertex_add_path_sum_offline</a>(reader: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/alloc/io/read/trait.Read.html">Read</a>, writer: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/io/write/trait.Write.html">Write</a>) {
+<a href=#96 id=96 data-nosnippet>96</a>    <a href="https://to-omer.github.io/competitive-library/competitive/macro.prepare_io.html">prepare_io!</a>(reader, writer);
+<a href=#97 id=97 data-nosnippet>97</a>    <a href="#96">sc!</a>(n, q, <span class="kw-2">mut </span>a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(<a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">199_999</span>&gt;, <a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">199_999</span>&gt;); iter <a href="#97">n</a> - <span class="number">1</span>]);
+<a href=#98 id=98 data-nosnippet>98</a>    <span class="kw">let </span><span class="kw-2">mut </span>tree = <a href="https://to-omer.github.io/competitive-library/competitive/tree/offline_dynamic_tree_path_fold/struct.OfflineDynamicTreePathFold.html">OfflineDynamicTreePathFold</a>::&lt;<a href="https://to-omer.github.io/competitive-library/competitive/algebra/lazy_map/struct.EmptyActLazy.html">EmptyActLazy</a>&lt;<a href="https://to-omer.github.io/competitive-library/competitive/algebra/operations/additive_operation_impl/struct.AdditiveOperation.html">AdditiveOperation</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">i64</a>&gt;&gt;&gt;::<a href="https://to-omer.github.io/competitive-library/competitive/tree/offline_dynamic_tree_path_fold/struct.OfflineDynamicTreePathFold.html#method.from_edges">from_edges</a>(
+<a href=#99 id=99 data-nosnippet>99</a>        <a href="#97">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.iter">iter</a>().<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.copied">copied</a>(),
+<a href=#100 id=100 data-nosnippet>100</a>        <a href="#97">edges</a>,
+<a href=#101 id=101 data-nosnippet>101</a>    );
+<a href=#102 id=102 data-nosnippet>102</a>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<a href=#103 id=103 data-nosnippet>103</a>        <span class="macro">sc!</span>(query: Query);
+<a href=#104 id=104 data-nosnippet>104</a>        <span class="kw">match </span>query {
+<a href=#105 id=105 data-nosnippet>105</a>            Query::Relink { u, v, w, x } =&gt; tree.relink(u, v, w, x),
+<a href=#106 id=106 data-nosnippet>106</a>            Query::Add { p, x } =&gt; {
+<a href=#107 id=107 data-nosnippet>107</a>                a[p] += x;
+<a href=#108 id=108 data-nosnippet>108</a>                tree.set(p, a[p]);
+<a href=#109 id=109 data-nosnippet>109</a>            }
+<a href=#110 id=110 data-nosnippet>110</a>            Query::Sum { u, v } =&gt; tree.push_fold_path(u, v),
+<a href=#111 id=111 data-nosnippet>111</a>        }
+<a href=#112 id=112 data-nosnippet>112</a>    }
+<a href=#113 id=113 data-nosnippet>113</a>    <span class="kw">for </span>sum <span class="kw">in </span>tree.solve() {
+<a href=#114 id=114 data-nosnippet>114</a>        <span class="macro">pp!</span>(sum);
+<a href=#115 id=115 data-nosnippet>115</a>    }
+<a href=#116 id=116 data-nosnippet>116</a>}
 </code></pre></div></section></main></body></html>

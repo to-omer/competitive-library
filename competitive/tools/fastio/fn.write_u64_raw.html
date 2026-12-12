@@ -246,7 +246,7 @@
 <span data-nosnippet>1470</span>            <span class="kw">let </span>out = _mm256_or_si256(d, _mm256_set1_epi8(<span class="string">b'0' </span><span class="kw">as </span>i8));
 <span data-nosnippet>1471</span>            <span class="kw">if </span>PADDED {
 <span data-nosnippet>1472</span>                <span class="comment">// Subtracting one propagates through every leading zero byte.
-<span data-nosnippet>1473</span>                </span><span class="kw">let </span>lead = _mm256_xor_si256(d, _mm256_sub_epi64(d, _mm256_set1_epi64x(<span class="number">1</span>)));
+<span data-nosnippet>1473</span>                </span><span class="kw">let </span>lead = _mm256_xor_si256(d, _mm256_sub_epi64(<a href="../algebra/magma.rs.html#15">d</a>, _mm256_set1_epi64x(<span class="number">1</span>)));
 <span data-nosnippet>1474</span>                <span class="kw">let </span>out = _mm256_blendv_epi8(out, space, lead);
 <span data-nosnippet>1475</span>                <span class="kw">if </span>BYTES == <span class="number">12 </span>{
 <span data-nosnippet>1476</span>                    <span class="kw">let </span>next = _mm256_srli_epi64::&lt;<span class="number">8</span>&gt;(lead);
@@ -326,7 +326,7 @@
 <span data-nosnippet>1550</span>        <span class="kw">unsafe </span>{
 <span data-nosnippet>1551</span>            <span class="kw">if </span>half &gt;= <span class="number">16 </span>{
 <span data-nosnippet>1552</span>                <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>c) <span class="kw">in </span>used.iter().enumerate().rev() {
-<span data-nosnippet>1553</span>                    _mm256_storeu_si256(p.add(<a href="../algebra/magma.rs.html#151">half</a> - <span class="number">16 </span>+ <span class="number">16 </span>* i).cast(), c);
+<span data-nosnippet>1553</span>                    _mm256_storeu_si256(p.add(half - <span class="number">16 </span>+ <span class="number">16 </span>* i).cast(), c);
 <span data-nosnippet>1554</span>                }
 <span data-nosnippet>1555</span>            } <span class="kw">else </span>{
 <span data-nosnippet>1556</span>                _mm_storeu_si128(p.add(half).cast(), _mm256_extracti128_si256::&lt;<span class="number">1</span>&gt;(used[<span class="number">0</span>]));
@@ -617,7 +617,7 @@
 <span data-nosnippet>1841</span>            });
 <span data-nosnippet>1842</span>            <span class="kw">return</span>;
 <span data-nosnippet>1843</span>        }
-<span data-nosnippet>1844</span>        <span class="self">self</span>.write_sep_loop(values, sep, trailing, |<a href="../algebra/operations.rs.html#138">p</a>, v| <span class="kw">unsafe </span>{
+<span data-nosnippet>1844</span>        <span class="self">self</span>.write_sep_loop(values, sep, trailing, |p, v| <span class="kw">unsafe </span>{
 <span data-nosnippet>1845</span>            <span class="kw">if </span>SIGNED {
 <span data-nosnippet>1846</span>                <span class="kw-2">*</span>p = <span class="string">b'-'</span>;
 <span data-nosnippet>1847</span>                <span class="highlight">write_u64_raw</span>(
@@ -661,7 +661,7 @@
 <span data-nosnippet>1885</span>                <span class="kw">while </span><span class="self">self</span>.ptr &lt; <span class="self">self</span>.end {
 <span data-nosnippet>1886</span>                    <span class="kw">let </span><span class="prelude-val">Some</span>(x) = iter.next() <span class="kw">else </span>{ <span class="kw">return </span>};
 <span data-nosnippet>1887</span>                    <span class="kw-2">*</span><span class="self">self</span>.ptr = sep;
-<span data-nosnippet>1888</span>                    <span class="self">self</span>.ptr = <span class="highlight">write_u64_raw</span>(<a class="self" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.None">self</a>.ptr.add(<span class="number">1</span>), x);
+<span data-nosnippet>1888</span>                    <span class="self">self</span>.ptr = <span class="highlight">write_u64_raw</span>(<span class="self">self</span>.ptr.add(<span class="number">1</span>), x);
 <span data-nosnippet>1889</span>                }
 <span data-nosnippet>1890</span>            }
 <span data-nosnippet>1891</span>        }

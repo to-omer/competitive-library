@@ -261,7 +261,7 @@
 <span data-nosnippet>205</span>                block_factors::&lt;M&gt;(root).map(|(x, y)| ((<span class="macro-nonterminal">$broadcast</span>)(x), (<span class="macro-nonterminal">$broadcast</span>)(y)));
 <span data-nosnippet>206</span>            <span class="kw">let </span>shrink = |x, m| <span class="macro-nonterminal">$min</span>(x, <span class="macro-nonterminal">$sub</span>(x, m));
 <span data-nosnippet>207</span>            <span class="kw">let </span>lazy_sub = |x, y, m| <span class="macro-nonterminal">$add</span>(x, <span class="macro-nonterminal">$sub</span>(m, y));
-<span data-nosnippet>208</span>            <span class="kw">let </span>inv_vec = (<span class="macro-nonterminal">$broadcast</span>)(_mm256_set1_epi32(<a href="../../../../../../../../../algebra/trait.SemiGroup.html">M::reduce</a>(inv <span class="kw">as </span>u64) <span class="kw">as </span>i32));
+<span data-nosnippet>208</span>            <span class="kw">let </span>inv_vec = (<span class="macro-nonterminal">$broadcast</span>)(_mm256_set1_epi32(M::reduce(inv <span class="kw">as </span>u64) <span class="kw">as </span>i32));
 <span data-nosnippet>209</span>            <span class="kw">let </span>inv_r = (<span class="macro-nonterminal">$broadcast</span>)(_mm256_set1_epi32(inv.wrapping_mul(M::R) <span class="kw">as </span>i32));
 <span data-nosnippet>210</span>            <span class="kw">let </span><span class="kw-2">mut </span>j = <span class="number">0</span>;
 <span data-nosnippet>211</span>            <span class="kw">while </span>j &lt; quarter {
@@ -281,7 +281,7 @@
 <span data-nosnippet>225</span>                <span class="kw">let </span><span class="kw-2">mut </span>y0 = <span class="kw">if </span>quarter == <span class="number">1 </span>{
 <span data-nosnippet>226</span>                    <span class="macro-nonterminal">$mul</span>(h0, inv_vec, inv_r, modulus)
 <span data-nosnippet>227</span>                } <span class="kw">else </span>{
-<span data-nosnippet>228</span>                    shrink(h0, modulus2)
+<span data-nosnippet>228</span>                    shrink(h0, <a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html">modulus2</a>)
 <span data-nosnippet>229</span>                };
 <span data-nosnippet>230</span>                <span class="kw">let </span>(<span class="kw-2">mut </span>y1, <span class="kw-2">mut </span>y2, <span class="kw-2">mut </span>y3) = <span class="kw">if </span>group == <span class="number">0 </span>&amp;&amp; quarter &gt; <span class="number">1 </span>{
 <span data-nosnippet>231</span>                    (
@@ -303,7 +303,7 @@
 <span data-nosnippet>247</span>                    y3 = shrink(y3, modulus);
 <span data-nosnippet>248</span>                }
 <span data-nosnippet>249</span>                <span class="macro-nonterminal">$store</span>(base.add(p0).cast(), y0);
-<span data-nosnippet>250</span>                <span class="macro-nonterminal">$store</span>(base.<a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">add</a>(p0 + (quarter &lt;&lt; <span class="number">3</span>)).cast(), y1);
+<span data-nosnippet>250</span>                <span class="macro-nonterminal">$store</span>(base.add(p0 + (quarter &lt;&lt; <span class="number">3</span>)).cast(), y1);
 <span data-nosnippet>251</span>                <span class="macro-nonterminal">$store</span>(base.add(p0 + (quarter &lt;&lt; <span class="number">4</span>)).cast(), y2);
 <span data-nosnippet>252</span>                <span class="macro-nonterminal">$store</span>(base.add(p0 + quarter * <span class="number">24</span>).cast(), y3);
 <span data-nosnippet>253</span>                j += <span class="macro-nonterminal">$step</span>;
@@ -361,7 +361,7 @@
 <span data-nosnippet>305</span>    <span class="kw">for </span>(i, out) <span class="kw">in </span>dst.chunks_exact_mut(width).enumerate() {
 <span data-nosnippet>306</span>        <span class="kw">let </span>index = <span class="kw">if </span>AFTER { i ^ <span class="number">1 </span>} <span class="kw">else </span>{ i };
 <span data-nosnippet>307</span>        <span class="kw">let </span>block = <span class="kw-2">&amp;</span>src[index * width..][..width];
-<span data-nosnippet>308</span>        <span class="kw">if </span>AFTER || <a href="../../../algebra/magma.rs.html#185">i</a> == <span class="number">0 </span>{
+<span data-nosnippet>308</span>        <span class="kw">if </span>AFTER || i == <span class="number">0 </span>{
 <span data-nosnippet>309</span>            <span class="kw">for </span>(out, <span class="kw-2">&amp;</span>v) <span class="kw">in </span>out.iter_mut().zip(block) {
 <span data-nosnippet>310</span>                <span class="kw">let </span>v = v.min(v.wrapping_sub(M::MOD * <span class="number">2</span>));
 <span data-nosnippet>311</span>                <span class="kw-2">*</span>out = M::MOD - v.min(v.wrapping_sub(M::MOD));
@@ -569,7 +569,7 @@
 <span data-nosnippet>513</span>}
 <span data-nosnippet>514</span>
 <span data-nosnippet>515</span><span class="attr">#[target_feature(enable = <span class="string">"avx2"</span>)]
-<span data-nosnippet>516</span></span><span class="kw">pub unsafe fn </span>inverse_transform_blocks_avx2&lt;M&gt;(f: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;], scale: u32)
+<span data-nosnippet>516</span></span><span class="kw">pub unsafe fn </span>inverse_transform_blocks_avx2&lt;M&gt;(f: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;], <a href="../../../algebra/mod.rs.html#46">scale</a>: u32)
 <span data-nosnippet>517</span><span class="kw">where
 <span data-nosnippet>518</span>    </span>M: Montgomery32NttModulus,
 <span data-nosnippet>519</span>{

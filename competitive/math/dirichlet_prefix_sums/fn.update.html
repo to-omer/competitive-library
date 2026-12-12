@@ -373,7 +373,7 @@
 <span data-nosnippet>599</span>        R::add_assign(<span class="kw-2">&amp;mut </span>running, <span class="kw-2">&amp;</span>R::mul(f1, g1));
 <span data-nosnippet>600</span>        result.resize(len, R::zero());
 <span data-nosnippet>601</span>        <span class="kw">let </span><span class="kw-2">mut </span>changes: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..large).map(|<span class="kw">_</span>| R::product_sum()).collect();
-<span data-nosnippet>602</span>        <span class="kw">let </span>reciprocals: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">2</span>..=root).map(|<a href="../algebra/magma.rs.html#189">i</a>| u64::MAX / i <span class="kw">as </span>u64 + <span class="number">1</span>).collect();
+<span data-nosnippet>602</span>        <span class="kw">let </span>reciprocals: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">2</span>..=root).map(|i| u64::MAX / i <span class="kw">as </span>u64 + <span class="number">1</span>).collect();
 <span data-nosnippet>603</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">2</span>..=root {
 <span data-nosnippet>604</span>            <span class="kw">let </span>m = <span class="self">self</span>.n / i <span class="kw">as </span>u64;
 <span data-nosnippet>605</span>            <span class="kw">let </span>split = m.isqrt() <span class="kw">as </span>usize;
@@ -401,7 +401,7 @@
 <span data-nosnippet>627</span>            <span class="comment">// Rows d &lt;= row include these scattered pairs in their hyperbola sum.
 <span data-nosnippet>628</span>            </span><span class="kw">let </span>counted = R::add(
 <span data-nosnippet>629</span>                <span class="kw-2">&amp;</span>R::mul(fi, <span class="kw-2">&amp;</span>R::sub(pg, <span class="kw-2">&amp;</span>prefixes[i - <span class="number">2</span>].<span class="number">1</span>)),
-<span data-nosnippet>630</span>                <span class="kw-2">&amp;</span>R::mul(<span class="kw-2">&amp;</span>R::sub(pf, <span class="kw-2">&amp;</span>prefixes[i - <span class="number">1</span>].<span class="number">0</span>), gi),
+<span data-nosnippet>630</span>                <span class="kw-2">&amp;</span><a href="../algebra/magma.rs.html#145-176">R::mul</a>(<span class="kw-2">&amp;</span>R::sub(pf, <span class="kw-2">&amp;</span>prefixes[i - <span class="number">1</span>].<span class="number">0</span>), gi),
 <span data-nosnippet>631</span>            );
 <span data-nosnippet>632</span>            R::sub_assign(<span class="kw-2">&amp;mut </span>result[len - row], <span class="kw-2">&amp;</span>counted);
 <span data-nosnippet>633</span>        }
@@ -595,7 +595,7 @@
 <span data-nosnippet>821</span>        <span class="kw">if </span><span class="self">self</span>.high.len() &lt; end {
 <span data-nosnippet>822</span>            <span class="self">self</span>.high.resize(end, G::unit());
 <span data-nosnippet>823</span>        }
-<span data-nosnippet>824</span>        <span class="kw">let </span>big = (((len - <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">input</a>.root) <span class="kw">as </span>u64 / product).min(end <span class="kw">as </span>u64)) <span class="kw">as </span>usize;
+<span data-nosnippet>824</span>        <span class="kw">let </span>big = (((len - input.root) <span class="kw">as </span>u64 / product).min(end <span class="kw">as </span>u64)) <span class="kw">as </span>usize;
 <span data-nosnippet>825</span>        <span class="kw">for </span>(d, x) <span class="kw">in </span><span class="self">self</span>.high[..big].iter_mut().enumerate() {
 <span data-nosnippet>826</span>            <span class="highlight">update::&lt;G, SUB&gt;</span>(
 <span data-nosnippet>827</span>                x,
@@ -603,7 +603,7 @@
 <span data-nosnippet>829</span>            );
 <span data-nosnippet>830</span>        }
 <span data-nosnippet>831</span>        <span class="kw">for </span>d <span class="kw">in </span>big + <span class="number">1</span>..=end {
-<span data-nosnippet>832</span>            <span class="highlight">update::&lt;G, SUB&gt;</span>(
+<span data-nosnippet>832</span>            <span class="highlight">update::&lt;G, <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">SUB</a>&gt;</span>(
 <span data-nosnippet>833</span>                <span class="kw-2">&amp;mut </span><span class="self">self</span>.high[d - <span class="number">1</span>],
 <span data-nosnippet>834</span>                <span class="kw-2">&amp;</span>mul(weight, <span class="kw-2">&amp;</span>input.data[(limit / d <span class="kw">as </span>u64) <span class="kw">as </span>usize - <span class="number">1</span>]),
 <span data-nosnippet>835</span>            );

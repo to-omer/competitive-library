@@ -241,7 +241,7 @@
 <span data-nosnippet>1398</span>    <span class="kw">let </span>(th_lo, th_hi) = (_mm256_unpacklo_epi32(t, h), _mm256_unpackhi_epi32(t, h));
 <span data-nosnippet>1399</span>    <span class="kw">let </span>(ls_lo, ls_hi) = (_mm256_unpacklo_epi32(l, s), _mm256_unpackhi_epi32(l, s));
 <span data-nosnippet>1400</span>    <span class="kw">let </span>pairs = [
-<span data-nosnippet>1401</span>        _mm256_unpacklo_epi64(th_lo, ls_lo),
+<span data-nosnippet>1401</span>        _mm256_unpacklo_epi64(<a href="../algebra/magma.rs.html#1-370">th_lo</a>, ls_lo),
 <span data-nosnippet>1402</span>        _mm256_unpackhi_epi64(th_lo, ls_lo),
 <span data-nosnippet>1403</span>        _mm256_unpacklo_epi64(th_hi, ls_hi),
 <span data-nosnippet>1404</span>        _mm256_unpackhi_epi64(th_hi, ls_hi),
@@ -555,7 +555,7 @@
 <span data-nosnippet>1712</span>    <span class="doccomment">/// Writes a length-prefixed row. The caller supplies the row terminator.
 <span data-nosnippet>1713</span>    </span><span class="attr">#[inline(always)]
 <span data-nosnippet>1714</span>    </span><span class="kw">pub fn </span>sized_words&lt;T: FastPrint&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, values: <span class="kw-2">&amp;</span>[T]) {
-<span data-nosnippet>1715</span>        <span class="kw">if let </span>[value] = values {
+<span data-nosnippet>1715</span>        <span class="kw">if let </span>[<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">value</a>] = values {
 <span data-nosnippet>1716</span>            <span class="self">self</span>.ensure_small();
 <span data-nosnippet>1717</span>            <span class="kw">unsafe </span>{
 <span data-nosnippet>1718</span>                <span class="self">self</span>.ptr
@@ -603,7 +603,7 @@
 <span data-nosnippet>1760</span>            <span class="attr">#[target_feature(enable = <span class="string">"avx2"</span>)]
 <span data-nosnippet>1761</span>            </span><span class="kw">unsafe fn </span>run&lt;W: Write, <span class="kw">const </span>SIGNED: bool&gt;(
 <span data-nosnippet>1762</span>                out: <span class="kw-2">&amp;mut </span>FastOutput&lt;W&gt;,
-<span data-nosnippet>1763</span>                blocks: <span class="kw-2">&amp;</span>[[<a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html#method.min">u32</a>; <span class="number">8</span>]],
+<span data-nosnippet>1763</span>                blocks: <span class="kw-2">&amp;</span>[[u32; <span class="number">8</span>]],
 <span data-nosnippet>1764</span>                sep: u8,
 <span data-nosnippet>1765</span>                padded: bool,
 <span data-nosnippet>1766</span>            ) {
@@ -636,9 +636,9 @@
 <span data-nosnippet>1793</span>                            <span class="kw">let </span>(z, sp) = (_mm_set1_epi8(<span class="string">b'0' </span><span class="kw">as </span>i8), _mm_set1_epi8(<span class="string">b' ' </span><span class="kw">as </span>i8));
 <span data-nosnippet>1794</span>                            <span class="kw">for </span>b <span class="kw">in </span>group {
 <span data-nosnippet>1795</span>                                <span class="kw">if </span>p &gt;= end {
-<span data-nosnippet>1796</span>                                    p = flush_full(<span class="kw-2">&amp;mut </span>out.inner, base, end, p);
+<span data-nosnippet>1796</span>                                    p = flush_full(<span class="kw-2">&amp;mut </span>out.<a href="../algebra/magma.rs.html#4-18">inner</a>, base, end, p);
 <span data-nosnippet>1797</span>                                }
-<span data-nosnippet>1798</span>                                <span class="kw">let </span>raw = _mm256_loadu_si256(b.as_ptr().<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.None">cast</a>());
+<span data-nosnippet>1798</span>                                <span class="kw">let </span>raw = _mm256_loadu_si256(b.as_ptr().cast());
 <span data-nosnippet>1799</span>                                <span class="kw">let </span>p16 = _mm256_packus_epi32(raw, _mm256_setzero_si256());
 <span data-nosnippet>1800</span>                                <span class="kw">let </span>lo = _mm256_castsi256_si128(p16);
 <span data-nosnippet>1801</span>                                <span class="kw">let </span>hi = _mm256_extracti128_si256::&lt;<span class="number">1</span>&gt;(p16);

@@ -253,7 +253,7 @@
 <span data-nosnippet>307</span>    </span>S: TopTreeSpec,
 <span data-nosnippet>308</span>    A: TopTreeAction&lt;S&gt;,
 <span data-nosnippet>309</span>{
-<span data-nosnippet>310</span>    <span class="kw">pub fn </span>with_capacity(<a href="../algebra/lazy_map.rs.html#1-1099">capacity</a>: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>310</span>    <span class="kw">pub fn </span>with_capacity(capacity: usize) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>311</span>        <span class="self">Self </span>{
 <span data-nosnippet>312</span>            nodes: Vec::with_capacity(capacity),
 <span data-nosnippet>313</span>            node_allocator: MemoryPool::with_capacity(capacity),
@@ -387,7 +387,7 @@
 <span data-nosnippet>441</span>        <span class="kw-2">mut </span>node: RakePtr&lt;S, A&gt;,
 <span data-nosnippet>442</span>    ) -&gt; (<span class="prelude-ty">Option</span>&lt;RakePtr&lt;S, A&gt;&gt;, A::Action) {
 <span data-nosnippet>443</span>        <span class="kw">let </span>left = <span class="kw">unsafe </span>{ node.as_mut().child[<span class="number">0</span>].take() };
-<span data-nosnippet>444</span>        <span class="kw">let </span>right = <span class="kw">unsafe </span>{ <a href="../algebra/magma.rs.html#151">node</a>.as_mut().child[<span class="number">1</span>].take() };
+<span data-nosnippet>444</span>        <span class="kw">let </span>right = <span class="kw">unsafe </span>{ node.as_mut().child[<span class="number">1</span>].take() };
 <span data-nosnippet>445</span>        <span class="kw">for </span><span class="kw-2">mut </span>child <span class="kw">in </span>[left, right].into_iter().flatten() {
 <span data-nosnippet>446</span>            <span class="kw">unsafe </span>{ child.as_mut().parent.parent = <span class="prelude-val">None </span>};
 <span data-nosnippet>447</span>        }
@@ -398,7 +398,7 @@
 <span data-nosnippet>452</span>                <span class="kw">let </span><span class="kw-2">mut </span>root = <span class="kw">unsafe </span>{ <span class="self">Self</span>::rake_rightmost(left) };
 <span data-nosnippet>453</span>                <span class="kw">unsafe </span>{
 <span data-nosnippet>454</span>                    <span class="self">Self</span>::splay_rake(root);
-<span data-nosnippet>455</span>                    root.as_mut().child[<span class="number">1</span>] = <a class="prelude-val" href="../algebra/magma.rs.html#170">Some</a>(right);
+<span data-nosnippet>455</span>                    root.as_mut().child[<span class="number">1</span>] = <span class="prelude-val">Some</span>(right);
 <span data-nosnippet>456</span>                    (<span class="kw-2">*</span>right.as_ptr()).parent.parent = <span class="prelude-val">Some</span>(root);
 <span data-nosnippet>457</span>                    <span class="self">Self</span>::pull_rake(root);
 <span data-nosnippet>458</span>                }
@@ -450,7 +450,7 @@
 <span data-nosnippet>504</span>        }
 <span data-nosnippet>505</span>    }
 <span data-nosnippet>506</span>
-<span data-nosnippet>507</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;mut </span><span class="self">self</span>, node: <a href="../algebra/magma.rs.html#223-232">usize</a>) -&gt; <span class="kw-2">&amp;</span>S::Info {
+<span data-nosnippet>507</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;mut </span><span class="self">self</span>, node: usize) -&gt; <span class="kw-2">&amp;</span>S::Info {
 <span data-nosnippet>508</span>        <span class="kw">let </span>node = <span class="self">self</span>.node(node);
 <span data-nosnippet>509</span>        <span class="self">self</span>.access_node(node);
 <span data-nosnippet>510</span>        <span class="kw">unsafe </span>{ <span class="kw-2">&amp;</span>node.as_ref().data.info }
@@ -942,7 +942,7 @@
 <span data-nosnippet>433</span>                <span class="self">Self</span>::pull_rake(node);
 <span data-nosnippet>434</span>            }
 <span data-nosnippet>435</span>        }
-<span data-nosnippet>436</span>        (<a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">node</a>, node)
+<span data-nosnippet>436</span>        (node, node)
 <span data-nosnippet>437</span>    }
 <span data-nosnippet>438</span>
 <span data-nosnippet>439</span>    <span class="kw">unsafe fn </span>rake_remove_root(
@@ -963,7 +963,7 @@
 <span data-nosnippet>454</span>                    <span class="self">Self</span>::splay_rake(root);
 <span data-nosnippet>455</span>                    root.as_mut().child[<span class="number">1</span>] = <span class="prelude-val">Some</span>(right);
 <span data-nosnippet>456</span>                    (<span class="kw-2">*</span>right.as_ptr()).parent.parent = <span class="prelude-val">Some</span>(root);
-<span data-nosnippet>457</span>                    <span class="self">Self</span>::pull_rake(<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">root</a>);
+<span data-nosnippet>457</span>                    <span class="self">Self</span>::pull_rake(root);
 <span data-nosnippet>458</span>                }
 <span data-nosnippet>459</span>                <span class="prelude-val">Some</span>(root)
 <span data-nosnippet>460</span>            }
@@ -982,7 +982,7 @@
 <span data-nosnippet>473</span>                right.as_mut().data.belong = <span class="prelude-val">Some</span>(entry);
 <span data-nosnippet>474</span>                <span class="self">Self</span>::pull_top(node);
 <span data-nosnippet>475</span>            }
-<span data-nosnippet>476</span>            <span class="kw">while let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>parent) = node.as_ref().parent.parent {
+<span data-nosnippet>476</span>            <span class="kw">while let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>parent) = <a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#tymethod.next">node</a>.as_ref().parent.parent {
 <span data-nosnippet>477</span>                <span class="self">Self</span>::splay_top(parent);
 <span data-nosnippet>478</span>                <span class="kw">let </span><span class="kw-2">mut </span>entry = node
 <span data-nosnippet>479</span>                    .as_mut()
@@ -1321,7 +1321,7 @@
 <span data-nosnippet>433</span>                <span class="self">Self</span>::pull_rake(node);
 <span data-nosnippet>434</span>            }
 <span data-nosnippet>435</span>        }
-<span data-nosnippet>436</span>        (<a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">node</a>, node)
+<span data-nosnippet>436</span>        (node, node)
 <span data-nosnippet>437</span>    }
 <span data-nosnippet>438</span>
 <span data-nosnippet>439</span>    <span class="kw">unsafe fn </span>rake_remove_root(
@@ -1342,7 +1342,7 @@
 <span data-nosnippet>454</span>                    <span class="self">Self</span>::splay_rake(root);
 <span data-nosnippet>455</span>                    root.as_mut().child[<span class="number">1</span>] = <span class="prelude-val">Some</span>(right);
 <span data-nosnippet>456</span>                    (<span class="kw-2">*</span>right.as_ptr()).parent.parent = <span class="prelude-val">Some</span>(root);
-<span data-nosnippet>457</span>                    <span class="self">Self</span>::pull_rake(<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">root</a>);
+<span data-nosnippet>457</span>                    <span class="self">Self</span>::pull_rake(root);
 <span data-nosnippet>458</span>                }
 <span data-nosnippet>459</span>                <span class="prelude-val">Some</span>(root)
 <span data-nosnippet>460</span>            }
@@ -1361,7 +1361,7 @@
 <span data-nosnippet>473</span>                right.as_mut().data.belong = <span class="prelude-val">Some</span>(entry);
 <span data-nosnippet>474</span>                <span class="self">Self</span>::pull_top(node);
 <span data-nosnippet>475</span>            }
-<span data-nosnippet>476</span>            <span class="kw">while let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>parent) = node.as_ref().parent.parent {
+<span data-nosnippet>476</span>            <span class="kw">while let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>parent) = <a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#tymethod.next">node</a>.as_ref().parent.parent {
 <span data-nosnippet>477</span>                <span class="self">Self</span>::splay_top(parent);
 <span data-nosnippet>478</span>                <span class="kw">let </span><span class="kw-2">mut </span>entry = node
 <span data-nosnippet>479</span>                    .as_mut()

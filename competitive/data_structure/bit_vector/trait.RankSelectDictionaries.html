@@ -493,7 +493,7 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>988</span>            } <span class="kw">else </span>{
 <span data-nosnippet>989</span>                start0
 <span data-nosnippet>990</span>            };
-<span data-nosnippet>991</span>            range.end = <span class="kw">if </span>bit { <span class="self">self</span>.zeros[level] + end1 } <span class="kw">else </span>{ <a href="../num/zero_one.rs.html#1-14">end0</a> };
+<span data-nosnippet>991</span>            range.end = <span class="kw">if </span>bit { <span class="self">self</span>.zeros[level] + end1 } <span class="kw">else </span>{ end0 };
 <span data-nosnippet>992</span>        }
 <span data-nosnippet>993</span>        <span class="self">self</span>.compress.values()[idx].clone()
 <span data-nosnippet>994</span>    }
@@ -522,7 +522,7 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1017</span>
 <span data-nosnippet>1018</span>    <span class="kw">pub fn </span>quantile_batch(
 <span data-nosnippet>1019</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
-<span data-nosnippet>1020</span>        queries: <span class="kw">impl </span>IntoIterator&lt;Item = (Range&lt;usize&gt;, usize)&gt;,
+<span data-nosnippet>1020</span>        queries: <span class="kw">impl </span>IntoIterator&lt;Item = (Range&lt;<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">usize</a>&gt;, usize)&gt;,
 <span data-nosnippet>1021</span>    ) -&gt; Vec&lt;T&gt; {
 <span data-nosnippet>1022</span>        <span class="kw">let </span>queries: Vec&lt;<span class="kw">_</span>&gt; = queries.into_iter().collect();
 <span data-nosnippet>1023</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = Vec::with_capacity(queries.len());
@@ -586,7 +586,7 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1081</span>                <span class="kw">let </span>end = vector.ranks(range.end);
 <span data-nosnippet>1082</span>                <span class="kw">let </span><span class="kw-2">mut </span>split = base + range.len();
 <span data-nosnippet>1083</span>                <span class="kw">let </span><span class="kw-2">mut </span>requested = ranks.len();
-<span data-nosnippet>1084</span>                <span class="kw">for </span>digit <span class="kw">in </span>(<span class="number">0</span>..<span class="number">4</span>).rev() {
+<span data-nosnippet>1084</span>                <span class="kw">for </span><a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">digit</a> <span class="kw">in </span>(<span class="number">0</span>..<span class="number">4</span>).rev() {
 <span data-nosnippet>1085</span>                    split -= end[digit] - start[digit];
 <span data-nosnippet>1086</span>                    <span class="kw">let </span>boundary = ranks[..requested].partition_point(|<span class="kw-2">&amp;</span>k| k &lt; split);
 <span data-nosnippet>1087</span>                    <span class="kw">if </span>boundary &lt; requested {
@@ -660,14 +660,14 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1155</span>                outer = vector.starts[digit] + outer_start[digit]
 <span data-nosnippet>1156</span>                    ..vector.starts[digit] + outer_end[digit];
 <span data-nosnippet>1157</span>            }
-<span data-nosnippet>1158</span>            <span class="kw">return </span><span class="self">self</span>.compress.values()[index].clone();
+<span data-nosnippet>1158</span>            <span class="kw">return </span><span class="self">self</span>.compress.values()[index].<a href="../algebra/magma.rs.html#4-18">clone</a>();
 <span data-nosnippet>1159</span>        }
 <span data-nosnippet>1160</span>        <span class="kw">let </span><span class="kw-2">mut </span>idx = <span class="number">0</span>;
-<span data-nosnippet>1161</span>        <span class="kw">let </span><span class="kw-2">mut </span>orange = <span class="number">0</span>..<a class="self" href="../num/zero_one.rs.html#1-14">self</a>.len;
+<span data-nosnippet>1161</span>        <span class="kw">let </span><span class="kw-2">mut </span>orange = <span class="number">0</span>..<span class="self">self</span>.len;
 <span data-nosnippet>1162</span>        <span class="kw">for </span>d <span class="kw">in </span>(<span class="number">0</span>..<span class="self">self</span>.bit_length - <span class="self">self</span>.compress.size().is_power_of_two() <span class="kw">as </span>usize).rev() {
 <span data-nosnippet>1163</span>            <span class="kw">let </span>level = <span class="self">self</span>.level(d);
 <span data-nosnippet>1164</span>            <span class="kw">let </span>range_start1 = <span class="self">self</span>.rank1(level, range.start);
-<span data-nosnippet>1165</span>            <span class="kw">let </span>range_end1 = <span class="self">self</span>.rank1(level, range.end);
+<span data-nosnippet>1165</span>            <span class="kw">let </span>range_end1 = <a class="self" href="../num/zero_one.rs.html#1-14">self</a>.rank1(level, range.end);
 <span data-nosnippet>1166</span>            <span class="kw">let </span>outer_start1 = <span class="self">self</span>.rank1(level, orange.start);
 <span data-nosnippet>1167</span>            <span class="kw">let </span>outer_end1 = <span class="self">self</span>.rank1(level, orange.end);
 <span data-nosnippet>1168</span>            <span class="kw">let </span>range_start0 = range.start - range_start1;
@@ -776,7 +776,7 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1271</span>
 <span data-nosnippet>1272</span>    <span class="kw">fn </span>rank_lessthan_index(<span class="kw-2">&amp;</span><span class="self">self</span>, idx: usize, <span class="kw-2">mut </span>range: Range&lt;usize&gt;, bits: usize) -&gt; usize {
 <span data-nosnippet>1273</span>        <span class="kw">let </span><span class="kw-2">mut </span>res = <span class="number">0</span>;
-<span data-nosnippet>1274</span>        <span class="kw">for </span>d <span class="kw">in </span>(idx.trailing_zeros() <span class="kw">as </span>usize..bits).rev() {
+<span data-nosnippet>1274</span>        <span class="kw">for </span><a href="../algebra/operations.rs.html#412">d</a> <span class="kw">in </span>(idx.trailing_zeros() <span class="kw">as </span>usize..bits).rev() {
 <span data-nosnippet>1275</span>            <span class="kw">let </span>level = <span class="self">self</span>.level(d);
 <span data-nosnippet>1276</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.rank1(level, range.start);
 <span data-nosnippet>1277</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.rank1(level, range.end);
@@ -859,7 +859,7 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1354</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = Vec::with_capacity(queries.len());
 <span data-nosnippet>1355</span>        <span class="kw">for </span>queries <span class="kw">in </span>queries.chunks(<span class="number">8</span>) {
 <span data-nosnippet>1356</span>            <span class="kw">let </span><span class="kw-2">mut </span>states = [[<span class="number">0</span>; <span class="number">4</span>]; <span class="number">16</span>];
-<span data-nosnippet>1357</span>            <span class="kw">for </span>(i, (values, range)) <span class="kw">in </span>queries.iter().enumerate() {
+<span data-nosnippet>1357</span>            <span class="kw">for </span>(i, (values, <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">range</a>)) <span class="kw">in </span>queries.iter().enumerate() {
 <span data-nosnippet>1358</span>                <span class="macro">assert!</span>(range.start &lt;= range.end &amp;&amp; range.end &lt;= <span class="self">self</span>.len);
 <span data-nosnippet>1359</span>                <span class="kw">let </span>lower = <span class="self">self</span>.compress.index_lower_bound(<span class="kw-2">&amp;</span>values.start);
 <span data-nosnippet>1360</span>                <span class="kw">let </span>upper = <span class="self">self</span>.compress.index_lower_bound(<span class="kw-2">&amp;</span>values.end);
@@ -991,7 +991,7 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1486</span>    <span class="kw">pub fn </span>update(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>index: usize, value: M::T) {
 <span data-nosnippet>1487</span>        <span class="macro">debug_assert!</span>(index &lt; <span class="self">self</span>.wavelet_matrix.len);
 <span data-nosnippet>1488</span>        <span class="kw">for </span>d <span class="kw">in </span>(<span class="number">0</span>..<span class="self">self</span>.wavelet_matrix.bit_length).rev() {
-<span data-nosnippet>1489</span>            <span class="kw">let </span>level = <span class="self">self</span>.wavelet_matrix.<a href="https://doc.rust-lang.org/nightly/std/primitive.isize.html">level</a>(d);
+<span data-nosnippet>1489</span>            <span class="kw">let </span>level = <span class="self">self</span>.wavelet_matrix.level(d);
 <span data-nosnippet>1490</span>            <span class="kw">let </span>(bit, rank1) = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].<span class="highlight">access_rank1</span>(index);
 <span data-nosnippet>1491</span>            <span class="kw">if </span>bit {
 <span data-nosnippet>1492</span>                index = <span class="self">self</span>.wavelet_matrix.zeros[level] + rank1;
@@ -1314,7 +1314,7 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>926</span>            <span class="kw">for </span>(state, (value, range)) <span class="kw">in </span>states.iter_mut().zip(queries) {
 <span data-nosnippet>927</span>                <span class="macro">assert!</span>(range.start &lt;= range.end &amp;&amp; range.end &lt;= <span class="self">self</span>.len);
 <span data-nosnippet>928</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>(index) = <span class="self">self</span>.compress.index_exact(value) {
-<span data-nosnippet>929</span>                    <span class="kw-2">*</span>state = [range.start, range.<a href="../algebra/magma.rs.html#147-163">end</a>, index, <span class="number">0</span>];
+<span data-nosnippet>929</span>                    <span class="kw-2">*</span>state = [range.start, range.end, index, <span class="number">0</span>];
 <span data-nosnippet>930</span>                }
 <span data-nosnippet>931</span>            }
 <span data-nosnippet>932</span>            <span class="comment">// SAFETY: all query endpoints were checked and unused lanes are zero.
@@ -1505,7 +1505,7 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1117</span>            <span class="kw">let </span>boundary = ranks.partition_point(|<span class="kw-2">&amp;</span>k| k &lt; split);
 <span data-nosnippet>1118</span>            <span class="kw">if </span>boundary &lt; ranks.len() {
 <span data-nosnippet>1119</span>                stack.push((
-<span data-nosnippet>1120</span>                    <span class="self">self</span>.<a href="../algebra/mod.rs.html#42">zeros</a>[level] + start1..<span class="self">self</span>.zeros[level] + end1,
+<span data-nosnippet>1120</span>                    <span class="self">self</span>.zeros[level] + start1..<span class="self">self</span>.zeros[level] + end1,
 <span data-nosnippet>1121</span>                    split,
 <span data-nosnippet>1122</span>                    index | (<span class="number">1 </span>&lt;&lt; d),
 <span data-nosnippet>1123</span>                    d,
@@ -1596,7 +1596,7 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1208</span>        queries: <span class="kw">impl </span>IntoIterator&lt;Item = (T, Range&lt;usize&gt;)&gt;,
 <span data-nosnippet>1209</span>    ) -&gt; Vec&lt;usize&gt; {
 <span data-nosnippet>1210</span>        <span class="kw">let </span>queries: Vec&lt;<span class="kw">_</span>&gt; = queries.into_iter().collect();
-<span data-nosnippet>1211</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = Vec::with_capacity(queries.<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html">len</a>());
+<span data-nosnippet>1211</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = Vec::with_capacity(queries.len());
 <span data-nosnippet>1212</span>        <span class="kw">for </span>queries <span class="kw">in </span>queries.chunks(<span class="number">16</span>) {
 <span data-nosnippet>1213</span>            <span class="kw">let </span><span class="kw-2">mut </span>states = [[<span class="number">0</span>; <span class="number">4</span>]; <span class="number">16</span>];
 <span data-nosnippet>1214</span>            <span class="kw">for </span>(state, (value, range)) <span class="kw">in </span>states.iter_mut().zip(queries) {
@@ -1650,16 +1650,16 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1262</span>                (exact, less)
 <span data-nosnippet>1263</span>            };
 <span data-nosnippet>1264</span>            <span class="kw">let </span>(start, start_less) = ranks(range.start);
-<span data-nosnippet>1265</span>            <span class="kw">let </span>(end, end_less) = ranks(range.end);
+<span data-nosnippet>1265</span>            <span class="kw">let </span>(end, end_less) = <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">ranks</a>(range.end);
 <span data-nosnippet>1266</span>            result += end_less - start_less;
-<span data-nosnippet>1267</span>            range = vector.starts[digit] + start..vector.starts[digit] + end;
+<span data-nosnippet>1267</span>            range = vector.starts[<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">digit</a>] + start..vector.starts[digit] + end;
 <span data-nosnippet>1268</span>        }
 <span data-nosnippet>1269</span>        result
 <span data-nosnippet>1270</span>    }
 <span data-nosnippet>1271</span>
 <span data-nosnippet>1272</span>    <span class="kw">fn </span>rank_lessthan_index(<span class="kw-2">&amp;</span><span class="self">self</span>, idx: usize, <span class="kw-2">mut </span>range: Range&lt;usize&gt;, bits: usize) -&gt; usize {
 <span data-nosnippet>1273</span>        <span class="kw">let </span><span class="kw-2">mut </span>res = <span class="number">0</span>;
-<span data-nosnippet>1274</span>        <span class="kw">for </span>d <span class="kw">in </span>(idx.trailing_zeros() <span class="kw">as </span>usize..bits).rev() {
+<span data-nosnippet>1274</span>        <span class="kw">for </span>d <span class="kw">in </span>(idx.trailing_zeros() <span class="kw">as </span>usize..bits).<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Div.html#tymethod.div">rev</a>() {
 <span data-nosnippet>1275</span>            <span class="kw">let </span>level = <span class="self">self</span>.level(d);
 <span data-nosnippet>1276</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.rank1(level, range.start);
 <span data-nosnippet>1277</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.rank1(level, range.end);
@@ -1689,9 +1689,9 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1301</span>                <span class="kw">return </span>range.len() - <span class="self">self</span>.quad_rank_lessthan_index(lower, range, <span class="number">0</span>);
 <span data-nosnippet>1302</span>            }
 <span data-nosnippet>1303</span>            <span class="kw">for </span>(level, vector) <span class="kw">in </span><span class="self">self</span>.quad_vectors.iter().enumerate() {
-<span data-nosnippet>1304</span>                <span class="kw">let </span>d = (<span class="self">self</span>.quad_vectors.len() - level - <span class="number">1</span>) * <span class="number">2</span>;
+<span data-nosnippet>1304</span>                <span class="kw">let </span>d = (<span class="self">self</span>.quad_vectors.<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Div.html">len</a>() - level - <span class="number">1</span>) * <span class="number">2</span>;
 <span data-nosnippet>1305</span>                <span class="kw">let </span>low = (lower &gt;&gt; d) &amp; <span class="number">3</span>;
-<span data-nosnippet>1306</span>                <span class="kw">let </span><a href="../num/zero_one.rs.html#1-14">high</a> = (upper &gt;&gt; d) &amp; <span class="number">3</span>;
+<span data-nosnippet>1306</span>                <span class="kw">let </span>high = (upper &gt;&gt; d) &amp; <span class="number">3</span>;
 <span data-nosnippet>1307</span>                <span class="kw">if </span>low == high {
 <span data-nosnippet>1308</span>                    range = vector.starts[low] + vector.rank(low, range.start)
 <span data-nosnippet>1309</span>                        ..vector.starts[low] + vector.rank(low, range.end);
@@ -1700,7 +1700,7 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1312</span>                <span class="kw">let </span>start = vector.ranks(range.start);
 <span data-nosnippet>1313</span>                <span class="kw">let </span>end = vector.ranks(range.end);
 <span data-nosnippet>1314</span>                <span class="kw">let </span>count: usize = (low..high).map(|digit| end[digit] - start[digit]).sum();
-<span data-nosnippet>1315</span>                <span class="kw">return </span><a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">count</a>
+<span data-nosnippet>1315</span>                <span class="kw">return </span>count
 <span data-nosnippet>1316</span>                    - <span class="self">self</span>.quad_rank_lessthan_index(
 <span data-nosnippet>1317</span>                        lower,
 <span data-nosnippet>1318</span>                        vector.starts[low] + start[low]..vector.starts[low] + end[low],
@@ -1938,7 +1938,7 @@ rank_i(select_i(k) + 1) = k + 1</p>
 <span data-nosnippet>1550</span>    <span class="kw">fn </span>fold_lessthan_index(<span class="kw-2">&amp;</span><span class="self">self</span>, idx: usize, <span class="kw-2">mut </span>range: Range&lt;usize&gt;, bits: usize) -&gt; M::T {
 <span data-nosnippet>1551</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = M::unit();
 <span data-nosnippet>1552</span>        <span class="kw">for </span>d <span class="kw">in </span>(idx.trailing_zeros() <span class="kw">as </span>usize..bits).rev() {
-<span data-nosnippet>1553</span>            <span class="kw">let </span>level = <span class="self">self</span>.wavelet_matrix.level(d);
+<span data-nosnippet>1553</span>            <span class="kw">let </span>level = <span class="self">self</span>.<a href="../algebra/operations.rs.html#653-658">wavelet_matrix</a>.level(d);
 <span data-nosnippet>1554</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].<span class="highlight">rank1</span>(range.start);
 <span data-nosnippet>1555</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].<span class="highlight">rank1</span>(range.end);
 <span data-nosnippet>1556</span>            <span class="kw">let </span>start0 = range.start - start1;

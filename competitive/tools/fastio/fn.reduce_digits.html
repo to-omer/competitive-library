@@ -709,7 +709,7 @@
 <span data-nosnippet>791</span>                    }
 <span data-nosnippet>792</span>                    <span class="kw">let </span>g = std::array::from_fn(|i| {
 <span data-nosnippet>793</span>                        parse_pair(
-<span data-nosnippet>794</span>                            _mm256_set_m128i(ld(p.add((i + <span class="number">4</span>) * stride)), ld(p.<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Neg.html">add</a>(i * stride))),
+<span data-nosnippet>794</span>                            _mm256_set_m128i(ld(p.add((i + <span class="number">4</span>) * stride)), ld(p.add(i * stride))),
 <span data-nosnippet>795</span>                            row,
 <span data-nosnippet>796</span>                        )
 <span data-nosnippet>797</span>                    });
@@ -767,13 +767,13 @@
 <span data-nosnippet>849</span>                <span class="kw">let </span>(<span class="kw-2">mut </span>cur, <span class="kw-2">mut </span>len_k) = (s[k], done);
 <span data-nosnippet>850</span>                <span class="kw">while </span>cur &lt; end[k] {
 <span data-nosnippet>851</span>                    <span class="kw">let </span>win = _mm_loadu_si128(cur.cast());
-<span data-nosnippet>852</span>                    <span class="kw">let </span>m = _mm_movemask_epi8(_mm_cmpgt_epi8(sp128, win)) <span class="kw">as </span>u32;
+<span data-nosnippet>852</span>                    <span class="kw">let </span>m = _mm_movemask_epi8(_mm_cmpgt_epi8(sp128, win)) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Mul.html">u32</a>;
 <span data-nosnippet>853</span>                    <span class="kw">let </span>l = m.trailing_zeros() <span class="kw">as </span>usize;
 <span data-nosnippet>854</span>                    <span class="kw">let </span>d = _mm_shuffle_epi8(
 <span data-nosnippet>855</span>                        _mm_subs_epu8(win, z128),
 <span data-nosnippet>856</span>                        _mm_loadu_si128(sh.add(l).cast()),
 <span data-nosnippet>857</span>                    );
-<span data-nosnippet>858</span>                    <span class="kw">let </span>u = <span class="highlight">reduce_digits::&lt;<span class="bool-val">true</span>&gt;</span>(<a href="../algebra/operations.rs.html#347">d</a>) <span class="kw">as </span>u32;
+<span data-nosnippet>858</span>                    <span class="kw">let </span>u = <span class="highlight">reduce_digits::&lt;<span class="bool-val">true</span>&gt;</span>(d) <span class="kw">as </span>u32;
 <span data-nosnippet>859</span>                    <span class="kw">let </span>v = <span class="kw">if </span>SIGNED &amp;&amp; <span class="kw-2">*</span>cur == <span class="string">b'-' </span>{
 <span data-nosnippet>860</span>                        u.wrapping_neg()
 <span data-nosnippet>861</span>                    } <span class="kw">else </span>{

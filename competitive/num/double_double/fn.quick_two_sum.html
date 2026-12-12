@@ -373,7 +373,7 @@
 <span data-nosnippet>491</span>
 <span data-nosnippet>492</span>        <span class="kw">impl </span>Scan <span class="kw">for </span><span class="macro-nonterminal">$name </span>{
 <span data-nosnippet>493</span>            <span class="kw">type </span>Output = <span class="self">Self</span>;
-<span data-nosnippet>494</span>            <span class="kw">fn </span><a href="https://doc.rust-lang.org/nightly/std/primitive.i128.html">scan</a>&lt;I: ScanSource&gt;(iter: <span class="kw-2">&amp;mut </span>I) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
+<span data-nosnippet>494</span>            <span class="kw">fn </span>scan&lt;I: ScanSource&gt;(iter: <span class="kw-2">&amp;mut </span>I) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
 <span data-nosnippet>495</span>                iter.next_token()<span class="question-mark">?</span>.parse().ok()
 <span data-nosnippet>496</span>            }
 <span data-nosnippet>497</span>        }
@@ -576,7 +576,7 @@
 <span data-nosnippet>694</span>                <span class="kw">if </span><span class="self">self</span>.is_infinite() || other.is_infinite() { <span class="kw">return </span><span class="self">Self</span>::INFINITY; }
 <span data-nosnippet>695</span>                <span class="kw">if </span><span class="self">self</span>.is_nan() || other.is_nan() { <span class="kw">return </span><span class="self">Self</span>::NAN; }
 <span data-nosnippet>696</span>                <span class="kw">if </span><span class="self">self</span>.is_zero() { <span class="kw">return </span>other.abs(); }
-<span data-nosnippet>697</span>                <span class="kw">if </span>other.is_zero() { <span class="kw">return </span><span class="self">self</span>.abs(); }
+<span data-nosnippet>697</span>                <span class="kw">if </span><a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">other</a>.is_zero() { <span class="kw">return </span><span class="self">self</span>.abs(); }
 <span data-nosnippet>698</span>                <span class="kw">let </span>maximum = <span class="self">self</span>.<span class="number">0</span>.abs().max(other.<span class="number">0</span>.abs());
 <span data-nosnippet>699</span>                <span class="kw">let </span>exponent = float_exponent(maximum);
 <span data-nosnippet>700</span>                <span class="kw">let </span>a = <span class="self">self</span>.scale(-exponent);
@@ -629,7 +629,7 @@
 <span data-nosnippet>747</span>                } <span class="kw">else </span>{
 <span data-nosnippet>748</span>                    (y / x).atan()
 <span data-nosnippet>749</span>                };
-<span data-nosnippet>750</span>                <span class="kw">if </span>other.is_sign_negative() { <a href="../algebra/mod.rs.html#42">angle</a> = <span class="self">Self</span>::PI - angle; }
+<span data-nosnippet>750</span>                <span class="kw">if </span>other.is_sign_negative() { angle = <span class="self">Self</span>::PI - angle; }
 <span data-nosnippet>751</span>                angle.copysign(<span class="self">self</span>)
 <span data-nosnippet>752</span>            }
 <span data-nosnippet>753</span>
@@ -671,7 +671,7 @@
 <span data-nosnippet>789</span>                }
 <span data-nosnippet>790</span>                <span class="kw">match </span>quadrant {
 <span data-nosnippet>791</span>                    <span class="number">0 </span>=&gt; (sin, cos),
-<span data-nosnippet>792</span>                    <span class="number">1 </span>=&gt; (cos, -<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html">sin</a>),
+<span data-nosnippet>792</span>                    <span class="number">1 </span>=&gt; (cos, -sin),
 <span data-nosnippet>793</span>                    <span class="number">2 </span>=&gt; (-sin, -cos),
 <span data-nosnippet>794</span>                    <span class="kw">_ </span>=&gt; (-cos, sin),
 <span data-nosnippet>795</span>                }
@@ -717,7 +717,7 @@
 <span data-nosnippet>835</span>                <span class="kw">let </span>result = <span class="kw">if </span>value.<span class="number">0 </span>&gt; <span class="number">700.0 </span>{
 <span data-nosnippet>836</span>                    (value - <span class="self">Self</span>::LN_2).exp()
 <span data-nosnippet>837</span>                } <span class="kw">else </span>{
-<span data-nosnippet>838</span>                    <span class="kw">let </span>t = <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">value</a>.exp_m1();
+<span data-nosnippet>838</span>                    <span class="kw">let </span>t = value.exp_m1();
 <span data-nosnippet>839</span>                    (t + t / (t + <span class="number">1.0</span>)).scale(-<span class="number">1</span>)
 <span data-nosnippet>840</span>                };
 <span data-nosnippet>841</span>                result.copysign(<span class="self">self</span>)
@@ -770,7 +770,7 @@
 <span data-nosnippet>888</span>            <span class="kw">fn </span>to_degrees(<span class="self">self</span>) -&gt; <span class="self">Self </span>{ <span class="self">self </span>* (<span class="self">Self</span>::from(<span class="number">180.0</span>) / <span class="self">Self</span>::PI) }
 <span data-nosnippet>889</span>            <span class="kw">fn </span>to_radians(<span class="self">self</span>) -&gt; <span class="self">Self </span>{ <span class="self">self </span>* (<span class="self">Self</span>::PI / <span class="self">Self</span>::from(<span class="number">180.0</span>)) }
 <span data-nosnippet>890</span>            <span class="kw">fn </span>max(<span class="self">self</span>, other: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{ <span class="kw">if </span><span class="self">self </span>&gt; other || other.is_nan() { <span class="self">self </span>} <span class="kw">else </span>{ other } }
-<span data-nosnippet>891</span>            <span class="kw">fn </span>min(<span class="self">self</span>, other: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{ <span class="kw">if </span><span class="self">self </span>&lt; other || other.is_nan() { <span class="self">self </span>} <span class="kw">else </span>{ other } }
+<span data-nosnippet>891</span>            <span class="kw">fn </span><a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Sub.html">min</a>(<span class="self">self</span>, other: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{ <span class="kw">if </span><span class="self">self </span>&lt; other || other.is_nan() { <span class="self">self </span>} <span class="kw">else </span>{ other } }
 <span data-nosnippet>892</span>
 <span data-nosnippet>893</span>            <span class="kw">fn </span>midpoint(<span class="self">self</span>, other: <span class="self">Self</span>) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>894</span>                <span class="kw">if </span>!<span class="self">self</span>.is_finite() || !other.is_finite() { <span class="kw">return </span><span class="self">Self</span>::from(<span class="self">self</span>.<span class="number">0 </span>+ other.<span class="number">0</span>); }

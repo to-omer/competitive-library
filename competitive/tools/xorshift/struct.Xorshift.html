@@ -261,7 +261,7 @@
 <span data-nosnippet>228</span><span class="macro">impl_random_spec_tuple!</span>(A B C D E F G, RA RB RC RD RE RF RG, a b c d e f g);
 <span data-nosnippet>229</span><span class="macro">impl_random_spec_tuple!</span>(A B C D E F G H, RA RB RC RD RE RF RG RH, a b c d e f g h);
 <span data-nosnippet>230</span><span class="macro">impl_random_spec_tuple!</span>(A B C D E F G H I, RA RB RC RD RE RF RG RH RI, a b c d e f g h i);
-<span data-nosnippet>231</span><span class="macro">impl_random_spec_tuple!</span>(A B C D E F G H I J, RA RB RC RD RE RF RG RH RI RJ, a b c d e f g h i <a href="../algebra/magma.rs.html#11">j</a>);
+<span data-nosnippet>231</span><span class="macro">impl_random_spec_tuple!</span>(A B C D E F G H I J, RA RB RC RD RE RF RG RH RI RJ, a b c d e f g h i j);
 <span data-nosnippet>232</span>
 <span data-nosnippet>233</span><span class="macro">macro_rules!</span> impl_random_spec_primitive {
 <span data-nosnippet>234</span>    ($(<span class="macro-nonterminal">$t</span>:ty)<span class="kw-2">*</span>) =&gt; {
@@ -621,49 +621,49 @@
 <span data-nosnippet>44</span>            rv: Vec::new(),
 <span data-nosnippet>45</span>            rng: <span class="highlight focus">Xorshift::new</span>(),
 <span data-nosnippet>46</span>        }
-<span data-nosnippet>47</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/data_structure/implicit_treap.rs.html#280&#34;,&#34;line 280&#34;],[[38,38],&#34;../../../src/competitive/data_structure/implicit_treap.rs.html#314&#34;,&#34;line 314&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_treap.rs (<a href="../../../src/competitive/data_structure/implicit_treap.rs.html#280">line 280</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>276</span>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
-<span data-nosnippet>277</span>        <span class="self">Self </span>{
-<span data-nosnippet>278</span>            root: <span class="prelude-val">None</span>,
-<span data-nosnippet>279</span>            length: <span class="number">0</span>,
-<span data-nosnippet>280</span>            rng: <span class="highlight focus">Xorshift::new</span>(),
-<span data-nosnippet>281</span>            allocator: ManuallyDrop::new(A::default()),
-<span data-nosnippet>282</span>            _marker: PhantomData,
-<span data-nosnippet>283</span>        }
-<span data-nosnippet>284</span>    }
-<span data-nosnippet>285</span>}
-<span data-nosnippet>286</span>
-<span data-nosnippet>287</span><span class="kw">impl</span>&lt;T, A&gt; Drop <span class="kw">for </span>ImplicitTreap&lt;T, A&gt;
-<span data-nosnippet>288</span><span class="kw">where
-<span data-nosnippet>289</span>    </span>T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
-<span data-nosnippet>290</span>    A: Allocator&lt;ImplicitTreapNode&lt;T&gt;&gt;,
-<span data-nosnippet>291</span>{
-<span data-nosnippet>292</span>    <span class="kw">fn </span>drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
-<span data-nosnippet>293</span>        <span class="kw">unsafe </span>{
-<span data-nosnippet>294</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(root) = <span class="self">self</span>.root.take() {
-<span data-nosnippet>295</span>                root.into_dying().drop_all(<span class="self">self</span>.allocator.deref_mut());
-<span data-nosnippet>296</span>            }
-<span data-nosnippet>297</span>            ManuallyDrop::drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>.allocator);
-<span data-nosnippet>298</span>        }
-<span data-nosnippet>299</span>    }
-<span data-nosnippet>300</span>}
-<span data-nosnippet>301</span>
-<span data-nosnippet>302</span><span class="kw">impl</span>&lt;T&gt; ImplicitTreap&lt;T&gt;
-<span data-nosnippet>303</span><span class="kw">where
-<span data-nosnippet>304</span>    </span>T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
-<span data-nosnippet>305</span>{
-<span data-nosnippet>306</span>    <span class="kw">pub fn </span>new() -&gt; <span class="self">Self </span>{
-<span data-nosnippet>307</span>        <span class="self">Self</span>::default()
-<span data-nosnippet>308</span>    }
-<span data-nosnippet>309</span>
-<span data-nosnippet>310</span>    <span class="kw">pub fn </span>with_capacity(capacity: usize) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>311</span>        <span class="self">Self </span>{
-<span data-nosnippet>312</span>            root: <span class="prelude-val">None</span>,
-<span data-nosnippet>313</span>            length: <span class="number">0</span>,
-<span data-nosnippet>314</span>            rng: <span class="highlight">Xorshift::new</span>(),
-<span data-nosnippet>315</span>            allocator: ManuallyDrop::new(MemoryPool::with_capacity(capacity)),
-<span data-nosnippet>316</span>            _marker: PhantomData,
-<span data-nosnippet>317</span>        }
-<span data-nosnippet>318</span>    }</code></pre></div></div><div class="scraped-example expanded" data-locs="[[[4,4],&#34;../../../src/competitive/data_structure/treap.rs.html#255&#34;,&#34;line 255&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/treap.rs (<a href="../../../src/competitive/data_structure/treap.rs.html#255">line 255</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>251</span>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
+<span data-nosnippet>47</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/data_structure/implicit_treap.rs.html#348&#34;,&#34;line 348&#34;],[[38,38],&#34;../../../src/competitive/data_structure/implicit_treap.rs.html#382&#34;,&#34;line 382&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_treap.rs (<a href="../../../src/competitive/data_structure/implicit_treap.rs.html#348">line 348</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>344</span>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
+<span data-nosnippet>345</span>        <span class="self">Self </span>{
+<span data-nosnippet>346</span>            root: <span class="prelude-val">None</span>,
+<span data-nosnippet>347</span>            length: <span class="number">0</span>,
+<span data-nosnippet>348</span>            rng: <span class="highlight focus">Xorshift::new</span>(),
+<span data-nosnippet>349</span>            allocator: ManuallyDrop::new(A::default()),
+<span data-nosnippet>350</span>            _marker: PhantomData,
+<span data-nosnippet>351</span>        }
+<span data-nosnippet>352</span>    }
+<span data-nosnippet>353</span>}
+<span data-nosnippet>354</span>
+<span data-nosnippet>355</span><span class="kw">impl</span>&lt;T, A&gt; Drop <span class="kw">for </span>ImplicitTreap&lt;T, A&gt;
+<span data-nosnippet>356</span><span class="kw">where
+<span data-nosnippet>357</span>    </span>T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
+<span data-nosnippet>358</span>    A: Allocator&lt;ImplicitTreapNode&lt;T&gt;&gt;,
+<span data-nosnippet>359</span>{
+<span data-nosnippet>360</span>    <span class="kw">fn </span>drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<span data-nosnippet>361</span>        <span class="kw">unsafe </span>{
+<span data-nosnippet>362</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(root) = <span class="self">self</span>.root.take() {
+<span data-nosnippet>363</span>                root.into_dying().drop_all(<span class="self">self</span>.allocator.deref_mut());
+<span data-nosnippet>364</span>            }
+<span data-nosnippet>365</span>            ManuallyDrop::drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>.allocator);
+<span data-nosnippet>366</span>        }
+<span data-nosnippet>367</span>    }
+<span data-nosnippet>368</span>}
+<span data-nosnippet>369</span>
+<span data-nosnippet>370</span><span class="kw">impl</span>&lt;T&gt; ImplicitTreap&lt;T&gt;
+<span data-nosnippet>371</span><span class="kw">where
+<span data-nosnippet>372</span>    </span>T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
+<span data-nosnippet>373</span>{
+<span data-nosnippet>374</span>    <span class="kw">pub fn </span>new() -&gt; <span class="self">Self </span>{
+<span data-nosnippet>375</span>        <span class="self">Self</span>::default()
+<span data-nosnippet>376</span>    }
+<span data-nosnippet>377</span>
+<span data-nosnippet>378</span>    <span class="kw">pub fn </span>with_capacity(capacity: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>379</span>        <span class="self">Self </span>{
+<span data-nosnippet>380</span>            root: <span class="prelude-val">None</span>,
+<span data-nosnippet>381</span>            length: <span class="number">0</span>,
+<span data-nosnippet>382</span>            rng: <span class="highlight">Xorshift::new</span>(),
+<span data-nosnippet>383</span>            allocator: ManuallyDrop::new(MemoryPool::with_capacity(capacity)),
+<span data-nosnippet>384</span>            _marker: PhantomData,
+<span data-nosnippet>385</span>        }
+<span data-nosnippet>386</span>    }</code></pre></div></div><div class="scraped-example expanded" data-locs="[[[4,4],&#34;../../../src/competitive/data_structure/treap.rs.html#255&#34;,&#34;line 255&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/treap.rs (<a href="../../../src/competitive/data_structure/treap.rs.html#255">line 255</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>251</span>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
 <span data-nosnippet>252</span>        <span class="self">Self </span>{
 <span data-nosnippet>253</span>            root: <span class="prelude-val">None</span>,
 <span data-nosnippet>254</span>            node_id_manager: Default::default(),
@@ -972,19 +972,18 @@
 <span data-nosnippet>334</span>        v %= k;
 <span data-nosnippet>335</span>    }
 <span data-nosnippet>336</span>    v
-<span data-nosnippet>337</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/data_structure/implicit_treap.rs.html#335&#34;,&#34;line 335&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_treap.rs (<a href="../../../src/competitive/data_structure/implicit_treap.rs.html#335">line 335</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>331</span>    <span class="kw">fn </span>node(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: T::Key) -&gt; ImplicitTreapRoot&lt;T&gt; {
-<span data-nosnippet>332</span>        <span class="kw">unsafe </span>{
-<span data-nosnippet>333</span>            BstRoot::from_data(
-<span data-nosnippet>334</span>                ImplicitTreapData {
-<span data-nosnippet>335</span>                    priority: <span class="self">self</span>.rng.<span class="highlight focus">rand64</span>(),
-<span data-nosnippet>336</span>                    value: LazyMapElement::from_key(key),
-<span data-nosnippet>337</span>                    size: <span class="number">1</span>,
-<span data-nosnippet>338</span>                    rev: <span class="bool-val">false</span>,
-<span data-nosnippet>339</span>                },
-<span data-nosnippet>340</span>                <span class="self">self</span>.allocator.deref_mut(),
-<span data-nosnippet>341</span>            )
-<span data-nosnippet>342</span>        }
-<span data-nosnippet>343</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/tree/tree_hash.rs.html#68&#34;,&#34;line 68&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/tree_hash.rs (<a href="../../../src/competitive/tree/tree_hash.rs.html#68">line 68</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>65</span>    <span class="kw">fn </span>hash_rec(<span class="kw-2">&amp;mut </span><span class="self">self</span>, g: <span class="kw-2">&amp;</span>UndirectedSparseGraph, u: usize, p: usize, d: usize) -&gt; u64 {
+<span data-nosnippet>337</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/data_structure/implicit_treap.rs.html#403&#34;,&#34;line 403&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_treap.rs (<a href="../../../src/competitive/data_structure/implicit_treap.rs.html#403">line 403</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>399</span>    <span class="kw">fn </span>node(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: T::Key) -&gt; ImplicitTreapRoot&lt;T&gt; {
+<span data-nosnippet>400</span>        <span class="kw">unsafe </span>{
+<span data-nosnippet>401</span>            BstRoot::from_data(
+<span data-nosnippet>402</span>                ImplicitTreapData {
+<span data-nosnippet>403</span>                    priority: <span class="self">self</span>.rng.<span class="highlight focus">rand64</span>(),
+<span data-nosnippet>404</span>                    value: LazyMapElement::from_key(key),
+<span data-nosnippet>405</span>                    size: ReversibleSize::new(<span class="number">0</span>, <span class="number">0</span>),
+<span data-nosnippet>406</span>                },
+<span data-nosnippet>407</span>                <span class="self">self</span>.allocator.deref_mut(),
+<span data-nosnippet>408</span>            )
+<span data-nosnippet>409</span>        }
+<span data-nosnippet>410</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/tree/tree_hash.rs.html#68&#34;,&#34;line 68&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/tree_hash.rs (<a href="../../../src/competitive/tree/tree_hash.rs.html#68">line 68</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>65</span>    <span class="kw">fn </span>hash_rec(<span class="kw-2">&amp;mut </span><span class="self">self</span>, g: <span class="kw-2">&amp;</span>UndirectedSparseGraph, u: usize, p: usize, d: usize) -&gt; u64 {
 <span data-nosnippet>66</span>        <span class="kw">let </span><span class="kw-2">mut </span>s = <span class="number">1u64</span>;
 <span data-nosnippet>67</span>        <span class="kw">if </span><span class="self">self</span>.rv.len() &lt;= d {
 <span data-nosnippet>68</span>            <span class="self">self</span>.rv.push(<span class="self">Self</span>::mersenne_mod(<span class="self">self</span>.rng.<span class="highlight focus">rand64</span>()));
@@ -1185,7 +1184,7 @@
 <span data-nosnippet>207</span>    </span>M: MIntDotProduct,
 <span data-nosnippet>208</span>{
 <span data-nosnippet>209</span>    <span class="kw">fn </span>exact_div(<span class="kw-2">mut </span><span class="self">self</span>, rhs: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
-<span data-nosnippet>210</span>        <span class="kw">let </span><span class="kw-2">mut </span>q = <span class="macro">vec!</span>[MInt::zero(); <span class="self">self</span>.<span class="number">0</span>.len() - rhs.<span class="number">0</span>.len() + <span class="number">1</span>];
+<span data-nosnippet>210</span>        <span class="kw">let </span><span class="kw-2">mut </span>q = <span class="macro">vec!</span>[MInt::<a href="../num/zero_one.rs.html#1-14">zero</a>(); <span class="self">self</span>.<span class="number">0</span>.len() - rhs.<span class="number">0</span>.len() + <span class="number">1</span>];
 <span data-nosnippet>211</span>        <span class="kw">let </span>inv = rhs.<span class="number">0</span>.last().unwrap().inv();
 <span data-nosnippet>212</span>        <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..q.len()).rev() {
 <span data-nosnippet>213</span>            q[i] = <span class="self">self</span>.<span class="number">0</span>[i + rhs.<span class="number">0</span>.len() - <span class="number">1</span>] * inv;
@@ -1304,7 +1303,7 @@
 <span data-nosnippet>326</span>        <span class="kw">let </span><span class="kw-2">mut </span>c = row.row[n..].to_vec();
 <span data-nosnippet>327</span>        c.resize(n, MInt::zero());
 <span data-nosnippet>328</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>c {
-<span data-nosnippet>329</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= <a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">row</a>.<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">inv</a>;
+<span data-nosnippet>329</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= row.inv;
 <span data-nosnippet>330</span>        }
 <span data-nosnippet>331</span>        <span class="kw">for </span>next <span class="kw">in </span><span class="kw-2">&amp;</span>rows[i + <span class="number">1</span>..] {
 <span data-nosnippet>332</span>            <span class="kw">let </span>factor = -row.row[next.pivot] * row.inv;

@@ -333,7 +333,7 @@
 <span data-nosnippet>619</span><span class="kw">fn </span>convolve_mint_residues&lt;M, N, N2, N3&gt;(
 <span data-nosnippet>620</span>    a: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;],
 <span data-nosnippet>621</span>    b: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;],
-<span data-nosnippet>622</span>    scratch: <span class="kw-2">&amp;mut </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">Vec</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;,
+<span data-nosnippet>622</span>    scratch: <span class="kw-2">&amp;mut </span>Vec&lt;u32&gt;,
 <span data-nosnippet>623</span>) -&gt; MVec&lt;N&gt;
 <span data-nosnippet>624</span><span class="kw">where
 <span data-nosnippet>625</span>    </span>M: MIntConvert&lt;u32&gt;,
@@ -388,7 +388,7 @@
 <span data-nosnippet>674</span>        t.len()
 <span data-nosnippet>675</span>    }
 <span data-nosnippet>676</span>
-<span data-nosnippet>677</span>    <span class="kw">fn </span>transform(t: <span class="self">Self</span>::T, len: usize) -&gt; <a href="../algebra/magma.rs.html#9"><span class="self">Self</span>::F</a> {
+<span data-nosnippet>677</span>    <span class="kw">fn </span>transform(t: <span class="self">Self</span>::T, len: usize) -&gt; <span class="self">Self</span>::F {
 <span data-nosnippet>678</span>        <span class="kw">let </span>npot = len.max(<span class="number">1</span>).next_power_of_two();
 <span data-nosnippet>679</span>        <span class="macro">assert!</span>(npot &lt;= <span class="number">1usize </span>&lt;&lt; N1::RANK.min(N2::RANK).min(N3::RANK));
 <span data-nosnippet>680</span>        <span class="comment">// The 22-bit fallback needs room for three limb products per coefficient.
@@ -580,7 +580,7 @@
 <span data-nosnippet>866</span>    }
 <span data-nosnippet>867</span>
 <span data-nosnippet>868</span>    <span class="doccomment">/// Inverts a value produced by `transform_ntt`.
-<span data-nosnippet>869</span>    </span><span class="kw">fn </span>inverse_transform_ntt(f: <span class="self">Self</span>::F, len: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">usize</a>) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>869</span>    </span><span class="kw">fn </span>inverse_transform_ntt(f: <span class="self">Self</span>::F, len: usize) -&gt; <span class="self">Self</span>::T {
 <span data-nosnippet>870</span>        <span class="self">Self</span>::inverse_transform(f, len)
 <span data-nosnippet>871</span>    }
 <span data-nosnippet>872</span>
@@ -687,7 +687,7 @@
 <span data-nosnippet>973</span>        p = reversion_product::&lt;C, A&gt;(p, width, precision);
 <span data-nosnippet>974</span>        width <span class="kw-2">*</span>= <span class="number">2</span>;
 <span data-nosnippet>975</span>    }
-<span data-nosnippet>976</span>    <span class="kw">if </span>width &lt; precision {
+<span data-nosnippet>976</span>    <span class="kw">if </span><a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">width</a> &lt; precision {
 <span data-nosnippet>977</span>        <span class="kw">let </span>low = p[..width.min(p.len())].to_vec();
 <span data-nosnippet>978</span>        <span class="kw">let </span>square = C::convolve(low.clone(), low);
 <span data-nosnippet>979</span>        p.resize_with(precision, A::zero);
@@ -721,17 +721,17 @@
 <span data-nosnippet>1007</span>    product
 <span data-nosnippet>1008</span>}
 <span data-nosnippet>1009</span>
-<span data-nosnippet>1010</span><span class="kw">fn </span>odd_factors&lt;M&gt;(n: usize) -&gt; Vec&lt;MInt&lt;<a href="../algebra/operations.rs.html#255">M</a>&gt;&gt;
+<span data-nosnippet>1010</span><span class="kw">fn </span>odd_factors&lt;M&gt;(n: usize) -&gt; Vec&lt;MInt&lt;M&gt;&gt;
 <span data-nosnippet>1011</span><span class="kw">where
 <span data-nosnippet>1012</span>    </span>M: Montgomery32NttModulus,
 <span data-nosnippet>1013</span>{
 <span data-nosnippet>1014</span>    <span class="comment">// The right half multiplies the left by one inverse root, giving 1/(2w) in transform order.
 <span data-nosnippet>1015</span>    </span><span class="kw">let </span><span class="kw-2">mut </span>factors = Vec::with_capacity(n);
-<span data-nosnippet>1016</span>    factors.push(MInt::<a href="../num/zero_one.rs.html#2">from</a>(<span class="number">2</span>).inv());
+<span data-nosnippet>1016</span>    factors.push(MInt::from(<span class="number">2</span>).inv());
 <span data-nosnippet>1017</span>    <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..n.trailing_zeros() {
 <span data-nosnippet>1018</span>        <span class="kw">let </span>root = MInt::&lt;M&gt;::new_unchecked(M::INFO.inv_root[k <span class="kw">as </span>usize + <span class="number">2</span>]);
 <span data-nosnippet>1019</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">1 </span>&lt;&lt; k {
-<span data-nosnippet>1020</span>            factors.<a href="../num/zero_one.rs.html#1-14">push</a>(factors[i] * root);
+<span data-nosnippet>1020</span>            factors.push(factors[i] * root);
 <span data-nosnippet>1021</span>        }
 <span data-nosnippet>1022</span>    }
 <span data-nosnippet>1023</span>    factors

@@ -97,58 +97,58 @@
 <span data-nosnippet>654</span>        tree
 <span data-nosnippet>655</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.from_edges" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#319-345">Source</a><h4 class="code-header">pub fn <a href="#method.from_edges" class="fn">from_edges</a>&lt;T&gt;(values: T, edges: &amp;[(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)]) -&gt; Self<div class="where">where
     T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.IntoIterator.html" title="trait core::iter::traits::collect::IntoIterator">IntoIterator</a>&lt;Item = S::<a class="associatedtype" href="trait.TopTreeSpec.html#associatedtype.Info" title="type competitive::tree::top_tree::TopTreeSpec::Info">Info</a>&gt;,</div></h4></section></summary><div class="docblock"><p><code>edges</code> must form a tree over the values in iteration order.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#76&#34;,&#34;line 76&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#76">line 76</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>73</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_path_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>74</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>75</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>76</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = <span class="highlight focus">TopTree::&lt;SumTopTree&gt;::from_edges</span>(a, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>77</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>78</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>79</span>        <span class="kw">match </span>query {
-<span data-nosnippet>80</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>81</span>                tree.cut(u, v);
-<span data-nosnippet>82</span>                tree.link(w, x);
-<span data-nosnippet>83</span>            }
-<span data-nosnippet>84</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
-<span data-nosnippet>85</span>            Query::Sum { u, v } =&gt; {
-<span data-nosnippet>86</span>                <span class="macro">pp!</span>(tree.fold_path(u, v));
-<span data-nosnippet>87</span>            }
-<span data-nosnippet>88</span>        }
-<span data-nosnippet>89</span>    }
-<span data-nosnippet>90</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#147&#34;,&#34;line 147&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#147">line 147</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>144</span><span class="kw">pub fn </span>dynamic_tree_vertex_set_path_composite_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>145</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>146</span>    <span class="macro">sc!</span>(n, q, ab: [Affine; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>147</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = <span class="highlight focus">TopTree::&lt;PathComposite&gt;::from_edges</span>(ab, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>148</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>149</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>150</span>        <span class="kw">match </span>query {
-<span data-nosnippet>151</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>152</span>                tree.cut(u, v);
-<span data-nosnippet>153</span>                tree.link(w, x);
-<span data-nosnippet>154</span>            }
-<span data-nosnippet>155</span>            Query::Set { p, cd } =&gt; tree.set(p, cd),
-<span data-nosnippet>156</span>            Query::Apply { u, v, x } =&gt; {
-<span data-nosnippet>157</span>                <span class="macro">pp!</span>(LinearOperation::apply(<span class="kw-2">&amp;</span>tree.fold_path(u, v).<span class="number">0</span>, <span class="kw-2">&amp;</span>x));
-<span data-nosnippet>158</span>            }
-<span data-nosnippet>159</span>        }
-<span data-nosnippet>160</span>    }
-<span data-nosnippet>161</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#139&#34;,&#34;line 139&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#139">line 139</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>136</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>137</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>138</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>139</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = <span class="highlight focus">TopTree::&lt;SubtreeSum&gt;::from_edges</span>(a, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>140</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>141</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>142</span>        <span class="kw">match </span>query {
-<span data-nosnippet>143</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>144</span>                tree.cut(u, v);
-<span data-nosnippet>145</span>                tree.link(w, x);
-<span data-nosnippet>146</span>            }
-<span data-nosnippet>147</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
-<span data-nosnippet>148</span>            Query::Sum { v, p } =&gt; {
-<span data-nosnippet>149</span>                <span class="macro">pp!</span>(tree.fold_subtree(v, p));
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#74&#34;,&#34;line 74&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#74">line 74</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>71</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_path_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>72</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>73</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>74</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = <span class="highlight focus">TopTree::&lt;SumTopTree&gt;::from_edges</span>(a, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>75</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>76</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>77</span>        <span class="kw">match </span>query {
+<span data-nosnippet>78</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>79</span>                tree.cut(u, v);
+<span data-nosnippet>80</span>                tree.link(w, x);
+<span data-nosnippet>81</span>            }
+<span data-nosnippet>82</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
+<span data-nosnippet>83</span>            Query::Sum { u, v } =&gt; {
+<span data-nosnippet>84</span>                <span class="macro">pp!</span>(tree.fold_path(u, v));
+<span data-nosnippet>85</span>            }
+<span data-nosnippet>86</span>        }
+<span data-nosnippet>87</span>    }
+<span data-nosnippet>88</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#129&#34;,&#34;line 129&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#129">line 129</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>126</span><span class="kw">pub fn </span>dynamic_tree_vertex_set_path_composite_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>127</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>128</span>    <span class="macro">sc!</span>(n, q, ab: [Affine; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>129</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = <span class="highlight focus">TopTree::&lt;PathComposite&gt;::from_edges</span>(ab, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>130</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>131</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>132</span>        <span class="kw">match </span>query {
+<span data-nosnippet>133</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>134</span>                tree.cut(u, v);
+<span data-nosnippet>135</span>                tree.link(w, x);
+<span data-nosnippet>136</span>            }
+<span data-nosnippet>137</span>            Query::Set { p, cd } =&gt; tree.set(p, cd),
+<span data-nosnippet>138</span>            Query::Apply { u, v, x } =&gt; {
+<span data-nosnippet>139</span>                <span class="macro">pp!</span>(LinearOperation::apply(<span class="kw-2">&amp;</span>tree.fold_path(u, v).<span class="number">0</span>, <span class="kw-2">&amp;</span>x));
+<span data-nosnippet>140</span>            }
+<span data-nosnippet>141</span>        }
+<span data-nosnippet>142</span>    }
+<span data-nosnippet>143</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#143&#34;,&#34;line 143&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#143">line 143</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>140</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>141</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>142</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>143</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = <span class="highlight focus">TopTree::&lt;SubtreeSum&gt;::from_edges</span>(a, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>144</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>145</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>146</span>        <span class="kw">match </span>query {
+<span data-nosnippet>147</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>148</span>                tree.cut(u, v);
+<span data-nosnippet>149</span>                tree.link(w, x);
 <span data-nosnippet>150</span>            }
-<span data-nosnippet>151</span>        }
-<span data-nosnippet>152</span>    }
-<span data-nosnippet>153</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#228&#34;,&#34;line 228&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_subtree_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#228">line 228</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>225</span><span class="kw">pub fn </span>dynamic_tree_subtree_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>151</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
+<span data-nosnippet>152</span>            Query::Sum { v, p } =&gt; {
+<span data-nosnippet>153</span>                <span class="macro">pp!</span>(tree.fold_subtree(v, p));
+<span data-nosnippet>154</span>            }
+<span data-nosnippet>155</span>        }
+<span data-nosnippet>156</span>    }
+<span data-nosnippet>157</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#228&#34;,&#34;line 228&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_subtree_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#228">line 228</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>225</span><span class="kw">pub fn </span>dynamic_tree_subtree_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>226</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>227</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">10_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
 <span data-nosnippet>228</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = <span class="highlight focus">TopTree::&lt;TopTreeSubtreeSum, AddAction&gt;::from_edges</span>(a, <span class="kw-2">&amp;</span>edges);
@@ -449,7 +449,7 @@
 <span data-nosnippet>589</span>        <span class="self">self</span>.reroot(u);
 <span data-nosnippet>590</span>        <span class="kw">let </span>v = <span class="self">self</span>.<span class="highlight">node</span>(v);
 <span data-nosnippet>591</span>        <span class="self">self</span>.access_node(v);
-<span data-nosnippet>592</span>        <span class="kw">unsafe </span>{ v.as_ref().data.sum.clone() }
+<span data-nosnippet>592</span>        <span class="kw">unsafe </span>{ v.as_ref().data.<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">sum</a>.clone() }
 <span data-nosnippet>593</span>    }
 <span data-nosnippet>594</span>
 <span data-nosnippet>595</span>    <span class="doccomment">/// `u` and `v` must be connected.
@@ -771,7 +771,7 @@
 <span data-nosnippet>589</span>        <span class="self">self</span>.reroot(u);
 <span data-nosnippet>590</span>        <span class="kw">let </span>v = <span class="self">self</span>.node(v);
 <span data-nosnippet>591</span>        <span class="self">self</span>.access_node(v);
-<span data-nosnippet>592</span>        <span class="kw">unsafe </span>{ v.as_ref().data.sum.clone() }
+<span data-nosnippet>592</span>        <span class="kw">unsafe </span>{ v.as_ref().data.<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">sum</a>.clone() }
 <span data-nosnippet>593</span>    }
 <span data-nosnippet>594</span>
 <span data-nosnippet>595</span>    <span class="doccomment">/// `u` and `v` must be connected.
@@ -1512,61 +1512,61 @@
 <span data-nosnippet>636</span>            TopBstSpec::&lt;S, A&gt;::apply_all(node, action);
 <span data-nosnippet>637</span>            TopBstSpec::&lt;S, A&gt;::top_down(BstDataMutRef::new_unchecked(node));
 <span data-nosnippet>638</span>        });
-<span data-nosnippet>639</span>    }</code></pre></div></div></div></details><section id="method.get" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#507-511">Source</a><h4 class="code-header">pub fn <a href="#method.get" class="fn">get</a>(&amp;mut self, node: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; &amp;S::<a class="associatedtype" href="trait.TopTreeSpec.html#associatedtype.Info" title="type competitive::tree::top_tree::TopTreeSpec::Info">Info</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.set" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#513-515">Source</a><h4 class="code-header">pub fn <a href="#method.set" class="fn">set</a>(&amp;mut self, node: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, info: S::<a class="associatedtype" href="trait.TopTreeSpec.html#associatedtype.Info" title="type competitive::tree::top_tree::TopTreeSpec::Info">Info</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-12"><a href="#scraped-examples-12">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#155&#34;,&#34;line 155&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#155">line 155</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>144</span><span class="kw">pub fn </span>dynamic_tree_vertex_set_path_composite_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>145</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>146</span>    <span class="macro">sc!</span>(n, q, ab: [Affine; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>147</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;PathComposite&gt;::from_edges(ab, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>148</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>149</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>150</span>        <span class="kw">match </span>query {
-<span data-nosnippet>151</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>152</span>                tree.cut(u, v);
-<span data-nosnippet>153</span>                tree.link(w, x);
-<span data-nosnippet>154</span>            }
-<span data-nosnippet>155</span>            Query::Set { p, cd } =&gt; tree.<span class="highlight focus">set</span>(p, cd),
-<span data-nosnippet>156</span>            Query::Apply { u, v, x } =&gt; {
-<span data-nosnippet>157</span>                <span class="macro">pp!</span>(LinearOperation::apply(<span class="kw-2">&amp;</span>tree.fold_path(u, v).<span class="number">0</span>, <span class="kw-2">&amp;</span>x));
-<span data-nosnippet>158</span>            }
-<span data-nosnippet>159</span>        }
-<span data-nosnippet>160</span>    }
-<span data-nosnippet>161</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.modify" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#517-527">Source</a><h4 class="code-header">pub fn <a href="#method.modify" class="fn">modify</a>&lt;F&gt;(&amp;mut self, node: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, f: F)<div class="where">where
+<span data-nosnippet>639</span>    }</code></pre></div></div></div></details><section id="method.get" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#507-511">Source</a><h4 class="code-header">pub fn <a href="#method.get" class="fn">get</a>(&amp;mut self, node: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; &amp;S::<a class="associatedtype" href="trait.TopTreeSpec.html#associatedtype.Info" title="type competitive::tree::top_tree::TopTreeSpec::Info">Info</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.set" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#513-515">Source</a><h4 class="code-header">pub fn <a href="#method.set" class="fn">set</a>(&amp;mut self, node: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, info: S::<a class="associatedtype" href="trait.TopTreeSpec.html#associatedtype.Info" title="type competitive::tree::top_tree::TopTreeSpec::Info">Info</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-12"><a href="#scraped-examples-12">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#137&#34;,&#34;line 137&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#137">line 137</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>126</span><span class="kw">pub fn </span>dynamic_tree_vertex_set_path_composite_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>127</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>128</span>    <span class="macro">sc!</span>(n, q, ab: [Affine; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>129</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;PathComposite&gt;::from_edges(ab, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>130</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>131</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>132</span>        <span class="kw">match </span>query {
+<span data-nosnippet>133</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>134</span>                tree.cut(u, v);
+<span data-nosnippet>135</span>                tree.link(w, x);
+<span data-nosnippet>136</span>            }
+<span data-nosnippet>137</span>            Query::Set { p, cd } =&gt; tree.<span class="highlight focus">set</span>(p, cd),
+<span data-nosnippet>138</span>            Query::Apply { u, v, x } =&gt; {
+<span data-nosnippet>139</span>                <span class="macro">pp!</span>(LinearOperation::apply(<span class="kw-2">&amp;</span>tree.fold_path(u, v).<span class="number">0</span>, <span class="kw-2">&amp;</span>x));
+<span data-nosnippet>140</span>            }
+<span data-nosnippet>141</span>        }
+<span data-nosnippet>142</span>    }
+<span data-nosnippet>143</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.modify" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#517-527">Source</a><h4 class="code-header">pub fn <a href="#method.modify" class="fn">modify</a>&lt;F&gt;(&amp;mut self, node: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, f: F)<div class="where">where
     F: <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnOnce.html" title="trait core::ops::function::FnOnce">FnOnce</a>(&amp;S::<a class="associatedtype" href="trait.TopTreeSpec.html#associatedtype.Info" title="type competitive::tree::top_tree::TopTreeSpec::Info">Info</a>) -&gt; S::<a class="associatedtype" href="trait.TopTreeSpec.html#associatedtype.Info" title="type competitive::tree::top_tree::TopTreeSpec::Info">Info</a>,</div></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-13"><a href="#scraped-examples-13">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/tree/top_tree.rs.html#514&#34;,&#34;line 514&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/top_tree.rs (<a href="../../../src/competitive/tree/top_tree.rs.html#514">line 514</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>513</span>    <span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, node: usize, info: S::Info) {
 <span data-nosnippet>514</span>        <span class="self">self</span>.<span class="highlight focus">modify</span>(node, |<span class="kw">_</span>| info);
-<span data-nosnippet>515</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#84&#34;,&#34;line 84&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#84">line 84</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>73</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_path_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>74</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>75</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>76</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SumTopTree&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>77</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>78</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>79</span>        <span class="kw">match </span>query {
-<span data-nosnippet>80</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>81</span>                tree.cut(u, v);
-<span data-nosnippet>82</span>                tree.link(w, x);
-<span data-nosnippet>83</span>            }
-<span data-nosnippet>84</span>            Query::Add { p, x } =&gt; tree.<span class="highlight focus">modify</span>(p, |value| <span class="kw-2">*</span>value + x),
-<span data-nosnippet>85</span>            Query::Sum { u, v } =&gt; {
-<span data-nosnippet>86</span>                <span class="macro">pp!</span>(tree.fold_path(u, v));
-<span data-nosnippet>87</span>            }
-<span data-nosnippet>88</span>        }
-<span data-nosnippet>89</span>    }
-<span data-nosnippet>90</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#147&#34;,&#34;line 147&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#147">line 147</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>136</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>137</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>138</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>139</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SubtreeSum&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>140</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>141</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>142</span>        <span class="kw">match </span>query {
-<span data-nosnippet>143</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>144</span>                tree.cut(u, v);
-<span data-nosnippet>145</span>                tree.link(w, x);
-<span data-nosnippet>146</span>            }
-<span data-nosnippet>147</span>            Query::Add { p, x } =&gt; tree.<span class="highlight focus">modify</span>(p, |value| <span class="kw-2">*</span>value + x),
-<span data-nosnippet>148</span>            Query::Sum { v, p } =&gt; {
-<span data-nosnippet>149</span>                <span class="macro">pp!</span>(tree.fold_subtree(v, p));
+<span data-nosnippet>515</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#82&#34;,&#34;line 82&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#82">line 82</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>71</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_path_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>72</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>73</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>74</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SumTopTree&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>75</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>76</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>77</span>        <span class="kw">match </span>query {
+<span data-nosnippet>78</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>79</span>                tree.cut(u, v);
+<span data-nosnippet>80</span>                tree.link(w, x);
+<span data-nosnippet>81</span>            }
+<span data-nosnippet>82</span>            Query::Add { p, x } =&gt; tree.<span class="highlight focus">modify</span>(p, |value| <span class="kw-2">*</span>value + x),
+<span data-nosnippet>83</span>            Query::Sum { u, v } =&gt; {
+<span data-nosnippet>84</span>                <span class="macro">pp!</span>(tree.fold_path(u, v));
+<span data-nosnippet>85</span>            }
+<span data-nosnippet>86</span>        }
+<span data-nosnippet>87</span>    }
+<span data-nosnippet>88</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#151&#34;,&#34;line 151&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#151">line 151</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>140</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>141</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>142</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>143</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SubtreeSum&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>144</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>145</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>146</span>        <span class="kw">match </span>query {
+<span data-nosnippet>147</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>148</span>                tree.cut(u, v);
+<span data-nosnippet>149</span>                tree.link(w, x);
 <span data-nosnippet>150</span>            }
-<span data-nosnippet>151</span>        }
-<span data-nosnippet>152</span>    }
-<span data-nosnippet>153</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.reroot" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#529-533">Source</a><h4 class="code-header">pub fn <a href="#method.reroot" class="fn">reroot</a>(&amp;mut self, node: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-14"><a href="#scraped-examples-14">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/competitive/tree/top_tree.rs.html#538&#34;,&#34;line 538&#34;],[[19,19],&#34;../../../src/competitive/tree/top_tree.rs.html#555&#34;,&#34;line 555&#34;],[[53,53],&#34;../../../src/competitive/tree/top_tree.rs.html#589&#34;,&#34;line 589&#34;],[[61,61],&#34;../../../src/competitive/tree/top_tree.rs.html#597&#34;,&#34;line 597&#34;],[[88,88],&#34;../../../src/competitive/tree/top_tree.rs.html#624&#34;,&#34;line 624&#34;],[[96,96],&#34;../../../src/competitive/tree/top_tree.rs.html#632&#34;,&#34;line 632&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/top_tree.rs (<a href="../../../src/competitive/tree/top_tree.rs.html#538">line 538</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>536</span>    <span class="kw">pub fn </span>link(<span class="kw-2">&amp;mut </span><span class="self">self</span>, child: usize, parent: usize) {
+<span data-nosnippet>151</span>            Query::Add { p, x } =&gt; tree.<span class="highlight focus">modify</span>(p, |value| <span class="kw-2">*</span>value + x),
+<span data-nosnippet>152</span>            Query::Sum { v, p } =&gt; {
+<span data-nosnippet>153</span>                <span class="macro">pp!</span>(tree.fold_subtree(v, p));
+<span data-nosnippet>154</span>            }
+<span data-nosnippet>155</span>        }
+<span data-nosnippet>156</span>    }
+<span data-nosnippet>157</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.reroot" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#529-533">Source</a><h4 class="code-header">pub fn <a href="#method.reroot" class="fn">reroot</a>(&amp;mut self, node: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-14"><a href="#scraped-examples-14">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/competitive/tree/top_tree.rs.html#538&#34;,&#34;line 538&#34;],[[19,19],&#34;../../../src/competitive/tree/top_tree.rs.html#555&#34;,&#34;line 555&#34;],[[53,53],&#34;../../../src/competitive/tree/top_tree.rs.html#589&#34;,&#34;line 589&#34;],[[61,61],&#34;../../../src/competitive/tree/top_tree.rs.html#597&#34;,&#34;line 597&#34;],[[88,88],&#34;../../../src/competitive/tree/top_tree.rs.html#624&#34;,&#34;line 624&#34;],[[96,96],&#34;../../../src/competitive/tree/top_tree.rs.html#632&#34;,&#34;line 632&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/top_tree.rs (<a href="../../../src/competitive/tree/top_tree.rs.html#538">line 538</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>536</span>    <span class="kw">pub fn </span>link(<span class="kw-2">&amp;mut </span><span class="self">self</span>, child: usize, parent: usize) {
 <span data-nosnippet>537</span>        <span class="macro">assert_ne!</span>(child, parent);
 <span data-nosnippet>538</span>        <span class="self">self</span>.<span class="highlight focus">reroot</span>(child);
 <span data-nosnippet>539</span>        <span class="kw">let </span>child = <span class="self">self</span>.node(child);
@@ -1670,58 +1670,58 @@
 <span data-nosnippet>637</span>            TopBstSpec::&lt;S, A&gt;::top_down(BstDataMutRef::new_unchecked(node));
 <span data-nosnippet>638</span>        });
 <span data-nosnippet>639</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.link" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#536-550">Source</a><h4 class="code-header">pub fn <a href="#method.link" class="fn">link</a>(&amp;mut self, child: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, parent: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock"><p><code>child</code> and <code>parent</code> must belong to different trees.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-15"><a href="#scraped-examples-15">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#82&#34;,&#34;line 82&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#82">line 82</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>73</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_path_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>74</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>75</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>76</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SumTopTree&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>77</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>78</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>79</span>        <span class="kw">match </span>query {
-<span data-nosnippet>80</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>81</span>                tree.cut(u, v);
-<span data-nosnippet>82</span>                tree.<span class="highlight focus">link</span>(w, x);
-<span data-nosnippet>83</span>            }
-<span data-nosnippet>84</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
-<span data-nosnippet>85</span>            Query::Sum { u, v } =&gt; {
-<span data-nosnippet>86</span>                <span class="macro">pp!</span>(tree.fold_path(u, v));
-<span data-nosnippet>87</span>            }
-<span data-nosnippet>88</span>        }
-<span data-nosnippet>89</span>    }
-<span data-nosnippet>90</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#153&#34;,&#34;line 153&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#153">line 153</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>144</span><span class="kw">pub fn </span>dynamic_tree_vertex_set_path_composite_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>145</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>146</span>    <span class="macro">sc!</span>(n, q, ab: [Affine; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>147</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;PathComposite&gt;::from_edges(ab, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>148</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>149</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>150</span>        <span class="kw">match </span>query {
-<span data-nosnippet>151</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>152</span>                tree.cut(u, v);
-<span data-nosnippet>153</span>                tree.<span class="highlight focus">link</span>(w, x);
-<span data-nosnippet>154</span>            }
-<span data-nosnippet>155</span>            Query::Set { p, cd } =&gt; tree.set(p, cd),
-<span data-nosnippet>156</span>            Query::Apply { u, v, x } =&gt; {
-<span data-nosnippet>157</span>                <span class="macro">pp!</span>(LinearOperation::apply(<span class="kw-2">&amp;</span>tree.fold_path(u, v).<span class="number">0</span>, <span class="kw-2">&amp;</span>x));
-<span data-nosnippet>158</span>            }
-<span data-nosnippet>159</span>        }
-<span data-nosnippet>160</span>    }
-<span data-nosnippet>161</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#145&#34;,&#34;line 145&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#145">line 145</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>136</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>137</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>138</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>139</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SubtreeSum&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>140</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>141</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>142</span>        <span class="kw">match </span>query {
-<span data-nosnippet>143</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>144</span>                tree.cut(u, v);
-<span data-nosnippet>145</span>                tree.<span class="highlight focus">link</span>(w, x);
-<span data-nosnippet>146</span>            }
-<span data-nosnippet>147</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
-<span data-nosnippet>148</span>            Query::Sum { v, p } =&gt; {
-<span data-nosnippet>149</span>                <span class="macro">pp!</span>(tree.fold_subtree(v, p));
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-15"><a href="#scraped-examples-15">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#80&#34;,&#34;line 80&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#80">line 80</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>71</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_path_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>72</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>73</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>74</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SumTopTree&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>75</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>76</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>77</span>        <span class="kw">match </span>query {
+<span data-nosnippet>78</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>79</span>                tree.cut(u, v);
+<span data-nosnippet>80</span>                tree.<span class="highlight focus">link</span>(w, x);
+<span data-nosnippet>81</span>            }
+<span data-nosnippet>82</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
+<span data-nosnippet>83</span>            Query::Sum { u, v } =&gt; {
+<span data-nosnippet>84</span>                <span class="macro">pp!</span>(tree.fold_path(u, v));
+<span data-nosnippet>85</span>            }
+<span data-nosnippet>86</span>        }
+<span data-nosnippet>87</span>    }
+<span data-nosnippet>88</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#135&#34;,&#34;line 135&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#135">line 135</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>126</span><span class="kw">pub fn </span>dynamic_tree_vertex_set_path_composite_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>127</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>128</span>    <span class="macro">sc!</span>(n, q, ab: [Affine; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>129</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;PathComposite&gt;::from_edges(ab, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>130</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>131</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>132</span>        <span class="kw">match </span>query {
+<span data-nosnippet>133</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>134</span>                tree.cut(u, v);
+<span data-nosnippet>135</span>                tree.<span class="highlight focus">link</span>(w, x);
+<span data-nosnippet>136</span>            }
+<span data-nosnippet>137</span>            Query::Set { p, cd } =&gt; tree.set(p, cd),
+<span data-nosnippet>138</span>            Query::Apply { u, v, x } =&gt; {
+<span data-nosnippet>139</span>                <span class="macro">pp!</span>(LinearOperation::apply(<span class="kw-2">&amp;</span>tree.fold_path(u, v).<span class="number">0</span>, <span class="kw-2">&amp;</span>x));
+<span data-nosnippet>140</span>            }
+<span data-nosnippet>141</span>        }
+<span data-nosnippet>142</span>    }
+<span data-nosnippet>143</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#149&#34;,&#34;line 149&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#149">line 149</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>140</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>141</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>142</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>143</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SubtreeSum&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>144</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>145</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>146</span>        <span class="kw">match </span>query {
+<span data-nosnippet>147</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>148</span>                tree.cut(u, v);
+<span data-nosnippet>149</span>                tree.<span class="highlight focus">link</span>(w, x);
 <span data-nosnippet>150</span>            }
-<span data-nosnippet>151</span>        }
-<span data-nosnippet>152</span>    }
-<span data-nosnippet>153</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#234&#34;,&#34;line 234&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_subtree_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#234">line 234</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>225</span><span class="kw">pub fn </span>dynamic_tree_subtree_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>151</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
+<span data-nosnippet>152</span>            Query::Sum { v, p } =&gt; {
+<span data-nosnippet>153</span>                <span class="macro">pp!</span>(tree.fold_subtree(v, p));
+<span data-nosnippet>154</span>            }
+<span data-nosnippet>155</span>        }
+<span data-nosnippet>156</span>    }
+<span data-nosnippet>157</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#234&#34;,&#34;line 234&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_subtree_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#234">line 234</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>225</span><span class="kw">pub fn </span>dynamic_tree_subtree_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>226</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>227</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">10_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
 <span data-nosnippet>228</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;TopTreeSubtreeSum, AddAction&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
@@ -1739,58 +1739,58 @@
 <span data-nosnippet>240</span>        }
 <span data-nosnippet>241</span>    }
 <span data-nosnippet>242</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.cut" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#553-565">Source</a><h4 class="code-header">pub fn <a href="#method.cut" class="fn">cut</a>(&amp;mut self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock"><p><code>(u, v)</code> must be an edge.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-16"><a href="#scraped-examples-16">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#81&#34;,&#34;line 81&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#81">line 81</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>73</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_path_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>74</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>75</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>76</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SumTopTree&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>77</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>78</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>79</span>        <span class="kw">match </span>query {
-<span data-nosnippet>80</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>81</span>                tree.<span class="highlight focus">cut</span>(u, v);
-<span data-nosnippet>82</span>                tree.link(w, x);
-<span data-nosnippet>83</span>            }
-<span data-nosnippet>84</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
-<span data-nosnippet>85</span>            Query::Sum { u, v } =&gt; {
-<span data-nosnippet>86</span>                <span class="macro">pp!</span>(tree.fold_path(u, v));
-<span data-nosnippet>87</span>            }
-<span data-nosnippet>88</span>        }
-<span data-nosnippet>89</span>    }
-<span data-nosnippet>90</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#152&#34;,&#34;line 152&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#152">line 152</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>144</span><span class="kw">pub fn </span>dynamic_tree_vertex_set_path_composite_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>145</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>146</span>    <span class="macro">sc!</span>(n, q, ab: [Affine; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>147</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;PathComposite&gt;::from_edges(ab, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>148</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>149</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>150</span>        <span class="kw">match </span>query {
-<span data-nosnippet>151</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>152</span>                tree.<span class="highlight focus">cut</span>(u, v);
-<span data-nosnippet>153</span>                tree.link(w, x);
-<span data-nosnippet>154</span>            }
-<span data-nosnippet>155</span>            Query::Set { p, cd } =&gt; tree.set(p, cd),
-<span data-nosnippet>156</span>            Query::Apply { u, v, x } =&gt; {
-<span data-nosnippet>157</span>                <span class="macro">pp!</span>(LinearOperation::apply(<span class="kw-2">&amp;</span>tree.fold_path(u, v).<span class="number">0</span>, <span class="kw-2">&amp;</span>x));
-<span data-nosnippet>158</span>            }
-<span data-nosnippet>159</span>        }
-<span data-nosnippet>160</span>    }
-<span data-nosnippet>161</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#144&#34;,&#34;line 144&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#144">line 144</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>136</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>137</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>138</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>139</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SubtreeSum&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>140</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>141</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>142</span>        <span class="kw">match </span>query {
-<span data-nosnippet>143</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>144</span>                tree.<span class="highlight focus">cut</span>(u, v);
-<span data-nosnippet>145</span>                tree.link(w, x);
-<span data-nosnippet>146</span>            }
-<span data-nosnippet>147</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
-<span data-nosnippet>148</span>            Query::Sum { v, p } =&gt; {
-<span data-nosnippet>149</span>                <span class="macro">pp!</span>(tree.fold_subtree(v, p));
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-16"><a href="#scraped-examples-16">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#79&#34;,&#34;line 79&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#79">line 79</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>71</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_path_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>72</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>73</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>74</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SumTopTree&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>75</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>76</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>77</span>        <span class="kw">match </span>query {
+<span data-nosnippet>78</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>79</span>                tree.<span class="highlight focus">cut</span>(u, v);
+<span data-nosnippet>80</span>                tree.link(w, x);
+<span data-nosnippet>81</span>            }
+<span data-nosnippet>82</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
+<span data-nosnippet>83</span>            Query::Sum { u, v } =&gt; {
+<span data-nosnippet>84</span>                <span class="macro">pp!</span>(tree.fold_path(u, v));
+<span data-nosnippet>85</span>            }
+<span data-nosnippet>86</span>        }
+<span data-nosnippet>87</span>    }
+<span data-nosnippet>88</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#134&#34;,&#34;line 134&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#134">line 134</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>126</span><span class="kw">pub fn </span>dynamic_tree_vertex_set_path_composite_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>127</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>128</span>    <span class="macro">sc!</span>(n, q, ab: [Affine; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>129</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;PathComposite&gt;::from_edges(ab, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>130</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>131</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>132</span>        <span class="kw">match </span>query {
+<span data-nosnippet>133</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>134</span>                tree.<span class="highlight focus">cut</span>(u, v);
+<span data-nosnippet>135</span>                tree.link(w, x);
+<span data-nosnippet>136</span>            }
+<span data-nosnippet>137</span>            Query::Set { p, cd } =&gt; tree.set(p, cd),
+<span data-nosnippet>138</span>            Query::Apply { u, v, x } =&gt; {
+<span data-nosnippet>139</span>                <span class="macro">pp!</span>(LinearOperation::apply(<span class="kw-2">&amp;</span>tree.fold_path(u, v).<span class="number">0</span>, <span class="kw-2">&amp;</span>x));
+<span data-nosnippet>140</span>            }
+<span data-nosnippet>141</span>        }
+<span data-nosnippet>142</span>    }
+<span data-nosnippet>143</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#148&#34;,&#34;line 148&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#148">line 148</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>140</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>141</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>142</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>143</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SubtreeSum&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>144</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>145</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>146</span>        <span class="kw">match </span>query {
+<span data-nosnippet>147</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>148</span>                tree.<span class="highlight focus">cut</span>(u, v);
+<span data-nosnippet>149</span>                tree.link(w, x);
 <span data-nosnippet>150</span>            }
-<span data-nosnippet>151</span>        }
-<span data-nosnippet>152</span>    }
-<span data-nosnippet>153</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#233&#34;,&#34;line 233&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_subtree_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#233">line 233</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>225</span><span class="kw">pub fn </span>dynamic_tree_subtree_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>151</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
+<span data-nosnippet>152</span>            Query::Sum { v, p } =&gt; {
+<span data-nosnippet>153</span>                <span class="macro">pp!</span>(tree.fold_subtree(v, p));
+<span data-nosnippet>154</span>            }
+<span data-nosnippet>155</span>        }
+<span data-nosnippet>156</span>    }
+<span data-nosnippet>157</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#233&#34;,&#34;line 233&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_subtree_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#233">line 233</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>225</span><span class="kw">pub fn </span>dynamic_tree_subtree_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>226</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>227</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">10_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
 <span data-nosnippet>228</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;TopTreeSubtreeSum, AddAction&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
@@ -1810,41 +1810,41 @@
 <span data-nosnippet>242</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.root" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#567-581">Source</a><h4 class="code-header">pub fn <a href="#method.root" class="fn">root</a>(&amp;mut self, node: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-17"><a href="#scraped-examples-17">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/tree/top_tree.rs.html#584&#34;,&#34;line 584&#34;],[[1,1],&#34;../../../src/competitive/tree/top_tree.rs.html#584&#34;,&#34;line 584&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/top_tree.rs (<a href="../../../src/competitive/tree/top_tree.rs.html#584">line 584</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>583</span>    <span class="kw">pub fn </span>is_connected(<span class="kw-2">&amp;mut </span><span class="self">self</span>, u: usize, v: usize) -&gt; bool {
 <span data-nosnippet>584</span>        <span class="self">self</span>.<span class="highlight focus">root</span>(u) == <span class="self">self</span>.<span class="highlight">root</span>(v)
 <span data-nosnippet>585</span>    }</code></pre></div></div></div></details><section id="method.is_connected" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#583-585">Source</a><h4 class="code-header">pub fn <a href="#method.is_connected" class="fn">is_connected</a>(&amp;mut self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.fold_path" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#588-593">Source</a><h4 class="code-header">pub fn <a href="#method.fold_path" class="fn">fold_path</a>(&amp;mut self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; S::<a class="associatedtype" href="trait.TopTreeSpec.html#associatedtype.Path" title="type competitive::tree::top_tree::TopTreeSpec::Path">Path</a></h4></section></summary><div class="docblock"><p><code>u</code> and <code>v</code> must be connected.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-18"><a href="#scraped-examples-18">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[13,13],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#86&#34;,&#34;line 86&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#86">line 86</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>73</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_path_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>74</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>75</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>76</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SumTopTree&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>77</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>78</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>79</span>        <span class="kw">match </span>query {
-<span data-nosnippet>80</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>81</span>                tree.cut(u, v);
-<span data-nosnippet>82</span>                tree.link(w, x);
-<span data-nosnippet>83</span>            }
-<span data-nosnippet>84</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
-<span data-nosnippet>85</span>            Query::Sum { u, v } =&gt; {
-<span data-nosnippet>86</span>                <span class="macro">pp!</span>(tree.<span class="highlight focus">fold_path</span>(u, v));
-<span data-nosnippet>87</span>            }
-<span data-nosnippet>88</span>        }
-<span data-nosnippet>89</span>    }
-<span data-nosnippet>90</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[13,13],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#157&#34;,&#34;line 157&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#157">line 157</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>144</span><span class="kw">pub fn </span>dynamic_tree_vertex_set_path_composite_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>145</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>146</span>    <span class="macro">sc!</span>(n, q, ab: [Affine; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>147</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;PathComposite&gt;::from_edges(ab, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>148</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>149</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>150</span>        <span class="kw">match </span>query {
-<span data-nosnippet>151</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>152</span>                tree.cut(u, v);
-<span data-nosnippet>153</span>                tree.link(w, x);
-<span data-nosnippet>154</span>            }
-<span data-nosnippet>155</span>            Query::Set { p, cd } =&gt; tree.set(p, cd),
-<span data-nosnippet>156</span>            Query::Apply { u, v, x } =&gt; {
-<span data-nosnippet>157</span>                <span class="macro">pp!</span>(LinearOperation::apply(<span class="kw-2">&amp;</span>tree.<span class="highlight focus">fold_path</span>(u, v).<span class="number">0</span>, <span class="kw-2">&amp;</span>x));
-<span data-nosnippet>158</span>            }
-<span data-nosnippet>159</span>        }
-<span data-nosnippet>160</span>    }
-<span data-nosnippet>161</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.update_path" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#596-603">Source</a><h4 class="code-header">pub fn <a href="#method.update_path" class="fn">update_path</a>(&amp;mut self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, action: &amp;A::<a class="associatedtype" href="trait.TopTreeAction.html#associatedtype.Action" title="type competitive::tree::top_tree::TopTreeAction::Action">Action</a>)</h4></section></summary><div class="docblock"><p><code>u</code> and <code>v</code> must be connected.</p>
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-18"><a href="#scraped-examples-18">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[13,13],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#84&#34;,&#34;line 84&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_path_sum.rs.html#84">line 84</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>71</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_path_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>72</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>73</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>74</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SumTopTree&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>75</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>76</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>77</span>        <span class="kw">match </span>query {
+<span data-nosnippet>78</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>79</span>                tree.cut(u, v);
+<span data-nosnippet>80</span>                tree.link(w, x);
+<span data-nosnippet>81</span>            }
+<span data-nosnippet>82</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
+<span data-nosnippet>83</span>            Query::Sum { u, v } =&gt; {
+<span data-nosnippet>84</span>                <span class="macro">pp!</span>(tree.<span class="highlight focus">fold_path</span>(u, v));
+<span data-nosnippet>85</span>            }
+<span data-nosnippet>86</span>        }
+<span data-nosnippet>87</span>    }
+<span data-nosnippet>88</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[13,13],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#139&#34;,&#34;line 139&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_set_path_composite.rs.html#139">line 139</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>126</span><span class="kw">pub fn </span>dynamic_tree_vertex_set_path_composite_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>127</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>128</span>    <span class="macro">sc!</span>(n, q, ab: [Affine; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>129</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;PathComposite&gt;::from_edges(ab, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>130</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>131</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>132</span>        <span class="kw">match </span>query {
+<span data-nosnippet>133</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>134</span>                tree.cut(u, v);
+<span data-nosnippet>135</span>                tree.link(w, x);
+<span data-nosnippet>136</span>            }
+<span data-nosnippet>137</span>            Query::Set { p, cd } =&gt; tree.set(p, cd),
+<span data-nosnippet>138</span>            Query::Apply { u, v, x } =&gt; {
+<span data-nosnippet>139</span>                <span class="macro">pp!</span>(LinearOperation::apply(<span class="kw-2">&amp;</span>tree.<span class="highlight focus">fold_path</span>(u, v).<span class="number">0</span>, <span class="kw-2">&amp;</span>x));
+<span data-nosnippet>140</span>            }
+<span data-nosnippet>141</span>        }
+<span data-nosnippet>142</span>    }
+<span data-nosnippet>143</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.update_path" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#596-603">Source</a><h4 class="code-header">pub fn <a href="#method.update_path" class="fn">update_path</a>(&amp;mut self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, action: &amp;A::<a class="associatedtype" href="trait.TopTreeAction.html#associatedtype.Action" title="type competitive::tree::top_tree::TopTreeAction::Action">Action</a>)</h4></section></summary><div class="docblock"><p><code>u</code> and <code>v</code> must be connected.</p>
 </div></details><details class="toggle method-toggle" open><summary><section id="method.detach_left" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#605-620">Source</a><h4 class="code-header">fn <a href="#method.detach_left" class="fn">detach_left</a>&lt;R&gt;(
     node: <a class="struct" href="https://doc.rust-lang.org/nightly/core/ptr/non_null/struct.NonNull.html" title="struct core::ptr::non_null::NonNull">NonNull</a>&lt;<a class="struct" href="../../data_structure/binary_search_tree/node/struct.BstNode.html" title="struct competitive::data_structure::binary_search_tree::node::BstNode">BstNode</a>&lt;<a class="struct" href="struct.TopTreeData.html" title="struct competitive::tree::top_tree::TopTreeData">TopTreeData</a>&lt;S, A&gt;, <a class="struct" href="../../data_structure/binary_search_tree/node/struct.WithParent.html" title="struct competitive::data_structure::binary_search_tree::node::WithParent">WithParent</a>&lt;<a class="struct" href="struct.TopTreeData.html" title="struct competitive::tree::top_tree::TopTreeData">TopTreeData</a>&lt;S, A&gt;&gt;&gt;&gt;,
     f: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnOnce.html" title="trait core::ops::function::FnOnce">FnOnce</a>(<a class="struct" href="https://doc.rust-lang.org/nightly/core/ptr/non_null/struct.NonNull.html" title="struct core::ptr::non_null::NonNull">NonNull</a>&lt;<a class="struct" href="../../data_structure/binary_search_tree/node/struct.BstNode.html" title="struct competitive::data_structure::binary_search_tree::node::BstNode">BstNode</a>&lt;<a class="struct" href="struct.TopTreeData.html" title="struct competitive::tree::top_tree::TopTreeData">TopTreeData</a>&lt;S, A&gt;, <a class="struct" href="../../data_structure/binary_search_tree/node/struct.WithParent.html" title="struct competitive::data_structure::binary_search_tree::node::WithParent">WithParent</a>&lt;<a class="struct" href="struct.TopTreeData.html" title="struct competitive::tree::top_tree::TopTreeData">TopTreeData</a>&lt;S, A&gt;&gt;&gt;&gt;) -&gt; R,
@@ -1865,24 +1865,24 @@
 <span data-nosnippet>637</span>            TopBstSpec::&lt;S, A&gt;::top_down(BstDataMutRef::new_unchecked(node));
 <span data-nosnippet>638</span>        });
 <span data-nosnippet>639</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.fold_subtree" class="method"><a class="src rightside" href="../../../src/competitive/tree/top_tree.rs.html#623-628">Source</a><h4 class="code-header">pub fn <a href="#method.fold_subtree" class="fn">fold_subtree</a>(&amp;mut self, node: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, parent: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; S::<a class="associatedtype" href="trait.TopTreeSpec.html#associatedtype.Path" title="type competitive::tree::top_tree::TopTreeSpec::Path">Path</a></h4></section></summary><div class="docblock"><p><code>(node, parent)</code> must be an edge.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-20"><a href="#scraped-examples-20">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[13,13],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#149&#34;,&#34;line 149&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#149">line 149</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>136</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>137</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>138</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
-<span data-nosnippet>139</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SubtreeSum&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
-<span data-nosnippet>140</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>141</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>142</span>        <span class="kw">match </span>query {
-<span data-nosnippet>143</span>            Query::Relink { u, v, w, x } =&gt; {
-<span data-nosnippet>144</span>                tree.cut(u, v);
-<span data-nosnippet>145</span>                tree.link(w, x);
-<span data-nosnippet>146</span>            }
-<span data-nosnippet>147</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
-<span data-nosnippet>148</span>            Query::Sum { v, p } =&gt; {
-<span data-nosnippet>149</span>                <span class="macro">pp!</span>(tree.<span class="highlight focus">fold_subtree</span>(v, p));
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-20"><a href="#scraped-examples-20">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[13,13],&#34;../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#153&#34;,&#34;line 153&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_vertex_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_vertex_add_subtree_sum.rs.html#153">line 153</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>140</span><span class="kw">pub fn </span>dynamic_tree_vertex_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>141</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>142</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">1_000_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
+<span data-nosnippet>143</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;SubtreeSum&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);
+<span data-nosnippet>144</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>145</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>146</span>        <span class="kw">match </span>query {
+<span data-nosnippet>147</span>            Query::Relink { u, v, w, x } =&gt; {
+<span data-nosnippet>148</span>                tree.cut(u, v);
+<span data-nosnippet>149</span>                tree.link(w, x);
 <span data-nosnippet>150</span>            }
-<span data-nosnippet>151</span>        }
-<span data-nosnippet>152</span>    }
-<span data-nosnippet>153</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[13,13],&#34;../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#238&#34;,&#34;line 238&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_subtree_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#238">line 238</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>225</span><span class="kw">pub fn </span>dynamic_tree_subtree_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>151</span>            Query::Add { p, x } =&gt; tree.modify(p, |value| <span class="kw-2">*</span>value + x),
+<span data-nosnippet>152</span>            Query::Sum { v, p } =&gt; {
+<span data-nosnippet>153</span>                <span class="macro">pp!</span>(tree.<span class="highlight focus">fold_subtree</span>(v, p));
+<span data-nosnippet>154</span>            }
+<span data-nosnippet>155</span>        }
+<span data-nosnippet>156</span>    }
+<span data-nosnippet>157</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[13,13],&#34;../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#238&#34;,&#34;line 238&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/dynamic_tree_subtree_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/dynamic_tree_subtree_add_subtree_sum.rs.html#238">line 238</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>225</span><span class="kw">pub fn </span>dynamic_tree_subtree_add_subtree_sum_top_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>226</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>227</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u64, <span class="number">10_000_000</span>&gt;; n], edges: [(BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, BoundedInt&lt;usize, <span class="number">199_999</span>&gt;); n - <span class="number">1</span>]);
 <span data-nosnippet>228</span>    <span class="kw">let </span><span class="kw-2">mut </span>tree = TopTree::&lt;TopTreeSubtreeSum, AddAction&gt;::from_edges(a, <span class="kw-2">&amp;</span>edges);

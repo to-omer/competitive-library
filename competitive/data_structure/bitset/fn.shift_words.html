@@ -423,13 +423,13 @@
 <span data-nosnippet>716</span>
 <span data-nosnippet>717</span>    <span class="attr">#[target_feature(enable = <span class="string">"avx2"</span>)]
 <span data-nosnippet>718</span>    </span><span class="kw">pub fn </span>count_ones_avx2(bits: <span class="kw-2">&amp;</span>[Block]) -&gt; u64 {
-<span data-nosnippet>719</span>        <span class="kw">let </span>zero = _mm256_setzero_si256();
-<span data-nosnippet>720</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = <a href="../algebra/magma.rs.html#85">zero</a>;
+<span data-nosnippet>719</span>        <span class="kw">let </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">zero</a> = _mm256_setzero_si256();
+<span data-nosnippet>720</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = zero;
 <span data-nosnippet>721</span>        <span class="kw">let </span>(batches, tail) = bits.as_chunks::&lt;<span class="number">8</span>&gt;();
 <span data-nosnippet>722</span>        <span class="kw">let </span>block_counts = |block: <span class="kw-2">&amp;</span>Block| {
 <span data-nosnippet>723</span>            <span class="kw">let </span>ptr = block.<span class="number">0</span>.as_ptr().cast::&lt;__m256i&gt;();
 <span data-nosnippet>724</span>            <span class="comment">// SAFETY: a 64-byte aligned block contains two aligned 32-byte vectors.
-<span data-nosnippet>725</span>            </span><span class="kw">let </span>(lo, hi) = <span class="kw">unsafe </span>{ (_mm256_load_si256(ptr), _mm256_load_si256(ptr.<a href="../algebra/magma.rs.html#155">add</a>(<span class="number">1</span>))) };
+<span data-nosnippet>725</span>            </span><span class="kw">let </span>(lo, hi) = <span class="kw">unsafe </span>{ (_mm256_load_si256(ptr), _mm256_load_si256(ptr.add(<span class="number">1</span>))) };
 <span data-nosnippet>726</span>            _mm256_add_epi8(bit_popcount_avx2(lo), bit_popcount_avx2(hi))
 <span data-nosnippet>727</span>        };
 <span data-nosnippet>728</span>        <span class="kw">for </span>batch <span class="kw">in </span>batches {

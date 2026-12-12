@@ -442,7 +442,7 @@
 <span data-nosnippet>1054</span>        <span class="kw">if </span>ranks[<span class="number">0</span>] == ranks[ranks.len() - <span class="number">1</span>] {
 <span data-nosnippet>1055</span>            <span class="kw">return </span><span class="macro">vec!</span>[<span class="self">self</span>.quantile(range, ranks[<span class="number">0</span>]); ranks.len()];
 <span data-nosnippet>1056</span>        }
-<span data-nosnippet>1057</span>        <span class="kw">let </span>use_batch = ranks.len() &lt; <span class="number">1024</span>;
+<span data-nosnippet>1057</span>        <span class="kw">let </span>use_batch = <a href="../algebra/magma.rs.html#223-232">ranks</a>.len() &lt; <span class="number">1024</span>;
 <span data-nosnippet>1058</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
 <span data-nosnippet>1059</span>        </span><span class="kw">let </span>use_batch = use_batch || <span class="self">self</span>.has_avx512_vpopcntdq;
 <span data-nosnippet>1060</span>        <span class="comment">// Sparse requests amortize less of the shared traversal's branching work.
@@ -540,7 +540,7 @@
 <span data-nosnippet>1152</span>                }
 <span data-nosnippet>1153</span>                index = index * <span class="number">4 </span>+ digit;
 <span data-nosnippet>1154</span>                range = vector.starts[digit] + start[digit]..vector.starts[digit] + end[digit];
-<span data-nosnippet>1155</span>                <a href="../algebra/mod.rs.html#42">outer</a> = vector.starts[digit] + outer_start[digit]
+<span data-nosnippet>1155</span>                outer = vector.starts[digit] + outer_start[<a href="../algebra/mod.rs.html#43">digit</a>]
 <span data-nosnippet>1156</span>                    ..vector.starts[digit] + outer_end[digit];
 <span data-nosnippet>1157</span>            }
 <span data-nosnippet>1158</span>            <span class="kw">return </span><span class="self">self</span>.compress.values()[index].clone();
@@ -548,7 +548,7 @@
 <span data-nosnippet>1160</span>        <span class="kw">let </span><span class="kw-2">mut </span>idx = <span class="number">0</span>;
 <span data-nosnippet>1161</span>        <span class="kw">let </span><span class="kw-2">mut </span>orange = <span class="number">0</span>..<span class="self">self</span>.len;
 <span data-nosnippet>1162</span>        <span class="kw">for </span>d <span class="kw">in </span>(<span class="number">0</span>..<span class="self">self</span>.bit_length - <span class="self">self</span>.compress.size().is_power_of_two() <span class="kw">as </span>usize).rev() {
-<span data-nosnippet>1163</span>            <span class="kw">let </span>level = <span class="self">self</span>.level(d);
+<span data-nosnippet>1163</span>            <span class="kw">let </span>level = <span class="self">self</span>.<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">level</a>(d);
 <span data-nosnippet>1164</span>            <span class="kw">let </span>range_start1 = <span class="self">self</span>.rank1(level, range.start);
 <span data-nosnippet>1165</span>            <span class="kw">let </span>range_end1 = <span class="self">self</span>.rank1(level, range.end);
 <span data-nosnippet>1166</span>            <span class="kw">let </span>outer_start1 = <span class="self">self</span>.rank1(level, orange.start);
@@ -650,7 +650,7 @@
 <span data-nosnippet>1262</span>                (exact, less)
 <span data-nosnippet>1263</span>            };
 <span data-nosnippet>1264</span>            <span class="kw">let </span>(start, start_less) = ranks(range.start);
-<span data-nosnippet>1265</span>            <span class="kw">let </span>(end, end_less) = <a href="../algebra/mod.rs.html#42">ranks</a>(range.end);
+<span data-nosnippet>1265</span>            <span class="kw">let </span>(end, end_less) = ranks(range.end);
 <span data-nosnippet>1266</span>            result += end_less - start_less;
 <span data-nosnippet>1267</span>            range = vector.starts[digit] + start..vector.starts[digit] + end;
 <span data-nosnippet>1268</span>        }
@@ -661,8 +661,8 @@
 <span data-nosnippet>1273</span>        <span class="kw">let </span><span class="kw-2">mut </span>res = <span class="number">0</span>;
 <span data-nosnippet>1274</span>        <span class="kw">for </span>d <span class="kw">in </span>(idx.trailing_zeros() <span class="kw">as </span>usize..bits).rev() {
 <span data-nosnippet>1275</span>            <span class="kw">let </span>level = <span class="self">self</span>.level(d);
-<span data-nosnippet>1276</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.rank1(level, range.start);
-<span data-nosnippet>1277</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.rank1(level, range.end);
+<span data-nosnippet>1276</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.rank1(level, <a href="../algebra/magma.rs.html#4-18">range</a>.start);
+<span data-nosnippet>1277</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.rank1(<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">level</a>, range.end);
 <span data-nosnippet>1278</span>            <span class="kw">let </span>bit = (idx &gt;&gt; d) &amp; <span class="number">1 </span>!= <span class="number">0</span>;
 <span data-nosnippet>1279</span>            <span class="kw">let </span>start0 = range.start - start1;
 <span data-nosnippet>1280</span>            <span class="kw">let </span>end0 = range.end - end1;
@@ -739,7 +739,7 @@
 <span data-nosnippet>1351</span>        queries: <span class="kw">impl </span>IntoIterator&lt;Item = (Range&lt;T&gt;, Range&lt;usize&gt;)&gt;,
 <span data-nosnippet>1352</span>    ) -&gt; Vec&lt;usize&gt; {
 <span data-nosnippet>1353</span>        <span class="kw">let </span>queries: Vec&lt;<span class="kw">_</span>&gt; = queries.into_iter().collect();
-<span data-nosnippet>1354</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Mul.html">Vec</a>::with_capacity(queries.len());
+<span data-nosnippet>1354</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = Vec::with_capacity(queries.len());
 <span data-nosnippet>1355</span>        <span class="kw">for </span>queries <span class="kw">in </span>queries.chunks(<span class="number">8</span>) {
 <span data-nosnippet>1356</span>            <span class="kw">let </span><span class="kw-2">mut </span>states = [[<span class="number">0</span>; <span class="number">4</span>]; <span class="number">16</span>];
 <span data-nosnippet>1357</span>            <span class="kw">for </span>(i, (values, range)) <span class="kw">in </span>queries.iter().enumerate() {
@@ -747,7 +747,7 @@
 <span data-nosnippet>1359</span>                <span class="kw">let </span>lower = <span class="self">self</span>.compress.index_lower_bound(<span class="kw-2">&amp;</span>values.start);
 <span data-nosnippet>1360</span>                <span class="kw">let </span>upper = <span class="self">self</span>.compress.index_lower_bound(<span class="kw-2">&amp;</span>values.end);
 <span data-nosnippet>1361</span>                <span class="kw">if </span>lower &lt; upper {
-<span data-nosnippet>1362</span>                    states[i * <span class="number">2</span>] = [range.start, <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">range</a>.end, lower, <span class="number">0</span>];
+<span data-nosnippet>1362</span>                    states[i * <span class="number">2</span>] = [range.start, range.end, lower, <span class="number">0</span>];
 <span data-nosnippet>1363</span>                    states[i * <span class="number">2 </span>+ <span class="number">1</span>] = [range.start, range.end, upper, <span class="number">0</span>];
 <span data-nosnippet>1364</span>                }
 <span data-nosnippet>1365</span>            }
@@ -799,7 +799,7 @@
 <span data-nosnippet>1411</span>        }
 <span data-nosnippet>1412</span>        <span class="kw">for </span>d <span class="kw">in </span>(idx.trailing_zeros() <span class="kw">as </span>usize..<span class="self">self</span>.bit_length).rev() {
 <span data-nosnippet>1413</span>            <span class="kw">let </span>level = <span class="self">self</span>.level(d);
-<span data-nosnippet>1414</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.rank1(<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">level</a>, range.start);
+<span data-nosnippet>1414</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.rank1(level, range.start);
 <span data-nosnippet>1415</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.rank1(level, range.end);
 <span data-nosnippet>1416</span>            <span class="kw">let </span>start0 = range.start - start1;
 <span data-nosnippet>1417</span>            <span class="kw">let </span>end0 = range.end - end1;
@@ -809,7 +809,7 @@
 <span data-nosnippet>1421</span>                range.end = <span class="self">self</span>.zeros[level] + end1;
 <span data-nosnippet>1422</span>            } <span class="kw">else </span>{
 <span data-nosnippet>1423</span>                range.start = start0;
-<span data-nosnippet>1424</span>                range.end = end0;
+<span data-nosnippet>1424</span>                <a href="../algebra/magma.rs.html#4-18">range</a>.end = end0;
 <span data-nosnippet>1425</span>            }
 <span data-nosnippet>1426</span>        }
 <span data-nosnippet>1427</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.rank" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/wavelet_matrix.rs.html#92-98">Source</a><h4 class="code-header">fn <a href="#method.rank" class="fn">rank</a>(&amp;self, digit: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, position: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#121&#34;,&#34;line 121&#34;],[[572,572],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#688&#34;,&#34;line 688&#34;],[[573,573],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#689&#34;,&#34;line 689&#34;],[[668,668],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#784&#34;,&#34;line 784&#34;],[[669,669],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#785&#34;,&#34;line 785&#34;],[[1192,1192],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1308&#34;,&#34;line 1308&#34;],[[1193,1193],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1309&#34;,&#34;line 1309&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/wavelet_matrix.rs (<a href="../../../src/competitive/data_structure/wavelet_matrix.rs.html#121">line 121</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>116</span>    <span class="kw">fn </span>access_rank(<span class="kw-2">&amp;</span><span class="self">self</span>, position: usize) -&gt; (usize, usize) {
@@ -1036,7 +1036,7 @@
 <span data-nosnippet>337</span>                    </span><span class="kw">let </span>(lo, hi, p01, p23) = <span class="kw">unsafe </span>{
 <span data-nosnippet>338</span>                        (
 <span data-nosnippet>339</span>                            _mm512_i64gather_epi64::&lt;<span class="number">8</span>&gt;(i, base),
-<span data-nosnippet>340</span>                            _mm512_i64gather_epi64::&lt;<span class="number">8</span>&gt;(_mm512_add_epi64(i, one), base),
+<span data-nosnippet>340</span>                            _mm512_i64gather_epi64::&lt;<span class="number">8</span>&gt;(_mm512_add_epi64(i, <a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">one</a>), base),
 <span data-nosnippet>341</span>                            _mm512_i64gather_epi64::&lt;<span class="number">8</span>&gt;(
 <span data-nosnippet>342</span>                                _mm512_add_epi64(i, _mm512_set1_epi64(<span class="number">2</span>)),
 <span data-nosnippet>343</span>                                base,
@@ -1048,7 +1048,7 @@
 <span data-nosnippet>349</span>                        )
 <span data-nosnippet>350</span>                    };
 <span data-nosnippet>351</span>                    <span class="kw">let </span>lo = _mm512_and_si512(lo, mask);
-<span data-nosnippet>352</span>                    <span class="kw">let </span>hi = _mm512_and_si512(hi, <a href="../algebra/magma.rs.html#169">mask</a>);
+<span data-nosnippet>352</span>                    <span class="kw">let </span>hi = _mm512_and_si512(hi, mask);
 <span data-nosnippet>353</span>                    <span class="kw">let </span>a = _mm512_popcnt_epi64(lo);
 <span data-nosnippet>354</span>                    <span class="kw">let </span>b = _mm512_popcnt_epi64(hi);
 <span data-nosnippet>355</span>                    <span class="kw">let </span>c = _mm512_popcnt_epi64(_mm512_and_si512(lo, hi));
@@ -1079,7 +1079,7 @@
 <span data-nosnippet>380</span>                <span class="kw">let </span>r1 = <span class="macro">blend!</span>(high, r[<span class="number">1</span>], r[<span class="number">3</span>]);
 <span data-nosnippet>381</span>                <span class="kw">let </span>count0 = _mm512_sub_epi64(r0, l0);
 <span data-nosnippet>382</span>                <span class="kw">let </span>low = greater_avx512(key, _mm512_sub_epi64(count0, one));
-<span data-nosnippet>383</span>                key = _mm512_sub_epi64(<a href="../algebra/magma.rs.html#224">key</a>, _mm512_and_si512(low, count0));
+<span data-nosnippet>383</span>                key = _mm512_sub_epi64(key, _mm512_and_si512(low, count0));
 <span data-nosnippet>384</span>                <span class="kw">let </span>base0 = <span class="macro">blend!</span>(
 <span data-nosnippet>385</span>                    high,
 <span data-nosnippet>386</span>                    _mm512_set1_epi64(layer.starts[<span class="number">0</span>] <span class="kw">as </span>i64),
@@ -1211,7 +1211,7 @@
 <span data-nosnippet>512</span>                next[one..one + chunk.len()].copy_from_slice(chunk);
 <span data-nosnippet>513</span>                one += chunk.len();
 <span data-nosnippet>514</span>            } <span class="kw">else </span>{
-<span data-nosnippet>515</span>                <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>index) <span class="kw">in </span>chunk.iter().enumerate() {
+<span data-nosnippet>515</span>                <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>index) <span class="kw">in </span>chunk.<a href="../num/zero_one.rs.html#1-14">iter</a>().enumerate() {
 <span data-nosnippet>516</span>                    <span class="kw">let </span>bit = (word &gt;&gt; i) &amp; <span class="number">1 </span>!= <span class="number">0</span>;
 <span data-nosnippet>517</span>                    next[<span class="kw">if </span>bit { one } <span class="kw">else </span>{ zero }] = index;
 <span data-nosnippet>518</span>                    zero += !bit <span class="kw">as </span>usize;
@@ -1304,7 +1304,7 @@
 <span data-nosnippet>605</span>                    <span class="kw">let </span>(digit, rank) = vector.access_rank(k);
 <span data-nosnippet>606</span>                    <span class="kw">if </span>d + <span class="number">1 </span>&lt; bits {
 <span data-nosnippet>607</span>                        <span class="kw">let </span>block = <span class="kw-2">&amp;</span>vector.blocks[k / <span class="number">64</span>];
-<span data-nosnippet>608</span>                        <span class="kw">let </span>high = block.<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.None">rank</a>[<span class="number">2</span>] <span class="kw">as </span>usize
+<span data-nosnippet>608</span>                        <span class="kw">let </span>high = block.rank[<span class="number">2</span>] <span class="kw">as </span>usize
 <span data-nosnippet>609</span>                            + block.rank[<span class="number">3</span>] <span class="kw">as </span>usize
 <span data-nosnippet>610</span>                            + (block.hi &amp; !(u64::MAX &lt;&lt; (k % <span class="number">64</span>))).count_ones() <span class="kw">as </span>usize;
 <span data-nosnippet>611</span>                        <span class="kw">let </span>middle = <span class="kw">if </span>digit &amp; <span class="number">2 </span>== <span class="number">0 </span>{
@@ -1345,7 +1345,7 @@
 <span data-nosnippet>646</span>
 <span data-nosnippet>647</span>    <span class="kw">fn </span>reorder&lt;U&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, level: usize, current: Vec&lt;U&gt;) -&gt; Vec&lt;U&gt; {
 <span data-nosnippet>648</span>        <span class="macro">assert_eq!</span>(current.len(), <span class="self">self</span>.len);
-<span data-nosnippet>649</span>        <span class="kw">let </span><span class="kw-2">mut </span>next = Vec::<a href="../algebra/operations.rs.html#183-188">with_capacity</a>(<span class="self">self</span>.len);
+<span data-nosnippet>649</span>        <span class="kw">let </span><span class="kw-2">mut </span>next = Vec::with_capacity(<span class="self">self</span>.len);
 <span data-nosnippet>650</span>        next.resize_with(<span class="self">self</span>.len, MaybeUninit::uninit);
 <span data-nosnippet>651</span>        <span class="kw">let </span><span class="kw-2">mut </span>zero = <span class="number">0</span>;
 <span data-nosnippet>652</span>        <span class="kw">let </span><span class="kw-2">mut </span>one = <span class="self">self</span>.zeros[level];
@@ -1377,7 +1377,7 @@
 <span data-nosnippet>678</span>        }
 <span data-nosnippet>679</span>    }
 <span data-nosnippet>680</span>
-<span data-nosnippet>681</span>    <span class="kw">fn </span>range_by_index(<span class="kw-2">&amp;</span><span class="self">self</span>, idx: usize, <span class="kw-2">mut </span>range: Range&lt;usize&gt;) -&gt; Range&lt;<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">usize</a>&gt; {
+<span data-nosnippet>681</span>    <span class="kw">fn </span>range_by_index(<span class="kw-2">&amp;</span><span class="self">self</span>, idx: usize, <span class="kw-2">mut </span>range: Range&lt;usize&gt;) -&gt; Range&lt;usize&gt; {
 <span data-nosnippet>682</span>        <span class="kw">if </span>!<span class="self">self</span>.quad_vectors.is_empty() {
 <span data-nosnippet>683</span>            <span class="kw">for </span>(level, vector) <span class="kw">in </span><span class="self">self</span>.quad_vectors.iter().enumerate() {
 <span data-nosnippet>684</span>                <span class="kw">if </span>range.is_empty() {
@@ -1428,7 +1428,7 @@
 <span data-nosnippet>729</span>                        simd::rank_lessthan_avx512(
 <span data-nosnippet>730</span>                            <span class="kw-2">&amp;</span><span class="self">self</span>.bit_vectors,
 <span data-nosnippet>731</span>                            <span class="kw-2">&amp;</span><span class="self">self</span>.zeros,
-<span data-nosnippet>732</span>                            <span class="kw-2">&amp;mut </span>states[..<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">count</a>.next_multiple_of(<span class="number">8</span>)],
+<span data-nosnippet>732</span>                            <span class="kw-2">&amp;mut </span>states[..count.next_multiple_of(<span class="number">8</span>)],
 <span data-nosnippet>733</span>                        );
 <span data-nosnippet>734</span>                        <span class="kw">return</span>;
 <span data-nosnippet>735</span>                    }
@@ -1484,7 +1484,7 @@
 <span data-nosnippet>785</span>                        state[<span class="number">1</span>] = vector.starts[digit] + vector.<span class="highlight">rank</span>(digit, state[<span class="number">1</span>]);
 <span data-nosnippet>786</span>                    } <span class="kw">else </span>{
 <span data-nosnippet>787</span>                        <span class="kw">let </span>start = vector.ranks(state[<span class="number">0</span>]);
-<span data-nosnippet>788</span>                        <span class="kw">let </span>end = vector.ranks(<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">state</a>[<span class="number">1</span>]);
+<span data-nosnippet>788</span>                        <span class="kw">let </span>end = vector.ranks(state[<span class="number">1</span>]);
 <span data-nosnippet>789</span>                        <span class="kw">let </span>prefix = [
 <span data-nosnippet>790</span>                            <span class="number">0</span>,
 <span data-nosnippet>791</span>                            end[<span class="number">0</span>] - start[<span class="number">0</span>],
@@ -1493,9 +1493,9 @@
 <span data-nosnippet>794</span>                        ];
 <span data-nosnippet>795</span>                        <span class="kw">let </span>digit = (state[<span class="number">2</span>] &gt;= prefix[<span class="number">1</span>]) <span class="kw">as </span>usize
 <span data-nosnippet>796</span>                            + (state[<span class="number">2</span>] &gt;= prefix[<span class="number">2</span>]) <span class="kw">as </span>usize
-<span data-nosnippet>797</span>                            + (state[<span class="number">2</span>] &gt;= prefix[<span class="number">3</span>]) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">usize</a>;
+<span data-nosnippet>797</span>                            + (state[<span class="number">2</span>] &gt;= prefix[<span class="number">3</span>]) <span class="kw">as </span>usize;
 <span data-nosnippet>798</span>                        state[<span class="number">2</span>] -= prefix[digit];
-<span data-nosnippet>799</span>                        state[<span class="number">0</span>] = vector.starts[digit] + start[digit];
+<span data-nosnippet>799</span>                        state[<span class="number">0</span>] = vector.starts[<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">digit</a>] + start[digit];
 <span data-nosnippet>800</span>                        state[<span class="number">1</span>] = vector.starts[digit] + end[digit];
 <span data-nosnippet>801</span>                        state[<span class="number">3</span>] = state[<span class="number">3</span>] * <span class="number">4 </span>+ digit;
 <span data-nosnippet>802</span>                    }
@@ -1568,13 +1568,13 @@
 <span data-nosnippet>869</span>            <span class="kw">let </span><span class="kw-2">mut </span>index = <span class="number">0</span>;
 <span data-nosnippet>870</span>            <span class="kw">for </span>vector <span class="kw">in </span><span class="kw-2">&amp;</span><span class="self">self</span>.quad_vectors {
 <span data-nosnippet>871</span>                <span class="kw">let </span>(digit, rank) = vector.access_rank(k);
-<span data-nosnippet>872</span>                index = index * <span class="number">4 </span>+ digit;
+<span data-nosnippet>872</span>                index = <a href="https://doc.rust-lang.org/nightly/std/primitive.isize.html">index</a> * <span class="number">4 </span>+ digit;
 <span data-nosnippet>873</span>                k = vector.starts[digit] + rank;
 <span data-nosnippet>874</span>            }
 <span data-nosnippet>875</span>            <span class="kw">return </span><span class="self">self</span>.compress.values()[index].clone();
 <span data-nosnippet>876</span>        }
 <span data-nosnippet>877</span>        <span class="kw">let </span><span class="kw-2">mut </span>idx = <span class="number">0</span>;
-<span data-nosnippet>878</span>        <span class="kw">for </span>d <span class="kw">in </span>(<span class="number">0</span>..<span class="self">self</span>.bit_length - <span class="self">self</span>.compress.size().is_power_of_two() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">usize</a>).rev() {
+<span data-nosnippet>878</span>        <span class="kw">for </span>d <span class="kw">in </span>(<span class="number">0</span>..<span class="self">self</span>.bit_length - <span class="self">self</span>.compress.size().is_power_of_two() <span class="kw">as </span>usize).rev() {
 <span data-nosnippet>879</span>            <span class="kw">let </span>level = <span class="self">self</span>.level(d);
 <span data-nosnippet>880</span>            <span class="kw">let </span>(bit, rank1) = <span class="self">self</span>.bit_vectors[level].access_rank1(k);
 <span data-nosnippet>881</span>            idx |= (bit <span class="kw">as </span>usize) &lt;&lt; d;
@@ -1838,7 +1838,7 @@
 <span data-nosnippet>1139</span>            <span class="kw">for </span>vector <span class="kw">in </span><span class="kw-2">&amp;</span><span class="self">self</span>.quad_vectors {
 <span data-nosnippet>1140</span>                <span class="kw">let </span>start = vector.ranks(range.start);
 <span data-nosnippet>1141</span>                <span class="kw">let </span>end = vector.ranks(range.end);
-<span data-nosnippet>1142</span>                <span class="kw">let </span>outer_start = vector.ranks(<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">outer</a>.start);
+<span data-nosnippet>1142</span>                <span class="kw">let </span>outer_start = vector.ranks(outer.start);
 <span data-nosnippet>1143</span>                <span class="kw">let </span>outer_end = vector.ranks(outer.end);
 <span data-nosnippet>1144</span>                <span class="kw">let </span><span class="kw-2">mut </span>digit = <span class="number">0</span>;
 <span data-nosnippet>1145</span>                <span class="kw">while </span>digit &lt; <span class="number">3 </span>{
@@ -1850,7 +1850,7 @@
 <span data-nosnippet>1151</span>                    digit += <span class="number">1</span>;
 <span data-nosnippet>1152</span>                }
 <span data-nosnippet>1153</span>                index = index * <span class="number">4 </span>+ digit;
-<span data-nosnippet>1154</span>                range = vector.starts[digit] + start[digit]..vector.starts[digit] + end[digit];
+<span data-nosnippet>1154</span>                range = vector.starts[digit] + <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">start</a>[digit]..vector.starts[digit] + end[digit];
 <span data-nosnippet>1155</span>                outer = vector.starts[digit] + outer_start[digit]
 <span data-nosnippet>1156</span>                    ..vector.starts[digit] + outer_end[digit];
 <span data-nosnippet>1157</span>            }
@@ -1933,9 +1933,9 @@
 <span data-nosnippet>1234</span>        start_level: usize,
 <span data-nosnippet>1235</span>    ) -&gt; usize {
 <span data-nosnippet>1236</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="number">0</span>;
-<span data-nosnippet>1237</span>        <span class="kw">for </span>(level, <a href="https://doc.rust-lang.org/nightly/core/ops/bit/trait.BitXor.html">vector</a>) <span class="kw">in </span><span class="self">self</span>.quad_vectors.iter().enumerate().skip(start_level) {
+<span data-nosnippet>1237</span>        <span class="kw">for </span>(level, vector) <span class="kw">in </span><span class="self">self</span>.quad_vectors.iter().enumerate().skip(start_level) {
 <span data-nosnippet>1238</span>            <span class="kw">let </span>d = (<span class="self">self</span>.quad_vectors.len() - level - <span class="number">1</span>) * <span class="number">2</span>;
-<span data-nosnippet>1239</span>            <span class="kw">if </span>d + <span class="number">2 </span>&lt;= index.<a href="../algebra/operations.rs.html#825-827">trailing_zeros</a>() <span class="kw">as </span>usize {
+<span data-nosnippet>1239</span>            <span class="kw">if </span>d + <span class="number">2 </span>&lt;= index.trailing_zeros() <span class="kw">as </span>usize {
 <span data-nosnippet>1240</span>                <span class="kw">break</span>;
 <span data-nosnippet>1241</span>            }
 <span data-nosnippet>1242</span>            <span class="kw">let </span>digit = (index &gt;&gt; d) &amp; <span class="number">3</span>;
@@ -1952,7 +1952,7 @@
 <span data-nosnippet>1253</span>                            + (!(block.lo | block.hi) &amp; mask).count_ones() <span class="kw">as </span>usize
 <span data-nosnippet>1254</span>                    }
 <span data-nosnippet>1255</span>                    <span class="number">2 </span>=&gt; {
-<span data-nosnippet>1256</span>                        <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">block</a>.rank[<span class="number">0</span>] <span class="kw">as </span>usize
+<span data-nosnippet>1256</span>                        block.rank[<span class="number">0</span>] <span class="kw">as </span>usize
 <span data-nosnippet>1257</span>                            + block.rank[<span class="number">1</span>] <span class="kw">as </span>usize
 <span data-nosnippet>1258</span>                            + (!block.hi &amp; mask).count_ones() <span class="kw">as </span>usize
 <span data-nosnippet>1259</span>                    }
@@ -1963,7 +1963,7 @@
 <span data-nosnippet>1264</span>            <span class="kw">let </span>(start, start_less) = ranks(range.start);
 <span data-nosnippet>1265</span>            <span class="kw">let </span>(end, end_less) = ranks(range.end);
 <span data-nosnippet>1266</span>            result += end_less - start_less;
-<span data-nosnippet>1267</span>            range = vector.<a href="https://doc.rust-lang.org/nightly/core/ops/bit/trait.BitXor.html">starts</a>[digit] + start..vector.starts[digit] + end;
+<span data-nosnippet>1267</span>            range = vector.starts[digit] + start..vector.starts[digit] + end;
 <span data-nosnippet>1268</span>        }
 <span data-nosnippet>1269</span>        result
 <span data-nosnippet>1270</span>    }

@@ -534,7 +534,7 @@
 <span data-nosnippet>388</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
 <span data-nosnippet>389</span>        data: <span class="kw-2">&amp;mut </span>StaticTopTreeDataBuilder&lt;C&gt;,
 <span data-nosnippet>390</span>        vertices: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Vertex],
-<span data-nosnippet>391</span>        edges: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Edge],
+<span data-nosnippet>391</span>        edges: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;<a href="../../../../../algebra/trait.Unital.html">::Edge</a>],
 <span data-nosnippet>392</span>        slot: Slot,
 <span data-nosnippet>393</span>    ) -&gt; &lt;C <span class="kw">as </span>Cluster&gt;::Path
 <span data-nosnippet>394</span>    <span class="kw">where
@@ -598,11 +598,11 @@
 <span data-nosnippet>452</span>        vertices: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Vertex],
 <span data-nosnippet>453</span>        edges: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Edge],
 <span data-nosnippet>454</span>        vertex: usize,
-<span data-nosnippet>455</span>    ) -&gt; &lt;C <span class="kw">as </span>Cluster&gt;<a href="../algebra/magma.rs.html#83-86">::Point</a>
+<span data-nosnippet>455</span>    ) -&gt; &lt;C <span class="kw">as </span>Cluster&gt;::<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">Point</a>
 <span data-nosnippet>456</span>    <span class="kw">where
 <span data-nosnippet>457</span>        </span>C: Cluster,
 <span data-nosnippet>458</span>    {
-<span data-nosnippet>459</span>        <span class="kw">let </span>point = <span class="kw">if let </span><span class="prelude-val">Some</span>(<a href="../algebra/magma.rs.html#151">slot</a>) = <span class="self">self</span>.rake_roots[vertex] {
+<span data-nosnippet>459</span>        <span class="kw">let </span>point = <span class="kw">if let </span><span class="prelude-val">Some</span>(slot) = <span class="self">self</span>.rake_roots[vertex] {
 <span data-nosnippet>460</span>            <span class="self">self</span>.init_rake(data, vertices, edges, slot)
 <span data-nosnippet>461</span>        } <span class="kw">else </span>{
 <span data-nosnippet>462</span>            C::unit_point()
@@ -683,7 +683,7 @@
 <span data-nosnippet>537</span>            Slot::RakeInner(id) =&gt; {
 <span data-nosnippet>538</span>                <span class="kw">let </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.raked[id];
 <span data-nosnippet>539</span>                <span class="kw">let </span>left = <span class="self">self</span>.fold_rake::&lt;C&gt;(vertices, edges, node.left);
-<span data-nosnippet>540</span>                <span class="kw">let </span>right = <span class="self">self</span>.fold_rake::&lt;C&gt;(vertices, edges, node.right);
+<span data-nosnippet>540</span>                <span class="kw">let </span>right = <span class="self">self</span>.fold_rake::&lt;C&gt;(vertices, edges, node.<a href="../algebra/magma.rs.html#223-232">right</a>);
 <span data-nosnippet>541</span>                C::rake(<span class="kw-2">&amp;</span>left, <span class="kw-2">&amp;</span>right)
 <span data-nosnippet>542</span>            }
 <span data-nosnippet>543</span>            Slot::CompressLeaf(<span class="kw">_</span>) | Slot::CompressInner(<span class="kw">_</span>) =&gt; <span class="macro">unreachable!</span>(),

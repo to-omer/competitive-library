@@ -331,13 +331,13 @@
 <span data-nosnippet>366</span>            <span class="kw">let </span>m02 = mul_epu32_512(a, br);
 <span data-nosnippet>367</span>            <span class="kw">let </span>m13 = mul_epu32_512(a13, br13);
 <span data-nosnippet>368</span>            <span class="kw">let </span>u02 = _mm512_add_epi64(t02, _mm512_mul_epu32(m02, p));
-<span data-nosnippet>369</span>            <span class="kw">let </span>u13 = _mm512_add_epi64(t13, _mm512_mul_epu32(m13, p));
+<span data-nosnippet>369</span>            <span class="kw">let </span>u13 = _mm512_add_epi64(t13, _mm512_mul_epu32(<a href="../algebra/magma.rs.html#155">m13</a>, p));
 <span data-nosnippet>370</span>            _mm512_or_si512(_mm512_srli_epi64::&lt;<span class="number">32</span>&gt;(u02), u13)
 <span data-nosnippet>371</span>        }
 <span data-nosnippet>372</span>
 <span data-nosnippet>373</span>        <span class="attr">#[target_feature(enable = <span class="string">"avx512f"</span>)]
 <span data-nosnippet>374</span>        #[inline]
-<span data-nosnippet>375</span>        </span><span class="kw">fn </span>mask(start: usize, end: usize, _base: usize) -&gt; __mmask16 {
+<span data-nosnippet>375</span>        </span><span class="kw">fn </span><a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">mask</a>(start: usize, end: usize, _base: usize) -&gt; __mmask16 {
 <span data-nosnippet>376</span>            (((<span class="number">1u32 </span>&lt;&lt; end) - <span class="number">1</span>) ^ ((<span class="number">1u32 </span>&lt;&lt; start) - <span class="number">1</span>)) <span class="kw">as </span>u16
 <span data-nosnippet>377</span>        }
 <span data-nosnippet>378</span>        <span class="attr">#[target_feature(enable = <span class="string">"avx512f"</span>)]
@@ -394,7 +394,7 @@
 <span data-nosnippet>429</span>    }
 <span data-nosnippet>430</span>    <span class="kw">pub unsafe fn </span>refold&lt;<span class="kw">const </span>ISA: u8&gt;(node: <span class="kw-2">&amp;</span>CompositeLeaf) -&gt; Affine {
 <span data-nosnippet>431</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>432</span>        </span><span class="kw">if </span>ISA != <span class="number">0 </span>{
+<span data-nosnippet>432</span>        </span><span class="kw">if </span><a href="../algebra/magma.rs.html#229">ISA</a> != <span class="number">0 </span>{
 <span data-nosnippet>433</span>            <span class="comment">// SAFETY: the caller guarantees ISA; the range is the whole block.
 <span data-nosnippet>434</span>            </span><span class="kw">return unsafe </span>{ bitrev_vector::fold::&lt;ISA, <span class="bool-val">true</span>&gt;(node, <span class="number">0</span>..B) };
 <span data-nosnippet>435</span>        }
@@ -689,7 +689,7 @@
 <span data-nosnippet>724</span>                <span class="kw">return </span>value;
 <span data-nosnippet>725</span>            }
 <span data-nosnippet>726</span>            <span class="comment">// Multiplication by an integer preserves the Montgomery representation.
-<span data-nosnippet>727</span>            </span><span class="kw">let </span>offset = ((tag.<span class="number">1 </span><span class="kw">as </span>u64 * (len <span class="kw">as </span>u64 % Mod::MOD <span class="kw">as </span>u64)) % Mod::<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html">MOD</a> <span class="kw">as </span>u64) <span class="kw">as </span>u32;
+<span data-nosnippet>727</span>            </span><span class="kw">let </span>offset = ((tag.<span class="number">1 </span><span class="kw">as </span>u64 * (len <span class="kw">as </span>u64 % Mod::MOD <span class="kw">as </span>u64)) % Mod::MOD <span class="kw">as </span>u64) <span class="kw">as </span>u32;
 <span data-nosnippet>728</span>            mod_add(mod_mul(value, tag.<span class="number">0</span>), offset)
 <span data-nosnippet>729</span>        }
 <span data-nosnippet>730</span>        <span class="kw">fn </span>repair(value: u32, change: u32) -&gt; u32 {
@@ -700,7 +700,7 @@
 <span data-nosnippet>735</span>        }
 <span data-nosnippet>736</span>        <span class="kw">fn </span>branch(values: <span class="kw-2">&amp;</span>[u32]) -&gt; SumBranch {
 <span data-nosnippet>737</span>            SumBranch {
-<span data-nosnippet>738</span>                values: <span class="self">Self</span>::<a href="../num/zero_one.rs.html#1-14">leaf</a>(values.iter().copied()).<span class="number">0</span>,
+<span data-nosnippet>738</span>                values: <span class="self">Self</span>::leaf(values.iter().copied()).<span class="number">0</span>,
 <span data-nosnippet>739</span>                mul: [ONE; B],
 <span data-nosnippet>740</span>                add: [<span class="number">0</span>; B],
 <span data-nosnippet>741</span>            }
@@ -795,7 +795,7 @@
 <span data-nosnippet>830</span>                <span class="kw">let </span>tag = compose(<span class="self">Self</span>::tag(node, lane), <span class="kw-2">*</span>action);
 <span data-nosnippet>831</span>                node.mul[lane] = tag.<span class="number">0</span>;
 <span data-nosnippet>832</span>                node.add[lane] = tag.<span class="number">1</span>;
-<span data-nosnippet>833</span>                delta += i64::from(node.values[lane]) - <a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html">i64</a>::from(<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Mul.html">old</a>);
+<span data-nosnippet>833</span>                delta += i64::from(node.values[lane]) - i64::from(old);
 <span data-nosnippet>834</span>            }
 <span data-nosnippet>835</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>(lane, change) <span class="kw">in </span>edges.iter().flatten() {
 <span data-nosnippet>836</span>                node.values[lane] = mod_add(node.values[lane], change);
@@ -803,7 +803,7 @@
 <span data-nosnippet>838</span>                node.add[lane] = <span class="number">0</span>;
 <span data-nosnippet>839</span>                delta += i64::from(change);
 <span data-nosnippet>840</span>            }
-<span data-nosnippet>841</span>            delta.rem_euclid(i64::from(<span class="number">2 </span>* <a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html">Mod</a>::MOD)) <span class="kw">as </span>u32
+<span data-nosnippet>841</span>            delta.rem_euclid(i64::from(<span class="number">2 </span>* Mod::MOD)) <span class="kw">as </span>u32
 <span data-nosnippet>842</span>        }
 <span data-nosnippet>843</span>    }
 <span data-nosnippet>844</span>

@@ -428,7 +428,7 @@ is partial, or an empty sentinel when the bit length is a multiple of 64.</p>
 <span data-nosnippet>324</span>                };
 <span data-nosnippet>325</span>            }
 <span data-nosnippet>326</span>            <span class="kw">for </span>layer <span class="kw">in </span>layers {
-<span data-nosnippet>327</span>                <span class="kw">let </span>base = layer.blocks.as_ptr().cast::&lt;i64&gt;();
+<span data-nosnippet>327</span>                <span class="kw">let </span>base = layer.blocks.as_ptr().<a href="../num/mint/mint_base.rs.html#13-19">cast</a>::&lt;i64&gt;();
 <span data-nosnippet>328</span>                <span class="kw">let </span>ranks = |pos| {
 <span data-nosnippet>329</span>                    <span class="kw">let </span>offset = _mm512_and_si512(pos, _mm512_set1_epi64(<span class="number">63</span>));
 <span data-nosnippet>330</span>                    <span class="kw">let </span>mask = _mm512_sub_epi64(_mm512_sllv_epi64(one, offset), one);
@@ -556,7 +556,7 @@ is partial, or an empty sentinel when the bit length is a multiple of 64.</p>
 <span data-nosnippet>452</span>                v,
 <span data-nosnippet>453</span>                |i| i,
 <span data-nosnippet>454</span>                |i| i,
-<span data-nosnippet>455</span>                |indices, d| <span class="self">Self</span>::pack_words(<a href="../algebra/magma.rs.html#9">indices</a>, |i| (i &gt;&gt; d) &amp; <span class="number">1 </span>!= <span class="number">0</span>),
+<span data-nosnippet>455</span>                |indices, d| <span class="self">Self</span>::pack_words(indices, |i| (i &gt;&gt; d) &amp; <span class="number">1 </span>!= <span class="number">0</span>),
 <span data-nosnippet>456</span>                <span class="self">Self</span>::partition,
 <span data-nosnippet>457</span>            )
 <span data-nosnippet>458</span>        }
@@ -584,7 +584,7 @@ is partial, or an empty sentinel when the bit length is a multiple of 64.</p>
 <span data-nosnippet>480</span>        <span class="self">Self</span>::from_values(
 <span data-nosnippet>481</span>            v,
 <span data-nosnippet>482</span>            |i| i <span class="kw">as </span>u32,
-<span data-nosnippet>483</span>            |i| i <span class="kw">as </span>usize,
+<span data-nosnippet>483</span>            |<a href="../algebra/magma.rs.html#189">i</a>| i <span class="kw">as </span>usize,
 <span data-nosnippet>484</span>            |indices, d| simd::pack_words_avx512(indices, d),
 <span data-nosnippet>485</span>            |indices, words, zeros, next| {
 <span data-nosnippet>486</span>                <span class="comment">// SAFETY: from_values packs the bits of the indices, counts their zeros
@@ -744,7 +744,7 @@ is partial, or an empty sentinel when the bit length is a multiple of 64.</p>
 <span data-nosnippet>640</span>        <span class="self">self</span>.bit_length - <span class="number">1 </span>- d
 <span data-nosnippet>641</span>    }
 <span data-nosnippet>642</span>
-<span data-nosnippet>643</span>    <span class="kw">fn </span>rank1(<span class="kw-2">&amp;</span><span class="self">self</span>, level: usize, k: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">usize</a>) -&gt; usize {
+<span data-nosnippet>643</span>    <span class="kw">fn </span>rank1(<span class="kw-2">&amp;</span><span class="self">self</span>, level: usize, k: usize) -&gt; usize {
 <span data-nosnippet>644</span>        <span class="self">self</span>.bit_vectors[level].rank1(k)
 <span data-nosnippet>645</span>    }
 <span data-nosnippet>646</span>

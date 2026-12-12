@@ -356,14 +356,14 @@
 <span data-nosnippet>272</span>            }
 <span data-nosnippet>273</span>            <span class="kw">let </span>d = R::inv(<span class="kw-2">&amp;</span><span class="self">self</span>[r][c]);
 <span data-nosnippet>274</span>            <span class="kw">if </span>normalize {
-<span data-nosnippet>275</span>                <span class="kw">for </span>value <span class="kw">in </span><span class="kw-2">&amp;mut </span><span class="self">self</span>[<a href="../algebra/magma.rs.html#15">r</a>][c..m] {
+<span data-nosnippet>275</span>                <span class="kw">for </span>value <span class="kw">in </span><span class="kw-2">&amp;mut </span><span class="self">self</span>[r][c..m] {
 <span data-nosnippet>276</span>                    R::mul_assign(value, <span class="kw-2">&amp;</span>d);
 <span data-nosnippet>277</span>                }
 <span data-nosnippet>278</span>            }
 <span data-nosnippet>279</span>            <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..n).filter(|<span class="kw-2">&amp;</span>i| i != r) {
 <span data-nosnippet>280</span>                <span class="kw">let </span><span class="kw-2">mut </span>e = <span class="self">self</span>[i][c].clone();
 <span data-nosnippet>281</span>                <span class="kw">if </span>!normalize {
-<span data-nosnippet>282</span>                    R::mul_assign(<span class="kw-2">&amp;mut </span>e, <span class="kw-2">&amp;</span>d);
+<span data-nosnippet>282</span>                    R::mul_assign(<span class="kw-2">&amp;mut </span><a href="../algebra/magma.rs.html#15">e</a>, <span class="kw-2">&amp;</span>d);
 <span data-nosnippet>283</span>                }
 <span data-nosnippet>284</span>                <span class="kw">for </span>j <span class="kw">in </span>c..m {
 <span data-nosnippet>285</span>                    <span class="kw">let </span>e = R::mul(<span class="kw-2">&amp;</span>e, <span class="kw-2">&amp;</span><span class="self">self</span>[r][j]);
@@ -468,10 +468,10 @@
 <span data-nosnippet>384</span>            <span class="kw">let </span>m = n / <span class="number">2</span>;
 <span data-nosnippet>385</span>            <span class="kw">let </span>a = <span class="self">Self</span>::new_with((m, m), |i, j| <span class="self">self</span>[i][j].clone());
 <span data-nosnippet>386</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>ai) = a.inverse() {
-<span data-nosnippet>387</span>                <span class="kw">let </span>b = <span class="self">Self</span>::new_with((m, n - m), |i, <a href="../algebra/magma.rs.html#147">j</a>| <span class="self">self</span>[i][j + m].clone());
+<span data-nosnippet>387</span>                <span class="kw">let </span>b = <span class="self">Self</span>::new_with((m, n - m), |i, j| <span class="self">self</span>[i][j + m].clone());
 <span data-nosnippet>388</span>                <span class="kw">let </span>c = <span class="self">Self</span>::new_with((n - m, m), |i, j| <span class="self">self</span>[i + m][j].clone());
 <span data-nosnippet>389</span>                <span class="kw">let </span><span class="kw-2">mut </span>d = <span class="self">Self</span>::new_with((n - m, n - m), |i, j| <span class="self">self</span>[i + m][j + m].clone());
-<span data-nosnippet>390</span>                <span class="kw">let </span>u = <span class="kw-2">&amp;</span>ai * <span class="kw-2">&amp;</span>b;
+<span data-nosnippet>390</span>                <span class="kw">let </span>u = <span class="kw-2">&amp;</span>ai * <span class="kw-2">&amp;</span><a href="../algebra/magma.rs.html#147">b</a>;
 <span data-nosnippet>391</span>                <span class="kw">let </span>v = <span class="kw-2">&amp;</span>c * <span class="kw-2">&amp;</span>ai;
 <span data-nosnippet>392</span>                d -= <span class="kw-2">&amp;</span>v * <span class="kw-2">&amp;</span>b;
 <span data-nosnippet>393</span>                <span class="kw">let </span>di = d.inverse()<span class="question-mark">?</span>;
@@ -494,7 +494,7 @@
 <span data-nosnippet>410</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(inverse);
 <span data-nosnippet>411</span>            }
 <span data-nosnippet>412</span>        }
-<span data-nosnippet>413</span>        <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="self">self</span>.clone();
+<span data-nosnippet>413</span>        <span class="kw">let </span><span class="kw-2">mut </span><a href="../algebra/magma.rs.html#185">a</a> = <span class="self">self</span>.clone();
 <span data-nosnippet>414</span>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = <span class="self">Self</span>::eye((n, n));
 <span data-nosnippet>415</span>        <span class="kw">let </span><span class="kw-2">mut </span>ranges: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n).map(|i| (i, i + <span class="number">1</span>)).collect();
 <span data-nosnippet>416</span>        <span class="kw">for </span>r <span class="kw">in </span><span class="number">0</span>..n {
@@ -849,7 +849,7 @@
 <span data-nosnippet>765</span>    strassen_rec::&lt;R&gt;(s1, <span class="kw-2">&amp;</span>b[b11..], m2, (h, k, w), k, stride_b);
 <span data-nosnippet>766</span>
 <span data-nosnippet>767</span>    <span class="comment">// A11 (B12 - B22)
-<span data-nosnippet>768</span>    </span>sub_block::&lt;R&gt;(<span class="kw-2">&amp;</span>b[b12..], <span class="kw-2">&amp;</span>b[b22..], s2, w, stride_b, stride_b);
+<span data-nosnippet>768</span>    </span>sub_block::&lt;<a href="../algebra/operations.rs.html#195">R</a>&gt;(<span class="kw-2">&amp;</span>b[b12..], <span class="kw-2">&amp;</span>b[b22..], s2, w, stride_b, stride_b);
 <span data-nosnippet>769</span>    strassen_rec::&lt;R&gt;(<span class="kw-2">&amp;</span>a[a11..], s2, m3, (h, k, w), stride_a, w);
 <span data-nosnippet>770</span>
 <span data-nosnippet>771</span>    <span class="comment">// A22 (B21 - B11)
@@ -1583,7 +1583,7 @@
 <span data-nosnippet>562</span>            .add_col_with(|i, <span class="kw">_</span>| F::neg(<span class="kw-2">&amp;</span>F::mul(<span class="kw-2">&amp;</span>t[i][<span class="number">0</span>], <span class="kw-2">&amp;</span>d)));
 <span data-nosnippet>563</span>        <span class="self">self</span>.inv_h.add_row_with(|<span class="kw">_</span>, j| {
 <span data-nosnippet>564</span>            <span class="kw">if </span>j != n {
-<span data-nosnippet>565</span>                F::neg(<span class="kw-2">&amp;</span>F::mul(<span class="kw-2">&amp;</span><a href="../algebra/magma.rs.html#189">s</a>[<span class="number">0</span>][j], <span class="kw-2">&amp;</span>d))
+<span data-nosnippet>565</span>                F::neg(<span class="kw-2">&amp;</span>F::mul(<span class="kw-2">&amp;</span>s[<span class="number">0</span>][j], <span class="kw-2">&amp;</span>d))
 <span data-nosnippet>566</span>            } <span class="kw">else </span>{
 <span data-nosnippet>567</span>                d.clone()
 <span data-nosnippet>568</span>            }
@@ -2071,7 +2071,7 @@
 <span data-nosnippet>666</span>        }
 <span data-nosnippet>667</span>        <span class="kw">let </span><span class="kw-2">mut </span>row_id: Vec&lt;usize&gt; = (<span class="number">0</span>..h.shape.<span class="number">0</span>).collect();
 <span data-nosnippet>668</span>        <span class="kw">let </span><span class="kw-2">mut </span>pivots = <span class="macro">vec!</span>[];
-<span data-nosnippet>669</span>        h.row_reduction_with(<span class="bool-val">false</span>, |r, p, c| {
+<span data-nosnippet>669</span>        <a href="../algebra/magma.rs.html#15">h</a>.row_reduction_with(<span class="bool-val">false</span>, |r, p, c| {
 <span data-nosnippet>670</span>            row_id.swap(r, p);
 <span data-nosnippet>671</span>            pivots.push((row_id[r], c));
 <span data-nosnippet>672</span>        });
@@ -2247,7 +2247,7 @@
 <span data-nosnippet>283</span>                }
 <span data-nosnippet>284</span>                <span class="kw">for </span>j <span class="kw">in </span>c..m {
 <span data-nosnippet>285</span>                    <span class="kw">let </span>e = R::mul(<span class="kw-2">&amp;</span>e, <span class="kw-2">&amp;</span><span class="self">self</span>[r][j]);
-<span data-nosnippet>286</span>                    R::sub_assign(<span class="kw-2">&amp;mut </span><a class="self" href="../num/zero_one.rs.html#1-14">self</a>[i][j], <span class="kw-2">&amp;</span>e);
+<span data-nosnippet>286</span>                    R::sub_assign(<span class="kw-2">&amp;mut </span><span class="self">self</span>[i][j], <span class="kw-2">&amp;</span>e);
 <span data-nosnippet>287</span>                }
 <span data-nosnippet>288</span>            }
 <span data-nosnippet>289</span>            c += <span class="number">1</span>;
@@ -2296,7 +2296,7 @@
 <span data-nosnippet>332</span>        <span class="kw">let </span><span class="kw-2">mut </span>pivot = <span class="number">0</span>;
 <span data-nosnippet>333</span>        <span class="kw">for </span>c <span class="kw">in </span><span class="number">0</span>..m {
 <span data-nosnippet>334</span>            <span class="kw">if </span>pivot &lt; rank &amp;&amp; pivots[pivot] == c {
-<span data-nosnippet>335</span>                pivot += <span class="number">1</span>;
+<span data-nosnippet>335</span>                <a href="../../../../trait.Magma.html">pivot</a> += <span class="number">1</span>;
 <span data-nosnippet>336</span>            } <span class="kw">else </span>{
 <span data-nosnippet>337</span>                free.push(c);
 <span data-nosnippet>338</span>            }
@@ -2306,7 +2306,7 @@
 <span data-nosnippet>342</span>            .collect();
 <span data-nosnippet>343</span>        <span class="kw">for </span>k <span class="kw">in </span>(<span class="number">0</span>..rank).rev() {
 <span data-nosnippet>344</span>            <span class="kw">let </span>c = pivots[k];
-<span data-nosnippet>345</span>            <span class="kw">let </span>inv = R::inv(<span class="kw-2">&amp;</span>a[k][c]);
+<span data-nosnippet>345</span>            <span class="kw">let </span>inv = <a href="../algebra/magma.rs.html#15">R</a>::inv(<span class="kw-2">&amp;</span>a[k][c]);
 <span data-nosnippet>346</span>            R::mul_assign(<span class="kw-2">&amp;mut </span>b[k], <span class="kw-2">&amp;</span>inv);
 <span data-nosnippet>347</span>            <span class="kw">let </span>pivot_b = b[k].clone();
 <span data-nosnippet>348</span>            <span class="kw">let </span>(upper, lower) = coefficients.split_at_mut(k);
@@ -2383,7 +2383,7 @@
 <span data-nosnippet>419</span>            inverse.data.swap(r, pivot);
 <span data-nosnippet>420</span>            ranges.swap(r, pivot);
 <span data-nosnippet>421</span>
-<span data-nosnippet>422</span>            <span class="kw">let </span>d = R::<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">inv</a>(<span class="kw-2">&amp;</span>a[r][r]);
+<span data-nosnippet>422</span>            <span class="kw">let </span>d = R::inv(<span class="kw-2">&amp;</span>a[r][r]);
 <span data-nosnippet>423</span>            <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>a[r][r..] {
 <span data-nosnippet>424</span>                R::mul_assign(x, <span class="kw-2">&amp;</span>d);
 <span data-nosnippet>425</span>            }
@@ -2398,7 +2398,7 @@
 <span data-nosnippet>434</span>            <span class="kw">let </span>pivot_inverse = <span class="kw-2">&amp;</span>inverse_upper[r];
 <span data-nosnippet>435</span>            <span class="kw">let </span>(ranges_upper, ranges_lower) = ranges.split_at_mut(r + <span class="number">1</span>);
 <span data-nosnippet>436</span>            <span class="kw">let </span>(left, right) = ranges_upper[r];
-<span data-nosnippet>437</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a_lower.iter_mut().zip(inverse_lower).zip(<a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.IntoIterator.html">ranges_lower</a>) {
+<span data-nosnippet>437</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a_lower.iter_mut().zip(inverse_lower).zip(ranges_lower) {
 <span data-nosnippet>438</span>                <span class="kw">if </span><span class="highlight">R::is_zero</span>(<span class="kw-2">&amp;</span>a[r]) {
 <span data-nosnippet>439</span>                    <span class="kw">continue</span>;
 <span data-nosnippet>440</span>                }
@@ -2419,7 +2419,7 @@
 <span data-nosnippet>455</span>            <span class="kw">let </span>(inverse_upper, inverse_lower) = inverse.data.split_at_mut(r);
 <span data-nosnippet>456</span>            <span class="kw">let </span>pivot_inverse = <span class="kw-2">&amp;</span>inverse_lower[<span class="number">0</span>];
 <span data-nosnippet>457</span>            <span class="kw">let </span>(ranges_upper, <span class="kw">_</span>) = ranges.split_at_mut(r);
-<span data-nosnippet>458</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a.data[..r].iter_mut().zip(inverse_upper).zip(ranges_upper)
+<span data-nosnippet>458</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a.data[..r].iter_mut().zip(inverse_upper).zip(<a href="../algebra/magma.rs.html#185-187">ranges_upper</a>)
 <span data-nosnippet>459</span>            {
 <span data-nosnippet>460</span>                <span class="kw">if </span><span class="highlight">R::is_zero</span>(<span class="kw-2">&amp;</span>a[r]) {
 <span data-nosnippet>461</span>                    <span class="kw">continue</span>;
@@ -3082,7 +3082,7 @@
 <span data-nosnippet>386</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>ai) = a.inverse() {
 <span data-nosnippet>387</span>                <span class="kw">let </span>b = <span class="self">Self</span>::new_with((m, n - m), |i, j| <span class="self">self</span>[i][j + m].clone());
 <span data-nosnippet>388</span>                <span class="kw">let </span>c = <span class="self">Self</span>::new_with((n - m, m), |i, j| <span class="self">self</span>[i + m][j].clone());
-<span data-nosnippet>389</span>                <span class="kw">let </span><span class="kw-2">mut </span>d = <span class="self">Self</span>::new_with((n - m, n - m), |i, j| <span class="self">self</span>[i + m][j + m].<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">clone</a>());
+<span data-nosnippet>389</span>                <span class="kw">let </span><span class="kw-2">mut </span>d = <span class="self">Self</span>::new_with((n - m, n - m), |i, j| <span class="self">self</span>[i + m][j + m].clone());
 <span data-nosnippet>390</span>                <span class="kw">let </span>u = <span class="kw-2">&amp;</span>ai * <span class="kw-2">&amp;</span>b;
 <span data-nosnippet>391</span>                <span class="kw">let </span>v = <span class="kw-2">&amp;</span>c * <span class="kw-2">&amp;</span>ai;
 <span data-nosnippet>392</span>                d -= <span class="kw-2">&amp;</span>v * <span class="kw-2">&amp;</span>b;
@@ -3110,7 +3110,7 @@
 <span data-nosnippet>414</span>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = <span class="self">Self</span>::eye((n, n));
 <span data-nosnippet>415</span>        <span class="kw">let </span><span class="kw-2">mut </span>ranges: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n).map(|i| (i, i + <span class="number">1</span>)).collect();
 <span data-nosnippet>416</span>        <span class="kw">for </span>r <span class="kw">in </span><span class="number">0</span>..n {
-<span data-nosnippet>417</span>            <span class="kw">let </span>pivot = (r..n).find(|<span class="kw-2">&amp;</span>i| !R::is_zero(<span class="kw-2">&amp;</span>a[i][r]))<span class="question-mark">?</span>;
+<span data-nosnippet>417</span>            <span class="kw">let </span>pivot = (r..n).find(|<span class="kw-2">&amp;</span>i| !R::is_zero(<span class="kw-2">&amp;</span><a href="../algebra/magma.rs.html#185">a</a>[i][r]))<span class="question-mark">?</span>;
 <span data-nosnippet>418</span>            a.data.swap(r, pivot);
 <span data-nosnippet>419</span>            inverse.data.swap(r, pivot);
 <span data-nosnippet>420</span>            ranges.swap(r, pivot);
@@ -3775,7 +3775,7 @@
 <span data-nosnippet>288</span>                        }
 <span data-nosnippet>289</span>                    }
 <span data-nosnippet>290</span>                }
-<span data-nosnippet>291</span>                <span class="kw">let </span><span class="kw-2">mut </span>groups = band.chunks(<span class="number">32</span>);
+<span data-nosnippet>291</span>                <span class="kw">let </span><span class="kw-2">mut </span>groups = <a href="../algebra/ring.rs.html#1-264">band</a>.chunks(<span class="number">32</span>);
 <span data-nosnippet>292</span>                <span class="kw">while let </span><span class="prelude-val">Some</span>(batch) = <span class="kw">if </span>REMOVE {
 <span data-nosnippet>293</span>                    groups.next()
 <span data-nosnippet>294</span>                } <span class="kw">else </span>{
@@ -3869,7 +3869,7 @@
 <span data-nosnippet>382</span>    }
 <span data-nosnippet>383</span>
 <span data-nosnippet>384</span>    <span class="kw">fn </span>cofactor_limit(<span class="kw-2">&amp;</span><span class="self">self</span>, prime: u64) -&gt; usize {
-<span data-nosnippet>385</span>        ((<span class="self">self</span>.n / prime).isqrt() * <span class="number">2</span>).min(<a class="self" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">self</a>.root <span class="kw">as </span>u64) <span class="kw">as </span>usize
+<span data-nosnippet>385</span>        ((<span class="self">self</span>.n / prime).isqrt() * <span class="number">2</span>).min(<span class="self">self</span>.root <span class="kw">as </span>u64) <span class="kw">as </span>usize
 <span data-nosnippet>386</span>    }
 <span data-nosnippet>387</span>
 <span data-nosnippet>388</span>    <span class="kw">fn </span>prime_band&lt;G, <span class="kw">const </span>REMOVE: bool&gt;(
@@ -3890,7 +3890,7 @@
 <span data-nosnippet>403</span>        </span>};
 <span data-nosnippet>404</span>        <span class="kw">let </span>max_k = <span class="self">self</span>.cofactor_limit(first);
 <span data-nosnippet>405</span>        <span class="kw">let </span>keys = (rough <span class="kw">as </span>usize..=max_k)
-<span data-nosnippet>406</span>            .filter(|<span class="kw-2">&amp;</span>k| least[k] == u16::MAX || u64::from(<a href="../algebra/magma.rs.html#152">least</a>[k]) &gt;= rough)
+<span data-nosnippet>406</span>            .filter(|<span class="kw-2">&amp;</span>k| least[k] == u16::MAX || u64::from(least[k]) &gt;= rough)
 <span data-nosnippet>407</span>            .map(|k| {
 <span data-nosnippet>408</span>                (
 <span data-nosnippet>409</span>                    k <span class="kw">as </span>u64,
@@ -4083,7 +4083,7 @@
 <span data-nosnippet>596</span>            DirichletOperand::Factor(<span class="kw">_</span>) =&gt; R::sub(<span class="kw-2">&amp;</span>result[root - <span class="number">1</span>], <span class="kw-2">&amp;</span>boundary),
 <span data-nosnippet>597</span>            DirichletOperand::Inverse(<span class="kw">_</span>) =&gt; R::neg(<span class="kw-2">&amp;</span>boundary),
 <span data-nosnippet>598</span>        };
-<span data-nosnippet>599</span>        R::add_assign(<span class="kw-2">&amp;mut </span>running, <span class="kw-2">&amp;</span>R::<a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">mul</a>(f1, g1));
+<span data-nosnippet>599</span>        R::add_assign(<span class="kw-2">&amp;mut </span>running, <span class="kw-2">&amp;</span>R::mul(f1, g1));
 <span data-nosnippet>600</span>        result.resize(len, R::zero());
 <span data-nosnippet>601</span>        <span class="kw">let </span><span class="kw-2">mut </span>changes: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..large).map(|<span class="kw">_</span>| R::product_sum()).collect();
 <span data-nosnippet>602</span>        <span class="kw">let </span>reciprocals: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">2</span>..=root).map(|i| u64::MAX / i <span class="kw">as </span>u64 + <span class="number">1</span>).collect();
@@ -4123,7 +4123,7 @@
 <span data-nosnippet>636</span>            <span class="kw">let </span>q = <span class="self">self</span>.n / d <span class="kw">as </span>u64;
 <span data-nosnippet>637</span>            <span class="kw">let </span>end = q.isqrt().min(q / (d <span class="kw">as </span>u64 + <span class="number">1</span>)) <span class="kw">as </span>usize;
 <span data-nosnippet>638</span>            <span class="kw">let </span>upper = (large / d).min(end);
-<span data-nosnippet>639</span>            R::add_assign(<span class="kw-2">&amp;mut </span>running, <span class="kw-2">&amp;</span><span class="highlight">R::add</span>(<span class="kw-2">&amp;</span>change.finish(), <span class="kw-2">&amp;</span>result[len - d]));
+<span data-nosnippet>639</span>            R::add_assign(<span class="kw-2">&amp;mut </span>running, <span class="kw-2">&amp;</span><span class="highlight">R::add</span>(<span class="kw-2">&amp;</span>change.finish(), <span class="kw-2">&amp;</span>result[<a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">len</a> - d]));
 <span data-nosnippet>640</span>            <span class="kw">let </span>other = <span class="kw">match </span><span class="kw-2">&amp;</span>operand {
 <span data-nosnippet>641</span>                DirichletOperand::Factor(rhs) =&gt; <span class="kw-2">&amp;</span>rhs.data,
 <span data-nosnippet>642</span>                DirichletOperand::Inverse(<span class="kw">_</span>) =&gt; <span class="kw-2">&amp;</span>result,
@@ -4151,7 +4151,7 @@
 <span data-nosnippet>664</span>                sum.add_products(terms(i, (q / i <span class="kw">as </span>u64) <span class="kw">as </span>usize));
 <span data-nosnippet>665</span>            }
 <span data-nosnippet>666</span>            <span class="kw">let </span>(pf, pg) = <span class="kw-2">&amp;</span>prefixes[end - <span class="number">1</span>];
-<span data-nosnippet>667</span>            <span class="kw">let </span><span class="kw-2">mut </span>value = R::sub(<span class="kw-2">&amp;</span>running, <span class="kw-2">&amp;</span>R::mul(pf, pg));
+<span data-nosnippet>667</span>            <span class="kw">let </span><span class="kw-2">mut </span>value = R::sub(<span class="kw-2">&amp;</span>running, <span class="kw-2">&amp;</span><a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.as_ref">R::mul</a>(pf, pg));
 <span data-nosnippet>668</span>            R::add_assign(<span class="kw-2">&amp;mut </span>value, <span class="kw-2">&amp;</span>sum.finish());
 <span data-nosnippet>669</span>            R::add_assign(<span class="kw-2">&amp;mut </span>value, <span class="kw-2">&amp;</span>R::mul(<span class="kw-2">&amp;</span><span class="self">self</span>.data[len - d], g1));
 <span data-nosnippet>670</span>            result[len - d] = <span class="kw">match </span><span class="kw-2">&amp;</span>operand {
@@ -4879,7 +4879,7 @@
 <span data-nosnippet>283</span>                }
 <span data-nosnippet>284</span>                <span class="kw">for </span>j <span class="kw">in </span>c..m {
 <span data-nosnippet>285</span>                    <span class="kw">let </span>e = R::mul(<span class="kw-2">&amp;</span>e, <span class="kw-2">&amp;</span><span class="self">self</span>[r][j]);
-<span data-nosnippet>286</span>                    R::sub_assign(<span class="kw-2">&amp;mut </span><a class="self" href="../num/zero_one.rs.html#1-14">self</a>[i][j], <span class="kw-2">&amp;</span>e);
+<span data-nosnippet>286</span>                    R::sub_assign(<span class="kw-2">&amp;mut </span><span class="self">self</span>[i][j], <span class="kw-2">&amp;</span>e);
 <span data-nosnippet>287</span>                }
 <span data-nosnippet>288</span>            }
 <span data-nosnippet>289</span>            c += <span class="number">1</span>;
@@ -4928,7 +4928,7 @@
 <span data-nosnippet>332</span>        <span class="kw">let </span><span class="kw-2">mut </span>pivot = <span class="number">0</span>;
 <span data-nosnippet>333</span>        <span class="kw">for </span>c <span class="kw">in </span><span class="number">0</span>..m {
 <span data-nosnippet>334</span>            <span class="kw">if </span>pivot &lt; rank &amp;&amp; pivots[pivot] == c {
-<span data-nosnippet>335</span>                pivot += <span class="number">1</span>;
+<span data-nosnippet>335</span>                <a href="../../../../trait.Magma.html">pivot</a> += <span class="number">1</span>;
 <span data-nosnippet>336</span>            } <span class="kw">else </span>{
 <span data-nosnippet>337</span>                free.push(c);
 <span data-nosnippet>338</span>            }
@@ -4938,7 +4938,7 @@
 <span data-nosnippet>342</span>            .collect();
 <span data-nosnippet>343</span>        <span class="kw">for </span>k <span class="kw">in </span>(<span class="number">0</span>..rank).rev() {
 <span data-nosnippet>344</span>            <span class="kw">let </span>c = pivots[k];
-<span data-nosnippet>345</span>            <span class="kw">let </span>inv = R::inv(<span class="kw-2">&amp;</span>a[k][c]);
+<span data-nosnippet>345</span>            <span class="kw">let </span>inv = <a href="../algebra/magma.rs.html#15">R</a>::inv(<span class="kw-2">&amp;</span>a[k][c]);
 <span data-nosnippet>346</span>            R::mul_assign(<span class="kw-2">&amp;mut </span>b[k], <span class="kw-2">&amp;</span>inv);
 <span data-nosnippet>347</span>            <span class="kw">let </span>pivot_b = b[k].clone();
 <span data-nosnippet>348</span>            <span class="kw">let </span>(upper, lower) = coefficients.split_at_mut(k);
@@ -5015,7 +5015,7 @@
 <span data-nosnippet>419</span>            inverse.data.swap(r, pivot);
 <span data-nosnippet>420</span>            ranges.swap(r, pivot);
 <span data-nosnippet>421</span>
-<span data-nosnippet>422</span>            <span class="kw">let </span>d = R::<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">inv</a>(<span class="kw-2">&amp;</span>a[r][r]);
+<span data-nosnippet>422</span>            <span class="kw">let </span>d = R::inv(<span class="kw-2">&amp;</span>a[r][r]);
 <span data-nosnippet>423</span>            <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>a[r][r..] {
 <span data-nosnippet>424</span>                R::mul_assign(x, <span class="kw-2">&amp;</span>d);
 <span data-nosnippet>425</span>            }
@@ -5030,7 +5030,7 @@
 <span data-nosnippet>434</span>            <span class="kw">let </span>pivot_inverse = <span class="kw-2">&amp;</span>inverse_upper[r];
 <span data-nosnippet>435</span>            <span class="kw">let </span>(ranges_upper, ranges_lower) = ranges.split_at_mut(r + <span class="number">1</span>);
 <span data-nosnippet>436</span>            <span class="kw">let </span>(left, right) = ranges_upper[r];
-<span data-nosnippet>437</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a_lower.iter_mut().zip(inverse_lower).zip(<a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.IntoIterator.html">ranges_lower</a>) {
+<span data-nosnippet>437</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a_lower.iter_mut().zip(inverse_lower).zip(ranges_lower) {
 <span data-nosnippet>438</span>                <span class="kw">if </span>R::is_zero(<span class="kw-2">&amp;</span>a[r]) {
 <span data-nosnippet>439</span>                    <span class="kw">continue</span>;
 <span data-nosnippet>440</span>                }
@@ -5051,7 +5051,7 @@
 <span data-nosnippet>455</span>            <span class="kw">let </span>(inverse_upper, inverse_lower) = inverse.data.split_at_mut(r);
 <span data-nosnippet>456</span>            <span class="kw">let </span>pivot_inverse = <span class="kw-2">&amp;</span>inverse_lower[<span class="number">0</span>];
 <span data-nosnippet>457</span>            <span class="kw">let </span>(ranges_upper, <span class="kw">_</span>) = ranges.split_at_mut(r);
-<span data-nosnippet>458</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a.data[..r].iter_mut().zip(inverse_upper).zip(ranges_upper)
+<span data-nosnippet>458</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a.data[..r].iter_mut().zip(inverse_upper).zip(<a href="../algebra/magma.rs.html#185-187">ranges_upper</a>)
 <span data-nosnippet>459</span>            {
 <span data-nosnippet>460</span>                <span class="kw">if </span>R::is_zero(<span class="kw-2">&amp;</span>a[r]) {
 <span data-nosnippet>461</span>                    <span class="kw">continue</span>;
@@ -5319,7 +5319,7 @@
 <span data-nosnippet>723</span>        }
 <span data-nosnippet>724</span>    }
 <span data-nosnippet>725</span>
-<span data-nosnippet>726</span>    <span class="kw">if </span>n.min(m).min(p) &lt;= <span class="number">128 </span>{
+<span data-nosnippet>726</span>    <span class="kw">if </span>n.<a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">min</a>(m).min(p) &lt;= <span class="number">128 </span>{
 <span data-nosnippet>727</span>        <span class="kw">let </span>transposed: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..p)
 <span data-nosnippet>728</span>            .flat_map(|j| (<span class="number">0</span>..m).map(<span class="kw">move </span>|i| b[i * stride_b + j].clone()))
 <span data-nosnippet>729</span>            .collect();
@@ -5938,7 +5938,7 @@
 <span data-nosnippet>283</span>                }
 <span data-nosnippet>284</span>                <span class="kw">for </span>j <span class="kw">in </span>c..m {
 <span data-nosnippet>285</span>                    <span class="kw">let </span>e = R::mul(<span class="kw-2">&amp;</span>e, <span class="kw-2">&amp;</span><span class="self">self</span>[r][j]);
-<span data-nosnippet>286</span>                    R::sub_assign(<span class="kw-2">&amp;mut </span><a class="self" href="../num/zero_one.rs.html#1-14">self</a>[i][j], <span class="kw-2">&amp;</span>e);
+<span data-nosnippet>286</span>                    R::sub_assign(<span class="kw-2">&amp;mut </span><span class="self">self</span>[i][j], <span class="kw-2">&amp;</span>e);
 <span data-nosnippet>287</span>                }
 <span data-nosnippet>288</span>            }
 <span data-nosnippet>289</span>            c += <span class="number">1</span>;
@@ -5987,7 +5987,7 @@
 <span data-nosnippet>332</span>        <span class="kw">let </span><span class="kw-2">mut </span>pivot = <span class="number">0</span>;
 <span data-nosnippet>333</span>        <span class="kw">for </span>c <span class="kw">in </span><span class="number">0</span>..m {
 <span data-nosnippet>334</span>            <span class="kw">if </span>pivot &lt; rank &amp;&amp; pivots[pivot] == c {
-<span data-nosnippet>335</span>                pivot += <span class="number">1</span>;
+<span data-nosnippet>335</span>                <a href="../../../../trait.Magma.html">pivot</a> += <span class="number">1</span>;
 <span data-nosnippet>336</span>            } <span class="kw">else </span>{
 <span data-nosnippet>337</span>                free.push(c);
 <span data-nosnippet>338</span>            }
@@ -5997,7 +5997,7 @@
 <span data-nosnippet>342</span>            .collect();
 <span data-nosnippet>343</span>        <span class="kw">for </span>k <span class="kw">in </span>(<span class="number">0</span>..rank).rev() {
 <span data-nosnippet>344</span>            <span class="kw">let </span>c = pivots[k];
-<span data-nosnippet>345</span>            <span class="kw">let </span>inv = R::inv(<span class="kw-2">&amp;</span>a[k][c]);
+<span data-nosnippet>345</span>            <span class="kw">let </span>inv = <a href="../algebra/magma.rs.html#15">R</a>::inv(<span class="kw-2">&amp;</span>a[k][c]);
 <span data-nosnippet>346</span>            R::mul_assign(<span class="kw-2">&amp;mut </span>b[k], <span class="kw-2">&amp;</span>inv);
 <span data-nosnippet>347</span>            <span class="kw">let </span>pivot_b = b[k].clone();
 <span data-nosnippet>348</span>            <span class="kw">let </span>(upper, lower) = coefficients.split_at_mut(k);
@@ -6074,7 +6074,7 @@
 <span data-nosnippet>419</span>            inverse.data.swap(r, pivot);
 <span data-nosnippet>420</span>            ranges.swap(r, pivot);
 <span data-nosnippet>421</span>
-<span data-nosnippet>422</span>            <span class="kw">let </span>d = R::<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">inv</a>(<span class="kw-2">&amp;</span>a[r][r]);
+<span data-nosnippet>422</span>            <span class="kw">let </span>d = R::inv(<span class="kw-2">&amp;</span>a[r][r]);
 <span data-nosnippet>423</span>            <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>a[r][r..] {
 <span data-nosnippet>424</span>                R::mul_assign(x, <span class="kw-2">&amp;</span>d);
 <span data-nosnippet>425</span>            }
@@ -6089,7 +6089,7 @@
 <span data-nosnippet>434</span>            <span class="kw">let </span>pivot_inverse = <span class="kw-2">&amp;</span>inverse_upper[r];
 <span data-nosnippet>435</span>            <span class="kw">let </span>(ranges_upper, ranges_lower) = ranges.split_at_mut(r + <span class="number">1</span>);
 <span data-nosnippet>436</span>            <span class="kw">let </span>(left, right) = ranges_upper[r];
-<span data-nosnippet>437</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a_lower.iter_mut().zip(inverse_lower).zip(<a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.IntoIterator.html">ranges_lower</a>) {
+<span data-nosnippet>437</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a_lower.iter_mut().zip(inverse_lower).zip(ranges_lower) {
 <span data-nosnippet>438</span>                <span class="kw">if </span>R::is_zero(<span class="kw-2">&amp;</span>a[r]) {
 <span data-nosnippet>439</span>                    <span class="kw">continue</span>;
 <span data-nosnippet>440</span>                }
@@ -6110,7 +6110,7 @@
 <span data-nosnippet>455</span>            <span class="kw">let </span>(inverse_upper, inverse_lower) = inverse.data.split_at_mut(r);
 <span data-nosnippet>456</span>            <span class="kw">let </span>pivot_inverse = <span class="kw-2">&amp;</span>inverse_lower[<span class="number">0</span>];
 <span data-nosnippet>457</span>            <span class="kw">let </span>(ranges_upper, <span class="kw">_</span>) = ranges.split_at_mut(r);
-<span data-nosnippet>458</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a.data[..r].iter_mut().zip(inverse_upper).zip(ranges_upper)
+<span data-nosnippet>458</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a.data[..r].iter_mut().zip(inverse_upper).zip(<a href="../algebra/magma.rs.html#185-187">ranges_upper</a>)
 <span data-nosnippet>459</span>            {
 <span data-nosnippet>460</span>                <span class="kw">if </span>R::is_zero(<span class="kw-2">&amp;</span>a[r]) {
 <span data-nosnippet>461</span>                    <span class="kw">continue</span>;
@@ -6936,7 +6936,7 @@
 <span data-nosnippet>626</span>            <span class="kw">let </span>(pf, pg) = <span class="kw-2">&amp;</span>prefixes[split - <span class="number">1</span>];
 <span data-nosnippet>627</span>            <span class="comment">// Rows d &lt;= row include these scattered pairs in their hyperbola sum.
 <span data-nosnippet>628</span>            </span><span class="kw">let </span>counted = R::add(
-<span data-nosnippet>629</span>                <span class="kw-2">&amp;</span>R::mul(fi, <span class="kw-2">&amp;</span>R::sub(pg, <span class="kw-2">&amp;</span>prefixes[i - <span class="number">2</span>].<span class="number">1</span>)),
+<span data-nosnippet>629</span>                <span class="kw-2">&amp;</span>R::mul(<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.or">fi</a>, <span class="kw-2">&amp;</span><a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.as_ref">R::sub</a>(pg, <span class="kw-2">&amp;</span>prefixes[i - <span class="number">2</span>].<span class="number">1</span>)),
 <span data-nosnippet>630</span>                <span class="kw-2">&amp;</span>R::mul(<span class="kw-2">&amp;</span>R::sub(pf, <span class="kw-2">&amp;</span>prefixes[i - <span class="number">1</span>].<span class="number">0</span>), gi),
 <span data-nosnippet>631</span>            );
 <span data-nosnippet>632</span>            R::sub_assign(<span class="kw-2">&amp;mut </span>result[len - row], <span class="kw-2">&amp;</span>counted);
@@ -6970,7 +6970,7 @@
 <span data-nosnippet>660</span>                sum.add_products([a, b, c, e]);
 <span data-nosnippet>661</span>                i += <span class="number">2</span>;
 <span data-nosnippet>662</span>            }
-<span data-nosnippet>663</span>            <span class="kw">for </span>i <span class="kw">in </span>i..=end {
+<span data-nosnippet>663</span>            <span class="kw">for </span><a href="../algebra/operations.rs.html#195">i</a> <span class="kw">in </span>i..=end {
 <span data-nosnippet>664</span>                sum.add_products(terms(i, (q / i <span class="kw">as </span>u64) <span class="kw">as </span>usize));
 <span data-nosnippet>665</span>            }
 <span data-nosnippet>666</span>            <span class="kw">let </span>(pf, pg) = <span class="kw-2">&amp;</span>prefixes[end - <span class="number">1</span>];
@@ -7275,7 +7275,7 @@
 <span data-nosnippet>217</span>        width: usize,
 <span data-nosnippet>218</span>        ranks: <span class="kw-2">&amp;</span>[usize; W],
 <span data-nosnippet>219</span>    ) {
-<span data-nosnippet>220</span>        <span class="kw">let </span>first = |<a href="../algebra/magma.rs.html#15">x</a>: <span class="kw-2">&amp;</span>R::T, y: <span class="kw-2">&amp;</span>R::T| {
+<span data-nosnippet>220</span>        <span class="kw">let </span>first = |x: <span class="kw-2">&amp;</span>R::T, y: <span class="kw-2">&amp;</span>R::T| {
 <span data-nosnippet>221</span>            <span class="kw">if </span>frequency &amp; <span class="number">1 </span>== <span class="number">0 </span>{
 <span data-nosnippet>222</span>                R::add(x, y)
 <span data-nosnippet>223</span>            } <span class="kw">else </span>{
@@ -7339,7 +7339,7 @@
 <span data-nosnippet>281</span>    </span>R: Ring&lt;T: PartialEq, Additive: Invertible&gt;,
 <span data-nosnippet>282</span>{
 <span data-nosnippet>283</span>    <span class="kw">type </span>T = Vec&lt;R::T&gt;;
-<span data-nosnippet>284</span>    <span class="kw">type </span>F = (Vec&lt;R::T&gt;, usize);
+<span data-nosnippet>284</span>    <span class="kw">type </span>F = (Vec&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">R::T</a>&gt;, usize);
 <span data-nosnippet>285</span>
 <span data-nosnippet>286</span>    <span class="kw">fn </span>length(t: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; usize {
 <span data-nosnippet>287</span>        t.len()
@@ -7608,7 +7608,7 @@
 <span data-nosnippet>283</span>                }
 <span data-nosnippet>284</span>                <span class="kw">for </span>j <span class="kw">in </span>c..m {
 <span data-nosnippet>285</span>                    <span class="kw">let </span>e = R::mul(<span class="kw-2">&amp;</span>e, <span class="kw-2">&amp;</span><span class="self">self</span>[r][j]);
-<span data-nosnippet>286</span>                    R::sub_assign(<span class="kw-2">&amp;mut </span><a class="self" href="../num/zero_one.rs.html#1-14">self</a>[i][j], <span class="kw-2">&amp;</span>e);
+<span data-nosnippet>286</span>                    R::sub_assign(<span class="kw-2">&amp;mut </span><span class="self">self</span>[i][j], <span class="kw-2">&amp;</span>e);
 <span data-nosnippet>287</span>                }
 <span data-nosnippet>288</span>            }
 <span data-nosnippet>289</span>            c += <span class="number">1</span>;
@@ -7657,7 +7657,7 @@
 <span data-nosnippet>332</span>        <span class="kw">let </span><span class="kw-2">mut </span>pivot = <span class="number">0</span>;
 <span data-nosnippet>333</span>        <span class="kw">for </span>c <span class="kw">in </span><span class="number">0</span>..m {
 <span data-nosnippet>334</span>            <span class="kw">if </span>pivot &lt; rank &amp;&amp; pivots[pivot] == c {
-<span data-nosnippet>335</span>                pivot += <span class="number">1</span>;
+<span data-nosnippet>335</span>                <a href="../../../../trait.Magma.html">pivot</a> += <span class="number">1</span>;
 <span data-nosnippet>336</span>            } <span class="kw">else </span>{
 <span data-nosnippet>337</span>                free.push(c);
 <span data-nosnippet>338</span>            }
@@ -7667,7 +7667,7 @@
 <span data-nosnippet>342</span>            .collect();
 <span data-nosnippet>343</span>        <span class="kw">for </span>k <span class="kw">in </span>(<span class="number">0</span>..rank).rev() {
 <span data-nosnippet>344</span>            <span class="kw">let </span>c = pivots[k];
-<span data-nosnippet>345</span>            <span class="kw">let </span>inv = R::inv(<span class="kw-2">&amp;</span>a[k][c]);
+<span data-nosnippet>345</span>            <span class="kw">let </span>inv = <a href="../algebra/magma.rs.html#15">R</a>::inv(<span class="kw-2">&amp;</span>a[k][c]);
 <span data-nosnippet>346</span>            <span class="highlight">R::mul_assign</span>(<span class="kw-2">&amp;mut </span>b[k], <span class="kw-2">&amp;</span>inv);
 <span data-nosnippet>347</span>            <span class="kw">let </span>pivot_b = b[k].clone();
 <span data-nosnippet>348</span>            <span class="kw">let </span>(upper, lower) = coefficients.split_at_mut(k);
@@ -7744,7 +7744,7 @@
 <span data-nosnippet>419</span>            inverse.data.swap(r, pivot);
 <span data-nosnippet>420</span>            ranges.swap(r, pivot);
 <span data-nosnippet>421</span>
-<span data-nosnippet>422</span>            <span class="kw">let </span>d = R::<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">inv</a>(<span class="kw-2">&amp;</span>a[r][r]);
+<span data-nosnippet>422</span>            <span class="kw">let </span>d = R::inv(<span class="kw-2">&amp;</span>a[r][r]);
 <span data-nosnippet>423</span>            <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>a[r][r..] {
 <span data-nosnippet>424</span>                <span class="highlight">R::mul_assign</span>(x, <span class="kw-2">&amp;</span>d);
 <span data-nosnippet>425</span>            }
@@ -7759,7 +7759,7 @@
 <span data-nosnippet>434</span>            <span class="kw">let </span>pivot_inverse = <span class="kw-2">&amp;</span>inverse_upper[r];
 <span data-nosnippet>435</span>            <span class="kw">let </span>(ranges_upper, ranges_lower) = ranges.split_at_mut(r + <span class="number">1</span>);
 <span data-nosnippet>436</span>            <span class="kw">let </span>(left, right) = ranges_upper[r];
-<span data-nosnippet>437</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a_lower.iter_mut().zip(inverse_lower).zip(<a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.IntoIterator.html">ranges_lower</a>) {
+<span data-nosnippet>437</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a_lower.iter_mut().zip(inverse_lower).zip(ranges_lower) {
 <span data-nosnippet>438</span>                <span class="kw">if </span>R::is_zero(<span class="kw-2">&amp;</span>a[r]) {
 <span data-nosnippet>439</span>                    <span class="kw">continue</span>;
 <span data-nosnippet>440</span>                }
@@ -7780,7 +7780,7 @@
 <span data-nosnippet>455</span>            <span class="kw">let </span>(inverse_upper, inverse_lower) = inverse.data.split_at_mut(r);
 <span data-nosnippet>456</span>            <span class="kw">let </span>pivot_inverse = <span class="kw-2">&amp;</span>inverse_lower[<span class="number">0</span>];
 <span data-nosnippet>457</span>            <span class="kw">let </span>(ranges_upper, <span class="kw">_</span>) = ranges.split_at_mut(r);
-<span data-nosnippet>458</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a.data[..r].iter_mut().zip(inverse_upper).zip(ranges_upper)
+<span data-nosnippet>458</span>            <span class="kw">for </span>((a, inverse), range) <span class="kw">in </span>a.data[..r].iter_mut().zip(inverse_upper).zip(<a href="../algebra/magma.rs.html#185-187">ranges_upper</a>)
 <span data-nosnippet>459</span>            {
 <span data-nosnippet>460</span>                <span class="kw">if </span>R::is_zero(<span class="kw-2">&amp;</span>a[r]) {
 <span data-nosnippet>461</span>                    <span class="kw">continue</span>;
@@ -8048,7 +8048,7 @@
 <span data-nosnippet>723</span>        }
 <span data-nosnippet>724</span>    }
 <span data-nosnippet>725</span>
-<span data-nosnippet>726</span>    <span class="kw">if </span>n.min(m).min(p) &lt;= <span class="number">128 </span>{
+<span data-nosnippet>726</span>    <span class="kw">if </span>n.<a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">min</a>(m).min(p) &lt;= <span class="number">128 </span>{
 <span data-nosnippet>727</span>        <span class="kw">let </span>transposed: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..p)
 <span data-nosnippet>728</span>            .flat_map(|j| (<span class="number">0</span>..m).map(<span class="kw">move </span>|i| b[i * stride_b + j].clone()))
 <span data-nosnippet>729</span>            .collect();

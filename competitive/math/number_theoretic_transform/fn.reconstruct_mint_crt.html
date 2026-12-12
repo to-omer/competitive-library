@@ -398,7 +398,7 @@
 <span data-nosnippet>828</span>            <span class="kw">for </span>(j, b) <span class="kw">in </span>b.chunks(block_len).enumerate() {
 <span data-nosnippet>829</span>                <span class="kw">if </span>a.len().min(b.len()) &lt;= DIRECT_LIMIT {
 <span data-nosnippet>830</span>                    <span class="kw">for </span>(x, <span class="kw-2">&amp;</span>a) <span class="kw">in </span>a.iter().enumerate() {
-<span data-nosnippet>831</span>                        <span class="kw">for </span>(<a href="../algebra/magma.rs.html#224">y</a>, <span class="kw-2">&amp;</span>b) <span class="kw">in </span>b.iter().enumerate() {
+<span data-nosnippet>831</span>                        <span class="kw">for </span>(y, <span class="kw-2">&amp;</span>b) <span class="kw">in </span>b.iter().enumerate() {
 <span data-nosnippet>832</span>                            <span class="kw">let </span>value = <span class="kw-2">&amp;mut </span>result[(i + j) * block_len + x + y];
 <span data-nosnippet>833</span>                            <span class="kw-2">*</span>value = value.wrapping_add(a.wrapping_mul(b));
 <span data-nosnippet>834</span>                        }
@@ -585,7 +585,7 @@
 <span data-nosnippet>1015</span>    </span><span class="kw">let </span><span class="kw-2">mut </span>factors = Vec::with_capacity(n);
 <span data-nosnippet>1016</span>    factors.push(MInt::from(<span class="number">2</span>).inv());
 <span data-nosnippet>1017</span>    <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..n.trailing_zeros() {
-<span data-nosnippet>1018</span>        <span class="kw">let </span>root = MInt::&lt;M&gt;::new_unchecked(<a href="../num/bounded.rs.html#2-17">M::INFO</a>.inv_root[k <span class="kw">as </span>usize + <span class="number">2</span>]);
+<span data-nosnippet>1018</span>        <span class="kw">let </span>root = MInt::&lt;M&gt;::new_unchecked(M::INFO.inv_root[k <span class="kw">as </span>usize + <span class="number">2</span>]);
 <span data-nosnippet>1019</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">1 </span>&lt;&lt; k {
 <span data-nosnippet>1020</span>            factors.push(factors[i] * root);
 <span data-nosnippet>1021</span>        }
@@ -646,7 +646,7 @@
 <span data-nosnippet>1076</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
 <span data-nosnippet>1077</span>    </span><span class="kw">if </span>a.len() &gt;= <span class="number">16 </span>&amp;&amp; M::MOD &lt;= i32::MAX <span class="kw">as </span>u32 {
 <span data-nosnippet>1078</span>        <span class="kw">match </span>simd_backend() {
-<span data-nosnippet>1079</span>            SimdBackend::Avx512 =&gt; {
+<span data-nosnippet>1079</span>            SimdBackend::<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.cloned">Avx512</a> =&gt; {
 <span data-nosnippet>1080</span>                <span class="kw">return unsafe </span>{ ntt_simd::ntt_avx512::twist::&lt;<span class="kw">_</span>, INVERSE&gt;(a, level) };
 <span data-nosnippet>1081</span>            }
 <span data-nosnippet>1082</span>            SimdBackend::Avx2 =&gt; {
@@ -766,7 +766,7 @@
 <span data-nosnippet>1196</span>        n: usize,
 <span data-nosnippet>1197</span>        py: usize,
 <span data-nosnippet>1198</span>        qy: usize,
-<span data-nosnippet>1199</span>    ) -&gt; (Vec&lt;MInt&lt;M&gt;&gt;, Vec&lt;MInt&lt;M&gt;&gt;) {
+<span data-nosnippet>1199</span>    ) -&gt; (Vec&lt;<a href="../num/zero_one.rs.html#1-14">MInt</a>&lt;M&gt;&gt;, Vec&lt;MInt&lt;M&gt;&gt;) {
 <span data-nosnippet>1200</span>        <span class="macro">assert!</span>(n.is_power_of_two());
 <span data-nosnippet>1201</span>        <span class="kw">let </span>high_degree = (qy - <span class="number">1</span>) * <span class="number">2</span>;
 <span data-nosnippet>1202</span>        <span class="kw">let </span>rows = (py + qy - <span class="number">1</span>).max(high_degree).next_power_of_two();
@@ -877,7 +877,7 @@
 <span data-nosnippet>1307</span>                <span class="kw">let </span>sum = <span class="self">Self</span>::inverse_transform(sum, <span class="number">2 </span>* width);
 <span data-nosnippet>1308</span>                <span class="kw">for </span>(v, t) <span class="kw">in </span>out.iter_mut().zip(sum) {
 <span data-nosnippet>1309</span>                    <span class="kw">if </span>j &amp; <span class="number">1 </span>== <span class="number">0 </span>{
-<span data-nosnippet>1310</span>                        <span class="kw-2">*</span>v -= <a href="../algebra/operations.rs.html#444">t</a>;
+<span data-nosnippet>1310</span>                        <span class="kw-2">*</span>v -= t;
 <span data-nosnippet>1311</span>                    } <span class="kw">else </span>{
 <span data-nosnippet>1312</span>                        <span class="kw-2">*</span>v += t;
 <span data-nosnippet>1313</span>                    }
@@ -961,7 +961,7 @@
 <span data-nosnippet>1391</span>    }
 <span data-nosnippet>1392</span>
 <span data-nosnippet>1393</span>    <span class="kw">fn </span>inverse_transform_ntt(f: <span class="self">Self</span>::F, len: usize) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>1394</span>        <span class="highlight"><a href="../algebra/operations.rs.html#497-514">reconstruct_mint_crt</a></span>((
+<span data-nosnippet>1394</span>        <span class="highlight">reconstruct_mint_crt</span>((
 <span data-nosnippet>1395</span>            Convolve::&lt;N1&gt;::inverse_transform_ntt(f.<span class="number">0</span>, len),
 <span data-nosnippet>1396</span>            Convolve::&lt;N2&gt;::inverse_transform_ntt(f.<span class="number">1</span>, len),
 <span data-nosnippet>1397</span>            Convolve::&lt;N3&gt;::inverse_transform_ntt(f.<span class="number">2</span>, len),
