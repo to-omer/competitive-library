@@ -246,6 +246,19 @@ impl LowestCommonAncestor {
     /// `parents` must contain one parent per vertex and use `!0` for the root.
     pub fn from_parents(parents: &[usize]) -> Self {
         let n = parents.len();
+        if parents[0] == !0 && parents.iter().enumerate().skip(1).all(|(u, &p)| p < u) {
+            let mut depth = vec![0u32; n];
+            for i in 1..n {
+                depth[i] = depth[parents[i]] + 1;
+            }
+            let (node_to_index, rmq) = Self::preorder_indices(n, |i| parents[i]);
+            return Self {
+                node_to_index,
+                label_to_node: Vec::new(),
+                rmq,
+                depth,
+            };
+        }
         let root = parents.iter().position(|&parent| parent == !0).unwrap();
         let mut depth = vec![!0u32; n];
         depth[root] = 0;
@@ -274,32 +287,16 @@ impl LowestCommonAncestor {
             }
         }
 
-        let mut label_to_index = vec![0u32; n];
-        for i in (1..n).rev() {
-            let u = label_to_node[i] as usize;
-            let parent = node_to_label[parents[u]] as usize;
-            label_to_index[parent] += label_to_index[i] + 1;
+        let (indices, rmq) = Self::preorder_indices(n, |i| {
+            node_to_label[parents[label_to_node[i] as usize]] as usize
+        });
+        for i in &mut node_to_label {
+            *i = indices[*i as usize];
         }
-        for i in 1..n {
-            let u = label_to_node[i] as usize;
-            let parent = node_to_label[parents[u]] as usize;
-            let descendants = label_to_index[i];
-            let next = label_to_index[parent];
-            label_to_index[i] = next;
-            label_to_index[parent] = next - descendants - 1;
-        }
-
-        let mut index_to_parent = vec![0u32; n];
-        for label in (1..n).rev() {
-            let u = label_to_node[label] as usize;
-            index_to_parent[label_to_index[label] as usize] = node_to_label[parents[u]];
-            node_to_label[u] = label_to_index[label];
-        }
-
         Self {
             node_to_index: node_to_label,
             label_to_node,
-            rmq: RangeMinimumQuery::new(index_to_parent),
+            rmq,
             depth,
         }
     }
@@ -340,7 +337,37 @@ impl LowestCommonAncestor {
         let u = self.node_to_index[u] as usize;
         let v = self.node_to_index[v] as usize;
         let label = self.rmq.fold(u.min(v) + 1, u.max(v) + 1) as usize;
-        self.label_to_node[label] as usize
+        if self.label_to_node.is_empty() {
+            label
+        } else {
+            self.label_to_node[label] as usize
+        }
+    }
+
+    // Labels increase from parent to child. Allocate each subtree a contiguous
+    // interval, taking the children's intervals from the right.
+    fn preorder_indices(
+        n: usize,
+        parent: impl Fn(usize) -> usize,
+    ) -> (Vec<u32>, RangeMinimumQuery<u32>) {
+        let mut label_to_index = vec![0u32; n];
+        for i in (1..n).rev() {
+            let parent = parent(i);
+            label_to_index[parent] += label_to_index[i] + 1;
+        }
+        for i in 1..n {
+            let parent = parent(i);
+            let descendants = label_to_index[i];
+            let next = label_to_index[parent];
+            label_to_index[i] = next;
+            label_to_index[parent] = next - descendants - 1;
+        }
+
+        let mut index_to_parent = vec![0u32; n];
+        for i in 1..n {
+            index_to_parent[label_to_index[i] as usize] = parent(i) as u32;
+        }
+        (label_to_index, RangeMinimumQuery::new(index_to_parent))
     }
 }
 
@@ -509,8 +536,23 @@ mod tests {
             let n = rng.random(1..=200);
             let tree = rng.random(MixedTree(n));
             let root = rng.random(0..n);
-            let (_, parents) = tree.tree_order(root);
+            let (order, parents) = tree.tree_order(root);
             let lcas = [tree.lca(root), LowestCommonAncestor::from_parents(&parents)];
+            let mut labels = vec![0; n];
+            let mut ordered = vec![!0; n];
+            let mut depth = vec![0; n];
+            for (i, &u) in order.iter().enumerate().skip(1) {
+                labels[u] = i;
+                ordered[i] = labels[parents[u]];
+                depth[u] = depth[parents[u]] + 1;
+            }
+            let relabeled = LowestCommonAncestor::from_parents(&ordered);
+            for u in 0..n {
+                assert_eq!(relabeled.depth(labels[u]), depth[u]);
+                for lca in &lcas {
+                    assert_eq!(lca.depth(u), depth[u]);
+                }
+            }
             for _ in 0..200 {
                 let u = rng.random(0..n);
                 let v = rng.random(0..n);
@@ -545,6 +587,7 @@ mod tests {
                     }
                 )(root, !0)
                 .unwrap();
+                assert_eq!(relabeled.lca(labels[u], labels[v]), labels[expected]);
                 for lca in &lcas {
                     assert_eq!(lca.lca(u, v), expected);
                 }

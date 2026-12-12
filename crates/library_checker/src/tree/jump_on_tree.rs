@@ -16,7 +16,7 @@ pub fn jump_on_tree(reader: impl Read, writer: impl Write) {
     }
 }
 
-#[verify::library_checker("jump_on_tree", include("EulerTour", "LevelAncestor"))]
+#[verify::library_checker("jump_on_tree", include("EulerTour", "LevelAncestor"), huge_pages)]
 pub fn jump_on_tree_level_ancestor(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, (g, _): @TreeGraphScanner::<BoundedInt<usize, 499_999>>::new(n));
@@ -39,7 +39,7 @@ pub fn jump_on_tree_level_ancestor(reader: impl Read, writer: impl Write) {
     }
 }
 
-#[verify::library_checker("jump_on_tree", include("EulerTour", "LevelAncestor"))]
+#[verify::library_checker("jump_on_tree", include("EulerTour", "LevelAncestor"), huge_pages)]
 pub fn jump_on_tree_level_ancestor_batch(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, (g, _): @TreeGraphScanner::<BoundedInt<usize, 499_999>>::new(n), queries: [(BoundedInt<usize, 499_999>, BoundedInt<usize, 499_999>, BoundedInt<usize, 499_999>); iter q]);

@@ -21,7 +21,8 @@ competitive::define_enum_scan! {
         "EulerTour",
         "Query",
         "XorLinkedRootedTree"
-    )
+    ),
+    huge_pages
 )]
 pub fn vertex_add_path_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);

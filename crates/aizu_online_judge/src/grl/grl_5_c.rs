@@ -1,7 +1,7 @@
 use competitive::graph::UndirectedSparseGraph;
 use competitive::prelude::*;
 
-#[verify::aizu_online_judge("GRL_5_C", include("EulerTour"))]
+#[verify::aizu_online_judge("GRL_5_C", include("EulerTour"), huge_pages)]
 pub fn grl_5_c(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n);

@@ -2,7 +2,7 @@ use competitive::graph::UndirectedSparseGraph;
 use competitive::prelude::*;
 use competitive::tree::LowestCommonAncestor;
 
-#[verify::library_checker("lca", include("EulerTour"))]
+#[verify::library_checker("lca", include("EulerTour"), huge_pages)]
 pub fn lca(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, p: [BoundedInt<usize, 499_998>; iter n - 1]);
