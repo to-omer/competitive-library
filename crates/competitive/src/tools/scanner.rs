@@ -472,7 +472,7 @@ macro_rules! scan {
 ///
 /// # Example
 /// ```rust
-/// # use competitive::{define_enum_scan, tools::{CharsWithBase, Scan, ScanSource, Scanner, Usize1}};
+/// # use competitive::{define_enum_scan, tools::{CharsWithBase, Scan, ScanLayout, ScanSource, Scanner, Usize1}};
 /// define_enum_scan! {
 ///   enum Query: u8 {
 ///     0 => Noop,
@@ -548,7 +548,7 @@ macro_rules! define_enum_scan {
         }
         impl Scan for $T {
             type Output = Self;
-            const LAYOUT: $crate::ScanLayout<Self> = {
+            const LAYOUT: ScanLayout<Self> = {
                 let u32_token_bounds = 'fields: {
                     let ::std::option::Option::Some(tag) = $crate::define_enum_scan!(@u32_token_bounds $d) else {
                         break 'fields ::std::option::Option::None;
@@ -569,7 +569,7 @@ macro_rules! define_enum_scan {
                     if min <= max { ::std::option::Option::Some((min, max)) } else { ::std::option::Option::None }
                 };
                 // The bounds include the tag and every possible variant.
-                unsafe { $crate::ScanLayout::new(None, u32_token_bounds) }
+                unsafe { ScanLayout::new(None, u32_token_bounds) }
             };
             fn scan<I: ScanSource>(iter: &mut I) -> Option<Self> {
                 let tag = $crate::define_enum_scan!(@tag_expr $d, iter);
@@ -626,7 +626,7 @@ macro_rules! define_struct_scan {
         $(#[$attr])* $vis struct $name { $($field_vis $field: <$ty as Scan>::Output),* }
         impl Scan for $name {
             type Output = Self;
-            const LAYOUT: $crate::ScanLayout<Self> = {
+            const LAYOUT: ScanLayout<Self> = {
                 let u32_token_bounds = 'bounds: {
                     let bounds = (0usize, 0usize);
                     $(
@@ -638,7 +638,7 @@ macro_rules! define_struct_scan {
                     ::std::option::Option::Some(bounds)
                 };
                 // Each field is scanned once or omitted according to its condition.
-                unsafe { $crate::ScanLayout::new(None, u32_token_bounds) }
+                unsafe { ScanLayout::new(None, u32_token_bounds) }
             };
             fn scan<S: ScanSource>(input: &mut S) -> Option<Self> {
                 $(let $field = $crate::define_struct_scan!(@read input, $ty $(, $condition)?);)*

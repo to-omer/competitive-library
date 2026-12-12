@@ -44,8 +44,6 @@ pub mod string;
 pub mod tools;
 pub mod tree;
 
-pub use tools::ScanLayout;
-
 #[cfg(all(doc, feature = "verify_doc"))]
 #[doc = include_str!("formal.md")]
 pub mod formal {}

@@ -362,7 +362,8 @@ mod tests {
     use super::*;
     use crate::tools::testutil::{integer_boundary_values, sample_usize};
     use crate::tools::{
-        BoundedInt, BufferedInput, Bytes, Chars, Scan, Scanner, SizedCollect, Usize1, Xorshift,
+        BoundedInt, BufferedInput, Bytes, Chars, Scan, ScanLayout, Scanner, SizedCollect, Usize1,
+        Xorshift,
     };
     use std::array;
 
