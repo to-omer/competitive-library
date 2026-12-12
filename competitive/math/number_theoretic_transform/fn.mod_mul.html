@@ -379,7 +379,7 @@
 <span data-nosnippet>339</span>    <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); len];
 <span data-nosnippet>340</span>    <span class="kw">for </span>diagonal <span class="kw">in </span><span class="number">0</span>..fa.len() + fb.len() - <span class="number">1 </span>{
 <span data-nosnippet>341</span>        <span class="kw">let </span><span class="kw-2">mut </span>spectrum = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); ntt_len];
-<span data-nosnippet>342</span>        <span class="kw">let </span>start = diagonal.saturating_sub(fb.len() - <span class="number">1</span>);
+<span data-nosnippet>342</span>        <span class="kw">let </span>start = diagonal.saturating_sub(<a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">fb</a>.<a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">len</a>() - <span class="number">1</span>);
 <span data-nosnippet>343</span>        <span class="kw">for </span>(f, g) <span class="kw">in </span>fa[start..].iter().zip(fb[..=diagonal - start].iter().rev()) {
 <span data-nosnippet>344</span>            pointwise_multiply_add(<span class="kw-2">&amp;mut </span>spectrum, f, g);
 <span data-nosnippet>345</span>        }
@@ -473,7 +473,7 @@
 <span data-nosnippet>433</span>
 <span data-nosnippet>434</span><span class="kw">fn </span>convert_crt_input&lt;M, N1, N2, N3&gt;(t: MVec&lt;M&gt;, capacity: usize) -&gt; (MVec&lt;N1&gt;, MVec&lt;N2&gt;, MVec&lt;N3&gt;)
 <span data-nosnippet>435</span><span class="kw">where
-<span data-nosnippet>436</span>    </span>M: MIntConvert&lt;u32&gt;,
+<span data-nosnippet>436</span>    </span>M: MIntConvert&lt;<a href="../algebra/magma.rs.html#229">u32</a>&gt;,
 <span data-nosnippet>437</span>    N1: Montgomery32NttModulus,
 <span data-nosnippet>438</span>    N2: Montgomery32NttModulus,
 <span data-nosnippet>439</span>    N3: Montgomery32NttModulus,
@@ -644,12 +644,12 @@
 <span data-nosnippet>604</span>    <span class="kw">if </span>block_len == <span class="number">0 </span>{
 <span data-nosnippet>605</span>        <span class="kw">return </span>convolve_naive(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b);
 <span data-nosnippet>606</span>    }
-<span data-nosnippet>607</span>    <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); <a href="../algebra/operations.rs.html#81">a</a>.<a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html#method.min">len</a>() + b.len() - <span class="number">1</span>];
+<span data-nosnippet>607</span>    <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); a.len() + b.len() - <span class="number">1</span>];
 <span data-nosnippet>608</span>    <span class="kw">for </span>(i, a) <span class="kw">in </span>a.chunks(block_len).enumerate() {
 <span data-nosnippet>609</span>        <span class="kw">for </span>(j, b) <span class="kw">in </span>b.chunks(block_len).enumerate() {
 <span data-nosnippet>610</span>            <span class="kw">let </span>product = convolve(a, b);
 <span data-nosnippet>611</span>            <span class="kw">for </span>(value, product) <span class="kw">in </span>result[(i + j) * block_len..].iter_mut().zip(product) {
-<span data-nosnippet>612</span>                <span class="kw-2">*</span>value += <a href="../num/bounded.rs.html#2-17">product</a>;
+<span data-nosnippet>612</span>                <span class="kw-2">*</span>value += product;
 <span data-nosnippet>613</span>            }
 <span data-nosnippet>614</span>        }
 <span data-nosnippet>615</span>    }

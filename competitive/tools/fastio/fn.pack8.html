@@ -76,73 +76,79 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">pack8</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>tools::<wbr>fastio</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">tools</a>::<wbr><a href="index.html">fastio</a></div><h1>Function <span class="fn">pack8</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/tools/fastio.rs.html#1204-1210">Source</a> </span></div><pre class="rust item-decl"><code>unsafe fn pack8(v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/tools/fastio.rs.html#1225&#34;,&#34;line 1225&#34;],[[9,9],&#34;../../../src/competitive/tools/fastio.rs.html#1230&#34;,&#34;line 1230&#34;],[[57,57],&#34;../../../src/competitive/tools/fastio.rs.html#1278&#34;,&#34;line 1278&#34;],[[62,62],&#34;../../../src/competitive/tools/fastio.rs.html#1283&#34;,&#34;line 1283&#34;]]"><div class="scraped-example-title">crates/competitive/src/tools/fastio.rs (<a href="../../../src/competitive/tools/fastio.rs.html#1225">line 1225</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1221</span><span class="kw">unsafe fn </span>write_u32_raw(<span class="kw-2">mut </span>p: <span class="kw-2">*mut </span>u8, x: u32) -&gt; <span class="kw-2">*mut </span>u8 {
-<span data-nosnippet>1222</span>    <span class="kw">unsafe </span>{
-<span data-nosnippet>1223</span>        <span class="kw">if </span>x &lt; <span class="number">100_000_000 </span>{
-<span data-nosnippet>1224</span>            <span class="kw">let </span>skip = skip8(x);
-<span data-nosnippet>1225</span>            p.cast::&lt;u64&gt;().write_unaligned(<span class="highlight focus">pack8</span>(x) &gt;&gt; (<span class="number">8 </span>* skip));
-<span data-nosnippet>1226</span>            <span class="kw">return </span>p.add(<span class="number">8 </span>- skip);
-<span data-nosnippet>1227</span>        }
-<span data-nosnippet>1228</span>        <span class="kw">let </span>q = x / <span class="number">100_000_000</span>;
-<span data-nosnippet>1229</span>        p = write_first4(p, q <span class="kw">as </span>usize);
-<span data-nosnippet>1230</span>        p.cast::&lt;u64&gt;().write_unaligned(<span class="highlight">pack8</span>(x - q * <span class="number">100_000_000</span>));
-<span data-nosnippet>1231</span>        p.add(<span class="number">8</span>)
-<span data-nosnippet>1232</span>    }
-<span data-nosnippet>1233</span>}
-<span data-nosnippet>1234</span>
-<span data-nosnippet>1235</span><span class="attr">#[inline(always)]
-<span data-nosnippet>1236</span></span><span class="kw">unsafe fn </span>write_word32&lt;<span class="kw">const </span>SIGNED: bool&gt;(<span class="kw-2">mut </span>p: <span class="kw-2">*mut </span>u8, value: u32) -&gt; <span class="kw-2">*mut </span>u8 {
-<span data-nosnippet>1237</span>    <span class="kw">unsafe </span>{
-<span data-nosnippet>1238</span>        <span class="kw">let </span>magnitude = <span class="kw">if </span>SIGNED {
-<span data-nosnippet>1239</span>            <span class="kw-2">*</span>p = <span class="string">b'-'</span>;
-<span data-nosnippet>1240</span>            p = p.add(usize::from((value <span class="kw">as </span>i32) &lt; <span class="number">0</span>));
-<span data-nosnippet>1241</span>            (value <span class="kw">as </span>i32).unsigned_abs()
-<span data-nosnippet>1242</span>        } <span class="kw">else </span>{
-<span data-nosnippet>1243</span>            value
-<span data-nosnippet>1244</span>        };
-<span data-nosnippet>1245</span>        write_u32_raw(p, magnitude)
-<span data-nosnippet>1246</span>    }
-<span data-nosnippet>1247</span>}
-<span data-nosnippet>1248</span>
-<span data-nosnippet>1249</span><span class="attr">#[inline(always)]
-<span data-nosnippet>1250</span></span><span class="kw">unsafe fn </span>write_tail16(p: <span class="kw-2">*mut </span>u8, hi: u64, lo: u64) -&gt; <span class="kw-2">*mut </span>u8 {
-<span data-nosnippet>1251</span>    <span class="kw">unsafe </span>{
-<span data-nosnippet>1252</span>        <span class="kw">let </span>d4 = DIGIT4.<span class="number">0</span>.as_ptr();
-<span data-nosnippet>1253</span>        <span class="kw">let </span>(hi, lo) = (hi <span class="kw">as </span>u32, lo <span class="kw">as </span>u32);
-<span data-nosnippet>1254</span>        <span class="kw">let </span>(qh, ql) = (hi / <span class="number">10_000</span>, lo / <span class="number">10_000</span>);
-<span data-nosnippet>1255</span>        p.cast::&lt;u32&gt;().write_unaligned(<span class="kw-2">*</span>d4.add(qh <span class="kw">as </span>usize));
-<span data-nosnippet>1256</span>        p.add(<span class="number">4</span>)
-<span data-nosnippet>1257</span>            .cast::&lt;u32&gt;()
-<span data-nosnippet>1258</span>            .write_unaligned(<span class="kw-2">*</span>d4.add((hi - qh * <span class="number">10_000</span>) <span class="kw">as </span>usize));
-<span data-nosnippet>1259</span>        p.add(<span class="number">8</span>).cast::&lt;u32&gt;().write_unaligned(<span class="kw-2">*</span>d4.add(ql <span class="kw">as </span>usize));
-<span data-nosnippet>1260</span>        p.add(<span class="number">12</span>)
-<span data-nosnippet>1261</span>            .cast::&lt;u32&gt;()
-<span data-nosnippet>1262</span>            .write_unaligned(<span class="kw-2">*</span>d4.add((lo - ql * <span class="number">10_000</span>) <span class="kw">as </span>usize));
-<span data-nosnippet>1263</span>        p.add(<span class="number">16</span>)
-<span data-nosnippet>1264</span>    }
-<span data-nosnippet>1265</span>}
-<span data-nosnippet>1266</span>
-<span data-nosnippet>1267</span><span class="attr">#[inline(always)]
-<span data-nosnippet>1268</span></span><span class="kw">unsafe fn </span>write_u64_raw(<span class="kw-2">mut </span>p: <span class="kw-2">*mut </span>u8, x: u64) -&gt; <span class="kw-2">*mut </span>u8 {
-<span data-nosnippet>1269</span>    <span class="kw">unsafe </span>{
-<span data-nosnippet>1270</span>        <span class="kw">if </span>x &lt; <span class="number">10_000 </span>{
-<span data-nosnippet>1271</span>            <span class="kw">return </span>write_first4(p, x <span class="kw">as </span>usize);
-<span data-nosnippet>1272</span>        }
-<span data-nosnippet>1273</span>        <span class="kw">if </span>x &lt; <span class="number">10_000_000_000_000_000 </span>{
-<span data-nosnippet>1274</span>            <span class="kw">let </span>hi = (x / <span class="number">100_000_000</span>) <span class="kw">as </span>u32;
-<span data-nosnippet>1275</span>            <span class="kw">let </span>lo = (x - u64::from(hi) * <span class="number">100_000_000</span>) <span class="kw">as </span>u32;
-<span data-nosnippet>1276</span>            <span class="kw">let </span>has_hi = hi != <span class="number">0</span>;
-<span data-nosnippet>1277</span>            <span class="kw">let </span>head = std::hint::select_unpredictable(has_hi, hi, lo);
-<span data-nosnippet>1278</span>            <span class="kw">let </span>digits = <span class="highlight">pack8</span>(head);
-<span data-nosnippet>1279</span>            <span class="comment">// The first nonzero digit of this nonzero group is in the low-order bytes.
-<span data-nosnippet>1280</span>            </span><span class="kw">let </span>shift = (digits ^ u64::from_le_bytes(<span class="kw-2">*</span><span class="string">b"00000000"</span>)).trailing_zeros() &amp; !<span class="number">7</span>;
-<span data-nosnippet>1281</span>            p.cast::&lt;u64&gt;().write_unaligned(digits &gt;&gt; shift);
-<span data-nosnippet>1282</span>            p = p.add(<span class="number">8 </span>- shift <span class="kw">as </span>usize / <span class="number">8</span>);
-<span data-nosnippet>1283</span>            p.cast::&lt;u64&gt;().write_unaligned(<span class="highlight">pack8</span>(lo));
-<span data-nosnippet>1284</span>            <span class="kw">return </span>p.add(usize::from(has_hi) * <span class="number">8</span>);
-<span data-nosnippet>1285</span>        }
-<span data-nosnippet>1286</span>        <span class="kw">let </span>(hi, top) = (x / <span class="number">100_000_000</span>, x / <span class="number">10_000_000_000_000_000</span>);
-<span data-nosnippet>1287</span>        p = write_first4(p, top <span class="kw">as </span>usize);
-<span data-nosnippet>1288</span>        write_tail16(p, hi - top * <span class="number">100_000_000</span>, x - hi * <span class="number">100_000_000</span>)
-<span data-nosnippet>1289</span>    }
-<span data-nosnippet>1290</span>}</code></pre></div></div></div></section></div></main></body></html>
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">pack8</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>tools::<wbr>fastio</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">tools</a>::<wbr><a href="index.html">fastio</a></div><h1>Function <span class="fn">pack8</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/tools/fastio.rs.html#1214-1220">Source</a> </span></div><pre class="rust item-decl"><code>unsafe fn pack8(v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/tools/fastio.rs.html#1226&#34;,&#34;line 1226&#34;],[[19,19],&#34;../../../src/competitive/tools/fastio.rs.html#1242&#34;,&#34;line 1242&#34;],[[68,68],&#34;../../../src/competitive/tools/fastio.rs.html#1291&#34;,&#34;line 1291&#34;]]"><div class="scraped-example-title">crates/competitive/src/tools/fastio.rs (<a href="../../../src/competitive/tools/fastio.rs.html#1226">line 1226</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1223</span><span class="kw">unsafe fn </span>write_first8(p: <span class="kw-2">*mut </span>u8, v: u32) -&gt; <span class="kw-2">*mut </span>u8 {
+<span data-nosnippet>1224</span>    <span class="comment">// SAFETY: caller guarantees v &lt; 100_000_000 and eight writable bytes at p.
+<span data-nosnippet>1225</span>    </span><span class="kw">unsafe </span>{
+<span data-nosnippet>1226</span>        <span class="kw">let </span>digits = <span class="highlight focus">pack8</span>(v);
+<span data-nosnippet>1227</span>        <span class="comment">// The last byte always differs, so zero keeps its final digit.
+<span data-nosnippet>1228</span>        </span><span class="kw">let </span>shift = (digits ^ u64::from_le_bytes(<span class="kw-2">*</span><span class="string">b"0000000\0"</span>)).trailing_zeros() &amp; !<span class="number">7</span>;
+<span data-nosnippet>1229</span>        p.cast::&lt;u64&gt;().write_unaligned(digits &gt;&gt; shift);
+<span data-nosnippet>1230</span>        p.add(<span class="number">8 </span>- shift <span class="kw">as </span>usize / <span class="number">8</span>)
+<span data-nosnippet>1231</span>    }
+<span data-nosnippet>1232</span>}
+<span data-nosnippet>1233</span>
+<span data-nosnippet>1234</span><span class="attr">#[inline(always)]
+<span data-nosnippet>1235</span></span><span class="kw">unsafe fn </span>write_u32_raw(<span class="kw-2">mut </span>p: <span class="kw-2">*mut </span>u8, x: u32) -&gt; <span class="kw-2">*mut </span>u8 {
+<span data-nosnippet>1236</span>    <span class="kw">unsafe </span>{
+<span data-nosnippet>1237</span>        <span class="kw">if </span>x &lt; <span class="number">100_000_000 </span>{
+<span data-nosnippet>1238</span>            <span class="kw">return </span>write_first8(p, x);
+<span data-nosnippet>1239</span>        }
+<span data-nosnippet>1240</span>        <span class="kw">let </span>q = x / <span class="number">100_000_000</span>;
+<span data-nosnippet>1241</span>        p = write_first4(p, q <span class="kw">as </span>usize);
+<span data-nosnippet>1242</span>        p.cast::&lt;u64&gt;().write_unaligned(<span class="highlight">pack8</span>(x - q * <span class="number">100_000_000</span>));
+<span data-nosnippet>1243</span>        p.add(<span class="number">8</span>)
+<span data-nosnippet>1244</span>    }
+<span data-nosnippet>1245</span>}
+<span data-nosnippet>1246</span>
+<span data-nosnippet>1247</span><span class="attr">#[inline(always)]
+<span data-nosnippet>1248</span></span><span class="kw">unsafe fn </span>write_word32&lt;<span class="kw">const </span>SIGNED: bool&gt;(<span class="kw-2">mut </span>p: <span class="kw-2">*mut </span>u8, value: u32) -&gt; <span class="kw-2">*mut </span>u8 {
+<span data-nosnippet>1249</span>    <span class="kw">unsafe </span>{
+<span data-nosnippet>1250</span>        <span class="kw">let </span>magnitude = <span class="kw">if </span>SIGNED {
+<span data-nosnippet>1251</span>            <span class="kw-2">*</span>p = <span class="string">b'-'</span>;
+<span data-nosnippet>1252</span>            p = p.add(usize::from((value <span class="kw">as </span>i32) &lt; <span class="number">0</span>));
+<span data-nosnippet>1253</span>            (value <span class="kw">as </span>i32).unsigned_abs()
+<span data-nosnippet>1254</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1255</span>            value
+<span data-nosnippet>1256</span>        };
+<span data-nosnippet>1257</span>        write_u32_raw(p, magnitude)
+<span data-nosnippet>1258</span>    }
+<span data-nosnippet>1259</span>}
+<span data-nosnippet>1260</span>
+<span data-nosnippet>1261</span><span class="attr">#[inline(always)]
+<span data-nosnippet>1262</span></span><span class="kw">unsafe fn </span>write_tail16(p: <span class="kw-2">*mut </span>u8, hi: u64, lo: u64) -&gt; <span class="kw-2">*mut </span>u8 {
+<span data-nosnippet>1263</span>    <span class="kw">unsafe </span>{
+<span data-nosnippet>1264</span>        <span class="kw">let </span>d4 = DIGIT4.<span class="number">0</span>.as_ptr();
+<span data-nosnippet>1265</span>        <span class="kw">let </span>(hi, lo) = (hi <span class="kw">as </span>u32, lo <span class="kw">as </span>u32);
+<span data-nosnippet>1266</span>        <span class="kw">let </span>(qh, ql) = (hi / <span class="number">10_000</span>, lo / <span class="number">10_000</span>);
+<span data-nosnippet>1267</span>        p.cast::&lt;u32&gt;().write_unaligned(<span class="kw-2">*</span>d4.add(qh <span class="kw">as </span>usize));
+<span data-nosnippet>1268</span>        p.add(<span class="number">4</span>)
+<span data-nosnippet>1269</span>            .cast::&lt;u32&gt;()
+<span data-nosnippet>1270</span>            .write_unaligned(<span class="kw-2">*</span>d4.add((hi - qh * <span class="number">10_000</span>) <span class="kw">as </span>usize));
+<span data-nosnippet>1271</span>        p.add(<span class="number">8</span>).cast::&lt;u32&gt;().write_unaligned(<span class="kw-2">*</span>d4.add(ql <span class="kw">as </span>usize));
+<span data-nosnippet>1272</span>        p.add(<span class="number">12</span>)
+<span data-nosnippet>1273</span>            .cast::&lt;u32&gt;()
+<span data-nosnippet>1274</span>            .write_unaligned(<span class="kw-2">*</span>d4.add((lo - ql * <span class="number">10_000</span>) <span class="kw">as </span>usize));
+<span data-nosnippet>1275</span>        p.add(<span class="number">16</span>)
+<span data-nosnippet>1276</span>    }
+<span data-nosnippet>1277</span>}
+<span data-nosnippet>1278</span>
+<span data-nosnippet>1279</span><span class="attr">#[inline(always)]
+<span data-nosnippet>1280</span></span><span class="kw">unsafe fn </span>write_u64_raw(<span class="kw-2">mut </span>p: <span class="kw-2">*mut </span>u8, x: u64) -&gt; <span class="kw-2">*mut </span>u8 {
+<span data-nosnippet>1281</span>    <span class="kw">unsafe </span>{
+<span data-nosnippet>1282</span>        <span class="kw">if </span>x &lt; <span class="number">10_000 </span>{
+<span data-nosnippet>1283</span>            <span class="kw">return </span>write_first4(p, x <span class="kw">as </span>usize);
+<span data-nosnippet>1284</span>        }
+<span data-nosnippet>1285</span>        <span class="kw">if </span>x &lt; <span class="number">10_000_000_000_000_000 </span>{
+<span data-nosnippet>1286</span>            <span class="kw">let </span>hi = (x / <span class="number">100_000_000</span>) <span class="kw">as </span>u32;
+<span data-nosnippet>1287</span>            <span class="kw">let </span>lo = (x - u64::from(hi) * <span class="number">100_000_000</span>) <span class="kw">as </span>u32;
+<span data-nosnippet>1288</span>            <span class="kw">let </span>has_hi = hi != <span class="number">0</span>;
+<span data-nosnippet>1289</span>            <span class="kw">let </span>head = std::hint::select_unpredictable(has_hi, hi, lo);
+<span data-nosnippet>1290</span>            p = write_first8(p, head);
+<span data-nosnippet>1291</span>            p.cast::&lt;u64&gt;().write_unaligned(<span class="highlight">pack8</span>(lo));
+<span data-nosnippet>1292</span>            <span class="kw">return </span>p.add(usize::from(has_hi) * <span class="number">8</span>);
+<span data-nosnippet>1293</span>        }
+<span data-nosnippet>1294</span>        <span class="kw">let </span>(hi, top) = (x / <span class="number">100_000_000</span>, x / <span class="number">10_000_000_000_000_000</span>);
+<span data-nosnippet>1295</span>        p = write_first4(p, top <span class="kw">as </span>usize);
+<span data-nosnippet>1296</span>        write_tail16(p, hi - top * <span class="number">100_000_000</span>, x - hi * <span class="number">100_000_000</span>)
+<span data-nosnippet>1297</span>    }
+<span data-nosnippet>1298</span>}</code></pre></div></div></div></section></div></main></body></html>

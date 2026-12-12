@@ -263,7 +263,7 @@
 <span data-nosnippet>342</span>    <span class="kw">type </span>ActMonoid = LastOperation&lt;M::T&gt;;
 <span data-nosnippet>343</span>
 <span data-nosnippet>344</span>    <span class="kw">fn </span>act_agg((value, len): <span class="kw-2">&amp;</span>MapAgg&lt;<span class="self">Self</span>&gt;, action: <span class="kw-2">&amp;</span>LazyMapAct&lt;<span class="self">Self</span>&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;MapAgg&lt;<span class="self">Self</span>&gt;&gt; {
-<span data-nosnippet>345</span>        <a class="prelude-val" href="../num/zero_one.rs.html#1-14">Some</a>((
+<span data-nosnippet>345</span>        <span class="prelude-val">Some</span>((
 <span data-nosnippet>346</span>            action
 <span data-nosnippet>347</span>                .as_ref()
 <span data-nosnippet>348</span>                .map_or_else(|| value.clone(), |value| M::pow(value.clone(), <span class="kw-2">*</span>len)),
@@ -504,7 +504,7 @@
 <span data-nosnippet>583</span>        <span class="self">Self </span>{
 <span data-nosnippet>584</span>            lb: x,
 <span data-nosnippet>585</span>            ub: T::maximum(),
-<span data-nosnippet>586</span>            bias: T::zero(),
+<span data-nosnippet>586</span>            bias: T::<a href="magma.rs.html#169">zero</a>(),
 <span data-nosnippet>587</span>        }
 <span data-nosnippet>588</span>    }
 <span data-nosnippet>589</span>    <span class="kw">pub fn </span>add(x: T) -&gt; <span class="self">Self
@@ -526,7 +526,7 @@
 <span data-nosnippet>605</span>    <span class="kw">fn </span>operate(x: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, y: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
 <span data-nosnippet>606</span>        <span class="self">Self </span>{
 <span data-nosnippet>607</span>            lb: (x.lb + y.bias).max(y.lb).min(y.ub),
-<span data-nosnippet>608</span>            ub: (x.ub + y.bias).max(y.lb).min(y.ub),
+<span data-nosnippet>608</span>            ub: (x.ub + y.bias).max(<a href="magma.rs.html#189">y</a>.lb).min(y.ub),
 <span data-nosnippet>609</span>            bias: x.bias + y.bias,
 <span data-nosnippet>610</span>        }
 <span data-nosnippet>611</span>    }
@@ -586,7 +586,7 @@
 <span data-nosnippet>665</span><span class="kw">where
 <span data-nosnippet>666</span>    </span>T: Copy
 <span data-nosnippet>667</span>        + Zero
-<span data-nosnippet>668</span>        + One
+<span data-nosnippet>668</span>        + <a href="magma.rs.html#228">One</a>
 <span data-nosnippet>669</span>        + Ord
 <span data-nosnippet>670</span>        + Bounded
 <span data-nosnippet>671</span>        + Add&lt;Output = T&gt;
@@ -1245,7 +1245,7 @@
 <span data-nosnippet>538</span>            <span class="kw">return </span>(left, <span class="number">0</span>);
 <span data-nosnippet>539</span>        };
 <span data-nosnippet>540</span>        <span class="self">self</span>.free.push(parent);
-<span data-nosnippet>541</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((parent, sibling)) = <span class="self">self</span>.paths[side][<span class="number">1</span>].pop() {
+<span data-nosnippet>541</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((<a href="../../trait.Unital.html">parent</a>, sibling)) = <span class="self">self</span>.paths[side][<span class="number">1</span>].pop() {
 <span data-nosnippet>542</span>            right = <span class="self">self</span>.join(parent, right, sibling);
 <span data-nosnippet>543</span>        }
 <span data-nosnippet>544</span>        (left, right)
@@ -1253,7 +1253,7 @@
 <span data-nosnippet>546</span>
 <span data-nosnippet>547</span>    <span class="kw">fn </span>fold_range(<span class="kw-2">&amp;</span><span class="self">self</span>, edge: u32, l: usize, r: usize) -&gt; MapAgg&lt;L&gt; {
 <span data-nosnippet>548</span>        <span class="kw">if </span>l == <span class="number">0 </span>&amp;&amp; r == <span class="self">self</span>.size(edge) {
-<span data-nosnippet>549</span>            <a class="self" href="../algebra/magma.rs.html#56">self</a>.agg(edge)
+<span data-nosnippet>549</span>            <span class="self">self</span>.agg(edge)
 <span data-nosnippet>550</span>        } <span class="kw">else </span>{
 <span data-nosnippet>551</span>            <span class="self">self</span>.fold_partial(edge, l, r)
 <span data-nosnippet>552</span>        }
@@ -1271,7 +1271,7 @@
 <span data-nosnippet>564</span>            L::agg_slice(<span class="kw-2">&amp;</span><span class="self">self</span>.chunks[id][l..r])
 <span data-nosnippet>565</span>        } <span class="kw">else </span>{
 <span data-nosnippet>566</span>            <span class="kw">let </span>[left, right] = node.child;
-<span data-nosnippet>567</span>            <span class="kw">let </span>n = <span class="self">self</span>.<a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">size</a>(left);
+<span data-nosnippet>567</span>            <span class="kw">let </span>n = <span class="self">self</span>.size(left);
 <span data-nosnippet>568</span>            <span class="kw">if </span>r &lt;= n {
 <span data-nosnippet>569</span>                <span class="self">self</span>.fold_range(left, l, r)
 <span data-nosnippet>570</span>            } <span class="kw">else if </span>l &gt;= n {
@@ -1317,7 +1317,7 @@
 <span data-nosnippet>610</span>            <span class="kw">if </span>!pred(<span class="kw-2">&amp;</span>next) {
 <span data-nosnippet>611</span>                <span class="kw">return </span><span class="bool-val">false</span>;
 <span data-nosnippet>612</span>            }
-<span data-nosnippet>613</span>            <span class="kw-2">*</span><a href="https://doc.rust-lang.org/nightly/std/primitive.i16.html">acc</a> = next;
+<span data-nosnippet>613</span>            <span class="kw-2">*</span>acc = next;
 <span data-nosnippet>614</span>            <span class="bool-val">true
 <span data-nosnippet>615</span>        </span>};
 <span data-nosnippet>616</span>        <span class="kw">if </span>skip == <span class="number">0 </span>&amp;&amp; accept(<span class="self">self</span>.agg(edge ^ u32::from(backwards))) {
@@ -1342,7 +1342,7 @@
 <span data-nosnippet>635</span>        {
 <span data-nosnippet>636</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(i);
 <span data-nosnippet>637</span>        }
-<span data-nosnippet>638</span>        <span class="self">self</span>.find_boundary(right, skip.saturating_sub(n), backwards, acc, pred)
+<span data-nosnippet>638</span>        <a class="self" href="../algebra/magma.rs.html#169">self</a>.find_boundary(right, <a href="../algebra/magma.rs.html#169">skip</a>.saturating_sub(n), backwards, acc, pred)
 <span data-nosnippet>639</span>            .map(|i| n + i)
 <span data-nosnippet>640</span>    }
 <span data-nosnippet>641</span>
@@ -2302,7 +2302,7 @@
 <span data-nosnippet>537</span>        <span class="kw">let </span><span class="prelude-val">Some</span>((parent, <span class="kw-2">mut </span>right)) = <span class="self">self</span>.paths[side][<span class="number">1</span>].pop() <span class="kw">else </span>{
 <span data-nosnippet>538</span>            <span class="kw">return </span>(left, <span class="number">0</span>);
 <span data-nosnippet>539</span>        };
-<span data-nosnippet>540</span>        <span class="self">self</span>.<a href="../algebra/magma.rs.html#56">free</a>.push(parent);
+<span data-nosnippet>540</span>        <span class="self">self</span>.free.push(parent);
 <span data-nosnippet>541</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((parent, sibling)) = <span class="self">self</span>.paths[side][<span class="number">1</span>].pop() {
 <span data-nosnippet>542</span>            right = <span class="self">self</span>.join(parent, right, sibling);
 <span data-nosnippet>543</span>        }
@@ -2328,7 +2328,7 @@
 <span data-nosnippet>563</span>        <span class="kw">let </span><span class="kw-2">mut </span>agg = <span class="kw">if </span>node.height == <span class="number">0 </span>{
 <span data-nosnippet>564</span>            L::agg_slice(<span class="kw-2">&amp;</span><span class="self">self</span>.chunks[id][l..r])
 <span data-nosnippet>565</span>        } <span class="kw">else </span>{
-<span data-nosnippet>566</span>            <span class="kw">let </span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">left</a>, right] = node.child;
+<span data-nosnippet>566</span>            <span class="kw">let </span>[left, right] = node.child;
 <span data-nosnippet>567</span>            <span class="kw">let </span>n = <span class="self">self</span>.size(left);
 <span data-nosnippet>568</span>            <span class="kw">if </span>r &lt;= n {
 <span data-nosnippet>569</span>                <span class="self">self</span>.fold_range(left, l, r)
@@ -2409,7 +2409,7 @@
 <span data-nosnippet>644</span>        edge: u32,
 <span data-nosnippet>645</span>        l: usize,
 <span data-nosnippet>646</span>        r: usize,
-<span data-nosnippet>647</span>        act: <span class="kw-2">&amp;</span>LazyMapAct&lt;L&gt;,
+<span data-nosnippet>647</span>        act: <span class="kw-2">&amp;</span>LazyMapAct&lt;<a href="../algebra/magma.rs.html#185">L</a>&gt;,
 <span data-nosnippet>648</span>        inherited: <span class="kw-2">&amp;</span>LazyMapAct&lt;L&gt;,
 <span data-nosnippet>649</span>    ) {
 <span data-nosnippet>650</span>        <span class="kw">let </span>id = (edge &gt;&gt; <span class="number">1</span>) <span class="kw">as </span>usize;

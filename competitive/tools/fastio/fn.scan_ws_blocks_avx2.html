@@ -80,73 +80,73 @@
     w: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>,
     limit: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>,
     mask: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>,
-) -&gt; (<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>)</code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[42,42],&#34;../../../src/competitive/tools/fastio.rs.html#1006&#34;,&#34;line 1006&#34;]]"><div class="scraped-example-title">crates/competitive/src/tools/fastio.rs (<a href="../../../src/competitive/tools/fastio.rs.html#1006">line 1006</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>964</span>    <span class="kw">pub unsafe fn </span>bytes&lt;<span class="lifetime">'a</span>&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[u8] {
-<span data-nosnippet>965</span>        <span class="kw">let </span>start = <span class="self">self</span>.ptr;
-<span data-nosnippet>966</span>        <span class="comment">// SAFETY: the delimited field and its 16 bytes of padding belong to the input.
-<span data-nosnippet>967</span>        </span><span class="kw">unsafe </span>{
-<span data-nosnippet>968</span>            <span class="kw">let </span><span class="kw-2">mut </span>p = start;
-<span data-nosnippet>969</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>970</span>            </span>{
-<span data-nosnippet>971</span>                <span class="kw">let </span>(m, w) = (<span class="self">self</span>.sep_mask, <span class="self">self</span>.block);
-<span data-nosnippet>972</span>                <span class="kw">let </span>(cand, first_mask) = <span class="kw">if </span>m != <span class="number">0 </span>{
-<span data-nosnippet>973</span>                    <span class="kw">let </span>bit = m.trailing_zeros();
-<span data-nosnippet>974</span>                    <span class="kw">let </span>e = w.add(bit <span class="kw">as </span>usize);
-<span data-nosnippet>975</span>                    <span class="kw">if </span>(<span class="kw-2">*</span>e).is_ascii_whitespace() {
-<span data-nosnippet>976</span>                        (<span class="self">self</span>.sep_mask, <span class="self">self</span>.ptr) = (m &amp; (m - <span class="number">1</span>), e.add(<span class="number">1</span>));
-<span data-nosnippet>977</span>                        <span class="kw">return </span>std::slice::from_raw_parts(start, e.offset_from(start) <span class="kw">as </span>usize);
-<span data-nosnippet>978</span>                    }
-<span data-nosnippet>979</span>                    p = e.add(<span class="number">1</span>);
-<span data-nosnippet>980</span>                    <span class="kw">if </span>bit == <span class="number">63 </span>{
-<span data-nosnippet>981</span>                        (w.add(<span class="number">64</span>), !<span class="number">0u64</span>)
-<span data-nosnippet>982</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>983</span>                        (w, !<span class="number">0u64 </span>&lt;&lt; (bit + <span class="number">1</span>))
-<span data-nosnippet>984</span>                    }
-<span data-nosnippet>985</span>                } <span class="kw">else if </span>w &lt; <span class="self">self</span>.safe_last {
-<span data-nosnippet>986</span>                    p = w.add(<span class="number">64</span>);
-<span data-nosnippet>987</span>                    (p, !<span class="number">0u64</span>)
-<span data-nosnippet>988</span>                } <span class="kw">else if </span>start &gt;= <span class="self">self</span>.safe_start &amp;&amp; start &lt; <span class="self">self</span>.safe_end {
-<span data-nosnippet>989</span>                    (start.map_addr(|a| a &amp; !<span class="number">63</span>), !<span class="number">0u64 </span>&lt;&lt; (start.addr() &amp; <span class="number">63</span>))
-<span data-nosnippet>990</span>                } <span class="kw">else </span>{
-<span data-nosnippet>991</span>                    <span class="kw">let </span>next = start.map_addr(|a| (a.saturating_add(<span class="number">63</span>) &amp; !<span class="number">63</span>).max(a));
-<span data-nosnippet>992</span>                    (next, !<span class="number">0u64</span>)
-<span data-nosnippet>993</span>                };
-<span data-nosnippet>994</span>                <span class="kw">if </span>cand &lt;= <span class="self">self</span>.safe_last &amp;&amp; <span class="self">self</span>.end.offset_from(cand) &gt;= <span class="number">64 </span>{
-<span data-nosnippet>995</span>                    <span class="kw">if </span>p &lt; cand
-<span data-nosnippet>996</span>                        &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(i) = std::slice::from_raw_parts(p, cand.offset_from(p) <span class="kw">as </span>usize)
-<span data-nosnippet>997</span>                            .iter()
-<span data-nosnippet>998</span>                            .position(u8::is_ascii_whitespace)
-<span data-nosnippet>999</span>                    {
-<span data-nosnippet>1000</span>                        <span class="kw">let </span>e = p.add(i);
-<span data-nosnippet>1001</span>                        <span class="self">self</span>.ptr = e.add(<span class="number">1</span>);
-<span data-nosnippet>1002</span>                        <span class="kw">return </span>std::slice::from_raw_parts(start, e.offset_from(start) <span class="kw">as </span>usize);
-<span data-nosnippet>1003</span>                    }
-<span data-nosnippet>1004</span>                    <span class="kw">let </span>limit = <span class="self">self</span>.end.sub(<span class="number">64</span>).min(<span class="self">self</span>.safe_last);
-<span data-nosnippet>1005</span>                    <span class="kw">let </span>(rw, rm) = <span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
-<span data-nosnippet>1006</span>                        <span class="highlight focus">scan_ws_blocks_avx2</span>(cand, limit, first_mask)
-<span data-nosnippet>1007</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>1008</span>                        <span class="kw">let </span>(<span class="kw-2">mut </span>cw, <span class="kw-2">mut </span>cm) = (cand, sep64_sse2::&lt;<span class="bool-val">true</span>&gt;(cand) &amp; first_mask);
-<span data-nosnippet>1009</span>                        <span class="kw">while </span>cm == <span class="number">0 </span>{
-<span data-nosnippet>1010</span>                            cw = cw.add(<span class="number">64</span>);
-<span data-nosnippet>1011</span>                            <span class="kw">if </span>cw &gt; limit {
-<span data-nosnippet>1012</span>                                <span class="kw">break</span>;
-<span data-nosnippet>1013</span>                            }
-<span data-nosnippet>1014</span>                            cm = sep64_sse2::&lt;<span class="bool-val">true</span>&gt;(cw);
-<span data-nosnippet>1015</span>                        }
-<span data-nosnippet>1016</span>                        (cw, cm)
-<span data-nosnippet>1017</span>                    };
-<span data-nosnippet>1018</span>                    <span class="kw">if </span>rm != <span class="number">0 </span>{
-<span data-nosnippet>1019</span>                        <span class="kw">let </span>e = rw.add(rm.trailing_zeros() <span class="kw">as </span>usize);
-<span data-nosnippet>1020</span>                        (<span class="self">self</span>.block, <span class="self">self</span>.sep_mask, <span class="self">self</span>.ptr) = (rw, rm &amp; (rm - <span class="number">1</span>), e.add(<span class="number">1</span>));
-<span data-nosnippet>1021</span>                        <span class="kw">return </span>std::slice::from_raw_parts(start, e.offset_from(start) <span class="kw">as </span>usize);
-<span data-nosnippet>1022</span>                    }
-<span data-nosnippet>1023</span>                    p = rw;
-<span data-nosnippet>1024</span>                }
-<span data-nosnippet>1025</span>            }
-<span data-nosnippet>1026</span>            <span class="kw">while </span>!(<span class="kw-2">*</span>p).is_ascii_whitespace() {
-<span data-nosnippet>1027</span>                p = p.add(<span class="number">1</span>);
-<span data-nosnippet>1028</span>            }
-<span data-nosnippet>1029</span>            <span class="self">self</span>.ptr = p.add(<span class="number">1</span>);
-<span data-nosnippet>1030</span>            <span class="self">self</span>.invalidate_mask();
-<span data-nosnippet>1031</span>            std::slice::from_raw_parts(start, p.offset_from(start) <span class="kw">as </span>usize)
-<span data-nosnippet>1032</span>        }
-<span data-nosnippet>1033</span>    }</code></pre></div></div></div></section></div></main></body></html>
+) -&gt; (<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>)</code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[42,42],&#34;../../../src/competitive/tools/fastio.rs.html#1016&#34;,&#34;line 1016&#34;]]"><div class="scraped-example-title">crates/competitive/src/tools/fastio.rs (<a href="../../../src/competitive/tools/fastio.rs.html#1016">line 1016</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>974</span>    <span class="kw">pub unsafe fn </span>bytes&lt;<span class="lifetime">'a</span>&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[u8] {
+<span data-nosnippet>975</span>        <span class="kw">let </span>start = <span class="self">self</span>.ptr;
+<span data-nosnippet>976</span>        <span class="comment">// SAFETY: the delimited field and its 16 bytes of padding belong to the input.
+<span data-nosnippet>977</span>        </span><span class="kw">unsafe </span>{
+<span data-nosnippet>978</span>            <span class="kw">let </span><span class="kw-2">mut </span>p = start;
+<span data-nosnippet>979</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>980</span>            </span>{
+<span data-nosnippet>981</span>                <span class="kw">let </span>(m, w) = (<span class="self">self</span>.sep_mask, <span class="self">self</span>.block);
+<span data-nosnippet>982</span>                <span class="kw">let </span>(cand, first_mask) = <span class="kw">if </span>m != <span class="number">0 </span>{
+<span data-nosnippet>983</span>                    <span class="kw">let </span>bit = m.trailing_zeros();
+<span data-nosnippet>984</span>                    <span class="kw">let </span>e = w.add(bit <span class="kw">as </span>usize);
+<span data-nosnippet>985</span>                    <span class="kw">if </span>(<span class="kw-2">*</span>e).is_ascii_whitespace() {
+<span data-nosnippet>986</span>                        (<span class="self">self</span>.sep_mask, <span class="self">self</span>.ptr) = (m &amp; (m - <span class="number">1</span>), e.add(<span class="number">1</span>));
+<span data-nosnippet>987</span>                        <span class="kw">return </span>std::slice::from_raw_parts(start, e.offset_from(start) <span class="kw">as </span>usize);
+<span data-nosnippet>988</span>                    }
+<span data-nosnippet>989</span>                    p = e.add(<span class="number">1</span>);
+<span data-nosnippet>990</span>                    <span class="kw">if </span>bit == <span class="number">63 </span>{
+<span data-nosnippet>991</span>                        (w.add(<span class="number">64</span>), !<span class="number">0u64</span>)
+<span data-nosnippet>992</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>993</span>                        (w, !<span class="number">0u64 </span>&lt;&lt; (bit + <span class="number">1</span>))
+<span data-nosnippet>994</span>                    }
+<span data-nosnippet>995</span>                } <span class="kw">else if </span>w &lt; <span class="self">self</span>.safe_last {
+<span data-nosnippet>996</span>                    p = w.add(<span class="number">64</span>);
+<span data-nosnippet>997</span>                    (p, !<span class="number">0u64</span>)
+<span data-nosnippet>998</span>                } <span class="kw">else if </span>start &gt;= <span class="self">self</span>.safe_start &amp;&amp; start &lt; <span class="self">self</span>.safe_end {
+<span data-nosnippet>999</span>                    (start.map_addr(|a| a &amp; !<span class="number">63</span>), !<span class="number">0u64 </span>&lt;&lt; (start.addr() &amp; <span class="number">63</span>))
+<span data-nosnippet>1000</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1001</span>                    <span class="kw">let </span>next = start.map_addr(|a| (a.saturating_add(<span class="number">63</span>) &amp; !<span class="number">63</span>).max(a));
+<span data-nosnippet>1002</span>                    (next, !<span class="number">0u64</span>)
+<span data-nosnippet>1003</span>                };
+<span data-nosnippet>1004</span>                <span class="kw">if </span>cand &lt;= <span class="self">self</span>.safe_last &amp;&amp; <span class="self">self</span>.end.offset_from(cand) &gt;= <span class="number">64 </span>{
+<span data-nosnippet>1005</span>                    <span class="kw">if </span>p &lt; cand
+<span data-nosnippet>1006</span>                        &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(i) = std::slice::from_raw_parts(p, cand.offset_from(p) <span class="kw">as </span>usize)
+<span data-nosnippet>1007</span>                            .iter()
+<span data-nosnippet>1008</span>                            .position(u8::is_ascii_whitespace)
+<span data-nosnippet>1009</span>                    {
+<span data-nosnippet>1010</span>                        <span class="kw">let </span>e = p.add(i);
+<span data-nosnippet>1011</span>                        <span class="self">self</span>.ptr = e.add(<span class="number">1</span>);
+<span data-nosnippet>1012</span>                        <span class="kw">return </span>std::slice::from_raw_parts(start, e.offset_from(start) <span class="kw">as </span>usize);
+<span data-nosnippet>1013</span>                    }
+<span data-nosnippet>1014</span>                    <span class="kw">let </span>limit = <span class="self">self</span>.end.sub(<span class="number">64</span>).min(<span class="self">self</span>.safe_last);
+<span data-nosnippet>1015</span>                    <span class="kw">let </span>(rw, rm) = <span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>1016</span>                        <span class="highlight focus">scan_ws_blocks_avx2</span>(cand, limit, first_mask)
+<span data-nosnippet>1017</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>1018</span>                        <span class="kw">let </span>(<span class="kw-2">mut </span>cw, <span class="kw-2">mut </span>cm) = (cand, sep64_sse2::&lt;<span class="bool-val">true</span>&gt;(cand) &amp; first_mask);
+<span data-nosnippet>1019</span>                        <span class="kw">while </span>cm == <span class="number">0 </span>{
+<span data-nosnippet>1020</span>                            cw = cw.add(<span class="number">64</span>);
+<span data-nosnippet>1021</span>                            <span class="kw">if </span>cw &gt; limit {
+<span data-nosnippet>1022</span>                                <span class="kw">break</span>;
+<span data-nosnippet>1023</span>                            }
+<span data-nosnippet>1024</span>                            cm = sep64_sse2::&lt;<span class="bool-val">true</span>&gt;(cw);
+<span data-nosnippet>1025</span>                        }
+<span data-nosnippet>1026</span>                        (cw, cm)
+<span data-nosnippet>1027</span>                    };
+<span data-nosnippet>1028</span>                    <span class="kw">if </span>rm != <span class="number">0 </span>{
+<span data-nosnippet>1029</span>                        <span class="kw">let </span>e = rw.add(rm.trailing_zeros() <span class="kw">as </span>usize);
+<span data-nosnippet>1030</span>                        (<span class="self">self</span>.block, <span class="self">self</span>.sep_mask, <span class="self">self</span>.ptr) = (rw, rm &amp; (rm - <span class="number">1</span>), e.add(<span class="number">1</span>));
+<span data-nosnippet>1031</span>                        <span class="kw">return </span>std::slice::from_raw_parts(start, e.offset_from(start) <span class="kw">as </span>usize);
+<span data-nosnippet>1032</span>                    }
+<span data-nosnippet>1033</span>                    p = rw;
+<span data-nosnippet>1034</span>                }
+<span data-nosnippet>1035</span>            }
+<span data-nosnippet>1036</span>            <span class="kw">while </span>!(<span class="kw-2">*</span>p).is_ascii_whitespace() {
+<span data-nosnippet>1037</span>                p = p.add(<span class="number">1</span>);
+<span data-nosnippet>1038</span>            }
+<span data-nosnippet>1039</span>            <span class="self">self</span>.ptr = p.add(<span class="number">1</span>);
+<span data-nosnippet>1040</span>            <span class="self">self</span>.invalidate_mask();
+<span data-nosnippet>1041</span>            std::slice::from_raw_parts(start, p.offset_from(start) <span class="kw">as </span>usize)
+<span data-nosnippet>1042</span>        }
+<span data-nosnippet>1043</span>    }</code></pre></div></div></div></section></div></main></body></html>

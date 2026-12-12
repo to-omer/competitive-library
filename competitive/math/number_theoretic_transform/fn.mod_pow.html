@@ -392,7 +392,7 @@
 <span data-nosnippet>364</span>        t.len()
 <span data-nosnippet>365</span>    }
 <span data-nosnippet>366</span>    <span class="kw">fn </span>transform(<span class="kw-2">mut </span>t: <span class="self">Self</span>::T, len: usize) -&gt; <span class="self">Self</span>::F {
-<span data-nosnippet>367</span>        <span class="kw">let </span>size = <a href="https://doc.rust-lang.org/nightly/std/primitive.i32.html">len</a>.max(<span class="number">1</span>).next_power_of_two();
+<span data-nosnippet>367</span>        <span class="kw">let </span>size = len.max(<span class="number">1</span>).next_power_of_two();
 <span data-nosnippet>368</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
 <span data-nosnippet>369</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(size) {
 <span data-nosnippet>370</span>            <span class="kw">unsafe </span>{ ntt_simd::transform_blocks_avx2(<span class="kw-2">&amp;mut </span>t, size) };
@@ -430,7 +430,7 @@
 <span data-nosnippet>402</span>            <span class="kw">return </span><span class="self">Self</span>::inverse_transform(f, len);
 <span data-nosnippet>403</span>        }
 <span data-nosnippet>404</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>f {
-<span data-nosnippet>405</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= <span class="kw-2">*</span>x;
+<span data-nosnippet>405</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= <span class="kw-2">*</span><a href="../algebra/magma.rs.html#189">x</a>;
 <span data-nosnippet>406</span>        }
 <span data-nosnippet>407</span>        <span class="self">Self</span>::inverse_transform(f, len)
 <span data-nosnippet>408</span>    }
@@ -590,7 +590,7 @@
 <span data-nosnippet>562</span>        [
 <span data-nosnippet>563</span>            (<span class="number">1u64 </span>&lt;&lt; <span class="number">36</span>) / N1::MOD <span class="kw">as </span>u64,
 <span data-nosnippet>564</span>            (<span class="number">1u64 </span>&lt;&lt; <span class="number">36</span>) / N2::MOD <span class="kw">as </span>u64,
-<span data-nosnippet>565</span>            (<span class="number">1u64 </span>&lt;&lt; <span class="number">36</span>) / <a href="../num/bounded.rs.html#2-17">N3::MOD</a> <span class="kw">as </span>u64,
+<span data-nosnippet>565</span>            (<span class="number">1u64 </span>&lt;&lt; <span class="number">36</span>) / N3::MOD <span class="kw">as </span>u64,
 <span data-nosnippet>566</span>        ]
 <span data-nosnippet>567</span>    };
 <span data-nosnippet>568</span>    <span class="kw">let </span>convolve = |a: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;], b: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;]| {
@@ -628,7 +628,7 @@
 <span data-nosnippet>600</span>    <span class="kw">if </span>a.len().min(b.len()) <span class="kw">as </span>u128 * (modulus - <span class="number">1</span>).pow(<span class="number">2</span>) &lt; capacity {
 <span data-nosnippet>601</span>        <span class="kw">return </span>convolve(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b);
 <span data-nosnippet>602</span>    }
-<span data-nosnippet>603</span>    <span class="kw">let </span>block_len = ((capacity - <span class="number">1</span>) / (modulus - <span class="number">1</span>).pow(<span class="number">2</span>)) <span class="kw">as </span><a href="../algebra/mod.rs.html#46">usize</a>;
+<span data-nosnippet>603</span>    <span class="kw">let </span>block_len = ((capacity - <span class="number">1</span>) / (modulus - <span class="number">1</span>).pow(<span class="number">2</span>)) <span class="kw">as </span>usize;
 <span data-nosnippet>604</span>    <span class="kw">if </span>block_len == <span class="number">0 </span>{
 <span data-nosnippet>605</span>        <span class="kw">return </span>convolve_naive(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b);
 <span data-nosnippet>606</span>    }

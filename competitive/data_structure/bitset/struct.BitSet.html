@@ -342,7 +342,7 @@
 <span data-nosnippet>280</span>                <span class="kw">let </span>bit = <span class="number">1 </span>&lt;&lt; ((c - start) % <span class="number">8</span>);
 <span data-nosnippet>281</span>                <span class="kw">let </span>base = group * <span class="number">256</span>;
 <span data-nosnippet>282</span>                <span class="kw">let </span>(sources, targets) = table[base..base + <span class="number">2 </span>* bit].split_at_mut(bit);
-<span data-nosnippet>283</span>                <span class="kw">let </span>pivot = <span class="kw-2">&amp;</span><span class="self">self</span>[first + <a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">row</a>].words()[word..];
+<span data-nosnippet>283</span>                <span class="kw">let </span>pivot = <span class="kw-2">&amp;</span><span class="self">self</span>[first + row].words()[word..];
 <span data-nosnippet>284</span>                <span class="comment">// Earlier pivot columns have lower bits, so every existing key is below bit.
 <span data-nosnippet>285</span>                </span><span class="kw">let </span>mask = masks[group];
 <span data-nosnippet>286</span>                <span class="kw">let </span><span class="kw-2">mut </span>key = <span class="number">0usize</span>;
@@ -360,7 +360,7 @@
 <span data-nosnippet>298</span>                masks[group] |= bit;
 <span data-nosnippet>299</span>            }
 <span data-nosnippet>300</span>            <span class="kw">for </span>i <span class="kw">in </span>(rank..n).chain(<span class="number">0</span>..<span class="kw">if </span>full { first } <span class="kw">else </span>{ <span class="number">0 </span>}) {
-<span data-nosnippet>301</span>                <span class="kw">let </span>words = <span class="kw-2">&amp;mut </span><span class="self">self</span>[i].words_mut()[word..];
+<span data-nosnippet>301</span>                <span class="kw">let </span><a href="../algebra/magma.rs.html#152">words</a> = <span class="kw-2">&amp;mut </span><span class="self">self</span>[i].words_mut()[<a href="../algebra/magma.rs.html#56">word</a>..];
 <span data-nosnippet>302</span>                <span class="kw">let </span>key = (words[<span class="number">0</span>] &gt;&gt; (start &amp; <span class="number">63</span>)) <span class="kw">as </span>usize;
 <span data-nosnippet>303</span>                <span class="kw">let </span>x = key &amp; masks[<span class="number">0</span>];
 <span data-nosnippet>304</span>                <span class="kw">if </span>block &lt;= <span class="number">8 </span>{
@@ -862,7 +862,7 @@
 <span data-nosnippet>329</span>    </span><span class="kw">pub fn </span>words_mut(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;mut </span>[u64] {
 <span data-nosnippet>330</span>        <span class="kw">let </span>len = <span class="self">self</span>.size.div_ceil(<span class="number">64</span>);
 <span data-nosnippet>331</span>        <span class="comment">// SAFETY: `Block` is exactly eight contiguous `u64`s, with no trailing padding.
-<span data-nosnippet>332</span>        </span><span class="kw">unsafe </span>{ std::slice::from_raw_parts_mut(<span class="self">self</span>.bits.as_mut_ptr().<a href="../algebra/magma.rs.html#169">cast</a>(), len) }
+<span data-nosnippet>332</span>        </span><span class="kw">unsafe </span>{ std::slice::from_raw_parts_mut(<a class="self" href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#tymethod.next">self</a>.bits.as_mut_ptr().cast(), len) }
 <span data-nosnippet>333</span>    }
 <span data-nosnippet>334</span>
 <span data-nosnippet>335</span>    <span class="kw">fn </span>word_ones(word_index: usize, <span class="kw-2">mut </span>word: u64) -&gt; <span class="kw">impl </span>Iterator&lt;Item = usize&gt; {
@@ -1579,7 +1579,7 @@ Returns <code>None</code> if any other character occurs.</p>
 <span data-nosnippet>234</span>                <span class="kw">for </span>(i, reduced) <span class="kw">in </span>reduced.iter_mut().enumerate().skip(r) {
 <span data-nosnippet>235</span>                    <span class="kw">let </span>(upper, lower) = <span class="self">self</span>.data.split_at_mut(i);
 <span data-nosnippet>236</span>                    <span class="kw">let </span>row = <span class="kw-2">&amp;mut </span>lower[<span class="number">0</span>];
-<span data-nosnippet>237</span>                    <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">*</span>reduced..r {
+<span data-nosnippet>237</span>                    <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">*</span><a href="../num/bounded.rs.html#2-17">reduced</a>..r {
 <span data-nosnippet>238</span>                        <span class="kw">if </span>row.<span class="highlight">get</span>(pivots[p]) {
 <span data-nosnippet>239</span>                            xor(<span class="kw-2">&amp;mut </span>row.words_mut()[word..], <span class="kw-2">&amp;</span>upper[p].words()[word..]);
 <span data-nosnippet>240</span>                        }
@@ -1621,7 +1621,7 @@ Returns <code>None</code> if any other character occurs.</p>
 <span data-nosnippet>276</span>            }
 <span data-nosnippet>277</span>            <span class="kw">let </span><span class="kw-2">mut </span>masks = [<span class="number">0usize</span>; <span class="number">4</span>];
 <span data-nosnippet>278</span>            <span class="kw">for </span>(row, <span class="kw-2">&amp;</span>c) <span class="kw">in </span>pivots[first..].iter().enumerate() {
-<span data-nosnippet>279</span>                <span class="kw">let </span>group = (c - start) / <span class="number">8</span>;
+<span data-nosnippet>279</span>                <span class="kw">let </span>group = (<a href="../algebra/magma.rs.html#11">c</a> - start) / <span class="number">8</span>;
 <span data-nosnippet>280</span>                <span class="kw">let </span>bit = <span class="number">1 </span>&lt;&lt; ((c - start) % <span class="number">8</span>);
 <span data-nosnippet>281</span>                <span class="kw">let </span>base = group * <span class="number">256</span>;
 <span data-nosnippet>282</span>                <span class="kw">let </span>(sources, targets) = table[base..base + <span class="number">2 </span>* bit].split_at_mut(bit);
@@ -2139,7 +2139,7 @@ Returns <code>None</code> if any other character occurs.</p>
 <span data-nosnippet>267</span>            }
 <span data-nosnippet>268</span>            <span class="comment">// Make the panel's pivot columns an identity matrix before indexing its table.
 <span data-nosnippet>269</span>            </span><span class="kw">for </span>r <span class="kw">in </span>(first..rank).rev() {
-<span data-nosnippet>270</span>                <span class="kw">let </span>(upper, lower) = <a class="self" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">self</a>.data.split_at_mut(r);
+<span data-nosnippet>270</span>                <span class="kw">let </span>(upper, lower) = <span class="self">self</span>.data.split_at_mut(r);
 <span data-nosnippet>271</span>                <span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>upper[first..] {
 <span data-nosnippet>272</span>                    <span class="kw">if </span>row.get(pivots[r]) {
 <span data-nosnippet>273</span>                        xor(<span class="kw-2">&amp;mut </span>row.words_mut()[word..], <span class="kw-2">&amp;</span>lower[<span class="number">0</span>].words()[word..]);
@@ -2927,7 +2927,7 @@ Returns <code>None</code> if any other character occurs.</p>
 <span data-nosnippet>328</span>        pivots
 <span data-nosnippet>329</span>    }
 <span data-nosnippet>330</span>
-<span data-nosnippet>331</span>    <span class="kw">fn </span>next_column(<span class="kw-2">&amp;</span><span class="self">self</span>, row: usize, <span class="kw-2">mut </span>start: usize, cols: usize) -&gt; usize {
+<span data-nosnippet>331</span>    <span class="kw">fn </span>next_column(<span class="kw-2">&amp;</span><span class="self">self</span>, row: usize, <span class="kw-2">mut </span>start: usize, cols: usize) -&gt; <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a> {
 <span data-nosnippet>332</span>        <span class="kw">while </span>start &lt; cols {
 <span data-nosnippet>333</span>            <span class="kw">let </span>word = start / <span class="number">64</span>;
 <span data-nosnippet>334</span>            <span class="kw">let </span>bits = <span class="self">self</span>.data[row..]
@@ -2977,7 +2977,7 @@ Returns <code>None</code> if any other character occurs.</p>
 <span data-nosnippet>378</span>            <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..pivots.len()).rev() {
 <span data-nosnippet>379</span>                <span class="kw">let </span>next = <span class="self">self</span>[i].iter_ones().take_while(|<span class="kw-2">&amp;</span>c| c &lt; cols).nth(<span class="number">1</span>);
 <span data-nosnippet>380</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>(c) = next
-<span data-nosnippet>381</span>                    &amp;&amp; basis[<a href="../algebra/magma.rs.html#189">c</a>] != n
+<span data-nosnippet>381</span>                    &amp;&amp; basis[c] != n
 <span data-nosnippet>382</span>                {
 <span data-nosnippet>383</span>                    <span class="kw">let </span>(upper, lower) = <span class="self">self</span>.data.split_at_mut(basis[c]);
 <span data-nosnippet>384</span>                    xor(
@@ -3023,7 +3023,7 @@ Returns <code>None</code> if any other character occurs.</p>
 <span data-nosnippet>424</span>
 <span data-nosnippet>425</span>        <span class="comment">// Separate the table groups by a cache line to avoid mapping them to the same sets.
 <span data-nosnippet>426</span>        </span><span class="kw">let </span>group = <span class="number">256 </span>* width + <span class="number">8</span>;
-<span data-nosnippet>427</span>        <span class="kw">let </span><span class="kw-2">mut </span>storage = <a href="../algebra/magma.rs.html#237-245">BitSet::new</a>(<span class="number">8 </span>* group * <span class="number">64</span>);
+<span data-nosnippet>427</span>        <span class="kw">let </span><span class="kw-2">mut </span>storage = BitSet::new(<span class="number">8 </span>* group * <span class="number">64</span>);
 <span data-nosnippet>428</span>        <span class="kw">let </span>table = storage.words_mut();
 <span data-nosnippet>429</span>        <span class="kw">for </span>start <span class="kw">in </span>(<span class="number">0</span>..<span class="self">self</span>.shape.<span class="number">1</span>).step_by(<span class="number">64</span>) {
 <span data-nosnippet>430</span>            <span class="kw">for </span>(t, table) <span class="kw">in </span>table.chunks_exact_mut(group).enumerate() {
@@ -3352,9 +3352,9 @@ Returns <code>None</code> if any other character occurs.</p>
 <span data-nosnippet>363</span>            <span class="string">"bitwise operations require equal lengths"
 <span data-nosnippet>364</span>        </span>);
 <span data-nosnippet>365</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>366</span>        </span><span class="kw">if </span><span class="self">self</span>.<a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">size</a>.div_ceil(<span class="number">64</span>) &gt;= <span class="number">8 </span>&amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>366</span>        </span><span class="kw">if </span><span class="self">self</span>.size.div_ceil(<span class="number">64</span>) &gt;= <span class="number">8 </span>&amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
 <span data-nosnippet>367</span>            <span class="comment">// SAFETY: AVX2 is available.
-<span data-nosnippet>368</span>            </span><span class="kw">unsafe </span>{ simd::bitop_avx2::&lt;OP&gt;(<span class="self">self</span>.words_mut(), <a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">rhs</a>.<span class="highlight">words</span>()) };
+<span data-nosnippet>368</span>            </span><span class="kw">unsafe </span>{ simd::bitop_avx2::&lt;OP&gt;(<span class="self">self</span>.words_mut(), rhs.<span class="highlight">words</span>()) };
 <span data-nosnippet>369</span>            <span class="kw">return</span>;
 <span data-nosnippet>370</span>        }
 <span data-nosnippet>371</span>        bitop::&lt;OP&gt;(<span class="self">self</span>.words_mut(), rhs.<span class="highlight">words</span>());
@@ -3644,8 +3644,8 @@ Callers must keep unused high bits in the last word zero.</p>
 <span data-nosnippet>314</span>                    <span class="kw">let </span>p = <span class="kw-2">&amp;</span>table[x].words()[word..];
 <span data-nosnippet>315</span>                    <span class="kw">let </span>q = <span class="kw-2">&amp;</span>table[<span class="number">256 </span>+ y].words()[word..];
 <span data-nosnippet>316</span>                    <span class="kw">let </span>r = <span class="kw-2">&amp;</span>table[<span class="number">512 </span>+ z].words()[word..];
-<span data-nosnippet>317</span>                    <span class="kw">let </span>s = <span class="kw-2">&amp;</span>table[<span class="number">768 </span>+ w].words()[word..];
-<span data-nosnippet>318</span>                    <span class="kw">for </span>((((x, y), z), r), s) <span class="kw">in </span>words.iter_mut().zip(p).zip(q).zip(r).zip(<a href="../algebra/magma.rs.html#171">s</a>) {
+<span data-nosnippet>317</span>                    <span class="kw">let </span>s = <span class="kw-2">&amp;</span>table[<span class="number">768 </span>+ w].words()[<a href="../algebra/magma.rs.html#169">word</a>..];
+<span data-nosnippet>318</span>                    <span class="kw">for </span>((((x, y), z), r), s) <span class="kw">in </span>words.iter_mut().zip(p).zip(q).zip(r).zip(s) {
 <span data-nosnippet>319</span>                        <span class="kw-2">*</span>x ^= y ^ z ^ r ^ s;
 <span data-nosnippet>320</span>                    }
 <span data-nosnippet>321</span>                }
@@ -3700,7 +3700,7 @@ Callers must keep unused high bits in the last word zero.</p>
 <span data-nosnippet>370</span>        }
 <span data-nosnippet>371</span>        pivots.sort_unstable();
 <span data-nosnippet>372</span>        <span class="self">self</span>.data
-<span data-nosnippet>373</span>            .sort_by_cached_key(|row| row.iter_ones().next().filter(|<span class="kw-2">&amp;</span>c| c &lt; cols).unwrap_or(cols));
+<span data-nosnippet>373</span>            .sort_by_cached_key(|row| <a href="../algebra/magma.rs.html#229">row</a>.iter_ones().next().filter(|<span class="kw-2">&amp;</span>c| c &lt; cols).unwrap_or(cols));
 <span data-nosnippet>374</span>        <span class="kw">if </span>full {
 <span data-nosnippet>375</span>            <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>c) <span class="kw">in </span>pivots.iter().enumerate() {
 <span data-nosnippet>376</span>                basis[c] = i;
@@ -4171,7 +4171,7 @@ Callers must keep unused high bits in the last word zero.</p>
 <span data-nosnippet>329</span>    </span><span class="kw">pub fn </span>words_mut(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;mut </span>[u64] {
 <span data-nosnippet>330</span>        <span class="kw">let </span>len = <span class="self">self</span>.size.div_ceil(<span class="number">64</span>);
 <span data-nosnippet>331</span>        <span class="comment">// SAFETY: `Block` is exactly eight contiguous `u64`s, with no trailing padding.
-<span data-nosnippet>332</span>        </span><span class="kw">unsafe </span>{ std::slice::from_raw_parts_mut(<span class="self">self</span>.bits.as_mut_ptr().<a href="../algebra/magma.rs.html#169">cast</a>(), len) }
+<span data-nosnippet>332</span>        </span><span class="kw">unsafe </span>{ std::slice::from_raw_parts_mut(<a class="self" href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#tymethod.next">self</a>.bits.as_mut_ptr().cast(), len) }
 <span data-nosnippet>333</span>    }
 <span data-nosnippet>334</span>
 <span data-nosnippet>335</span>    <span class="kw">fn </span>word_ones(word_index: usize, <span class="kw-2">mut </span>word: u64) -&gt; <span class="kw">impl </span>Iterator&lt;Item = usize&gt; {
@@ -4554,7 +4554,7 @@ Callers must keep unused high bits in the last word zero.</p>
 <span data-nosnippet>282</span>
 <span data-nosnippet>283</span>    <span class="doccomment">/// Counts unset bits.
 <span data-nosnippet>284</span>    </span><span class="attr">#[inline]
-<span data-nosnippet>285</span>    </span><span class="kw">pub fn </span><a href="../algebra/mod.rs.html#43">count_zeros</a>(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; u64 {
+<span data-nosnippet>285</span>    </span><span class="kw">pub fn </span>count_zeros(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; u64 {
 <span data-nosnippet>286</span>        <span class="self">self</span>.size <span class="kw">as </span>u64 - <span class="self">self</span>.count_ones()
 <span data-nosnippet>287</span>    }
 <span data-nosnippet>288</span>

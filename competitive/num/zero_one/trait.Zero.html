@@ -396,7 +396,7 @@
 <span data-nosnippet>320</span>            .zip(g.chunks(chunk))
 <span data-nosnippet>321</span>            .map(|(f, g)| {
 <span data-nosnippet>322</span>                <span class="kw">let </span><span class="kw-2">mut </span>sum = f[f.len() - <span class="number">1</span>].clone();
-<span data-nosnippet>323</span>                <a href="../../algebra/magma.rs.html#15">C</a>::multiply_prefix(<span class="kw-2">&amp;mut </span>sum, <span class="kw-2">&amp;</span>g[<span class="number">0</span>]);
+<span data-nosnippet>323</span>                C::multiply_prefix(<span class="kw-2">&amp;mut </span>sum, <span class="kw-2">&amp;</span>g[<span class="number">0</span>]);
 <span data-nosnippet>324</span>                <span class="kw">for </span>(f, g) <span class="kw">in </span>f.iter().rev().skip(<span class="number">1</span>).zip(<span class="kw-2">&amp;</span>g[<span class="number">1</span>..]) {
 <span data-nosnippet>325</span>                    C::multiply_add(<span class="kw-2">&amp;mut </span>sum, f, g);
 <span data-nosnippet>326</span>                }
@@ -690,7 +690,7 @@
 <span data-nosnippet>614</span>            <span class="kw">let </span><span class="kw-2">mut </span>f_ip1 = d_qf[i].clone();
 <span data-nosnippet>615</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>(j, <span class="kw-2">ref </span>q) <span class="kw">in </span>q.iter().take_while(|&amp;&amp;(j, <span class="kw">_</span>)| j &lt;= i) {
 <span data-nosnippet>616</span>                <span class="kw">if </span>j &gt; <span class="number">0 </span>{
-<span data-nosnippet>617</span>                    f_ip1 -= q.<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">clone</a>() * <span class="kw-2">&amp;</span>f[i - (j - <span class="number">1</span>)] * T::from(i - (j - <span class="number">1</span>));
+<span data-nosnippet>617</span>                    f_ip1 -= q.clone() * <span class="kw-2">&amp;</span>f[i - (j - <span class="number">1</span>)] * T::from(i - (j - <span class="number">1</span>));
 <span data-nosnippet>618</span>                }
 <span data-nosnippet>619</span>            }
 <span data-nosnippet>620</span>            f[i + <span class="number">1</span>] = f_ip1 * T::memorized_inv(<span class="kw-2">&amp;</span>mf, i + <span class="number">1</span>);
@@ -791,7 +791,7 @@
 <span data-nosnippet>715</span>{
 <span data-nosnippet>716</span>    <span class="kw">pub fn </span>sqrt(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
 <span data-nosnippet>717</span>        <span class="kw">if </span><span class="self">self</span>[<span class="number">0</span>].<span class="highlight">is_zero</span>() {
-<span data-nosnippet>718</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(k) = <span class="self">self</span>.iter().position(|x| !x.<span class="highlight">is_zero</span>()) {
+<span data-nosnippet>718</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(k) = <span class="self">self</span>.<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.None">iter</a>().position(|x| !x.<span class="highlight">is_zero</span>()) {
 <span data-nosnippet>719</span>                <span class="kw">if </span>k % <span class="number">2 </span>!= <span class="number">0 </span>{
 <span data-nosnippet>720</span>                    <span class="kw">return </span><span class="prelude-val">None</span>;
 <span data-nosnippet>721</span>                } <span class="kw">else if </span>deg &gt; k / <span class="number">2 </span>{
@@ -879,7 +879,7 @@
 <span data-nosnippet>803</span>{
 <span data-nosnippet>804</span>    <span class="kw">pub fn </span>count_subset_sum&lt;F&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: usize, <span class="kw-2">mut </span>inverse: F) -&gt; <span class="self">Self
 <span data-nosnippet>805</span>    </span><span class="kw">where
-<span data-nosnippet>806</span>        </span>F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">FnMut</a>(usize) -&gt; T,
+<span data-nosnippet>806</span>        </span>F: FnMut(usize) -&gt; T,
 <span data-nosnippet>807</span>        C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
 <span data-nosnippet>808</span>        C::F: Clone,
 <span data-nosnippet>809</span>    {
@@ -986,7 +986,7 @@
 <span data-nosnippet>910</span>        f.trim_tail_zeros();
 <span data-nosnippet>911</span>        f
 <span data-nosnippet>912</span>    }
-<span data-nosnippet>913</span>    <span class="kw">fn </span>middle_product(<span class="self">self</span>, other: <span class="kw-2">&amp;</span>C::F, deg: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>913</span>    <span class="kw">fn </span>middle_product(<span class="self">self</span>, other: <span class="kw-2">&amp;</span>C::F, deg: usize) -&gt; <a class="self" href="../../num/zero_one.rs.html#1-14">Self</a> {
 <span data-nosnippet>914</span>        <span class="kw">let </span>n = <span class="self">self</span>.length();
 <span data-nosnippet>915</span>        <span class="kw">let </span><span class="kw-2">mut </span>s = C::transform(<span class="self">self</span>.reversed().data, deg);
 <span data-nosnippet>916</span>        C::multiply(<span class="kw-2">&amp;mut </span>s, other);
@@ -1025,7 +1025,7 @@
 <span data-nosnippet>949</span>        }
 <span data-nosnippet>950</span>        <span class="kw">let </span>width = C::ntt_batch_width();
 <span data-nosnippet>951</span>        <span class="kw">if </span>width &gt; <span class="number">1 </span>&amp;&amp; n &gt; <span class="number">32 </span>* width {
-<span data-nosnippet>952</span>            <span class="kw">return </span><span class="self">self</span>.evaluate_tree_batched(points, width);
+<span data-nosnippet>952</span>            <span class="kw">return </span><span class="self">self</span>.evaluate_tree_batched(points, <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">width</a>);
 <span data-nosnippet>953</span>        }
 <span data-nosnippet>954</span>        <span class="kw">let </span>size = n.next_power_of_two();
 <span data-nosnippet>955</span>        <span class="kw">let </span>block = <span class="number">32</span>;
@@ -1082,7 +1082,7 @@
 <span data-nosnippet>1006</span>                uptree_t.push(<span class="self">Self</span>::from_vec(child));
 <span data-nosnippet>1007</span>            }
 <span data-nosnippet>1008</span>        }
-<span data-nosnippet>1009</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">Vec</a>::with_capacity(n);
+<span data-nosnippet>1009</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = Vec::with_capacity(n);
 <span data-nosnippet>1010</span>        <span class="kw">for </span>((parent, pair), points) <span class="kw">in </span>uptree_t[leaves..]
 <span data-nosnippet>1011</span>            .iter()
 <span data-nosnippet>1012</span>            .zip(pairs)
@@ -1206,7 +1206,7 @@
 <span data-nosnippet>1130</span>            .reversed()
 <span data-nosnippet>1131</span>            .prefix(size);
 <span data-nosnippet>1132</span>        <span class="kw">let </span><span class="kw-2">mut </span>level = <span class="macro">vec!</span>[C::transform_ntt(root.data, size)];
-<span data-nosnippet>1133</span>        <span class="kw">let </span><span class="kw-2">mut </span>next = Vec::new();
+<span data-nosnippet>1133</span>        <span class="kw">let </span><span class="kw-2">mut </span>next = Vec::<a href="https://doc.rust-lang.org/nightly/std/primitive.i32.html">new</a>();
 <span data-nosnippet>1134</span>        <span class="kw">let </span><span class="kw-2">mut </span>windows = <span class="macro">vec!</span>[T::zero(); size];
 <span data-nosnippet>1135</span>        <span class="kw">let </span><span class="kw-2">mut </span>degree = size;
 <span data-nosnippet>1136</span>        <span class="comment">// Scatter the top tree's leaf windows back into their original lanes.
@@ -1459,7 +1459,7 @@
 <span data-nosnippet>1383</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>p, <span class="kw-2">mut </span>q) = C::power_projection_step(p_flat, q_flat, n, py, qy);
 <span data-nosnippet>1384</span>            <span class="kw">let </span>new_py = (py + qy - <span class="number">1</span>).min(y_limit);
 <span data-nosnippet>1385</span>            <span class="kw">let </span>new_qy = (qy + qy - <span class="number">1</span>).min(y_limit);
-<span data-nosnippet>1386</span>            p.resize_with(n * <a href="https://doc.rust-lang.org/nightly/core/ops/bit/trait.BitXor.html">new_py</a>, T::zero);
+<span data-nosnippet>1386</span>            p.resize_with(n * new_py, T::zero);
 <span data-nosnippet>1387</span>            q.resize_with(n * new_qy, T::zero);
 <span data-nosnippet>1388</span>
 <span data-nosnippet>1389</span>            <span class="kw">let </span>n2 = n / <span class="number">2</span>;
@@ -1469,7 +1469,7 @@
 <span data-nosnippet>1393</span>            <span class="kw">for </span>row <span class="kw">in </span>q.chunks_exact_mut(n) {
 <span data-nosnippet>1394</span>                row[n2..].fill_with(T::zero);
 <span data-nosnippet>1395</span>            }
-<span data-nosnippet>1396</span>            p_flat = p;
+<span data-nosnippet>1396</span>            <a href="https://doc.rust-lang.org/nightly/core/ops/bit/trait.BitXor.html">p_flat</a> = p;
 <span data-nosnippet>1397</span>            q_flat = q;
 <span data-nosnippet>1398</span>            py = new_py;
 <span data-nosnippet>1399</span>            qy = new_qy;
@@ -1497,7 +1497,7 @@
 <span data-nosnippet>1421</span>            <span class="kw">return </span><span class="self">Self</span>::zero();
 <span data-nosnippet>1422</span>        }
 <span data-nosnippet>1423</span>        <span class="kw">if </span>deg == <span class="number">1 </span>{
-<span data-nosnippet>1424</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(<span class="macro">vec!</span>[T::zero()]);
+<span data-nosnippet>1424</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(<span class="macro">vec!</span>[<a href="../../algebra/operations.rs.html#1021">T</a>::zero()]);
 <span data-nosnippet>1425</span>        }
 <span data-nosnippet>1426</span>        <span class="macro">debug_assert!</span>(<span class="self">self</span>[<span class="number">0</span>].<span class="highlight">is_zero</span>());
 <span data-nosnippet>1427</span>        <span class="macro">debug_assert!</span>(!<span class="self">self</span>[<span class="number">1</span>].<span class="highlight">is_zero</span>());

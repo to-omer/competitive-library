@@ -659,7 +659,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>386</span>    </span><span class="kw">fn </span>repair(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u32, left: u32, right: u32) -&gt; u32 {
 <span data-nosnippet>387</span>        <span class="kw">if </span><span class="self">self</span>.height(left) &gt; <span class="number">0 </span>{
 <span data-nosnippet>388</span>            <span class="kw">let </span>[a, b] = <span class="self">self</span>.children(left);
-<span data-nosnippet>389</span>            <span class="kw">let </span>tail = <a class="self" href="../algebra/magma.rs.html#56">self</a>.link(id, b, right);
+<span data-nosnippet>389</span>            <span class="kw">let </span>tail = <span class="self">self</span>.link(id, b, right);
 <span data-nosnippet>390</span>            <span class="kw">return </span><span class="self">self</span>.balance(left &gt;&gt; <span class="number">1</span>, a, tail);
 <span data-nosnippet>391</span>        }
 <span data-nosnippet>392</span>        <span class="kw">if </span><span class="self">self</span>.height(right) &gt; <span class="number">0 </span>{
@@ -728,7 +728,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>455</span>
 <span data-nosnippet>456</span>    <span class="kw">fn </span>reverse_range(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, l: usize, r: usize) -&gt; u32 {
 <span data-nosnippet>457</span>        <span class="kw">if </span>l == <span class="number">0 </span>&amp;&amp; r == <span class="self">self</span>.<span class="highlight">size</span>(edge) {
-<span data-nosnippet>458</span>            <span class="kw">return </span><a href="../algebra/magma.rs.html#56">edge</a> ^ <span class="number">1</span>;
+<span data-nosnippet>458</span>            <span class="kw">return </span>edge ^ <span class="number">1</span>;
 <span data-nosnippet>459</span>        }
 <span data-nosnippet>460</span>        <span class="kw">let </span>id = edge &gt;&gt; <span class="number">1</span>;
 <span data-nosnippet>461</span>        <span class="kw">if </span><span class="self">self</span>.height(edge) == <span class="number">0 </span>{
@@ -810,7 +810,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>537</span>        <span class="kw">let </span><span class="prelude-val">Some</span>((parent, <span class="kw-2">mut </span>right)) = <span class="self">self</span>.paths[side][<span class="number">1</span>].pop() <span class="kw">else </span>{
 <span data-nosnippet>538</span>            <span class="kw">return </span>(left, <span class="number">0</span>);
 <span data-nosnippet>539</span>        };
-<span data-nosnippet>540</span>        <span class="self">self</span>.free.push(<a href="../algebra/magma.rs.html#145-176">parent</a>);
+<span data-nosnippet>540</span>        <span class="self">self</span>.free.push(parent);
 <span data-nosnippet>541</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((parent, sibling)) = <span class="self">self</span>.paths[side][<span class="number">1</span>].pop() {
 <span data-nosnippet>542</span>            right = <span class="self">self</span>.join(parent, right, sibling);
 <span data-nosnippet>543</span>        }
@@ -982,7 +982,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>709</span>
 <span data-nosnippet>710</span>    <span class="attr">#[inline]
 <span data-nosnippet>711</span>    </span><span class="kw">fn </span>children(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32) -&gt; [u32; <span class="number">2</span>] {
-<span data-nosnippet>712</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nodes[(edge &gt;&gt; <span class="number">1</span>) <span class="kw">as </span>usize];
+<span data-nosnippet>712</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.<a href="../algebra/magma.rs.html#4-18">nodes</a>[(edge &gt;&gt; <span class="number">1</span>) <span class="kw">as </span>usize];
 <span data-nosnippet>713</span>        <span class="kw">let </span>[left, right] = node.child;
 <span data-nosnippet>714</span>        <span class="kw">if </span>!L::is_act_unit(<span class="kw-2">&amp;</span>node.act) {
 <span data-nosnippet>715</span>            <span class="kw">let </span>act = replace(<span class="kw-2">&amp;mut </span>node.act, L::act_unit());
@@ -1332,7 +1332,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>236</span>        <span class="kw">if </span>range.is_empty() {
 <span data-nosnippet>237</span>            L::agg_unit()
 <span data-nosnippet>238</span>        } <span class="kw">else </span>{
-<span data-nosnippet>239</span>            <span class="self">self</span>.fold_range(<span class="self">self</span>.root, range.start, range.end)
+<span data-nosnippet>239</span>            <span class="self">self</span>.<a href="../algebra/mod.rs.html#51">fold_range</a>(<span class="self">self</span>.root, range.start, range.end)
 <span data-nosnippet>240</span>        }
 <span data-nosnippet>241</span>    }
 <span data-nosnippet>242</span>
@@ -2042,7 +2042,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>440</span>            <span class="kw">let </span>(child, result) = <span class="self">self</span>.edit(left, i, edit);
 <span data-nosnippet>441</span>            (child, right, result, child)
 <span data-nosnippet>442</span>        } <span class="kw">else </span>{
-<span data-nosnippet>443</span>            <span class="kw">let </span>(child, result) = <span class="self">self</span>.edit(right, i - n, edit);
+<span data-nosnippet>443</span>            <span class="kw">let </span>(child, result) = <span class="self">self</span>.edit(right, i - n, <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">edit</a>);
 <span data-nosnippet>444</span>            (left, child, result, child)
 <span data-nosnippet>445</span>        };
 <span data-nosnippet>446</span>        <span class="kw">let </span>root = <span class="kw">if </span><span class="self">self</span>.size(child) &lt; B / <span class="number">4 </span>{
@@ -2059,7 +2059,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>457</span>        <span class="kw">if </span>l == <span class="number">0 </span>&amp;&amp; r == <span class="self">self</span>.size(edge) {
 <span data-nosnippet>458</span>            <span class="kw">return </span>edge ^ <span class="number">1</span>;
 <span data-nosnippet>459</span>        }
-<span data-nosnippet>460</span>        <span class="kw">let </span>id = edge &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>460</span>        <span class="kw">let </span><a href="https://doc.rust-lang.org/nightly/std/primitive.i8.html">id</a> = edge &gt;&gt; <span class="number">1</span>;
 <span data-nosnippet>461</span>        <span class="kw">if </span><span class="self">self</span>.height(edge) == <span class="number">0 </span>{
 <span data-nosnippet>462</span>            <span class="self">self</span>.<span class="highlight">materialize</span>(edge);
 <span data-nosnippet>463</span>            <span class="self">self</span>.chunks[id <span class="kw">as </span>usize][l..r].reverse();
@@ -2140,7 +2140,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>538</span>            <span class="kw">return </span>(left, <span class="number">0</span>);
 <span data-nosnippet>539</span>        };
 <span data-nosnippet>540</span>        <span class="self">self</span>.free.push(parent);
-<span data-nosnippet>541</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((parent, sibling)) = <span class="self">self</span>.<a href="../algebra/magma.rs.html#223-232">paths</a>[side][<span class="number">1</span>].pop() {
+<span data-nosnippet>541</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((parent, sibling)) = <span class="self">self</span>.paths[side][<span class="number">1</span>].pop() {
 <span data-nosnippet>542</span>            right = <span class="self">self</span>.join(parent, right, sibling);
 <span data-nosnippet>543</span>        }
 <span data-nosnippet>544</span>        (left, right)
@@ -2566,7 +2566,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>236</span>        <span class="kw">if </span>range.is_empty() {
 <span data-nosnippet>237</span>            L::agg_unit()
 <span data-nosnippet>238</span>        } <span class="kw">else </span>{
-<span data-nosnippet>239</span>            <span class="self">self</span>.fold_range(<span class="self">self</span>.root, range.start, range.end)
+<span data-nosnippet>239</span>            <span class="self">self</span>.<a href="../algebra/mod.rs.html#51">fold_range</a>(<span class="self">self</span>.root, range.start, range.end)
 <span data-nosnippet>240</span>        }
 <span data-nosnippet>241</span>    }
 <span data-nosnippet>242</span>
@@ -2727,13 +2727,13 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>397</span>        <span class="self">self</span>.materialize(left);
 <span data-nosnippet>398</span>        <span class="self">self</span>.materialize(right);
 <span data-nosnippet>399</span>        <span class="kw">let </span>(l, r) = (left &gt;&gt; <span class="number">1</span>, right &gt;&gt; <span class="number">1</span>);
-<span data-nosnippet>400</span>        <span class="kw">let </span>[a, b] = <span class="self">self
-<span data-nosnippet>401</span>            </span>.chunks
+<span data-nosnippet>400</span>        <span class="kw">let </span>[a, b] = <a class="self" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">self</a>
+<span data-nosnippet>401</span>            .chunks
 <span data-nosnippet>402</span>            .get_disjoint_mut([l <span class="kw">as </span>usize, r <span class="kw">as </span>usize])
 <span data-nosnippet>403</span>            .unwrap();
 <span data-nosnippet>404</span>        a.append(b);
 <span data-nosnippet>405</span>        <span class="kw">if </span>a.len() &lt;= B {
-<span data-nosnippet>406</span>            <a class="self" href="../algebra/magma.rs.html#56">self</a>.spare.push(take(b));
+<span data-nosnippet>406</span>            <span class="self">self</span>.spare.push(take(b));
 <span data-nosnippet>407</span>            <span class="self">self</span>.free.push(id);
 <span data-nosnippet>408</span>            <span class="self">self</span>.free.push(r);
 <span data-nosnippet>409</span>            <span class="kw">return </span><span class="self">self</span>.<span class="highlight">pull_leaf</span>(l);
@@ -2744,7 +2744,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>414</span>        <span class="self">self</span>.branch(id, left, right)
 <span data-nosnippet>415</span>    }
 <span data-nosnippet>416</span>
-<span data-nosnippet>417</span>    <span class="kw">fn </span>edit&lt;F, T&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, i: usize, edit: F) -&gt; (u32, T)
+<span data-nosnippet>417</span>    <span class="kw">fn </span>edit&lt;F, T&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, i: usize, <a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.fold">edit</a>: F) -&gt; (u32, T)
 <span data-nosnippet>418</span>    <span class="kw">where
 <span data-nosnippet>419</span>        </span>F: FnOnce(<span class="kw-2">&amp;mut </span>Vec&lt;L::Key&gt;, usize) -&gt; T,
 <span data-nosnippet>420</span>    {
@@ -3186,7 +3186,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>236</span>        <span class="kw">if </span>range.is_empty() {
 <span data-nosnippet>237</span>            L::agg_unit()
 <span data-nosnippet>238</span>        } <span class="kw">else </span>{
-<span data-nosnippet>239</span>            <span class="self">self</span>.fold_range(<span class="self">self</span>.root, range.start, range.end)
+<span data-nosnippet>239</span>            <span class="self">self</span>.<a href="../algebra/mod.rs.html#51">fold_range</a>(<span class="self">self</span>.root, range.start, range.end)
 <span data-nosnippet>240</span>        }
 <span data-nosnippet>241</span>    }
 <span data-nosnippet>242</span>
@@ -3347,13 +3347,13 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>397</span>        <span class="self">self</span>.materialize(left);
 <span data-nosnippet>398</span>        <span class="self">self</span>.materialize(right);
 <span data-nosnippet>399</span>        <span class="kw">let </span>(l, r) = (left &gt;&gt; <span class="number">1</span>, right &gt;&gt; <span class="number">1</span>);
-<span data-nosnippet>400</span>        <span class="kw">let </span>[a, b] = <span class="self">self
-<span data-nosnippet>401</span>            </span>.chunks
+<span data-nosnippet>400</span>        <span class="kw">let </span>[a, b] = <a class="self" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">self</a>
+<span data-nosnippet>401</span>            .chunks
 <span data-nosnippet>402</span>            .get_disjoint_mut([l <span class="kw">as </span>usize, r <span class="kw">as </span>usize])
 <span data-nosnippet>403</span>            .unwrap();
 <span data-nosnippet>404</span>        a.append(b);
 <span data-nosnippet>405</span>        <span class="kw">if </span>a.len() &lt;= B {
-<span data-nosnippet>406</span>            <a class="self" href="../algebra/magma.rs.html#56">self</a>.spare.push(take(b));
+<span data-nosnippet>406</span>            <span class="self">self</span>.spare.push(take(b));
 <span data-nosnippet>407</span>            <span class="self">self</span>.free.push(id);
 <span data-nosnippet>408</span>            <span class="self">self</span>.free.push(r);
 <span data-nosnippet>409</span>            <span class="kw">return </span><span class="self">self</span>.pull_leaf(l);
@@ -3364,7 +3364,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>414</span>        <span class="self">self</span>.branch(id, left, right)
 <span data-nosnippet>415</span>    }
 <span data-nosnippet>416</span>
-<span data-nosnippet>417</span>    <span class="kw">fn </span>edit&lt;F, T&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, i: usize, edit: F) -&gt; (u32, T)
+<span data-nosnippet>417</span>    <span class="kw">fn </span>edit&lt;F, T&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, i: usize, <a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.fold">edit</a>: F) -&gt; (u32, T)
 <span data-nosnippet>418</span>    <span class="kw">where
 <span data-nosnippet>419</span>        </span>F: FnOnce(<span class="kw-2">&amp;mut </span>Vec&lt;L::Key&gt;, usize) -&gt; T,
 <span data-nosnippet>420</span>    {
@@ -3900,7 +3900,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>414</span>        <span class="self">self</span>.branch(id, left, right)
 <span data-nosnippet>415</span>    }
 <span data-nosnippet>416</span>
-<span data-nosnippet>417</span>    <span class="kw">fn </span>edit&lt;F, T&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, i: usize, edit: F) -&gt; (u32, T)
+<span data-nosnippet>417</span>    <span class="kw">fn </span>edit&lt;F, T&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, i: <a href="../algebra/magma.rs.html#4-18">usize</a>, edit: F) -&gt; (u32, T)
 <span data-nosnippet>418</span>    <span class="kw">where
 <span data-nosnippet>419</span>        </span>F: FnOnce(<span class="kw-2">&amp;mut </span>Vec&lt;L::Key&gt;, usize) -&gt; T,
 <span data-nosnippet>420</span>    {
@@ -3923,7 +3923,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>437</span>        <span class="kw">let </span>n = <span class="self">self</span>.size(left);
 <span data-nosnippet>438</span>        <span class="kw">let </span>height = <span class="self">self</span>.height(<span class="kw">if </span>i &lt; n { left } <span class="kw">else </span>{ right });
 <span data-nosnippet>439</span>        <span class="kw">let </span>(left, right, result, child) = <span class="kw">if </span>i &lt; n {
-<span data-nosnippet>440</span>            <span class="kw">let </span>(child, result) = <span class="self">self</span>.<span class="highlight">edit</span>(left, i, <a href="../../../../../algebra/struct.Bits.html">edit</a>);
+<span data-nosnippet>440</span>            <span class="kw">let </span>(child, result) = <span class="self">self</span>.<span class="highlight">edit</span>(left, i, edit);
 <span data-nosnippet>441</span>            (child, right, result, child)
 <span data-nosnippet>442</span>        } <span class="kw">else </span>{
 <span data-nosnippet>443</span>            <span class="kw">let </span>(child, result) = <span class="self">self</span>.<span class="highlight">edit</span>(right, i - n, edit);
@@ -4106,7 +4106,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>383</span>    }
 <span data-nosnippet>384</span>
 <span data-nosnippet>385</span>    <span class="comment">// Only an entire tree can be smaller than a quarter chunk.
-<span data-nosnippet>386</span>    </span><span class="kw">fn </span>repair(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u32, left: u32, right: u32) -&gt; u32 {
+<span data-nosnippet>386</span>    </span><span class="kw">fn </span>repair(<span class="kw-2">&amp;mut </span><a class="self" href="../num/zero_one.rs.html#1-14">self</a>, id: u32, left: u32, right: u32) -&gt; u32 {
 <span data-nosnippet>387</span>        <span class="kw">if </span><span class="self">self</span>.height(left) &gt; <span class="number">0 </span>{
 <span data-nosnippet>388</span>            <span class="kw">let </span>[a, b] = <span class="self">self</span>.children(left);
 <span data-nosnippet>389</span>            <span class="kw">let </span>tail = <span class="self">self</span>.link(id, b, right);
@@ -4144,7 +4144,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>421</span>        <span class="kw">let </span>id = edge &gt;&gt; <span class="number">1</span>;
 <span data-nosnippet>422</span>        <span class="kw">if </span><span class="self">self</span>.height(edge) == <span class="number">0 </span>{
 <span data-nosnippet>423</span>            <span class="self">self</span>.materialize(edge);
-<span data-nosnippet>424</span>            <span class="kw">let </span>chunk = <span class="kw-2">&amp;mut </span><a class="self" href="../algebra/ring.rs.html#1-264">self</a>.chunks[id <span class="kw">as </span>usize];
+<span data-nosnippet>424</span>            <span class="kw">let </span>chunk = <span class="kw-2">&amp;mut </span><span class="self">self</span>.chunks[id <span class="kw">as </span>usize];
 <span data-nosnippet>425</span>            <span class="kw">let </span>result = edit(chunk, i);
 <span data-nosnippet>426</span>            <span class="kw">let </span>root = <span class="kw">if </span>chunk.is_empty() {
 <span data-nosnippet>427</span>                <span class="self">self</span>.free.push(id);
@@ -4645,7 +4645,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>480</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>i, <span class="kw-2">mut </span>j) = (l, <span class="self">self</span>.size(edge) - r);
 <span data-nosnippet>481</span>        <span class="comment">// Interleave the two independent chains of child lookups.
 <span data-nosnippet>482</span>        </span><span class="kw">while </span><span class="self">self</span>.height(a) &gt; <span class="number">0 </span>&amp;&amp; <span class="self">self</span>.height(b) &gt; <span class="number">0 </span>{
-<span data-nosnippet>483</span>            (a, i) = <a class="self" href="../algebra/magma.rs.html#56">self</a>.boundary_step(a, i, <span class="number">0</span>);
+<span data-nosnippet>483</span>            (a, i) = <span class="self">self</span>.boundary_step(a, i, <span class="number">0</span>);
 <span data-nosnippet>484</span>            (b, j) = <span class="self">self</span>.boundary_step(b, j, <span class="number">1</span>);
 <span data-nosnippet>485</span>        }
 <span data-nosnippet>486</span>        <span class="kw">let </span>(x, i) = <span class="self">self</span>.boundary(a, i, <span class="number">0</span>);
@@ -4686,7 +4686,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>521</span>        (edge &gt;&gt; <span class="number">1</span>, index)
 <span data-nosnippet>522</span>    }
 <span data-nosnippet>523</span>
-<span data-nosnippet>524</span>    <span class="kw">fn </span>rebuild(<span class="kw-2">&amp;mut </span><a class="self" href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">self</a>, side: usize, id: u32) -&gt; (u32, u32) {
+<span data-nosnippet>524</span>    <span class="kw">fn </span>rebuild(<span class="kw-2">&amp;mut </span><span class="self">self</span>, side: usize, id: u32) -&gt; (u32, u32) {
 <span data-nosnippet>525</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = <span class="kw">if </span><span class="self">self</span>.chunks[id <span class="kw">as </span>usize].len() &gt; B {
 <span data-nosnippet>526</span>            <span class="self">self</span>.split_leaf(id)
 <span data-nosnippet>527</span>        } <span class="kw">else </span>{
@@ -4703,7 +4703,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>538</span>            <span class="kw">return </span>(left, <span class="number">0</span>);
 <span data-nosnippet>539</span>        };
 <span data-nosnippet>540</span>        <span class="self">self</span>.free.push(parent);
-<span data-nosnippet>541</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((parent, sibling)) = <span class="self">self</span>.paths[side][<span class="number">1</span>].pop() {
+<span data-nosnippet>541</span>        <span class="kw">while let </span><a class="prelude-val" href="../algebra/magma.rs.html#151">Some</a>((parent, sibling)) = <span class="self">self</span>.paths[side][<span class="number">1</span>].pop() {
 <span data-nosnippet>542</span>            right = <span class="self">self</span>.join(parent, right, sibling);
 <span data-nosnippet>543</span>        }
 <span data-nosnippet>544</span>        (left, right)
@@ -5088,7 +5088,7 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>577</span>            }
 <span data-nosnippet>578</span>        };
 <span data-nosnippet>579</span>        <span class="comment">// Apply pending updates to the result without pushing them to either child.
-<span data-nosnippet>580</span>        </span><span class="kw">if </span>!<a href="../algebra/magma.rs.html#171">L</a>::is_act_unit(<span class="kw-2">&amp;</span>node.act) {
+<span data-nosnippet>580</span>        </span><span class="kw">if </span>!L::is_act_unit(<span class="kw-2">&amp;</span>node.act) {
 <span data-nosnippet>581</span>            agg = L::act_agg(<span class="kw-2">&amp;</span>agg, <span class="kw-2">&amp;</span>node.act).unwrap();
 <span data-nosnippet>582</span>        }
 <span data-nosnippet>583</span>        <span class="kw">if </span>edge &amp; <span class="number">1 </span>!= <span class="number">0 </span>{
@@ -5475,13 +5475,13 @@ The chunks themselves are allocated as elements are inserted.</p>
 <span data-nosnippet>560</span>        } <span class="kw">else </span>{
 <span data-nosnippet>561</span>            (node.len - r, node.len - l)
 <span data-nosnippet>562</span>        };
-<span data-nosnippet>563</span>        <span class="kw">let </span><span class="kw-2">mut </span>agg = <span class="kw">if </span>node.height == <span class="number">0 </span>{
+<span data-nosnippet>563</span>        <span class="kw">let </span><span class="kw-2">mut </span><a href="../algebra/magma.rs.html#155">agg</a> = <span class="kw">if </span>node.height == <span class="number">0 </span>{
 <span data-nosnippet>564</span>            L::agg_slice(<span class="kw-2">&amp;</span><span class="self">self</span>.chunks[id][l..r])
 <span data-nosnippet>565</span>        } <span class="kw">else </span>{
-<span data-nosnippet>566</span>            <span class="kw">let </span>[left, right] = node.child;
+<span data-nosnippet>566</span>            <span class="kw">let </span>[left, right] = <a href="../algebra/magma.rs.html#165">node</a>.child;
 <span data-nosnippet>567</span>            <span class="kw">let </span>n = <span class="self">self</span>.size(left);
 <span data-nosnippet>568</span>            <span class="kw">if </span>r &lt;= n {
-<span data-nosnippet>569</span>                <span class="self">self</span>.fold_range(<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.fold">left</a>, l, r)
+<span data-nosnippet>569</span>                <span class="self">self</span>.fold_range(left, l, r)
 <span data-nosnippet>570</span>            } <span class="kw">else if </span>l &gt;= n {
 <span data-nosnippet>571</span>                <span class="self">self</span>.fold_range(right, l - n, r - n)
 <span data-nosnippet>572</span>            } <span class="kw">else </span>{

@@ -437,7 +437,7 @@
 <span data-nosnippet>723</span>        <span class="kw">let </span>bits = <span class="kw">if </span>f.<span class="number">0</span>[<span class="number">2</span>].is_empty() { <span class="number">32 </span>} <span class="kw">else </span>{ <span class="number">22 </span>};
 <span data-nosnippet>724</span>        <span class="kw">let </span>t1 = MInt::&lt;N2&gt;::new(N1::get_mod()).inv();
 <span data-nosnippet>725</span>        <span class="kw">let </span>m1 = N1::get_mod() <span class="kw">as </span>u64;
-<span data-nosnippet>726</span>        <span class="kw">let </span>m1_3 = MInt::&lt;N3&gt;::new(N1::get_mod());
+<span data-nosnippet>726</span>        <span class="kw">let </span>m1_3 = MInt::&lt;N3&gt;<a href="../algebra/magma.rs.html#4-18">::new</a>(N1::get_mod());
 <span data-nosnippet>727</span>        <span class="kw">let </span>t2 = (m1_3 * MInt::&lt;N3&gt;::new(N2::get_mod())).inv();
 <span data-nosnippet>728</span>        <span class="kw">let </span>m2 = m1 * N2::get_mod() <span class="kw">as </span>u64;
 <span data-nosnippet>729</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[<span class="number">0u64</span>; len.min(f.<span class="number">0</span>[<span class="number">0</span>].len())];
@@ -550,7 +550,7 @@
 <span data-nosnippet>836</span>                    <span class="kw">continue</span>;
 <span data-nosnippet>837</span>                }
 <span data-nosnippet>838</span>                <span class="kw">let </span>product = <span class="kw">unsafe </span>{ convolve_u64_block(a, b) };
-<span data-nosnippet>839</span>                <span class="kw">for </span>(value, product) <span class="kw">in </span>result[(i + j) * block_len..].iter_mut().zip(product) {
+<span data-nosnippet>839</span>                <span class="kw">for </span>(<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">value</a>, product) <span class="kw">in </span>result[(i + j) * block_len..].iter_mut().zip(product) {
 <span data-nosnippet>840</span>                    <span class="kw-2">*</span>value = value.wrapping_add(product);
 <span data-nosnippet>841</span>                }
 <span data-nosnippet>842</span>            }
@@ -659,7 +659,7 @@
 <span data-nosnippet>945</span>    }
 <span data-nosnippet>946</span>
 <span data-nosnippet>947</span>    <span class="doccomment">/// Multiplies each coefficient by the corresponding power of a negacyclic root.
-<span data-nosnippet>948</span>    </span><span class="kw">fn </span>twist_interleaved(_a: <span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item], _width: usize, _inverse: bool)
+<span data-nosnippet>948</span>    </span><span class="kw">fn </span>twist_interleaved(_a: <span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item], _width: <a href="../algebra/mod.rs.html#46">usize</a>, _inverse: bool)
 <span data-nosnippet>949</span>    <span class="kw">where
 <span data-nosnippet>950</span>        </span><span class="self">Self</span>::T: IntoIterator,
 <span data-nosnippet>951</span>    {
@@ -687,7 +687,7 @@
 <span data-nosnippet>973</span>        p = reversion_product::&lt;C, A&gt;(p, width, precision);
 <span data-nosnippet>974</span>        width <span class="kw-2">*</span>= <span class="number">2</span>;
 <span data-nosnippet>975</span>    }
-<span data-nosnippet>976</span>    <span class="kw">if </span><a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">width</a> &lt; precision {
+<span data-nosnippet>976</span>    <span class="kw">if </span>width &lt; precision {
 <span data-nosnippet>977</span>        <span class="kw">let </span>low = p[..width.min(p.len())].to_vec();
 <span data-nosnippet>978</span>        <span class="kw">let </span>square = C::convolve(low.clone(), low);
 <span data-nosnippet>979</span>        p.resize_with(precision, A::zero);
@@ -870,7 +870,7 @@
 <span data-nosnippet>1156</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(negacyclic, <span class="number">1</span>);
 <span data-nosnippet>1157</span>        <span class="comment">// The cyclic transform contains low + high, the negacyclic one low − high.
 <span data-nosnippet>1158</span>        </span><span class="kw">let </span>half = MInt::&lt;M&gt;::from(<span class="number">2</span>).inv();
-<span data-nosnippet>1159</span>        <span class="kw">for </span>(a, b) <span class="kw">in </span>cyclic.iter_mut().zip(negacyclic) {
+<span data-nosnippet>1159</span>        <span class="kw">for </span>(a, <a href="../algebra/operations.rs.html#402">b</a>) <span class="kw">in </span>cyclic.iter_mut().zip(negacyclic) {
 <span data-nosnippet>1160</span>            <span class="kw-2">*</span>a = (<span class="kw-2">*</span>a - <span class="kw-2">*</span>b) * half;
 <span data-nosnippet>1161</span>        }
 <span data-nosnippet>1162</span>        f.truncate(len);
@@ -968,7 +968,7 @@
 <span data-nosnippet>1254</span>                <span class="kw">let </span>half = (precision - <span class="number">1</span>).next_power_of_two();
 <span data-nosnippet>1255</span>                <span class="kw">let </span>used = precision.min(half);
 <span data-nosnippet>1256</span>                p.resize(<span class="number">2 </span>* half, MInt::zero());
-<span data-nosnippet>1257</span>                <span class="kw">let </span><span class="kw-2">mut </span>q = <span class="macro">vec!</span>[MInt::zero(); p.len()];
+<span data-nosnippet>1257</span>                <span class="kw">let </span><span class="kw-2">mut </span>q = <span class="macro">vec!</span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">MInt</a>::zero(); p.len()];
 <span data-nosnippet>1258</span>                <span class="kw">while </span>width &lt; direct {
 <span data-nosnippet>1259</span>                    p[used..half].fill(MInt::zero());
 <span data-nosnippet>1260</span>                    <span class="comment">// At precision 2^k+1 only the last coefficient sees the extra input.

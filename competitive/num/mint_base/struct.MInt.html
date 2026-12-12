@@ -387,7 +387,7 @@
 <span data-nosnippet>725</span>        <span class="kw">let </span>m1 = N1::get_mod() <span class="kw">as </span>u64;
 <span data-nosnippet>726</span>        <span class="kw">let </span>m1_3 = <span class="highlight">MInt::&lt;N3&gt;::new</span>(N1::get_mod());
 <span data-nosnippet>727</span>        <span class="kw">let </span>t2 = (m1_3 * <span class="highlight">MInt::&lt;N3&gt;::new</span>(N2::get_mod())).inv();
-<span data-nosnippet>728</span>        <span class="kw">let </span>m2 = m1 * N2::get_mod() <span class="kw">as </span>u64;
+<span data-nosnippet>728</span>        <span class="kw">let </span>m2 = m1 * N2::get_mod() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">u64</a>;
 <span data-nosnippet>729</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[<span class="number">0u64</span>; len.min(f.<span class="number">0</span>[<span class="number">0</span>].len())];
 <span data-nosnippet>730</span>        <span class="kw">for </span>(part, ((f1, f2), f3)) <span class="kw">in </span>f.<span class="number">0</span>.into_iter().zip(f.<span class="number">1</span>).zip(f.<span class="number">2</span>).enumerate() {
 <span data-nosnippet>731</span>            <span class="kw">if </span>f1.is_empty() {
@@ -786,7 +786,7 @@
 <span data-nosnippet>1124</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
 <span data-nosnippet>1125</span>            <span class="kw">unsafe </span>{
 <span data-nosnippet>1126</span>                ntt_simd::finish_blocks::&lt;M, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>f);
-<span data-nosnippet>1127</span>                ntt_simd::inverse_transform_blocks_avx2(<span class="kw-2">&amp;mut </span>f, M::N1);
+<span data-nosnippet>1127</span>                ntt_simd::inverse_transform_blocks_avx2(<span class="kw-2">&amp;mut </span>f, <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">M::N1</a>);
 <span data-nosnippet>1128</span>            }
 <span data-nosnippet>1129</span>            f.truncate(len);
 <span data-nosnippet>1130</span>            <span class="kw">return </span>f;
@@ -801,7 +801,7 @@
 <span data-nosnippet>1139</span>        f.extend_from_within(..);
 <span data-nosnippet>1140</span>        <span class="kw">let </span>a = <span class="kw-2">&amp;mut </span>f[n..];
 <span data-nosnippet>1141</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1142</span>        </span><span class="kw">if </span>use_block_ntt::&lt;<a href="../algebra/operations.rs.html#279">M</a>&gt;(n) {
+<span data-nosnippet>1142</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(n) {
 <span data-nosnippet>1143</span>            <span class="kw">unsafe </span>{ ntt_simd::double_blocks_avx2(a, monic) };
 <span data-nosnippet>1144</span>            <span class="kw">return </span>f;
 <span data-nosnippet>1145</span>        }
@@ -826,7 +826,7 @@
 <span data-nosnippet>1164</span>    }
 <span data-nosnippet>1165</span>
 <span data-nosnippet>1166</span>    <span class="kw">fn </span>even_mul_normal_neg(f: <span class="kw-2">&amp;</span><span class="self">Self</span>::F, g: <span class="kw-2">&amp;</span><span class="self">Self</span>::F) -&gt; <span class="self">Self</span>::F {
-<span data-nosnippet>1167</span>        <span class="macro">assert_eq!</span>(f.len(), g.<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Div.html">len</a>());
+<span data-nosnippet>1167</span>        <span class="macro">assert_eq!</span>(f.len(), g.len());
 <span data-nosnippet>1168</span>        <span class="macro">assert!</span>(f.len().is_power_of_two());
 <span data-nosnippet>1169</span>        <span class="macro">assert!</span>(f.len() &gt;= <span class="number">2</span>);
 <span data-nosnippet>1170</span>        <span class="kw">if </span>std::ptr::eq(f, g) {
@@ -891,7 +891,7 @@
 <span data-nosnippet>1229</span>        transform_rows::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>qr, half);
 <span data-nosnippet>1230</span>
 <span data-nosnippet>1231</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(q_high) = q_high {
-<span data-nosnippet>1232</span>            <span class="kw">let </span><span class="kw-2">mut </span>q_high_even = <a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html">vec!</a>[MInt::&lt;M&gt;::zero(); half];
+<span data-nosnippet>1232</span>            <span class="kw">let </span><span class="kw-2">mut </span>q_high_even = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); half];
 <span data-nosnippet>1233</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..half {
 <span data-nosnippet>1234</span>                q_high_even[i] = q_high[i &lt;&lt; <span class="number">1</span>] * q_high[i &lt;&lt; <span class="number">1 </span>| <span class="number">1</span>];
 <span data-nosnippet>1235</span>            }
@@ -904,7 +904,7 @@
 <span data-nosnippet>1242</span>        (pr, qr)
 <span data-nosnippet>1243</span>    }
 <span data-nosnippet>1244</span>
-<span data-nosnippet>1245</span>    <span class="kw">fn </span>reversion_norms(<span class="kw-2">mut </span>p: <span class="self">Self</span>::T, precision: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">usize</a>) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>1245</span>    <span class="kw">fn </span>reversion_norms(<span class="kw-2">mut </span>p: <span class="self">Self</span>::T, precision: usize) -&gt; <span class="self">Self</span>::T {
 <span data-nosnippet>1246</span>        <span class="kw">if </span>precision.next_power_of_two() &gt; <span class="number">1usize </span>&lt;&lt; M::RANK {
 <span data-nosnippet>1247</span>            <span class="kw">return </span>reversion_norms::&lt;<span class="self">Self</span>, <span class="kw">_</span>&gt;(p, precision);
 <span data-nosnippet>1248</span>        }
@@ -1001,7 +1001,7 @@
 <span data-nosnippet>1339</span>    }
 <span data-nosnippet>1340</span>
 <span data-nosnippet>1341</span>    <span class="kw">fn </span>twist_interleaved(a: <span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item], width: usize, inverse: bool) {
-<span data-nosnippet>1342</span>        <span class="kw">let </span>level = (a.len() / width).trailing_zeros() <span class="kw">as </span>usize + <span class="number">1</span>;
+<span data-nosnippet>1342</span>        <span class="kw">let </span>level = (a.len() / width).trailing_zeros() <span class="kw">as </span><a href="../algebra/magma.rs.html#4-18">usize</a> + <span class="number">1</span>;
 <span data-nosnippet>1343</span>        <span class="kw">let </span>roots = <span class="kw">if </span>inverse {
 <span data-nosnippet>1344</span>            <span class="kw-2">&amp;</span>M::INFO.inv_root
 <span data-nosnippet>1345</span>        } <span class="kw">else </span>{
@@ -1777,7 +1777,7 @@
 <span data-nosnippet>1342</span>        <span class="attr">#[allow(clippy::too_many_arguments)] </span><span class="comment">// Keeps the update and boundary repairs in one reduction.
 <span data-nosnippet>1343</span>        </span><span class="kw">unsafe fn </span>assign&lt;<span class="kw">const </span>ISA: u8&gt;(
 <span data-nosnippet>1344</span>            <span class="kw-2">&amp;mut </span><span class="self">self</span>,
-<span data-nosnippet>1345</span>            <span class="kw-2">mut </span>tags: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;mut </span>[u32; B]&gt;,
+<span data-nosnippet>1345</span>            <span class="kw-2">mut </span>tags: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;mut </span>[u32; <a href="../algebra/operations.rs.html#195">B</a>]&gt;,
 <span data-nosnippet>1346</span>            len: usize,
 <span data-nosnippet>1347</span>            range: Range&lt;usize&gt;,
 <span data-nosnippet>1348</span>            value: Affine,
@@ -1943,7 +1943,7 @@
 <span data-nosnippet>1508</span>                                <span class="kw">if </span>carry.is_some() {
 <span data-nosnippet>1509</span>                                    old = (<span class="macro-nonterminal">$blend</span>)(
 <span data-nosnippet>1510</span>                                        old,
-<span data-nosnippet>1511</span>                                        <span class="macro-nonterminal">$set</span>(carry_tag <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html">i32</a>),
+<span data-nosnippet>1511</span>                                        <span class="macro-nonterminal">$set</span>(carry_tag <span class="kw">as </span>i32),
 <span data-nosnippet>1512</span>                                        (<span class="macro-nonterminal">$mask</span>)(tag_valid, base),
 <span data-nosnippet>1513</span>                                    );
 <span data-nosnippet>1514</span>                                }
@@ -1988,7 +1988,7 @@
 <span data-nosnippet>1553</span>
 <span data-nosnippet>1554</span><span class="attr">#[codesnip::entry(<span class="string">"DaryInvertibleCompositeKernel"</span>)]
 <span data-nosnippet>1555</span></span><span class="kw">pub use </span><span class="self">self</span>::dary_invertible_composite_kernel::{
-<span data-nosnippet>1556</span>    AffineFraction, DaryInvertibleCompositeKernel, InvertibleAffine, InvertibleAffineBlock,
+<span data-nosnippet>1556</span>    <a href="../algebra/operations.rs.html#493-495">AffineFraction</a>, DaryInvertibleCompositeKernel, InvertibleAffine, InvertibleAffineBlock,
 <span data-nosnippet>1557</span>    InvertibleAffineValue,
 <span data-nosnippet>1558</span>};
 <span data-nosnippet>1559</span>
@@ -2729,7 +2729,7 @@
 <span data-nosnippet>817</span>                <span class="kw">for </span>lane <span class="kw">in </span><span class="number">0</span>..count {
 <span data-nosnippet>818</span>                    <span class="kw">let </span>span = width.min(len - lane * width);
 <span data-nosnippet>819</span>                    node.values[lane] = <span class="self">Self</span>::map(<span class="kw-2">&amp;</span>(), node.values[lane], carry, span);
-<span data-nosnippet>820</span>                    <span class="kw">let </span>tag = compose(<span class="self">Self</span>::tag(node, <a href="../num/mint/mint_base.rs.html#13-19">lane</a>), carry);
+<span data-nosnippet>820</span>                    <span class="kw">let </span>tag = compose(<span class="self">Self</span>::tag(node, lane), carry);
 <span data-nosnippet>821</span>                    node.mul[lane] = tag.<span class="number">0</span>;
 <span data-nosnippet>822</span>                    node.add[lane] = tag.<span class="number">1</span>;
 <span data-nosnippet>823</span>                }
@@ -2767,7 +2767,7 @@
 <span data-nosnippet>855</span>    ) -&gt; u32 {
 <span data-nosnippet>856</span>        <span class="kw">let </span>tags = <span class="prelude-val">Some</span>((<span class="kw-2">&amp;mut </span>node.mul, <span class="kw-2">&amp;mut </span>node.add));
 <span data-nosnippet>857</span>        <span class="comment">// SAFETY: the caller guarantees ISA and bounds on full and width.
-<span data-nosnippet>858</span>        </span><span class="kw">let </span><span class="kw-2">mut </span><a href="../../../../../algebra/trait.Magma.html">delta</a> = <span class="kw">unsafe </span>{
+<span data-nosnippet>858</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>delta = <span class="kw">unsafe </span>{
 <span data-nosnippet>859</span>            <span class="kw">if </span>full.is_empty() &amp;&amp; carry == (ONE, <span class="number">0</span>) {
 <span data-nosnippet>860</span>                <span class="number">0
 <span data-nosnippet>861</span>            </span>} <span class="kw">else if </span>ISA == <span class="number">1 </span>{
@@ -2874,7 +2874,7 @@
 <span data-nosnippet>962</span>        <span class="kw">fn </span>tag(node: <span class="kw-2">&amp;</span>AffineTagBlock, lane: usize) -&gt; Affine {
 <span data-nosnippet>963</span>            (node.mul[lane], node.add[lane])
 <span data-nosnippet>964</span>        }
-<span data-nosnippet>965</span>        <span class="kw">unsafe fn </span>edit_leaf&lt;<span class="kw">const </span>ISA: u8&gt;(
+<span data-nosnippet>965</span>        <span class="kw">unsafe fn </span>edit_leaf&lt;<span class="kw">const </span>ISA: <a href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>&gt;(
 <span data-nosnippet>966</span>            node: <span class="kw-2">&amp;mut </span>SumLeaf,
 <span data-nosnippet>967</span>            len: usize,
 <span data-nosnippet>968</span>            range: Range&lt;usize&gt;,
@@ -2887,7 +2887,7 @@
 <span data-nosnippet>975</span>        <span class="kw">unsafe fn </span>set_leaf&lt;<span class="kw">const </span>ISA: u8&gt;(
 <span data-nosnippet>976</span>            node: <span class="kw-2">&amp;mut </span>SumLeaf,
 <span data-nosnippet>977</span>            len: usize,
-<span data-nosnippet>978</span>            <a href="https://doc.rust-lang.org/nightly/std/primitive.i128.html">lane</a>: usize,
+<span data-nosnippet>978</span>            lane: usize,
 <span data-nosnippet>979</span>            value: u32,
 <span data-nosnippet>980</span>            carry: Affine,
 <span data-nosnippet>981</span>        ) {
@@ -2908,7 +2908,7 @@
 <span data-nosnippet>996</span>                <span class="self">Self</span>::edit::&lt;ISA&gt;(<span class="kw-2">&amp;mut </span>node.add, <span class="prelude-val">Some</span>(<span class="kw-2">&amp;mut </span>node.mul), len, full, action, carry)
 <span data-nosnippet>997</span>            };
 <span data-nosnippet>998</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>lane <span class="kw">in </span>edges.iter().flatten() {
-<span data-nosnippet>999</span>                <a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#tymethod.next">node</a>.mul[lane] = ONE;
+<span data-nosnippet>999</span>                node.mul[lane] = ONE;
 <span data-nosnippet>1000</span>                node.add[lane] = <span class="number">0</span>;
 <span data-nosnippet>1001</span>            }
 <span data-nosnippet>1002</span>        }
@@ -2917,7 +2917,7 @@
 <span data-nosnippet>1005</span>        <span class="kw">unsafe fn </span>edit&lt;<span class="kw">const </span>ISA: u8&gt;(
 <span data-nosnippet>1006</span>            values: <span class="kw-2">&amp;mut </span>[u32; B],
 <span data-nosnippet>1007</span>            <span class="kw-2">mut </span>multipliers: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;mut </span>[u32; B]&gt;,
-<span data-nosnippet>1008</span>            len: usize,
+<span data-nosnippet>1008</span>            len: <a href="../algebra/magma.rs.html#4-18">usize</a>,
 <span data-nosnippet>1009</span>            range: Range&lt;usize&gt;,
 <span data-nosnippet>1010</span>            action: Affine,
 <span data-nosnippet>1011</span>            carry: Affine,
@@ -2964,7 +2964,7 @@
 <span data-nosnippet>1052</span>    include(<span class="string">"DaryLazySegmentTree"</span>, <span class="string">"_DaryCompositeLeaf"</span>)
 <span data-nosnippet>1053</span>)]
 <span data-nosnippet>1054</span></span><span class="kw">mod </span>dary_assign_composite_kernel {
-<span data-nosnippet>1055</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1055</span>    <span class="attr">#[<a href="../algebra/magma.rs.html#147-163">cfg</a>(target_arch = <span class="string">"x86_64"</span>)]
 <span data-nosnippet>1056</span>    </span><span class="kw">use </span><span class="kw">super</span>::bitrev_vector;
 <span data-nosnippet>1057</span>    <span class="kw">use super</span>::{
 <span data-nosnippet>1058</span>        CompositeLeaf, DaryLazyKernel, MIntBase, MIntConvert, dary_affine_arithmetic::<span class="kw-2">*</span>,
@@ -3096,7 +3096,7 @@
 <span data-nosnippet>1184</span>        }
 <span data-nosnippet>1185</span>        <span class="kw">type </span>Summary = Affine;
 <span data-nosnippet>1186</span>        <span class="kw">type </span>Tag = u32;
-<span data-nosnippet>1187</span>        <span class="kw">type </span>Prepared = <a href="../num/zero_one.rs.html#15-28">u32</a>;
+<span data-nosnippet>1187</span>        <span class="kw">type </span>Prepared = u32;
 <span data-nosnippet>1188</span>        <span class="kw">type </span>Change = Affine;
 <span data-nosnippet>1189</span>        <span class="kw">type </span>Leaf = CompositeLeaf;
 <span data-nosnippet>1190</span>        <span class="kw">type </span>Branch = CompositeBranch;
@@ -3201,13 +3201,13 @@
 <span data-nosnippet>1289</span>            action: <span class="kw-2">&amp;</span>u32,
 <span data-nosnippet>1290</span>            carry: u32,
 <span data-nosnippet>1291</span>        ) -&gt; Affine {
-<span data-nosnippet>1292</span>            <span class="kw">let </span>shift = width.trailing_zeros() <span class="kw">as </span>usize;
+<span data-nosnippet>1292</span>            <span class="kw">let </span>shift = width.trailing_zeros() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">usize</a>;
 <span data-nosnippet>1293</span>            <span class="kw">let </span>wide = len &gt;&gt; shift;
 <span data-nosnippet>1294</span>            <span class="kw">let </span>short = len &amp; (width - <span class="number">1</span>);
 <span data-nosnippet>1295</span>            <span class="kw">let </span>count = wide + (short != <span class="number">0</span>) <span class="kw">as </span>usize;
 <span data-nosnippet>1296</span>            <span class="kw">let </span>previous = (carry != <span class="number">0</span>).then(|| {
 <span data-nosnippet>1297</span>                <span class="kw">if </span>wide != <span class="number">0 </span>{
-<span data-nosnippet>1298</span>                    state.step(carry, shift)
+<span data-nosnippet>1298</span>                    <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">state</a>.step(carry, shift)
 <span data-nosnippet>1299</span>                } <span class="kw">else </span>{
 <span data-nosnippet>1300</span>                    state.power(carry, short)
 <span data-nosnippet>1301</span>                }
@@ -3304,7 +3304,7 @@
 <span data-nosnippet>1392</span>                <span class="self">self</span>.mul[REV[lane]] = a;
 <span data-nosnippet>1393</span>                <span class="self">self</span>.add[REV[lane]] = b;
 <span data-nosnippet>1394</span>            }
-<span data-nosnippet>1395</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>(lane, (a, b)) <span class="kw">in </span>edges.iter().flatten() {
+<span data-nosnippet>1395</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>(lane, (a, b)) <span class="kw">in </span>edges.<a href="../num/zero_one.rs.html#1-14">iter</a>().flatten() {
 <span data-nosnippet>1396</span>                <span class="self">self</span>.mul[REV[lane]] = a;
 <span data-nosnippet>1397</span>                <span class="self">self</span>.add[REV[lane]] = b;
 <span data-nosnippet>1398</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>(tags) = <span class="kw-2">&amp;mut </span>tags {
@@ -3320,7 +3320,7 @@
 <span data-nosnippet>1408</span>        <span class="kw">use super</span>::<span class="kw-2">*</span>;
 <span data-nosnippet>1409</span>        <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
 <span data-nosnippet>1410</span>
-<span data-nosnippet>1411</span>        <span class="kw">fn </span>masks(len: usize, range: Range&lt;<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">usize</a>&gt;) -&gt; [(u16, u16); <span class="number">2</span>] {
+<span data-nosnippet>1411</span>        <span class="kw">fn </span>masks(len: usize, range: Range&lt;usize&gt;) -&gt; [(u16, u16); <span class="number">2</span>] {
 <span data-nosnippet>1412</span>            [
 <span data-nosnippet>1413</span>                (
 <span data-nosnippet>1414</span>                    PREFIX_MASK[len],
@@ -3361,14 +3361,14 @@
 <span data-nosnippet>1449</span>                    )
 <span data-nosnippet>1450</span>                } <span class="kw">else </span>{
 <span data-nosnippet>1451</span>                    avx512(
-<span data-nosnippet>1452</span>                        node, tags, <a href="../num/zero_one.rs.html#16">len</a>, range, value, carry, action_tag, carry_tag, tail, edges,
+<span data-nosnippet>1452</span>                        node, tags, len, range, value, carry, action_tag, carry_tag, tail, edges,
 <span data-nosnippet>1453</span>                    )
 <span data-nosnippet>1454</span>                }
 <span data-nosnippet>1455</span>            }
 <span data-nosnippet>1456</span>        }
 <span data-nosnippet>1457</span>
 <span data-nosnippet>1458</span>        <span class="macro">macro_rules!</span> assign_packed {
-<span data-nosnippet>1459</span>            (<span class="macro-nonterminal">$name</span>:<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">ident</a>, <span class="macro-nonterminal">$features</span>:literal, <span class="macro-nonterminal">$lanes</span>:literal, <span class="macro-nonterminal">$set</span>:ident, <span class="macro-nonterminal">$load</span>:ident, <span class="macro-nonterminal">$store</span>:ident,
+<span data-nosnippet>1459</span>            (<span class="macro-nonterminal">$name</span>:ident, <span class="macro-nonterminal">$features</span>:literal, <span class="macro-nonterminal">$lanes</span>:literal, <span class="macro-nonterminal">$set</span>:ident, <span class="macro-nonterminal">$load</span>:ident, <span class="macro-nonterminal">$store</span>:ident,
 <span data-nosnippet>1460</span>             <span class="macro-nonterminal">$mask</span>:expr, <span class="macro-nonterminal">$blend</span>:expr, <span class="macro-nonterminal">$reduce</span>:expr) =&gt; {
 <span data-nosnippet>1461</span>                <span class="attr">#[inline]
 <span data-nosnippet>1462</span>                #[target_feature(enable = <span class="macro-nonterminal">$features</span>)]
@@ -3403,7 +3403,7 @@
 <span data-nosnippet>1491</span>                                x = (<span class="macro-nonterminal">$blend</span>)(x, <span class="macro-nonterminal">$set</span>(a <span class="kw">as </span>i32), valid);
 <span data-nosnippet>1492</span>                                y = (<span class="macro-nonterminal">$blend</span>)(y, <span class="macro-nonterminal">$set</span>(b <span class="kw">as </span>i32), valid);
 <span data-nosnippet>1493</span>                            }
-<span data-nosnippet>1494</span>                            x = (<span class="macro-nonterminal">$blend</span>)(x, a, selected);
+<span data-nosnippet>1494</span>                            <a href="../algebra/operations.rs.html#402">x</a> = (<span class="macro-nonterminal">$blend</span>)(x, a, selected);
 <span data-nosnippet>1495</span>                            y = (<span class="macro-nonterminal">$blend</span>)(y, b, selected);
 <span data-nosnippet>1496</span>                            <span class="kw">for </span><span class="kw-2">&amp;</span>(lane, (a, b)) <span class="kw">in </span>tail.iter().chain(edges.iter().flatten()) {
 <span data-nosnippet>1497</span>                                <span class="kw">let </span>selected = (<span class="macro-nonterminal">$mask</span>)(<span class="number">1 </span>&lt;&lt; REV[lane], base);
@@ -4137,7 +4137,7 @@
 <span data-nosnippet>725</span>        <span class="kw">let </span>m1 = N1::get_mod() <span class="kw">as </span>u64;
 <span data-nosnippet>726</span>        <span class="kw">let </span>m1_3 = MInt::&lt;N3&gt;::new(N1::get_mod());
 <span data-nosnippet>727</span>        <span class="kw">let </span>t2 = (m1_3 * MInt::&lt;N3&gt;::new(N2::get_mod())).inv();
-<span data-nosnippet>728</span>        <span class="kw">let </span>m2 = m1 * N2::get_mod() <span class="kw">as </span>u64;
+<span data-nosnippet>728</span>        <span class="kw">let </span>m2 = m1 * N2::get_mod() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">u64</a>;
 <span data-nosnippet>729</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[<span class="number">0u64</span>; len.min(f.<span class="number">0</span>[<span class="number">0</span>].len())];
 <span data-nosnippet>730</span>        <span class="kw">for </span>(part, ((f1, f2), f3)) <span class="kw">in </span>f.<span class="number">0</span>.into_iter().zip(f.<span class="number">1</span>).zip(f.<span class="number">2</span>).enumerate() {
 <span data-nosnippet>731</span>            <span class="kw">if </span>f1.is_empty() {

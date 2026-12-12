@@ -500,7 +500,7 @@ handle or derived references are used. Ownership and aliases must match <code>Bo
 <span data-nosnippet>345</span>            <span class="kw">let </span>result = f(<span class="kw-2">&amp;mut </span>(<span class="kw-2">*</span>node.as_ptr()).data.inner);
 <span data-nosnippet>346</span>            LinkCutBstSpec::&lt;S&gt;::top_down(<span class="highlight">BstDataMutRef::new_unchecked</span>(node));
 <span data-nosnippet>347</span>            (<span class="kw-2">*</span>node.as_ptr()).child[<span class="number">0</span>] = left;
-<span data-nosnippet>348</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>left) = left {
+<span data-nosnippet>348</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>left) = <a href="../num/mint/mint_base.rs.html#13-19">left</a> {
 <span data-nosnippet>349</span>                left.as_mut().parent.parent = <span class="prelude-val">Some</span>(node);
 <span data-nosnippet>350</span>            }
 <span data-nosnippet>351</span>            <span class="self">Self</span>::pull(node);
@@ -757,7 +757,7 @@ handle or derived references are used. Ownership and aliases must match <code>Bo
 <span data-nosnippet>276</span>    }
 <span data-nosnippet>277</span>
 <span data-nosnippet>278</span>    <span class="kw">let </span>root_ordering = <span class="kw">loop </span>{
-<span data-nosnippet>279</span>        <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">Spec</a>::top_down(root.borrow_datamut());
+<span data-nosnippet>279</span>        Spec::top_down(root.borrow_datamut());
 <span data-nosnippet>280</span>        <span class="kw">match </span>seeker.bst_seek(root.reborrow()) {
 <span data-nosnippet>281</span>            Ordering::Greater =&gt; {
 <span data-nosnippet>282</span>                <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>child) = (<span class="kw">unsafe </span>{ root.borrow_mut().left_mut().take() }) <span class="kw">else </span>{
@@ -786,7 +786,7 @@ handle or derived references are used. Ownership and aliases must match <code>Bo
 <span data-nosnippet>305</span>                        root = child;
 <span data-nosnippet>306</span>                        <span class="kw">break </span>Ordering::Equal;
 <span data-nosnippet>307</span>                    }
-<span data-nosnippet>308</span>                    Ordering::Less =&gt; {
+<span data-nosnippet>308</span>                    Ordering::<a href="../algebra/magma.rs.html#151">Less</a> =&gt; {
 <span data-nosnippet>309</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(grandchild) = (<span class="kw">unsafe </span>{ child.borrow_mut().right_mut().take() })
 <span data-nosnippet>310</span>                        <span class="kw">else </span>{
 <span data-nosnippet>311</span>                            <span class="macro">add!</span>(@right root);
@@ -834,7 +834,7 @@ handle or derived references are used. Ownership and aliases must match <code>Bo
 <span data-nosnippet>353</span>                            <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().set(child_left) };
 <span data-nosnippet>354</span>                        }
 <span data-nosnippet>355</span>                        Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>356</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().left_mut().<a href="../algebra/magma.rs.html#147-163">set</a>(root) };
+<span data-nosnippet>356</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().left_mut().set(root) };
 <span data-nosnippet>357</span>                        <span class="macro">add!</span>(@left child);
 <span data-nosnippet>358</span>                        root = grandchild;
 <span data-nosnippet>359</span>                    }
@@ -1562,7 +1562,7 @@ handle or derived references are used. Ownership and aliases must match <code>Bo
 <span data-nosnippet>383</span>
 <span data-nosnippet>384</span>    <span class="kw">pub fn </span>traverse&lt;F&gt;(<span class="self">self</span>, f: <span class="kw-2">&amp;mut </span>F)
 <span data-nosnippet>385</span>    <span class="kw">where
-<span data-nosnippet>386</span>        </span>F: FnMut(<span class="self">Self</span>),
+<span data-nosnippet>386</span>        </span>F: FnMut(<a class="self" href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">Self</a>),
 <span data-nosnippet>387</span>    {
 <span data-nosnippet>388</span>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(left) = <span class="self">self</span>.left().descend() {
 <span data-nosnippet>389</span>            left.traverse(f);
@@ -1576,7 +1576,7 @@ handle or derived references are used. Ownership and aliases must match <code>Bo
 <span data-nosnippet>397</span>    <span class="kw">pub fn </span>leftmost(<span class="self">self</span>) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>398</span>        <span class="kw">let </span><span class="kw-2">mut </span>node = <span class="self">self</span>;
 <span data-nosnippet>399</span>        <span class="kw">while let </span><span class="prelude-val">Ok</span>(left) = node.left().descend() {
-<span data-nosnippet>400</span>            node = <a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#tymethod.next">left</a>;
+<span data-nosnippet>400</span>            node = left;
 <span data-nosnippet>401</span>        }
 <span data-nosnippet>402</span>        node
 <span data-nosnippet>403</span>    }
@@ -2738,7 +2738,7 @@ handle or derived references are used. Ownership and aliases must match <code>Bo
 <span data-nosnippet>383</span>
 <span data-nosnippet>384</span>    <span class="kw">pub fn </span>traverse&lt;F&gt;(<span class="self">self</span>, f: <span class="kw-2">&amp;mut </span>F)
 <span data-nosnippet>385</span>    <span class="kw">where
-<span data-nosnippet>386</span>        </span>F: FnMut(<span class="self">Self</span>),
+<span data-nosnippet>386</span>        </span>F: FnMut(<a class="self" href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">Self</a>),
 <span data-nosnippet>387</span>    {
 <span data-nosnippet>388</span>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(left) = <span class="self">self</span>.<span class="highlight">left</span>().descend() {
 <span data-nosnippet>389</span>            left.traverse(f);
@@ -2752,7 +2752,7 @@ handle or derived references are used. Ownership and aliases must match <code>Bo
 <span data-nosnippet>397</span>    <span class="kw">pub fn </span>leftmost(<span class="self">self</span>) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>398</span>        <span class="kw">let </span><span class="kw-2">mut </span>node = <span class="self">self</span>;
 <span data-nosnippet>399</span>        <span class="kw">while let </span><span class="prelude-val">Ok</span>(left) = node.<span class="highlight">left</span>().descend() {
-<span data-nosnippet>400</span>            node = <a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#tymethod.next">left</a>;
+<span data-nosnippet>400</span>            node = left;
 <span data-nosnippet>401</span>        }
 <span data-nosnippet>402</span>        node
 <span data-nosnippet>403</span>    }
@@ -3748,7 +3748,7 @@ handle or derived references are used. Ownership and aliases must match <code>Bo
 <span data-nosnippet>349</span>    /// to it have been discarded.
 <span data-nosnippet>350</span>    </span><span class="kw">pub unsafe fn </span>from_data&lt;A&gt;(data: Spec::Data, allocator: <span class="kw-2">&amp;mut </span>A) -&gt; <span class="self">Self
 <span data-nosnippet>351</span>    </span><span class="kw">where
-<span data-nosnippet>352</span>        </span>A: Allocator&lt;BstNode&lt;Spec::Data, <a href="../../algebra/ring.rs.html#1-264">Spec</a>::Parent&gt;&gt;,
+<span data-nosnippet>352</span>        </span>A: Allocator&lt;BstNode&lt;Spec::Data, Spec::Parent&gt;&gt;,
 <span data-nosnippet>353</span>    {
 <span data-nosnippet>354</span>        <span class="kw">unsafe </span>{ <span class="self">Self</span>::new_unchecked(allocator.allocate(BstNode::new(data))) }
 <span data-nosnippet>355</span>    }
@@ -3820,7 +3820,7 @@ handle or derived references are used. Ownership and aliases must match <code>Bo
 <span data-nosnippet>421</span>            _marker: PhantomData,
 <span data-nosnippet>422</span>        }
 <span data-nosnippet>423</span>    }
-<span data-nosnippet>424</span>    <span class="kw">pub fn </span>data_mut(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;mut </span>Spec::Data {
+<span data-nosnippet>424</span>    <span class="kw">pub fn </span>data_mut(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="kw-2">&amp;mut </span>Spec::<a href="../../algebra/magma.rs.html#56">Data</a> {
 <span data-nosnippet>425</span>        <span class="kw">unsafe </span>{ <span class="kw-2">&amp;mut </span><span class="self">self</span>.node.as_mut().data }
 <span data-nosnippet>426</span>    }
 <span data-nosnippet>427</span>
@@ -3896,7 +3896,7 @@ handle or derived references are used. Ownership and aliases must match <code>Bo
 <span data-nosnippet>497</span>
 <span data-nosnippet>498</span><span class="kw">impl</span>&lt;Spec&gt; BstNodeRef&lt;marker::Dying, Spec&gt;
 <span data-nosnippet>499</span><span class="kw">where
-<span data-nosnippet>500</span>    </span>Spec: BstSpec,
+<span data-nosnippet>500</span>    </span><a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">Spec</a>: BstSpec,
 <span data-nosnippet>501</span>{
 <span data-nosnippet>502</span>    <span class="kw">pub unsafe fn </span>into_data&lt;A&gt;(<span class="self">self</span>, allocator: <span class="kw-2">&amp;mut </span>A) -&gt; Spec::Data
 <span data-nosnippet>503</span>    <span class="kw">where
@@ -5058,7 +5058,7 @@ to it have been discarded.</p>
 <span data-nosnippet>306</span>                    }
 <span data-nosnippet>307</span>                } <span class="kw">else </span>{
 <span data-nosnippet>308</span>                    <span class="kw">unsafe </span>{
-<span data-nosnippet>309</span>                        <span class="kw">let </span>left = node.<span class="highlight">borrow_mut</span>().left().take();
+<span data-nosnippet>309</span>                        <span class="kw">let </span>left = node.<span class="highlight">borrow_mut</span>().<a href="../../../../../../../algebra/struct.Bits.html">left</a>().take();
 <span data-nosnippet>310</span>                        <span class="kw">let </span>(l, r) = <span class="kw">if </span>ordering == Ordering::Equal {
 <span data-nosnippet>311</span>                            (left, <span class="prelude-val">None</span>)
 <span data-nosnippet>312</span>                        } <span class="kw">else </span>{
@@ -5132,7 +5132,7 @@ to it have been discarded.</p>
 <span data-nosnippet>380</span>            root: <span class="prelude-val">None</span>,
 <span data-nosnippet>381</span>            length: <span class="number">0</span>,
 <span data-nosnippet>382</span>            rng: Xorshift::new(),
-<span data-nosnippet>383</span>            allocator: ManuallyDrop::<a href="../algebra/magma.rs.html#155">new</a>(MemoryPool::with_capacity(capacity)),
+<span data-nosnippet>383</span>            allocator: ManuallyDrop::new(MemoryPool::with_capacity(capacity)),
 <span data-nosnippet>384</span>            _marker: PhantomData,
 <span data-nosnippet>385</span>        }
 <span data-nosnippet>386</span>    }
@@ -5219,7 +5219,7 @@ to it have been discarded.</p>
 <span data-nosnippet>467</span>
 <span data-nosnippet>468</span>    <span class="kw">pub fn </span>update&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R, x: LazyMapAct&lt;T&gt;)
 <span data-nosnippet>469</span>    <span class="kw">where
-<span data-nosnippet>470</span>        </span>R: <a href="../algebra/magma.rs.html#237-245">RangeBounds</a>&lt;usize&gt;,
+<span data-nosnippet>470</span>        </span>R: RangeBounds&lt;usize&gt;,
 <span data-nosnippet>471</span>    {
 <span data-nosnippet>472</span>        <span class="kw">if </span>!T::is_act_unit(<span class="kw-2">&amp;</span>x) {
 <span data-nosnippet>473</span>            <span class="self">self</span>.visit_range(range, <span class="bool-val">true</span>, |<span class="kw-2">mut </span>node, whole| {
@@ -5227,7 +5227,7 @@ to it have been discarded.</p>
 <span data-nosnippet>475</span>                    LazyMapElement::update_act(node, <span class="kw-2">&amp;</span>x);
 <span data-nosnippet>476</span>                } <span class="kw">else </span>{
 <span data-nosnippet>477</span>                    <span class="kw">let </span>value = <span class="kw-2">&amp;mut </span>node.data_mut().value;
-<span data-nosnippet>478</span>                    value.key = T::act_key(<span class="kw-2">&amp;</span>value.key, <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>478</span>                    value.key = <a href="../algebra/magma.rs.html#258-266">T::act_key</a>(<span class="kw-2">&amp;</span>value.key, <span class="kw-2">&amp;</span>x);
 <span data-nosnippet>479</span>                }
 <span data-nosnippet>480</span>            });
 <span data-nosnippet>481</span>        }
@@ -5458,7 +5458,7 @@ to it have been discarded.</p>
 <span data-nosnippet>353</span>                            <span class="kw">unsafe </span>{ root.<span class="highlight">borrow_mut</span>().right_mut().set(child_left) };
 <span data-nosnippet>354</span>                        }
 <span data-nosnippet>355</span>                        Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>356</span>                        <span class="kw">unsafe </span>{ child.<span class="highlight">borrow_mut</span>().<a href="../num/mint/mint_base.rs.html#27-52">left_mut</a>().set(root) };
+<span data-nosnippet>356</span>                        <span class="kw">unsafe </span>{ child.<span class="highlight">borrow_mut</span>().left_mut().set(root) };
 <span data-nosnippet>357</span>                        <span class="macro">add!</span>(@left child);
 <span data-nosnippet>358</span>                        root = grandchild;
 <span data-nosnippet>359</span>                    }
@@ -6019,7 +6019,7 @@ to it have been discarded.</p>
 <span data-nosnippet>313</span>        }
 <span data-nosnippet>314</span>    }
 <span data-nosnippet>315</span>
-<span data-nosnippet>316</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;mut </span><span class="self">self</span>, node_id: BstNodeId&lt;TreapSpec&lt;M, L&gt;&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;</span>M::Key, <span class="kw-2">&amp;</span><a href="../algebra/magma.rs.html#15">L</a>::Key)&gt; {
+<span data-nosnippet>316</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;mut </span><span class="self">self</span>, node_id: BstNodeId&lt;TreapSpec&lt;M, L&gt;&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;</span>M::Key, <span class="kw-2">&amp;</span>L::Key)&gt; {
 <span data-nosnippet>317</span>        <span class="kw">if </span>!<span class="self">self</span>.node_id_manager.contains(<span class="kw-2">&amp;</span>node_id) {
 <span data-nosnippet>318</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
 <span data-nosnippet>319</span>        }
@@ -6062,7 +6062,7 @@ to it have been discarded.</p>
 <span data-nosnippet>356</span>            <span class="kw">return </span><span class="bool-val">false</span>;
 <span data-nosnippet>357</span>        }
 <span data-nosnippet>358</span>        <span class="kw">unsafe </span>{
-<span data-nosnippet>359</span>            WithParent::resolve_top_down::&lt;TreapSpec&lt;<a href="../algebra/magma.rs.html#58">M</a>, L&gt;&gt;(
+<span data-nosnippet>359</span>            WithParent::resolve_top_down::&lt;TreapSpec&lt;M, L&gt;&gt;(
 <span data-nosnippet>360</span>                node_id.reborrow_datamut(<span class="kw-2">&amp;mut </span><span class="self">self</span>.root),
 <span data-nosnippet>361</span>            );
 <span data-nosnippet>362</span>            <span class="kw">let </span><span class="kw-2">mut </span>node = <span class="kw">if </span>WithParent::is_root(node_id.reborrow(<span class="kw-2">&amp;</span><span class="self">self</span>.root)) {
@@ -6296,7 +6296,7 @@ to it have been discarded.</p>
 <span data-nosnippet>306</span>                    }
 <span data-nosnippet>307</span>                } <span class="kw">else </span>{
 <span data-nosnippet>308</span>                    <span class="kw">unsafe </span>{
-<span data-nosnippet>309</span>                        <span class="kw">let </span>left = node.borrow_mut().left().take();
+<span data-nosnippet>309</span>                        <span class="kw">let </span>left = node.borrow_mut().<a href="../../../../../../../algebra/struct.Bits.html">left</a>().take();
 <span data-nosnippet>310</span>                        <span class="kw">let </span>(l, r) = <span class="kw">if </span>ordering == Ordering::Equal {
 <span data-nosnippet>311</span>                            (left, <span class="prelude-val">None</span>)
 <span data-nosnippet>312</span>                        } <span class="kw">else </span>{
@@ -6370,7 +6370,7 @@ to it have been discarded.</p>
 <span data-nosnippet>380</span>            root: <span class="prelude-val">None</span>,
 <span data-nosnippet>381</span>            length: <span class="number">0</span>,
 <span data-nosnippet>382</span>            rng: Xorshift::new(),
-<span data-nosnippet>383</span>            allocator: ManuallyDrop::<a href="../algebra/magma.rs.html#155">new</a>(MemoryPool::with_capacity(capacity)),
+<span data-nosnippet>383</span>            allocator: ManuallyDrop::new(MemoryPool::with_capacity(capacity)),
 <span data-nosnippet>384</span>            _marker: PhantomData,
 <span data-nosnippet>385</span>        }
 <span data-nosnippet>386</span>    }
@@ -6457,7 +6457,7 @@ to it have been discarded.</p>
 <span data-nosnippet>467</span>
 <span data-nosnippet>468</span>    <span class="kw">pub fn </span>update&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R, x: LazyMapAct&lt;T&gt;)
 <span data-nosnippet>469</span>    <span class="kw">where
-<span data-nosnippet>470</span>        </span>R: <a href="../algebra/magma.rs.html#237-245">RangeBounds</a>&lt;usize&gt;,
+<span data-nosnippet>470</span>        </span>R: RangeBounds&lt;usize&gt;,
 <span data-nosnippet>471</span>    {
 <span data-nosnippet>472</span>        <span class="kw">if </span>!T::is_act_unit(<span class="kw-2">&amp;</span>x) {
 <span data-nosnippet>473</span>            <span class="self">self</span>.visit_range(range, <span class="bool-val">true</span>, |<span class="kw-2">mut </span>node, whole| {
@@ -6465,7 +6465,7 @@ to it have been discarded.</p>
 <span data-nosnippet>475</span>                    LazyMapElement::update_act(node, <span class="kw-2">&amp;</span>x);
 <span data-nosnippet>476</span>                } <span class="kw">else </span>{
 <span data-nosnippet>477</span>                    <span class="kw">let </span>value = <span class="kw-2">&amp;mut </span>node.data_mut().value;
-<span data-nosnippet>478</span>                    value.key = T::act_key(<span class="kw-2">&amp;</span>value.key, <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>478</span>                    value.key = <a href="../algebra/magma.rs.html#258-266">T::act_key</a>(<span class="kw-2">&amp;</span>value.key, <span class="kw-2">&amp;</span>x);
 <span data-nosnippet>479</span>                }
 <span data-nosnippet>480</span>            });
 <span data-nosnippet>481</span>        }
@@ -7979,7 +7979,7 @@ to it have been discarded.</p>
 <span data-nosnippet>300</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(left) = left {
 <span data-nosnippet>301</span>            <span class="kw">unsafe </span>{ node.borrow_mut().left_mut().set(left) };
 <span data-nosnippet>302</span>        }
-<span data-nosnippet>303</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(right) = right {
+<span data-nosnippet>303</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(right) = <a href="../algebra/magma.rs.html#1-370">right</a> {
 <span data-nosnippet>304</span>            <span class="kw">unsafe </span>{ node.borrow_mut().right_mut().set(right) };
 <span data-nosnippet>305</span>        }
 <span data-nosnippet>306</span>        ImplicitSplayTreeSpec::bottom_up(node.borrow_datamut());
@@ -8960,8 +8960,8 @@ to it have been discarded.</p>
 <span data-nosnippet>513</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
 <span data-nosnippet>514</span>        }
 <span data-nosnippet>515</span>        <span class="kw">let </span>split = Split3::seek_by_size(<span class="kw-2">&amp;mut </span><span class="self">self</span>.root, index..=index);
-<span data-nosnippet>516</span>        <span class="kw">let </span>node = split.mid()<span class="question-mark">?</span>.node;
-<span data-nosnippet>517</span>        <a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">drop</a>(split);
+<span data-nosnippet>516</span>        <span class="kw">let </span>node = split.mid()<span class="question-mark">?</span>.<a href="../algebra/magma.rs.html#151">node</a>;
+<span data-nosnippet>517</span>        drop(split);
 <span data-nosnippet>518</span>        <span class="prelude-val">Some</span>(<span class="kw">unsafe </span>{ <span class="kw-2">&amp;</span>(<span class="kw-2">*</span>node.as_ptr()).data.value.key })
 <span data-nosnippet>519</span>    }
 <span data-nosnippet>520</span>
@@ -9152,7 +9152,7 @@ to it have been discarded.</p>
 <span data-nosnippet>253</span>    <span class="kw">fn </span>merge(
 <span data-nosnippet>254</span>        left: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
 <span data-nosnippet>255</span>        right: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
-<span data-nosnippet>256</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt; {
+<span data-nosnippet>256</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;<a href="../algebra/magma.rs.html#11">T</a>&gt;&gt; {
 <span data-nosnippet>257</span>        <span class="kw">match </span>(left, right) {
 <span data-nosnippet>258</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">None</span>,
 <span data-nosnippet>259</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(node)) | (<span class="prelude-val">Some</span>(node), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Some</span>(node),
@@ -9245,7 +9245,7 @@ to it have been discarded.</p>
 <span data-nosnippet>346</span>            root: <span class="prelude-val">None</span>,
 <span data-nosnippet>347</span>            length: <span class="number">0</span>,
 <span data-nosnippet>348</span>            rng: Xorshift::new(),
-<span data-nosnippet>349</span>            allocator: ManuallyDrop::<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">new</a>(A::default()),
+<span data-nosnippet>349</span>            allocator: ManuallyDrop::new(A::default()),
 <span data-nosnippet>350</span>            _marker: PhantomData,
 <span data-nosnippet>351</span>        }
 <span data-nosnippet>352</span>    }
@@ -9258,7 +9258,7 @@ to it have been discarded.</p>
 <span data-nosnippet>359</span>{
 <span data-nosnippet>360</span>    <span class="kw">fn </span>drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
 <span data-nosnippet>361</span>        <span class="kw">unsafe </span>{
-<span data-nosnippet>362</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(root) = <span class="self">self</span>.root.take() {
+<span data-nosnippet>362</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(root) = <span class="self">self</span>.<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">root</a>.take() {
 <span data-nosnippet>363</span>                root.into_dying().drop_all(<span class="self">self</span>.allocator.deref_mut());
 <span data-nosnippet>364</span>            }
 <span data-nosnippet>365</span>            ManuallyDrop::drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>.allocator);
@@ -9609,7 +9609,7 @@ to it have been discarded.</p>
 <span data-nosnippet>255</span>        </span>R: RangeBounds&lt;usize&gt;,
 <span data-nosnippet>256</span>    {
 <span data-nosnippet>257</span>        <span class="kw">let </span><span class="kw-2">mut </span>split = Split3::seek_by_size(<span class="kw-2">&amp;mut </span><span class="self">self</span>.root, range);
-<span data-nosnippet>258</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(root) = split.mid_datamut() {
+<span data-nosnippet>258</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(root) = split.<a href="../num/mint/mint_base.rs.html#21-25">mid_datamut</a>() {
 <span data-nosnippet>259</span>            ImplicitSplayTreeSpec::reverse(root);
 <span data-nosnippet>260</span>        }
 <span data-nosnippet>261</span>    }
@@ -10590,7 +10590,7 @@ to it have been discarded.</p>
 <span data-nosnippet>353</span>                            <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().set(child_left) };
 <span data-nosnippet>354</span>                        }
 <span data-nosnippet>355</span>                        Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>356</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().<span class="highlight"><a href="../num/mint/mint_base.rs.html#27-52">left_mut</a></span>().set(root) };
+<span data-nosnippet>356</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().<span class="highlight">left_mut</span>().set(root) };
 <span data-nosnippet>357</span>                        <span class="macro">add!</span>(@left child);
 <span data-nosnippet>358</span>                        root = grandchild;
 <span data-nosnippet>359</span>                    }
@@ -10998,7 +10998,7 @@ to it have been discarded.</p>
 <span data-nosnippet>353</span>                            <span class="kw">unsafe </span>{ root.borrow_mut().<span class="highlight">right_mut</span>().set(child_left) };
 <span data-nosnippet>354</span>                        }
 <span data-nosnippet>355</span>                        Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>356</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().<a href="../num/mint/mint_base.rs.html#27-52">left_mut</a>().set(root) };
+<span data-nosnippet>356</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().left_mut().set(root) };
 <span data-nosnippet>357</span>                        <span class="macro">add!</span>(@left child);
 <span data-nosnippet>358</span>                        root = grandchild;
 <span data-nosnippet>359</span>                    }

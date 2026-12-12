@@ -293,7 +293,7 @@
 <span data-nosnippet>590</span>        } <span class="kw">else </span>{
 <span data-nosnippet>591</span>            values
 <span data-nosnippet>592</span>                .map(|v| {
-<span data-nosnippet>593</span>                    <span class="kw">let </span>sum: u128 = (<span class="number">0</span>..<span class="number">3</span>).map(|i| v[i] <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">u128</a> * cofactors[i] <span class="kw">as </span>u128).sum();
+<span data-nosnippet>593</span>                    <span class="kw">let </span>sum: u128 = (<span class="number">0</span>..<span class="number">3</span>).map(|i| v[i] <span class="kw">as </span>u128 * cofactors[i] <span class="kw">as </span>u128).sum();
 <span data-nosnippet>594</span>                    <span class="kw">let </span>q = (sum &gt;= capacity) <span class="kw">as </span>u128 + (sum &gt;= <span class="number">2 </span>* capacity) <span class="kw">as </span>u128;
 <span data-nosnippet>595</span>                    MInt::&lt;M&gt;::from(((sum - q * capacity) % modulus) <span class="kw">as </span>u32)
 <span data-nosnippet>596</span>                })
@@ -426,11 +426,11 @@
 <span data-nosnippet>723</span>        <span class="kw">let </span>bits = <span class="kw">if </span>f.<span class="number">0</span>[<span class="number">2</span>].is_empty() { <span class="number">32 </span>} <span class="kw">else </span>{ <span class="number">22 </span>};
 <span data-nosnippet>724</span>        <span class="kw">let </span>t1 = MInt::&lt;N2&gt;::new(N1::get_mod()).inv();
 <span data-nosnippet>725</span>        <span class="kw">let </span>m1 = N1::get_mod() <span class="kw">as </span>u64;
-<span data-nosnippet>726</span>        <span class="kw">let </span>m1_3 = MInt::&lt;N3&gt;::new(N1::get_mod());
+<span data-nosnippet>726</span>        <span class="kw">let </span>m1_3 = MInt::&lt;N3&gt;<a href="../../../../../../../../../algebra/trait.Group.html">::new</a>(N1::get_mod());
 <span data-nosnippet>727</span>        <span class="kw">let </span>t2 = (m1_3 * MInt::&lt;N3&gt;::new(N2::get_mod())).inv();
 <span data-nosnippet>728</span>        <span class="kw">let </span>m2 = m1 * N2::get_mod() <span class="kw">as </span>u64;
 <span data-nosnippet>729</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[<span class="number">0u64</span>; len.min(f.<span class="number">0</span>[<span class="number">0</span>].len())];
-<span data-nosnippet>730</span>        <span class="kw">for </span>(part, ((f1, f2), f3)) <span class="kw">in </span>f.<span class="number">0</span>.into_iter().zip(f.<span class="number">1</span>).zip(f.<span class="number">2</span>).enumerate() {
+<span data-nosnippet>730</span>        <span class="kw">for </span>(part, ((f1, f2), f3)) <span class="kw">in </span>f.<span class="number">0</span>.into_iter().zip(f.<span class="number">1</span>).<a href="../algebra/magma.rs.html#229">zip</a>(f.<span class="number">2</span>).enumerate() {
 <span data-nosnippet>731</span>            <span class="kw">if </span>f1.is_empty() {
 <span data-nosnippet>732</span>                <span class="kw">continue</span>;
 <span data-nosnippet>733</span>            }
@@ -584,7 +584,7 @@
 <span data-nosnippet>881</span>    }
 <span data-nosnippet>882</span>
 <span data-nosnippet>883</span>    <span class="doccomment">/// Extracts the even coefficients of `a(x) * b(-x)` in the usual NTT frequency order.
-<span data-nosnippet>884</span>    </span><span class="kw">fn </span>even_mul_normal_neg(f: <span class="kw-2">&amp;</span><span class="self">Self</span>::F, g: <span class="kw-2">&amp;</span><span class="self">Self</span>::F) -&gt; <a href="../num/bounded.rs.html#2-17"><span class="self">Self</span>::F</a>;
+<span data-nosnippet>884</span>    </span><span class="kw">fn </span>even_mul_normal_neg(f: <span class="kw-2">&amp;</span><span class="self">Self</span>::F, g: <span class="kw-2">&amp;</span><span class="self">Self</span>::F) -&gt; <span class="self">Self</span>::F;
 <span data-nosnippet>885</span>
 <span data-nosnippet>886</span>    <span class="doccomment">/// Extracts the odd coefficients of `a(x) * b(-x)` in the usual NTT frequency order.
 <span data-nosnippet>887</span>    </span><span class="kw">fn </span>odd_mul_normal_neg(f: <span class="kw-2">&amp;</span><span class="self">Self</span>::F, g: <span class="kw-2">&amp;</span><span class="self">Self</span>::F) -&gt; <span class="self">Self</span>::F;
@@ -808,7 +808,7 @@
 <span data-nosnippet>1105</span>    <span class="kw">const </span>MULTIPLE: bool = <span class="bool-val">false</span>;
 <span data-nosnippet>1106</span>
 <span data-nosnippet>1107</span>    <span class="kw">fn </span>transform_ntt(<span class="kw-2">mut </span>t: <span class="self">Self</span>::T, len: usize) -&gt; <span class="self">Self</span>::F {
-<span data-nosnippet>1108</span>        <span class="kw">let </span>size = len.max(<span class="number">1</span>).next_power_of_two();
+<span data-nosnippet>1108</span>        <span class="kw">let </span>size = len.<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Mul.html">max</a>(<span class="number">1</span>).next_power_of_two();
 <span data-nosnippet>1109</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
 <span data-nosnippet>1110</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(size) {
 <span data-nosnippet>1111</span>            <span class="kw">unsafe </span>{

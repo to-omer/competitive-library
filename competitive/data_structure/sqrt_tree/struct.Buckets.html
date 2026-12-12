@@ -386,7 +386,7 @@
 <span data-nosnippet>448</span>    <span class="kw">pub fn </span>iter(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw">impl </span>DoubleEndedIterator&lt;Item = (<span class="kw-2">&amp;</span>K, <span class="kw-2">&amp;</span>M::T)&gt; {
 <span data-nosnippet>449</span>        <span class="self">self</span>.inner
 <span data-nosnippet>450</span>            .buckets
-<span data-nosnippet>451</span>            .iter()
+<span data-nosnippet>451</span>            .<a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">iter</a>()
 <span data-nosnippet>452</span>            .flat_map(|b| b.values.iter().map(|(k, v)| (k, v)))
 <span data-nosnippet>453</span>    }
 <span data-nosnippet>454</span>    <span class="kw">pub fn </span>fold&lt;Q, R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; M::T
@@ -639,14 +639,14 @@
 <span data-nosnippet>485</span>    <span class="kw">pub fn </span>get_key_value&lt;Q&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>Q) -&gt; <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;</span>K, <span class="kw-2">&amp;</span>L::Key)&gt;
 <span data-nosnippet>486</span>    <span class="kw">where
 <span data-nosnippet>487</span>        </span>K: Borrow&lt;Q&gt;,
-<span data-nosnippet>488</span>        Q: Ord + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>488</span>        Q: Ord + <span class="question-mark">?</span><a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Sized</a>,
 <span data-nosnippet>489</span>    {
 <span data-nosnippet>490</span>        <span class="kw">let </span>(i, j) = <span class="self">self</span>.inner.partition_point(|(k, <span class="kw">_</span>)| k.borrow() &lt; key);
 <span data-nosnippet>491</span>        <span class="self">self</span>.inner.at((i, j)).filter(|(k, <span class="kw">_</span>)| k.borrow() == key)<span class="question-mark">?</span>;
 <span data-nosnippet>492</span>        <span class="kw">let </span>Bucket { values, state } = <span class="kw-2">&amp;mut </span><span class="self">self</span>.inner.buckets[i];
 <span data-nosnippet>493</span>        state.push(values);
 <span data-nosnippet>494</span>        <span class="kw">let </span>(k, v) = <span class="kw-2">&amp;</span>values[j];
-<span data-nosnippet>495</span>        <span class="prelude-val">Some</span>((k, <a href="../../algebra/magma.rs.html#15">v</a>))
+<span data-nosnippet>495</span>        <span class="prelude-val">Some</span>((k, v))
 <span data-nosnippet>496</span>    }
 <span data-nosnippet>497</span>
 <span data-nosnippet>498</span>    <span class="kw">pub fn </span>get_key_value_at(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;</span>K, <span class="kw-2">&amp;</span>L::Key)&gt; {
@@ -690,7 +690,7 @@
 <span data-nosnippet>536</span>        {
 <span data-nosnippet>537</span>            <span class="kw">return </span><span class="bool-val">false</span>;
 <span data-nosnippet>538</span>        }
-<span data-nosnippet>539</span>        <span class="kw">let </span>Bucket { values, state } = <span class="kw-2">&amp;mut </span><span class="self">self</span>.inner.buckets[i];
+<span data-nosnippet>539</span>        <span class="kw">let </span>Bucket { values, state } = <span class="kw-2">&amp;mut </span><span class="self">self</span>.inner.buckets[<a href="../../algebra/magma.rs.html#65">i</a>];
 <span data-nosnippet>540</span>        state.push(values);
 <span data-nosnippet>541</span>        values[j].<span class="number">1 </span>= f(<span class="kw-2">&amp;</span>values[j].<span class="number">1</span>);
 <span data-nosnippet>542</span>        <span class="kw-2">*</span>state = LazyState::new(values);
@@ -757,7 +757,7 @@
 <span data-nosnippet>603</span>        R: RangeBounds&lt;Q&gt;,
 <span data-nosnippet>604</span>    {
 <span data-nosnippet>605</span>        <span class="kw">let </span>(start, end) = <span class="self">self</span>.inner.bounds(range, |(k, <span class="kw">_</span>)| k.borrow());
-<span data-nosnippet>606</span>        <span class="kw">let </span>range = <span class="self">self</span>.inner.position(start)..<a class="self" href="https://doc.rust-lang.org/nightly/std/primitive.i128.html">self</a>.inner.position(end);
+<span data-nosnippet>606</span>        <span class="kw">let </span>range = <a class="self" href="https://doc.rust-lang.org/nightly/std/primitive.i128.html">self</a>.inner.position(start)..<span class="self">self</span>.inner.position(end);
 <span data-nosnippet>607</span>        <span class="self">self</span>.inner.<span class="highlight">fold</span>(range)
 <span data-nosnippet>608</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.update" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/sqrt_tree/lazy.rs.html#110-178">Source</a><h4 class="code-header">fn <a href="#method.update" class="fn">update</a>(&amp;mut self, range: <a class="struct" href="../dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;, act: <a class="type" href="../../algebra/type.LazyMapAct.html" title="type competitive::algebra::LazyMapAct">LazyMapAct</a>&lt;L&gt;)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/data_structure/sqrt_tree/lazy.rs.html#266&#34;,&#34;line 266&#34;],[[141,141],&#34;../../../src/competitive/data_structure/sqrt_tree/lazy.rs.html#400&#34;,&#34;line 400&#34;],[[359,359],&#34;../../../src/competitive/data_structure/sqrt_tree/lazy.rs.html#618&#34;,&#34;line 618&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/sqrt_tree/lazy.rs (<a href="../../../src/competitive/data_structure/sqrt_tree/lazy.rs.html#266">line 266</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>259</span>    <span class="kw">pub fn </span>update&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R, act: LazyMapAct&lt;L&gt;)
 <span data-nosnippet>260</span>    <span class="kw">where
@@ -991,7 +991,7 @@
 <span data-nosnippet>488</span>        Q: Ord + <span class="question-mark">?</span>Sized,
 <span data-nosnippet>489</span>    {
 <span data-nosnippet>490</span>        <span class="kw">let </span>(i, j) = <span class="self">self</span>.inner.partition_point(|(k, <span class="kw">_</span>)| k.borrow() &lt; key);
-<span data-nosnippet>491</span>        <span class="self">self</span>.inner.at((i, j)).filter(|(k, <span class="kw">_</span>)| k.borrow() == key)<span class="question-mark">?</span>;
+<span data-nosnippet>491</span>        <a class="self" href="../../algebra/ring.rs.html#1-264">self</a>.inner.at((i, j)).filter(|(k, <span class="kw">_</span>)| k.borrow() == key)<span class="question-mark">?</span>;
 <span data-nosnippet>492</span>        <span class="kw">let </span>Bucket { values, state } = <span class="kw-2">&amp;mut </span><span class="self">self</span>.inner.buckets[i];
 <span data-nosnippet>493</span>        state.push(values);
 <span data-nosnippet>494</span>        <span class="kw">let </span>(k, v) = <span class="kw-2">&amp;</span>values[j];
@@ -1116,7 +1116,7 @@
 <span data-nosnippet>613</span>        Q: Ord + <span class="question-mark">?</span>Sized,
 <span data-nosnippet>614</span>        R: RangeBounds&lt;Q&gt;,
 <span data-nosnippet>615</span>    {
-<span data-nosnippet>616</span>        <span class="kw">let </span>(start, end) = <a class="self" href="https://doc.rust-lang.org/nightly/std/primitive.i128.html">self</a>.inner.bounds(range, |(k, <span class="kw">_</span>)| k.borrow());
+<span data-nosnippet>616</span>        <span class="kw">let </span>(start, end) = <span class="self">self</span>.inner.bounds(range, |(k, <span class="kw">_</span>)| k.borrow());
 <span data-nosnippet>617</span>        <span class="kw">let </span>range = <span class="self">self</span>.inner.position(start)..<span class="self">self</span>.inner.position(end);
 <span data-nosnippet>618</span>        <span class="self">self</span>.inner.<span class="highlight">update</span>(range, act);
 <span data-nosnippet>619</span>    }</code></pre></div></div></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-Buckets%3CT,+()%3E" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/sqrt_tree/plain.rs.html#10-23">Source</a><a href="#impl-Buckets%3CT,+()%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="struct" href="struct.Buckets.html" title="struct competitive::data_structure::sqrt_tree::Buckets">Buckets</a>&lt;T, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.unit.html">()</a>&gt;</h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.range" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/sqrt_tree/plain.rs.html#11-22">Source</a><h4 class="code-header">fn <a href="#method.range" class="fn">range</a>&lt;Q, R&gt;(&amp;self, range: R, key: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html" title="trait core::ops::function::Fn">Fn</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;T</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;Q</a>) -&gt; <a class="struct" href="plain/struct.SqrtIter.html" title="struct competitive::data_structure::sqrt_tree::plain::SqrtIter">SqrtIter</a>&lt;'_, T&gt; <span tabindex=0 class="tooltip" data-notable-ty="SqrtIter&lt;&#39;_, T&gt;">ⓘ</span><div class="where">where
@@ -2117,7 +2117,7 @@
 <span data-nosnippet>419</span>                <span class="kw">break </span><span class="self">self</span>.front.next_back();
 <span data-nosnippet>420</span>            }
 <span data-nosnippet>421</span>        };
-<span data-nosnippet>422</span>        <span class="self">self</span>.remaining -= usize::from(value.is_some());
+<span data-nosnippet>422</span>        <a class="self" href="../../algebra/magma.rs.html#56">self</a>.remaining -= usize::from(value.is_some());
 <span data-nosnippet>423</span>        value
 <span data-nosnippet>424</span>    }
 <span data-nosnippet>425</span>}
@@ -2177,7 +2177,7 @@
 <span data-nosnippet>479</span>                </span>T: Borrow&lt;Q&gt;,
 <span data-nosnippet>480</span>                Q: Ord + <span class="question-mark">?</span>Sized,
 <span data-nosnippet>481</span>            {
-<span data-nosnippet>482</span>                <span class="self">self</span>.get(<a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">key</a>).is_some()
+<span data-nosnippet>482</span>                <span class="self">self</span>.get(key).is_some()
 <span data-nosnippet>483</span>            }
 <span data-nosnippet>484</span>            <span class="doccomment">/// Removes one occurrence and returns whether it was present.
 <span data-nosnippet>485</span>            </span><span class="kw">pub fn </span>remove&lt;Q&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>Q) -&gt; bool
@@ -2298,7 +2298,7 @@
 <span data-nosnippet>600</span>    }
 <span data-nosnippet>601</span>}
 <span data-nosnippet>602</span><span class="kw">impl</span>&lt;T&gt; SqrtMultiset&lt;T&gt; {
-<span data-nosnippet>603</span>    <span class="kw">pub fn </span><a href="../../algebra/magma.rs.html#145-176">insert</a>(<span class="kw-2">&amp;mut </span><span class="self">self</span>, value: T)
+<span data-nosnippet>603</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, value: T)
 <span data-nosnippet>604</span>    <span class="kw">where
 <span data-nosnippet>605</span>        </span>T: Ord,
 <span data-nosnippet>606</span>    {
@@ -2418,7 +2418,7 @@
 <span data-nosnippet>720</span>        <span class="kw">let </span>(i, j) = <span class="self">self</span>.inner.inner.partition_point(|(k, <span class="kw">_</span>)| k &lt; <span class="kw-2">&amp;</span>key);
 <span data-nosnippet>721</span>        <span class="kw">if </span><span class="self">self</span>.inner.inner.at((i, j)).is_some_and(|(k, <span class="kw">_</span>)| k == <span class="kw-2">&amp;</span>key) {
 <span data-nosnippet>722</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(mem::replace(
-<span data-nosnippet>723</span>                <span class="kw-2">&amp;mut </span><span class="self">self</span>.inner.inner.buckets[i].values[j].<span class="number">1</span>,
+<span data-nosnippet>723</span>                <span class="kw-2">&amp;mut </span><span class="self">self</span>.inner.inner.<a href="../../num/bounded.rs.html#2-17">buckets</a>[i].values[j].<span class="number">1</span>,
 <span data-nosnippet>724</span>                value,
 <span data-nosnippet>725</span>            ));
 <span data-nosnippet>726</span>        }
@@ -2461,7 +2461,7 @@
 <span data-nosnippet>763</span>        </span>K: Borrow&lt;Q&gt;,
 <span data-nosnippet>764</span>        Q: Ord + <span class="question-mark">?</span>Sized,
 <span data-nosnippet>765</span>    {
-<span data-nosnippet>766</span>        <span class="self">self</span>.<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">inner</a>
+<span data-nosnippet>766</span>        <span class="self">self</span>.inner
 <span data-nosnippet>767</span>            .inner
 <span data-nosnippet>768</span>            .position(<span class="self">self</span>.inner.inner.partition_point(|(k, <span class="kw">_</span>)| k.borrow() &lt;= key))
 <span data-nosnippet>769</span>    }
@@ -2751,7 +2751,7 @@
 <span data-nosnippet>424</span>        <span class="self">self</span>.inner.at(p).filter(|(k, <span class="kw">_</span>)| k.borrow() == key)<span class="question-mark">?</span>;
 <span data-nosnippet>425</span>        <span class="prelude-val">Some</span>(<span class="self">self</span>.inner.remove(p))
 <span data-nosnippet>426</span>    }
-<span data-nosnippet>427</span>    <span class="kw">pub fn </span>remove_at(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;(K, M::T)&gt; {
+<span data-nosnippet>427</span>    <span class="kw">pub fn </span>remove_at(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: <a href="../../algebra/magma.rs.html#4-18">usize</a>) -&gt; <span class="prelude-ty">Option</span>&lt;(K, M::T)&gt; {
 <span data-nosnippet>428</span>        (index &lt; <span class="self">self</span>.len()).then(|| <span class="self">self</span>.inner.remove(<span class="self">self</span>.inner.locate(index)))
 <span data-nosnippet>429</span>    }
 <span data-nosnippet>430</span>    <span class="doccomment">/// Counts keys strictly less than `key`.
@@ -3779,7 +3779,7 @@
 <span data-nosnippet>420</span>        </span>K: Borrow&lt;Q&gt;,
 <span data-nosnippet>421</span>        Q: Ord + <span class="question-mark">?</span>Sized,
 <span data-nosnippet>422</span>    {
-<span data-nosnippet>423</span>        <span class="kw">let </span>p = <span class="self">self</span>.inner.partition_point(|(k, <span class="kw">_</span>)| k.borrow() &lt; key);
+<span data-nosnippet>423</span>        <span class="kw">let </span>p = <span class="self">self</span>.inner.partition_point(|(k, <span class="kw">_</span>)| k.borrow() &lt; <a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">key</a>);
 <span data-nosnippet>424</span>        <span class="self">self</span>.inner.at(p).filter(|(k, <span class="kw">_</span>)| k.borrow() == key)<span class="question-mark">?</span>;
 <span data-nosnippet>425</span>        <span class="prelude-val">Some</span>(<span class="self">self</span>.inner.remove(p))
 <span data-nosnippet>426</span>    }
@@ -3941,7 +3941,7 @@
 <span data-nosnippet>222</span>        values[j] = f(<span class="kw-2">&amp;</span>values[j]);
 <span data-nosnippet>223</span>        <span class="kw-2">*</span>state = LazyState::new(values);
 <span data-nosnippet>224</span>    }
-<span data-nosnippet>225</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, value: L::Key) {
+<span data-nosnippet>225</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: <a href="../../algebra/magma.rs.html#1-370">usize</a>, value: L::Key) {
 <span data-nosnippet>226</span>        <span class="macro">assert!</span>(index &lt;= <span class="self">self</span>.len());
 <span data-nosnippet>227</span>        <span class="self">self</span>.inner.insert(<span class="self">self</span>.inner.<span class="highlight">locate</span>(index), value);
 <span data-nosnippet>228</span>    }
@@ -3950,7 +3950,7 @@
 <span data-nosnippet>231</span>        <span class="self">self</span>.inner.remove(<span class="self">self</span>.inner.<span class="highlight">locate</span>(index))
 <span data-nosnippet>232</span>    }
 <span data-nosnippet>233</span>    <span class="kw">pub fn </span>push(<span class="kw-2">&amp;mut </span><span class="self">self</span>, value: L::Key) {
-<span data-nosnippet>234</span>        <span class="self">self</span>.inner.insert((<span class="self">self</span>.<a href="../../../../../algebra/trait.Magma.html">inner</a>.buckets.len(), <span class="number">0</span>), value);
+<span data-nosnippet>234</span>        <span class="self">self</span>.inner.insert((<span class="self">self</span>.inner.buckets.len(), <span class="number">0</span>), value);
 <span data-nosnippet>235</span>    }
 <span data-nosnippet>236</span>    <span class="kw">pub fn </span>pop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;L::Key&gt; {
 <span data-nosnippet>237</span>        <span class="kw">let </span>i = <span class="self">self</span>.inner.buckets.len().checked_sub(<span class="number">1</span>)<span class="question-mark">?</span>;
@@ -4065,7 +4065,7 @@
 <span data-nosnippet>346</span>        values[j] = f(<span class="kw-2">&amp;</span>values[j]);
 <span data-nosnippet>347</span>        <span class="kw-2">*</span>state = LazyState::new(values);
 <span data-nosnippet>348</span>    }
-<span data-nosnippet>349</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, value: L::Key) {
+<span data-nosnippet>349</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, value: L::<a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">Key</a>) {
 <span data-nosnippet>350</span>        <span class="macro">assert!</span>(index &lt;= <span class="self">self</span>.len());
 <span data-nosnippet>351</span>        <span class="self">self</span>.inner.insert(<span class="self">self</span>.inner.<span class="highlight">locate</span>(index), value);
 <span data-nosnippet>352</span>    }
@@ -4076,7 +4076,7 @@
 <span data-nosnippet>357</span>    <span class="kw">pub fn </span>push(<span class="kw-2">&amp;mut </span><span class="self">self</span>, value: L::Key) {
 <span data-nosnippet>358</span>        <span class="self">self</span>.inner.insert((<span class="self">self</span>.inner.buckets.len(), <span class="number">0</span>), value);
 <span data-nosnippet>359</span>    }
-<span data-nosnippet>360</span>    <span class="kw">pub fn </span>pop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;L::<a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">Key</a>&gt; {
+<span data-nosnippet>360</span>    <span class="kw">pub fn </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">pop</a>(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;L::Key&gt; {
 <span data-nosnippet>361</span>        <span class="kw">let </span>i = <span class="self">self</span>.inner.buckets.len().checked_sub(<span class="number">1</span>)<span class="question-mark">?</span>;
 <span data-nosnippet>362</span>        <span class="prelude-val">Some</span>(
 <span data-nosnippet>363</span>            <span class="self">self</span>.inner
@@ -4608,7 +4608,7 @@
 <span data-nosnippet>335</span>        </span>F: FnMut(B, <span class="self">Self</span>::Item) -&gt; B,
 <span data-nosnippet>336</span>    {
 <span data-nosnippet>337</span>        <span class="kw">while </span><span class="self">self</span>.front &lt; <span class="self">self</span>.back {
-<span data-nosnippet>338</span>            <span class="kw">let </span>(<a href="../../algebra/magma.rs.html#15">i</a>, <a href="../../algebra/magma.rs.html#15">j</a>) = <span class="self">self</span>.front;
+<span data-nosnippet>338</span>            <span class="kw">let </span>(i, j) = <span class="self">self</span>.front;
 <span data-nosnippet>339</span>            <span class="kw">let </span>values = <span class="kw-2">&amp;</span><span class="self">self</span>.buckets[i].values;
 <span data-nosnippet>340</span>            <span class="kw">let </span>end = <span class="kw">if </span>i == <span class="self">self</span>.back.<span class="number">0 </span>{
 <span data-nosnippet>341</span>                <span class="self">self</span>.back.<span class="number">1
@@ -4731,7 +4731,7 @@
 <span data-nosnippet>458</span>                <span class="self">self</span>.inner.last()
 <span data-nosnippet>459</span>            }
 <span data-nosnippet>460</span>            <span class="kw">pub fn </span>get_at(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>T&gt; {
-<span data-nosnippet>461</span>                <span class="self">self</span>.inner.get(index)
+<span data-nosnippet>461</span>                <span class="self">self</span>.<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">inner</a>.get(index)
 <span data-nosnippet>462</span>            }
 <span data-nosnippet>463</span>            <span class="kw">pub fn </span>remove_at(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;T&gt; {
 <span data-nosnippet>464</span>                (index &lt; <span class="self">self</span>.len()).then(|| <span class="self">self</span>.inner.remove(index))
@@ -5874,7 +5874,7 @@
 <span data-nosnippet>387</span>    back: std::vec::IntoIter&lt;T&gt;,
 <span data-nosnippet>388</span>    remaining: usize,
 <span data-nosnippet>389</span>}
-<span data-nosnippet>390</span><span class="kw">impl</span>&lt;T&gt; Iterator <span class="kw">for </span>SqrtIntoIter&lt;T&gt; {
+<span data-nosnippet>390</span><span class="kw">impl</span>&lt;T&gt; Iterator <span class="kw">for </span>SqrtIntoIter&lt;<a href="../../algebra/magma.rs.html#65">T</a>&gt; {
 <span data-nosnippet>391</span>    <span class="kw">type </span>Item = T;
 <span data-nosnippet>392</span>    <span class="kw">fn </span>next(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;T&gt; {
 <span data-nosnippet>393</span>        <span class="kw">let </span>value = <span class="kw">loop </span>{
@@ -5948,7 +5948,7 @@
 <span data-nosnippet>461</span>                <span class="self">self</span>.inner.get(index)
 <span data-nosnippet>462</span>            }
 <span data-nosnippet>463</span>            <span class="kw">pub fn </span>remove_at(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;T&gt; {
-<span data-nosnippet>464</span>                (index &lt; <span class="self">self</span>.len()).then(|| <span class="self">self</span>.inner.remove(index))
+<span data-nosnippet>464</span>                (index &lt; <span class="self">self</span>.len()).then(|| <span class="self">self</span>.<a href="../../algebra/magma.rs.html#152">inner</a>.remove(index))
 <span data-nosnippet>465</span>            }
 <span data-nosnippet>466</span>            <span class="kw">pub fn </span>get&lt;Q&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>Q) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>T&gt;
 <span data-nosnippet>467</span>            <span class="kw">where
@@ -5975,7 +5975,7 @@
 <span data-nosnippet>488</span>                Q: Ord + <span class="question-mark">?</span>Sized,
 <span data-nosnippet>489</span>            {
 <span data-nosnippet>490</span>                <span class="kw">let </span>p = <span class="self">self</span>.inner.inner.partition_point(|v| v.borrow() &lt; key);
-<span data-nosnippet>491</span>                <span class="kw">if </span><span class="self">self</span>.inner.inner.at(p).is_some_and(|v| <a href="../../algebra/magma.rs.html#189">v</a>.borrow() == key) {
+<span data-nosnippet>491</span>                <span class="kw">if </span><span class="self">self</span>.inner.inner.at(p).is_some_and(|v| v.borrow() == key) {
 <span data-nosnippet>492</span>                    <span class="self">self</span>.inner.inner.remove(p);
 <span data-nosnippet>493</span>                    <span class="bool-val">true
 <span data-nosnippet>494</span>                </span>} <span class="kw">else </span>{
@@ -6476,7 +6476,7 @@
 <span data-nosnippet>375</span>        }
 <span data-nosnippet>376</span>        <span class="self">self</span>.inner.at(<span class="self">self</span>.inner.locate(index)).map(|(k, v)| (k, v))
 <span data-nosnippet>377</span>    }
-<span data-nosnippet>378</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: K, value: M::T) -&gt; <span class="prelude-ty">Option</span>&lt;<a href="../../algebra/ring.rs.html#1-264">M::T</a>&gt;
+<span data-nosnippet>378</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: K, value: M::T) -&gt; <span class="prelude-ty">Option</span>&lt;M::T&gt;
 <span data-nosnippet>379</span>    <span class="kw">where
 <span data-nosnippet>380</span>        </span>K: Ord,
 <span data-nosnippet>381</span>    {
@@ -6801,7 +6801,7 @@
 <span data-nosnippet>500</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
 <span data-nosnippet>501</span>        }
 <span data-nosnippet>502</span>        <span class="kw">let </span>(i, j) = <span class="self">self</span>.inner.locate(index);
-<span data-nosnippet>503</span>        <span class="kw">let </span>Bucket { values, <a href="../../algebra/magma.rs.html#4-18">state</a> } = <span class="kw-2">&amp;mut </span><span class="self">self</span>.inner.buckets[i];
+<span data-nosnippet>503</span>        <span class="kw">let </span>Bucket { values, state } = <span class="kw-2">&amp;mut </span><span class="self">self</span>.inner.buckets[i];
 <span data-nosnippet>504</span>        state.push(values);
 <span data-nosnippet>505</span>        <span class="kw">let </span>(k, v) = <span class="kw-2">&amp;</span>values[j];
 <span data-nosnippet>506</span>        <span class="prelude-val">Some</span>((k, v))
@@ -8102,10 +8102,10 @@
 <span data-nosnippet>358</span>            <span class="self">self</span>.back.<span class="number">1 </span>= <span class="self">self</span>.buckets[<span class="self">self</span>.back.<span class="number">0</span>].values.len();
 <span data-nosnippet>359</span>        }
 <span data-nosnippet>360</span>        <span class="self">self</span>.back.<span class="number">1 </span>-= <span class="number">1</span>;
-<span data-nosnippet>361</span>        <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.buckets[<span class="self">self</span>.<a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">back</a>.<span class="number">0</span>].values[<span class="self">self</span>.back.<span class="number">1</span>])
+<span data-nosnippet>361</span>        <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.buckets[<span class="self">self</span>.back.<span class="number">0</span>].values[<span class="self">self</span>.back.<span class="number">1</span>])
 <span data-nosnippet>362</span>    }
 <span data-nosnippet>363</span>
-<span data-nosnippet>364</span>    <span class="kw">fn </span>rfold&lt;B, F&gt;(<span class="kw-2">mut </span><span class="self">self</span>, <span class="kw-2">mut </span><a href="../../algebra/magma.rs.html#56">init</a>: B, <span class="kw-2">mut </span>f: F) -&gt; B
+<span data-nosnippet>364</span>    <span class="kw">fn </span>rfold&lt;B, F&gt;(<span class="kw-2">mut </span><span class="self">self</span>, <span class="kw-2">mut </span>init: B, <span class="kw-2">mut </span>f: F) -&gt; B
 <span data-nosnippet>365</span>    <span class="kw">where
 <span data-nosnippet>366</span>        </span>F: FnMut(B, <span class="self">Self</span>::Item) -&gt; B,
 <span data-nosnippet>367</span>    {
@@ -8212,7 +8212,7 @@
 <span data-nosnippet>468</span>                </span>T: Borrow&lt;Q&gt;,
 <span data-nosnippet>469</span>                Q: Ord + <span class="question-mark">?</span>Sized,
 <span data-nosnippet>470</span>            {
-<span data-nosnippet>471</span>                <span class="kw">let </span>p = <span class="self">self</span>.inner.inner.partition_point(|v| v.borrow() &lt; key);
+<span data-nosnippet>471</span>                <span class="kw">let </span><a href="../../algebra/magma.rs.html#189">p</a> = <span class="self">self</span>.inner.inner.partition_point(|v| v.borrow() &lt; key);
 <span data-nosnippet>472</span>                <span class="self">self</span>.inner
 <span data-nosnippet>473</span>                    .inner
 <span data-nosnippet>474</span>                    .at(p)
@@ -8406,7 +8406,7 @@
 <span data-nosnippet>662</span>        <span class="self">self</span>.inner.iter_mut().map(|(k, v)| (<span class="kw-2">&amp;*</span>k, v))
 <span data-nosnippet>663</span>    }
 <span data-nosnippet>664</span>    <span class="kw">pub fn </span>get_key_value_at(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;(<span class="kw-2">&amp;</span>K, <span class="kw-2">&amp;</span>V)&gt; {
-<span data-nosnippet>665</span>        <span class="self">self</span>.inner.get(<a href="../../algebra/mod.rs.html#43">index</a>).map(|(k, v)| (k, v))
+<span data-nosnippet>665</span>        <span class="self">self</span>.inner.get(index).map(|(k, v)| (k, v))
 <span data-nosnippet>666</span>    }
 <span data-nosnippet>667</span>    <span class="kw">pub fn </span>remove_at(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;(K, V)&gt; {
 <span data-nosnippet>668</span>        (index &lt; <span class="self">self</span>.len()).then(|| <span class="self">self</span>.inner.remove(index))

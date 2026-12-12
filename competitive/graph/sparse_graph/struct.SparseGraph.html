@@ -534,7 +534,7 @@
 <span data-nosnippet>388</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
 <span data-nosnippet>389</span>        data: <span class="kw-2">&amp;mut </span>StaticTopTreeDataBuilder&lt;C&gt;,
 <span data-nosnippet>390</span>        vertices: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Vertex],
-<span data-nosnippet>391</span>        edges: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;<a href="../../../../../algebra/trait.Unital.html">::Edge</a>],
+<span data-nosnippet>391</span>        edges: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Edge],
 <span data-nosnippet>392</span>        slot: Slot,
 <span data-nosnippet>393</span>    ) -&gt; &lt;C <span class="kw">as </span>Cluster&gt;::Path
 <span data-nosnippet>394</span>    <span class="kw">where
@@ -598,7 +598,7 @@
 <span data-nosnippet>452</span>        vertices: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Vertex],
 <span data-nosnippet>453</span>        edges: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Edge],
 <span data-nosnippet>454</span>        vertex: usize,
-<span data-nosnippet>455</span>    ) -&gt; &lt;C <span class="kw">as </span>Cluster&gt;::<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">Point</a>
+<span data-nosnippet>455</span>    ) -&gt; &lt;C <span class="kw">as </span>Cluster&gt;::Point
 <span data-nosnippet>456</span>    <span class="kw">where
 <span data-nosnippet>457</span>        </span>C: Cluster,
 <span data-nosnippet>458</span>    {
@@ -628,7 +628,7 @@
 <span data-nosnippet>482</span>    }
 <span data-nosnippet>483</span>
 <span data-nosnippet>484</span>    <span class="kw">fn </span>init_rake&lt;C&gt;(
-<span data-nosnippet>485</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>485</span>        <span class="kw-2">&amp;</span><a class="self" href="../algebra/magma.rs.html#165">self</a>,
 <span data-nosnippet>486</span>        data: <span class="kw-2">&amp;mut </span>StaticTopTreeDataBuilder&lt;C&gt;,
 <span data-nosnippet>487</span>        vertices: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Vertex],
 <span data-nosnippet>488</span>        edges: <span class="kw-2">&amp;</span>[&lt;C <span class="kw">as </span>Cluster&gt;::Edge],
@@ -683,7 +683,7 @@
 <span data-nosnippet>537</span>            Slot::RakeInner(id) =&gt; {
 <span data-nosnippet>538</span>                <span class="kw">let </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.raked[id];
 <span data-nosnippet>539</span>                <span class="kw">let </span>left = <span class="self">self</span>.fold_rake::&lt;C&gt;(vertices, edges, node.left);
-<span data-nosnippet>540</span>                <span class="kw">let </span>right = <span class="self">self</span>.fold_rake::&lt;C&gt;(vertices, edges, node.<a href="../algebra/magma.rs.html#223-232">right</a>);
+<span data-nosnippet>540</span>                <span class="kw">let </span>right = <span class="self">self</span>.fold_rake::&lt;C&gt;(vertices, edges, node.right);
 <span data-nosnippet>541</span>                C::rake(<span class="kw-2">&amp;</span>left, <span class="kw-2">&amp;</span>right)
 <span data-nosnippet>542</span>            }
 <span data-nosnippet>543</span>            Slot::CompressLeaf(<span class="kw">_</span>) | Slot::CompressInner(<span class="kw">_</span>) =&gt; <span class="macro">unreachable!</span>(),
@@ -839,7 +839,7 @@
 <span data-nosnippet>693</span>            <span class="kw">if </span>links.heavy_parent == usize::MAX {
 <span data-nosnippet>694</span>                <span class="self">self</span>.all_point = point;
 <span data-nosnippet>695</span>            } <span class="kw">else </span>{
-<span data-nosnippet>696</span>                <span class="self">self</span>.light_points[links.heavy_parent] = point;
+<span data-nosnippet>696</span>                <span class="self">self</span>.light_points[links.<a href="../algebra/operations.rs.html#12-17">heavy_parent</a>] = point;
 <span data-nosnippet>697</span>            }
 <span data-nosnippet>698</span>            vertex = links.heavy_parent;
 <span data-nosnippet>699</span>        }
@@ -2169,7 +2169,7 @@ The graph must be a tree. Uses O(n log n) time and O(n) auxiliary space.</p>
 <span data-nosnippet>476</span>                <span class="kw">let </span><span class="kw-2">mut </span>middle =
 <span data-nosnippet>477</span>                    first + <span class="number">1 </span>+ boundaries[first + <span class="number">1</span>..last].partition_point(|<span class="kw-2">&amp;</span>p| p &lt; target);
 <span data-nosnippet>478</span>                middle = middle.min(last - <span class="number">1</span>);
-<span data-nosnippet>479</span>                <span class="kw">if </span>middle &gt; first + <span class="number">1 </span>{
+<span data-nosnippet>479</span>                <span class="kw">if </span>middle &gt; <a href="../../../../../algebra/trait.Magma.html">first</a> + <span class="number">1 </span>{
 <span data-nosnippet>480</span>                    <span class="kw">let </span>x = boundaries[middle] - boundaries[first];
 <span data-nosnippet>481</span>                    <span class="kw">let </span>y = boundaries[middle - <span class="number">1</span>] - boundaries[first];
 <span data-nosnippet>482</span>                    <span class="kw">if </span>y.max(weight - y) &lt; x.max(weight - x) {

@@ -2988,7 +2988,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>348</span>        <span class="kw">let </span><span class="kw-2">mut </span>inv = <span class="macro">vec!</span>[T::zero(); deg + <span class="number">1</span>];
 <span data-nosnippet>349</span>        inv[<span class="number">1</span>] = T::one();
 <span data-nosnippet>350</span>        <span class="kw">let </span><span class="kw-2">mut </span>quotient = modulus;
-<span data-nosnippet>351</span>        <span class="kw">let </span><span class="kw-2">mut </span>factor = T::zero();
+<span data-nosnippet>351</span>        <span class="kw">let </span><span class="kw-2">mut </span><a href="../../algebra/action.rs.html#1-89">factor</a> = T::zero();
 <span data-nosnippet>352</span>        <span class="kw">let </span><span class="kw-2">mut </span>remainder = <span class="number">0</span>;
 <span data-nosnippet>353</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">2</span>..=deg {
 <span data-nosnippet>354</span>            <span class="comment">// For a fixed quotient, p % i decreases by that quotient at every step.
@@ -3038,7 +3038,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>398</span>            <span class="kw">if </span>POW {
 <span data-nosnippet>399</span>                polynomial_ffts.push(C::transform_ntt(values.data.clone(), block * <span class="number">2</span>));
 <span data-nosnippet>400</span>            }
-<span data-nosnippet>401</span>            <span class="kw">for </span>(i, values) <span class="kw">in </span>values.data.chunks_mut(block).enumerate() {
+<span data-nosnippet>401</span>            <span class="kw">for </span>(i, values) <span class="kw">in </span>values.data.chunks_mut(block).<a href="../../../../../algebra/trait.SemiGroup.html">enumerate</a>() {
 <span data-nosnippet>402</span>                <span class="kw">let </span>start = (q - i) * block;
 <span data-nosnippet>403</span>                <span class="kw">for </span>(value, index) <span class="kw">in </span>values.iter_mut().zip(<span class="kw-2">&amp;</span>indices[start..]) {
 <span data-nosnippet>404</span>                    <span class="kw-2">*</span>value <span class="kw-2">*</span>= index;
@@ -3081,7 +3081,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>441</span>        <span class="self">Self</span>::from_vec(result)
 <span data-nosnippet>442</span>    }
 <span data-nosnippet>443</span>
-<span data-nosnippet>444</span>    <span class="kw">pub fn </span>log(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>444</span>    <span class="kw">pub fn </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">log</a>(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: usize) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>445</span>        <span class="kw">if </span>deg == <span class="number">0 </span>{
 <span data-nosnippet>446</span>            <span class="kw">return </span><span class="self">Self</span>::zero();
 <span data-nosnippet>447</span>        }
@@ -3094,7 +3094,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>454</span>        }
 <span data-nosnippet>455</span>        <span class="self">self</span>.prefix_ref(deg)
 <span data-nosnippet>456</span>            .diff()
-<span data-nosnippet>457</span>            .quotient_prefix(<span class="self">self</span>, <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">deg</a> - <span class="number">1</span>)
+<span data-nosnippet>457</span>            .quotient_prefix(<span class="self">self</span>, deg - <span class="number">1</span>)
 <span data-nosnippet>458</span>            .integral()
 <span data-nosnippet>459</span>    }
 <span data-nosnippet>460</span>
@@ -3104,9 +3104,9 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>464</span>        }
 <span data-nosnippet>465</span>        <span class="kw">let </span>half = n.next_power_of_two() / <span class="number">2</span>;
 <span data-nosnippet>466</span>        <span class="kw">let </span>divisor_inverse = divisor.inv(half);
-<span data-nosnippet>467</span>        <span class="kw">let </span><a href="../../algebra/magma.rs.html#85">tail</a> = n - half;
+<span data-nosnippet>467</span>        <span class="kw">let </span>tail = n - <a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#tymethod.next">half</a>;
 <span data-nosnippet>468</span>        <span class="kw">let </span>short_inverse =
-<span data-nosnippet>469</span>            (tail &gt; <span class="number">4 </span>&amp;&amp; tail &lt;= <a href="../../algebra/magma.rs.html#56">half</a> / <span class="number">2</span>).then(|| divisor_inverse.prefix_ref(tail));
+<span data-nosnippet>469</span>            (tail &gt; <span class="number">4 </span>&amp;&amp; tail &lt;= half / <span class="number">2</span>).then(|| divisor_inverse.prefix_ref(tail));
 <span data-nosnippet>470</span>        <span class="kw">let </span>inverse = C::transform(divisor_inverse.data, half * <span class="number">2</span>);
 <span data-nosnippet>471</span>        <span class="kw">let </span><span class="kw-2">mut </span>quotient = C::transform(<span class="self">self</span>.prefix_ref(half).data, half * <span class="number">2</span>);
 <span data-nosnippet>472</span>        C::multiply(<span class="kw-2">&amp;mut </span>quotient, <span class="kw-2">&amp;</span>inverse);
@@ -3127,7 +3127,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>487</span>        <span class="kw">let </span><span class="kw-2">mut </span>error = C::transform(divisor.prefix_ref(n).data, half * <span class="number">2</span>);
 <span data-nosnippet>488</span>        C::multiply(<span class="kw-2">&amp;mut </span>error, <span class="kw-2">&amp;</span>quotient);
 <span data-nosnippet>489</span>        <span class="kw">let </span><span class="kw-2">mut </span>error = C::inverse_transform(error, half * <span class="number">2</span>);
-<span data-nosnippet>490</span>        <span class="kw">for </span><a href="../../algebra/magma.rs.html#189">i</a> <span class="kw">in </span><span class="number">0</span>..tail {
+<span data-nosnippet>490</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..tail {
 <span data-nosnippet>491</span>            error[i] = <span class="self">self</span>.coeff(half + i) - <span class="kw-2">&amp;</span>error[half + i];
 <span data-nosnippet>492</span>        }
 <span data-nosnippet>493</span>        error.truncate(tail);
@@ -3187,7 +3187,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>547</span>            <span class="kw">let </span>f = <span class="kw">match </span>rhs {
 <span data-nosnippet>548</span>                <span class="number">2 </span>=&gt; squared,
 <span data-nosnippet>549</span>                <span class="number">3 </span>=&gt; (squared * f).prefix(deg),
-<span data-nosnippet>550</span>                <span class="kw">_ </span>=&gt; (<span class="kw-2">&amp;</span>squared * <span class="kw-2">&amp;</span>squared).prefix(deg),
+<span data-nosnippet>550</span>                <span class="kw">_ </span>=&gt; (<span class="kw-2">&amp;</span>squared * <span class="kw-2">&amp;</span>squared).<a href="../../algebra/magma.rs.html#145-176">prefix</a>(deg),
 <span data-nosnippet>551</span>            };
 <span data-nosnippet>552</span>            <span class="kw">return </span>f.resized(deg) * initial;
 <span data-nosnippet>553</span>        }
@@ -3512,7 +3512,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>872</span>                    q = C::transform_ntt(C::inverse_transform_ntt(q, k / <span class="number">2</span>), k);
 <span data-nosnippet>873</span>                    k /= <span class="number">2</span>;
 <span data-nosnippet>874</span>                } <span class="kw">else if </span>C::MULTIPLE {
-<span data-nosnippet>875</span>                    p = C::transform_ntt(C::inverse_transform_ntt(p, k), k * <span class="number">2</span>);
+<span data-nosnippet>875</span>                    p = C::transform_ntt(C::inverse_transform_ntt(p, <a href="../../algebra/operations.rs.html#279">k</a>), k * <span class="number">2</span>);
 <span data-nosnippet>876</span>                    q = C::transform_ntt(C::inverse_transform_ntt(q, k), k * <span class="number">2</span>);
 <span data-nosnippet>877</span>                } <span class="kw">else </span>{
 <span data-nosnippet>878</span>                    p = C::ntt_doubling(p, <span class="bool-val">false</span>);
@@ -3547,7 +3547,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>907</span>        <span class="kw">let </span>q = <span class="self">self</span>.reversed();
 <span data-nosnippet>908</span>        <span class="kw">let </span>u = q.clone().bostan_mori_msb(n);
 <span data-nosnippet>909</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = (u * q).prefix(d).reversed();
-<span data-nosnippet>910</span>        <a href="../../algebra/operations.rs.html#327">f</a>.trim_tail_zeros();
+<span data-nosnippet>910</span>        f.trim_tail_zeros();
 <span data-nosnippet>911</span>        f
 <span data-nosnippet>912</span>    }
 <span data-nosnippet>913</span>    <span class="kw">fn </span>middle_product(<span class="self">self</span>, other: <span class="kw-2">&amp;</span>C::F, deg: usize) -&gt; <span class="self">Self </span>{
@@ -4416,7 +4416,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>1152</span>    <span class="kw">fn </span>ntt_high_half(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F, len: usize) -&gt; <span class="self">Self</span>::F {
 <span data-nosnippet>1153</span>        <span class="kw">let </span>(cyclic, negacyclic) = f.split_at_mut(len);
 <span data-nosnippet>1154</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(negacyclic, <span class="number">1</span>);
-<span data-nosnippet>1155</span>        <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">twist</a>::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>&gt;(negacyclic, <span class="bool-val">false</span>);
+<span data-nosnippet>1155</span>        twist::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>&gt;(negacyclic, <span class="bool-val">false</span>);
 <span data-nosnippet>1156</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(negacyclic, <span class="number">1</span>);
 <span data-nosnippet>1157</span>        <span class="comment">// The cyclic transform contains low + high, the negacyclic one low − high.
 <span data-nosnippet>1158</span>        </span><span class="kw">let </span>half = MInt::&lt;M&gt;::from(<span class="number">2</span>).inv();
@@ -4438,7 +4438,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>1174</span>            .<span class="number">0
 <span data-nosnippet>1175</span>            </span>.iter()
 <span data-nosnippet>1176</span>            .zip(g.as_chunks::&lt;<span class="number">2</span>&gt;().<span class="number">0</span>)
-<span data-nosnippet>1177</span>            .map(|(a, b)| pair_product::&lt;M, <span class="bool-val">false</span>&gt;(a, b))
+<span data-nosnippet>1177</span>            .map(|(a, b)| pair_product::&lt;M, <span class="bool-val">false</span>&gt;(<a href="../algebra/magma.rs.html#171">a</a>, b))
 <span data-nosnippet>1178</span>            .collect()
 <span data-nosnippet>1179</span>    }
 <span data-nosnippet>1180</span>
@@ -4753,7 +4753,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>218</span>    C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
 <span data-nosnippet>219</span>    C::F: Clone,
 <span data-nosnippet>220</span>{
-<span data-nosnippet>221</span>    <span class="kw">pub fn </span><a href="../../algebra/mod.rs.html#45">berlekamp_massey</a>(input: <span class="kw-2">&amp;</span>[T]) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>221</span>    <span class="kw">pub fn </span>berlekamp_massey(input: <span class="kw-2">&amp;</span>[T]) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>222</span>        <span class="kw">if </span>input.last().is_none_or(|value| value.is_zero())
 <span data-nosnippet>223</span>            &amp;&amp; input.iter().all(|value| value.is_zero())
 <span data-nosnippet>224</span>        {
@@ -4825,7 +4825,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>290</span>    }
 <span data-nosnippet>291</span>}
 <span data-nosnippet>292</span>
-<span data-nosnippet>293</span><span class="kw">fn </span>coefficient&lt;T, C&gt;(fps: <span class="kw-2">&amp;</span>FormalPowerSeries&lt;T, C&gt;, index: isize) -&gt; T
+<span data-nosnippet>293</span><span class="kw">fn </span>coefficient&lt;T, C&gt;(fps: <span class="kw-2">&amp;</span>FormalPowerSeries&lt;T, C&gt;, <a href="../../algebra/magma.rs.html#4-18">index</a>: isize) -&gt; T
 <span data-nosnippet>294</span><span class="kw">where
 <span data-nosnippet>295</span>    </span>T: FormalPowerSeriesCoefficient,
 <span data-nosnippet>296</span>{
@@ -4931,7 +4931,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>396</span>    }
 <span data-nosnippet>397</span>
 <span data-nosnippet>398</span>    <span class="kw">let </span>(matrix, <span class="kw-2">mut </span>matrix_frequency) = half_gcd(
-<span data-nosnippet>399</span>        <span class="kw-2">&amp;</span>tail(p, d - <span class="number">2 </span>* half <span class="kw">as </span>isize),
+<span data-nosnippet>399</span>        <span class="kw-2">&amp;</span><a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#tymethod.next">tail</a>(p, d - <span class="number">2 </span>* half <span class="kw">as </span>isize),
 <span data-nosnippet>400</span>        <span class="kw-2">&amp;</span>tail(q, d - <span class="number">2 </span>* half <span class="kw">as </span>isize),
 <span data-nosnippet>401</span>        half,
 <span data-nosnippet>402</span>        length,
