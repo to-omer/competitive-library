@@ -110,6 +110,8 @@ pub use self::partially_retroactive_priority_queue::PartiallyRetroactivePriority
 pub use self::persistent_segment_tree::PersistentSegmentTree;
 #[codesnip::entry("RadixHeap")]
 pub use self::radix_heap::{RadixHeapU32, RadixHeapU64};
+#[codesnip::entry("RangeAddBinaryIndexedTree")]
+pub use self::range_add_binary_indexed_tree::RangeAddBinaryIndexedTree;
 #[codesnip::entry("RangeArithmeticProgressionAdd")]
 pub use self::range_ap_add::RangeArithmeticProgressionAdd;
 #[codesnip::entry("RangeFoldWithUpperBound")]
@@ -271,6 +273,8 @@ pub mod partially_retroactive_priority_queue;
 mod persistent_segment_tree;
 #[codesnip::entry("RadixHeap")]
 mod radix_heap;
+#[codesnip::entry("RangeAddBinaryIndexedTree", include("zero_one"))]
+mod range_add_binary_indexed_tree;
 #[codesnip::entry("RangeArithmeticProgressionAdd")]
 mod range_ap_add;
 #[codesnip::entry("RangeFoldWithUpperBound", include("BinaryIndexedTree", "sort"))]
