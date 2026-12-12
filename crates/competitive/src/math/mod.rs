@@ -109,6 +109,8 @@ pub use self::primitive_root::{check_primitive_root, primitive_root, primitive_r
 pub use self::relaxed_convolution::RelaxedConvolution;
 #[codesnip::entry("SubsetConvolve")]
 pub use self::subset_convolve::SubsetConvolve;
+#[codesnip::entry("SymmetricGroupConvolve")]
+pub use self::symmetric_group_convolve::SymmetricGroupConvolve;
 
 #[codesnip::entry(
     "ArbitraryModBinomial",
@@ -254,6 +256,8 @@ mod relaxed_convolution;
     include("BitwisexorConvolve", "_huge_pages", "avx_helper")
 )]
 mod subset_convolve;
+#[codesnip::entry("SymmetricGroupConvolve", include("ConvolveSteps", "Matrix"))]
+mod symmetric_group_convolve;
 
 #[codesnip::entry("_zeta_transform", include("algebra", "ring", "ConvolveSteps"))]
 #[codesnip::skip]
