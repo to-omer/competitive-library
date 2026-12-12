@@ -181,119 +181,120 @@
 <span data-nosnippet>399</span>        <span class="kw">let </span>(left, right) =
 <span data-nosnippet>400</span>            ImplicitSplayTreeSpec::split(<span class="self">self</span>.root.take(), <span class="highlight">SeekBySize::new</span>(mid), EqualSide::Right);
 <span data-nosnippet>401</span>        <span class="self">self</span>.root = ImplicitSplayTreeSpec::merge(right, left);
-<span data-nosnippet>402</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[6,6],&#34;../../../../src/competitive/data_structure/binary_search_tree/split.rs.html#179&#34;,&#34;line 179&#34;],[[7,7],&#34;../../../../src/competitive/data_structure/binary_search_tree/split.rs.html#180&#34;,&#34;line 180&#34;],[[11,11],&#34;../../../../src/competitive/data_structure/binary_search_tree/split.rs.html#184&#34;,&#34;line 184&#34;],[[12,12],&#34;../../../../src/competitive/data_structure/binary_search_tree/split.rs.html#185&#34;,&#34;line 185&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/binary_search_tree/split.rs (<a href="../../../../src/competitive/data_structure/binary_search_tree/split.rs.html#179">line 179</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>173</span>    <span class="kw">pub fn </span>seek_by_size&lt;R&gt;(node: <span class="kw-2">&amp;</span><span class="lifetime">'a </span><span class="kw-2">mut </span><span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;, range: R) -&gt; <span class="self">Self
+<span data-nosnippet>402</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#477&#34;,&#34;line 477&#34;],[[28,28],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#496&#34;,&#34;line 496&#34;],[[36,36],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#504&#34;,&#34;line 504&#34;],[[44,44],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#512&#34;,&#34;line 512&#34;],[[48,48],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#516&#34;,&#34;line 516&#34;],[[94,94],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#562&#34;,&#34;line 562&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_treap.rs (<a href="../../../../src/competitive/data_structure/implicit_treap.rs.html#477">line 477</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>468</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, x: T::Key) {
+<span data-nosnippet>469</span>        <span class="macro">assert!</span>(index &lt;= <span class="self">self</span>.length);
+<span data-nosnippet>470</span>        <span class="kw">let </span>node = <span class="self">self</span>.node(x);
+<span data-nosnippet>471</span>        <span class="kw">if </span>index == <span class="number">0 </span>{
+<span data-nosnippet>472</span>            <span class="self">self</span>.root = ImplicitTreapSpec::&lt;T&gt;::merge(<span class="prelude-val">Some</span>(node), <span class="self">self</span>.root.take());
+<span data-nosnippet>473</span>        } <span class="kw">else if </span>index == <span class="self">self</span>.length {
+<span data-nosnippet>474</span>            <span class="self">self</span>.root = ImplicitTreapSpec::&lt;T&gt;::merge(<span class="self">self</span>.root.take(), <span class="prelude-val">Some</span>(node));
+<span data-nosnippet>475</span>        } <span class="kw">else </span>{
+<span data-nosnippet>476</span>            <span class="kw">let </span><span class="kw-2">mut </span>node = <span class="prelude-val">Some</span>(node);
+<span data-nosnippet>477</span>            <span class="kw">let </span><span class="kw-2">mut </span>split = Split::new(<span class="kw-2">&amp;mut </span><span class="self">self</span>.root, <span class="highlight focus">SeekBySize::new</span>(index), EqualSide::Right);
+<span data-nosnippet>478</span>            split.manually_merge(|left, right| {
+<span data-nosnippet>479</span>                ImplicitTreapSpec::&lt;T&gt;::merge(
+<span data-nosnippet>480</span>                    ImplicitTreapSpec::&lt;T&gt;::merge(left, node.take()),
+<span data-nosnippet>481</span>                    right,
+<span data-nosnippet>482</span>                )
+<span data-nosnippet>483</span>            });
+<span data-nosnippet>484</span>        }
+<span data-nosnippet>485</span>        <span class="self">self</span>.length += <span class="number">1</span>;
+<span data-nosnippet>486</span>    }
+<span data-nosnippet>487</span>
+<span data-nosnippet>488</span>    <span class="kw">pub fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;T::Key&gt; {
+<span data-nosnippet>489</span>        <span class="kw">if </span>index &gt;= <span class="self">self</span>.length {
+<span data-nosnippet>490</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>491</span>        }
+<span data-nosnippet>492</span>        <span class="kw">let </span>mid;
+<span data-nosnippet>493</span>        <span class="kw">if </span>index == <span class="number">0 </span>{
+<span data-nosnippet>494</span>            <span class="kw">let </span>(left, right) = ImplicitTreapSpec::&lt;T&gt;::split(
+<span data-nosnippet>495</span>                <span class="self">self</span>.root.take(),
+<span data-nosnippet>496</span>                <span class="highlight">SeekBySize::new</span>(<span class="number">1</span>),
+<span data-nosnippet>497</span>                EqualSide::Right,
+<span data-nosnippet>498</span>            );
+<span data-nosnippet>499</span>            mid = left;
+<span data-nosnippet>500</span>            <span class="self">self</span>.root = right;
+<span data-nosnippet>501</span>        } <span class="kw">else if </span>index + <span class="number">1 </span>== <span class="self">self</span>.length {
+<span data-nosnippet>502</span>            <span class="kw">let </span>(left, right) = ImplicitTreapSpec::&lt;T&gt;::split(
+<span data-nosnippet>503</span>                <span class="self">self</span>.root.take(),
+<span data-nosnippet>504</span>                <span class="highlight">SeekBySize::new</span>(index),
+<span data-nosnippet>505</span>                EqualSide::Right,
+<span data-nosnippet>506</span>            );
+<span data-nosnippet>507</span>            mid = right;
+<span data-nosnippet>508</span>            <span class="self">self</span>.root = left;
+<span data-nosnippet>509</span>        } <span class="kw">else </span>{
+<span data-nosnippet>510</span>            <span class="kw">let </span>(left, rest) = ImplicitTreapSpec::&lt;T&gt;::split(
+<span data-nosnippet>511</span>                <span class="self">self</span>.root.take(),
+<span data-nosnippet>512</span>                <span class="highlight">SeekBySize::new</span>(index),
+<span data-nosnippet>513</span>                EqualSide::Right,
+<span data-nosnippet>514</span>            );
+<span data-nosnippet>515</span>            <span class="kw">let </span>(middle, right) =
+<span data-nosnippet>516</span>                ImplicitTreapSpec::&lt;T&gt;::split(rest, <span class="highlight">SeekBySize::new</span>(<span class="number">1</span>), EqualSide::Right);
+<span data-nosnippet>517</span>            mid = middle;
+<span data-nosnippet>518</span>            <span class="self">self</span>.root = ImplicitTreapSpec::&lt;T&gt;::merge(left, right);
+<span data-nosnippet>519</span>        }
+<span data-nosnippet>520</span>        <span class="self">self</span>.length -= <span class="number">1</span>;
+<span data-nosnippet>521</span>        <span class="kw">let </span><span class="kw-2">mut </span>node = mid.unwrap();
+<span data-nosnippet>522</span>        ImplicitTreapSpec::&lt;T&gt;::top_down(node.borrow_datamut());
+<span data-nosnippet>523</span>        <span class="kw">let </span>data = <span class="kw">unsafe </span>{ node.into_dying().into_data(<span class="self">self</span>.allocator.deref_mut()) };
+<span data-nosnippet>524</span>        <span class="prelude-val">Some</span>(data.value.key)
+<span data-nosnippet>525</span>    }
+<span data-nosnippet>526</span>
+<span data-nosnippet>527</span>    <span class="kw">pub fn </span>partition_point_acc&lt;F&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, left: usize, <span class="kw-2">mut </span>pred: F) -&gt; usize
+<span data-nosnippet>528</span>    <span class="kw">where
+<span data-nosnippet>529</span>        </span>F: FnMut(<span class="kw-2">&amp;</span>MapAgg&lt;T&gt;) -&gt; bool,
+<span data-nosnippet>530</span>    {
+<span data-nosnippet>531</span>        <span class="kw">let </span><span class="kw-2">mut </span>split3 = Split3::seek_by_size(<span class="kw-2">&amp;mut </span><span class="self">self</span>.root, left..);
+<span data-nosnippet>532</span>        <span class="kw">let </span>front_size = split3
+<span data-nosnippet>533</span>            .left()
+<span data-nosnippet>534</span>            .map(|node| node.into_data().size)
+<span data-nosnippet>535</span>            .unwrap_or_default();
+<span data-nosnippet>536</span>        <span class="kw">let </span>split = split3.split_mid(SeekByAccCond::new(|acc| !pred(acc)), EqualSide::Right);
+<span data-nosnippet>537</span>        <span class="kw">let </span>index = split
+<span data-nosnippet>538</span>            .left()
+<span data-nosnippet>539</span>            .map(|node| node.into_data().size)
+<span data-nosnippet>540</span>            .unwrap_or_default();
+<span data-nosnippet>541</span>        front_size + index
+<span data-nosnippet>542</span>    }
+<span data-nosnippet>543</span>
+<span data-nosnippet>544</span>    <span class="kw">pub fn </span>rpartition_point_acc&lt;F&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, right: usize, <span class="kw-2">mut </span>pred: F) -&gt; usize
+<span data-nosnippet>545</span>    <span class="kw">where
+<span data-nosnippet>546</span>        </span>F: FnMut(<span class="kw-2">&amp;</span>MapAgg&lt;T&gt;) -&gt; bool,
+<span data-nosnippet>547</span>    {
+<span data-nosnippet>548</span>        <span class="kw">let </span><span class="kw-2">mut </span>split3 = Split3::seek_by_size(<span class="kw-2">&amp;mut </span><span class="self">self</span>.root, ..right);
+<span data-nosnippet>549</span>        <span class="kw">let </span>split = split3.split_mid(SeekByRaccCond::new(|acc| !pred(acc)), EqualSide::Left);
+<span data-nosnippet>550</span>        split
+<span data-nosnippet>551</span>            .left()
+<span data-nosnippet>552</span>            .map(|node| node.into_data().size)
+<span data-nosnippet>553</span>            .unwrap_or_default()
+<span data-nosnippet>554</span>    }
+<span data-nosnippet>555</span>
+<span data-nosnippet>556</span>    <span class="kw">pub fn </span>rotate_left(<span class="kw-2">&amp;mut </span><span class="self">self</span>, mid: usize) {
+<span data-nosnippet>557</span>        <span class="macro">assert!</span>(mid &lt;= <span class="self">self</span>.length);
+<span data-nosnippet>558</span>        <span class="kw">if </span>mid == <span class="number">0 </span>|| mid == <span class="self">self</span>.length {
+<span data-nosnippet>559</span>            <span class="kw">return</span>;
+<span data-nosnippet>560</span>        }
+<span data-nosnippet>561</span>        <span class="kw">let </span>(left, right) =
+<span data-nosnippet>562</span>            ImplicitTreapSpec::&lt;T&gt;::split(<span class="self">self</span>.root.take(), <span class="highlight">SeekBySize::new</span>(mid), EqualSide::Right);
+<span data-nosnippet>563</span>        <span class="self">self</span>.root = ImplicitTreapSpec::&lt;T&gt;::merge(right, left);
+<span data-nosnippet>564</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../../src/competitive/data_structure/binary_search_tree/split.rs.html#181&#34;,&#34;line 181&#34;],[[9,9],&#34;../../../../src/competitive/data_structure/binary_search_tree/split.rs.html#182&#34;,&#34;line 182&#34;],[[12,12],&#34;../../../../src/competitive/data_structure/binary_search_tree/split.rs.html#185&#34;,&#34;line 185&#34;],[[13,13],&#34;../../../../src/competitive/data_structure/binary_search_tree/split.rs.html#186&#34;,&#34;line 186&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/binary_search_tree/split.rs (<a href="../../../../src/competitive/data_structure/binary_search_tree/split.rs.html#181">line 181</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>173</span>    <span class="kw">pub fn </span>seek_by_size&lt;R&gt;(node: <span class="kw-2">&amp;</span><span class="lifetime">'a </span><span class="kw-2">mut </span><span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;, range: R) -&gt; <span class="self">Self
 <span data-nosnippet>174</span>    </span><span class="kw">where
 <span data-nosnippet>175</span>        </span>Spec: BstSpec&lt;Data: BstDataAccess&lt;data::marker::Size, Value = usize&gt;&gt;,
 <span data-nosnippet>176</span>        R: RangeBounds&lt;usize&gt;,
 <span data-nosnippet>177</span>    {
-<span data-nosnippet>178</span>        <span class="kw">let </span>start = <span class="kw">match </span>range.start_bound() {
-<span data-nosnippet>179</span>            Bound::Included(<span class="kw-2">&amp;</span>index) =&gt; Bound::Included(<span class="highlight focus">SeekBySize::new</span>(index)),
-<span data-nosnippet>180</span>            Bound::Excluded(<span class="kw-2">&amp;</span>index) =&gt; Bound::Excluded(<span class="highlight">SeekBySize::new</span>(index)),
-<span data-nosnippet>181</span>            Bound::Unbounded =&gt; Bound::Unbounded,
-<span data-nosnippet>182</span>        };
-<span data-nosnippet>183</span>        <span class="kw">let </span>end = <span class="kw">match </span>range.end_bound() {
-<span data-nosnippet>184</span>            Bound::Included(<span class="kw-2">&amp;</span>index) =&gt; Bound::Included(<span class="highlight">SeekBySize::new</span>(index)),
-<span data-nosnippet>185</span>            Bound::Excluded(<span class="kw-2">&amp;</span>index) =&gt; Bound::Excluded(<span class="highlight">SeekBySize::new</span>(index)),
-<span data-nosnippet>186</span>            Bound::Unbounded =&gt; Bound::Unbounded,
-<span data-nosnippet>187</span>        };
-<span data-nosnippet>188</span>        <span class="self">Self</span>::new(node, start, end)
-<span data-nosnippet>189</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#427&#34;,&#34;line 427&#34;],[[28,28],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#446&#34;,&#34;line 446&#34;],[[36,36],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#454&#34;,&#34;line 454&#34;],[[44,44],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#462&#34;,&#34;line 462&#34;],[[48,48],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#466&#34;,&#34;line 466&#34;],[[94,94],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#512&#34;,&#34;line 512&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_treap.rs (<a href="../../../../src/competitive/data_structure/implicit_treap.rs.html#427">line 427</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>418</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, x: T::Key) {
-<span data-nosnippet>419</span>        <span class="macro">assert!</span>(index &lt;= <span class="self">self</span>.length);
-<span data-nosnippet>420</span>        <span class="kw">let </span>node = <span class="self">self</span>.node(x);
-<span data-nosnippet>421</span>        <span class="kw">if </span>index == <span class="number">0 </span>{
-<span data-nosnippet>422</span>            <span class="self">self</span>.root = ImplicitTreapSpec::&lt;T&gt;::merge(<span class="prelude-val">Some</span>(node), <span class="self">self</span>.root.take());
-<span data-nosnippet>423</span>        } <span class="kw">else if </span>index == <span class="self">self</span>.length {
-<span data-nosnippet>424</span>            <span class="self">self</span>.root = ImplicitTreapSpec::&lt;T&gt;::merge(<span class="self">self</span>.root.take(), <span class="prelude-val">Some</span>(node));
-<span data-nosnippet>425</span>        } <span class="kw">else </span>{
-<span data-nosnippet>426</span>            <span class="kw">let </span><span class="kw-2">mut </span>node = <span class="prelude-val">Some</span>(node);
-<span data-nosnippet>427</span>            <span class="kw">let </span><span class="kw-2">mut </span>split = Split::new(<span class="kw-2">&amp;mut </span><span class="self">self</span>.root, <span class="highlight focus">SeekBySize::new</span>(index), EqualSide::Right);
-<span data-nosnippet>428</span>            split.manually_merge(|left, right| {
-<span data-nosnippet>429</span>                ImplicitTreapSpec::&lt;T&gt;::merge(
-<span data-nosnippet>430</span>                    ImplicitTreapSpec::&lt;T&gt;::merge(left, node.take()),
-<span data-nosnippet>431</span>                    right,
-<span data-nosnippet>432</span>                )
-<span data-nosnippet>433</span>            });
-<span data-nosnippet>434</span>        }
-<span data-nosnippet>435</span>        <span class="self">self</span>.length += <span class="number">1</span>;
-<span data-nosnippet>436</span>    }
-<span data-nosnippet>437</span>
-<span data-nosnippet>438</span>    <span class="kw">pub fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;T::Key&gt; {
-<span data-nosnippet>439</span>        <span class="kw">if </span>index &gt;= <span class="self">self</span>.length {
-<span data-nosnippet>440</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>441</span>        }
-<span data-nosnippet>442</span>        <span class="kw">let </span>mid;
-<span data-nosnippet>443</span>        <span class="kw">if </span>index == <span class="number">0 </span>{
-<span data-nosnippet>444</span>            <span class="kw">let </span>(left, right) = ImplicitTreapSpec::&lt;T&gt;::split(
-<span data-nosnippet>445</span>                <span class="self">self</span>.root.take(),
-<span data-nosnippet>446</span>                <span class="highlight">SeekBySize::new</span>(<span class="number">1</span>),
-<span data-nosnippet>447</span>                EqualSide::Right,
-<span data-nosnippet>448</span>            );
-<span data-nosnippet>449</span>            mid = left;
-<span data-nosnippet>450</span>            <span class="self">self</span>.root = right;
-<span data-nosnippet>451</span>        } <span class="kw">else if </span>index + <span class="number">1 </span>== <span class="self">self</span>.length {
-<span data-nosnippet>452</span>            <span class="kw">let </span>(left, right) = ImplicitTreapSpec::&lt;T&gt;::split(
-<span data-nosnippet>453</span>                <span class="self">self</span>.root.take(),
-<span data-nosnippet>454</span>                <span class="highlight">SeekBySize::new</span>(index),
-<span data-nosnippet>455</span>                EqualSide::Right,
-<span data-nosnippet>456</span>            );
-<span data-nosnippet>457</span>            mid = right;
-<span data-nosnippet>458</span>            <span class="self">self</span>.root = left;
-<span data-nosnippet>459</span>        } <span class="kw">else </span>{
-<span data-nosnippet>460</span>            <span class="kw">let </span>(left, rest) = ImplicitTreapSpec::&lt;T&gt;::split(
-<span data-nosnippet>461</span>                <span class="self">self</span>.root.take(),
-<span data-nosnippet>462</span>                <span class="highlight">SeekBySize::new</span>(index),
-<span data-nosnippet>463</span>                EqualSide::Right,
-<span data-nosnippet>464</span>            );
-<span data-nosnippet>465</span>            <span class="kw">let </span>(middle, right) =
-<span data-nosnippet>466</span>                ImplicitTreapSpec::&lt;T&gt;::split(rest, <span class="highlight">SeekBySize::new</span>(<span class="number">1</span>), EqualSide::Right);
-<span data-nosnippet>467</span>            mid = middle;
-<span data-nosnippet>468</span>            <span class="self">self</span>.root = ImplicitTreapSpec::&lt;T&gt;::merge(left, right);
-<span data-nosnippet>469</span>        }
-<span data-nosnippet>470</span>        <span class="self">self</span>.length -= <span class="number">1</span>;
-<span data-nosnippet>471</span>        <span class="kw">let </span><span class="kw-2">mut </span>node = mid.unwrap();
-<span data-nosnippet>472</span>        ImplicitTreapSpec::&lt;T&gt;::top_down(node.borrow_datamut());
-<span data-nosnippet>473</span>        <span class="kw">let </span>data = <span class="kw">unsafe </span>{ node.into_dying().into_data(<span class="self">self</span>.allocator.deref_mut()) };
-<span data-nosnippet>474</span>        <span class="prelude-val">Some</span>(data.value.key)
-<span data-nosnippet>475</span>    }
-<span data-nosnippet>476</span>
-<span data-nosnippet>477</span>    <span class="kw">pub fn </span>partition_point_acc&lt;F&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, left: usize, <span class="kw-2">mut </span>pred: F) -&gt; usize
-<span data-nosnippet>478</span>    <span class="kw">where
-<span data-nosnippet>479</span>        </span>F: FnMut(<span class="kw-2">&amp;</span>MapAgg&lt;T&gt;) -&gt; bool,
-<span data-nosnippet>480</span>    {
-<span data-nosnippet>481</span>        <span class="kw">let </span><span class="kw-2">mut </span>split3 = Split3::seek_by_size(<span class="kw-2">&amp;mut </span><span class="self">self</span>.root, left..);
-<span data-nosnippet>482</span>        <span class="kw">let </span>front_size = split3
-<span data-nosnippet>483</span>            .left()
-<span data-nosnippet>484</span>            .map(|node| node.into_data().size)
-<span data-nosnippet>485</span>            .unwrap_or_default();
-<span data-nosnippet>486</span>        <span class="kw">let </span>split = split3.split_mid(SeekByAccCond::new(|acc| !pred(acc)), EqualSide::Right);
-<span data-nosnippet>487</span>        <span class="kw">let </span>index = split
-<span data-nosnippet>488</span>            .left()
-<span data-nosnippet>489</span>            .map(|node| node.into_data().size)
-<span data-nosnippet>490</span>            .unwrap_or_default();
-<span data-nosnippet>491</span>        front_size + index
-<span data-nosnippet>492</span>    }
-<span data-nosnippet>493</span>
-<span data-nosnippet>494</span>    <span class="kw">pub fn </span>rpartition_point_acc&lt;F&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, right: usize, <span class="kw-2">mut </span>pred: F) -&gt; usize
-<span data-nosnippet>495</span>    <span class="kw">where
-<span data-nosnippet>496</span>        </span>F: FnMut(<span class="kw-2">&amp;</span>MapAgg&lt;T&gt;) -&gt; bool,
-<span data-nosnippet>497</span>    {
-<span data-nosnippet>498</span>        <span class="kw">let </span><span class="kw-2">mut </span>split3 = Split3::seek_by_size(<span class="kw-2">&amp;mut </span><span class="self">self</span>.root, ..right);
-<span data-nosnippet>499</span>        <span class="kw">let </span>split = split3.split_mid(SeekByRaccCond::new(|acc| !pred(acc)), EqualSide::Left);
-<span data-nosnippet>500</span>        split
-<span data-nosnippet>501</span>            .left()
-<span data-nosnippet>502</span>            .map(|node| node.into_data().size)
-<span data-nosnippet>503</span>            .unwrap_or_default()
-<span data-nosnippet>504</span>    }
-<span data-nosnippet>505</span>
-<span data-nosnippet>506</span>    <span class="kw">pub fn </span>rotate_left(<span class="kw-2">&amp;mut </span><span class="self">self</span>, mid: usize) {
-<span data-nosnippet>507</span>        <span class="macro">assert!</span>(mid &lt;= <span class="self">self</span>.length);
-<span data-nosnippet>508</span>        <span class="kw">if </span>mid == <span class="number">0 </span>|| mid == <span class="self">self</span>.length {
-<span data-nosnippet>509</span>            <span class="kw">return</span>;
-<span data-nosnippet>510</span>        }
-<span data-nosnippet>511</span>        <span class="kw">let </span>(left, right) =
-<span data-nosnippet>512</span>            ImplicitTreapSpec::&lt;T&gt;::split(<span class="self">self</span>.root.take(), <span class="highlight">SeekBySize::new</span>(mid), EqualSide::Right);
-<span data-nosnippet>513</span>        <span class="self">self</span>.root = ImplicitTreapSpec::&lt;T&gt;::merge(right, left);
-<span data-nosnippet>514</span>    }</code></pre></div></div></div></details></div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-BstSeeker-for-SeekBySize%3CSpec%3E" class="impl"><a class="src rightside" href="../../../../src/competitive/data_structure/binary_search_tree/seeker.rs.html#116-135">Source</a><a href="#impl-BstSeeker-for-SeekBySize%3CSpec%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Spec&gt; <a class="trait" href="trait.BstSeeker.html" title="trait competitive::data_structure::binary_search_tree::seeker::BstSeeker">BstSeeker</a> for <a class="struct" href="struct.SeekBySize.html" title="struct competitive::data_structure::binary_search_tree::seeker::SeekBySize">SeekBySize</a>&lt;Spec&gt;<div class="where">where
+<span data-nosnippet>178</span>        <span class="comment">// Splaying the predecessor leaves the left tree ready for a constant-time merge.
+<span data-nosnippet>179</span>        </span><span class="kw">let </span>start = <span class="kw">match </span>range.start_bound() {
+<span data-nosnippet>180</span>            Bound::Included(<span class="kw-2">&amp;</span><span class="number">0</span>) | Bound::Unbounded =&gt; Bound::Unbounded,
+<span data-nosnippet>181</span>            Bound::Included(<span class="kw-2">&amp;</span>index) =&gt; Bound::Excluded(<span class="highlight focus">SeekBySize::new</span>(index - <span class="number">1</span>)),
+<span data-nosnippet>182</span>            Bound::Excluded(<span class="kw-2">&amp;</span>index) =&gt; Bound::Excluded(<span class="highlight">SeekBySize::new</span>(index)),
+<span data-nosnippet>183</span>        };
+<span data-nosnippet>184</span>        <span class="kw">let </span>end = <span class="kw">match </span>range.end_bound() {
+<span data-nosnippet>185</span>            Bound::Included(<span class="kw-2">&amp;</span>index) =&gt; Bound::Included(<span class="highlight">SeekBySize::new</span>(index)),
+<span data-nosnippet>186</span>            Bound::Excluded(<span class="kw-2">&amp;</span>index) =&gt; Bound::Excluded(<span class="highlight">SeekBySize::new</span>(index)),
+<span data-nosnippet>187</span>            Bound::Unbounded =&gt; Bound::Unbounded,
+<span data-nosnippet>188</span>        };
+<span data-nosnippet>189</span>        <span class="self">Self</span>::new(node, start, end)
+<span data-nosnippet>190</span>    }</code></pre></div></div></div></details></div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-BstSeeker-for-SeekBySize%3CSpec%3E" class="impl"><a class="src rightside" href="../../../../src/competitive/data_structure/binary_search_tree/seeker.rs.html#116-135">Source</a><a href="#impl-BstSeeker-for-SeekBySize%3CSpec%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Spec&gt; <a class="trait" href="trait.BstSeeker.html" title="trait competitive::data_structure::binary_search_tree::seeker::BstSeeker">BstSeeker</a> for <a class="struct" href="struct.SeekBySize.html" title="struct competitive::data_structure::binary_search_tree::seeker::SeekBySize">SeekBySize</a>&lt;Spec&gt;<div class="where">where
     Spec: <a class="trait" href="../node/trait.BstSpec.html" title="trait competitive::data_structure::binary_search_tree::node::BstSpec">BstSpec</a>&lt;Data: <a class="trait" href="../data/trait.BstDataAccess.html" title="trait competitive::data_structure::binary_search_tree::data::BstDataAccess">BstDataAccess</a>&lt;<a class="enum" href="../data/marker/enum.Size.html" title="enum competitive::data_structure::binary_search_tree::data::marker::Size">Size</a>, Value = <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;&gt;,</div></h3></section></summary><div class="impl-items"><section id="associatedtype.Spec" class="associatedtype trait-impl"><a class="src rightside" href="../../../../src/competitive/data_structure/binary_search_tree/seeker.rs.html#120">Source</a><a href="#associatedtype.Spec" class="anchor">§</a><h4 class="code-header">type <a href="trait.BstSeeker.html#associatedtype.Spec" class="associatedtype">Spec</a> = Spec</h4></section><section id="method.bst_seek" class="method trait-impl"><a class="src rightside" href="../../../../src/competitive/data_structure/binary_search_tree/seeker.rs.html#122-134">Source</a><a href="#method.bst_seek" class="anchor">§</a><h4 class="code-header">fn <a href="trait.BstSeeker.html#tymethod.bst_seek" class="fn">bst_seek</a>(&amp;mut self, node: <a class="type" href="../node/type.BstImmutRef.html" title="type competitive::data_structure::binary_search_tree::node::BstImmutRef">BstImmutRef</a>&lt;'_, Self::<a class="associatedtype" href="trait.BstSeeker.html#associatedtype.Spec" title="type competitive::data_structure::binary_search_tree::seeker::BstSeeker::Spec">Spec</a>&gt;) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/cmp/enum.Ordering.html" title="enum core::cmp::Ordering">Ordering</a></h4></section></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-SeekBySize%3CSpec%3E" class="impl"><a href="#impl-Forget-for-SeekBySize%3CSpec%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Spec&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.SeekBySize.html" title="struct competitive::data_structure::binary_search_tree::seeker::SeekBySize">SeekBySize</a>&lt;Spec&gt;</h3></section><section id="impl-Freeze-for-SeekBySize%3CSpec%3E" class="impl"><a href="#impl-Freeze-for-SeekBySize%3CSpec%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Spec&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.SeekBySize.html" title="struct competitive::data_structure::binary_search_tree::seeker::SeekBySize">SeekBySize</a>&lt;Spec&gt;<div class="where">where
     <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.fn.html">fn</a>() -&gt; Spec&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,</div></h3></section><section id="impl-Move-for-SeekBySize%3CSpec%3E" class="impl"><a href="#impl-Move-for-SeekBySize%3CSpec%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Spec&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Move.html" title="trait core::marker::Move">Move</a> for <a class="struct" href="struct.SeekBySize.html" title="struct competitive::data_structure::binary_search_tree::seeker::SeekBySize">SeekBySize</a>&lt;Spec&gt;</h3></section><section id="impl-RefUnwindSafe-for-SeekBySize%3CSpec%3E" class="impl"><a href="#impl-RefUnwindSafe-for-SeekBySize%3CSpec%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Spec&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a> for <a class="struct" href="struct.SeekBySize.html" title="struct competitive::data_structure::binary_search_tree::seeker::SeekBySize">SeekBySize</a>&lt;Spec&gt;</h3></section><section id="impl-Send-for-SeekBySize%3CSpec%3E" class="impl"><a href="#impl-Send-for-SeekBySize%3CSpec%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Spec&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a> for <a class="struct" href="struct.SeekBySize.html" title="struct competitive::data_structure::binary_search_tree::seeker::SeekBySize">SeekBySize</a>&lt;Spec&gt;</h3></section><section id="impl-Sync-for-SeekBySize%3CSpec%3E" class="impl"><a href="#impl-Sync-for-SeekBySize%3CSpec%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Spec&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a> for <a class="struct" href="struct.SeekBySize.html" title="struct competitive::data_structure::binary_search_tree::seeker::SeekBySize">SeekBySize</a>&lt;Spec&gt;</h3></section><section id="impl-Unpin-for-SeekBySize%3CSpec%3E" class="impl"><a href="#impl-Unpin-for-SeekBySize%3CSpec%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Spec&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Unpin.html" title="trait core::marker::Unpin">Unpin</a> for <a class="struct" href="struct.SeekBySize.html" title="struct competitive::data_structure::binary_search_tree::seeker::SeekBySize">SeekBySize</a>&lt;Spec&gt;</h3></section><section id="impl-UnsafeUnpin-for-SeekBySize%3CSpec%3E" class="impl"><a href="#impl-UnsafeUnpin-for-SeekBySize%3CSpec%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Spec&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a> for <a class="struct" href="struct.SeekBySize.html" title="struct competitive::data_structure::binary_search_tree::seeker::SeekBySize">SeekBySize</a>&lt;Spec&gt;<div class="where">where
     <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.fn.html">fn</a>() -&gt; Spec&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a>,</div></h3></section><section id="impl-UnwindSafe-for-SeekBySize%3CSpec%3E" class="impl"><a href="#impl-UnwindSafe-for-SeekBySize%3CSpec%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Spec&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.UnwindSafe.html" title="trait core::panic::unwind_safe::UnwindSafe">UnwindSafe</a> for <a class="struct" href="struct.SeekBySize.html" title="struct competitive::data_structure::binary_search_tree::seeker::SeekBySize">SeekBySize</a>&lt;Spec&gt;</h3></section></div><h2 id="blanket-implementations" class="section-header">Blanket Implementations<a href="#blanket-implementations" class="anchor">§</a></h2><div id="blanket-implementations-list"><details class="toggle implementors-toggle"><summary><section id="impl-Any-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/any.rs.html#142">Source</a><a href="#impl-Any-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/any/trait.Any.html" title="trait core::any::Any">Any</a> for T<div class="where">where

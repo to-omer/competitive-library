@@ -876,243 +876,30 @@
 <span data-nosnippet>149</span>        <span class="kw">let </span>data = node.data_mut();
 <span data-nosnippet>150</span>        data.value.agg = agg;
 <span data-nosnippet>151</span>        data.size = size;
-<span data-nosnippet>152</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#119&#34;,&#34;line 119&#34;],[[6,6],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#122&#34;,&#34;line 122&#34;],[[12,12],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#128&#34;,&#34;line 128&#34;],[[15,15],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#131&#34;,&#34;line 131&#34;],[[24,24],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#140&#34;,&#34;line 140&#34;],[[29,29],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#145&#34;,&#34;line 145&#34;],[[229,229],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#345&#34;,&#34;line 345&#34;],[[232,232],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#348&#34;,&#34;line 348&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_treap.rs (<a href="../../../../src/competitive/data_structure/implicit_treap.rs.html#119">line 119</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>116</span>    <span class="kw">fn </span>top_down(<span class="kw-2">mut </span>node: BstDataMutRef&lt;<span class="lifetime">'_</span>, <span class="self">Self</span>&gt;) {
-<span data-nosnippet>117</span>        <span class="kw">if </span>!T::is_act_unit(<span class="kw-2">&amp;</span>node.reborrow().into_data().value.act) {
-<span data-nosnippet>118</span>            <span class="kw">let </span>act = replace(<span class="kw-2">&amp;mut </span>node.data_mut().value.act, T::act_unit());
-<span data-nosnippet>119</span>            <span class="kw">if let </span><span class="prelude-val">Ok</span>(left) = node.reborrow_datamut().left().<span class="highlight focus">descend</span>() {
-<span data-nosnippet>120</span>                <span class="self">Self</span>::update_act(left, <span class="kw-2">&amp;</span>act);
-<span data-nosnippet>121</span>            }
-<span data-nosnippet>122</span>            <span class="kw">if let </span><span class="prelude-val">Ok</span>(right) = node.reborrow_datamut().right().<span class="highlight">descend</span>() {
-<span data-nosnippet>123</span>                <span class="self">Self</span>::update_act(right, <span class="kw-2">&amp;</span>act);
-<span data-nosnippet>124</span>            }
-<span data-nosnippet>125</span>        }
-<span data-nosnippet>126</span>        <span class="kw">if </span>node.reborrow().into_data().rev {
-<span data-nosnippet>127</span>            node.data_mut().rev = <span class="bool-val">false</span>;
-<span data-nosnippet>128</span>            <span class="kw">if let </span><span class="prelude-val">Ok</span>(left) = node.reborrow_datamut().left().<span class="highlight">descend</span>() {
-<span data-nosnippet>129</span>                <span class="self">Self</span>::reverse(left);
-<span data-nosnippet>130</span>            }
-<span data-nosnippet>131</span>            <span class="kw">if let </span><span class="prelude-val">Ok</span>(right) = node.reborrow_datamut().right().<span class="highlight">descend</span>() {
-<span data-nosnippet>132</span>                <span class="self">Self</span>::reverse(right);
-<span data-nosnippet>133</span>            }
-<span data-nosnippet>134</span>        }
-<span data-nosnippet>135</span>    }
-<span data-nosnippet>136</span>
-<span data-nosnippet>137</span>    <span class="kw">fn </span>bottom_up(<span class="kw-2">mut </span>node: BstDataMutRef&lt;<span class="lifetime">'_</span>, <span class="self">Self</span>&gt;) {
-<span data-nosnippet>138</span>        <span class="kw">let </span><span class="kw-2">mut </span>agg = T::single_agg(<span class="kw-2">&amp;</span>node.reborrow().into_data().value.key);
-<span data-nosnippet>139</span>        <span class="kw">let </span><span class="kw-2">mut </span>size = <span class="number">1</span>;
-<span data-nosnippet>140</span>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(left) = node.reborrow().left().<span class="highlight">descend</span>() {
-<span data-nosnippet>141</span>            <span class="kw">let </span>data = left.into_data();
-<span data-nosnippet>142</span>            agg = T::agg_operate(<span class="kw-2">&amp;</span>data.value.agg, <span class="kw-2">&amp;</span>agg);
-<span data-nosnippet>143</span>            size += data.size;
-<span data-nosnippet>144</span>        }
-<span data-nosnippet>145</span>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(right) = node.reborrow().right().<span class="highlight">descend</span>() {
-<span data-nosnippet>146</span>            <span class="kw">let </span>data = right.into_data();
-<span data-nosnippet>147</span>            agg = T::agg_operate(<span class="kw-2">&amp;</span>agg, <span class="kw-2">&amp;</span>data.value.agg);
-<span data-nosnippet>148</span>            size += data.size;
-<span data-nosnippet>149</span>        }
-<span data-nosnippet>150</span>        <span class="kw">let </span>data = node.data_mut();
-<span data-nosnippet>151</span>        data.value.agg = agg;
-<span data-nosnippet>152</span>        data.size = size;
-<span data-nosnippet>153</span>    }
-<span data-nosnippet>154</span>
-<span data-nosnippet>155</span>    <span class="kw">fn </span>merge(
-<span data-nosnippet>156</span>        left: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
-<span data-nosnippet>157</span>        right: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
-<span data-nosnippet>158</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt; {
-<span data-nosnippet>159</span>        <span class="kw">match </span>(left, right) {
-<span data-nosnippet>160</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">None</span>,
-<span data-nosnippet>161</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(node)) | (<span class="prelude-val">Some</span>(node), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Some</span>(node),
-<span data-nosnippet>162</span>            (<span class="prelude-val">Some</span>(<span class="kw-2">mut </span>left), <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>right)) =&gt; <span class="kw">unsafe </span>{
-<span data-nosnippet>163</span>                <span class="kw">if </span>left.reborrow().into_data().priority &gt; right.reborrow().into_data().priority {
-<span data-nosnippet>164</span>                    <span class="self">Self</span>::top_down(left.borrow_datamut());
-<span data-nosnippet>165</span>                    <span class="kw">let </span>lr = left.borrow_mut().right().take();
-<span data-nosnippet>166</span>                    <span class="kw">let </span>lr = <span class="self">Self</span>::merge(lr, <span class="prelude-val">Some</span>(right)).unwrap_unchecked();
-<span data-nosnippet>167</span>                    left.borrow_mut().right().set(lr);
-<span data-nosnippet>168</span>                    <span class="self">Self</span>::bottom_up(left.borrow_datamut());
-<span data-nosnippet>169</span>                    <span class="prelude-val">Some</span>(left)
-<span data-nosnippet>170</span>                } <span class="kw">else </span>{
-<span data-nosnippet>171</span>                    <span class="self">Self</span>::top_down(right.borrow_datamut());
-<span data-nosnippet>172</span>                    <span class="kw">let </span>rl = right.borrow_mut().left().take();
-<span data-nosnippet>173</span>                    <span class="kw">let </span>rl = <span class="self">Self</span>::merge(<span class="prelude-val">Some</span>(left), rl).unwrap_unchecked();
-<span data-nosnippet>174</span>                    right.borrow_mut().left().set(rl);
-<span data-nosnippet>175</span>                    <span class="self">Self</span>::bottom_up(right.borrow_datamut());
-<span data-nosnippet>176</span>                    <span class="prelude-val">Some</span>(right)
-<span data-nosnippet>177</span>                }
-<span data-nosnippet>178</span>            },
-<span data-nosnippet>179</span>        }
-<span data-nosnippet>180</span>    }
-<span data-nosnippet>181</span>
-<span data-nosnippet>182</span>    <span class="kw">fn </span>split&lt;Seeker&gt;(
-<span data-nosnippet>183</span>        node: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
-<span data-nosnippet>184</span>        <span class="kw-2">mut </span>seeker: Seeker,
-<span data-nosnippet>185</span>        equal_side: EqualSide,
-<span data-nosnippet>186</span>    ) -&gt; (<span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;, <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;)
-<span data-nosnippet>187</span>    <span class="kw">where
-<span data-nosnippet>188</span>        </span>Seeker: BstSeeker&lt;Spec = <span class="self">Self</span>&gt;,
-<span data-nosnippet>189</span>    {
-<span data-nosnippet>190</span>        <span class="kw">match </span>node {
-<span data-nosnippet>191</span>            <span class="prelude-val">None </span>=&gt; (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>),
-<span data-nosnippet>192</span>            <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>node) =&gt; {
-<span data-nosnippet>193</span>                <span class="self">Self</span>::top_down(node.borrow_datamut());
-<span data-nosnippet>194</span>                <span class="kw">if </span>equal_side.goes_left(seeker.bst_seek(node.reborrow())) {
-<span data-nosnippet>195</span>                    <span class="kw">unsafe </span>{
-<span data-nosnippet>196</span>                        <span class="kw">let </span>right = node.borrow_mut().right().take();
-<span data-nosnippet>197</span>                        <span class="kw">let </span>(l, r) = <span class="self">Self</span>::split(right, seeker, equal_side);
-<span data-nosnippet>198</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(l) = l {
-<span data-nosnippet>199</span>                            node.borrow_mut().right().set(l);
-<span data-nosnippet>200</span>                        }
-<span data-nosnippet>201</span>                        <span class="self">Self</span>::bottom_up(node.borrow_datamut());
-<span data-nosnippet>202</span>                        (<span class="prelude-val">Some</span>(node), r)
-<span data-nosnippet>203</span>                    }
-<span data-nosnippet>204</span>                } <span class="kw">else </span>{
-<span data-nosnippet>205</span>                    <span class="kw">unsafe </span>{
-<span data-nosnippet>206</span>                        <span class="kw">let </span>left = node.borrow_mut().left().take();
-<span data-nosnippet>207</span>                        <span class="kw">let </span>(l, r) = <span class="self">Self</span>::split(left, seeker, equal_side);
-<span data-nosnippet>208</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(r) = r {
-<span data-nosnippet>209</span>                            node.borrow_mut().left().set(r);
-<span data-nosnippet>210</span>                        }
-<span data-nosnippet>211</span>                        <span class="self">Self</span>::bottom_up(node.borrow_datamut());
-<span data-nosnippet>212</span>                        (l, <span class="prelude-val">Some</span>(node))
-<span data-nosnippet>213</span>                    }
-<span data-nosnippet>214</span>                }
-<span data-nosnippet>215</span>            }
-<span data-nosnippet>216</span>        }
-<span data-nosnippet>217</span>    }
-<span data-nosnippet>218</span>}
-<span data-nosnippet>219</span>
-<span data-nosnippet>220</span><span class="kw">pub struct </span>ImplicitTreap&lt;T, A = MemoryPool&lt;ImplicitTreapNode&lt;T&gt;&gt;&gt;
-<span data-nosnippet>221</span><span class="kw">where
-<span data-nosnippet>222</span>    </span>T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
-<span data-nosnippet>223</span>    A: Allocator&lt;ImplicitTreapNode&lt;T&gt;&gt;,
-<span data-nosnippet>224</span>{
-<span data-nosnippet>225</span>    root: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
-<span data-nosnippet>226</span>    length: usize,
-<span data-nosnippet>227</span>    rng: Xorshift,
-<span data-nosnippet>228</span>    allocator: ManuallyDrop&lt;A&gt;,
-<span data-nosnippet>229</span>    _marker: PhantomData&lt;<span class="kw">fn</span>() -&gt; T&gt;,
-<span data-nosnippet>230</span>}
-<span data-nosnippet>231</span>
-<span data-nosnippet>232</span><span class="kw">impl</span>&lt;T, A&gt; Default <span class="kw">for </span>ImplicitTreap&lt;T, A&gt;
-<span data-nosnippet>233</span><span class="kw">where
-<span data-nosnippet>234</span>    </span>T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
-<span data-nosnippet>235</span>    A: Allocator&lt;ImplicitTreapNode&lt;T&gt;&gt; + Default,
-<span data-nosnippet>236</span>{
-<span data-nosnippet>237</span>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
-<span data-nosnippet>238</span>        <span class="self">Self </span>{
-<span data-nosnippet>239</span>            root: <span class="prelude-val">None</span>,
-<span data-nosnippet>240</span>            length: <span class="number">0</span>,
-<span data-nosnippet>241</span>            rng: Xorshift::new(),
-<span data-nosnippet>242</span>            allocator: ManuallyDrop::new(A::default()),
-<span data-nosnippet>243</span>            _marker: PhantomData,
-<span data-nosnippet>244</span>        }
-<span data-nosnippet>245</span>    }
-<span data-nosnippet>246</span>}
-<span data-nosnippet>247</span>
-<span data-nosnippet>248</span><span class="kw">impl</span>&lt;T, A&gt; Drop <span class="kw">for </span>ImplicitTreap&lt;T, A&gt;
-<span data-nosnippet>249</span><span class="kw">where
-<span data-nosnippet>250</span>    </span>T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
-<span data-nosnippet>251</span>    A: Allocator&lt;ImplicitTreapNode&lt;T&gt;&gt;,
-<span data-nosnippet>252</span>{
-<span data-nosnippet>253</span>    <span class="kw">fn </span>drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
-<span data-nosnippet>254</span>        <span class="kw">unsafe </span>{
-<span data-nosnippet>255</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(root) = <span class="self">self</span>.root.take() {
-<span data-nosnippet>256</span>                root.into_dying().drop_all(<span class="self">self</span>.allocator.deref_mut());
-<span data-nosnippet>257</span>            }
-<span data-nosnippet>258</span>            ManuallyDrop::drop(<span class="kw-2">&amp;mut </span><span class="self">self</span>.allocator);
-<span data-nosnippet>259</span>        }
-<span data-nosnippet>260</span>    }
-<span data-nosnippet>261</span>}
-<span data-nosnippet>262</span>
-<span data-nosnippet>263</span><span class="kw">impl</span>&lt;T&gt; ImplicitTreap&lt;T&gt;
-<span data-nosnippet>264</span><span class="kw">where
-<span data-nosnippet>265</span>    </span>T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
-<span data-nosnippet>266</span>{
-<span data-nosnippet>267</span>    <span class="kw">pub fn </span>new() -&gt; <span class="self">Self </span>{
-<span data-nosnippet>268</span>        <span class="self">Self</span>::default()
-<span data-nosnippet>269</span>    }
-<span data-nosnippet>270</span>
-<span data-nosnippet>271</span>    <span class="kw">pub fn </span>with_capacity(capacity: usize) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>272</span>        <span class="self">Self </span>{
-<span data-nosnippet>273</span>            root: <span class="prelude-val">None</span>,
-<span data-nosnippet>274</span>            length: <span class="number">0</span>,
-<span data-nosnippet>275</span>            rng: Xorshift::new(),
-<span data-nosnippet>276</span>            allocator: ManuallyDrop::new(MemoryPool::with_capacity(capacity)),
-<span data-nosnippet>277</span>            _marker: PhantomData,
-<span data-nosnippet>278</span>        }
-<span data-nosnippet>279</span>    }
-<span data-nosnippet>280</span>}
-<span data-nosnippet>281</span>
-<span data-nosnippet>282</span><span class="kw">impl</span>&lt;T, A&gt; ImplicitTreap&lt;T, A&gt;
-<span data-nosnippet>283</span><span class="kw">where
-<span data-nosnippet>284</span>    </span>T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
-<span data-nosnippet>285</span>    A: Allocator&lt;ImplicitTreapNode&lt;T&gt;&gt;,
-<span data-nosnippet>286</span>{
-<span data-nosnippet>287</span>    <span class="kw">pub fn </span>with_rng(<span class="kw-2">mut </span><span class="self">self</span>, rng: Xorshift) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>288</span>        <span class="self">self</span>.rng = rng;
-<span data-nosnippet>289</span>        <span class="self">self
-<span data-nosnippet>290</span>    </span>}
-<span data-nosnippet>291</span>
-<span data-nosnippet>292</span>    <span class="kw">fn </span>node(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: T::Key) -&gt; ImplicitTreapRoot&lt;T&gt; {
-<span data-nosnippet>293</span>        <span class="kw">unsafe </span>{
-<span data-nosnippet>294</span>            BstRoot::from_data(
-<span data-nosnippet>295</span>                ImplicitTreapData {
-<span data-nosnippet>296</span>                    priority: <span class="self">self</span>.rng.rand64(),
-<span data-nosnippet>297</span>                    value: LazyMapElement::from_key(key),
-<span data-nosnippet>298</span>                    size: <span class="number">1</span>,
-<span data-nosnippet>299</span>                    rev: <span class="bool-val">false</span>,
-<span data-nosnippet>300</span>                },
-<span data-nosnippet>301</span>                <span class="self">self</span>.allocator.deref_mut(),
-<span data-nosnippet>302</span>            )
-<span data-nosnippet>303</span>        }
-<span data-nosnippet>304</span>    }
-<span data-nosnippet>305</span>
-<span data-nosnippet>306</span>    <span class="kw">fn </span>build&lt;I&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, iter: I) -&gt; (<span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;, usize)
-<span data-nosnippet>307</span>    <span class="kw">where
-<span data-nosnippet>308</span>        </span>I: IntoIterator&lt;Item = T::Key&gt;,
-<span data-nosnippet>309</span>    {
-<span data-nosnippet>310</span>        <span class="kw">let </span><span class="kw-2">mut </span>stack = <span class="macro">vec!</span>[];
-<span data-nosnippet>311</span>        <span class="kw">let </span><span class="kw-2">mut </span>len = <span class="number">0</span>;
-<span data-nosnippet>312</span>        <span class="kw">for </span>key <span class="kw">in </span>iter {
-<span data-nosnippet>313</span>            <span class="kw">let </span><span class="kw-2">mut </span>cur = <span class="self">self</span>.node(key).node;
-<span data-nosnippet>314</span>            <span class="kw">let </span><span class="kw-2">mut </span>left = <span class="prelude-val">None</span>;
-<span data-nosnippet>315</span>            <span class="kw">unsafe </span>{
-<span data-nosnippet>316</span>                <span class="kw">while </span>stack
-<span data-nosnippet>317</span>                    .last()
-<span data-nosnippet>318</span>                    .is_some_and(|node: <span class="kw-2">&amp;</span>NonNull&lt;ImplicitTreapNode&lt;T&gt;&gt;| {
-<span data-nosnippet>319</span>                        node.as_ref().data.priority &lt; cur.as_ref().data.priority
-<span data-nosnippet>320</span>                    })
-<span data-nosnippet>321</span>                {
-<span data-nosnippet>322</span>                    left = stack.pop();
-<span data-nosnippet>323</span>                }
-<span data-nosnippet>324</span>                cur.as_mut().child[<span class="number">0</span>] = left;
-<span data-nosnippet>325</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>(parent) = stack.last_mut() {
-<span data-nosnippet>326</span>                    parent.as_mut().child[<span class="number">1</span>] = <span class="prelude-val">Some</span>(cur);
-<span data-nosnippet>327</span>                }
-<span data-nosnippet>328</span>            }
-<span data-nosnippet>329</span>            stack.push(cur);
-<span data-nosnippet>330</span>            len += <span class="number">1</span>;
-<span data-nosnippet>331</span>        }
-<span data-nosnippet>332</span>        <span class="kw">let </span>root = stack
-<span data-nosnippet>333</span>            .first()
-<span data-nosnippet>334</span>            .copied()
-<span data-nosnippet>335</span>            .map(|node| <span class="kw">unsafe </span>{ BstRoot::new_unchecked(node) });
-<span data-nosnippet>336</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>root) = root {
-<span data-nosnippet>337</span>            <span class="self">Self</span>::build_bottom_up(root.borrow_datamut());
-<span data-nosnippet>338</span>            (<span class="prelude-val">Some</span>(root), len)
-<span data-nosnippet>339</span>        } <span class="kw">else </span>{
-<span data-nosnippet>340</span>            (<span class="prelude-val">None</span>, len)
-<span data-nosnippet>341</span>        }
-<span data-nosnippet>342</span>    }
-<span data-nosnippet>343</span>
-<span data-nosnippet>344</span>    <span class="kw">fn </span>build_bottom_up(<span class="kw-2">mut </span>node: BstDataMutRef&lt;<span class="lifetime">'_</span>, ImplicitTreapSpec&lt;T&gt;&gt;) {
-<span data-nosnippet>345</span>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(left) = node.reborrow_datamut().left().<span class="highlight">descend</span>() {
-<span data-nosnippet>346</span>            <span class="self">Self</span>::build_bottom_up(left);
-<span data-nosnippet>347</span>        }
-<span data-nosnippet>348</span>        <span class="kw">if let </span><span class="prelude-val">Ok</span>(right) = node.reborrow_datamut().right().<span class="highlight">descend</span>() {
-<span data-nosnippet>349</span>            <span class="self">Self</span>::build_bottom_up(right);
-<span data-nosnippet>350</span>        }
-<span data-nosnippet>351</span>        ImplicitTreapSpec::&lt;T&gt;::bottom_up(<a href="../algebra/magma.rs.html#56">node</a>);
-<span data-nosnippet>352</span>    }</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../../src/competitive/data_structure/splay_operations.rs.html#399">crates/competitive/src/data_structure/splay_operations.rs</a></li></ul></div></div></details></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-BstEdgeHandle%3CBstNodeRef%3CMut%3C'a%3E,+Spec%3E,+Dir%3E" class="impl"><a class="src rightside" href="../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#537-573">Source</a><a href="#impl-BstEdgeHandle%3CBstNodeRef%3CMut%3C'a%3E,+Spec%3E,+Dir%3E" class="anchor">§</a><h3 class="code-header">impl&lt;'a, Spec, Dir&gt; <a class="struct" href="struct.BstEdgeHandle.html" title="struct competitive::data_structure::binary_search_tree::node::BstEdgeHandle">BstEdgeHandle</a>&lt;<a class="struct" href="struct.BstNodeRef.html" title="struct competitive::data_structure::binary_search_tree::node::BstNodeRef">BstNodeRef</a>&lt;<a class="struct" href="marker/struct.Mut.html" title="struct competitive::data_structure::binary_search_tree::node::marker::Mut">Mut</a>&lt;'a&gt;, Spec&gt;, Dir&gt;<div class="where">where
+<span data-nosnippet>152</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#394&#34;,&#34;line 394&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/splay_operations.rs (<a href="../../../../src/competitive/data_structure/splay_operations.rs.html#394">line 394</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>384</span><span class="kw">pub fn </span>merge&lt;Spec, Data&gt;(
+<span data-nosnippet>385</span>    left: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
+<span data-nosnippet>386</span>    right: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
+<span data-nosnippet>387</span>) -&gt; <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;
+<span data-nosnippet>388</span><span class="kw">where
+<span data-nosnippet>389</span>    </span>Spec: BstSpec&lt;Data = Data, Parent = WithNoParent&lt;Data&gt;&gt;,
+<span data-nosnippet>390</span>{
+<span data-nosnippet>391</span>    <span class="kw">match </span>(left, right) {
+<span data-nosnippet>392</span>        (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">None</span>,
+<span data-nosnippet>393</span>        (<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(root)) | (<span class="prelude-val">Some</span>(root), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Some</span>(root),
+<span data-nosnippet>394</span>        (<span class="prelude-val">Some</span>(left), <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>right)) <span class="kw">if </span>right.reborrow().left().<span class="highlight focus">descend</span>().is_err() =&gt; {
+<span data-nosnippet>395</span>            Spec::top_down(right.borrow_datamut());
+<span data-nosnippet>396</span>            <span class="kw">unsafe </span>{ right.borrow_mut().left_mut().set(left) };
+<span data-nosnippet>397</span>            Spec::bottom_up(right.borrow_datamut());
+<span data-nosnippet>398</span>            <span class="prelude-val">Some</span>(right)
+<span data-nosnippet>399</span>        }
+<span data-nosnippet>400</span>        (<span class="prelude-val">Some</span>(left), <span class="prelude-val">Some</span>(right)) =&gt; {
+<span data-nosnippet>401</span>            <span class="kw">let </span>(<span class="kw">_</span>, <span class="kw-2">mut </span>root) = splay(left, SeekRight::default());
+<span data-nosnippet>402</span>            <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().set(right) };
+<span data-nosnippet>403</span>            Spec::bottom_up(root.borrow_datamut());
+<span data-nosnippet>404</span>            <span class="prelude-val">Some</span>(root)
+<span data-nosnippet>405</span>        }
+<span data-nosnippet>406</span>    }
+<span data-nosnippet>407</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../../src/competitive/data_structure/implicit_treap.rs.html#119">crates/competitive/src/data_structure/implicit_treap.rs</a></li></ul></div></div></details></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-BstEdgeHandle%3CBstNodeRef%3CMut%3C'a%3E,+Spec%3E,+Dir%3E" class="impl"><a class="src rightside" href="../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#537-573">Source</a><a href="#impl-BstEdgeHandle%3CBstNodeRef%3CMut%3C'a%3E,+Spec%3E,+Dir%3E" class="anchor">§</a><h3 class="code-header">impl&lt;'a, Spec, Dir&gt; <a class="struct" href="struct.BstEdgeHandle.html" title="struct competitive::data_structure::binary_search_tree::node::BstEdgeHandle">BstEdgeHandle</a>&lt;<a class="struct" href="struct.BstNodeRef.html" title="struct competitive::data_structure::binary_search_tree::node::BstNodeRef">BstNodeRef</a>&lt;<a class="struct" href="marker/struct.Mut.html" title="struct competitive::data_structure::binary_search_tree::node::marker::Mut">Mut</a>&lt;'a&gt;, Spec&gt;, Dir&gt;<div class="where">where
     Spec: <a class="trait" href="trait.BstSpec.html" title="trait competitive::data_structure::binary_search_tree::node::BstSpec">BstSpec</a>,
     Dir: <a class="trait" href="marker/trait.BstDirection.html" title="trait competitive::data_structure::binary_search_tree::node::marker::BstDirection">BstDirection</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.take" class="method"><a class="src rightside" href="../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#542-552">Source</a><h4 class="code-header">pub unsafe fn <a href="#method.take" class="fn">take</a>(&amp;mut self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="struct.BstNodeRef.html" title="struct competitive::data_structure::binary_search_tree::node::BstNodeRef">BstNodeRef</a>&lt;<a class="enum" href="marker/enum.Owned.html" title="enum competitive::data_structure::binary_search_tree::node::marker::Owned">Owned</a>, Spec&gt;&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#185&#34;,&#34;line 185&#34;],[[9,9],&#34;../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#186&#34;,&#34;line 186&#34;],[[24,24],&#34;../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#201&#34;,&#34;line 201&#34;],[[25,25],&#34;../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#202&#34;,&#34;line 202&#34;],[[49,49],&#34;../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#226&#34;,&#34;line 226&#34;],[[51,51],&#34;../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#228&#34;,&#34;line 228&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/binary_search_tree/node.rs (<a href="../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#185">line 185</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>177</span>    <span class="kw">pub unsafe fn </span>remove_root&lt;Spec&gt;(
 <span data-nosnippet>178</span>        root: <span class="kw-2">&amp;mut </span><span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
@@ -1211,69 +998,78 @@
 <span data-nosnippet>360</span>        <span class="self">self</span>.length -= <span class="number">1</span>;
 <span data-nosnippet>361</span>        <span class="kw">let </span>data = <span class="kw">unsafe </span>{ node.into_dying().into_data(<span class="self">self</span>.allocator.deref_mut()) };
 <span data-nosnippet>362</span>        <span class="prelude-val">Some</span>(data.value.key)
-<span data-nosnippet>363</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#165&#34;,&#34;line 165&#34;],[[17,17],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#172&#34;,&#34;line 172&#34;],[[41,41],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#196&#34;,&#34;line 196&#34;],[[51,51],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#206&#34;,&#34;line 206&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_treap.rs (<a href="../../../../src/competitive/data_structure/implicit_treap.rs.html#165">line 165</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>155</span>    <span class="kw">fn </span>merge(
-<span data-nosnippet>156</span>        left: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
-<span data-nosnippet>157</span>        right: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
-<span data-nosnippet>158</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt; {
-<span data-nosnippet>159</span>        <span class="kw">match </span>(left, right) {
-<span data-nosnippet>160</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">None</span>,
-<span data-nosnippet>161</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(node)) | (<span class="prelude-val">Some</span>(node), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Some</span>(node),
-<span data-nosnippet>162</span>            (<span class="prelude-val">Some</span>(<span class="kw-2">mut </span>left), <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>right)) =&gt; <span class="kw">unsafe </span>{
-<span data-nosnippet>163</span>                <span class="kw">if </span>left.reborrow().into_data().priority &gt; right.reborrow().into_data().priority {
-<span data-nosnippet>164</span>                    <span class="self">Self</span>::top_down(left.borrow_datamut());
-<span data-nosnippet>165</span>                    <span class="kw">let </span>lr = left.borrow_mut().right().<span class="highlight focus">take</span>();
-<span data-nosnippet>166</span>                    <span class="kw">let </span>lr = <span class="self">Self</span>::merge(lr, <span class="prelude-val">Some</span>(right)).unwrap_unchecked();
-<span data-nosnippet>167</span>                    left.borrow_mut().right().set(lr);
-<span data-nosnippet>168</span>                    <span class="self">Self</span>::bottom_up(left.borrow_datamut());
-<span data-nosnippet>169</span>                    <span class="prelude-val">Some</span>(left)
-<span data-nosnippet>170</span>                } <span class="kw">else </span>{
-<span data-nosnippet>171</span>                    <span class="self">Self</span>::top_down(right.borrow_datamut());
-<span data-nosnippet>172</span>                    <span class="kw">let </span>rl = right.borrow_mut().left().<span class="highlight">take</span>();
-<span data-nosnippet>173</span>                    <span class="kw">let </span>rl = <span class="self">Self</span>::merge(<span class="prelude-val">Some</span>(left), rl).unwrap_unchecked();
-<span data-nosnippet>174</span>                    right.borrow_mut().left().set(rl);
-<span data-nosnippet>175</span>                    <span class="self">Self</span>::bottom_up(right.borrow_datamut());
-<span data-nosnippet>176</span>                    <span class="prelude-val">Some</span>(right)
-<span data-nosnippet>177</span>                }
-<span data-nosnippet>178</span>            },
-<span data-nosnippet>179</span>        }
-<span data-nosnippet>180</span>    }
-<span data-nosnippet>181</span>
-<span data-nosnippet>182</span>    <span class="kw">fn </span>split&lt;Seeker&gt;(
-<span data-nosnippet>183</span>        node: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
-<span data-nosnippet>184</span>        <span class="kw-2">mut </span>seeker: Seeker,
-<span data-nosnippet>185</span>        equal_side: EqualSide,
-<span data-nosnippet>186</span>    ) -&gt; (<span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;, <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;)
-<span data-nosnippet>187</span>    <span class="kw">where
-<span data-nosnippet>188</span>        </span>Seeker: BstSeeker&lt;Spec = <span class="self">Self</span>&gt;,
-<span data-nosnippet>189</span>    {
-<span data-nosnippet>190</span>        <span class="kw">match </span>node {
-<span data-nosnippet>191</span>            <span class="prelude-val">None </span>=&gt; (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>),
-<span data-nosnippet>192</span>            <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>node) =&gt; {
-<span data-nosnippet>193</span>                <span class="self">Self</span>::top_down(node.borrow_datamut());
-<span data-nosnippet>194</span>                <span class="kw">if </span>equal_side.goes_left(seeker.bst_seek(node.reborrow())) {
-<span data-nosnippet>195</span>                    <span class="kw">unsafe </span>{
-<span data-nosnippet>196</span>                        <span class="kw">let </span>right = node.borrow_mut().right().<span class="highlight">take</span>();
-<span data-nosnippet>197</span>                        <span class="kw">let </span>(l, r) = <span class="self">Self</span>::split(right, seeker, equal_side);
-<span data-nosnippet>198</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(l) = l {
-<span data-nosnippet>199</span>                            node.borrow_mut().right().set(l);
-<span data-nosnippet>200</span>                        }
-<span data-nosnippet>201</span>                        <span class="self">Self</span>::bottom_up(node.borrow_datamut());
-<span data-nosnippet>202</span>                        (<span class="prelude-val">Some</span>(node), r)
-<span data-nosnippet>203</span>                    }
-<span data-nosnippet>204</span>                } <span class="kw">else </span>{
-<span data-nosnippet>205</span>                    <span class="kw">unsafe </span>{
-<span data-nosnippet>206</span>                        <span class="kw">let </span>left = node.borrow_mut().left().<span class="highlight">take</span>();
-<span data-nosnippet>207</span>                        <span class="kw">let </span>(l, r) = <span class="self">Self</span>::split(left, seeker, equal_side);
-<span data-nosnippet>208</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(r) = r {
-<span data-nosnippet>209</span>                            node.borrow_mut().left().set(r);
-<span data-nosnippet>210</span>                        }
-<span data-nosnippet>211</span>                        <span class="self">Self</span>::bottom_up(node.borrow_datamut());
-<span data-nosnippet>212</span>                        (l, <span class="prelude-val">Some</span>(node))
-<span data-nosnippet>213</span>                    }
-<span data-nosnippet>214</span>                }
-<span data-nosnippet>215</span>            }
-<span data-nosnippet>216</span>        }
-<span data-nosnippet>217</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../../src/competitive/data_structure/treap.rs.html#130&#34;,&#34;line 130&#34;],[[17,17],&#34;../../../../src/competitive/data_structure/treap.rs.html#137&#34;,&#34;line 137&#34;],[[41,41],&#34;../../../../src/competitive/data_structure/treap.rs.html#161&#34;,&#34;line 161&#34;],[[51,51],&#34;../../../../src/competitive/data_structure/treap.rs.html#171&#34;,&#34;line 171&#34;],[[82,82],&#34;../../../../src/competitive/data_structure/treap.rs.html#202&#34;,&#34;line 202&#34;],[[83,83],&#34;../../../../src/competitive/data_structure/treap.rs.html#203&#34;,&#34;line 203&#34;],[[96,96],&#34;../../../../src/competitive/data_structure/treap.rs.html#216&#34;,&#34;line 216&#34;],[[97,97],&#34;../../../../src/competitive/data_structure/treap.rs.html#217&#34;,&#34;line 217&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/treap.rs (<a href="../../../../src/competitive/data_structure/treap.rs.html#130">line 130</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>120</span>    <span class="kw">fn </span>merge(
+<span data-nosnippet>363</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#195&#34;,&#34;line 195&#34;],[[17,17],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#202&#34;,&#34;line 202&#34;],[[42,42],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#227&#34;,&#34;line 227&#34;],[[56,56],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#241&#34;,&#34;line 241&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_treap.rs (<a href="../../../../src/competitive/data_structure/implicit_treap.rs.html#195">line 195</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>185</span>    <span class="kw">fn </span>merge(
+<span data-nosnippet>186</span>        left: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
+<span data-nosnippet>187</span>        right: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
+<span data-nosnippet>188</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt; {
+<span data-nosnippet>189</span>        <span class="kw">match </span>(left, right) {
+<span data-nosnippet>190</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">None</span>,
+<span data-nosnippet>191</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(node)) | (<span class="prelude-val">Some</span>(node), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Some</span>(node),
+<span data-nosnippet>192</span>            (<span class="prelude-val">Some</span>(<span class="kw-2">mut </span>left), <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>right)) =&gt; <span class="kw">unsafe </span>{
+<span data-nosnippet>193</span>                <span class="kw">if </span>left.reborrow().into_data().priority &gt; right.reborrow().into_data().priority {
+<span data-nosnippet>194</span>                    <span class="self">Self</span>::top_down(left.borrow_datamut());
+<span data-nosnippet>195</span>                    <span class="kw">let </span>lr = left.borrow_mut().right().<span class="highlight focus">take</span>();
+<span data-nosnippet>196</span>                    <span class="kw">let </span>lr = <span class="self">Self</span>::merge(lr, <span class="prelude-val">Some</span>(right)).unwrap_unchecked();
+<span data-nosnippet>197</span>                    left.borrow_mut().right().set(lr);
+<span data-nosnippet>198</span>                    <span class="self">Self</span>::bottom_up(left.borrow_datamut());
+<span data-nosnippet>199</span>                    <span class="prelude-val">Some</span>(left)
+<span data-nosnippet>200</span>                } <span class="kw">else </span>{
+<span data-nosnippet>201</span>                    <span class="self">Self</span>::top_down(right.borrow_datamut());
+<span data-nosnippet>202</span>                    <span class="kw">let </span>rl = right.borrow_mut().left().<span class="highlight">take</span>();
+<span data-nosnippet>203</span>                    <span class="kw">let </span>rl = <span class="self">Self</span>::merge(<span class="prelude-val">Some</span>(left), rl).unwrap_unchecked();
+<span data-nosnippet>204</span>                    right.borrow_mut().left().set(rl);
+<span data-nosnippet>205</span>                    <span class="self">Self</span>::bottom_up(right.borrow_datamut());
+<span data-nosnippet>206</span>                    <span class="prelude-val">Some</span>(right)
+<span data-nosnippet>207</span>                }
+<span data-nosnippet>208</span>            },
+<span data-nosnippet>209</span>        }
+<span data-nosnippet>210</span>    }
+<span data-nosnippet>211</span>
+<span data-nosnippet>212</span>    <span class="kw">fn </span>split&lt;Seeker&gt;(
+<span data-nosnippet>213</span>        node: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
+<span data-nosnippet>214</span>        <span class="kw-2">mut </span>seeker: Seeker,
+<span data-nosnippet>215</span>        equal_side: EqualSide,
+<span data-nosnippet>216</span>    ) -&gt; (<span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;, <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;)
+<span data-nosnippet>217</span>    <span class="kw">where
+<span data-nosnippet>218</span>        </span>Seeker: BstSeeker&lt;Spec = <span class="self">Self</span>&gt;,
+<span data-nosnippet>219</span>    {
+<span data-nosnippet>220</span>        <span class="kw">match </span>node {
+<span data-nosnippet>221</span>            <span class="prelude-val">None </span>=&gt; (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>),
+<span data-nosnippet>222</span>            <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>node) =&gt; {
+<span data-nosnippet>223</span>                <span class="self">Self</span>::top_down(node.borrow_datamut());
+<span data-nosnippet>224</span>                <span class="kw">let </span>ordering = seeker.bst_seek(node.reborrow());
+<span data-nosnippet>225</span>                <span class="kw">if </span>equal_side.goes_left(ordering) {
+<span data-nosnippet>226</span>                    <span class="kw">unsafe </span>{
+<span data-nosnippet>227</span>                        <span class="kw">let </span>right = node.borrow_mut().right().<span class="highlight">take</span>();
+<span data-nosnippet>228</span>                        <span class="kw">let </span>(l, r) = <span class="kw">if </span>ordering == Ordering::Equal {
+<span data-nosnippet>229</span>                            (<span class="prelude-val">None</span>, right)
+<span data-nosnippet>230</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>231</span>                            <span class="self">Self</span>::split(right, seeker, equal_side)
+<span data-nosnippet>232</span>                        };
+<span data-nosnippet>233</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(l) = l {
+<span data-nosnippet>234</span>                            node.borrow_mut().right().set(l);
+<span data-nosnippet>235</span>                        }
+<span data-nosnippet>236</span>                        <span class="self">Self</span>::bottom_up(node.borrow_datamut());
+<span data-nosnippet>237</span>                        (<span class="prelude-val">Some</span>(node), r)
+<span data-nosnippet>238</span>                    }
+<span data-nosnippet>239</span>                } <span class="kw">else </span>{
+<span data-nosnippet>240</span>                    <span class="kw">unsafe </span>{
+<span data-nosnippet>241</span>                        <span class="kw">let </span>left = node.borrow_mut().left().<span class="highlight">take</span>();
+<span data-nosnippet>242</span>                        <span class="kw">let </span>(l, r) = <span class="kw">if </span>ordering == Ordering::Equal {
+<span data-nosnippet>243</span>                            (left, <span class="prelude-val">None</span>)
+<span data-nosnippet>244</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>245</span>                            <span class="self">Self</span>::split(left, seeker, equal_side)
+<span data-nosnippet>246</span>                        };
+<span data-nosnippet>247</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(r) = r {
+<span data-nosnippet>248</span>                            node.borrow_mut().left().set(r);
+<span data-nosnippet>249</span>                        }
+<span data-nosnippet>250</span>                        <span class="self">Self</span>::bottom_up(node.borrow_datamut());
+<span data-nosnippet>251</span>                        (l, <span class="prelude-val">Some</span>(node))
+<span data-nosnippet>252</span>                    }
+<span data-nosnippet>253</span>                }
+<span data-nosnippet>254</span>            }
+<span data-nosnippet>255</span>        }
+<span data-nosnippet>256</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../../src/competitive/data_structure/treap.rs.html#130&#34;,&#34;line 130&#34;],[[17,17],&#34;../../../../src/competitive/data_structure/treap.rs.html#137&#34;,&#34;line 137&#34;],[[41,41],&#34;../../../../src/competitive/data_structure/treap.rs.html#161&#34;,&#34;line 161&#34;],[[51,51],&#34;../../../../src/competitive/data_structure/treap.rs.html#171&#34;,&#34;line 171&#34;],[[82,82],&#34;../../../../src/competitive/data_structure/treap.rs.html#202&#34;,&#34;line 202&#34;],[[83,83],&#34;../../../../src/competitive/data_structure/treap.rs.html#203&#34;,&#34;line 203&#34;],[[96,96],&#34;../../../../src/competitive/data_structure/treap.rs.html#216&#34;,&#34;line 216&#34;],[[97,97],&#34;../../../../src/competitive/data_structure/treap.rs.html#217&#34;,&#34;line 217&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/treap.rs (<a href="../../../../src/competitive/data_structure/treap.rs.html#130">line 130</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>120</span>    <span class="kw">fn </span>merge(
 <span data-nosnippet>121</span>        left: <span class="prelude-ty">Option</span>&lt;TreapRoot&lt;M, L&gt;&gt;,
 <span data-nosnippet>122</span>        right: <span class="prelude-ty">Option</span>&lt;TreapRoot&lt;M, L&gt;&gt;,
 <span data-nosnippet>123</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;TreapRoot&lt;M, L&gt;&gt; {
@@ -1463,210 +1259,202 @@
 <span data-nosnippet>310</span>        <span class="self">self</span>.length -= <span class="number">1</span>;
 <span data-nosnippet>311</span>        <span class="kw">let </span>data = <span class="kw">unsafe </span>{ node.into_dying().into_data(<span class="self">self</span>.allocator.deref_mut()) };
 <span data-nosnippet>312</span>        (data.key, data.value)
-<span data-nosnippet>313</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[45,45],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#279&#34;,&#34;line 279&#34;],[[52,52],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#286&#34;,&#34;line 286&#34;],[[59,59],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#293&#34;,&#34;line 293&#34;],[[75,75],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#309&#34;,&#34;line 309&#34;],[[90,90],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#324&#34;,&#34;line 324&#34;],[[97,97],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#331&#34;,&#34;line 331&#34;],[[115,115],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#349&#34;,&#34;line 349&#34;],[[122,122],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#356&#34;,&#34;line 356&#34;],[[136,136],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#370&#34;,&#34;line 370&#34;],[[137,137],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#371&#34;,&#34;line 371&#34;],[[195,195],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#429&#34;,&#34;line 429&#34;],[[199,199],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#433&#34;,&#34;line 433&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/splay_operations.rs (<a href="../../../../src/competitive/data_structure/splay_operations.rs.html#279">line 279</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>234</span><span class="kw">pub fn </span>splay&lt;Spec, Data, Seeker&gt;(
-<span data-nosnippet>235</span>    root: BstRoot&lt;Spec&gt;,
-<span data-nosnippet>236</span>    <span class="kw-2">mut </span>seeker: Seeker,
-<span data-nosnippet>237</span>) -&gt; (Ordering, BstRoot&lt;Spec&gt;)
-<span data-nosnippet>238</span><span class="kw">where
-<span data-nosnippet>239</span>    </span>Spec: BstSpec&lt;Data = Data, Parent = WithNoParent&lt;Data&gt;&gt;,
-<span data-nosnippet>240</span>    Seeker: BstSeeker&lt;Spec = Spec&gt;,
-<span data-nosnippet>241</span>{
-<span data-nosnippet>242</span>    <span class="kw">let </span><span class="kw-2">mut </span>root = root;
-<span data-nosnippet>243</span>    <span class="kw">let </span><span class="kw-2">mut </span>left_subtree = <span class="prelude-val">None</span>;
-<span data-nosnippet>244</span>    <span class="kw">let </span><span class="kw-2">mut </span>right_subtree = <span class="prelude-val">None</span>;
-<span data-nosnippet>245</span>    <span class="kw">let </span><span class="kw-2">mut </span>left_entry = <span class="kw-2">&amp;mut </span>left_subtree;
-<span data-nosnippet>246</span>    <span class="kw">let </span><span class="kw-2">mut </span>right_entry = <span class="kw-2">&amp;mut </span>right_subtree;
-<span data-nosnippet>247</span>    <span class="kw">let </span><span class="kw-2">mut </span>inline_stack = [<span class="prelude-val">None</span>; <span class="number">24</span>];
-<span data-nosnippet>248</span>    <span class="kw">let </span><span class="kw-2">mut </span>inline_len = <span class="number">0</span>;
-<span data-nosnippet>249</span>    <span class="kw">let </span><span class="kw-2">mut </span>overflow_stack = <span class="macro">vec!</span>[];
-<span data-nosnippet>250</span>
-<span data-nosnippet>251</span>    <span class="macro">macro_rules!</span> push_node {
-<span data-nosnippet>252</span>        (<span class="macro-nonterminal">$node</span>:expr) =&gt; {
-<span data-nosnippet>253</span>            <span class="kw">if </span>inline_len &lt; inline_stack.len() {
-<span data-nosnippet>254</span>                inline_stack[inline_len] = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>);
-<span data-nosnippet>255</span>                inline_len += <span class="number">1</span>;
-<span data-nosnippet>256</span>            } <span class="kw">else </span>{
-<span data-nosnippet>257</span>                overflow_stack.push(<span class="macro-nonterminal">$node</span>);
-<span data-nosnippet>258</span>            }
-<span data-nosnippet>259</span>        };
-<span data-nosnippet>260</span>    }
-<span data-nosnippet>261</span>
-<span data-nosnippet>262</span>    <span class="macro">macro_rules!</span> add {
-<span data-nosnippet>263</span>        (@left <span class="macro-nonterminal">$node</span>:ident) =&gt; {
-<span data-nosnippet>264</span>            <span class="kw-2">*</span>left_entry = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>.node);
-<span data-nosnippet>265</span>            <span class="macro">push_node!</span>(<span class="macro-nonterminal">$node</span>.node);
-<span data-nosnippet>266</span>            left_entry = <span class="kw">unsafe </span>{ <span class="kw-2">&amp;mut </span><span class="macro-nonterminal">$node</span>.node.as_mut().child[<span class="number">1</span>] };
-<span data-nosnippet>267</span>        };
-<span data-nosnippet>268</span>        (@right <span class="macro-nonterminal">$node</span>:ident) =&gt; {
-<span data-nosnippet>269</span>            <span class="kw-2">*</span>right_entry = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>.node);
-<span data-nosnippet>270</span>            <span class="macro">push_node!</span>(<span class="macro-nonterminal">$node</span>.node);
-<span data-nosnippet>271</span>            right_entry = <span class="kw">unsafe </span>{ <span class="kw-2">&amp;mut </span><span class="macro-nonterminal">$node</span>.node.as_mut().child[<span class="number">0</span>] };
-<span data-nosnippet>272</span>        };
-<span data-nosnippet>273</span>    }
-<span data-nosnippet>274</span>
-<span data-nosnippet>275</span>    <span class="kw">let </span>root_ordering = <span class="kw">loop </span>{
-<span data-nosnippet>276</span>        Spec::top_down(root.borrow_datamut());
-<span data-nosnippet>277</span>        <span class="kw">match </span>seeker.bst_seek(root.reborrow()) {
-<span data-nosnippet>278</span>            Ordering::Greater =&gt; {
-<span data-nosnippet>279</span>                <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>child) = (<span class="kw">unsafe </span>{ root.borrow_mut().left_mut().<span class="highlight focus">take</span>() }) <span class="kw">else </span>{
-<span data-nosnippet>280</span>                    <span class="kw">break </span>Ordering::Greater;
-<span data-nosnippet>281</span>                };
-<span data-nosnippet>282</span>                Spec::top_down(child.borrow_datamut());
-<span data-nosnippet>283</span>                <span class="kw">match </span>seeker.bst_seek(child.reborrow()) {
-<span data-nosnippet>284</span>                    Ordering::Greater =&gt; {
-<span data-nosnippet>285</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>grandchild) =
-<span data-nosnippet>286</span>                            (<span class="kw">unsafe </span>{ child.borrow_mut().left_mut().<span class="highlight">take</span>() })
-<span data-nosnippet>287</span>                        <span class="kw">else </span>{
-<span data-nosnippet>288</span>                            <span class="macro">add!</span>(@right root);
-<span data-nosnippet>289</span>                            root = child;
-<span data-nosnippet>290</span>                            <span class="kw">break </span>Ordering::Greater;
-<span data-nosnippet>291</span>                        };
-<span data-nosnippet>292</span>                        Spec::top_down(grandchild.borrow_datamut());
-<span data-nosnippet>293</span>                        <span class="kw">let </span>child_right = <span class="kw">unsafe </span>{ child.borrow_mut().right_mut().<span class="highlight">take</span>() };
-<span data-nosnippet>294</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(child_right) = child_right {
-<span data-nosnippet>295</span>                            <span class="kw">unsafe </span>{ root.borrow_mut().left_mut().set(child_right) };
-<span data-nosnippet>296</span>                        }
-<span data-nosnippet>297</span>                        Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>298</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().right_mut().set(root) };
-<span data-nosnippet>299</span>                        <span class="macro">add!</span>(@right child);
-<span data-nosnippet>300</span>                        root = grandchild;
-<span data-nosnippet>301</span>                    }
-<span data-nosnippet>302</span>                    Ordering::Equal =&gt; {
-<span data-nosnippet>303</span>                        <span class="macro">add!</span>(@right root);
-<span data-nosnippet>304</span>                        root = child;
-<span data-nosnippet>305</span>                        <span class="kw">break </span>Ordering::Equal;
-<span data-nosnippet>306</span>                    }
-<span data-nosnippet>307</span>                    Ordering::Less =&gt; {
-<span data-nosnippet>308</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>grandchild) =
-<span data-nosnippet>309</span>                            (<span class="kw">unsafe </span>{ child.borrow_mut().right_mut().<span class="highlight">take</span>() })
+<span data-nosnippet>313</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[45,45],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#282&#34;,&#34;line 282&#34;],[[51,51],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#288&#34;,&#34;line 288&#34;],[[57,57],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#294&#34;,&#34;line 294&#34;],[[72,72],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#309&#34;,&#34;line 309&#34;],[[86,86],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#323&#34;,&#34;line 323&#34;],[[92,92],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#329&#34;,&#34;line 329&#34;],[[108,108],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#345&#34;,&#34;line 345&#34;],[[114,114],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#351&#34;,&#34;line 351&#34;],[[128,128],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#365&#34;,&#34;line 365&#34;],[[129,129],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#366&#34;,&#34;line 366&#34;],[[187,187],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#424&#34;,&#34;line 424&#34;],[[191,191],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#428&#34;,&#34;line 428&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/splay_operations.rs (<a href="../../../../src/competitive/data_structure/splay_operations.rs.html#282">line 282</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>237</span><span class="kw">pub fn </span>splay&lt;Spec, Data, Seeker&gt;(
+<span data-nosnippet>238</span>    root: BstRoot&lt;Spec&gt;,
+<span data-nosnippet>239</span>    <span class="kw-2">mut </span>seeker: Seeker,
+<span data-nosnippet>240</span>) -&gt; (Ordering, BstRoot&lt;Spec&gt;)
+<span data-nosnippet>241</span><span class="kw">where
+<span data-nosnippet>242</span>    </span>Spec: BstSpec&lt;Data = Data, Parent = WithNoParent&lt;Data&gt;&gt;,
+<span data-nosnippet>243</span>    Seeker: BstSeeker&lt;Spec = Spec&gt;,
+<span data-nosnippet>244</span>{
+<span data-nosnippet>245</span>    <span class="kw">let </span><span class="kw-2">mut </span>root = root;
+<span data-nosnippet>246</span>    <span class="kw">let </span><span class="kw-2">mut </span>left_subtree = <span class="prelude-val">None</span>;
+<span data-nosnippet>247</span>    <span class="kw">let </span><span class="kw-2">mut </span>right_subtree = <span class="prelude-val">None</span>;
+<span data-nosnippet>248</span>    <span class="kw">let </span><span class="kw-2">mut </span>left_entry = <span class="kw-2">&amp;mut </span>left_subtree;
+<span data-nosnippet>249</span>    <span class="kw">let </span><span class="kw-2">mut </span>right_entry = <span class="kw-2">&amp;mut </span>right_subtree;
+<span data-nosnippet>250</span>    <span class="kw">let </span><span class="kw-2">mut </span>inline_stack = [<span class="prelude-val">None</span>; <span class="number">24</span>];
+<span data-nosnippet>251</span>    <span class="kw">let </span><span class="kw-2">mut </span>inline_len = <span class="number">0</span>;
+<span data-nosnippet>252</span>    <span class="kw">let </span><span class="kw-2">mut </span>overflow_stack = <span class="macro">vec!</span>[];
+<span data-nosnippet>253</span>
+<span data-nosnippet>254</span>    <span class="macro">macro_rules!</span> push_node {
+<span data-nosnippet>255</span>        (<span class="macro-nonterminal">$node</span>:expr) =&gt; {
+<span data-nosnippet>256</span>            <span class="kw">if </span>inline_len &lt; inline_stack.len() {
+<span data-nosnippet>257</span>                inline_stack[inline_len] = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>);
+<span data-nosnippet>258</span>                inline_len += <span class="number">1</span>;
+<span data-nosnippet>259</span>            } <span class="kw">else </span>{
+<span data-nosnippet>260</span>                overflow_stack.push(<span class="macro-nonterminal">$node</span>);
+<span data-nosnippet>261</span>            }
+<span data-nosnippet>262</span>        };
+<span data-nosnippet>263</span>    }
+<span data-nosnippet>264</span>
+<span data-nosnippet>265</span>    <span class="macro">macro_rules!</span> add {
+<span data-nosnippet>266</span>        (@left <span class="macro-nonterminal">$node</span>:ident) =&gt; {
+<span data-nosnippet>267</span>            <span class="kw-2">*</span>left_entry = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>.node);
+<span data-nosnippet>268</span>            <span class="macro">push_node!</span>(<span class="macro-nonterminal">$node</span>.node);
+<span data-nosnippet>269</span>            left_entry = <span class="kw">unsafe </span>{ <span class="kw-2">&amp;mut </span><span class="macro-nonterminal">$node</span>.node.as_mut().child[<span class="number">1</span>] };
+<span data-nosnippet>270</span>        };
+<span data-nosnippet>271</span>        (@right <span class="macro-nonterminal">$node</span>:ident) =&gt; {
+<span data-nosnippet>272</span>            <span class="kw-2">*</span>right_entry = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>.node);
+<span data-nosnippet>273</span>            <span class="macro">push_node!</span>(<span class="macro-nonterminal">$node</span>.node);
+<span data-nosnippet>274</span>            right_entry = <span class="kw">unsafe </span>{ <span class="kw-2">&amp;mut </span><span class="macro-nonterminal">$node</span>.node.as_mut().child[<span class="number">0</span>] };
+<span data-nosnippet>275</span>        };
+<span data-nosnippet>276</span>    }
+<span data-nosnippet>277</span>
+<span data-nosnippet>278</span>    <span class="kw">let </span>root_ordering = <span class="kw">loop </span>{
+<span data-nosnippet>279</span>        Spec::top_down(root.borrow_datamut());
+<span data-nosnippet>280</span>        <span class="kw">match </span>seeker.bst_seek(root.reborrow()) {
+<span data-nosnippet>281</span>            Ordering::Greater =&gt; {
+<span data-nosnippet>282</span>                <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>child) = (<span class="kw">unsafe </span>{ root.borrow_mut().left_mut().<span class="highlight focus">take</span>() }) <span class="kw">else </span>{
+<span data-nosnippet>283</span>                    <span class="kw">break </span>Ordering::Greater;
+<span data-nosnippet>284</span>                };
+<span data-nosnippet>285</span>                Spec::top_down(child.borrow_datamut());
+<span data-nosnippet>286</span>                <span class="kw">match </span>seeker.bst_seek(child.reborrow()) {
+<span data-nosnippet>287</span>                    Ordering::Greater =&gt; {
+<span data-nosnippet>288</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(grandchild) = (<span class="kw">unsafe </span>{ child.borrow_mut().left_mut().<span class="highlight">take</span>() })
+<span data-nosnippet>289</span>                        <span class="kw">else </span>{
+<span data-nosnippet>290</span>                            <span class="macro">add!</span>(@right root);
+<span data-nosnippet>291</span>                            root = child;
+<span data-nosnippet>292</span>                            <span class="kw">break </span>Ordering::Greater;
+<span data-nosnippet>293</span>                        };
+<span data-nosnippet>294</span>                        <span class="kw">let </span>child_right = <span class="kw">unsafe </span>{ child.borrow_mut().right_mut().<span class="highlight">take</span>() };
+<span data-nosnippet>295</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(child_right) = child_right {
+<span data-nosnippet>296</span>                            <span class="kw">unsafe </span>{ root.borrow_mut().left_mut().set(child_right) };
+<span data-nosnippet>297</span>                        }
+<span data-nosnippet>298</span>                        Spec::bottom_up(root.borrow_datamut());
+<span data-nosnippet>299</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().right_mut().set(root) };
+<span data-nosnippet>300</span>                        <span class="macro">add!</span>(@right child);
+<span data-nosnippet>301</span>                        root = grandchild;
+<span data-nosnippet>302</span>                    }
+<span data-nosnippet>303</span>                    Ordering::Equal =&gt; {
+<span data-nosnippet>304</span>                        <span class="macro">add!</span>(@right root);
+<span data-nosnippet>305</span>                        root = child;
+<span data-nosnippet>306</span>                        <span class="kw">break </span>Ordering::Equal;
+<span data-nosnippet>307</span>                    }
+<span data-nosnippet>308</span>                    Ordering::Less =&gt; {
+<span data-nosnippet>309</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(grandchild) = (<span class="kw">unsafe </span>{ child.borrow_mut().right_mut().<span class="highlight">take</span>() })
 <span data-nosnippet>310</span>                        <span class="kw">else </span>{
 <span data-nosnippet>311</span>                            <span class="macro">add!</span>(@right root);
 <span data-nosnippet>312</span>                            root = child;
 <span data-nosnippet>313</span>                            <span class="kw">break </span>Ordering::Less;
 <span data-nosnippet>314</span>                        };
-<span data-nosnippet>315</span>                        Spec::top_down(grandchild.borrow_datamut());
-<span data-nosnippet>316</span>                        <span class="macro">add!</span>(@right root);
-<span data-nosnippet>317</span>                        <span class="macro">add!</span>(@left child);
-<span data-nosnippet>318</span>                        root = grandchild;
-<span data-nosnippet>319</span>                    }
-<span data-nosnippet>320</span>                }
-<span data-nosnippet>321</span>            }
-<span data-nosnippet>322</span>            Ordering::Equal =&gt; <span class="kw">break </span>Ordering::Equal,
-<span data-nosnippet>323</span>            Ordering::Less =&gt; {
-<span data-nosnippet>324</span>                <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>child) = (<span class="kw">unsafe </span>{ root.borrow_mut().right_mut().<span class="highlight">take</span>() }) <span class="kw">else </span>{
-<span data-nosnippet>325</span>                    <span class="kw">break </span>Ordering::Less;
-<span data-nosnippet>326</span>                };
-<span data-nosnippet>327</span>                Spec::top_down(child.borrow_datamut());
-<span data-nosnippet>328</span>                <span class="kw">match </span>seeker.bst_seek(child.reborrow()) {
-<span data-nosnippet>329</span>                    Ordering::Greater =&gt; {
-<span data-nosnippet>330</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>grandchild) =
-<span data-nosnippet>331</span>                            (<span class="kw">unsafe </span>{ child.borrow_mut().left_mut().<span class="highlight">take</span>() })
-<span data-nosnippet>332</span>                        <span class="kw">else </span>{
-<span data-nosnippet>333</span>                            <span class="macro">add!</span>(@left root);
-<span data-nosnippet>334</span>                            root = child;
-<span data-nosnippet>335</span>                            <span class="kw">break </span>Ordering::Greater;
-<span data-nosnippet>336</span>                        };
-<span data-nosnippet>337</span>                        Spec::top_down(grandchild.borrow_datamut());
-<span data-nosnippet>338</span>                        <span class="macro">add!</span>(@left root);
-<span data-nosnippet>339</span>                        <span class="macro">add!</span>(@right child);
-<span data-nosnippet>340</span>                        root = grandchild;
-<span data-nosnippet>341</span>                    }
-<span data-nosnippet>342</span>                    Ordering::Equal =&gt; {
-<span data-nosnippet>343</span>                        <span class="macro">add!</span>(@left root);
-<span data-nosnippet>344</span>                        root = child;
-<span data-nosnippet>345</span>                        <span class="kw">break </span>Ordering::Equal;
-<span data-nosnippet>346</span>                    }
-<span data-nosnippet>347</span>                    Ordering::Less =&gt; {
-<span data-nosnippet>348</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>grandchild) =
-<span data-nosnippet>349</span>                            (<span class="kw">unsafe </span>{ child.borrow_mut().right_mut().<span class="highlight">take</span>() })
-<span data-nosnippet>350</span>                        <span class="kw">else </span>{
-<span data-nosnippet>351</span>                            <span class="macro">add!</span>(@left root);
-<span data-nosnippet>352</span>                            root = child;
-<span data-nosnippet>353</span>                            <span class="kw">break </span>Ordering::Less;
-<span data-nosnippet>354</span>                        };
-<span data-nosnippet>355</span>                        Spec::top_down(grandchild.borrow_datamut());
-<span data-nosnippet>356</span>                        <span class="kw">let </span>child_left = <span class="kw">unsafe </span>{ child.borrow_mut().left_mut().<span class="highlight">take</span>() };
-<span data-nosnippet>357</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(child_left) = child_left {
-<span data-nosnippet>358</span>                            <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().set(child_left) };
-<span data-nosnippet>359</span>                        }
-<span data-nosnippet>360</span>                        Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>361</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().left_mut().set(root) };
-<span data-nosnippet>362</span>                        <span class="macro">add!</span>(@left child);
-<span data-nosnippet>363</span>                        root = grandchild;
-<span data-nosnippet>364</span>                    }
-<span data-nosnippet>365</span>                }
-<span data-nosnippet>366</span>            }
-<span data-nosnippet>367</span>        }
-<span data-nosnippet>368</span>    };
-<span data-nosnippet>369</span>
-<span data-nosnippet>370</span>    <span class="kw-2">*</span>left_entry = <span class="kw">unsafe </span>{ root.borrow_mut().left_mut().<span class="highlight">take</span>() }.map(|node| node.node);
-<span data-nosnippet>371</span>    <span class="kw-2">*</span>right_entry = <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().<span class="highlight">take</span>() }.map(|node| node.node);
-<span data-nosnippet>372</span>    <span class="kw">unsafe </span>{
-<span data-nosnippet>373</span>        root.node.as_mut().child[<span class="number">0</span>] = left_subtree;
-<span data-nosnippet>374</span>        root.node.as_mut().child[<span class="number">1</span>] = right_subtree;
-<span data-nosnippet>375</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>(node) = overflow_stack.pop() {
+<span data-nosnippet>315</span>                        <span class="macro">add!</span>(@right root);
+<span data-nosnippet>316</span>                        <span class="macro">add!</span>(@left child);
+<span data-nosnippet>317</span>                        root = grandchild;
+<span data-nosnippet>318</span>                    }
+<span data-nosnippet>319</span>                }
+<span data-nosnippet>320</span>            }
+<span data-nosnippet>321</span>            Ordering::Equal =&gt; <span class="kw">break </span>Ordering::Equal,
+<span data-nosnippet>322</span>            Ordering::Less =&gt; {
+<span data-nosnippet>323</span>                <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>child) = (<span class="kw">unsafe </span>{ root.borrow_mut().right_mut().<span class="highlight">take</span>() }) <span class="kw">else </span>{
+<span data-nosnippet>324</span>                    <span class="kw">break </span>Ordering::Less;
+<span data-nosnippet>325</span>                };
+<span data-nosnippet>326</span>                Spec::top_down(child.borrow_datamut());
+<span data-nosnippet>327</span>                <span class="kw">match </span>seeker.bst_seek(child.reborrow()) {
+<span data-nosnippet>328</span>                    Ordering::Greater =&gt; {
+<span data-nosnippet>329</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(grandchild) = (<span class="kw">unsafe </span>{ child.borrow_mut().left_mut().<span class="highlight">take</span>() })
+<span data-nosnippet>330</span>                        <span class="kw">else </span>{
+<span data-nosnippet>331</span>                            <span class="macro">add!</span>(@left root);
+<span data-nosnippet>332</span>                            root = child;
+<span data-nosnippet>333</span>                            <span class="kw">break </span>Ordering::Greater;
+<span data-nosnippet>334</span>                        };
+<span data-nosnippet>335</span>                        <span class="macro">add!</span>(@left root);
+<span data-nosnippet>336</span>                        <span class="macro">add!</span>(@right child);
+<span data-nosnippet>337</span>                        root = grandchild;
+<span data-nosnippet>338</span>                    }
+<span data-nosnippet>339</span>                    Ordering::Equal =&gt; {
+<span data-nosnippet>340</span>                        <span class="macro">add!</span>(@left root);
+<span data-nosnippet>341</span>                        root = child;
+<span data-nosnippet>342</span>                        <span class="kw">break </span>Ordering::Equal;
+<span data-nosnippet>343</span>                    }
+<span data-nosnippet>344</span>                    Ordering::Less =&gt; {
+<span data-nosnippet>345</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(grandchild) = (<span class="kw">unsafe </span>{ child.borrow_mut().right_mut().<span class="highlight">take</span>() })
+<span data-nosnippet>346</span>                        <span class="kw">else </span>{
+<span data-nosnippet>347</span>                            <span class="macro">add!</span>(@left root);
+<span data-nosnippet>348</span>                            root = child;
+<span data-nosnippet>349</span>                            <span class="kw">break </span>Ordering::Less;
+<span data-nosnippet>350</span>                        };
+<span data-nosnippet>351</span>                        <span class="kw">let </span>child_left = <span class="kw">unsafe </span>{ child.borrow_mut().left_mut().<span class="highlight">take</span>() };
+<span data-nosnippet>352</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(child_left) = child_left {
+<span data-nosnippet>353</span>                            <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().set(child_left) };
+<span data-nosnippet>354</span>                        }
+<span data-nosnippet>355</span>                        Spec::bottom_up(root.borrow_datamut());
+<span data-nosnippet>356</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().left_mut().set(root) };
+<span data-nosnippet>357</span>                        <span class="macro">add!</span>(@left child);
+<span data-nosnippet>358</span>                        root = grandchild;
+<span data-nosnippet>359</span>                    }
+<span data-nosnippet>360</span>                }
+<span data-nosnippet>361</span>            }
+<span data-nosnippet>362</span>        }
+<span data-nosnippet>363</span>    };
+<span data-nosnippet>364</span>
+<span data-nosnippet>365</span>    <span class="kw-2">*</span>left_entry = <span class="kw">unsafe </span>{ root.borrow_mut().left_mut().<span class="highlight">take</span>() }.map(|node| node.node);
+<span data-nosnippet>366</span>    <span class="kw-2">*</span>right_entry = <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().<span class="highlight">take</span>() }.map(|node| node.node);
+<span data-nosnippet>367</span>    <span class="kw">unsafe </span>{
+<span data-nosnippet>368</span>        root.node.as_mut().child[<span class="number">0</span>] = left_subtree;
+<span data-nosnippet>369</span>        root.node.as_mut().child[<span class="number">1</span>] = right_subtree;
+<span data-nosnippet>370</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>(node) = overflow_stack.pop() {
+<span data-nosnippet>371</span>            Spec::bottom_up(BstRoot::new_unchecked(node).borrow_datamut());
+<span data-nosnippet>372</span>        }
+<span data-nosnippet>373</span>        <span class="kw">while </span>inline_len &gt; <span class="number">0 </span>{
+<span data-nosnippet>374</span>            inline_len -= <span class="number">1</span>;
+<span data-nosnippet>375</span>            <span class="kw">let </span>node = inline_stack[inline_len].unwrap_unchecked();
 <span data-nosnippet>376</span>            Spec::bottom_up(BstRoot::new_unchecked(node).borrow_datamut());
 <span data-nosnippet>377</span>        }
-<span data-nosnippet>378</span>        <span class="kw">while </span>inline_len &gt; <span class="number">0 </span>{
-<span data-nosnippet>379</span>            inline_len -= <span class="number">1</span>;
-<span data-nosnippet>380</span>            <span class="kw">let </span>node = inline_stack[inline_len].unwrap_unchecked();
-<span data-nosnippet>381</span>            Spec::bottom_up(BstRoot::new_unchecked(node).borrow_datamut());
-<span data-nosnippet>382</span>        }
-<span data-nosnippet>383</span>    }
-<span data-nosnippet>384</span>    Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>385</span>    (root_ordering, root)
-<span data-nosnippet>386</span>}
-<span data-nosnippet>387</span>
-<span data-nosnippet>388</span><span class="attr">#[inline]
-<span data-nosnippet>389</span></span><span class="kw">pub fn </span>merge&lt;Spec, Data&gt;(
-<span data-nosnippet>390</span>    left: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
-<span data-nosnippet>391</span>    right: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
-<span data-nosnippet>392</span>) -&gt; <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;
-<span data-nosnippet>393</span><span class="kw">where
-<span data-nosnippet>394</span>    </span>Spec: BstSpec&lt;Data = Data, Parent = WithNoParent&lt;Data&gt;&gt;,
-<span data-nosnippet>395</span>{
-<span data-nosnippet>396</span>    <span class="kw">match </span>(left, right) {
-<span data-nosnippet>397</span>        (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">None</span>,
-<span data-nosnippet>398</span>        (<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(root)) | (<span class="prelude-val">Some</span>(root), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Some</span>(root),
-<span data-nosnippet>399</span>        (<span class="prelude-val">Some</span>(left), <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>right)) <span class="kw">if </span>right.reborrow().left().descend().is_err() =&gt; {
-<span data-nosnippet>400</span>            Spec::top_down(right.borrow_datamut());
-<span data-nosnippet>401</span>            <span class="kw">unsafe </span>{ right.borrow_mut().left_mut().set(left) };
-<span data-nosnippet>402</span>            Spec::bottom_up(right.borrow_datamut());
-<span data-nosnippet>403</span>            <span class="prelude-val">Some</span>(right)
-<span data-nosnippet>404</span>        }
-<span data-nosnippet>405</span>        (<span class="prelude-val">Some</span>(left), <span class="prelude-val">Some</span>(right)) =&gt; {
-<span data-nosnippet>406</span>            <span class="kw">let </span>(<span class="kw">_</span>, <span class="kw-2">mut </span>root) = splay(left, SeekRight::default());
-<span data-nosnippet>407</span>            <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().set(right) };
-<span data-nosnippet>408</span>            Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>409</span>            <span class="prelude-val">Some</span>(root)
-<span data-nosnippet>410</span>        }
-<span data-nosnippet>411</span>    }
-<span data-nosnippet>412</span>}
-<span data-nosnippet>413</span>
-<span data-nosnippet>414</span><span class="attr">#[inline]
-<span data-nosnippet>415</span></span><span class="kw">pub fn </span>split&lt;Spec, Data, Seeker&gt;(
-<span data-nosnippet>416</span>    root: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
-<span data-nosnippet>417</span>    seeker: Seeker,
-<span data-nosnippet>418</span>    equal_side: EqualSide,
-<span data-nosnippet>419</span>) -&gt; (<span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;, <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;)
-<span data-nosnippet>420</span><span class="kw">where
-<span data-nosnippet>421</span>    </span>Spec: BstSpec&lt;Data = Data, Parent = WithNoParent&lt;Data&gt;&gt;,
-<span data-nosnippet>422</span>    Seeker: BstSeeker&lt;Spec = Spec&gt;,
-<span data-nosnippet>423</span>{
-<span data-nosnippet>424</span>    <span class="kw">let </span><span class="prelude-val">Some</span>(root) = root <span class="kw">else </span>{
-<span data-nosnippet>425</span>        <span class="kw">return </span>(<span class="prelude-val">None</span>, <span class="prelude-val">None</span>);
-<span data-nosnippet>426</span>    };
-<span data-nosnippet>427</span>    <span class="kw">let </span>(ordering, <span class="kw-2">mut </span>root) = splay(root, seeker);
-<span data-nosnippet>428</span>    <span class="kw">if </span>equal_side.goes_left(ordering) {
-<span data-nosnippet>429</span>        <span class="kw">let </span>right = <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().<span class="highlight">take</span>() };
-<span data-nosnippet>430</span>        Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>431</span>        (<span class="prelude-val">Some</span>(root), right)
-<span data-nosnippet>432</span>    } <span class="kw">else </span>{
-<span data-nosnippet>433</span>        <span class="kw">let </span>left = <span class="kw">unsafe </span>{ root.borrow_mut().left_mut().<span class="highlight">take</span>() };
-<span data-nosnippet>434</span>        Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>435</span>        (left, <span class="prelude-val">Some</span>(root))
-<span data-nosnippet>436</span>    }
-<span data-nosnippet>437</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.replace" class="method"><a class="src rightside" href="../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#553-567">Source</a><h4 class="code-header">pub unsafe fn <a href="#method.replace" class="fn">replace</a>(
+<span data-nosnippet>378</span>    }
+<span data-nosnippet>379</span>    Spec::bottom_up(root.borrow_datamut());
+<span data-nosnippet>380</span>    (root_ordering, root)
+<span data-nosnippet>381</span>}
+<span data-nosnippet>382</span>
+<span data-nosnippet>383</span><span class="attr">#[inline]
+<span data-nosnippet>384</span></span><span class="kw">pub fn </span>merge&lt;Spec, Data&gt;(
+<span data-nosnippet>385</span>    left: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
+<span data-nosnippet>386</span>    right: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
+<span data-nosnippet>387</span>) -&gt; <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;
+<span data-nosnippet>388</span><span class="kw">where
+<span data-nosnippet>389</span>    </span>Spec: BstSpec&lt;Data = Data, Parent = WithNoParent&lt;Data&gt;&gt;,
+<span data-nosnippet>390</span>{
+<span data-nosnippet>391</span>    <span class="kw">match </span>(left, right) {
+<span data-nosnippet>392</span>        (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">None</span>,
+<span data-nosnippet>393</span>        (<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(root)) | (<span class="prelude-val">Some</span>(root), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Some</span>(root),
+<span data-nosnippet>394</span>        (<span class="prelude-val">Some</span>(left), <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>right)) <span class="kw">if </span>right.reborrow().left().descend().is_err() =&gt; {
+<span data-nosnippet>395</span>            Spec::top_down(right.borrow_datamut());
+<span data-nosnippet>396</span>            <span class="kw">unsafe </span>{ right.borrow_mut().left_mut().set(left) };
+<span data-nosnippet>397</span>            Spec::bottom_up(right.borrow_datamut());
+<span data-nosnippet>398</span>            <span class="prelude-val">Some</span>(right)
+<span data-nosnippet>399</span>        }
+<span data-nosnippet>400</span>        (<span class="prelude-val">Some</span>(left), <span class="prelude-val">Some</span>(right)) =&gt; {
+<span data-nosnippet>401</span>            <span class="kw">let </span>(<span class="kw">_</span>, <span class="kw-2">mut </span>root) = splay(left, SeekRight::default());
+<span data-nosnippet>402</span>            <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().set(right) };
+<span data-nosnippet>403</span>            Spec::bottom_up(root.borrow_datamut());
+<span data-nosnippet>404</span>            <span class="prelude-val">Some</span>(root)
+<span data-nosnippet>405</span>        }
+<span data-nosnippet>406</span>    }
+<span data-nosnippet>407</span>}
+<span data-nosnippet>408</span>
+<span data-nosnippet>409</span><span class="attr">#[inline]
+<span data-nosnippet>410</span></span><span class="kw">pub fn </span>split&lt;Spec, Data, Seeker&gt;(
+<span data-nosnippet>411</span>    root: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
+<span data-nosnippet>412</span>    seeker: Seeker,
+<span data-nosnippet>413</span>    equal_side: EqualSide,
+<span data-nosnippet>414</span>) -&gt; (<span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;, <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;)
+<span data-nosnippet>415</span><span class="kw">where
+<span data-nosnippet>416</span>    </span>Spec: BstSpec&lt;Data = Data, Parent = WithNoParent&lt;Data&gt;&gt;,
+<span data-nosnippet>417</span>    Seeker: BstSeeker&lt;Spec = Spec&gt;,
+<span data-nosnippet>418</span>{
+<span data-nosnippet>419</span>    <span class="kw">let </span><span class="prelude-val">Some</span>(root) = root <span class="kw">else </span>{
+<span data-nosnippet>420</span>        <span class="kw">return </span>(<span class="prelude-val">None</span>, <span class="prelude-val">None</span>);
+<span data-nosnippet>421</span>    };
+<span data-nosnippet>422</span>    <span class="kw">let </span>(ordering, <span class="kw-2">mut </span>root) = splay(root, seeker);
+<span data-nosnippet>423</span>    <span class="kw">if </span>equal_side.goes_left(ordering) {
+<span data-nosnippet>424</span>        <span class="kw">let </span>right = <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().<span class="highlight">take</span>() };
+<span data-nosnippet>425</span>        Spec::bottom_up(root.borrow_datamut());
+<span data-nosnippet>426</span>        (<span class="prelude-val">Some</span>(root), right)
+<span data-nosnippet>427</span>    } <span class="kw">else </span>{
+<span data-nosnippet>428</span>        <span class="kw">let </span>left = <span class="kw">unsafe </span>{ root.borrow_mut().left_mut().<span class="highlight">take</span>() };
+<span data-nosnippet>429</span>        Spec::bottom_up(root.borrow_datamut());
+<span data-nosnippet>430</span>        (left, <span class="prelude-val">Some</span>(root))
+<span data-nosnippet>431</span>    }
+<span data-nosnippet>432</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.replace" class="method"><a class="src rightside" href="../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#553-567">Source</a><h4 class="code-header">pub unsafe fn <a href="#method.replace" class="fn">replace</a>(
     &amp;mut self,
     other: <a class="struct" href="struct.BstNodeRef.html" title="struct competitive::data_structure::binary_search_tree::node::BstNodeRef">BstNodeRef</a>&lt;<a class="enum" href="marker/enum.Owned.html" title="enum competitive::data_structure::binary_search_tree::node::marker::Owned">Owned</a>, Spec&gt;,
 ) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="struct.BstNodeRef.html" title="struct competitive::data_structure::binary_search_tree::node::BstNodeRef">BstNodeRef</a>&lt;<a class="enum" href="marker/enum.Owned.html" title="enum competitive::data_structure::binary_search_tree::node::marker::Owned">Owned</a>, Spec&gt;&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[20,20],&#34;../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#213&#34;,&#34;line 213&#34;],[[22,22],&#34;../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#215&#34;,&#34;line 215&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/binary_search_tree/node.rs (<a href="../../../../src/competitive/data_structure/binary_search_tree/node.rs.html#213">line 213</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>193</span>    <span class="kw">pub unsafe fn </span>remove_not_root&lt;Spec&gt;(
@@ -1735,69 +1523,78 @@
 <span data-nosnippet>345</span>            <span class="self">self</span>.root = <span class="prelude-val">Some</span>(node);
 <span data-nosnippet>346</span>        }
 <span data-nosnippet>347</span>        <span class="self">self</span>.length += <span class="number">1</span>;
-<span data-nosnippet>348</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[12,12],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#167&#34;,&#34;line 167&#34;],[[19,19],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#174&#34;,&#34;line 174&#34;],[[44,44],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#199&#34;,&#34;line 199&#34;],[[54,54],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#209&#34;,&#34;line 209&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_treap.rs (<a href="../../../../src/competitive/data_structure/implicit_treap.rs.html#167">line 167</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>155</span>    <span class="kw">fn </span>merge(
-<span data-nosnippet>156</span>        left: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
-<span data-nosnippet>157</span>        right: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
-<span data-nosnippet>158</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt; {
-<span data-nosnippet>159</span>        <span class="kw">match </span>(left, right) {
-<span data-nosnippet>160</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">None</span>,
-<span data-nosnippet>161</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(node)) | (<span class="prelude-val">Some</span>(node), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Some</span>(node),
-<span data-nosnippet>162</span>            (<span class="prelude-val">Some</span>(<span class="kw-2">mut </span>left), <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>right)) =&gt; <span class="kw">unsafe </span>{
-<span data-nosnippet>163</span>                <span class="kw">if </span>left.reborrow().into_data().priority &gt; right.reborrow().into_data().priority {
-<span data-nosnippet>164</span>                    <span class="self">Self</span>::top_down(left.borrow_datamut());
-<span data-nosnippet>165</span>                    <span class="kw">let </span>lr = left.borrow_mut().right().take();
-<span data-nosnippet>166</span>                    <span class="kw">let </span>lr = <span class="self">Self</span>::merge(lr, <span class="prelude-val">Some</span>(right)).unwrap_unchecked();
-<span data-nosnippet>167</span>                    left.borrow_mut().right().<span class="highlight focus">set</span>(lr);
-<span data-nosnippet>168</span>                    <span class="self">Self</span>::bottom_up(left.borrow_datamut());
-<span data-nosnippet>169</span>                    <span class="prelude-val">Some</span>(left)
-<span data-nosnippet>170</span>                } <span class="kw">else </span>{
-<span data-nosnippet>171</span>                    <span class="self">Self</span>::top_down(right.borrow_datamut());
-<span data-nosnippet>172</span>                    <span class="kw">let </span>rl = right.borrow_mut().left().take();
-<span data-nosnippet>173</span>                    <span class="kw">let </span>rl = <span class="self">Self</span>::merge(<span class="prelude-val">Some</span>(left), rl).unwrap_unchecked();
-<span data-nosnippet>174</span>                    right.borrow_mut().left().<span class="highlight">set</span>(rl);
-<span data-nosnippet>175</span>                    <span class="self">Self</span>::bottom_up(right.borrow_datamut());
-<span data-nosnippet>176</span>                    <span class="prelude-val">Some</span>(right)
-<span data-nosnippet>177</span>                }
-<span data-nosnippet>178</span>            },
-<span data-nosnippet>179</span>        }
-<span data-nosnippet>180</span>    }
-<span data-nosnippet>181</span>
-<span data-nosnippet>182</span>    <span class="kw">fn </span>split&lt;Seeker&gt;(
-<span data-nosnippet>183</span>        node: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
-<span data-nosnippet>184</span>        <span class="kw-2">mut </span>seeker: Seeker,
-<span data-nosnippet>185</span>        equal_side: EqualSide,
-<span data-nosnippet>186</span>    ) -&gt; (<span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;, <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;)
-<span data-nosnippet>187</span>    <span class="kw">where
-<span data-nosnippet>188</span>        </span>Seeker: BstSeeker&lt;Spec = <span class="self">Self</span>&gt;,
-<span data-nosnippet>189</span>    {
-<span data-nosnippet>190</span>        <span class="kw">match </span>node {
-<span data-nosnippet>191</span>            <span class="prelude-val">None </span>=&gt; (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>),
-<span data-nosnippet>192</span>            <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>node) =&gt; {
-<span data-nosnippet>193</span>                <span class="self">Self</span>::top_down(node.borrow_datamut());
-<span data-nosnippet>194</span>                <span class="kw">if </span>equal_side.goes_left(seeker.bst_seek(node.reborrow())) {
-<span data-nosnippet>195</span>                    <span class="kw">unsafe </span>{
-<span data-nosnippet>196</span>                        <span class="kw">let </span>right = node.borrow_mut().right().take();
-<span data-nosnippet>197</span>                        <span class="kw">let </span>(l, r) = <span class="self">Self</span>::split(right, seeker, equal_side);
-<span data-nosnippet>198</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(l) = l {
-<span data-nosnippet>199</span>                            node.borrow_mut().right().<span class="highlight">set</span>(l);
-<span data-nosnippet>200</span>                        }
-<span data-nosnippet>201</span>                        <span class="self">Self</span>::bottom_up(node.borrow_datamut());
-<span data-nosnippet>202</span>                        (<span class="prelude-val">Some</span>(node), r)
-<span data-nosnippet>203</span>                    }
-<span data-nosnippet>204</span>                } <span class="kw">else </span>{
-<span data-nosnippet>205</span>                    <span class="kw">unsafe </span>{
-<span data-nosnippet>206</span>                        <span class="kw">let </span>left = node.borrow_mut().left().take();
-<span data-nosnippet>207</span>                        <span class="kw">let </span>(l, r) = <span class="self">Self</span>::split(left, seeker, equal_side);
-<span data-nosnippet>208</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(r) = r {
-<span data-nosnippet>209</span>                            node.borrow_mut().left().<span class="highlight">set</span>(r);
-<span data-nosnippet>210</span>                        }
-<span data-nosnippet>211</span>                        <span class="self">Self</span>::bottom_up(node.borrow_datamut());
-<span data-nosnippet>212</span>                        (l, <span class="prelude-val">Some</span>(node))
-<span data-nosnippet>213</span>                    }
-<span data-nosnippet>214</span>                }
-<span data-nosnippet>215</span>            }
-<span data-nosnippet>216</span>        }
-<span data-nosnippet>217</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[12,12],&#34;../../../../src/competitive/data_structure/treap.rs.html#132&#34;,&#34;line 132&#34;],[[19,19],&#34;../../../../src/competitive/data_structure/treap.rs.html#139&#34;,&#34;line 139&#34;],[[44,44],&#34;../../../../src/competitive/data_structure/treap.rs.html#164&#34;,&#34;line 164&#34;],[[54,54],&#34;../../../../src/competitive/data_structure/treap.rs.html#174&#34;,&#34;line 174&#34;],[[85,85],&#34;../../../../src/competitive/data_structure/treap.rs.html#205&#34;,&#34;line 205&#34;],[[88,88],&#34;../../../../src/competitive/data_structure/treap.rs.html#208&#34;,&#34;line 208&#34;],[[99,99],&#34;../../../../src/competitive/data_structure/treap.rs.html#219&#34;,&#34;line 219&#34;],[[102,102],&#34;../../../../src/competitive/data_structure/treap.rs.html#222&#34;,&#34;line 222&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/treap.rs (<a href="../../../../src/competitive/data_structure/treap.rs.html#132">line 132</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>120</span>    <span class="kw">fn </span>merge(
+<span data-nosnippet>348</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[12,12],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#197&#34;,&#34;line 197&#34;],[[19,19],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#204&#34;,&#34;line 204&#34;],[[49,49],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#234&#34;,&#34;line 234&#34;],[[63,63],&#34;../../../../src/competitive/data_structure/implicit_treap.rs.html#248&#34;,&#34;line 248&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_treap.rs (<a href="../../../../src/competitive/data_structure/implicit_treap.rs.html#197">line 197</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>185</span>    <span class="kw">fn </span>merge(
+<span data-nosnippet>186</span>        left: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
+<span data-nosnippet>187</span>        right: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
+<span data-nosnippet>188</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt; {
+<span data-nosnippet>189</span>        <span class="kw">match </span>(left, right) {
+<span data-nosnippet>190</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">None</span>,
+<span data-nosnippet>191</span>            (<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(node)) | (<span class="prelude-val">Some</span>(node), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Some</span>(node),
+<span data-nosnippet>192</span>            (<span class="prelude-val">Some</span>(<span class="kw-2">mut </span>left), <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>right)) =&gt; <span class="kw">unsafe </span>{
+<span data-nosnippet>193</span>                <span class="kw">if </span>left.reborrow().into_data().priority &gt; right.reborrow().into_data().priority {
+<span data-nosnippet>194</span>                    <span class="self">Self</span>::top_down(left.borrow_datamut());
+<span data-nosnippet>195</span>                    <span class="kw">let </span>lr = left.borrow_mut().right().take();
+<span data-nosnippet>196</span>                    <span class="kw">let </span>lr = <span class="self">Self</span>::merge(lr, <span class="prelude-val">Some</span>(right)).unwrap_unchecked();
+<span data-nosnippet>197</span>                    left.borrow_mut().right().<span class="highlight focus">set</span>(lr);
+<span data-nosnippet>198</span>                    <span class="self">Self</span>::bottom_up(left.borrow_datamut());
+<span data-nosnippet>199</span>                    <span class="prelude-val">Some</span>(left)
+<span data-nosnippet>200</span>                } <span class="kw">else </span>{
+<span data-nosnippet>201</span>                    <span class="self">Self</span>::top_down(right.borrow_datamut());
+<span data-nosnippet>202</span>                    <span class="kw">let </span>rl = right.borrow_mut().left().take();
+<span data-nosnippet>203</span>                    <span class="kw">let </span>rl = <span class="self">Self</span>::merge(<span class="prelude-val">Some</span>(left), rl).unwrap_unchecked();
+<span data-nosnippet>204</span>                    right.borrow_mut().left().<span class="highlight">set</span>(rl);
+<span data-nosnippet>205</span>                    <span class="self">Self</span>::bottom_up(right.borrow_datamut());
+<span data-nosnippet>206</span>                    <span class="prelude-val">Some</span>(right)
+<span data-nosnippet>207</span>                }
+<span data-nosnippet>208</span>            },
+<span data-nosnippet>209</span>        }
+<span data-nosnippet>210</span>    }
+<span data-nosnippet>211</span>
+<span data-nosnippet>212</span>    <span class="kw">fn </span>split&lt;Seeker&gt;(
+<span data-nosnippet>213</span>        node: <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;,
+<span data-nosnippet>214</span>        <span class="kw-2">mut </span>seeker: Seeker,
+<span data-nosnippet>215</span>        equal_side: EqualSide,
+<span data-nosnippet>216</span>    ) -&gt; (<span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;, <span class="prelude-ty">Option</span>&lt;ImplicitTreapRoot&lt;T&gt;&gt;)
+<span data-nosnippet>217</span>    <span class="kw">where
+<span data-nosnippet>218</span>        </span>Seeker: BstSeeker&lt;Spec = <span class="self">Self</span>&gt;,
+<span data-nosnippet>219</span>    {
+<span data-nosnippet>220</span>        <span class="kw">match </span>node {
+<span data-nosnippet>221</span>            <span class="prelude-val">None </span>=&gt; (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>),
+<span data-nosnippet>222</span>            <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>node) =&gt; {
+<span data-nosnippet>223</span>                <span class="self">Self</span>::top_down(node.borrow_datamut());
+<span data-nosnippet>224</span>                <span class="kw">let </span>ordering = seeker.bst_seek(node.reborrow());
+<span data-nosnippet>225</span>                <span class="kw">if </span>equal_side.goes_left(ordering) {
+<span data-nosnippet>226</span>                    <span class="kw">unsafe </span>{
+<span data-nosnippet>227</span>                        <span class="kw">let </span>right = node.borrow_mut().right().take();
+<span data-nosnippet>228</span>                        <span class="kw">let </span>(l, r) = <span class="kw">if </span>ordering == Ordering::Equal {
+<span data-nosnippet>229</span>                            (<span class="prelude-val">None</span>, right)
+<span data-nosnippet>230</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>231</span>                            <span class="self">Self</span>::split(right, seeker, equal_side)
+<span data-nosnippet>232</span>                        };
+<span data-nosnippet>233</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(l) = l {
+<span data-nosnippet>234</span>                            node.borrow_mut().right().<span class="highlight">set</span>(l);
+<span data-nosnippet>235</span>                        }
+<span data-nosnippet>236</span>                        <span class="self">Self</span>::bottom_up(node.borrow_datamut());
+<span data-nosnippet>237</span>                        (<span class="prelude-val">Some</span>(node), r)
+<span data-nosnippet>238</span>                    }
+<span data-nosnippet>239</span>                } <span class="kw">else </span>{
+<span data-nosnippet>240</span>                    <span class="kw">unsafe </span>{
+<span data-nosnippet>241</span>                        <span class="kw">let </span>left = node.borrow_mut().left().take();
+<span data-nosnippet>242</span>                        <span class="kw">let </span>(l, r) = <span class="kw">if </span>ordering == Ordering::Equal {
+<span data-nosnippet>243</span>                            (left, <span class="prelude-val">None</span>)
+<span data-nosnippet>244</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>245</span>                            <span class="self">Self</span>::split(left, seeker, equal_side)
+<span data-nosnippet>246</span>                        };
+<span data-nosnippet>247</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(r) = r {
+<span data-nosnippet>248</span>                            node.borrow_mut().left().<span class="highlight">set</span>(r);
+<span data-nosnippet>249</span>                        }
+<span data-nosnippet>250</span>                        <span class="self">Self</span>::bottom_up(node.borrow_datamut());
+<span data-nosnippet>251</span>                        (l, <span class="prelude-val">Some</span>(node))
+<span data-nosnippet>252</span>                    }
+<span data-nosnippet>253</span>                }
+<span data-nosnippet>254</span>            }
+<span data-nosnippet>255</span>        }
+<span data-nosnippet>256</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[12,12],&#34;../../../../src/competitive/data_structure/treap.rs.html#132&#34;,&#34;line 132&#34;],[[19,19],&#34;../../../../src/competitive/data_structure/treap.rs.html#139&#34;,&#34;line 139&#34;],[[44,44],&#34;../../../../src/competitive/data_structure/treap.rs.html#164&#34;,&#34;line 164&#34;],[[54,54],&#34;../../../../src/competitive/data_structure/treap.rs.html#174&#34;,&#34;line 174&#34;],[[85,85],&#34;../../../../src/competitive/data_structure/treap.rs.html#205&#34;,&#34;line 205&#34;],[[88,88],&#34;../../../../src/competitive/data_structure/treap.rs.html#208&#34;,&#34;line 208&#34;],[[99,99],&#34;../../../../src/competitive/data_structure/treap.rs.html#219&#34;,&#34;line 219&#34;],[[102,102],&#34;../../../../src/competitive/data_structure/treap.rs.html#222&#34;,&#34;line 222&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/treap.rs (<a href="../../../../src/competitive/data_structure/treap.rs.html#132">line 132</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>120</span>    <span class="kw">fn </span>merge(
 <span data-nosnippet>121</span>        left: <span class="prelude-ty">Option</span>&lt;TreapRoot&lt;M, L&gt;&gt;,
 <span data-nosnippet>122</span>        right: <span class="prelude-ty">Option</span>&lt;TreapRoot&lt;M, L&gt;&gt;,
 <span data-nosnippet>123</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;TreapRoot&lt;M, L&gt;&gt; {
@@ -1958,185 +1755,177 @@
 <span data-nosnippet>281</span>        <span class="self">self</span>.root = <span class="prelude-val">Some</span>(node);
 <span data-nosnippet>282</span>        <span class="self">self</span>.length += <span class="number">1</span>;
 <span data-nosnippet>283</span>        <span class="prelude-val">None
-<span data-nosnippet>284</span>    </span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[61,61],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#295&#34;,&#34;line 295&#34;],[[64,64],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#298&#34;,&#34;line 298&#34;],[[124,124],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#358&#34;,&#34;line 358&#34;],[[127,127],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#361&#34;,&#34;line 361&#34;],[[167,167],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#401&#34;,&#34;line 401&#34;],[[173,173],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#407&#34;,&#34;line 407&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/splay_operations.rs (<a href="../../../../src/competitive/data_structure/splay_operations.rs.html#295">line 295</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>234</span><span class="kw">pub fn </span>splay&lt;Spec, Data, Seeker&gt;(
-<span data-nosnippet>235</span>    root: BstRoot&lt;Spec&gt;,
-<span data-nosnippet>236</span>    <span class="kw-2">mut </span>seeker: Seeker,
-<span data-nosnippet>237</span>) -&gt; (Ordering, BstRoot&lt;Spec&gt;)
-<span data-nosnippet>238</span><span class="kw">where
-<span data-nosnippet>239</span>    </span>Spec: BstSpec&lt;Data = Data, Parent = WithNoParent&lt;Data&gt;&gt;,
-<span data-nosnippet>240</span>    Seeker: BstSeeker&lt;Spec = Spec&gt;,
-<span data-nosnippet>241</span>{
-<span data-nosnippet>242</span>    <span class="kw">let </span><span class="kw-2">mut </span>root = root;
-<span data-nosnippet>243</span>    <span class="kw">let </span><span class="kw-2">mut </span>left_subtree = <span class="prelude-val">None</span>;
-<span data-nosnippet>244</span>    <span class="kw">let </span><span class="kw-2">mut </span>right_subtree = <span class="prelude-val">None</span>;
-<span data-nosnippet>245</span>    <span class="kw">let </span><span class="kw-2">mut </span>left_entry = <span class="kw-2">&amp;mut </span>left_subtree;
-<span data-nosnippet>246</span>    <span class="kw">let </span><span class="kw-2">mut </span>right_entry = <span class="kw-2">&amp;mut </span>right_subtree;
-<span data-nosnippet>247</span>    <span class="kw">let </span><span class="kw-2">mut </span>inline_stack = [<span class="prelude-val">None</span>; <span class="number">24</span>];
-<span data-nosnippet>248</span>    <span class="kw">let </span><span class="kw-2">mut </span>inline_len = <span class="number">0</span>;
-<span data-nosnippet>249</span>    <span class="kw">let </span><span class="kw-2">mut </span>overflow_stack = <span class="macro">vec!</span>[];
-<span data-nosnippet>250</span>
-<span data-nosnippet>251</span>    <span class="macro">macro_rules!</span> push_node {
-<span data-nosnippet>252</span>        (<span class="macro-nonterminal">$node</span>:expr) =&gt; {
-<span data-nosnippet>253</span>            <span class="kw">if </span>inline_len &lt; inline_stack.len() {
-<span data-nosnippet>254</span>                inline_stack[inline_len] = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>);
-<span data-nosnippet>255</span>                inline_len += <span class="number">1</span>;
-<span data-nosnippet>256</span>            } <span class="kw">else </span>{
-<span data-nosnippet>257</span>                overflow_stack.push(<span class="macro-nonterminal">$node</span>);
-<span data-nosnippet>258</span>            }
-<span data-nosnippet>259</span>        };
-<span data-nosnippet>260</span>    }
-<span data-nosnippet>261</span>
-<span data-nosnippet>262</span>    <span class="macro">macro_rules!</span> add {
-<span data-nosnippet>263</span>        (@left <span class="macro-nonterminal">$node</span>:ident) =&gt; {
-<span data-nosnippet>264</span>            <span class="kw-2">*</span>left_entry = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>.node);
-<span data-nosnippet>265</span>            <span class="macro">push_node!</span>(<span class="macro-nonterminal">$node</span>.node);
-<span data-nosnippet>266</span>            left_entry = <span class="kw">unsafe </span>{ <span class="kw-2">&amp;mut </span><span class="macro-nonterminal">$node</span>.node.as_mut().child[<span class="number">1</span>] };
-<span data-nosnippet>267</span>        };
-<span data-nosnippet>268</span>        (@right <span class="macro-nonterminal">$node</span>:ident) =&gt; {
-<span data-nosnippet>269</span>            <span class="kw-2">*</span>right_entry = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>.node);
-<span data-nosnippet>270</span>            <span class="macro">push_node!</span>(<span class="macro-nonterminal">$node</span>.node);
-<span data-nosnippet>271</span>            right_entry = <span class="kw">unsafe </span>{ <span class="kw-2">&amp;mut </span><span class="macro-nonterminal">$node</span>.node.as_mut().child[<span class="number">0</span>] };
-<span data-nosnippet>272</span>        };
-<span data-nosnippet>273</span>    }
-<span data-nosnippet>274</span>
-<span data-nosnippet>275</span>    <span class="kw">let </span>root_ordering = <span class="kw">loop </span>{
-<span data-nosnippet>276</span>        Spec::top_down(root.borrow_datamut());
-<span data-nosnippet>277</span>        <span class="kw">match </span>seeker.bst_seek(root.reborrow()) {
-<span data-nosnippet>278</span>            Ordering::Greater =&gt; {
-<span data-nosnippet>279</span>                <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>child) = (<span class="kw">unsafe </span>{ root.borrow_mut().left_mut().take() }) <span class="kw">else </span>{
-<span data-nosnippet>280</span>                    <span class="kw">break </span>Ordering::Greater;
-<span data-nosnippet>281</span>                };
-<span data-nosnippet>282</span>                Spec::top_down(child.borrow_datamut());
-<span data-nosnippet>283</span>                <span class="kw">match </span>seeker.bst_seek(child.reborrow()) {
-<span data-nosnippet>284</span>                    Ordering::Greater =&gt; {
-<span data-nosnippet>285</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>grandchild) =
-<span data-nosnippet>286</span>                            (<span class="kw">unsafe </span>{ child.borrow_mut().left_mut().take() })
-<span data-nosnippet>287</span>                        <span class="kw">else </span>{
-<span data-nosnippet>288</span>                            <span class="macro">add!</span>(@right root);
-<span data-nosnippet>289</span>                            root = child;
-<span data-nosnippet>290</span>                            <span class="kw">break </span>Ordering::Greater;
-<span data-nosnippet>291</span>                        };
-<span data-nosnippet>292</span>                        Spec::top_down(grandchild.borrow_datamut());
-<span data-nosnippet>293</span>                        <span class="kw">let </span>child_right = <span class="kw">unsafe </span>{ child.borrow_mut().right_mut().take() };
-<span data-nosnippet>294</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(child_right) = child_right {
-<span data-nosnippet>295</span>                            <span class="kw">unsafe </span>{ root.borrow_mut().left_mut().<span class="highlight focus">set</span>(child_right) };
-<span data-nosnippet>296</span>                        }
-<span data-nosnippet>297</span>                        Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>298</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().right_mut().<span class="highlight">set</span>(root) };
-<span data-nosnippet>299</span>                        <span class="macro">add!</span>(@right child);
-<span data-nosnippet>300</span>                        root = grandchild;
-<span data-nosnippet>301</span>                    }
-<span data-nosnippet>302</span>                    Ordering::Equal =&gt; {
-<span data-nosnippet>303</span>                        <span class="macro">add!</span>(@right root);
-<span data-nosnippet>304</span>                        root = child;
-<span data-nosnippet>305</span>                        <span class="kw">break </span>Ordering::Equal;
-<span data-nosnippet>306</span>                    }
-<span data-nosnippet>307</span>                    Ordering::Less =&gt; {
-<span data-nosnippet>308</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>grandchild) =
-<span data-nosnippet>309</span>                            (<span class="kw">unsafe </span>{ child.borrow_mut().right_mut().take() })
+<span data-nosnippet>284</span>    </span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[59,59],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#296&#34;,&#34;line 296&#34;],[[62,62],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#299&#34;,&#34;line 299&#34;],[[116,116],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#353&#34;,&#34;line 353&#34;],[[119,119],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#356&#34;,&#34;line 356&#34;],[[159,159],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#396&#34;,&#34;line 396&#34;],[[165,165],&#34;../../../../src/competitive/data_structure/splay_operations.rs.html#402&#34;,&#34;line 402&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/splay_operations.rs (<a href="../../../../src/competitive/data_structure/splay_operations.rs.html#296">line 296</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>237</span><span class="kw">pub fn </span>splay&lt;Spec, Data, Seeker&gt;(
+<span data-nosnippet>238</span>    root: BstRoot&lt;Spec&gt;,
+<span data-nosnippet>239</span>    <span class="kw-2">mut </span>seeker: Seeker,
+<span data-nosnippet>240</span>) -&gt; (Ordering, BstRoot&lt;Spec&gt;)
+<span data-nosnippet>241</span><span class="kw">where
+<span data-nosnippet>242</span>    </span>Spec: BstSpec&lt;Data = Data, Parent = WithNoParent&lt;Data&gt;&gt;,
+<span data-nosnippet>243</span>    Seeker: BstSeeker&lt;Spec = Spec&gt;,
+<span data-nosnippet>244</span>{
+<span data-nosnippet>245</span>    <span class="kw">let </span><span class="kw-2">mut </span>root = root;
+<span data-nosnippet>246</span>    <span class="kw">let </span><span class="kw-2">mut </span>left_subtree = <span class="prelude-val">None</span>;
+<span data-nosnippet>247</span>    <span class="kw">let </span><span class="kw-2">mut </span>right_subtree = <span class="prelude-val">None</span>;
+<span data-nosnippet>248</span>    <span class="kw">let </span><span class="kw-2">mut </span>left_entry = <span class="kw-2">&amp;mut </span>left_subtree;
+<span data-nosnippet>249</span>    <span class="kw">let </span><span class="kw-2">mut </span>right_entry = <span class="kw-2">&amp;mut </span>right_subtree;
+<span data-nosnippet>250</span>    <span class="kw">let </span><span class="kw-2">mut </span>inline_stack = [<span class="prelude-val">None</span>; <span class="number">24</span>];
+<span data-nosnippet>251</span>    <span class="kw">let </span><span class="kw-2">mut </span>inline_len = <span class="number">0</span>;
+<span data-nosnippet>252</span>    <span class="kw">let </span><span class="kw-2">mut </span>overflow_stack = <span class="macro">vec!</span>[];
+<span data-nosnippet>253</span>
+<span data-nosnippet>254</span>    <span class="macro">macro_rules!</span> push_node {
+<span data-nosnippet>255</span>        (<span class="macro-nonterminal">$node</span>:expr) =&gt; {
+<span data-nosnippet>256</span>            <span class="kw">if </span>inline_len &lt; inline_stack.len() {
+<span data-nosnippet>257</span>                inline_stack[inline_len] = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>);
+<span data-nosnippet>258</span>                inline_len += <span class="number">1</span>;
+<span data-nosnippet>259</span>            } <span class="kw">else </span>{
+<span data-nosnippet>260</span>                overflow_stack.push(<span class="macro-nonterminal">$node</span>);
+<span data-nosnippet>261</span>            }
+<span data-nosnippet>262</span>        };
+<span data-nosnippet>263</span>    }
+<span data-nosnippet>264</span>
+<span data-nosnippet>265</span>    <span class="macro">macro_rules!</span> add {
+<span data-nosnippet>266</span>        (@left <span class="macro-nonterminal">$node</span>:ident) =&gt; {
+<span data-nosnippet>267</span>            <span class="kw-2">*</span>left_entry = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>.node);
+<span data-nosnippet>268</span>            <span class="macro">push_node!</span>(<span class="macro-nonterminal">$node</span>.node);
+<span data-nosnippet>269</span>            left_entry = <span class="kw">unsafe </span>{ <span class="kw-2">&amp;mut </span><span class="macro-nonterminal">$node</span>.node.as_mut().child[<span class="number">1</span>] };
+<span data-nosnippet>270</span>        };
+<span data-nosnippet>271</span>        (@right <span class="macro-nonterminal">$node</span>:ident) =&gt; {
+<span data-nosnippet>272</span>            <span class="kw-2">*</span>right_entry = <span class="prelude-val">Some</span>(<span class="macro-nonterminal">$node</span>.node);
+<span data-nosnippet>273</span>            <span class="macro">push_node!</span>(<span class="macro-nonterminal">$node</span>.node);
+<span data-nosnippet>274</span>            right_entry = <span class="kw">unsafe </span>{ <span class="kw-2">&amp;mut </span><span class="macro-nonterminal">$node</span>.node.as_mut().child[<span class="number">0</span>] };
+<span data-nosnippet>275</span>        };
+<span data-nosnippet>276</span>    }
+<span data-nosnippet>277</span>
+<span data-nosnippet>278</span>    <span class="kw">let </span>root_ordering = <span class="kw">loop </span>{
+<span data-nosnippet>279</span>        Spec::top_down(root.borrow_datamut());
+<span data-nosnippet>280</span>        <span class="kw">match </span>seeker.bst_seek(root.reborrow()) {
+<span data-nosnippet>281</span>            Ordering::Greater =&gt; {
+<span data-nosnippet>282</span>                <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>child) = (<span class="kw">unsafe </span>{ root.borrow_mut().left_mut().take() }) <span class="kw">else </span>{
+<span data-nosnippet>283</span>                    <span class="kw">break </span>Ordering::Greater;
+<span data-nosnippet>284</span>                };
+<span data-nosnippet>285</span>                Spec::top_down(child.borrow_datamut());
+<span data-nosnippet>286</span>                <span class="kw">match </span>seeker.bst_seek(child.reborrow()) {
+<span data-nosnippet>287</span>                    Ordering::Greater =&gt; {
+<span data-nosnippet>288</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(grandchild) = (<span class="kw">unsafe </span>{ child.borrow_mut().left_mut().take() })
+<span data-nosnippet>289</span>                        <span class="kw">else </span>{
+<span data-nosnippet>290</span>                            <span class="macro">add!</span>(@right root);
+<span data-nosnippet>291</span>                            root = child;
+<span data-nosnippet>292</span>                            <span class="kw">break </span>Ordering::Greater;
+<span data-nosnippet>293</span>                        };
+<span data-nosnippet>294</span>                        <span class="kw">let </span>child_right = <span class="kw">unsafe </span>{ child.borrow_mut().right_mut().take() };
+<span data-nosnippet>295</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(child_right) = child_right {
+<span data-nosnippet>296</span>                            <span class="kw">unsafe </span>{ root.borrow_mut().left_mut().<span class="highlight focus">set</span>(child_right) };
+<span data-nosnippet>297</span>                        }
+<span data-nosnippet>298</span>                        Spec::bottom_up(root.borrow_datamut());
+<span data-nosnippet>299</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().right_mut().<span class="highlight">set</span>(root) };
+<span data-nosnippet>300</span>                        <span class="macro">add!</span>(@right child);
+<span data-nosnippet>301</span>                        root = grandchild;
+<span data-nosnippet>302</span>                    }
+<span data-nosnippet>303</span>                    Ordering::Equal =&gt; {
+<span data-nosnippet>304</span>                        <span class="macro">add!</span>(@right root);
+<span data-nosnippet>305</span>                        root = child;
+<span data-nosnippet>306</span>                        <span class="kw">break </span>Ordering::Equal;
+<span data-nosnippet>307</span>                    }
+<span data-nosnippet>308</span>                    Ordering::Less =&gt; {
+<span data-nosnippet>309</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(grandchild) = (<span class="kw">unsafe </span>{ child.borrow_mut().right_mut().take() })
 <span data-nosnippet>310</span>                        <span class="kw">else </span>{
 <span data-nosnippet>311</span>                            <span class="macro">add!</span>(@right root);
 <span data-nosnippet>312</span>                            root = child;
 <span data-nosnippet>313</span>                            <span class="kw">break </span>Ordering::Less;
 <span data-nosnippet>314</span>                        };
-<span data-nosnippet>315</span>                        Spec::top_down(grandchild.borrow_datamut());
-<span data-nosnippet>316</span>                        <span class="macro">add!</span>(@right root);
-<span data-nosnippet>317</span>                        <span class="macro">add!</span>(@left child);
-<span data-nosnippet>318</span>                        root = grandchild;
-<span data-nosnippet>319</span>                    }
-<span data-nosnippet>320</span>                }
-<span data-nosnippet>321</span>            }
-<span data-nosnippet>322</span>            Ordering::Equal =&gt; <span class="kw">break </span>Ordering::Equal,
-<span data-nosnippet>323</span>            Ordering::Less =&gt; {
-<span data-nosnippet>324</span>                <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>child) = (<span class="kw">unsafe </span>{ root.borrow_mut().right_mut().take() }) <span class="kw">else </span>{
-<span data-nosnippet>325</span>                    <span class="kw">break </span>Ordering::Less;
-<span data-nosnippet>326</span>                };
-<span data-nosnippet>327</span>                Spec::top_down(child.borrow_datamut());
-<span data-nosnippet>328</span>                <span class="kw">match </span>seeker.bst_seek(child.reborrow()) {
-<span data-nosnippet>329</span>                    Ordering::Greater =&gt; {
-<span data-nosnippet>330</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>grandchild) =
-<span data-nosnippet>331</span>                            (<span class="kw">unsafe </span>{ child.borrow_mut().left_mut().take() })
-<span data-nosnippet>332</span>                        <span class="kw">else </span>{
-<span data-nosnippet>333</span>                            <span class="macro">add!</span>(@left root);
-<span data-nosnippet>334</span>                            root = child;
-<span data-nosnippet>335</span>                            <span class="kw">break </span>Ordering::Greater;
-<span data-nosnippet>336</span>                        };
-<span data-nosnippet>337</span>                        Spec::top_down(grandchild.borrow_datamut());
-<span data-nosnippet>338</span>                        <span class="macro">add!</span>(@left root);
-<span data-nosnippet>339</span>                        <span class="macro">add!</span>(@right child);
-<span data-nosnippet>340</span>                        root = grandchild;
-<span data-nosnippet>341</span>                    }
-<span data-nosnippet>342</span>                    Ordering::Equal =&gt; {
-<span data-nosnippet>343</span>                        <span class="macro">add!</span>(@left root);
-<span data-nosnippet>344</span>                        root = child;
-<span data-nosnippet>345</span>                        <span class="kw">break </span>Ordering::Equal;
-<span data-nosnippet>346</span>                    }
-<span data-nosnippet>347</span>                    Ordering::Less =&gt; {
-<span data-nosnippet>348</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>grandchild) =
-<span data-nosnippet>349</span>                            (<span class="kw">unsafe </span>{ child.borrow_mut().right_mut().take() })
-<span data-nosnippet>350</span>                        <span class="kw">else </span>{
-<span data-nosnippet>351</span>                            <span class="macro">add!</span>(@left root);
-<span data-nosnippet>352</span>                            root = child;
-<span data-nosnippet>353</span>                            <span class="kw">break </span>Ordering::Less;
-<span data-nosnippet>354</span>                        };
-<span data-nosnippet>355</span>                        Spec::top_down(grandchild.borrow_datamut());
-<span data-nosnippet>356</span>                        <span class="kw">let </span>child_left = <span class="kw">unsafe </span>{ child.borrow_mut().left_mut().take() };
-<span data-nosnippet>357</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(child_left) = child_left {
-<span data-nosnippet>358</span>                            <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().<span class="highlight">set</span>(child_left) };
-<span data-nosnippet>359</span>                        }
-<span data-nosnippet>360</span>                        Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>361</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().left_mut().<span class="highlight">set</span>(root) };
-<span data-nosnippet>362</span>                        <span class="macro">add!</span>(@left child);
-<span data-nosnippet>363</span>                        root = grandchild;
-<span data-nosnippet>364</span>                    }
-<span data-nosnippet>365</span>                }
-<span data-nosnippet>366</span>            }
-<span data-nosnippet>367</span>        }
-<span data-nosnippet>368</span>    };
-<span data-nosnippet>369</span>
-<span data-nosnippet>370</span>    <span class="kw-2">*</span>left_entry = <span class="kw">unsafe </span>{ root.borrow_mut().left_mut().take() }.map(|node| node.node);
-<span data-nosnippet>371</span>    <span class="kw-2">*</span>right_entry = <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().take() }.map(|node| node.node);
-<span data-nosnippet>372</span>    <span class="kw">unsafe </span>{
-<span data-nosnippet>373</span>        root.node.as_mut().child[<span class="number">0</span>] = left_subtree;
-<span data-nosnippet>374</span>        root.node.as_mut().child[<span class="number">1</span>] = right_subtree;
-<span data-nosnippet>375</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>(node) = overflow_stack.pop() {
+<span data-nosnippet>315</span>                        <span class="macro">add!</span>(@right root);
+<span data-nosnippet>316</span>                        <span class="macro">add!</span>(@left child);
+<span data-nosnippet>317</span>                        root = grandchild;
+<span data-nosnippet>318</span>                    }
+<span data-nosnippet>319</span>                }
+<span data-nosnippet>320</span>            }
+<span data-nosnippet>321</span>            Ordering::Equal =&gt; <span class="kw">break </span>Ordering::Equal,
+<span data-nosnippet>322</span>            Ordering::Less =&gt; {
+<span data-nosnippet>323</span>                <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>child) = (<span class="kw">unsafe </span>{ root.borrow_mut().right_mut().take() }) <span class="kw">else </span>{
+<span data-nosnippet>324</span>                    <span class="kw">break </span>Ordering::Less;
+<span data-nosnippet>325</span>                };
+<span data-nosnippet>326</span>                Spec::top_down(child.borrow_datamut());
+<span data-nosnippet>327</span>                <span class="kw">match </span>seeker.bst_seek(child.reborrow()) {
+<span data-nosnippet>328</span>                    Ordering::Greater =&gt; {
+<span data-nosnippet>329</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(grandchild) = (<span class="kw">unsafe </span>{ child.borrow_mut().left_mut().take() })
+<span data-nosnippet>330</span>                        <span class="kw">else </span>{
+<span data-nosnippet>331</span>                            <span class="macro">add!</span>(@left root);
+<span data-nosnippet>332</span>                            root = child;
+<span data-nosnippet>333</span>                            <span class="kw">break </span>Ordering::Greater;
+<span data-nosnippet>334</span>                        };
+<span data-nosnippet>335</span>                        <span class="macro">add!</span>(@left root);
+<span data-nosnippet>336</span>                        <span class="macro">add!</span>(@right child);
+<span data-nosnippet>337</span>                        root = grandchild;
+<span data-nosnippet>338</span>                    }
+<span data-nosnippet>339</span>                    Ordering::Equal =&gt; {
+<span data-nosnippet>340</span>                        <span class="macro">add!</span>(@left root);
+<span data-nosnippet>341</span>                        root = child;
+<span data-nosnippet>342</span>                        <span class="kw">break </span>Ordering::Equal;
+<span data-nosnippet>343</span>                    }
+<span data-nosnippet>344</span>                    Ordering::Less =&gt; {
+<span data-nosnippet>345</span>                        <span class="kw">let </span><span class="prelude-val">Some</span>(grandchild) = (<span class="kw">unsafe </span>{ child.borrow_mut().right_mut().take() })
+<span data-nosnippet>346</span>                        <span class="kw">else </span>{
+<span data-nosnippet>347</span>                            <span class="macro">add!</span>(@left root);
+<span data-nosnippet>348</span>                            root = child;
+<span data-nosnippet>349</span>                            <span class="kw">break </span>Ordering::Less;
+<span data-nosnippet>350</span>                        };
+<span data-nosnippet>351</span>                        <span class="kw">let </span>child_left = <span class="kw">unsafe </span>{ child.borrow_mut().left_mut().take() };
+<span data-nosnippet>352</span>                        <span class="kw">if let </span><span class="prelude-val">Some</span>(child_left) = child_left {
+<span data-nosnippet>353</span>                            <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().<span class="highlight">set</span>(child_left) };
+<span data-nosnippet>354</span>                        }
+<span data-nosnippet>355</span>                        Spec::bottom_up(root.borrow_datamut());
+<span data-nosnippet>356</span>                        <span class="kw">unsafe </span>{ child.borrow_mut().left_mut().<span class="highlight">set</span>(root) };
+<span data-nosnippet>357</span>                        <span class="macro">add!</span>(@left child);
+<span data-nosnippet>358</span>                        root = grandchild;
+<span data-nosnippet>359</span>                    }
+<span data-nosnippet>360</span>                }
+<span data-nosnippet>361</span>            }
+<span data-nosnippet>362</span>        }
+<span data-nosnippet>363</span>    };
+<span data-nosnippet>364</span>
+<span data-nosnippet>365</span>    <span class="kw-2">*</span>left_entry = <span class="kw">unsafe </span>{ root.borrow_mut().left_mut().take() }.map(|node| node.node);
+<span data-nosnippet>366</span>    <span class="kw-2">*</span>right_entry = <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().take() }.map(|node| node.node);
+<span data-nosnippet>367</span>    <span class="kw">unsafe </span>{
+<span data-nosnippet>368</span>        root.node.as_mut().child[<span class="number">0</span>] = left_subtree;
+<span data-nosnippet>369</span>        root.node.as_mut().child[<span class="number">1</span>] = right_subtree;
+<span data-nosnippet>370</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>(node) = overflow_stack.pop() {
+<span data-nosnippet>371</span>            Spec::bottom_up(BstRoot::new_unchecked(node).borrow_datamut());
+<span data-nosnippet>372</span>        }
+<span data-nosnippet>373</span>        <span class="kw">while </span>inline_len &gt; <span class="number">0 </span>{
+<span data-nosnippet>374</span>            inline_len -= <span class="number">1</span>;
+<span data-nosnippet>375</span>            <span class="kw">let </span>node = inline_stack[inline_len].unwrap_unchecked();
 <span data-nosnippet>376</span>            Spec::bottom_up(BstRoot::new_unchecked(node).borrow_datamut());
 <span data-nosnippet>377</span>        }
-<span data-nosnippet>378</span>        <span class="kw">while </span>inline_len &gt; <span class="number">0 </span>{
-<span data-nosnippet>379</span>            inline_len -= <span class="number">1</span>;
-<span data-nosnippet>380</span>            <span class="kw">let </span>node = inline_stack[inline_len].unwrap_unchecked();
-<span data-nosnippet>381</span>            Spec::bottom_up(BstRoot::new_unchecked(node).borrow_datamut());
-<span data-nosnippet>382</span>        }
-<span data-nosnippet>383</span>    }
-<span data-nosnippet>384</span>    Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>385</span>    (root_ordering, root)
-<span data-nosnippet>386</span>}
-<span data-nosnippet>387</span>
-<span data-nosnippet>388</span><span class="attr">#[inline]
-<span data-nosnippet>389</span></span><span class="kw">pub fn </span>merge&lt;Spec, Data&gt;(
-<span data-nosnippet>390</span>    left: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
-<span data-nosnippet>391</span>    right: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
-<span data-nosnippet>392</span>) -&gt; <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;
-<span data-nosnippet>393</span><span class="kw">where
-<span data-nosnippet>394</span>    </span>Spec: BstSpec&lt;Data = Data, Parent = WithNoParent&lt;Data&gt;&gt;,
-<span data-nosnippet>395</span>{
-<span data-nosnippet>396</span>    <span class="kw">match </span>(left, right) {
-<span data-nosnippet>397</span>        (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">None</span>,
-<span data-nosnippet>398</span>        (<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(root)) | (<span class="prelude-val">Some</span>(root), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Some</span>(root),
-<span data-nosnippet>399</span>        (<span class="prelude-val">Some</span>(left), <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>right)) <span class="kw">if </span>right.reborrow().left().descend().is_err() =&gt; {
-<span data-nosnippet>400</span>            Spec::top_down(right.borrow_datamut());
-<span data-nosnippet>401</span>            <span class="kw">unsafe </span>{ right.borrow_mut().left_mut().<span class="highlight">set</span>(left) };
-<span data-nosnippet>402</span>            Spec::bottom_up(right.borrow_datamut());
-<span data-nosnippet>403</span>            <span class="prelude-val">Some</span>(right)
-<span data-nosnippet>404</span>        }
-<span data-nosnippet>405</span>        (<span class="prelude-val">Some</span>(left), <span class="prelude-val">Some</span>(right)) =&gt; {
-<span data-nosnippet>406</span>            <span class="kw">let </span>(<span class="kw">_</span>, <span class="kw-2">mut </span>root) = splay(left, SeekRight::default());
-<span data-nosnippet>407</span>            <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().<span class="highlight">set</span>(right) };
-<span data-nosnippet>408</span>            Spec::bottom_up(root.borrow_datamut());
-<span data-nosnippet>409</span>            <span class="prelude-val">Some</span>(root)
-<span data-nosnippet>410</span>        }
-<span data-nosnippet>411</span>    }
-<span data-nosnippet>412</span>}</code></pre></div></div></div></details></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-BstEdgeHandle%3CNode,+Dir%3E" class="impl"><a href="#impl-Forget-for-BstEdgeHandle%3CNode,+Dir%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Node, Dir&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.BstEdgeHandle.html" title="struct competitive::data_structure::binary_search_tree::node::BstEdgeHandle">BstEdgeHandle</a>&lt;Node, Dir&gt;</h3></section><section id="impl-Freeze-for-BstEdgeHandle%3CNode,+Dir%3E" class="impl"><a href="#impl-Freeze-for-BstEdgeHandle%3CNode,+Dir%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Node, Dir&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.BstEdgeHandle.html" title="struct competitive::data_structure::binary_search_tree::node::BstEdgeHandle">BstEdgeHandle</a>&lt;Node, Dir&gt;<div class="where">where
+<span data-nosnippet>378</span>    }
+<span data-nosnippet>379</span>    Spec::bottom_up(root.borrow_datamut());
+<span data-nosnippet>380</span>    (root_ordering, root)
+<span data-nosnippet>381</span>}
+<span data-nosnippet>382</span>
+<span data-nosnippet>383</span><span class="attr">#[inline]
+<span data-nosnippet>384</span></span><span class="kw">pub fn </span>merge&lt;Spec, Data&gt;(
+<span data-nosnippet>385</span>    left: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
+<span data-nosnippet>386</span>    right: <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;,
+<span data-nosnippet>387</span>) -&gt; <span class="prelude-ty">Option</span>&lt;BstRoot&lt;Spec&gt;&gt;
+<span data-nosnippet>388</span><span class="kw">where
+<span data-nosnippet>389</span>    </span>Spec: BstSpec&lt;Data = Data, Parent = WithNoParent&lt;Data&gt;&gt;,
+<span data-nosnippet>390</span>{
+<span data-nosnippet>391</span>    <span class="kw">match </span>(left, right) {
+<span data-nosnippet>392</span>        (<span class="prelude-val">None</span>, <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">None</span>,
+<span data-nosnippet>393</span>        (<span class="prelude-val">None</span>, <span class="prelude-val">Some</span>(root)) | (<span class="prelude-val">Some</span>(root), <span class="prelude-val">None</span>) =&gt; <span class="prelude-val">Some</span>(root),
+<span data-nosnippet>394</span>        (<span class="prelude-val">Some</span>(left), <span class="prelude-val">Some</span>(<span class="kw-2">mut </span>right)) <span class="kw">if </span>right.reborrow().left().descend().is_err() =&gt; {
+<span data-nosnippet>395</span>            Spec::top_down(right.borrow_datamut());
+<span data-nosnippet>396</span>            <span class="kw">unsafe </span>{ right.borrow_mut().left_mut().<span class="highlight">set</span>(left) };
+<span data-nosnippet>397</span>            Spec::bottom_up(right.borrow_datamut());
+<span data-nosnippet>398</span>            <span class="prelude-val">Some</span>(right)
+<span data-nosnippet>399</span>        }
+<span data-nosnippet>400</span>        (<span class="prelude-val">Some</span>(left), <span class="prelude-val">Some</span>(right)) =&gt; {
+<span data-nosnippet>401</span>            <span class="kw">let </span>(<span class="kw">_</span>, <span class="kw-2">mut </span>root) = splay(left, SeekRight::default());
+<span data-nosnippet>402</span>            <span class="kw">unsafe </span>{ root.borrow_mut().right_mut().<span class="highlight">set</span>(right) };
+<span data-nosnippet>403</span>            Spec::bottom_up(root.borrow_datamut());
+<span data-nosnippet>404</span>            <span class="prelude-val">Some</span>(root)
+<span data-nosnippet>405</span>        }
+<span data-nosnippet>406</span>    }
+<span data-nosnippet>407</span>}</code></pre></div></div></div></details></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-BstEdgeHandle%3CNode,+Dir%3E" class="impl"><a href="#impl-Forget-for-BstEdgeHandle%3CNode,+Dir%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Node, Dir&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.BstEdgeHandle.html" title="struct competitive::data_structure::binary_search_tree::node::BstEdgeHandle">BstEdgeHandle</a>&lt;Node, Dir&gt;</h3></section><section id="impl-Freeze-for-BstEdgeHandle%3CNode,+Dir%3E" class="impl"><a href="#impl-Freeze-for-BstEdgeHandle%3CNode,+Dir%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Node, Dir&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.BstEdgeHandle.html" title="struct competitive::data_structure::binary_search_tree::node::BstEdgeHandle">BstEdgeHandle</a>&lt;Node, Dir&gt;<div class="where">where
     Node: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
     <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;Dir&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,</div></h3></section><section id="impl-Move-for-BstEdgeHandle%3CNode,+Dir%3E" class="impl"><a href="#impl-Move-for-BstEdgeHandle%3CNode,+Dir%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Node, Dir&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Move.html" title="trait core::marker::Move">Move</a> for <a class="struct" href="struct.BstEdgeHandle.html" title="struct competitive::data_structure::binary_search_tree::node::BstEdgeHandle">BstEdgeHandle</a>&lt;Node, Dir&gt;</h3></section><section id="impl-RefUnwindSafe-for-BstEdgeHandle%3CNode,+Dir%3E" class="impl"><a href="#impl-RefUnwindSafe-for-BstEdgeHandle%3CNode,+Dir%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Node, Dir&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a> for <a class="struct" href="struct.BstEdgeHandle.html" title="struct competitive::data_structure::binary_search_tree::node::BstEdgeHandle">BstEdgeHandle</a>&lt;Node, Dir&gt;<div class="where">where
     Node: <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a>,
