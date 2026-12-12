@@ -3,9 +3,9 @@ use competitive::prelude::*;
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Unite { u: usize, v: usize }
-        1 => Same { u: usize, v: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Unite { u: BoundedInt<usize, 199_999>, v: BoundedInt<usize, 199_999> }
+        1 => Same { u: BoundedInt<usize, 199_999>, v: BoundedInt<usize, 199_999> }
     }
 }
 

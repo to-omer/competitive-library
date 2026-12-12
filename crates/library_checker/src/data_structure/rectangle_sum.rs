@@ -11,7 +11,7 @@ use competitive::{
 )]
 pub fn rectangle_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(buffered; reader, writer);
-    sc!(n, q, mut xyw: [(u32, u32, i64); n], queries: [(u32, u32, u32, u32); q]);
+    sc!(n, q, mut xyw: [(u32, u32, BoundedInt<i64, 1_000_000_000>); n], queries: [(u32, u32, u32, u32); q]);
     xyw.radix_sort_by_key(|&(x, ..)| x);
     let xs: Vec<_> = xyw.iter().map(|&(x, ..)| x).collect();
     let search = StaticSearch::from_sorted(&xs);

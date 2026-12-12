@@ -72,7 +72,6 @@ impl_iter_print_tuple!(A a B b C c D d E e F f G g H h I i J j K k);
 /// - `@flush`: flush writer (auto insert `!`)
 /// - `@it $expr`: print iterator
 /// - `@words $expr`: print a slice of whitespace-separated values with a trailing space
-/// - `@words_iter $expr`: print an iterator in the same format
 /// - `@sized_words $expr`: print a slice's length followed by its whitespace-separated values
 /// - `@it1 $expr`: print iterator as 1-indexed
 /// - `@cw ($char $expr)`: print iterator as `(elem as u8 + $char as u8) as char`
@@ -86,25 +85,39 @@ impl_iter_print_tuple!(A a B b C c D d E e F f G g H h I i J j K k);
 /// - `!`: not print `'\n'` at the end
 #[macro_export]
 macro_rules! iter_print {
-    (@@fmt normal $writer:expr, $sep:expr, $is_head:expr, ($lit:literal $(, $e:expr)* $(,)?)) => {
+    (@@sep_print normal $writer:expr, ($e:expr)) => {
+        ::std::write!($writer, "{}", $e).expect("io error");
+    };
+    (@@sep_print normal $writer:expr, $sep:tt) => {
+        ::std::write!($writer, "{}", $sep).expect("io error");
+    };
+    (@@sep_print fast $writer:expr, ($e:expr)) => {
+        FastPrint::fast_print(&$e, &mut $writer);
+    };
+    (@@sep_print fast $writer:expr, $sep:tt) => {
+        FastPrint::fast_print(&$sep, &mut $writer);
+    };
+    (@@sep_val ($e:expr)) => { $e };
+    (@@sep_val $sep:tt) => { $sep };
+    (@@fmt normal $writer:expr, $sep:tt, $is_head:expr, ($lit:literal $(, $e:expr)* $(,)?)) => {
         if !$is_head {
-            ::std::write!($writer, "{}", $sep).expect("io error");
+            $crate::iter_print!(@@sep_print normal $writer, $sep);
         }
         ::std::write!($writer, $lit, $($e),*).expect("io error");
     };
-    (@@fmt fast $writer:expr, $sep:expr, $is_head:expr, ($lit:literal $(, $e:expr)* $(,)?)) => {{
+    (@@fmt fast $writer:expr, $sep:tt, $is_head:expr, ($lit:literal $(, $e:expr)* $(,)?)) => {{
         use ::std::fmt::Write as _;
         if !$is_head {
-            FastPrint::fast_print(&$sep, &mut $writer);
+            $crate::iter_print!(@@sep_print fast $writer, $sep);
         }
         ::std::write!($writer, $lit, $($e),*).expect("io error");
     }};
-    (@@item normal $writer:expr, $sep:expr, $is_head:expr, $e:expr) => {
+    (@@item normal $writer:expr, $sep:tt, $is_head:expr, $e:expr) => {
         $crate::iter_print!(@@fmt normal $writer, $sep, $is_head, ("{}", $e));
     };
-    (@@item fast $writer:expr, $sep:expr, $is_head:expr, $e:expr) => {
+    (@@item fast $writer:expr, $sep:tt, $is_head:expr, $e:expr) => {
         if !$is_head {
-            FastPrint::fast_print(&$sep, &mut $writer);
+            $crate::iter_print!(@@sep_print fast $writer, $sep);
         }
         FastPrint::fast_print(&$e, &mut $writer);
     };
@@ -121,7 +134,27 @@ macro_rules! iter_print {
     (@@flush fast $writer:expr) => {
         $writer.flush();
     };
-    (@@it fast $writer:expr, $sep:expr, $is_head:expr, $iter:expr) => {{
+    (@@it_byte $writer:expr, $sep:expr, $is_head:expr, $iter:expr) => {{
+        #[inline(always)]
+        fn print<T: FastPrint, W: ::std::io::Write>(
+            iter: impl ::std::iter::Iterator<Item = T>,
+            writer: &mut FastOutput<W>,
+            sep: u8,
+            is_head: bool,
+        ) {
+            T::fast_print_iter(iter, writer, sep, is_head);
+        }
+        match $iter.into_iter() {
+            iter => print(iter, &mut $writer, $sep, $is_head),
+        }
+    }};
+    (@@it fast $writer:expr, ' ', $is_head:expr, $iter:expr) => {
+        $crate::iter_print!(@@it_byte $writer, b' ', $is_head, $iter)
+    };
+    (@@it fast $writer:expr, '\n', $is_head:expr, $iter:expr) => {
+        $crate::iter_print!(@@it_byte $writer, b'\n', $is_head, $iter)
+    };
+    (@@it fast $writer:expr, $sep:tt, $is_head:expr, $iter:expr) => {{
         // Keep borrowed temporary sources alive through the loop.
         match $iter.into_iter() {
             mut iter => {
@@ -138,7 +171,7 @@ macro_rules! iter_print {
             }
         }
     }};
-    (@@it $mode:ident $writer:expr, $sep:expr, $is_head:expr, $iter:expr) => {{
+    (@@it $mode:ident $writer:expr, $sep:tt, $is_head:expr, $iter:expr) => {{
         let mut iter = $iter.into_iter();
         if let Some(item) = iter.next() {
             $crate::iter_print!(@@item $mode $writer, $sep, $is_head, item);
@@ -147,53 +180,32 @@ macro_rules! iter_print {
             $crate::iter_print!(@@item $mode $writer, $sep, false, item);
         }
     }};
-    (@@words fast $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+    (@@words fast $writer:expr, $sep:tt, $is_head:expr, $values:expr) => {{
         let values = &$values;
         let values: &[_] = values.as_ref();
         if !$is_head && !values.is_empty() {
-            FastPrint::fast_print(&$sep, &mut $writer);
+            $crate::iter_print!(@@sep_print fast $writer, $sep);
         }
         $writer.words(values);
     }};
-    (@@words normal $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+    (@@words normal $writer:expr, $sep:tt, $is_head:expr, $values:expr) => {{
         let values = &$values;
         let values: &[_] = values.as_ref();
         if !$is_head && !values.is_empty() {
-            ::std::write!($writer, "{}", $sep).expect("io error");
+            $crate::iter_print!(@@sep_print normal $writer, $sep);
         }
         for value in values {
             ::std::write!($writer, "{value} ").expect("io error");
         }
     }};
-    (@@words_iter fast $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
-        match $values.into_iter() {
-            iter => {
-                let mut iter = iter.peekable();
-                if !$is_head && iter.peek().is_some() {
-                    FastPrint::fast_print(&$sep, &mut $writer);
-                }
-                $writer.words_iter(iter);
-            }
-        }
-    }};
-    (@@words_iter normal $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
-        let mut head = $is_head;
-        for value in $values {
-            if !head {
-                ::std::write!($writer, "{}", $sep).expect("io error");
-            }
-            ::std::write!($writer, "{value} ").expect("io error");
-            head = true;
-        }
-    }};
-    (@@sized_words fast $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+    (@@sized_words fast $writer:expr, $sep:tt, $is_head:expr, $values:expr) => {{
         let values = &$values;
         if !$is_head {
-            FastPrint::fast_print(&$sep, &mut $writer);
+            $crate::iter_print!(@@sep_print fast $writer, $sep);
         }
         $writer.sized_words(values.as_ref());
     }};
-    (@@sized_words normal $writer:expr, $sep:expr, $is_head:expr, $values:expr) => {{
+    (@@sized_words normal $writer:expr, $sep:tt, $is_head:expr, $values:expr) => {{
         let values = &$values;
         let values: &[_] = values.as_ref();
         $crate::iter_print!(@@item normal $writer, $sep, $is_head, values.len());
@@ -201,7 +213,10 @@ macro_rules! iter_print {
             ::std::write!($writer, " {value}").expect("io error");
         }
     }};
-    (@@it1 $mode:ident $writer:expr, $sep:expr, $is_head:expr, $iter:expr) => {{
+    (@@it1 fast $writer:expr, $sep:tt, $is_head:expr, $iter:expr) => {{
+        $crate::iter_print!(@@it fast $writer, $sep, $is_head, $iter.into_iter().map(|item| item + 1));
+    }};
+    (@@it1 $mode:ident $writer:expr, $sep:tt, $is_head:expr, $iter:expr) => {{
         let mut iter = $iter.into_iter();
         if let Some(item) = iter.next() {
             $crate::iter_print!(@@item $mode $writer, $sep, $is_head, item + 1);
@@ -210,17 +225,7 @@ macro_rules! iter_print {
             $crate::iter_print!(@@item $mode $writer, $sep, false, item + 1);
         }
     }};
-    (@@cw $mode:ident $writer:expr, $sep:expr, $is_head:expr, ($ch:literal $iter:expr)) => {{
-        let mut iter = $iter.into_iter();
-        let b = $ch as u8;
-        if let Some(item) = iter.next() {
-            $crate::iter_print!(@@item $mode $writer, $sep, $is_head, (item as u8 + b) as char);
-        }
-        for item in iter {
-            $crate::iter_print!(@@item $mode $writer, $sep, false, (item as u8 + b) as char);
-        }
-    }};
-    (@@bw $mode:ident $writer:expr, $sep:expr, $is_head:expr, ($b:literal $iter:expr)) => {{
+    (@@bw $mode:ident $writer:expr, $sep:tt, $is_head:expr, $b:expr, $iter:expr) => {{
         let mut iter = $iter.into_iter();
         let b: u8 = $b;
         if let Some(item) = iter.next() {
@@ -230,7 +235,7 @@ macro_rules! iter_print {
             $crate::iter_print!(@@item $mode $writer, $sep, false, (item as u8 + b) as char);
         }
     }};
-    (@@it2d fast $writer:expr, $sep:expr, $is_head:expr, $iter:expr) => {
+    (@@it2d fast $writer:expr, $sep:tt, $is_head:expr, $iter:expr) => {
         for (i, item) in $iter.into_iter().enumerate() {
             if i > 0 {
                 $crate::iter_print!(@@line_feed fast $writer);
@@ -238,7 +243,7 @@ macro_rules! iter_print {
             $crate::iter_print!(@@it fast $writer, $sep, i > 0 || $is_head, item);
         }
     };
-    (@@it2d $mode:ident $writer:expr, $sep:expr, $is_head:expr, $iter:expr) => {
+    (@@it2d $mode:ident $writer:expr, $sep:tt, $is_head:expr, $iter:expr) => {
         let mut iter = $iter.into_iter();
         if let Some(item) = iter.next() {
             $crate::iter_print!(@@it $mode $writer, $sep, $is_head, item);
@@ -248,13 +253,13 @@ macro_rules! iter_print {
             $crate::iter_print!(@@it $mode $writer, $sep, true, item);
         }
     };
-    (@@tup normal $writer:expr, $sep:expr, $is_head:expr, $tuple:expr) => {
-        IterPrint::iter_print($tuple, &mut $writer, $sep, $is_head).expect("io error");
+    (@@tup normal $writer:expr, $sep:tt, $is_head:expr, $tuple:expr) => {
+        IterPrint::iter_print($tuple, &mut $writer, $crate::iter_print!(@@sep_val $sep), $is_head).expect("io error");
     };
-    (@@tup fast $writer:expr, $sep:expr, $is_head:expr, $tuple:expr) => {
-        FastIterPrint::fast_iter_print($tuple, &mut $writer, $sep, $is_head);
+    (@@tup fast $writer:expr, $sep:tt, $is_head:expr, $tuple:expr) => {
+        FastIterPrint::fast_iter_print($tuple, &mut $writer, $crate::iter_print!(@@sep_val $sep), $is_head);
     };
-    (@@ittup $mode:ident $writer:expr, $sep:expr, $is_head:expr, $iter:expr) => {
+    (@@ittup $mode:ident $writer:expr, $sep:tt, $is_head:expr, $iter:expr) => {
         let mut iter = $iter.into_iter();
         if let Some(item) = iter.next() {
             $crate::iter_print!(@@tup $mode $writer, $sep, $is_head, item);
@@ -267,7 +272,6 @@ macro_rules! iter_print {
     (@@assert_tag item) => {};
     (@@assert_tag it) => {};
     (@@assert_tag words) => {};
-    (@@assert_tag words_iter) => {};
     (@@assert_tag sized_words) => {};
     (@@assert_tag it1) => {};
     (@@assert_tag it2d) => {};
@@ -276,86 +280,86 @@ macro_rules! iter_print {
     (@@assert_tag $tag:ident) => {
         ::std::compile_error!(::std::concat!("invalid tag in `iter_print!`: `", std::stringify!($tag), "`"));
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @sep $e:expr, $($t:tt)*) => {
-        $crate::iter_print!(@@inner $mode $writer, $e, $is_head, $($t)*);
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @sep $e:expr, $($t:tt)*) => {
+        $crate::iter_print!(@@inner $mode $writer, ($e), $is_head, $($t)*);
     };
-    (@@inner fast $writer:expr, $sep:expr, $is_head:expr, @ns @cw ($ch:literal $iter:expr) $($t:tt)*) => {{
+    (@@inner fast $writer:expr, $sep:tt, $is_head:expr, @ns @cw ($ch:literal $iter:expr) $($t:tt)*) => {{
         let ch = $ch;
         let offset = ch as u8;
         $writer.latin1($iter.into_iter().map(|item| item as u8 + offset));
         $crate::iter_print!(@@inner fast $writer, (), false, $($t)*);
     }};
-    (@@inner fast $writer:expr, $sep:expr, $is_head:expr, @ns @bw ($b:literal $iter:expr) $($t:tt)*) => {{
+    (@@inner fast $writer:expr, $sep:tt, $is_head:expr, @ns @bw ($b:literal $iter:expr) $($t:tt)*) => {{
         let offset: u8 = $b;
         $writer.latin1($iter.into_iter().map(|item| item as u8 + offset));
         $crate::iter_print!(@@inner fast $writer, (), false, $($t)*);
     }};
-    (@@inner fast $writer:expr, $sep:expr, $is_head:expr, @ns $($t:tt)*) => {
+    (@@inner fast $writer:expr, $sep:tt, $is_head:expr, @ns $($t:tt)*) => {
         $crate::iter_print!(@@inner fast $writer, (), $is_head, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @ns $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @ns $($t:tt)*) => {
         $crate::iter_print!(@@inner $mode $writer, "", $is_head, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @lf $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @lf $($t:tt)*) => {
         $crate::iter_print!(@@inner $mode $writer, '\n', $is_head, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @sp $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @sp $($t:tt)*) => {
         $crate::iter_print!(@@inner $mode $writer, ' ', $is_head, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @flush $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @flush $($t:tt)*) => {
         $crate::iter_print!(@@flush $mode $writer);
         $crate::iter_print!(@@inner $mode $writer, $sep, $is_head, ! $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @fmt $arg:tt $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @fmt $arg:tt $($t:tt)*) => {
         $crate::iter_print!(@@fmt $mode $writer, $sep, $is_head, $arg);
         $crate::iter_print!(@@inner $mode $writer, $sep, $is_head, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @cw $arg:tt $($t:tt)*) => {
-        $crate::iter_print!(@@cw $mode $writer, $sep, $is_head, $arg);
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @cw ($ch:literal $iter:expr) $($t:tt)*) => {
+        $crate::iter_print!(@@bw $mode $writer, $sep, $is_head, $ch as u8, $iter);
         $crate::iter_print!(@@inner $mode $writer, $sep, $is_head, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @bw $arg:tt $($t:tt)*) => {
-        $crate::iter_print!(@@bw $mode $writer, $sep, $is_head, $arg);
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @bw ($b:literal $iter:expr) $($t:tt)*) => {
+        $crate::iter_print!(@@bw $mode $writer, $sep, $is_head, $b, $iter);
         $crate::iter_print!(@@inner $mode $writer, $sep, $is_head, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @$tag:ident $e:expr, $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @$tag:ident $e:expr, $($t:tt)*) => {
         $crate::iter_print!(@@assert_tag $tag);
         $crate::iter_print!(@@$tag $mode $writer, $sep, $is_head, $e);
         $crate::iter_print!(@@inner $mode $writer, $sep, false, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @$tag:ident $e:expr; $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @$tag:ident $e:expr; $($t:tt)*) => {
         $crate::iter_print!(@@assert_tag $tag);
         $crate::iter_print!(@@$tag $mode $writer, $sep, $is_head, $e);
         $crate::iter_print!(@@line_feed $mode $writer);
         $crate::iter_print!(@@inner $mode $writer, $sep, true, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @$tag:ident $e:expr) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @$tag:ident $e:expr) => {
         $crate::iter_print!(@@assert_tag $tag);
         $crate::iter_print!(@@$tag $mode $writer, $sep, $is_head, $e);
         $crate::iter_print!(@@inner $mode $writer, $sep, false,);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, @$tag:ident $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, @$tag:ident $($t:tt)*) => {
         ::std::compile_error!(::std::concat!("invalid expr in `iter_print!`: `", std::stringify!($($t)*), "`"));
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, , $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, , $($t:tt)*) => {
         $crate::iter_print!(@@inner $mode $writer, $sep, $is_head, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, ; $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, ; $($t:tt)*) => {
         $crate::iter_print!(@@line_feed $mode $writer);
         $crate::iter_print!(@@inner $mode $writer, $sep, $is_head, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, ! $(,)?) => {};
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, ! $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, ! $(,)?) => {};
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, ! $($t:tt)*) => {
         $crate::iter_print!(@@inner $mode $writer, $sep, $is_head, $($t)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr,) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr,) => {
         $crate::iter_print!(@@line_feed $mode $writer);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, { $($t:tt)* } $($rest:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, { $($t:tt)* } $($rest:tt)*) => {
         $crate::iter_print!(@@inner $mode $writer, $sep, $is_head, $($t)*, !);
         $crate::iter_print!(@@inner $mode $writer, $sep, $is_head, $($rest)*);
     };
-    (@@inner $mode:ident $writer:expr, $sep:expr, $is_head:expr, $($t:tt)*) => {
+    (@@inner $mode:ident $writer:expr, $sep:tt, $is_head:expr, $($t:tt)*) => {
         $crate::iter_print!(@@inner $mode $writer, $sep, $is_head, @item $($t)*);
     };
     (fast; $writer:expr, $($t:tt)*) => {{
@@ -387,8 +391,10 @@ mod tests {
                 iter_print!($($mode;)? $writer, @words vec![u32::MAX]);
                 iter_print!($($mode;)? $writer, 0, @words values.borrow());
                 iter_print!($($mode;)? $writer, 0, @words [0u32; 0]);
-                iter_print!($($mode;)? $writer, 0, @words_iter std::iter::empty::<usize>());
-                iter_print!($($mode;)? $writer, @sep '/', 0, @words_iter values.borrow().iter().copied(), 4);
+                iter_print!($($mode;)? $writer, 0, @it std::iter::empty::<usize>());
+                let borrowed = values.borrow();
+                iter_print!($($mode;)? $writer, @sep '/', 0, @it borrowed.iter().copied(), 4);
+                drop(borrowed);
                 iter_print!($($mode;)? $writer, @sized_words [0u32; 0], @sized_words [u64::MAX]);
             }};
         }
@@ -401,7 +407,7 @@ mod tests {
         }
         assert_eq!(
             normal,
-            b"-2147483648 2  3\n4294967295 \n0 -2147483648 2 3 \n0\n0\n0/-2147483648 2 3 /4\n0 1 18446744073709551615\n"
+            b"-2147483648 2  3\n4294967295 \n0 -2147483648 2 3 \n0\n0\n0/-2147483648/2/3/4\n0 1 18446744073709551615\n"
         );
         assert_eq!(fast, normal);
     }

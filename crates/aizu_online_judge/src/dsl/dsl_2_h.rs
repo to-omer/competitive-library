@@ -3,9 +3,9 @@ use competitive::{algebra::RangeMinRangeAdd, data_structure::LazySegmentTree};
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Add { s: usize, t: usize, x: i64 }
-        1 => Min { s: usize, t: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Add { s: BoundedInt<usize, 99_999>, t: BoundedInt<usize, 99_999>, x: BoundedInt<i64, 1_000> }
+        1 => Min { s: BoundedInt<usize, 99_999>, t: BoundedInt<usize, 99_999> }
     }
 }
 

@@ -10,7 +10,7 @@ use competitive::{
 )]
 pub fn tree_path_composite_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, values: [M; n], (graph, edges): @TreeGraphScanner::<usize, (M, M)>::new(n));
+    sc!(n, values: [M; n], (graph, edges): @TreeGraphScanner::<BoundedInt<usize, 199_999>, (M, M)>::new(n));
     let dp = ReRooting::<(AdditiveOperation<M>, AdditiveOperation<i32>), _>::new_with_inverse(
         &graph,
         |&(sum, count), v, edge| {

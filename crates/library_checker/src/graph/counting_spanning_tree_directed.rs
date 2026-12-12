@@ -9,7 +9,7 @@ use competitive::{
 )]
 pub fn counting_spanning_tree_directed(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, m, r: usize, edges: [(usize, usize); m]);
+    sc!(n, m, r: usize, edges: [(BoundedInt<usize, 499>, BoundedInt<usize, 499>); m]);
     let graph = EdgeListGraph::from_edges(n, edges);
     pp!(graph.count_spanning_arborescences::<AddMulOperation<M>>(r));
 }

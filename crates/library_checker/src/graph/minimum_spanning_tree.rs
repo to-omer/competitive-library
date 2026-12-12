@@ -1,10 +1,14 @@
 use competitive::prelude::*;
-use competitive::{algorithm::SliceSortExt, graph::EdgeListGraphScanner, tools::UsizeFromU32};
+use competitive::{algorithm::SliceSortExt, graph::EdgeListGraphScanner};
 
-#[verify::library_checker("minimum_spanning_tree", include("minimum_spanning_tree", "sort"))]
+#[verify::library_checker(
+    "minimum_spanning_tree",
+    include("minimum_spanning_tree", "sort"),
+    huge_pages
+)]
 pub fn minimum_spanning_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, m, (graph, w): @EdgeListGraphScanner::<UsizeFromU32, u32>::new(n, m));
+    sc!(n, m, (graph, w): @EdgeListGraphScanner::<BoundedInt<usize, 499_999>, u32>::new(n, m));
     let mut edges: Vec<_> = (0..m).map(|eid| (w[eid], eid as u32)).collect();
     edges.radix_sort_by_key(|&(weight, _)| weight);
     let span = graph

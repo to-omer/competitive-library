@@ -3,7 +3,7 @@ use competitive::prelude::*;
 #[verify::aizu_online_judge("DSL_4_A")]
 pub fn dsl_4_a(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, xyxy: [(i64, i64, i64, i64); n]);
+    sc!(n, xyxy: [(BoundedInt<i64, 1_000_000_000>, BoundedInt<i64, 1_000_000_000>, BoundedInt<i64, 1_000_000_000>, BoundedInt<i64, 1_000_000_000>); n]);
     let (mut xs, mut ys) = (Vec::with_capacity(2 * n), Vec::with_capacity(2 * n));
     xs.extend(xyxy.iter().map(|t| t.0));
     ys.extend(xyxy.iter().map(|t| t.1));

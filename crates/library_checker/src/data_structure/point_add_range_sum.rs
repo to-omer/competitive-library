@@ -9,9 +9,9 @@ use competitive::{
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Add { p: usize, x: i64 }
-        1 => Sum { l: usize, r: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Add { p: BoundedInt<usize, 499_999>, x: BoundedInt<i64, 1_000_000_000> }
+        1 => Sum { l: BoundedInt<usize, 499_999>, r: BoundedInt<usize, 500_000> }
     }
 }
 
@@ -21,10 +21,10 @@ competitive::define_enum_scan! {
 )]
 pub fn point_add_range_sum_binary_indexed_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [i64; n]);
+    sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; n]);
     let mut bit = BinaryIndexedTree::<AdditiveOperation<_>>::from_slice(&a);
-    for _ in 0..q {
-        sc!(query: Query);
+    sc!(queries: [Query; iter q]);
+    for query in queries {
         match query {
             Query::Add { p, x } => {
                 bit.update(p, x);
@@ -42,10 +42,10 @@ pub fn point_add_range_sum_binary_indexed_tree(reader: impl Read, writer: impl W
 )]
 pub fn point_add_range_sum_segment_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [i64; n]);
+    sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; n]);
     let mut seg = SegmentTree::<AdditiveOperation<_>>::from_vec(a);
-    for _ in 0..q {
-        sc!(query: Query);
+    sc!(queries: [Query; iter q]);
+    for query in queries {
         match query {
             Query::Add { p, x } => {
                 seg.update(p, x);
@@ -57,7 +57,11 @@ pub fn point_add_range_sum_segment_tree(reader: impl Read, writer: impl Write) {
     }
 }
 
-#[verify::library_checker("point_add_range_sum", include("DaryNumericKernel", "DarySegmentTree"))]
+#[verify::library_checker(
+    "point_add_range_sum",
+    include("DaryNumericKernel", "DarySegmentTree"),
+    huge_pages
+)]
 pub fn point_add_range_sum_dary(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [u32; iter n]);
@@ -79,7 +83,11 @@ pub fn point_add_range_sum_dary(reader: impl Read, writer: impl Write) {
     }
 }
 
-#[verify::library_checker("point_add_range_sum", include("SimdAddI64", "DaryPrefixGroup"))]
+#[verify::library_checker(
+    "point_add_range_sum",
+    include("SimdAddI64", "DaryPrefixGroup"),
+    huge_pages
+)]
 pub fn point_add_range_sum_simd_prefix_group(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [u32; iter n]);
@@ -103,7 +111,11 @@ pub fn point_add_range_sum_simd_prefix_group(reader: impl Read, writer: impl Wri
     }
 }
 
-#[verify::library_checker("point_add_range_sum", include("SimdAddI64", "SimdBinaryIndexedTree"))]
+#[verify::library_checker(
+    "point_add_range_sum",
+    include("SimdAddI64", "SimdBinaryIndexedTree"),
+    huge_pages
+)]
 pub fn point_add_range_sum_simd_monoid_fenwick(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q);

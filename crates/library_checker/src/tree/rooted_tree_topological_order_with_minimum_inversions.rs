@@ -10,7 +10,7 @@ pub fn rooted_tree_topological_order_with_minimum_inversions(
     writer: impl Write,
 ) {
     prepare_io!(reader, writer);
-    sc!(n, p: [usize; n - 1], c: [usize; n], d: [usize; n]);
+    sc!(n, p: [BoundedInt<usize, 199_998>; n - 1], c: [BoundedInt<usize, 1_000_000_000>; n], d: [BoundedInt<usize, 1_000_000_000>; n]);
     let (cost, ord) = solve_01_on_tree(n, |u| (c[u], d[u]), 0, |u| p[u - 1]);
     pp!(cost; @it ord);
 }

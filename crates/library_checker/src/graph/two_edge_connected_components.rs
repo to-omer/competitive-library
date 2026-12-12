@@ -7,7 +7,7 @@ use competitive::{
 #[verify::library_checker("two_edge_connected_components", include("LowLink", "UnionFind"))]
 pub fn two_edge_connected_components(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, m, edges: [(usize, usize); m]);
+    sc!(n, m, edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); m]);
     let graph = UndirectedSparseGraph::from_edges(n, edges);
     let low_link = LowLink::new(&graph);
     let mut uf = UnionFind::new(n);

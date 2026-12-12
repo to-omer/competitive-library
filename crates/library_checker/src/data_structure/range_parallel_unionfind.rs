@@ -11,7 +11,7 @@ pub fn range_parallel_unionfind(reader: impl Read, writer: impl Write) {
     let mut uf = RangeParallelUnionFind::new(n);
     let mut answer = M::zero();
     for _ in 0..q {
-        sc!(k, a, b);
+        sc!(k: BoundedInt<usize, 500_000>, a: BoundedInt<usize, 500_000>, b: BoundedInt<usize, 500_000>);
         uf.unite(a, b, k, |to, from| {
             let absorbed = sums[from];
             answer += sums[to] * absorbed;

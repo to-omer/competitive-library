@@ -10,9 +10,9 @@ use competitive::{
 
 #[codesnip::entry("Query", include("MInt"))]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Set { p: usize, cd: (M, M) }
-        1 => Apply { l: usize, r: usize, x: M }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Set { p: BoundedInt<usize, 499_999>, cd: (M, M) }
+        1 => Apply { l: BoundedInt<usize, 499_999>, r: BoundedInt<usize, 500_000>, x: M }
     }
 }
 

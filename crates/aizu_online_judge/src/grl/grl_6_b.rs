@@ -4,7 +4,7 @@ use competitive::prelude::*;
 #[verify::aizu_online_judge("GRL_6_B", include("PrimalDual"))]
 pub fn grl_6_b(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(vs, es, f: u64, edges: [(usize, usize, u64, i64); iter es]);
+    sc!(vs, es, f: u64, edges: [(BoundedInt<usize, 99>, BoundedInt<usize, 99>, BoundedInt<u64, 1_000>, BoundedInt<i64, 1_000>); iter es]);
     let mut builder = PrimalDualBuilder::new(vs, es);
     builder.extend(edges);
     let graph = builder.gen_graph();

@@ -8,9 +8,9 @@ use competitive::{
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Add { u: usize, x: u64 }
-        1 => Sum { u: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Add { u: BoundedInt<usize, 499_999>, x: BoundedInt<u64, 1_000_000_000> }
+        1 => Sum { u: BoundedInt<usize, 499_999> }
     }
 }
 
@@ -20,7 +20,7 @@ competitive::define_enum_scan! {
 )]
 pub fn vertex_add_subtree_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [u64; n], p: [usize; iter n - 1]);
+    sc!(n, q, a: [BoundedInt<u64, 1_000_000_000>; n], p: [BoundedInt<usize, 499_998>; iter n - 1]);
     let tree = XorLinkedRootedTree::builder(n)
         .with_dfs_preorder()
         .build_from_ordered_parents(p);
@@ -44,7 +44,7 @@ pub fn vertex_add_subtree_sum(reader: impl Read, writer: impl Write) {
 )]
 pub fn vertex_add_subtree_sum_hld(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [u64; n], p: [usize; iter n - 1]);
+    sc!(n, q, a: [BoundedInt<u64, 1_000_000_000>; n], p: [BoundedInt<usize, 499_998>; iter n - 1]);
     let edges = p.enumerate().map(|(i, p)| (i + 1, p)).collect();
     let tree = UndirectedSparseGraph::from_edges(n, edges);
     let hld = tree.hld(0);

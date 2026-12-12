@@ -7,7 +7,7 @@ use competitive::{
 
 #[codesnip::entry("Query", include("MInt"))]
 competitive::define_enum_scan! {
-    enum Query: u32 {
+    enum Query: BoundedInt<u32, 1> {
         0 => Update { l: u32, r: u32, bc: (M, M) }
         1 => Get { i: u32 }
     }
@@ -36,7 +36,7 @@ pub fn range_affine_point_get(reader: impl Read, writer: impl Write) {
 )]
 pub fn range_affine_point_get_dary(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [M; iter n; batch]);
+    sc!(n, q, a: [M; iter n]);
     let mut seg = DaryDualSegmentTree::<DaryAffinePointKernel>::from_keys(a);
     sc!(queries: [Query; q]);
     for (i, query) in queries.iter().enumerate() {

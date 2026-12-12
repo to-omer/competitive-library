@@ -5,9 +5,9 @@ use competitive::{
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Add { v: usize, l: usize, r: usize, x: i64 }
-        1 => Get { v: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Add { v: BoundedInt<usize, 99_999>, l: BoundedInt<usize, 99_999>, r: BoundedInt<usize, 100_000>, x: BoundedInt<i64, 1_000_000_000> }
+        1 => Get { v: BoundedInt<usize, 99_999> }
     }
 }
 
@@ -17,7 +17,7 @@ competitive::define_enum_scan! {
 )]
 pub fn vertex_get_range_contour_add_on_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, mut a: [i64; n], (graph, _): @TreeGraphScanner::<usize, ()>::new(n));
+    sc!(n, q, mut a: [BoundedInt<i64, 1_000_000_000>; n], (graph, _): @TreeGraphScanner::<BoundedInt<usize, 99_999>, ()>::new(n));
     let cq = graph.contour_query_range();
     let mut bits: Vec<BinaryIndexedTree<AdditiveOperation<_>>> = cq
         .component_sizes()

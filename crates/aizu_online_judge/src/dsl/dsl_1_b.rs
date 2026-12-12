@@ -3,9 +3,9 @@ use competitive::{algebra::AdditiveOperation, data_structure::PotentializedUnion
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Unite { x: usize, y: usize, w: i64 }
-        1 => Diff { x: usize, y: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Unite { x: BoundedInt<usize, 99_999>, y: BoundedInt<usize, 99_999>, w: BoundedInt<i64, 10_000> }
+        1 => Diff { x: BoundedInt<usize, 99_999>, y: BoundedInt<usize, 99_999> }
     }
 }
 

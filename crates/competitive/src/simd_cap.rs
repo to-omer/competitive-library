@@ -8,7 +8,7 @@ macro_rules! is_x86_feature_detected {
             && const {
                 matches!(
                     $feature.as_bytes(),
-                    b"avx2" | b"fma" | b"bmi2" | b"popcnt" | b"pclmulqdq"
+                    b"avx2" | b"bmi1" | b"bmi2" | b"fma" | b"popcnt" | b"pclmulqdq"
                 )
             }
             && ::std::is_x86_feature_detected!($feature)

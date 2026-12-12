@@ -3,13 +3,13 @@ use competitive::{algebra::RangeSumRangeAdd, data_structure::LazySegmentTree};
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Add { s: usize, t: usize, x: u64 }
-        1 => Get { i: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Add { s: BoundedInt<usize, 100_000>, t: BoundedInt<usize, 100_000>, x: BoundedInt<u64, 1_000> }
+        1 => Get { i: BoundedInt<usize, 100_000> }
     }
 }
 
-#[verify::aizu_online_judge("DSL_2_E", include("LazySegmentTree", "Query"))]
+#[verify::aizu_online_judge("DSL_2_E", include("LazySegmentTree", "Query"), huge_pages)]
 pub fn dsl_2_e(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q);

@@ -4,8 +4,8 @@ use competitive::prelude::*;
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
     enum Query: u8 {
-        0 => Add { l: usize, r: usize, b: i64, c: i64 }
-        1 => Min { l: usize, r: usize }
+        0 => Add { l: BoundedInt<usize, 99_999>, r: BoundedInt<usize, 100_000>, b: BoundedInt<i64, 99>, c: BoundedInt<i64, 9_999_999> }
+        1 => Min { l: BoundedInt<usize, 99_999>, r: BoundedInt<usize, 100_000> }
     }
 }
 
@@ -15,7 +15,7 @@ competitive::define_enum_scan! {
 )]
 pub fn range_linear_add_range_min(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [i64; iter n]);
+    sc!(n, q, a: [BoundedInt<i64, 999_999_999>; iter n]);
     let mut data = RangeLinearAddRangeMin::from_keys(a);
     for _ in 0..q {
         sc!(query: Query);

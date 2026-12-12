@@ -4,7 +4,7 @@ use competitive::prelude::*;
 #[verify::library_checker("bipartitematching", include("Dinic"))]
 pub fn bipartitematching_dinic(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(l, r, m, ab: [(usize, usize); m]);
+    sc!(l, r, m, ab: [(BoundedInt<usize, 99_999>, BoundedInt<usize, 99_999>); m]);
     let mut builder = DinicBuilder::new(l + r + 2, m + l + r);
     let s = l + r;
     let t = s + 1;
@@ -30,7 +30,7 @@ pub fn bipartitematching_dinic(reader: impl Read, writer: impl Write) {
 #[verify::library_checker("bipartitematching", include("BipartiteMatching"))]
 pub fn bipartitematching(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(l, r, m, ab: [(usize, usize); m]);
+    sc!(l, r, m, ab: [(BoundedInt<usize, 99_999>, BoundedInt<usize, 99_999>); m]);
     let mut bm = BipartiteMatching::from_edges(l, r, &ab);
     let matching = bm.maximum_matching();
     pp!(matching.len(); @ittup matching);

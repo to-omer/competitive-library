@@ -8,9 +8,9 @@ use competitive::{
 #[codesnip::entry("Query")]
 competitive::define_struct_scan! {
     struct Query {
-        t: u32,
-        l: u32,
-        r: u32,
+        t: BoundedInt<u32, 1>,
+        l: BoundedInt<u32, 499_999>,
+        r: BoundedInt<u32, 500_000>,
         x: u32,
         #[when(t == 0)]
         y: u32,
@@ -27,7 +27,7 @@ pub fn range_set_range_composite(reader: impl Read, writer: impl Write) {
     let mut seg =
         LazySegmentTree::<RangeProductRangeUpdate<LinearOperation<M>>>::from_keys(functions);
     for _ in 0..q {
-        sc!(t: u8, l, r);
+        sc!(t: u8, l: BoundedInt<usize, 499_999>, r: BoundedInt<usize, 500_000>);
         if t == 0 {
             sc!(a: M, b: M);
             seg.update(l..r, Some((a, b)));
@@ -46,7 +46,7 @@ pub fn range_set_range_composite(reader: impl Read, writer: impl Write) {
 )]
 pub fn range_set_range_composite_dary(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, functions: [(u32, u32); iter n; batch]);
+    sc!(n, q, functions: [(u32, u32); iter n]);
     let mut seg = DaryLazySegmentTree::<DaryAssignCompositeKernel>::from_keys(
         functions.map(|(a, b)| (M::new_unchecked(a), M::new_unchecked(b))),
     );

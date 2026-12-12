@@ -4,7 +4,7 @@ use competitive::prelude::*;
 #[verify::aizu_online_judge("GRL_7_A", include("Dinic"))]
 pub fn grl_7_a(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(xs, ys, es, edges: [(usize, usize); iter es]);
+    sc!(xs, ys, es, edges: [(BoundedInt<usize, 99>, BoundedInt<usize, 99>); iter es]);
     let mut builder = DinicBuilder::new(xs + ys + 2, xs + ys + es);
     let s = xs + ys;
     let t = s + 1;

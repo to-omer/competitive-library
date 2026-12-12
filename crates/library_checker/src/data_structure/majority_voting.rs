@@ -6,9 +6,9 @@ use competitive::{
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Update { p: usize, x: i32 }
-        1 => Query { l: usize, r: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Update { p: BoundedInt<usize, 499_999>, x: i32 }
+        1 => Query { l: BoundedInt<usize, 499_999>, r: BoundedInt<usize, 500_000> }
     }
 }
 

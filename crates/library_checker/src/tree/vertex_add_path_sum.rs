@@ -7,9 +7,9 @@ use competitive::{
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Add { p: usize, x: i64 }
-        1 => Sum { u: usize, v: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Add { p: BoundedInt<usize, 499_999>, x: BoundedInt<i64, 1_000_000_000> }
+        1 => Sum { u: BoundedInt<usize, 499_999>, v: BoundedInt<usize, 499_999> }
     }
 }
 
@@ -25,8 +25,8 @@ competitive::define_enum_scan! {
 )]
 pub fn vertex_add_path_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, mut a: [i64; n],
-        (tree, _): @XorLinkedRootedTreeScanner::<usize, ()>::new(n, 0)
+    sc!(n, q, mut a: [BoundedInt<i64, 1_000_000_000>; n],
+        (tree, _): @XorLinkedRootedTreeScanner::<BoundedInt<usize, 499_999>, ()>::new(n, 0)
             .with_parent().with_dfs_preorder());
     let lca = LowestCommonAncestor::from_dfs_preorder(tree.parents(), tree.dfs_order());
     let mut values = vec![0; n + 1];

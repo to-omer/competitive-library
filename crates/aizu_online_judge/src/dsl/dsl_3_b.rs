@@ -3,7 +3,7 @@ use competitive::prelude::*;
 #[verify::aizu_online_judge("DSL_3_B")]
 pub fn dsl_3_b(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, k, a: [Usize1; n]);
+    sc!(n, k, a: [BoundedInt<Usize1, 100_000>; n]);
     let mut counter = vec![0; 100_001];
     let mut j = 0;
     let mut ans = usize::MAX;

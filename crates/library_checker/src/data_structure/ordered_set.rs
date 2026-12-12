@@ -100,8 +100,8 @@ pub fn ordered_set_sqrt_set(reader: impl Read, writer: impl Write) {
     prepare_io!(buffered; reader, writer);
     sc!(n, q, a: [u32; iter n]);
     let mut set: SqrtSet<_> = a.collect();
-    for _ in 0..q {
-        sc!(t: u8, x: u32);
+    sc!(queries: [(u8, u32); iter q]);
+    for (t, x) in queries {
         match t {
             0 => {
                 set.insert(x);

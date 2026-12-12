@@ -6,7 +6,7 @@ use competitive::{
 #[verify::library_checker("counting_eulerian_circuits", include("count_spanning_tree", "MInt"))]
 pub fn counting_eulerian_circuits(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, m, edges: [(usize, usize); m]);
+    sc!(n, m, edges: [(BoundedInt<usize, 499>, BoundedInt<usize, 499>); m]);
     let graph = EdgeListGraph::from_edges(n, edges);
     pp!(graph.count_eulerian_circuits::<AddMulOperation<M>>());
 }

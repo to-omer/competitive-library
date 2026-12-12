@@ -5,9 +5,9 @@ use competitive::{
 
 #[codesnip::entry("Query", include("MInt"))]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Set { p: usize, cd: (M, M) }
-        1 => Apply { u: usize, v: usize, x: M }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Set { p: BoundedInt<usize, 199_999>, cd: (M, M) }
+        1 => Apply { u: BoundedInt<usize, 199_999>, v: BoundedInt<usize, 199_999>, x: M }
     }
 }
 
@@ -17,7 +17,7 @@ competitive::define_enum_scan! {
 )]
 pub fn vertex_set_path_composite(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, ab: [(M, M); n], (graph, _): @TreeGraphScanner::<usize, ()>::new(n));
+    sc!(n, q, ab: [(M, M); n], (graph, _): @TreeGraphScanner::<BoundedInt<usize, 199_999>, ()>::new(n));
     let hld = graph.hld(0);
     let mut fold = hld.build_fold::<LinearOperation<_>>(&ab);
     for _ in 0..q {

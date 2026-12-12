@@ -6,7 +6,7 @@ pub fn rational_approximation(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(t);
     for _ in 0..t {
-        sc!(n: u64, x: u64, y: u64);
+        sc!(n: BoundedInt<u64, 1_000_000_000>, x: BoundedInt<u64, 1_000_000_000>, y: BoundedInt<u64, 1_000_000_000>);
         let x = URational::new_unchecked(x, y);
         let sbt = rational_binary_search::<u64>(|&a| a <= x, n);
         if matches!(sbt.l.cmp(&x), std::cmp::Ordering::Equal) {

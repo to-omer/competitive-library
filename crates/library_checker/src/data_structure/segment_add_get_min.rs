@@ -3,7 +3,7 @@ use competitive::prelude::*;
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
+    enum Query: BoundedInt<usize, 1> {
         0 => Add { l: i32, r: i32, a: i32, b: i64 }
         1 => Get { x: i32 }
     }

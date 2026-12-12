@@ -3,9 +3,9 @@ use competitive::{algebra::RangeSumRangeUpdate, data_structure::LazySegmentTree}
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Update { s: usize, t: usize, x: i64 }
-        1 => Sum { s: usize, t: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Update { s: BoundedInt<usize, 99_999>, t: BoundedInt<usize, 99_999>, x: BoundedInt<i64, 1_000> }
+        1 => Sum { s: BoundedInt<usize, 99_999>, t: BoundedInt<usize, 99_999> }
     }
 }
 

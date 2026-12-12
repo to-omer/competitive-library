@@ -4,7 +4,7 @@ use competitive::prelude::*;
 #[verify::library_checker("two_sat", include("TwoSatisfiability"), huge_pages)]
 pub fn two_sat(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(_p: &str, _cnf: &str, n, m, ab: [i32; 3 * m]);
+    sc!(_p: &str, _cnf: &str, n, m, ab: [BoundedInt<i32, 500_000>; 3 * m]);
     let (ab, _) = ab.as_chunks();
     let mut two_sat = TwoSatisfiability::with_capacity(n, m);
     for &[a, b, _] in ab {
@@ -20,7 +20,7 @@ pub fn two_sat(reader: impl Read, writer: impl Write) {
             .into_iter()
             .enumerate()
             .map(|(i, v)| if v { i as i32 + 1 } else { -(i as i32 + 1) });
-        pp!("s SATISFIABLE"; "v", @words_iter ans, 0, !);
+        pp!("s SATISFIABLE"; "v", @it ans, 0, !);
     } else {
         pp!("s UNSATISFIABLE");
     }

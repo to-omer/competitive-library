@@ -4,7 +4,7 @@ use competitive::{algebra::AdditiveOperation, data_structure::QueueAggregation};
 #[verify::aizu_online_judge("DSL_3_A", include("AdditiveOperation", "sliding_window_aggregation"))]
 pub fn dsl_3_a(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, s: u64, a: [u64; iter n]);
+    sc!(n, s: u64, a: [BoundedInt<u64, 10_000>; iter n]);
     let mut que = QueueAggregation::<AdditiveOperation<_>>::new();
     let mut ans = usize::MAX;
     for a in a {

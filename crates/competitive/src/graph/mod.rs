@@ -12,7 +12,9 @@ use crate::{
     },
     math::Matrix,
     num::{Bounded, One, Zero},
-    tools::{MarkedScan, PartialIgnoredOrd, Scan, ScanSource, comparator, prefetch_block},
+    tools::{
+        DecimalField, MarkedScan, PartialIgnoredOrd, Scan, ScanSource, comparator, prefetch_block,
+    },
     tree::{Cluster, StaticTopTreeDp, XorLinkedRootedTree},
 };
 

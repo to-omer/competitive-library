@@ -2,7 +2,6 @@ use competitive::prelude::*;
 use competitive::{
     data_structure::RadixHeapU64,
     graph::{DirectedGraphScanner, ShortestPathExt},
-    tools::UsizeFromU32,
 };
 
 #[verify::library_checker(
@@ -12,7 +11,7 @@ use competitive::{
 )]
 pub fn shortest_path(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, m, s, t, (g, c): @DirectedGraphScanner::<UsizeFromU32, u32>::new(n, m));
+    sc!(n, m, s, t, (g, c): @DirectedGraphScanner::<BoundedInt<usize, 499_999>, u32>::new(n, m));
     let sp = g
         .standard_sp_additive()
         .with_parent()

@@ -7,7 +7,7 @@ use competitive::{
 #[verify::library_checker("persistent_unionfind", include("SparseGraph", "UnionFind"))]
 pub fn persistent_unionfind(reader: impl Read, writer: impl Write) {
     prepare_io!(buffered; reader, writer);
-    sc!(n, q, queries: [(u8, i32, u32, u32); q]);
+    sc!(n, q, queries: [(u8, BoundedInt<i32, 199_998>, BoundedInt<u32, 199_999>, BoundedInt<u32, 199_999>); q]);
     let children = DirectedSparseGraph::from_edges(
         q + 1,
         queries

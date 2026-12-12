@@ -1,14 +1,13 @@
 use competitive::prelude::*;
 use competitive::{
     algebra::AdditiveOperation, data_structure::BinaryIndexedTree, graph::UndirectedSparseGraph,
-    tools::SizedCollect,
 };
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Add { v: usize, w: i64 }
-        1 => Get { u: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Add { v: BoundedInt<usize, 99_999>, w: BoundedInt<i64, 10_000> }
+        1 => Get { u: BoundedInt<usize, 99_999> }
     }
 }
 
@@ -18,18 +17,19 @@ competitive::define_enum_scan! {
 )]
 pub fn grl_5_d(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, c: [SizedCollect<usize>; iter n]);
-    let edges = c
-        .enumerate()
-        .flat_map(|(u, it)| it.into_iter().map(move |v| (u, v)))
-        .collect();
+    sc!(n);
+    let mut edges = Vec::with_capacity(n - 1);
+    for u in 0..n {
+        sc!(k, children: [BoundedInt<usize, 99_999>; iter k]);
+        edges.extend(children.map(|v| (u, v)));
+    }
     let graph = UndirectedSparseGraph::from_edges(n, edges);
     let et = graph.path_euler_tour_builder(0).build();
     let mut bit = BinaryIndexedTree::<AdditiveOperation<_>>::new(et.size);
 
     sc!(q);
-    for _ in 0..q {
-        sc!(query: Query);
+    sc!(queries: [Query; iter q]);
+    for query in queries {
         match query {
             Query::Add { v, w } => {
                 et.update(v, w, -w, |k, x| bit.update(k, x));

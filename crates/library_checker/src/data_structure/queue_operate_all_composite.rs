@@ -5,7 +5,7 @@ use competitive::{
 
 #[codesnip::entry("Query", include("MInt"))]
 competitive::define_enum_scan! {
-    enum Query: usize {
+    enum Query: BoundedInt<usize, 2> {
         0 => Push { ab: (M, M) }
         1 => Pop
         2 => Apply { x: M }

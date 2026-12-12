@@ -4,7 +4,7 @@ use competitive::prelude::*;
 #[verify::aizu_online_judge("DPL_1_I", include("knapsack_problem"))]
 pub fn dpl_1_i(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, w: i64, vwm: [(i64, i64, i64); iter n]);
+    sc!(n, w: i64, vwm: [(BoundedInt<i64, 50>, BoundedInt<i64, 1_000_000_000>, BoundedInt<i64, 1_000_000_000>); iter n]);
     let mut item = vec![];
     for (v, w, mut m) in vwm {
         let mut b = 1;

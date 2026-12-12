@@ -104,10 +104,10 @@ impl TopTreeSpec for PathComposite {
 
 #[codesnip::entry("Query", include("Affine"))]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Relink { u: usize, v: usize, w: usize, x: usize }
-        1 => Set { p: usize, cd: Affine }
-        2 => Apply { u: usize, v: usize, x: M }
+    enum Query: BoundedInt<usize, 2> {
+        0 => Relink { u: BoundedInt<usize, 199_999>, v: BoundedInt<usize, 199_999>, w: BoundedInt<usize, 199_999>, x: BoundedInt<usize, 199_999> }
+        1 => Set { p: BoundedInt<usize, 199_999>, cd: Affine }
+        2 => Apply { u: BoundedInt<usize, 199_999>, v: BoundedInt<usize, 199_999>, x: M }
     }
 }
 
@@ -117,7 +117,7 @@ competitive::define_enum_scan! {
 )]
 pub fn dynamic_tree_vertex_set_path_composite(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, ab: [Affine; n], edges: [(usize, usize); n - 1]);
+    sc!(n, q, ab: [Affine; n], edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); n - 1]);
     let mut tree = PathLinkCutTree::<PathComposite>::from_edges(ab, &edges);
     for _ in 0..q {
         sc!(query: Query);
@@ -140,7 +140,7 @@ pub fn dynamic_tree_vertex_set_path_composite(reader: impl Read, writer: impl Wr
 )]
 pub fn dynamic_tree_vertex_set_path_composite_top_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, ab: [Affine; n], edges: [(usize, usize); n - 1]);
+    sc!(n, q, ab: [Affine; n], edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); n - 1]);
     let mut tree = TopTree::<PathComposite>::from_edges(ab, &edges);
     for _ in 0..q {
         sc!(query: Query);

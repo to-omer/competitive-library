@@ -56,14 +56,34 @@ where
     fn fast_print<W: std::io::Write>(&self, writer: &mut FastOutput<W>) {
         self.inner().fast_print(writer);
     }
-    fn fast_print_words<W: std::io::Write>(values: &[Self], writer: &mut FastOutput<W>) {
-        let batch = (4096 / size_of::<M::Inner>().max(1)).max(1);
-        let mut words = Vec::with_capacity(values.len().min(batch));
-        for group in values.chunks(batch) {
-            words.extend(group.iter().map(|value| value.inner()));
-            writer.words(&words);
-            words.clear();
+    fn fast_print_words<W: std::io::Write>(
+        values: &[Self],
+        writer: &mut FastOutput<W>,
+        sep: u8,
+        trailing: bool,
+    ) {
+        let mut words = [std::mem::MaybeUninit::<M::Inner>::uninit(); 1024];
+        for (idx, group) in values.chunks(words.len()).enumerate() {
+            if !trailing && idx != 0 {
+                writer.byte(sep);
+            }
+            for (slot, value) in words.iter_mut().zip(group) {
+                slot.write(value.inner());
+            }
+            let slice = unsafe {
+                std::slice::from_raw_parts(words.as_ptr().cast::<M::Inner>(), group.len())
+            };
+            M::Inner::fast_print_words(slice, writer, sep, trailing);
         }
+    }
+    #[inline]
+    fn fast_print_iter<W: std::io::Write>(
+        iter: impl Iterator<Item = impl std::borrow::Borrow<Self>>,
+        writer: &mut FastOutput<W>,
+        sep: u8,
+        is_head: bool,
+    ) {
+        M::Inner::fast_print_iter(iter.map(|v| v.borrow().inner()), writer, sep, is_head);
     }
 }
 

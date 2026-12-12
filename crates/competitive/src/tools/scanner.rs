@@ -38,10 +38,33 @@ pub enum DecimalField {
     I64,
 }
 
+impl DecimalField {
+    /// Returns a field that decodes values of every kind, or `None` if any kind has no field.
+    pub const fn common(kinds: &[Option<Self>]) -> Option<Self> {
+        let (mut i, mut wide, mut signed, mut unsigned) = (0, false, false, false);
+        while i < kinds.len() {
+            match kinds[i] {
+                Some(Self::U32) => unsigned = true,
+                Some(Self::I32) => signed = true,
+                Some(Self::U64) => (wide, unsigned) = (true, true),
+                Some(Self::I64) => (wide, signed) = (true, true),
+                None => return None,
+            }
+            i += 1;
+        }
+        Some(match (wide, signed, unsigned) {
+            (false, false, true) => Self::U32,
+            (false, true, false) => Self::I32,
+            (_, false, true) => Self::U64,
+            _ => Self::I64,
+        })
+    }
+}
+
 /// Wire layout used to decode a sequence of `T` without calling its scalar scanner.
 pub struct ScanLayout<T> {
     field: Option<DecimalField>,
-    u32_token_bounds: (usize, usize),
+    u32_token_bounds: Option<(usize, usize)>,
     marker: PhantomData<fn(T) -> T>,
 }
 
@@ -49,10 +72,13 @@ impl<T> ScanLayout<T> {
     /// # Safety
     /// Reading the declared field and calling `T::from_decimal` must consume the
     /// same input and yield the same result as `T::scan`. Token bounds must be
-    /// `(0, 0)`, or `1 <= min <= max` with every scan reading at most `max`
-    /// tokens exclusively through `read_u8`, `read_u16`, or `read_u32`,
+    /// `None`, or `Some((min, max))` with `min <= max`, every scan reading at
+    /// most `max` tokens exclusively through `read_u8`, `read_u16`, or `read_u32`,
     /// and successful scans consuming at least `min`.
-    pub const unsafe fn new(field: Option<DecimalField>, u32_token_bounds: (usize, usize)) -> Self {
+    pub const unsafe fn new(
+        field: Option<DecimalField>,
+        u32_token_bounds: Option<(usize, usize)>,
+    ) -> Self {
         Self {
             field,
             u32_token_bounds,
@@ -64,7 +90,7 @@ impl<T> ScanLayout<T> {
         self.field
     }
 
-    pub const fn u32_token_bounds(&self) -> (usize, usize) {
+    pub const fn u32_token_bounds(&self) -> Option<(usize, usize)> {
         self.u32_token_bounds
     }
 }
@@ -73,9 +99,11 @@ pub trait Scan: Sized {
     type Output;
     const LAYOUT: ScanLayout<Self> = ScanLayout {
         field: None,
-        u32_token_bounds: (0, 0),
+        u32_token_bounds: None,
         marker: PhantomData,
     };
+    /// Common decimal representation used to decode a fixed row.
+    const ROW_FIELD: Option<DecimalField> = Self::LAYOUT.field;
     /// Converts a single declared decimal field. Signed fields are sign-extended.
     fn from_decimal(_bits: u64) -> Self::Output {
         unreachable!("this type has no decimal representation")
@@ -96,6 +124,15 @@ pub trait MarkedScan: Sized {
     fn mscan<S: ScanSource>(self, source: &mut S) -> Option<Self::Output>;
 }
 
+macro_rules! impl_token_integer {
+    ($($method:ident: $ty:ty),* $(,)?) => {$(
+        #[inline]
+        fn $method(&mut self) -> Option<$ty> {
+            self.next_token()?.parse().ok()
+        }
+    )*};
+}
+
 pub trait ScanSource: Sized {
     /// Reads a token under the source's input requirements.
     /// Checked sources return `None` at EOF; unchecked sources require available input.
@@ -103,53 +140,18 @@ pub trait ScanSource: Sized {
     /// Skips separators without consuming the next token.
     #[inline]
     fn skip_whitespace(&mut self) {}
+    impl_token_integer!(
+        read_u8: u8, read_u16: u16, read_u32: u32, read_u64: u64, read_u128: u128, read_usize: usize,
+        read_i8: i8, read_i16: i16, read_i32: i32, read_i64: i64, read_i128: i128, read_isize: isize,
+    );
     #[inline]
-    fn read_u8(&mut self) -> Option<u8> {
-        self.next_token()?.parse().ok()
-    }
-    #[inline]
-    fn read_u16(&mut self) -> Option<u16> {
-        self.next_token()?.parse().ok()
-    }
-    #[inline]
-    fn read_u32(&mut self) -> Option<u32> {
-        self.next_token()?.parse().ok()
-    }
-    #[inline]
-    fn read_u64(&mut self) -> Option<u64> {
-        self.next_token()?.parse().ok()
-    }
-    #[inline]
-    fn read_u128(&mut self) -> Option<u128> {
-        self.next_token()?.parse().ok()
-    }
-    #[inline]
-    fn read_usize(&mut self) -> Option<usize> {
-        self.next_token()?.parse().ok()
-    }
-    #[inline]
-    fn read_i8(&mut self) -> Option<i8> {
-        self.next_token()?.parse().ok()
-    }
-    #[inline]
-    fn read_i16(&mut self) -> Option<i16> {
-        self.next_token()?.parse().ok()
-    }
-    #[inline]
-    fn read_i32(&mut self) -> Option<i32> {
-        self.next_token()?.parse().ok()
-    }
-    #[inline]
-    fn read_i64(&mut self) -> Option<i64> {
-        self.next_token()?.parse().ok()
-    }
-    #[inline]
-    fn read_i128(&mut self) -> Option<i128> {
-        self.next_token()?.parse().ok()
-    }
-    #[inline]
-    fn read_isize(&mut self) -> Option<isize> {
-        self.next_token()?.parse().ok()
+    fn read_bounded<const SIGNED: bool, const DIGITS: u8>(&mut self) -> Option<u64> {
+        match (SIGNED, DIGITS <= 8) {
+            (false, true) => self.read_u32().map(u64::from),
+            (false, false) => self.read_u64(),
+            (true, true) => self.read_i32().map(|v| v as i64 as u64),
+            (true, false) => self.read_i64().map(|v| v as u64),
+        }
     }
     /// Panics if reading fails.
     #[inline]
@@ -256,8 +258,8 @@ macro_rules! impl_scan {
 impl_scan!(char f32 f64 String);
 
 macro_rules! impl_integer_scan {
-    (@u32_token_bounds) => { (0, 0) };
-    (@u32_token_bounds $n:literal) => { ($n, $n) };
+    (@u32_token_bounds) => { None };
+    (@u32_token_bounds $n:literal) => { Some(($n, $n)) };
     (@kind) => { None };
     (@kind $kind:expr) => { Some($kind) };
     (@convert) => {};
@@ -281,10 +283,10 @@ macro_rules! impl_integer_scan {
     )*};
 }
 impl_integer_scan!(
-    u8 => read_u8; 1, u16 => read_u16; 1, u32 => read_u32 / DecimalField::U32; 1,
+    u8 => read_u8 / DecimalField::U32; 1, u16 => read_u16 / DecimalField::U32; 1, u32 => read_u32 / DecimalField::U32; 1,
     u64 => read_u64 / DecimalField::U64, u128 => read_u128,
     usize => read_usize / if usize::BITS == 64 { DecimalField::U64 } else { DecimalField::U32 },
-    i8 => read_i8, i16 => read_i16, i32 => read_i32 / DecimalField::I32,
+    i8 => read_i8 / DecimalField::I32, i16 => read_i16 / DecimalField::I32, i32 => read_i32 / DecimalField::I32,
     i64 => read_i64 / DecimalField::I64, i128 => read_i128,
     isize => read_isize / if isize::BITS == 64 { DecimalField::I64 } else { DecimalField::I32 },
 );
@@ -302,9 +304,9 @@ where
 macro_rules! impl_scan_tuple {
     (@vec) => {};
     (@vec $($T:ident $field:ident)+) => {
+        const ROW_FIELD: Option<DecimalField> = DecimalField::common(&[$($T::LAYOUT.field),+]);
         fn scan_vec<S: ScanSource>(source: &mut S, size: usize, capacity: usize) -> Vec<Self::Output> {
-            let kinds = [$($T::LAYOUT.field),+];
-            if let Some(kind) = kinds[0] && kinds.iter().all(|&k| k == Some(kind))
+            if let Some(kind) = Self::ROW_FIELD
                 && let Some(rows) = source.try_read_decimal_rows(size, capacity, kind, |[$($field),+]| ($($T::from_decimal($field),)+))
             {
                 return rows;
@@ -312,15 +314,24 @@ macro_rules! impl_scan_tuple {
             source.read_records::<Self>(size, capacity)
         }
     };
+    (@bounds) => { Some((0usize, 0usize)) };
+    (@bounds $($T:ident)+) => {
+        'bounds: {
+            let bounds = (0usize, 0usize);
+            $(
+                let Some(field) = $T::LAYOUT.u32_token_bounds else { break 'bounds None };
+                let bounds = (bounds.0 + field.0, bounds.1 + field.1);
+            )+
+            Some(bounds)
+        }
+    };
     (@impl $($T:ident $field:ident)*) => {
         impl<$($T: Scan),*> Scan for ($($T,)*) {
             type Output = ($(<$T as Scan>::Output,)*);
-            const LAYOUT: ScanLayout<Self> = {
-                let u32_token_bounds = if true $(&& $T::LAYOUT.u32_token_bounds.0 != 0)* {
-                    (0 $(+ $T::LAYOUT.u32_token_bounds.0)*, 0 $(+ $T::LAYOUT.u32_token_bounds.1)*)
-                } else { (0, 0) };
-                // Tuple scanning reads its fields in order.
-                unsafe { ScanLayout::new(None, u32_token_bounds) }
+            const LAYOUT: ScanLayout<Self> = ScanLayout {
+                field: None,
+                u32_token_bounds: impl_scan_tuple!(@bounds $($T)*),
+                marker: PhantomData,
             };
             impl_scan_tuple!(@vec $($T $field)*);
             #[inline]
@@ -363,7 +374,6 @@ impl<S: ScanSource, T: Scan> Iterator for ScannerIter<'_, S, T> {
 /// - `[ELEMENT; const $expr]`: array
 /// - `[ELEMENT]`: iterator
 /// - `[ELEMENT; iter $expr]`: iterator of the specified length
-/// - `[$ty; iter $expr; batch]`: iterator with bounded read-ahead for complete consumption
 /// - `($(ELEMENT)*,)`: tuple
 #[macro_export]
 macro_rules! scan_value {
@@ -388,8 +398,12 @@ macro_rules! scan_value {
     (@sparen $scanner:tt, [] $ty:ty; $($t:tt)*)                              => { $crate::scan_value!(@sparen $scanner, [$ty] $($t)*) };
     (@sparen $scanner:tt, [] $($args:tt)*)                                   => { $crate::scan_value!(@repeat $scanner, [$($args)*]) };
     (@sparen $scanner:tt, [$($args:tt)+] const $len:expr)                    => { $crate::scan_value!(@array $scanner, [$($args)+] $len) };
+    (@sparen $scanner:ident, [($a:path, $b:path, $c:path, $d:path, $e:path, $f:path, $g:path, $h:path, $i:path, $j:path, $k:path, $l:path $(, $rest:path)* $(,)?)] iter $len:expr) => {
+        $crate::scan_value!(@iter $scanner, [($a, $b, $c, $d, $e, $f, $g, $h, $i, $j, $k, $l $(, $rest)*)] $len)
+    };
+    (@sparen $scanner:ident, [($($field:path),+ $(,)?)] iter $len:expr)       => { $scanner.batched_iter::<($($field,)+)>($len) };
+    (@sparen $scanner:ident, [$ty:path] iter $len:expr)                       => { $scanner.batched_iter::<$ty>($len) };
     (@sparen $scanner:tt, [$($args:tt)+] iter $len:expr)                     => { $crate::scan_value!(@iter $scanner, [$($args)+] $len) };
-    (@sparen $scanner:tt, [$($args:tt)+] iter $len:expr; batch)              => { $scanner.batched_iter::<$($args)+>($len) };
     (@sparen $scanner:ident, [[$ty:path; const $width:expr]] $len:expr; capacity $capacity:expr) => {{ let size = $len; let capacity = $capacity; $scanner.scan_array_vec::<$ty, { $width }>(size, capacity) }};
     (@sparen $scanner:ident, [[$ty:path; const $width:expr]] $len:expr) => {
         $crate::scan_value!(@vector $scanner, [[$ty; const $width]] $len, $ty, $width, |size| $scanner.scan_array_vec::<$ty, { $width }>(size, size))
@@ -488,17 +502,23 @@ macro_rules! define_enum_scan {
     (@field_ty @$tag:ident [$($args:tt)*])                                  => { ::std::compile_error!(::std::stringify!($($args)*)) };
     (@field_ty $($t:tt)*) => { $crate::define_enum_scan!(@field_ty @inner [] $($t)*) };
 
-    (@u32_token_bounds raw) => { (0usize, 0usize) };
-    (@u32_token_bounds [$($t:tt)*]) => { (0usize, 0usize) };
-    (@u32_token_bounds ($($ty:path),+ $(,)?)) => {
-        if true $(&& <$ty as Scan>::LAYOUT.u32_token_bounds().0 != 0)+ {
-            (0 $(+ <$ty as Scan>::LAYOUT.u32_token_bounds().0)+, 0 $(+ <$ty as Scan>::LAYOUT.u32_token_bounds().1)+)
-        } else {
-            (0usize, 0usize)
-        }
-    };
-    (@u32_token_bounds ($($t:tt)*)) => { (0usize, 0usize) };
-    (@u32_token_bounds $ty:ty = $e:expr) => { (0usize, 0usize) };
+    (@u32_token_bounds raw) => { ::std::option::Option::<(usize, usize)>::None };
+    (@u32_token_bounds [$($t:tt)*]) => { ::std::option::Option::<(usize, usize)>::None };
+    (@u32_token_bounds ()) => { ::std::option::Option::Some((0usize, 0usize)) };
+    (@u32_token_bounds ($($ty:path),+ $(,)?)) => {{
+        let mut range = (0usize, 0usize);
+        let mut ok = true;
+        $(
+            if let ::std::option::Option::Some(b) = <$ty as Scan>::LAYOUT.u32_token_bounds() {
+                range = (range.0 + b.0, range.1 + b.1);
+            } else {
+                ok = false;
+            }
+        )+
+        if ok { ::std::option::Option::Some(range) } else { ::std::option::Option::None }
+    }};
+    (@u32_token_bounds ($($t:tt)*)) => { ::std::option::Option::<(usize, usize)>::None };
+    (@u32_token_bounds $ty:ty = $e:expr) => { ::std::option::Option::<(usize, usize)>::None };
     (@u32_token_bounds $ty:ty) => { <$ty as Scan>::LAYOUT.u32_token_bounds() };
     (@tag_expr raw, $iter:ident) => { ScanSource::next_token($iter)? };
     (@tag_expr $d:ty, $iter:ident) => { <$d as Scan>::scan($iter)? };
@@ -530,21 +550,23 @@ macro_rules! define_enum_scan {
             type Output = Self;
             const LAYOUT: $crate::ScanLayout<Self> = {
                 let u32_token_bounds = 'fields: {
-                    let tag = $crate::define_enum_scan!(@u32_token_bounds $d);
-                    if tag.0 == 0 { break 'fields (0, 0); }
+                    let ::std::option::Option::Some(tag) = $crate::define_enum_scan!(@u32_token_bounds $d) else {
+                        break 'fields ::std::option::Option::None;
+                    };
                     let mut min = usize::MAX;
                     let mut max = 0;
                     $(
                         let range = tag;
                         $($(
-                            let field = $crate::define_enum_scan!(@u32_token_bounds $($spec)*);
-                            if field.0 == 0 { break 'fields (0, 0); }
+                            let ::std::option::Option::Some(field) = $crate::define_enum_scan!(@u32_token_bounds $($spec)*) else {
+                                break 'fields ::std::option::Option::None;
+                            };
                             let range = (range.0 + field.0, range.1 + field.1);
                         )*)?
                         if range.0 < min { min = range.0; }
                         if range.1 > max { max = range.1; }
                     )*
-                    if max == 0 { (0, 0) } else { (min, max) }
+                    if min <= max { ::std::option::Option::Some((min, max)) } else { ::std::option::Option::None }
                 };
                 // The bounds include the tag and every possible variant.
                 unsafe { $crate::ScanLayout::new(None, u32_token_bounds) }
@@ -608,11 +630,12 @@ macro_rules! define_struct_scan {
                 let u32_token_bounds = 'bounds: {
                     let bounds = (0usize, 0usize);
                     $(
-                        let field = <$ty as Scan>::LAYOUT.u32_token_bounds();
-                        if field.0 == 0 { break 'bounds (0, 0); }
+                        let ::std::option::Option::Some(field) = <$ty as Scan>::LAYOUT.u32_token_bounds() else {
+                            break 'bounds ::std::option::Option::None;
+                        };
                         let bounds = (bounds.0 + $crate::define_struct_scan!(@min field.0 $(, $condition)?), bounds.1 + field.1);
                     )*
-                    if bounds.0 == 0 { (0, 0) } else { bounds }
+                    ::std::option::Option::Some(bounds)
                 };
                 // Each field is scanned once or omitted according to its condition.
                 unsafe { $crate::ScanLayout::new(None, u32_token_bounds) }
@@ -634,24 +657,66 @@ impl Scan for Usize1 {
     }
 }
 
+/// Scans values with `|x| <= MAX`. With `Usize1`, reads `1..=MAX` and subtracts one.
 #[derive(Debug, Copy, Clone)]
-pub enum UsizeFromU32 {}
+pub struct BoundedInt<T, const MAX: u128>(PhantomData<fn() -> T>);
 
-impl Scan for UsizeFromU32 {
+macro_rules! impl_bounded_int_scan {
+    ($signed:literal, $r8:ident, $r16:ident, $r32:ident $m32:expr, $r64:ident $m64:expr, $r128:ident, $f32:ident $f64:ident, $cast:ty; $($t:ty)*) => {$(
+        impl<const MAX: u128> Scan for BoundedInt<$t, MAX> {
+            type Output = $t;
+            const LAYOUT: ScanLayout<Self> = unsafe {
+                if MAX <= $m32 as u128 || size_of::<$t>() <= 4 {
+                    ScanLayout::new(Some(DecimalField::$f32), if $signed { None } else { Some((1, 1)) })
+                } else if MAX <= $m64 as u128 || size_of::<$t>() <= 8 {
+                    ScanLayout::new(Some(DecimalField::$f64), None)
+                } else {
+                    ScanLayout::new(None, None)
+                }
+            };
+            #[inline]
+            fn from_decimal(bits: u64) -> $t {
+                bits as $cast as $t
+            }
+            #[inline]
+            fn scan<S>(s: &mut S) -> Option<$t>
+            where
+                S: ScanSource,
+            {
+                match () {
+                    _ if size_of::<$t>() == 1 => s.$r8().map(|v| v as $t),
+                    _ if size_of::<$t>() == 2 => s.$r16().map(|v| v as $t),
+                    _ if MAX < 10 => s.read_bounded::<$signed, 1>().map(|v| v as $cast as $t),
+                    _ if MAX <= 99_999_999 => s.read_bounded::<$signed, 8>().map(|v| v as $cast as $t),
+                    _ if MAX <= $m32 as u128 || size_of::<$t>() == 4 => s.$r32().map(|v| v as $t),
+                    _ if MAX <= 9_999_999_999_999_999 => s.read_bounded::<$signed, 16>().map(|v| v as $cast as $t),
+                    _ if MAX <= $m64 as u128 || size_of::<$t>() == 8 => s.$r64().map(|v| v as $t),
+                    _ => s.$r128().map(|v| v as $t),
+                }
+            }
+        }
+    )*};
+}
+impl_bounded_int_scan!(false, read_u8, read_u16, read_u32 u32::MAX, read_u64 u64::MAX, read_u128, U32 U64, u64; u8 u16 u32 u64 u128 usize);
+impl_bounded_int_scan!(true, read_i8, read_i16, read_i32 i32::MAX, read_i64 i64::MAX, read_i128, I32 I64, i64; i8 i16 i32 i64 i128 isize);
+
+impl<const MAX: u128> Scan for BoundedInt<Usize1, MAX> {
     type Output = usize;
-    // Both decoding paths widen the same unsigned field.
-    const LAYOUT: ScanLayout<Self> = unsafe { ScanLayout::new(Some(DecimalField::U32), (1, 1)) };
-
+    const LAYOUT: ScanLayout<Self> = {
+        let layout = BoundedInt::<usize, MAX>::LAYOUT;
+        // The input layout is identical; both decoders subtract one for valid input.
+        unsafe { ScanLayout::new(layout.field(), layout.u32_token_bounds()) }
+    };
     #[inline]
     fn from_decimal(bits: u64) -> usize {
-        bits as usize
+        BoundedInt::<usize, MAX>::from_decimal(bits).wrapping_sub(1)
     }
-
     #[inline]
     fn scan<S: ScanSource>(source: &mut S) -> Option<usize> {
-        source.read_u32().map(|value| value as usize)
+        BoundedInt::<usize, MAX>::scan(source)?.checked_sub(1)
     }
 }
+
 #[derive(Debug, Copy, Clone)]
 pub struct CharWithBase(pub char);
 impl MarkedScan for CharWithBase {
@@ -665,7 +730,12 @@ pub enum Chars {}
 impl Scan for Chars {
     type Output = Vec<char>;
     fn scan<I: ScanSource>(iter: &mut I) -> Option<Self::Output> {
-        Some(iter.next_token()?.chars().collect())
+        let s = iter.next_token()?;
+        if s.is_ascii() {
+            Some(s.bytes().map(char::from).collect())
+        } else {
+            Some(s.chars().collect())
+        }
     }
 }
 #[derive(Debug, Copy, Clone)]
@@ -704,7 +774,7 @@ pub enum Bytes {}
 impl Scan for Bytes {
     type Output = Vec<u8>;
     fn scan<I: ScanSource>(iter: &mut I) -> Option<Self::Output> {
-        Some(iter.next_token()?.bytes().collect())
+        Some(iter.next_token()?.as_bytes().to_vec())
     }
 }
 #[derive(Debug, Copy, Clone)]
@@ -987,7 +1057,7 @@ mod tests {
         }
         let mut source = Scanner::new("0 1 2 3 4 5 6 7 8 9 10 11 12");
         let Row::Fields { values } = source.scan::<Row>();
-        assert_eq!(Row::LAYOUT.u32_token_bounds(), (13, 13));
+        assert_eq!(Row::LAYOUT.u32_token_bounds(), Some((13, 13)));
         assert_eq!((values.0, values.11), (1, 12));
     }
 
@@ -1001,7 +1071,7 @@ mod tests {
         }
         let mut scanner = Scanner::new("skip at 7 end");
         let values = scanner.scan_vec::<Item>(2, 2);
-        assert_eq!(Item::LAYOUT.u32_token_bounds(), (0, 0));
+        assert_eq!(Item::LAYOUT.u32_token_bounds(), None);
         assert_eq!((values[0].name.as_str(), values[0].position), ("skip", 0));
         assert_eq!((values[1].name.as_str(), values[1].position), ("at", 6));
         assert_eq!(scanner.next_token(), Some("end"));

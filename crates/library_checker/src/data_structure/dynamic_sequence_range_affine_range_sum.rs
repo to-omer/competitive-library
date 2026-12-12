@@ -7,12 +7,12 @@ use competitive::{
 
 #[codesnip::entry("Query", include("MInt"))]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Insert { i: usize, x: M }
-        1 => Remove { i: usize }
-        2 => Reverse { l: usize, r: usize }
-        3 => Update { l: usize, r: usize, bc: (M, M) }
-        4 => Fold { l: usize, r: usize }
+    enum Query: BoundedInt<usize, 4> {
+        0 => Insert { i: BoundedInt<usize, 999_999>, x: M }
+        1 => Remove { i: BoundedInt<usize, 999_998> }
+        2 => Reverse { l: BoundedInt<usize, 999_998>, r: BoundedInt<usize, 999_999> }
+        3 => Update { l: BoundedInt<usize, 999_998>, r: BoundedInt<usize, 999_999>, bc: (M, M) }
+        4 => Fold { l: BoundedInt<usize, 999_998>, r: BoundedInt<usize, 999_999> }
     }
 }
 

@@ -3,9 +3,9 @@ use competitive::{algebra::RangeSumRangeAdd, data_structure::LazySegmentTree};
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Add { s: usize, t: usize, x: u64 }
-        1 => Sum { s: usize, t: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Add { s: BoundedInt<usize, 100_000>, t: BoundedInt<usize, 100_000>, x: BoundedInt<u64, 999> }
+        1 => Sum { s: BoundedInt<usize, 100_000>, t: BoundedInt<usize, 100_000> }
     }
 }
 
@@ -14,8 +14,7 @@ pub fn dsl_2_g(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q);
     let mut seg = LazySegmentTree::<RangeSumRangeAdd<_>>::from_keys(std::iter::repeat_n(0, n));
-    for _ in 0..q {
-        sc!(query: Query);
+    for query in sv!([Query; iter q]) {
         match query {
             Query::Add { s, t, x } => {
                 seg.update(s - 1..t, x);

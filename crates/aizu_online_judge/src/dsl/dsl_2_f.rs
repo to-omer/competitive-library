@@ -3,9 +3,9 @@ use competitive::{algebra::RangeMinRangeUpdate, data_structure::LazySegmentTree}
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Update { s: usize, t: usize, x: i32 }
-        1 => Fold { s: usize, t: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => Update { s: BoundedInt<usize, 99_999>, t: BoundedInt<usize, 99_999>, x: i32 }
+        1 => Fold { s: BoundedInt<usize, 99_999>, t: BoundedInt<usize, 99_999> }
     }
 }
 

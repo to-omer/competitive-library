@@ -9,7 +9,7 @@ use competitive::prelude::*;
 )]
 pub fn sum_of_multiplicative_function(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(t, cases: [(u64, M, M); iter t]);
+    sc!(t, cases: [(BoundedInt<u64, 100_000_000_000>, M, M); iter t]);
     let half = M::from(2u32).inv();
     for (n, a, b) in cases {
         let primes = DirichletPrefixSums::from_fn(n, |x| {

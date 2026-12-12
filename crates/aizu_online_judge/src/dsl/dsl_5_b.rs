@@ -3,7 +3,7 @@ use competitive::prelude::*;
 #[verify::aizu_online_judge("DSL_5_B")]
 pub fn dsl_5_b(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, xyxy: [(usize, usize, usize, usize); iter n]);
+    sc!(n, xyxy: [(BoundedInt<usize, 999>, BoundedInt<usize, 999>, BoundedInt<usize, 1_000>, BoundedInt<usize, 1_000>); iter n]);
     let mut acc = vec![vec![0; 1001]; 1001];
     for (x1, y1, x2, y2) in xyxy {
         acc[x1][y1] += 1;

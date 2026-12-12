@@ -3,7 +3,7 @@ use competitive::prelude::*;
 #[verify::aizu_online_judge("DSL_3_C")]
 pub fn dsl_3_c(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [u64; n], x: [u64; iter q]);
+    sc!(n, q, a: [BoundedInt<u64, 1_000_000_000>; n], x: [BoundedInt<u64, 100_000_000_000_000>; iter q]);
     for x in x {
         let mut ans = 0;
         let mut sum = 0;

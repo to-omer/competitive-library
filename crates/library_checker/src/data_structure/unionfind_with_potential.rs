@@ -7,8 +7,8 @@ use competitive::{
 #[codesnip::entry("Query", include("montgomery"))]
 competitive::define_enum_scan! {
     enum Query: u8 {
-        0 => Unite { u: usize, v: usize, x: M }
-        1 => Diff { u: usize, v: usize }
+        0 => Unite { u: BoundedInt<usize, 199_999>, v: BoundedInt<usize, 199_999>, x: M }
+        1 => Diff { u: BoundedInt<usize, 199_999>, v: BoundedInt<usize, 199_999> }
     }
 }
 

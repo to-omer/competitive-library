@@ -7,15 +7,15 @@ use competitive::{
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
     enum Query: u8 {
-        0 => Reverse { l: usize, r: usize }
-        1 => Sum { l: usize, r: usize }
+        0 => Reverse { l: BoundedInt<usize, 200_000>, r: BoundedInt<usize, 200_000> }
+        1 => Sum { l: BoundedInt<usize, 200_000>, r: BoundedInt<usize, 200_000> }
     }
 }
 
 #[verify::library_checker("range_reverse_range_sum", include("ImplicitTreap", "Query"))]
 pub fn range_reverse_range_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [i64; iter n]);
+    sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; iter n]);
     let mut seq = ImplicitTreap::<RangeSumRangeAdd<i64>>::with_capacity(n);
     seq.extend(a);
     for _ in 0..q {
@@ -35,7 +35,7 @@ pub fn range_reverse_range_sum(reader: impl Read, writer: impl Write) {
 #[verify::library_checker("range_reverse_range_sum", include("ImplicitSplayTree", "Query"))]
 pub fn range_reverse_range_sum_implicit_splay_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [i64; iter n]);
+    sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; iter n]);
     let mut seq = ImplicitSplayTree::<RangeSumRangeAdd<i64>>::with_capacity(n);
     seq.extend(a);
     for _ in 0..q {

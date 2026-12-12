@@ -7,9 +7,9 @@ use competitive::{
 
 #[codesnip::entry("Query", include("MInt"))]
 competitive::define_enum_scan! {
-    enum Query: u32 {
-        0 => Update { l: u32, r: u32, bc: (M, M) }
-        1 => Fold { l: u32, r: u32 }
+    enum Query: BoundedInt<u32, 1> {
+        0 => Update { l: BoundedInt<u32, 499_999>, r: BoundedInt<u32, 500_000>, bc: (M, M) }
+        1 => Fold { l: BoundedInt<u32, 499_999>, r: BoundedInt<u32, 500_000> }
     }
 }
 

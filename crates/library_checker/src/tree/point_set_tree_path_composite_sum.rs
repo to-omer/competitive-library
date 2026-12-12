@@ -144,9 +144,9 @@ impl MonoidCluster for Dp {
 
 #[codesnip::entry("Query", include("MInt"))]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => SetVertex { v: usize, x: M, r: usize }
-        1 => SetEdge { e: usize, a: M, b: M, r: usize }
+    enum Query: BoundedInt<usize, 1> {
+        0 => SetVertex { v: BoundedInt<usize, 199_999>, x: M, r: BoundedInt<usize, 199_999> }
+        1 => SetEdge { e: BoundedInt<usize, 199_998>, a: M, b: M, r: BoundedInt<usize, 199_999> }
     }
 }
 
@@ -156,7 +156,7 @@ pub fn point_set_tree_path_composite_sum(reader: impl Read, writer: impl Write) 
     sc!(n,
         q,
         value: [M; n],
-        (graph, edges): @TreeGraphScanner::<usize, (M, M)>::new(n));
+        (graph, edges): @TreeGraphScanner::<BoundedInt<usize, 199_999>, (M, M)>::new(n));
 
     let top_tree = graph.static_top_tree(0);
     let mut dp = top_tree.dp::<Dp>(value, edges);

@@ -38,17 +38,17 @@ impl TopTreeSpec for SumTopTree {
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Relink { u: usize, v: usize, w: usize, x: usize }
-        1 => Add { p: usize, x: i64 }
-        2 => Sum { u: usize, v: usize }
+    enum Query: BoundedInt<usize, 2> {
+        0 => Relink { u: BoundedInt<usize, 199_999>, v: BoundedInt<usize, 199_999>, w: BoundedInt<usize, 199_999>, x: BoundedInt<usize, 199_999> }
+        1 => Add { p: BoundedInt<usize, 199_999>, x: BoundedInt<i64, 1_000_000_000> }
+        2 => Sum { u: BoundedInt<usize, 199_999>, v: BoundedInt<usize, 199_999> }
     }
 }
 
 #[verify::library_checker("dynamic_tree_vertex_add_path_sum", include("LinkCutTree", "Query"))]
 pub fn dynamic_tree_vertex_add_path_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [i64; n], edges: [(usize, usize); n - 1]);
+    sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; n], edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); n - 1]);
     let mut tree = PathLinkCutTree::<EmptyActLazy<AdditiveOperation<i64>>>::from_edges(a, &edges);
     for _ in 0..q {
         sc!(query: Query);
@@ -68,7 +68,7 @@ pub fn dynamic_tree_vertex_add_path_sum(reader: impl Read, writer: impl Write) {
 #[verify::library_checker("dynamic_tree_vertex_add_path_sum", include("Query", "SumTopTree"))]
 pub fn dynamic_tree_vertex_add_path_sum_top_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [i64; n], edges: [(usize, usize); n - 1]);
+    sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; n], edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); n - 1]);
     let mut tree = TopTree::<SumTopTree>::from_edges(a, &edges);
     for _ in 0..q {
         sc!(query: Query);

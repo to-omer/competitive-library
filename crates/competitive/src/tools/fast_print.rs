@@ -1,18 +1,31 @@
 use super::FastOutput;
-use std::{fmt::Write as _, io::Write};
+use std::{borrow::Borrow, fmt::Write as _, io::Write};
 
 pub trait FastPrint {
     fn fast_print<W: Write>(&self, writer: &mut FastOutput<W>);
 
-    /// Writes whitespace-delimited values, including a space after the last value.
-    fn fast_print_words<W: Write>(values: &[Self], writer: &mut FastOutput<W>)
-    where
+    /// Writes `sep`-delimited values, optionally keeping `sep` after the last value.
+    fn fast_print_words<W: Write>(
+        values: &[Self],
+        writer: &mut FastOutput<W>,
+        sep: u8,
+        trailing: bool,
+    ) where
         Self: Sized,
     {
-        for value in values {
-            value.fast_print(writer);
-            writer.byte(b' ');
+        print_sep_iter(values.iter(), writer, sep, true, |v, w| v.fast_print(w));
+        if trailing && !values.is_empty() {
+            writer.byte(sep);
         }
+    }
+
+    fn fast_print_iter<W: Write>(
+        iter: impl Iterator<Item = impl Borrow<Self>>,
+        writer: &mut FastOutput<W>,
+        sep: u8,
+        is_head: bool,
+    ) {
+        print_sep_iter(iter, writer, sep, is_head, |v, w| v.borrow().fast_print(w));
     }
 }
 
@@ -20,21 +33,6 @@ impl FastPrint for () {
     #[inline]
     fn fast_print<W: Write>(&self, _writer: &mut FastOutput<W>) {}
 }
-
-macro_rules! impl_fast_print_integer {
-    ($($ty:ident $(=> $words:ident)?),*) => {$(
-        impl FastPrint for $ty {
-            #[inline(always)]
-            fn fast_print<W: Write>(&self, writer: &mut FastOutput<W>) {
-                writer.$ty(*self);
-            }
-            $(fn fast_print_words<W: Write>(values: &[Self], writer: &mut FastOutput<W>) {
-                writer.$words(values);
-            })?
-        }
-    )*};
-}
-impl_fast_print_integer!(u8, u16, u32 => words_u32, u64 => words_u64, u128, usize => words_usize, i8, i16, i32 => words_i32, i64, i128, isize);
 
 impl FastPrint for str {
     #[inline]
@@ -62,6 +60,15 @@ impl<T: FastPrint + ?Sized> FastPrint for &T {
     #[inline]
     fn fast_print<W: Write>(&self, writer: &mut FastOutput<W>) {
         T::fast_print(self, writer);
+    }
+    #[inline]
+    fn fast_print_iter<W: Write>(
+        iter: impl Iterator<Item = impl Borrow<Self>>,
+        writer: &mut FastOutput<W>,
+        sep: u8,
+        is_head: bool,
+    ) {
+        T::fast_print_iter(iter.map(|v| *v.borrow()), writer, sep, is_head);
     }
 }
 macro_rules! impl_fast_print_display {
@@ -113,6 +120,26 @@ macro_rules! impl_fast_iter_print_tuple {
 }
 impl_fast_iter_print_tuple!(A a B b C c D d E e F f G g H h I i J j K k);
 
+fn print_sep_iter<T, W: Write>(
+    mut iter: impl Iterator<Item = T>,
+    writer: &mut FastOutput<W>,
+    sep: u8,
+    is_head: bool,
+    mut print: impl FnMut(&T, &mut FastOutput<W>),
+) {
+    if let Some(first) = iter.next() {
+        if !is_head {
+            writer.byte(sep);
+        }
+        print(&first, writer);
+        drop(first);
+        for item in iter {
+            writer.byte(sep);
+            print(&item, writer);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -130,6 +157,16 @@ mod tests {
             i128::MAX as u128,
             1u128 << 127,
         ];
+        let base = 10u128.pow(19);
+        for x in [
+            base,
+            base * base,
+            2 * base * base,
+            3 * base * base,
+            base << 64,
+        ] {
+            values.extend([x - 1, x, x + 1]);
+        }
         for _ in 0..512 {
             values.push((rng.rand64() as u128) << 64 | rng.rand64() as u128);
         }
@@ -236,7 +273,8 @@ mod tests {
         {
             let mut writer = FastOutput::with_capacity(96, &mut bytes);
             writer.words(&values);
-            writer.words_iter(values.iter().map(|&x| x as usize));
+            iter_print!(fast; writer, @it values.iter().map(|&x| x as usize), !);
+            writer.byte(b' ');
             writer.sized_words(&values);
         }
         let expected = values

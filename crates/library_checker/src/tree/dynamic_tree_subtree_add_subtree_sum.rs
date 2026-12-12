@@ -184,17 +184,17 @@ impl TopTreeAction<TopTreeSubtreeSum> for AddAction {
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
-    enum Query: usize {
-        0 => Relink { u: usize, v: usize, w: usize, x: usize }
-        1 => Add { v: usize, p: usize, x: u64 }
-        2 => Sum { v: usize, p: usize }
+    enum Query: BoundedInt<usize, 2> {
+        0 => Relink { u: BoundedInt<usize, 199_999>, v: BoundedInt<usize, 199_999>, w: BoundedInt<usize, 199_999>, x: BoundedInt<usize, 199_999> }
+        1 => Add { v: BoundedInt<usize, 199_999>, p: BoundedInt<usize, 199_999>, x: BoundedInt<u64, 10_000_000> }
+        2 => Sum { v: BoundedInt<usize, 199_999>, p: BoundedInt<usize, 199_999> }
     }
 }
 
 #[verify::library_checker("dynamic_tree_subtree_add_subtree_sum", include("Query", "SubtreeSum"))]
 pub fn dynamic_tree_subtree_add_subtree_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [u64; n], edges: [(usize, usize); n - 1]);
+    sc!(n, q, a: [BoundedInt<u64, 10_000_000>; n], edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); n - 1]);
     let mut tree = LinkCutTree::<SubtreeSum>::from_edges(a, &edges);
     for _ in 0..q {
         sc!(query: Query);
@@ -217,7 +217,7 @@ pub fn dynamic_tree_subtree_add_subtree_sum(reader: impl Read, writer: impl Writ
 )]
 pub fn dynamic_tree_subtree_add_subtree_sum_top_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [u64; n], edges: [(usize, usize); n - 1]);
+    sc!(n, q, a: [BoundedInt<u64, 10_000_000>; n], edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); n - 1]);
     let mut tree = TopTree::<TopTreeSubtreeSum, AddAction>::from_edges(a, &edges);
     for _ in 0..q {
         sc!(query: Query);

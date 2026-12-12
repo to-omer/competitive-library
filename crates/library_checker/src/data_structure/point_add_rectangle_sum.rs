@@ -20,7 +20,7 @@ competitive::define_enum_scan! {
 )]
 pub fn point_add_rectangle_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, xyw: [(u32, u32, u64); iter n]);
+    sc!(n, q, xyw: [(u32, u32, BoundedInt<u64, 1_000_000_000>); iter n]);
     let mut points: Vec<_> = xyw.map(|(x, y, w)| (x, y, w as i64)).collect();
     sc!(queries: [Query; q]);
     points.extend(queries.iter().filter_map(|&query| match query {
