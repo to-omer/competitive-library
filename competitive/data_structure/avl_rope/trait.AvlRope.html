@@ -90,164 +90,178 @@
 }</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>A leaf-oriented AVL tree with a relaxed height bound.
 An edge is twice the node index plus a bit indicating reversed traversal.
 Joining two trees reuses a detached branch.</p>
-</div></details><h2 id="required-associated-consts" class="section-header">Required Associated Constants<a href="#required-associated-consts" class="anchor">§</a></h2><div class="methods"><section id="associatedconstant.BALANCE" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/avl_rope.rs.html#5">Source</a><h4 class="code-header">const <a href="#associatedconstant.BALANCE" class="constant">BALANCE</a>: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></h4></section></div><h2 id="required-methods" class="section-header">Required Methods<a href="#required-methods" class="anchor">§</a></h2><div class="methods"><section id="tymethod.height" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/avl_rope.rs.html#7">Source</a><h4 class="code-header">fn <a href="#tymethod.height" class="fn">height</a>(&amp;self, edge: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></h4></section><section id="tymethod.children" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/avl_rope.rs.html#8">Source</a><h4 class="code-header">fn <a href="#tymethod.children" class="fn">children</a>(&amp;mut self, edge: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]</h4></section><section id="tymethod.branch" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/avl_rope.rs.html#9">Source</a><h4 class="code-header">fn <a href="#tymethod.branch" class="fn">branch</a>(&amp;mut self, id: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, left: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, right: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></h4></section></div><h2 id="provided-methods" class="section-header">Provided Methods<a href="#provided-methods" class="anchor">§</a></h2><div class="methods"><details class="toggle method-toggle" open><summary><section id="method.join" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/avl_rope.rs.html#11-23">Source</a><h4 class="code-header">fn <a href="#method.join" class="fn">join</a>(&amp;mut self, id: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, left: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, right: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#366&#34;,&#34;line 366&#34;],[[93,93],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#451&#34;,&#34;line 451&#34;],[[97,97],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#455&#34;,&#34;line 455&#34;],[[154,154],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#512&#34;,&#34;line 512&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_avl_tree.rs (<a href="../../../src/competitive/data_structure/implicit_avl_tree.rs.html#366">line 366</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>358</span>    <span class="kw">fn </span>link(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u32, left: u32, right: u32) -&gt; u32 {
-<span data-nosnippet>359</span>        <span class="kw">if </span>left == <span class="number">0 </span>|| right == <span class="number">0 </span>{
-<span data-nosnippet>360</span>            <span class="self">self</span>.free.push(id);
-<span data-nosnippet>361</span>            <span class="kw">return </span>left | right;
-<span data-nosnippet>362</span>        }
-<span data-nosnippet>363</span>        <span class="kw">if </span><span class="self">self</span>.size(left) &lt; B / <span class="number">4 </span>|| <span class="self">self</span>.size(right) &lt; B / <span class="number">4 </span>{
-<span data-nosnippet>364</span>            <span class="kw">return </span><span class="self">self</span>.repair(id, left, right);
-<span data-nosnippet>365</span>        }
-<span data-nosnippet>366</span>        <span class="self">self</span>.<span class="highlight focus">join</span>(id, left, right)
-<span data-nosnippet>367</span>    }
-<span data-nosnippet>368</span>
-<span data-nosnippet>369</span>    <span class="comment">// Only an entire tree can be smaller than a quarter chunk.
-<span data-nosnippet>370</span>    </span><span class="kw">fn </span>repair(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u32, left: u32, right: u32) -&gt; u32 {
-<span data-nosnippet>371</span>        <span class="kw">if </span><span class="self">self</span>.height(left) &gt; <span class="number">0 </span>{
-<span data-nosnippet>372</span>            <span class="kw">let </span>[a, b] = <span class="self">self</span>.children(left);
-<span data-nosnippet>373</span>            <span class="kw">let </span>tail = <span class="self">self</span>.link(id, b, right);
-<span data-nosnippet>374</span>            <span class="kw">return </span><span class="self">self</span>.balance(left &gt;&gt; <span class="number">1</span>, a, tail);
-<span data-nosnippet>375</span>        }
-<span data-nosnippet>376</span>        <span class="kw">if </span><span class="self">self</span>.height(right) &gt; <span class="number">0 </span>{
-<span data-nosnippet>377</span>            <span class="kw">let </span>[a, b] = <span class="self">self</span>.children(right);
-<span data-nosnippet>378</span>            <span class="kw">let </span>head = <span class="self">self</span>.link(id, left, a);
-<span data-nosnippet>379</span>            <span class="kw">return </span><span class="self">self</span>.balance(right &gt;&gt; <span class="number">1</span>, head, b);
-<span data-nosnippet>380</span>        }
-<span data-nosnippet>381</span>        <span class="self">self</span>.materialize(left);
-<span data-nosnippet>382</span>        <span class="self">self</span>.materialize(right);
-<span data-nosnippet>383</span>        <span class="kw">let </span>(l, r) = (left &gt;&gt; <span class="number">1</span>, right &gt;&gt; <span class="number">1</span>);
-<span data-nosnippet>384</span>        <span class="kw">let </span>[a, b] = <span class="self">self
-<span data-nosnippet>385</span>            </span>.chunks
-<span data-nosnippet>386</span>            .get_disjoint_mut([l <span class="kw">as </span>usize, r <span class="kw">as </span>usize])
-<span data-nosnippet>387</span>            .unwrap();
-<span data-nosnippet>388</span>        a.append(b);
-<span data-nosnippet>389</span>        <span class="kw">if </span>a.len() &lt;= B {
-<span data-nosnippet>390</span>            <span class="self">self</span>.spare.push(take(b));
-<span data-nosnippet>391</span>            <span class="self">self</span>.free.push(id);
-<span data-nosnippet>392</span>            <span class="self">self</span>.free.push(r);
-<span data-nosnippet>393</span>            <span class="kw">return </span><span class="self">self</span>.pull_leaf(l);
-<span data-nosnippet>394</span>        }
-<span data-nosnippet>395</span>        b.extend(a.drain(a.len() / <span class="number">2</span>..));
-<span data-nosnippet>396</span>        <span class="kw">let </span>left = <span class="self">self</span>.pull_leaf(l);
-<span data-nosnippet>397</span>        <span class="kw">let </span>right = <span class="self">self</span>.pull_leaf(r);
-<span data-nosnippet>398</span>        <span class="self">self</span>.branch(id, left, right)
-<span data-nosnippet>399</span>    }
-<span data-nosnippet>400</span>
-<span data-nosnippet>401</span>    <span class="kw">fn </span>edit&lt;F, T&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, i: usize, edit: F) -&gt; (u32, T)
-<span data-nosnippet>402</span>    <span class="kw">where
-<span data-nosnippet>403</span>        </span>F: FnOnce(<span class="kw-2">&amp;mut </span>Vec&lt;L::Key&gt;, usize) -&gt; T,
-<span data-nosnippet>404</span>    {
-<span data-nosnippet>405</span>        <span class="kw">let </span>id = edge &gt;&gt; <span class="number">1</span>;
-<span data-nosnippet>406</span>        <span class="kw">if </span><span class="self">self</span>.height(edge) == <span class="number">0 </span>{
-<span data-nosnippet>407</span>            <span class="self">self</span>.materialize(edge);
-<span data-nosnippet>408</span>            <span class="kw">let </span>chunk = <span class="kw-2">&amp;mut </span><span class="self">self</span>.chunks[id <span class="kw">as </span>usize];
-<span data-nosnippet>409</span>            <span class="kw">let </span>result = edit(chunk, i);
-<span data-nosnippet>410</span>            <span class="kw">let </span>root = <span class="kw">if </span>chunk.is_empty() {
-<span data-nosnippet>411</span>                <span class="self">self</span>.free.push(id);
-<span data-nosnippet>412</span>                <span class="number">0
-<span data-nosnippet>413</span>            </span>} <span class="kw">else if </span>chunk.len() &gt; B {
-<span data-nosnippet>414</span>                <span class="self">self</span>.split_leaf(id)
-<span data-nosnippet>415</span>            } <span class="kw">else </span>{
-<span data-nosnippet>416</span>                <span class="self">self</span>.pull_leaf(id)
-<span data-nosnippet>417</span>            };
-<span data-nosnippet>418</span>            <span class="kw">return </span>(root, result);
-<span data-nosnippet>419</span>        }
-<span data-nosnippet>420</span>        <span class="kw">let </span>[left, right] = <span class="self">self</span>.children(edge);
-<span data-nosnippet>421</span>        <span class="kw">let </span>n = <span class="self">self</span>.size(left);
-<span data-nosnippet>422</span>        <span class="kw">let </span>(left, right, result) = <span class="kw">if </span>i &lt; n {
-<span data-nosnippet>423</span>            <span class="kw">let </span>(left, result) = <span class="self">self</span>.edit(left, i, edit);
-<span data-nosnippet>424</span>            (left, right, result)
-<span data-nosnippet>425</span>        } <span class="kw">else </span>{
-<span data-nosnippet>426</span>            <span class="kw">let </span>(right, result) = <span class="self">self</span>.edit(right, i - n, edit);
-<span data-nosnippet>427</span>            (left, right, result)
-<span data-nosnippet>428</span>        };
-<span data-nosnippet>429</span>        <span class="kw">let </span>root = <span class="kw">if </span><span class="self">self</span>.size(left) &lt; B / <span class="number">4 </span>|| <span class="self">self</span>.size(right) &lt; B / <span class="number">4 </span>{
-<span data-nosnippet>430</span>            <span class="self">self</span>.link(id, left, right)
-<span data-nosnippet>431</span>        } <span class="kw">else </span>{
-<span data-nosnippet>432</span>            <span class="self">self</span>.balance(id, left, right)
-<span data-nosnippet>433</span>        };
-<span data-nosnippet>434</span>        (root, result)
-<span data-nosnippet>435</span>    }
-<span data-nosnippet>436</span>
-<span data-nosnippet>437</span>    <span class="kw">fn </span>reverse_range(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, l: usize, r: usize) -&gt; u32 {
-<span data-nosnippet>438</span>        <span class="kw">if </span>l == <span class="number">0 </span>&amp;&amp; r == <span class="self">self</span>.size(edge) {
-<span data-nosnippet>439</span>            <span class="kw">return </span>edge ^ <span class="number">1</span>;
-<span data-nosnippet>440</span>        }
-<span data-nosnippet>441</span>        <span class="kw">let </span>id = edge &gt;&gt; <span class="number">1</span>;
-<span data-nosnippet>442</span>        <span class="kw">if </span><span class="self">self</span>.height(edge) == <span class="number">0 </span>{
-<span data-nosnippet>443</span>            <span class="self">self</span>.materialize(edge);
-<span data-nosnippet>444</span>            <span class="self">self</span>.chunks[id <span class="kw">as </span>usize][l..r].reverse();
-<span data-nosnippet>445</span>            <span class="kw">return </span><span class="self">self</span>.pull_leaf(id);
-<span data-nosnippet>446</span>        }
-<span data-nosnippet>447</span>        <span class="kw">let </span>[left, right] = <span class="self">self</span>.children(edge);
-<span data-nosnippet>448</span>        <span class="kw">let </span>n = <span class="self">self</span>.size(left);
-<span data-nosnippet>449</span>        <span class="kw">if </span>r &lt;= n {
-<span data-nosnippet>450</span>            <span class="kw">let </span>left = <span class="self">self</span>.reverse_range(left, l, r);
-<span data-nosnippet>451</span>            <span class="kw">return </span><span class="self">self</span>.<span class="highlight">join</span>(id, left, right);
-<span data-nosnippet>452</span>        }
-<span data-nosnippet>453</span>        <span class="kw">if </span>l &gt;= n {
-<span data-nosnippet>454</span>            <span class="kw">let </span>right = <span class="self">self</span>.reverse_range(right, l - n, r - n);
-<span data-nosnippet>455</span>            <span class="kw">return </span><span class="self">self</span>.<span class="highlight">join</span>(id, left, right);
-<span data-nosnippet>456</span>        }
-<span data-nosnippet>457</span>
-<span data-nosnippet>458</span>        <span class="comment">// Walk inward from both ends. With the right half viewed backwards
-<span data-nosnippet>459</span>        // the two boundary fragments are suffixes in the same orientation.
-<span data-nosnippet>460</span>        </span><span class="kw">let </span>(x, i) = <span class="self">self</span>.boundary(left, l, <span class="number">0</span>);
-<span data-nosnippet>461</span>        <span class="kw">let </span>(y, j) = <span class="self">self</span>.boundary(right ^ <span class="number">1</span>, <span class="self">self</span>.size(right) - (r - n), <span class="number">1</span>);
-<span data-nosnippet>462</span>        <span class="kw">let </span>[a, b] = <span class="self">self
-<span data-nosnippet>463</span>            </span>.chunks
-<span data-nosnippet>464</span>            .get_disjoint_mut([x <span class="kw">as </span>usize, y <span class="kw">as </span>usize])
-<span data-nosnippet>465</span>            .unwrap();
-<span data-nosnippet>466</span>        <span class="kw">let </span>common = (a.len() - i).min(b.len() - j);
-<span data-nosnippet>467</span>        a[i..i + common].swap_with_slice(<span class="kw-2">&amp;mut </span>b[j..j + common]);
-<span data-nosnippet>468</span>        <span class="kw">if </span>a.len() - i &gt; common {
-<span data-nosnippet>469</span>            b.extend(a.drain(i + common..));
-<span data-nosnippet>470</span>        } <span class="kw">else </span>{
-<span data-nosnippet>471</span>            a.extend(b.drain(j + common..));
-<span data-nosnippet>472</span>        }
-<span data-nosnippet>473</span>        <span class="kw">let </span>(prefix, left_mid) = <span class="self">self</span>.rebuild(<span class="number">0</span>, x);
-<span data-nosnippet>474</span>        <span class="kw">let </span>(suffix, right_mid) = <span class="self">self</span>.rebuild(<span class="number">1</span>, y);
-<span data-nosnippet>475</span>        <span class="kw">let </span>head = <span class="self">self</span>.link(id, prefix, right_mid);
-<span data-nosnippet>476</span>        <span class="kw">let </span>tail = <span class="self">self</span>.concat(suffix, left_mid);
-<span data-nosnippet>477</span>        <span class="self">self</span>.concat(head, tail ^ <span class="number">1</span>)
-<span data-nosnippet>478</span>    }
-<span data-nosnippet>479</span>
-<span data-nosnippet>480</span>    <span class="kw">fn </span>boundary(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>edge: u32, <span class="kw-2">mut </span>index: usize, side: usize) -&gt; (u32, usize) {
-<span data-nosnippet>481</span>        <span class="kw">while </span><span class="self">self</span>.height(edge) &gt; <span class="number">0 </span>{
-<span data-nosnippet>482</span>            <span class="kw">let </span>[left, right] = <span class="self">self</span>.children(edge);
-<span data-nosnippet>483</span>            <span class="kw">let </span>n = <span class="self">self</span>.size(left);
-<span data-nosnippet>484</span>            <span class="kw">if </span>index &lt; n {
-<span data-nosnippet>485</span>                <span class="self">self</span>.paths[side].right.push((edge &gt;&gt; <span class="number">1</span>, right));
-<span data-nosnippet>486</span>                edge = left;
-<span data-nosnippet>487</span>            } <span class="kw">else </span>{
-<span data-nosnippet>488</span>                <span class="self">self</span>.paths[side].left.push((edge &gt;&gt; <span class="number">1</span>, left));
-<span data-nosnippet>489</span>                edge = right;
-<span data-nosnippet>490</span>                index -= n;
-<span data-nosnippet>491</span>            }
-<span data-nosnippet>492</span>        }
-<span data-nosnippet>493</span>        <span class="self">self</span>.materialize(edge);
-<span data-nosnippet>494</span>        (edge &gt;&gt; <span class="number">1</span>, index)
-<span data-nosnippet>495</span>    }
-<span data-nosnippet>496</span>
-<span data-nosnippet>497</span>    <span class="kw">fn </span>rebuild(<span class="kw-2">&amp;mut </span><span class="self">self</span>, side: usize, id: u32) -&gt; (u32, u32) {
-<span data-nosnippet>498</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = <span class="kw">if </span><span class="self">self</span>.chunks[id <span class="kw">as </span>usize].len() &gt; B {
-<span data-nosnippet>499</span>            <span class="self">self</span>.split_leaf(id)
-<span data-nosnippet>500</span>        } <span class="kw">else </span>{
-<span data-nosnippet>501</span>            <span class="self">self</span>.pull_leaf(id)
-<span data-nosnippet>502</span>        };
-<span data-nosnippet>503</span>        <span class="comment">// Only the side containing the changed chunk may need repair.
-<span data-nosnippet>504</span>        </span><span class="kw">while let </span><span class="prelude-val">Some</span>((parent, sibling)) = <span class="self">self</span>.paths[side].left.pop() {
-<span data-nosnippet>505</span>            left = <span class="self">self</span>.link(parent, sibling, left);
-<span data-nosnippet>506</span>        }
-<span data-nosnippet>507</span>        <span class="kw">let </span><span class="prelude-val">Some</span>((parent, <span class="kw-2">mut </span>right)) = <span class="self">self</span>.paths[side].right.pop() <span class="kw">else </span>{
-<span data-nosnippet>508</span>            <span class="kw">return </span>(left, <span class="number">0</span>);
-<span data-nosnippet>509</span>        };
-<span data-nosnippet>510</span>        <span class="self">self</span>.free.push(parent);
-<span data-nosnippet>511</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((parent, sibling)) = <span class="self">self</span>.paths[side].right.pop() {
-<span data-nosnippet>512</span>            right = <span class="self">self</span>.<span class="highlight">join</span>(parent, right, sibling);
-<span data-nosnippet>513</span>        }
-<span data-nosnippet>514</span>        (left, right)
-<span data-nosnippet>515</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/data_structure/avl_rope.rs.html#14&#34;,&#34;line 14&#34;],[[8,8],&#34;../../../src/competitive/data_structure/avl_rope.rs.html#19&#34;,&#34;line 19&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/avl_rope.rs (<a href="../../../src/competitive/data_structure/avl_rope.rs.html#14">line 14</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>11</span>    <span class="kw">fn </span>join(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u32, left: u32, right: u32) -&gt; u32 {
+</div></details><h2 id="required-associated-consts" class="section-header">Required Associated Constants<a href="#required-associated-consts" class="anchor">§</a></h2><div class="methods"><section id="associatedconstant.BALANCE" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/avl_rope.rs.html#5">Source</a><h4 class="code-header">const <a href="#associatedconstant.BALANCE" class="constant">BALANCE</a>: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></h4></section></div><h2 id="required-methods" class="section-header">Required Methods<a href="#required-methods" class="anchor">§</a></h2><div class="methods"><section id="tymethod.height" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/avl_rope.rs.html#7">Source</a><h4 class="code-header">fn <a href="#tymethod.height" class="fn">height</a>(&amp;self, edge: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></h4></section><section id="tymethod.children" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/avl_rope.rs.html#8">Source</a><h4 class="code-header">fn <a href="#tymethod.children" class="fn">children</a>(&amp;mut self, edge: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]</h4></section><section id="tymethod.branch" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/avl_rope.rs.html#9">Source</a><h4 class="code-header">fn <a href="#tymethod.branch" class="fn">branch</a>(&amp;mut self, id: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, left: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, right: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></h4></section></div><h2 id="provided-methods" class="section-header">Provided Methods<a href="#provided-methods" class="anchor">§</a></h2><div class="methods"><details class="toggle method-toggle" open><summary><section id="method.join" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/avl_rope.rs.html#11-23">Source</a><h4 class="code-header">fn <a href="#method.join" class="fn">join</a>(&amp;mut self, id: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, left: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, right: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#382&#34;,&#34;line 382&#34;],[[96,96],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#470&#34;,&#34;line 470&#34;],[[100,100],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#474&#34;,&#34;line 474&#34;],[[160,160],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#534&#34;,&#34;line 534&#34;],[[168,168],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#542&#34;,&#34;line 542&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_avl_tree.rs (<a href="../../../src/competitive/data_structure/implicit_avl_tree.rs.html#382">line 382</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>374</span>    <span class="kw">fn </span>link(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u32, left: u32, right: u32) -&gt; u32 {
+<span data-nosnippet>375</span>        <span class="kw">if </span>left == <span class="number">0 </span>|| right == <span class="number">0 </span>{
+<span data-nosnippet>376</span>            <span class="self">self</span>.free.push(id);
+<span data-nosnippet>377</span>            <span class="kw">return </span>left | right;
+<span data-nosnippet>378</span>        }
+<span data-nosnippet>379</span>        <span class="kw">if </span><span class="self">self</span>.size(left) &lt; B / <span class="number">4 </span>|| <span class="self">self</span>.size(right) &lt; B / <span class="number">4 </span>{
+<span data-nosnippet>380</span>            <span class="kw">return </span><span class="self">self</span>.repair(id, left, right);
+<span data-nosnippet>381</span>        }
+<span data-nosnippet>382</span>        <span class="self">self</span>.<span class="highlight focus">join</span>(id, left, right)
+<span data-nosnippet>383</span>    }
+<span data-nosnippet>384</span>
+<span data-nosnippet>385</span>    <span class="comment">// Only an entire tree can be smaller than a quarter chunk.
+<span data-nosnippet>386</span>    </span><span class="kw">fn </span>repair(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u32, left: u32, right: u32) -&gt; u32 {
+<span data-nosnippet>387</span>        <span class="kw">if </span><span class="self">self</span>.height(left) &gt; <span class="number">0 </span>{
+<span data-nosnippet>388</span>            <span class="kw">let </span>[a, b] = <span class="self">self</span>.children(left);
+<span data-nosnippet>389</span>            <span class="kw">let </span>tail = <span class="self">self</span>.link(id, b, right);
+<span data-nosnippet>390</span>            <span class="kw">return </span><span class="self">self</span>.balance(left &gt;&gt; <span class="number">1</span>, a, tail);
+<span data-nosnippet>391</span>        }
+<span data-nosnippet>392</span>        <span class="kw">if </span><span class="self">self</span>.height(right) &gt; <span class="number">0 </span>{
+<span data-nosnippet>393</span>            <span class="kw">let </span>[a, b] = <span class="self">self</span>.children(right);
+<span data-nosnippet>394</span>            <span class="kw">let </span>head = <span class="self">self</span>.link(id, left, a);
+<span data-nosnippet>395</span>            <span class="kw">return </span><span class="self">self</span>.balance(right &gt;&gt; <span class="number">1</span>, head, b);
+<span data-nosnippet>396</span>        }
+<span data-nosnippet>397</span>        <span class="self">self</span>.materialize(left);
+<span data-nosnippet>398</span>        <span class="self">self</span>.materialize(right);
+<span data-nosnippet>399</span>        <span class="kw">let </span>(l, r) = (left &gt;&gt; <span class="number">1</span>, right &gt;&gt; <span class="number">1</span>);
+<span data-nosnippet>400</span>        <span class="kw">let </span>[a, b] = <span class="self">self
+<span data-nosnippet>401</span>            </span>.chunks
+<span data-nosnippet>402</span>            .get_disjoint_mut([l <span class="kw">as </span>usize, r <span class="kw">as </span>usize])
+<span data-nosnippet>403</span>            .unwrap();
+<span data-nosnippet>404</span>        a.append(b);
+<span data-nosnippet>405</span>        <span class="kw">if </span>a.len() &lt;= B {
+<span data-nosnippet>406</span>            <span class="self">self</span>.spare.push(take(b));
+<span data-nosnippet>407</span>            <span class="self">self</span>.free.push(id);
+<span data-nosnippet>408</span>            <span class="self">self</span>.free.push(r);
+<span data-nosnippet>409</span>            <span class="kw">return </span><span class="self">self</span>.pull_leaf(l);
+<span data-nosnippet>410</span>        }
+<span data-nosnippet>411</span>        b.extend(a.drain(a.len() / <span class="number">2</span>..));
+<span data-nosnippet>412</span>        <span class="kw">let </span>left = <span class="self">self</span>.pull_leaf(l);
+<span data-nosnippet>413</span>        <span class="kw">let </span>right = <span class="self">self</span>.pull_leaf(r);
+<span data-nosnippet>414</span>        <span class="self">self</span>.branch(id, left, right)
+<span data-nosnippet>415</span>    }
+<span data-nosnippet>416</span>
+<span data-nosnippet>417</span>    <span class="kw">fn </span>edit&lt;F, T&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, i: usize, edit: F) -&gt; (u32, T)
+<span data-nosnippet>418</span>    <span class="kw">where
+<span data-nosnippet>419</span>        </span>F: FnOnce(<span class="kw-2">&amp;mut </span>Vec&lt;L::Key&gt;, usize) -&gt; T,
+<span data-nosnippet>420</span>    {
+<span data-nosnippet>421</span>        <span class="kw">let </span>id = edge &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>422</span>        <span class="kw">if </span><span class="self">self</span>.height(edge) == <span class="number">0 </span>{
+<span data-nosnippet>423</span>            <span class="self">self</span>.materialize(edge);
+<span data-nosnippet>424</span>            <span class="kw">let </span>chunk = <span class="kw-2">&amp;mut </span><span class="self">self</span>.chunks[id <span class="kw">as </span>usize];
+<span data-nosnippet>425</span>            <span class="kw">let </span>result = edit(chunk, i);
+<span data-nosnippet>426</span>            <span class="kw">let </span>root = <span class="kw">if </span>chunk.is_empty() {
+<span data-nosnippet>427</span>                <span class="self">self</span>.free.push(id);
+<span data-nosnippet>428</span>                <span class="number">0
+<span data-nosnippet>429</span>            </span>} <span class="kw">else if </span>chunk.len() &gt; B {
+<span data-nosnippet>430</span>                <span class="self">self</span>.split_leaf(id)
+<span data-nosnippet>431</span>            } <span class="kw">else </span>{
+<span data-nosnippet>432</span>                <span class="self">self</span>.pull_leaf(id)
+<span data-nosnippet>433</span>            };
+<span data-nosnippet>434</span>            <span class="kw">return </span>(root, result);
+<span data-nosnippet>435</span>        }
+<span data-nosnippet>436</span>        <span class="kw">let </span>[left, right] = <span class="self">self</span>.children(edge);
+<span data-nosnippet>437</span>        <span class="kw">let </span>n = <span class="self">self</span>.size(left);
+<span data-nosnippet>438</span>        <span class="kw">let </span>height = <span class="self">self</span>.height(<span class="kw">if </span>i &lt; n { left } <span class="kw">else </span>{ right });
+<span data-nosnippet>439</span>        <span class="kw">let </span>(left, right, result, child) = <span class="kw">if </span>i &lt; n {
+<span data-nosnippet>440</span>            <span class="kw">let </span>(child, result) = <span class="self">self</span>.edit(left, i, edit);
+<span data-nosnippet>441</span>            (child, right, result, child)
+<span data-nosnippet>442</span>        } <span class="kw">else </span>{
+<span data-nosnippet>443</span>            <span class="kw">let </span>(child, result) = <span class="self">self</span>.edit(right, i - n, edit);
+<span data-nosnippet>444</span>            (left, child, result, child)
+<span data-nosnippet>445</span>        };
+<span data-nosnippet>446</span>        <span class="kw">let </span>root = <span class="kw">if </span><span class="self">self</span>.size(child) &lt; B / <span class="number">4 </span>{
+<span data-nosnippet>447</span>            <span class="self">self</span>.link(id, left, right)
+<span data-nosnippet>448</span>        } <span class="kw">else if </span><span class="self">self</span>.height(child) == height {
+<span data-nosnippet>449</span>            <span class="self">self</span>.branch(id, left, right)
+<span data-nosnippet>450</span>        } <span class="kw">else </span>{
+<span data-nosnippet>451</span>            <span class="self">self</span>.balance(id, left, right)
+<span data-nosnippet>452</span>        };
+<span data-nosnippet>453</span>        (root, result)
+<span data-nosnippet>454</span>    }
+<span data-nosnippet>455</span>
+<span data-nosnippet>456</span>    <span class="kw">fn </span>reverse_range(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, l: usize, r: usize) -&gt; u32 {
+<span data-nosnippet>457</span>        <span class="kw">if </span>l == <span class="number">0 </span>&amp;&amp; r == <span class="self">self</span>.size(edge) {
+<span data-nosnippet>458</span>            <span class="kw">return </span>edge ^ <span class="number">1</span>;
+<span data-nosnippet>459</span>        }
+<span data-nosnippet>460</span>        <span class="kw">let </span>id = edge &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>461</span>        <span class="kw">if </span><span class="self">self</span>.height(edge) == <span class="number">0 </span>{
+<span data-nosnippet>462</span>            <span class="self">self</span>.materialize(edge);
+<span data-nosnippet>463</span>            <span class="self">self</span>.chunks[id <span class="kw">as </span>usize][l..r].reverse();
+<span data-nosnippet>464</span>            <span class="kw">return </span><span class="self">self</span>.pull_leaf(id);
+<span data-nosnippet>465</span>        }
+<span data-nosnippet>466</span>        <span class="kw">let </span>[left, right] = <span class="self">self</span>.children(edge);
+<span data-nosnippet>467</span>        <span class="kw">let </span>n = <span class="self">self</span>.size(left);
+<span data-nosnippet>468</span>        <span class="kw">if </span>r &lt;= n {
+<span data-nosnippet>469</span>            <span class="kw">let </span>left = <span class="self">self</span>.reverse_range(left, l, r);
+<span data-nosnippet>470</span>            <span class="kw">return </span><span class="self">self</span>.<span class="highlight">join</span>(id, left, right);
+<span data-nosnippet>471</span>        }
+<span data-nosnippet>472</span>        <span class="kw">if </span>l &gt;= n {
+<span data-nosnippet>473</span>            <span class="kw">let </span>right = <span class="self">self</span>.reverse_range(right, l - n, r - n);
+<span data-nosnippet>474</span>            <span class="kw">return </span><span class="self">self</span>.<span class="highlight">join</span>(id, left, right);
+<span data-nosnippet>475</span>        }
+<span data-nosnippet>476</span>
+<span data-nosnippet>477</span>        <span class="comment">// Walk inward from both ends. With the right half viewed backwards
+<span data-nosnippet>478</span>        // the two boundary fragments are suffixes in the same orientation.
+<span data-nosnippet>479</span>        </span><span class="kw">let </span>(<span class="kw-2">mut </span>a, <span class="kw-2">mut </span>b) = (left, right ^ <span class="number">1</span>);
+<span data-nosnippet>480</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>i, <span class="kw-2">mut </span>j) = (l, <span class="self">self</span>.size(edge) - r);
+<span data-nosnippet>481</span>        <span class="comment">// Interleave the two independent chains of child lookups.
+<span data-nosnippet>482</span>        </span><span class="kw">while </span><span class="self">self</span>.height(a) &gt; <span class="number">0 </span>&amp;&amp; <span class="self">self</span>.height(b) &gt; <span class="number">0 </span>{
+<span data-nosnippet>483</span>            (a, i) = <span class="self">self</span>.boundary_step(a, i, <span class="number">0</span>);
+<span data-nosnippet>484</span>            (b, j) = <span class="self">self</span>.boundary_step(b, j, <span class="number">1</span>);
+<span data-nosnippet>485</span>        }
+<span data-nosnippet>486</span>        <span class="kw">let </span>(x, i) = <span class="self">self</span>.boundary(a, i, <span class="number">0</span>);
+<span data-nosnippet>487</span>        <span class="kw">let </span>(y, j) = <span class="self">self</span>.boundary(b, j, <span class="number">1</span>);
+<span data-nosnippet>488</span>        <span class="kw">let </span>[a, b] = <span class="self">self
+<span data-nosnippet>489</span>            </span>.chunks
+<span data-nosnippet>490</span>            .get_disjoint_mut([x <span class="kw">as </span>usize, y <span class="kw">as </span>usize])
+<span data-nosnippet>491</span>            .unwrap();
+<span data-nosnippet>492</span>        <span class="kw">let </span>common = (a.len() - i).min(b.len() - j);
+<span data-nosnippet>493</span>        a[i..i + common].swap_with_slice(<span class="kw-2">&amp;mut </span>b[j..j + common]);
+<span data-nosnippet>494</span>        <span class="kw">if </span>a.len() - i &gt; common {
+<span data-nosnippet>495</span>            b.extend(a.drain(i + common..));
+<span data-nosnippet>496</span>        } <span class="kw">else </span>{
+<span data-nosnippet>497</span>            a.extend(b.drain(j + common..));
+<span data-nosnippet>498</span>        }
+<span data-nosnippet>499</span>        <span class="kw">let </span>(prefix, left_mid) = <span class="self">self</span>.rebuild(<span class="number">0</span>, x);
+<span data-nosnippet>500</span>        <span class="kw">let </span>(suffix, right_mid) = <span class="self">self</span>.<a href="../algebra/mod.rs.html#1-52">rebuild</a>(<span class="number">1</span>, y);
+<span data-nosnippet>501</span>        <span class="kw">let </span>head = <span class="self">self</span>.link(id, prefix, right_mid);
+<span data-nosnippet>502</span>        <span class="kw">let </span>tail = <span class="self">self</span>.concat(suffix, left_mid);
+<span data-nosnippet>503</span>        <span class="self">self</span>.concat(head, tail ^ <span class="number">1</span>)
+<span data-nosnippet>504</span>    }
+<span data-nosnippet>505</span>
+<span data-nosnippet>506</span>    <span class="attr">#[inline]
+<span data-nosnippet>507</span>    </span><span class="kw">fn </span>boundary_step(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, index: usize, side: usize) -&gt; (u32, usize) {
+<span data-nosnippet>508</span>        <span class="kw">let </span>child = <span class="self">self</span>.children(edge);
+<span data-nosnippet>509</span>        <span class="kw">let </span>n = <span class="self">self</span>.size(child[<span class="number">0</span>]);
+<span data-nosnippet>510</span>        <span class="kw">let </span>dir = usize::from(index &gt;= n);
+<span data-nosnippet>511</span>        <span class="kw">let </span>sibling = dir ^ <span class="number">1</span>;
+<span data-nosnippet>512</span>        <span class="self">self</span>.paths[side][sibling].push((edge &gt;&gt; <span class="number">1</span>, child[sibling]));
+<span data-nosnippet>513</span>        (child[dir], <span class="kw">if </span>dir == <span class="number">0 </span>{ index } <span class="kw">else </span>{ index - n })
+<span data-nosnippet>514</span>    }
+<span data-nosnippet>515</span>
+<span data-nosnippet>516</span>    <span class="kw">fn </span>boundary(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>edge: u32, <span class="kw-2">mut </span>index: usize, side: usize) -&gt; (u32, usize) {
+<span data-nosnippet>517</span>        <span class="kw">while </span><span class="self">self</span>.height(edge) &gt; <span class="number">0 </span>{
+<span data-nosnippet>518</span>            (edge, index) = <span class="self">self</span>.boundary_step(edge, index, side);
+<span data-nosnippet>519</span>        }
+<span data-nosnippet>520</span>        <span class="self">self</span>.materialize(edge);
+<span data-nosnippet>521</span>        (edge &gt;&gt; <span class="number">1</span>, index)
+<span data-nosnippet>522</span>    }
+<span data-nosnippet>523</span>
+<span data-nosnippet>524</span>    <span class="kw">fn </span>rebuild(<span class="kw-2">&amp;mut </span><span class="self">self</span>, side: usize, id: u32) -&gt; (u32, u32) {
+<span data-nosnippet>525</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = <span class="kw">if </span><span class="self">self</span>.chunks[id <span class="kw">as </span>usize].len() &gt; B {
+<span data-nosnippet>526</span>            <span class="self">self</span>.split_leaf(id)
+<span data-nosnippet>527</span>        } <span class="kw">else </span>{
+<span data-nosnippet>528</span>            <span class="self">self</span>.pull_leaf(id)
+<span data-nosnippet>529</span>        };
+<span data-nosnippet>530</span>        <span class="comment">// Only the first join can have an undersized chunk.
+<span data-nosnippet>531</span>        </span><span class="kw">if let </span><span class="prelude-val">Some</span>((parent, sibling)) = <span class="self">self</span>.paths[side][<span class="number">0</span>].pop() {
+<span data-nosnippet>532</span>            left = <span class="self">self</span>.link(parent, sibling, left);
+<span data-nosnippet>533</span>            <span class="kw">while let </span><span class="prelude-val">Some</span>((parent, sibling)) = <span class="self">self</span>.paths[side][<span class="number">0</span>].pop() {
+<span data-nosnippet>534</span>                left = <span class="self">self</span>.<span class="highlight">join</span>(parent, sibling, left);
+<span data-nosnippet>535</span>            }
+<span data-nosnippet>536</span>        }
+<span data-nosnippet>537</span>        <span class="kw">let </span><span class="prelude-val">Some</span>((parent, <span class="kw-2">mut </span>right)) = <span class="self">self</span>.paths[side][<span class="number">1</span>].pop() <span class="kw">else </span>{
+<span data-nosnippet>538</span>            <span class="kw">return </span>(left, <span class="number">0</span>);
+<span data-nosnippet>539</span>        };
+<span data-nosnippet>540</span>        <span class="self">self</span>.free.push(parent);
+<span data-nosnippet>541</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((parent, sibling)) = <span class="self">self</span>.paths[side][<span class="number">1</span>].pop() {
+<span data-nosnippet>542</span>            right = <span class="self">self</span>.<span class="highlight">join</span>(parent, right, sibling);
+<span data-nosnippet>543</span>        }
+<span data-nosnippet>544</span>        (left, right)
+<span data-nosnippet>545</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/data_structure/avl_rope.rs.html#14&#34;,&#34;line 14&#34;],[[8,8],&#34;../../../src/competitive/data_structure/avl_rope.rs.html#19&#34;,&#34;line 19&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/avl_rope.rs (<a href="../../../src/competitive/data_structure/avl_rope.rs.html#14">line 14</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>11</span>    <span class="kw">fn </span>join(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u32, left: u32, right: u32) -&gt; u32 {
 <span data-nosnippet>12</span>        <span class="kw">if </span><span class="self">self</span>.height(left) &gt; <span class="self">self</span>.height(right) + <span class="self">Self</span>::BALANCE {
 <span data-nosnippet>13</span>            <span class="kw">let </span>[a, b] = <span class="self">self</span>.children(left);
 <span data-nosnippet>14</span>            <span class="kw">let </span>tail = <span class="self">self</span>.<span class="highlight focus">join</span>(id, b, right);
@@ -307,71 +321,74 @@ Joining two trees reuses a detached branch.</p>
 <span data-nosnippet>20</span>            <span class="kw">return </span><span class="self">self</span>.<span class="highlight">balance</span>(right &gt;&gt; <span class="number">1</span>, head, b);
 <span data-nosnippet>21</span>        }
 <span data-nosnippet>22</span>        <span class="self">self</span>.branch(id, left, right)
-<span data-nosnippet>23</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#374&#34;,&#34;line 374&#34;],[[9,9],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#379&#34;,&#34;line 379&#34;],[[62,62],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#432&#34;,&#34;line 432&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_avl_tree.rs (<a href="../../../src/competitive/data_structure/implicit_avl_tree.rs.html#374">line 374</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>370</span>    <span class="kw">fn </span>repair(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u32, left: u32, right: u32) -&gt; u32 {
-<span data-nosnippet>371</span>        <span class="kw">if </span><span class="self">self</span>.height(left) &gt; <span class="number">0 </span>{
-<span data-nosnippet>372</span>            <span class="kw">let </span>[a, b] = <span class="self">self</span>.children(left);
-<span data-nosnippet>373</span>            <span class="kw">let </span>tail = <span class="self">self</span>.link(id, b, right);
-<span data-nosnippet>374</span>            <span class="kw">return </span><span class="self">self</span>.<span class="highlight focus">balance</span>(left &gt;&gt; <span class="number">1</span>, a, tail);
-<span data-nosnippet>375</span>        }
-<span data-nosnippet>376</span>        <span class="kw">if </span><span class="self">self</span>.height(right) &gt; <span class="number">0 </span>{
-<span data-nosnippet>377</span>            <span class="kw">let </span>[a, b] = <span class="self">self</span>.children(right);
-<span data-nosnippet>378</span>            <span class="kw">let </span>head = <span class="self">self</span>.link(id, left, a);
-<span data-nosnippet>379</span>            <span class="kw">return </span><span class="self">self</span>.<span class="highlight">balance</span>(right &gt;&gt; <span class="number">1</span>, head, b);
-<span data-nosnippet>380</span>        }
-<span data-nosnippet>381</span>        <span class="self">self</span>.materialize(left);
-<span data-nosnippet>382</span>        <span class="self">self</span>.materialize(right);
-<span data-nosnippet>383</span>        <span class="kw">let </span>(l, r) = (left &gt;&gt; <span class="number">1</span>, right &gt;&gt; <span class="number">1</span>);
-<span data-nosnippet>384</span>        <span class="kw">let </span>[a, b] = <span class="self">self
-<span data-nosnippet>385</span>            </span>.chunks
-<span data-nosnippet>386</span>            .get_disjoint_mut([l <span class="kw">as </span>usize, r <span class="kw">as </span>usize])
-<span data-nosnippet>387</span>            .unwrap();
-<span data-nosnippet>388</span>        a.append(b);
-<span data-nosnippet>389</span>        <span class="kw">if </span>a.len() &lt;= B {
-<span data-nosnippet>390</span>            <span class="self">self</span>.spare.push(take(b));
-<span data-nosnippet>391</span>            <span class="self">self</span>.free.push(id);
-<span data-nosnippet>392</span>            <span class="self">self</span>.free.push(r);
-<span data-nosnippet>393</span>            <span class="kw">return </span><span class="self">self</span>.pull_leaf(l);
-<span data-nosnippet>394</span>        }
-<span data-nosnippet>395</span>        b.extend(a.drain(a.len() / <span class="number">2</span>..));
-<span data-nosnippet>396</span>        <span class="kw">let </span>left = <span class="self">self</span>.pull_leaf(l);
-<span data-nosnippet>397</span>        <span class="kw">let </span>right = <span class="self">self</span>.pull_leaf(r);
-<span data-nosnippet>398</span>        <span class="self">self</span>.branch(id, left, right)
-<span data-nosnippet>399</span>    }
-<span data-nosnippet>400</span>
-<span data-nosnippet>401</span>    <span class="kw">fn </span>edit&lt;F, T&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, i: usize, edit: F) -&gt; (u32, T)
-<span data-nosnippet>402</span>    <span class="kw">where
-<span data-nosnippet>403</span>        </span>F: FnOnce(<span class="kw-2">&amp;mut </span>Vec&lt;L::Key&gt;, usize) -&gt; T,
-<span data-nosnippet>404</span>    {
-<span data-nosnippet>405</span>        <span class="kw">let </span>id = edge &gt;&gt; <span class="number">1</span>;
-<span data-nosnippet>406</span>        <span class="kw">if </span><span class="self">self</span>.height(edge) == <span class="number">0 </span>{
-<span data-nosnippet>407</span>            <span class="self">self</span>.materialize(edge);
-<span data-nosnippet>408</span>            <span class="kw">let </span>chunk = <span class="kw-2">&amp;mut </span><span class="self">self</span>.chunks[id <span class="kw">as </span>usize];
-<span data-nosnippet>409</span>            <span class="kw">let </span>result = edit(chunk, i);
-<span data-nosnippet>410</span>            <span class="kw">let </span>root = <span class="kw">if </span>chunk.is_empty() {
-<span data-nosnippet>411</span>                <span class="self">self</span>.free.push(id);
-<span data-nosnippet>412</span>                <span class="number">0
-<span data-nosnippet>413</span>            </span>} <span class="kw">else if </span>chunk.len() &gt; B {
-<span data-nosnippet>414</span>                <span class="self">self</span>.split_leaf(id)
-<span data-nosnippet>415</span>            } <span class="kw">else </span>{
-<span data-nosnippet>416</span>                <span class="self">self</span>.pull_leaf(id)
-<span data-nosnippet>417</span>            };
-<span data-nosnippet>418</span>            <span class="kw">return </span>(root, result);
-<span data-nosnippet>419</span>        }
-<span data-nosnippet>420</span>        <span class="kw">let </span>[left, right] = <span class="self">self</span>.children(edge);
-<span data-nosnippet>421</span>        <span class="kw">let </span>n = <span class="self">self</span>.size(left);
-<span data-nosnippet>422</span>        <span class="kw">let </span>(left, right, result) = <span class="kw">if </span>i &lt; n {
-<span data-nosnippet>423</span>            <span class="kw">let </span>(left, result) = <span class="self">self</span>.edit(left, i, edit);
-<span data-nosnippet>424</span>            (left, right, result)
-<span data-nosnippet>425</span>        } <span class="kw">else </span>{
-<span data-nosnippet>426</span>            <span class="kw">let </span>(right, result) = <span class="self">self</span>.edit(right, i - n, edit);
-<span data-nosnippet>427</span>            (left, right, result)
-<span data-nosnippet>428</span>        };
-<span data-nosnippet>429</span>        <span class="kw">let </span>root = <span class="kw">if </span><span class="self">self</span>.size(left) &lt; B / <span class="number">4 </span>|| <span class="self">self</span>.size(right) &lt; B / <span class="number">4 </span>{
-<span data-nosnippet>430</span>            <span class="self">self</span>.link(id, left, right)
-<span data-nosnippet>431</span>        } <span class="kw">else </span>{
-<span data-nosnippet>432</span>            <span class="self">self</span>.<span class="highlight">balance</span>(id, left, right)
-<span data-nosnippet>433</span>        };
-<span data-nosnippet>434</span>        (root, result)
-<span data-nosnippet>435</span>    }</code></pre></div></div></div></details></div></details></div><h2 id="dyn-compatibility" class="section-header">Dyn Compatibility<a href="#dyn-compatibility" class="anchor">§</a></h2><div class="dyn-compatibility-info"><p>This trait is <b>not</b> <a href="https://doc.rust-lang.org/nightly/reference/items/traits.html#dyn-compatibility">dyn compatible</a>.</p><p><i>In older versions of Rust, dyn compatibility was called "object safety".</i></p></div><h2 id="implementors" class="section-header">Implementors<a href="#implementors" class="anchor">§</a></h2><div id="implementors-list"><div class="negative-marker"></div><details class="toggle implementors-toggle"><summary><section id="impl-AvlRope-for-ImplicitAvlTree%3CL,+B%3E" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/implicit_avl_tree.rs.html#649-687">Source</a><a href="#impl-AvlRope-for-ImplicitAvlTree%3CL,+B%3E" class="anchor">§</a><h3 class="code-header">impl&lt;L, const B: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; <a class="trait" href="trait.AvlRope.html" title="trait competitive::data_structure::avl_rope::AvlRope">AvlRope</a> for <a class="struct" href="../implicit_avl_tree/struct.ImplicitAvlTree.html" title="struct competitive::data_structure::implicit_avl_tree::ImplicitAvlTree">ImplicitAvlTree</a>&lt;L, B&gt;<div class="where">where
-    L: <a class="trait" href="../../algebra/trait.LazyMapMonoidWithKeyAct.html" title="trait competitive::algebra::LazyMapMonoidWithKeyAct">LazyMapMonoidWithKeyAct</a> + <a class="trait" href="../../algebra/trait.ReversibleMapMonoid.html" title="trait competitive::algebra::ReversibleMapMonoid">ReversibleMapMonoid</a>,</div></h3></section></summary><div class="impl-items"><section id="associatedconstant.BALANCE-1" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/implicit_avl_tree.rs.html#653">Source</a><a href="#associatedconstant.BALANCE-1" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.BALANCE" class="constant">BALANCE</a>: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a> = 5</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-AvlRope-for-Path%3CL%3E" class="impl"><a class="src rightside" href="../../../src/competitive/tree/offline_dynamic_tree_path_fold.rs.html#357-386">Source</a><a href="#impl-AvlRope-for-Path%3CL%3E" class="anchor">§</a><h3 class="code-header">impl&lt;L&gt; <a class="trait" href="trait.AvlRope.html" title="trait competitive::data_structure::avl_rope::AvlRope">AvlRope</a> for <a class="struct" href="../../tree/offline_dynamic_tree_path_fold/struct.Path.html" title="struct competitive::tree::offline_dynamic_tree_path_fold::Path">Path</a>&lt;L&gt;<div class="where">where
+<span data-nosnippet>23</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#390&#34;,&#34;line 390&#34;],[[9,9],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#395&#34;,&#34;line 395&#34;],[[65,65],&#34;../../../src/competitive/data_structure/implicit_avl_tree.rs.html#451&#34;,&#34;line 451&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/implicit_avl_tree.rs (<a href="../../../src/competitive/data_structure/implicit_avl_tree.rs.html#390">line 390</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>386</span>    <span class="kw">fn </span>repair(<span class="kw-2">&amp;mut </span><span class="self">self</span>, id: u32, left: u32, right: u32) -&gt; u32 {
+<span data-nosnippet>387</span>        <span class="kw">if </span><span class="self">self</span>.height(left) &gt; <span class="number">0 </span>{
+<span data-nosnippet>388</span>            <span class="kw">let </span>[a, b] = <span class="self">self</span>.children(left);
+<span data-nosnippet>389</span>            <span class="kw">let </span>tail = <span class="self">self</span>.link(id, b, right);
+<span data-nosnippet>390</span>            <span class="kw">return </span><span class="self">self</span>.<span class="highlight focus">balance</span>(left &gt;&gt; <span class="number">1</span>, a, tail);
+<span data-nosnippet>391</span>        }
+<span data-nosnippet>392</span>        <span class="kw">if </span><span class="self">self</span>.height(right) &gt; <span class="number">0 </span>{
+<span data-nosnippet>393</span>            <span class="kw">let </span>[a, b] = <span class="self">self</span>.children(right);
+<span data-nosnippet>394</span>            <span class="kw">let </span>head = <span class="self">self</span>.link(id, left, a);
+<span data-nosnippet>395</span>            <span class="kw">return </span><span class="self">self</span>.<span class="highlight">balance</span>(right &gt;&gt; <span class="number">1</span>, head, b);
+<span data-nosnippet>396</span>        }
+<span data-nosnippet>397</span>        <span class="self">self</span>.materialize(left);
+<span data-nosnippet>398</span>        <span class="self">self</span>.materialize(right);
+<span data-nosnippet>399</span>        <span class="kw">let </span>(l, r) = (left &gt;&gt; <span class="number">1</span>, right &gt;&gt; <span class="number">1</span>);
+<span data-nosnippet>400</span>        <span class="kw">let </span>[a, b] = <span class="self">self
+<span data-nosnippet>401</span>            </span>.chunks
+<span data-nosnippet>402</span>            .get_disjoint_mut([l <span class="kw">as </span>usize, r <span class="kw">as </span>usize])
+<span data-nosnippet>403</span>            .unwrap();
+<span data-nosnippet>404</span>        a.append(b);
+<span data-nosnippet>405</span>        <span class="kw">if </span>a.len() &lt;= B {
+<span data-nosnippet>406</span>            <span class="self">self</span>.spare.push(take(b));
+<span data-nosnippet>407</span>            <span class="self">self</span>.free.push(id);
+<span data-nosnippet>408</span>            <span class="self">self</span>.free.push(r);
+<span data-nosnippet>409</span>            <span class="kw">return </span><span class="self">self</span>.pull_leaf(l);
+<span data-nosnippet>410</span>        }
+<span data-nosnippet>411</span>        b.extend(a.drain(a.len() / <span class="number">2</span>..));
+<span data-nosnippet>412</span>        <span class="kw">let </span>left = <span class="self">self</span>.pull_leaf(l);
+<span data-nosnippet>413</span>        <span class="kw">let </span>right = <span class="self">self</span>.pull_leaf(r);
+<span data-nosnippet>414</span>        <span class="self">self</span>.branch(id, left, right)
+<span data-nosnippet>415</span>    }
+<span data-nosnippet>416</span>
+<span data-nosnippet>417</span>    <span class="kw">fn </span>edit&lt;F, T&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, edge: u32, i: usize, edit: F) -&gt; (u32, T)
+<span data-nosnippet>418</span>    <span class="kw">where
+<span data-nosnippet>419</span>        </span>F: FnOnce(<span class="kw-2">&amp;mut </span>Vec&lt;L::Key&gt;, usize) -&gt; T,
+<span data-nosnippet>420</span>    {
+<span data-nosnippet>421</span>        <span class="kw">let </span>id = edge &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>422</span>        <span class="kw">if </span><span class="self">self</span>.height(edge) == <span class="number">0 </span>{
+<span data-nosnippet>423</span>            <span class="self">self</span>.materialize(edge);
+<span data-nosnippet>424</span>            <span class="kw">let </span>chunk = <span class="kw-2">&amp;mut </span><span class="self">self</span>.chunks[id <span class="kw">as </span>usize];
+<span data-nosnippet>425</span>            <span class="kw">let </span>result = edit(chunk, i);
+<span data-nosnippet>426</span>            <span class="kw">let </span>root = <span class="kw">if </span>chunk.is_empty() {
+<span data-nosnippet>427</span>                <span class="self">self</span>.free.push(id);
+<span data-nosnippet>428</span>                <span class="number">0
+<span data-nosnippet>429</span>            </span>} <span class="kw">else if </span>chunk.len() &gt; B {
+<span data-nosnippet>430</span>                <span class="self">self</span>.split_leaf(id)
+<span data-nosnippet>431</span>            } <span class="kw">else </span>{
+<span data-nosnippet>432</span>                <span class="self">self</span>.pull_leaf(id)
+<span data-nosnippet>433</span>            };
+<span data-nosnippet>434</span>            <span class="kw">return </span>(root, result);
+<span data-nosnippet>435</span>        }
+<span data-nosnippet>436</span>        <span class="kw">let </span>[left, right] = <span class="self">self</span>.children(edge);
+<span data-nosnippet>437</span>        <span class="kw">let </span>n = <span class="self">self</span>.size(left);
+<span data-nosnippet>438</span>        <span class="kw">let </span>height = <span class="self">self</span>.height(<span class="kw">if </span>i &lt; n { left } <span class="kw">else </span>{ right });
+<span data-nosnippet>439</span>        <span class="kw">let </span>(left, right, result, child) = <span class="kw">if </span>i &lt; n {
+<span data-nosnippet>440</span>            <span class="kw">let </span>(child, result) = <span class="self">self</span>.edit(left, i, edit);
+<span data-nosnippet>441</span>            (child, right, result, child)
+<span data-nosnippet>442</span>        } <span class="kw">else </span>{
+<span data-nosnippet>443</span>            <span class="kw">let </span>(child, result) = <span class="self">self</span>.edit(right, i - n, edit);
+<span data-nosnippet>444</span>            (left, child, result, child)
+<span data-nosnippet>445</span>        };
+<span data-nosnippet>446</span>        <span class="kw">let </span>root = <span class="kw">if </span><span class="self">self</span>.size(child) &lt; B / <span class="number">4 </span>{
+<span data-nosnippet>447</span>            <span class="self">self</span>.link(id, left, right)
+<span data-nosnippet>448</span>        } <span class="kw">else if </span><span class="self">self</span>.height(child) == height {
+<span data-nosnippet>449</span>            <span class="self">self</span>.branch(id, left, right)
+<span data-nosnippet>450</span>        } <span class="kw">else </span>{
+<span data-nosnippet>451</span>            <span class="self">self</span>.<span class="highlight">balance</span>(id, left, right)
+<span data-nosnippet>452</span>        };
+<span data-nosnippet>453</span>        (root, result)
+<span data-nosnippet>454</span>    }</code></pre></div></div></div></details></div></details></div><h2 id="dyn-compatibility" class="section-header">Dyn Compatibility<a href="#dyn-compatibility" class="anchor">§</a></h2><div class="dyn-compatibility-info"><p>This trait is <b>not</b> <a href="https://doc.rust-lang.org/nightly/reference/items/traits.html#dyn-compatibility">dyn compatible</a>.</p><p><i>In older versions of Rust, dyn compatibility was called "object safety".</i></p></div><h2 id="implementors" class="section-header">Implementors<a href="#implementors" class="anchor">§</a></h2><div id="implementors-list"><div class="negative-marker"></div><details class="toggle implementors-toggle"><summary><section id="impl-AvlRope-for-ImplicitAvlTree%3CL,+B%3E" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/implicit_avl_tree.rs.html#699-737">Source</a><a href="#impl-AvlRope-for-ImplicitAvlTree%3CL,+B%3E" class="anchor">§</a><h3 class="code-header">impl&lt;L, const B: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; <a class="trait" href="trait.AvlRope.html" title="trait competitive::data_structure::avl_rope::AvlRope">AvlRope</a> for <a class="struct" href="../implicit_avl_tree/struct.ImplicitAvlTree.html" title="struct competitive::data_structure::implicit_avl_tree::ImplicitAvlTree">ImplicitAvlTree</a>&lt;L, B&gt;<div class="where">where
+    L: <a class="trait" href="../../algebra/trait.LazyMapMonoidWithKeyAct.html" title="trait competitive::algebra::LazyMapMonoidWithKeyAct">LazyMapMonoidWithKeyAct</a> + <a class="trait" href="../../algebra/trait.ReversibleMapMonoid.html" title="trait competitive::algebra::ReversibleMapMonoid">ReversibleMapMonoid</a>,</div></h3></section></summary><div class="impl-items"><section id="associatedconstant.BALANCE-1" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/implicit_avl_tree.rs.html#703">Source</a><a href="#associatedconstant.BALANCE-1" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.BALANCE" class="constant">BALANCE</a>: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a> = 5</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-AvlRope-for-Path%3CL%3E" class="impl"><a class="src rightside" href="../../../src/competitive/tree/offline_dynamic_tree_path_fold.rs.html#357-386">Source</a><a href="#impl-AvlRope-for-Path%3CL%3E" class="anchor">§</a><h3 class="code-header">impl&lt;L&gt; <a class="trait" href="trait.AvlRope.html" title="trait competitive::data_structure::avl_rope::AvlRope">AvlRope</a> for <a class="struct" href="../../tree/offline_dynamic_tree_path_fold/struct.Path.html" title="struct competitive::tree::offline_dynamic_tree_path_fold::Path">Path</a>&lt;L&gt;<div class="where">where
     L: <a class="trait" href="../../algebra/trait.ReversibleMapMonoid.html" title="trait competitive::algebra::ReversibleMapMonoid">ReversibleMapMonoid</a>,</div></h3></section></summary><div class="impl-items"><section id="associatedconstant.BALANCE-2" class="associatedconstant trait-impl"><a class="src rightside" href="../../../src/competitive/tree/offline_dynamic_tree_path_fold.rs.html#361">Source</a><a href="#associatedconstant.BALANCE-2" class="anchor">§</a><h4 class="code-header">const <a href="#associatedconstant.BALANCE" class="constant">BALANCE</a>: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a> = 5</h4></section></div></details></div><script src="../../../trait.impl/competitive/data_structure/avl_rope/trait.AvlRope.js" async></script></section></div></main></body></html>

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["ImplicitAvlTree","Node","SplitPath"]};
+window.SIDEBAR_ITEMS = {"struct":["ImplicitAvlTree","Node"]};
