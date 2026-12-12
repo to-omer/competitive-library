@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"macro":[["impl_removable_dary_heap",1]]};

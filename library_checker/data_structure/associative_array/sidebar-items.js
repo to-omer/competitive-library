@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["associative_array","test_associative_array"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["double_ended_priority_queue","double_ended_priority_queue_offline","test_double_ended_priority_queue","test_double_ended_priority_queue_offline"]};
+window.SIDEBAR_ITEMS = {"fn":["double_ended_priority_queue","double_ended_priority_queue_offline","double_ended_priority_queue_removable_heap","test_double_ended_priority_queue","test_double_ended_priority_queue_offline","test_double_ended_priority_queue_removable_heap"]};

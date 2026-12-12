@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Query"],"fn":["dsl_2_g","test_dsl_2_g"]};
+window.SIDEBAR_ITEMS = {"enum":["Query"],"fn":["dsl_2_g","dsl_2_g_binary_indexed_tree","test_dsl_2_g","test_dsl_2_g_binary_indexed_tree"]};
