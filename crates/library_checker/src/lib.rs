@@ -21,19 +21,11 @@ pub mod tree;
 
 #[cfg(test)]
 mod tests {
-    use std::process::Command;
+    use std::{env::current_exe, process::Command};
 
     fn list_verified_problems() -> Vec<(String, String)> {
-        let output = Command::new("cargo")
-            .args([
-                "test",
-                "-p",
-                "library_checker",
-                "--quiet",
-                "--",
-                "--list",
-                "--ignored",
-            ])
+        let output = Command::new(current_exe().unwrap())
+            .args(["--quiet", "--list", "--ignored"])
             .output()
             .expect("Failed to list verified problems");
         assert!(
