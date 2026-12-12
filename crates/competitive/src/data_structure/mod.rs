@@ -222,7 +222,10 @@ mod dual_segment_tree;
 mod fibonacci_hash;
 #[codesnip::entry("ImplicitSplayTree", include("_splay_operations"))]
 mod implicit_splay_tree;
-#[codesnip::entry("ImplicitTreap", include("binary_search_tree", "Xorshift"))]
+#[codesnip::entry(
+    "ImplicitTreap",
+    include("binary_search_tree", "Xorshift", "discrete_steps")
+)]
 mod implicit_treap;
 #[codesnip::entry("Static2DTree")]
 mod kdtree;

@@ -69,27 +69,27 @@ impl LinkCutTreeSubtreeFold for SubtreeSum {
 #[codesnip::entry("SubtreeSumTopTree", include("SubtreeSum", "TopTree"))]
 impl TopTreeSpec for SubtreeSum {
     type Info = u64;
-    type Point = (u64, u64);
-    type Path = (u64, u64, u64);
+    type Point = u64;
+    type Path = u64;
 
     fn vertex(info: &Self::Info) -> Self::Path {
-        (*info, 1, *info)
+        *info
     }
 
     fn add_vertex(point: &Self::Point, info: &Self::Info) -> Self::Path {
-        (point.0 + *info, point.1 + 1, *info)
+        *point + *info
     }
 
     fn add_edge(path: &Self::Path) -> Self::Point {
-        (path.0, path.1)
+        *path
     }
 
     fn rake(left: &Self::Point, right: &Self::Point) -> Self::Point {
-        (left.0 + right.0, left.1 + right.1)
+        *left + *right
     }
 
     fn compress(left: &Self::Path, right: &Self::Path) -> Self::Path {
-        (left.0 + right.0, left.1 + right.1, left.2 + right.2)
+        *left + *right
     }
 
     fn reverse(_path: &mut Self::Path) {}
@@ -106,7 +106,8 @@ competitive::define_enum_scan! {
 
 #[verify::library_checker(
     "dynamic_tree_vertex_add_subtree_sum",
-    include("Query", "SubtreeSumLinkCutTree")
+    include("Query", "SubtreeSumLinkCutTree"),
+    huge_pages
 )]
 pub fn dynamic_tree_vertex_add_subtree_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
@@ -129,7 +130,8 @@ pub fn dynamic_tree_vertex_add_subtree_sum(reader: impl Read, writer: impl Write
 
 #[verify::library_checker(
     "dynamic_tree_vertex_add_subtree_sum",
-    include("Query", "SubtreeSumTopTree")
+    include("Query", "SubtreeSumTopTree"),
+    huge_pages
 )]
 pub fn dynamic_tree_vertex_add_subtree_sum_top_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
@@ -144,7 +146,7 @@ pub fn dynamic_tree_vertex_add_subtree_sum_top_tree(reader: impl Read, writer: i
             }
             Query::Add { p, x } => tree.modify(p, |value| *value + x),
             Query::Sum { v, p } => {
-                pp!(tree.fold_subtree(v, p).0);
+                pp!(tree.fold_subtree(v, p));
             }
         }
     }

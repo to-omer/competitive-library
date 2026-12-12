@@ -1,6 +1,6 @@
 use competitive::prelude::*;
 use competitive::{
-    algebra::RangeSumRangeAdd,
+    algebra::{AdditiveOperation, EmptyActLazy},
     data_structure::{ImplicitSplayTree, ImplicitTreap},
 };
 
@@ -12,11 +12,15 @@ competitive::define_enum_scan! {
     }
 }
 
-#[verify::library_checker("range_reverse_range_sum", include("ImplicitTreap", "Query"))]
+#[verify::library_checker(
+    "range_reverse_range_sum",
+    include("ImplicitTreap", "Query"),
+    huge_pages
+)]
 pub fn range_reverse_range_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; iter n]);
-    let mut seq = ImplicitTreap::<RangeSumRangeAdd<i64>>::with_capacity(n);
+    let mut seq = ImplicitTreap::<EmptyActLazy<AdditiveOperation<i64>>>::with_capacity(n);
     seq.extend(a);
     for _ in 0..q {
         sc!(query: Query);
@@ -25,18 +29,22 @@ pub fn range_reverse_range_sum(reader: impl Read, writer: impl Write) {
                 seq.reverse(l..r);
             }
             Query::Sum { l, r } => {
-                let ans = seq.fold(l..r).0;
+                let ans = seq.fold(l..r);
                 pp!(ans);
             }
         }
     }
 }
 
-#[verify::library_checker("range_reverse_range_sum", include("ImplicitSplayTree", "Query"))]
+#[verify::library_checker(
+    "range_reverse_range_sum",
+    include("ImplicitSplayTree", "Query"),
+    huge_pages
+)]
 pub fn range_reverse_range_sum_implicit_splay_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; iter n]);
-    let mut seq = ImplicitSplayTree::<RangeSumRangeAdd<i64>>::with_capacity(n);
+    let mut seq = ImplicitSplayTree::<EmptyActLazy<AdditiveOperation<i64>>>::with_capacity(n);
     seq.extend(a);
     for _ in 0..q {
         sc!(query: Query);
@@ -45,7 +53,7 @@ pub fn range_reverse_range_sum_implicit_splay_tree(reader: impl Read, writer: im
                 seq.reverse(l..r);
             }
             Query::Sum { l, r } => {
-                let ans = seq.fold(l..r).0;
+                let ans = seq.fold(l..r);
                 pp!(ans);
             }
         }

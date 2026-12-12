@@ -165,6 +165,8 @@ impl TopTreeAction<TopTreeSubtreeSum> for AddAction {
     type Action = u64;
     type ActionMonoid = AdditiveOperation<u64>;
 
+    const ROOT_TO_NODE_TOP_DOWN: bool = false;
+
     fn act_info(info: &mut u64, action: &Self::Action) {
         *info += *action;
     }
@@ -191,7 +193,11 @@ competitive::define_enum_scan! {
     }
 }
 
-#[verify::library_checker("dynamic_tree_subtree_add_subtree_sum", include("Query", "SubtreeSum"))]
+#[verify::library_checker(
+    "dynamic_tree_subtree_add_subtree_sum",
+    include("Query", "SubtreeSum"),
+    huge_pages
+)]
 pub fn dynamic_tree_subtree_add_subtree_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [BoundedInt<u64, 10_000_000>; n], edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); n - 1]);
@@ -213,7 +219,8 @@ pub fn dynamic_tree_subtree_add_subtree_sum(reader: impl Read, writer: impl Writ
 
 #[verify::library_checker(
     "dynamic_tree_subtree_add_subtree_sum",
-    include("Query", "TopTreeSubtreeSum")
+    include("Query", "TopTreeSubtreeSum"),
+    huge_pages
 )]
 pub fn dynamic_tree_subtree_add_subtree_sum_top_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);

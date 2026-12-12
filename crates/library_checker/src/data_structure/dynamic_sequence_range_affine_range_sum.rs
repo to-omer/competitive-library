@@ -18,7 +18,8 @@ competitive::define_enum_scan! {
 
 #[verify::library_checker(
     "dynamic_sequence_range_affine_range_sum",
-    include("ImplicitTreap", "Query")
+    include("ImplicitTreap", "Query"),
+    huge_pages
 )]
 pub fn dynamic_sequence_range_affine_range_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
@@ -50,7 +51,8 @@ pub fn dynamic_sequence_range_affine_range_sum(reader: impl Read, writer: impl W
 
 #[verify::library_checker(
     "dynamic_sequence_range_affine_range_sum",
-    include("ImplicitSplayTree", "Query")
+    include("ImplicitSplayTree", "Query"),
+    huge_pages
 )]
 pub fn dynamic_sequence_range_affine_range_sum_implicit_splay_tree(
     reader: impl Read,

@@ -1,6 +1,6 @@
 use super::{
     Allocator, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, MapAgg, MemoryPool,
-    ReversibleMapMonoid, Xorshift,
+    RangeBoundsExt, ReversibleMapMonoid, Xorshift,
     binary_search_tree::{
         BstDataAccess, BstDataMutRef, BstNode, BstRoot, BstSeeker, BstSpec, EqualSide,
         data::{self, LazyMapElement},
@@ -10,6 +10,7 @@ use super::{
     },
 };
 use std::{
+    cmp::Ordering,
     fmt::{self, Debug},
     marker::PhantomData,
     mem::{ManuallyDrop, replace},
@@ -85,9 +86,6 @@ where
     T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
 {
     fn update_act(mut node: BstDataMutRef<'_, Self>, act: &LazyMapAct<T>) {
-        if T::is_act_unit(act) {
-            return;
-        }
         T::act_operate_assign(&mut node.data_mut().value.act, act);
         node.data_mut().value.key = T::act_key(&node.reborrow().into_data().value.key, act);
         if let Some(agg) = T::act_agg(&node.reborrow().into_data().value.agg, act) {
@@ -103,6 +101,38 @@ where
         let data = node.data_mut();
         T::toggle(&mut data.value.agg);
         data.rev ^= true;
+    }
+
+    fn visit_range(
+        mut node: BstDataMutRef<'_, Self>,
+        l: usize,
+        r: usize,
+        update: bool,
+        visit: &mut impl FnMut(BstDataMutRef<'_, Self>, bool),
+    ) {
+        if l == 0 && r >= node.reborrow().into_data().size {
+            visit(node, true);
+            return;
+        }
+        Self::top_down(node.reborrow_datamut());
+        let mut mid = 0;
+        if let Ok(left) = node.reborrow_datamut().left().descend() {
+            mid = left.reborrow().into_data().size;
+            if l < mid {
+                Self::visit_range(left, l, r, update, visit);
+            }
+        }
+        if l <= mid && mid < r {
+            visit(node.reborrow_datamut(), false);
+        }
+        if mid + 1 < r
+            && let Ok(right) = node.reborrow_datamut().right().descend()
+        {
+            Self::visit_range(right, l.saturating_sub(mid + 1), r - mid - 1, update, visit);
+        }
+        if update {
+            Self::bottom_up(node);
+        }
     }
 }
 
@@ -191,10 +221,15 @@ where
             None => (None, None),
             Some(mut node) => {
                 Self::top_down(node.borrow_datamut());
-                if equal_side.goes_left(seeker.bst_seek(node.reborrow())) {
+                let ordering = seeker.bst_seek(node.reborrow());
+                if equal_side.goes_left(ordering) {
                     unsafe {
                         let right = node.borrow_mut().right().take();
-                        let (l, r) = Self::split(right, seeker, equal_side);
+                        let (l, r) = if ordering == Ordering::Equal {
+                            (None, right)
+                        } else {
+                            Self::split(right, seeker, equal_side)
+                        };
                         if let Some(l) = l {
                             node.borrow_mut().right().set(l);
                         }
@@ -204,7 +239,11 @@ where
                 } else {
                     unsafe {
                         let left = node.borrow_mut().left().take();
-                        let (l, r) = Self::split(left, seeker, equal_side);
+                        let (l, r) = if ordering == Ordering::Equal {
+                            (left, None)
+                        } else {
+                            Self::split(left, seeker, equal_side)
+                        };
                         if let Some(r) = r {
                             node.borrow_mut().left().set(r);
                         }
@@ -363,9 +402,15 @@ where
     where
         R: RangeBounds<usize>,
     {
-        let mut split = Split3::seek_by_size(&mut self.root, range);
-        if let Some(root) = split.mid_datamut() {
-            ImplicitTreapSpec::<T>::update_act(root, &x);
+        if !T::is_act_unit(&x) {
+            self.visit_range(range, true, |mut node, whole| {
+                if whole {
+                    ImplicitTreapSpec::<T>::update_act(node, &x);
+                } else {
+                    let value = &mut node.data_mut().value;
+                    value.key = T::act_key(&value.key, &x);
+                }
+            });
         }
     }
 
@@ -373,11 +418,16 @@ where
     where
         R: RangeBounds<usize>,
     {
-        let split = Split3::seek_by_size(&mut self.root, range);
-        split
-            .mid()
-            .map(|node| node.into_data().value.agg.clone())
-            .unwrap_or_else(T::agg_unit)
+        let mut agg = T::agg_unit();
+        self.visit_range(range, false, |node, whole| {
+            let value = &node.reborrow().into_data().value;
+            if whole {
+                T::agg_operate_assign(&mut agg, &value.agg);
+            } else {
+                agg = T::agg_operate_key(&agg, &value.key);
+            }
+        });
+        agg
     }
 
     pub fn reverse<R>(&mut self, range: R)
@@ -517,6 +567,24 @@ where
         assert!(k <= self.length);
         self.rotate_left(self.length - k);
     }
+
+    fn visit_range<R>(
+        &mut self,
+        range: R,
+        update: bool,
+        mut visit: impl FnMut(BstDataMutRef<'_, ImplicitTreapSpec<T>>, bool),
+    ) where
+        R: RangeBounds<usize>,
+    {
+        let l = range.start_bound_included_bounded(0).unwrap_or(self.length);
+        let r = range
+            .end_bound_excluded_bounded(self.length)
+            .unwrap_or(self.length);
+        if l < r {
+            let root = self.root.as_mut().unwrap().borrow_datamut();
+            ImplicitTreapSpec::visit_range(root, l, r, update, &mut visit);
+        }
+    }
 }
 
 impl<T, A> Extend<T::Key> for ImplicitTreap<T, A>
@@ -545,6 +613,7 @@ mod tests {
             testutil::{ConcatUpdate, sequence_cases},
         },
     };
+    use std::ops::Bound::{Excluded, Included, Unbounded};
 
     #[test]
     fn test_implicit_treap_range_sum_chmin_chmax_add() {
@@ -811,6 +880,13 @@ mod tests {
                 );
                 assert_eq!(tree.rpartition_point_acc(r, |agg| target.ends_with(agg)), l);
             }
+            tree.reverse(..=middle);
+            arr[..=middle].reverse();
+            assert_eq!(tree.fold((Excluded(0), Included(middle))), arr[1..=middle]);
+            tree.update(middle..=usize::MAX, Some(first));
+            arr[middle..].fill(first);
+            assert_eq!(tree.fold(..=usize::MAX), arr);
+            assert!(tree.fold((Excluded(usize::MAX), Unbounded)).is_empty());
         }
     }
 }

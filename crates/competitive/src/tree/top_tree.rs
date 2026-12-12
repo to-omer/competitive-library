@@ -436,14 +436,10 @@ where
         (node, node)
     }
 
-    unsafe fn rake_remove(
+    unsafe fn rake_remove_root(
         &mut self,
         mut node: RakePtr<S, A>,
     ) -> (Option<RakePtr<S, A>>, A::Action) {
-        unsafe {
-            Self::splay_rake(node);
-            RakeBstSpec::<S, A>::top_down(BstDataMutRef::new_unchecked(node));
-        }
         let left = unsafe { node.as_mut().child[0].take() };
         let right = unsafe { node.as_mut().child[1].take() };
         for mut child in [left, right].into_iter().flatten() {
@@ -467,36 +463,44 @@ where
         (root, node.data.buffer)
     }
 
-    fn access_node(&mut self, node: TopPtr<S, A>) {
+    fn access_node(&mut self, mut node: TopPtr<S, A>) {
         unsafe {
-            let mut previous: Option<TopPtr<S, A>> = None;
-            let mut current = Some(node);
-            while let Some(mut cursor) = current {
-                Self::splay_top(cursor);
-                let next = cursor.as_ref().parent.parent;
-                if let Some(right) = cursor.as_mut().child[1].take() {
-                    let point = S::add_edge(&right.as_ref().data.sum);
-                    let (light, entry) = self.rake_insert(cursor.as_ref().data.light, point);
-                    cursor.as_mut().data.light = Some(light);
-                    (*right.as_ptr()).data.belong = Some(entry);
-                }
-                if let Some(previous) = previous {
-                    let entry = (*previous.as_ptr())
-                        .data
-                        .belong
-                        .take()
-                        .expect("a virtual path must have a rake-tree entry");
-                    let (light, action) = self.rake_remove(entry);
-                    cursor.as_mut().data.light = light;
-                    TopBstSpec::<S, A>::apply_all(previous, &action);
-                    cursor.as_mut().child[1] = Some(previous);
-                    (*previous.as_ptr()).parent.parent = Some(cursor);
-                }
-                Self::pull_top(cursor);
-                previous = Some(cursor);
-                current = next;
-            }
             Self::splay_top(node);
+            if let Some(mut right) = node.as_mut().child[1].take() {
+                let point = S::add_edge(&right.as_ref().data.sum);
+                let (light, entry) = self.rake_insert(node.as_ref().data.light, point);
+                node.as_mut().data.light = Some(light);
+                right.as_mut().data.belong = Some(entry);
+                Self::pull_top(node);
+            }
+            while let Some(mut parent) = node.as_ref().parent.parent {
+                Self::splay_top(parent);
+                let mut entry = node
+                    .as_mut()
+                    .data
+                    .belong
+                    .take()
+                    .expect("a virtual path must have a rake-tree entry");
+                Self::splay_rake(entry);
+                let (light, action) = if let Some(mut right) = parent.as_mut().child[1].take() {
+                    // The outgoing path can reuse the incoming path's rake entry.
+                    let data = &mut entry.as_mut().data;
+                    let action = replace(&mut data.buffer, <A::ActionMonoid as Unital>::unit());
+                    data.key = S::add_edge(&right.as_ref().data.sum);
+                    Self::pull_rake(entry);
+                    right.as_mut().data.belong = Some(entry);
+                    (Some(entry), action)
+                } else {
+                    self.rake_remove_root(entry)
+                };
+                parent.as_mut().data.light = light;
+                TopBstSpec::<S, A>::apply_all(node, &action);
+                TopBstSpec::<S, A>::top_down(BstDataMutRef::new_unchecked(node));
+                parent.as_mut().child[1] = Some(node);
+                splay_operations::with_parent::rotate::<TopBstSpec<S, A>, TopTreeData<S, A>>(node);
+                node.as_mut().data.belong = parent.as_mut().data.belong.take();
+                Self::pull_top(node);
+            }
         }
     }
 

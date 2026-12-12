@@ -21,10 +21,9 @@ pub mod with_parent {
             return Err(None);
         };
         let children = unsafe { parent.as_ref().child };
-        if children[0] == Some(node) {
-            Ok((parent, 0))
-        } else if children[1] == Some(node) {
-            Ok((parent, 1))
+        let right = children[1] == Some(node);
+        if (children[0] == Some(node)) | right {
+            Ok((parent, usize::from(right)))
         } else {
             Err(Some(parent))
         }
@@ -133,8 +132,12 @@ pub mod with_parent {
         Spec: BstSpec<Data = Data, Parent = WithParent<Data>>,
     {
         let mut current = node;
-        unsafe { Spec::top_down(BstDataMutRef::new_unchecked(node)) };
-        while let Ok((parent, _)) = unsafe { internal_parent::<Spec, Data>(node) } {
+        let mut edge = unsafe { internal_parent::<Spec, Data>(node) };
+        if edge.is_err() {
+            unsafe { Spec::top_down(BstDataMutRef::new_unchecked(node)) };
+            return node;
+        }
+        while let Ok((parent, _)) = edge {
             match unsafe { internal_parent::<Spec, Data>(parent) } {
                 Ok((grandparent, _)) => {
                     current = grandparent;
@@ -146,9 +149,8 @@ pub mod with_parent {
                         let parent_direction =
                             usize::from(grandparent.as_ref().child[1] == Some(parent));
                         node.as_mut().parent.parent = grandparent.as_ref().parent.parent;
-                        if let Ok((mut ancestor, direction)) =
-                            internal_parent::<Spec, Data>(grandparent)
-                        {
+                        edge = internal_parent::<Spec, Data>(grandparent);
+                        if let Ok((mut ancestor, direction)) = edge {
                             ancestor.as_mut().child[direction] = Some(node);
                         }
                         if node_direction == parent_direction {
@@ -174,6 +176,7 @@ pub mod with_parent {
                         rotate_at::<Spec, Data>(node, parent, direction);
                         Spec::bottom_up(BstDataMutRef::new_unchecked(parent));
                     }
+                    break;
                 }
             }
         }
@@ -282,14 +285,12 @@ where
                 Spec::top_down(child.borrow_datamut());
                 match seeker.bst_seek(child.reborrow()) {
                     Ordering::Greater => {
-                        let Some(mut grandchild) =
-                            (unsafe { child.borrow_mut().left_mut().take() })
+                        let Some(grandchild) = (unsafe { child.borrow_mut().left_mut().take() })
                         else {
                             add!(@right root);
                             root = child;
                             break Ordering::Greater;
                         };
-                        Spec::top_down(grandchild.borrow_datamut());
                         let child_right = unsafe { child.borrow_mut().right_mut().take() };
                         if let Some(child_right) = child_right {
                             unsafe { root.borrow_mut().left_mut().set(child_right) };
@@ -305,14 +306,12 @@ where
                         break Ordering::Equal;
                     }
                     Ordering::Less => {
-                        let Some(mut grandchild) =
-                            (unsafe { child.borrow_mut().right_mut().take() })
+                        let Some(grandchild) = (unsafe { child.borrow_mut().right_mut().take() })
                         else {
                             add!(@right root);
                             root = child;
                             break Ordering::Less;
                         };
-                        Spec::top_down(grandchild.borrow_datamut());
                         add!(@right root);
                         add!(@left child);
                         root = grandchild;
@@ -327,14 +326,12 @@ where
                 Spec::top_down(child.borrow_datamut());
                 match seeker.bst_seek(child.reborrow()) {
                     Ordering::Greater => {
-                        let Some(mut grandchild) =
-                            (unsafe { child.borrow_mut().left_mut().take() })
+                        let Some(grandchild) = (unsafe { child.borrow_mut().left_mut().take() })
                         else {
                             add!(@left root);
                             root = child;
                             break Ordering::Greater;
                         };
-                        Spec::top_down(grandchild.borrow_datamut());
                         add!(@left root);
                         add!(@right child);
                         root = grandchild;
@@ -345,14 +342,12 @@ where
                         break Ordering::Equal;
                     }
                     Ordering::Less => {
-                        let Some(mut grandchild) =
-                            (unsafe { child.borrow_mut().right_mut().take() })
+                        let Some(grandchild) = (unsafe { child.borrow_mut().right_mut().take() })
                         else {
                             add!(@left root);
                             root = child;
                             break Ordering::Less;
                         };
-                        Spec::top_down(grandchild.borrow_datamut());
                         let child_left = unsafe { child.borrow_mut().left_mut().take() };
                         if let Some(child_left) = child_left {
                             unsafe { root.borrow_mut().right_mut().set(child_left) };

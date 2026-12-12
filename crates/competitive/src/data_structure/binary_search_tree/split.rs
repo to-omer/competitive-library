@@ -175,10 +175,11 @@ where
         Spec: BstSpec<Data: BstDataAccess<data::marker::Size, Value = usize>>,
         R: RangeBounds<usize>,
     {
+        // Splaying the predecessor leaves the left tree ready for a constant-time merge.
         let start = match range.start_bound() {
-            Bound::Included(&index) => Bound::Included(SeekBySize::new(index)),
+            Bound::Included(&0) | Bound::Unbounded => Bound::Unbounded,
+            Bound::Included(&index) => Bound::Excluded(SeekBySize::new(index - 1)),
             Bound::Excluded(&index) => Bound::Excluded(SeekBySize::new(index)),
-            Bound::Unbounded => Bound::Unbounded,
         };
         let end = match range.end_bound() {
             Bound::Included(&index) => Bound::Included(SeekBySize::new(index)),

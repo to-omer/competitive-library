@@ -16,12 +16,13 @@ struct BidirectionalAffine;
 
 #[codesnip::entry("BidirectionalAffine")]
 impl Magma for BidirectionalAffine {
-    type T = (Affine, Affine);
+    // Both directions have the same multiplier. Only the constant terms differ.
+    type T = (Affine, M);
 
-    fn operate(left: &Self::T, right: &Self::T) -> Self::T {
+    fn operate(&(left, left_rev): &Self::T, &(right, right_rev): &Self::T) -> Self::T {
         (
-            LinearOperation::operate(&left.0, &right.0),
-            LinearOperation::operate(&right.1, &left.1),
+            LinearOperation::operate(&left, &right),
+            left.0 * right_rev + left_rev,
         )
     }
 }
@@ -30,7 +31,7 @@ impl Magma for BidirectionalAffine {
 impl Unital for BidirectionalAffine {
     fn unit() -> Self::T {
         let unit = LinearOperation::unit();
-        (unit, unit)
+        (unit, unit.1)
     }
 }
 
@@ -48,13 +49,13 @@ impl MapMonoid for PathComposite {
     type Key = Affine;
     type AggMonoid = BidirectionalAffine;
     fn single_agg(key: &Self::Key) -> MapAgg<Self> {
-        (*key, *key)
+        (*key, key.1)
     }
 }
 #[codesnip::entry("PathCompositeLinkCutTree")]
 impl ReversibleMapMonoid for PathComposite {
-    fn toggle(value: &mut MapAgg<Self>) {
-        std::mem::swap(&mut value.0, &mut value.1);
+    fn toggle(((_, forward), backward): &mut MapAgg<Self>) {
+        std::mem::swap(forward, backward);
     }
 }
 #[codesnip::entry("PathCompositeLinkCutTree")]
@@ -79,14 +80,14 @@ impl LazyMapMonoidWithKeyAct for PathComposite {
 impl TopTreeSpec for PathComposite {
     type Info = Affine;
     type Point = ();
-    type Path = (Affine, Affine);
+    type Path = (Affine, M);
 
     fn vertex(info: &Self::Info) -> Self::Path {
-        (*info, *info)
+        (*info, info.1)
     }
 
     fn add_vertex(_point: &Self::Point, info: &Self::Info) -> Self::Path {
-        (*info, *info)
+        Self::vertex(info)
     }
 
     fn add_edge(_path: &Self::Path) -> Self::Point {}
@@ -97,8 +98,8 @@ impl TopTreeSpec for PathComposite {
         BidirectionalAffine::operate(left, right)
     }
 
-    fn reverse(path: &mut Self::Path) {
-        std::mem::swap(&mut path.0, &mut path.1);
+    fn reverse(((_, forward), backward): &mut Self::Path) {
+        std::mem::swap(forward, backward);
     }
 }
 
@@ -113,7 +114,8 @@ competitive::define_enum_scan! {
 
 #[verify::library_checker(
     "dynamic_tree_vertex_set_path_composite",
-    include("PathCompositeLinkCutTree", "Query")
+    include("PathCompositeLinkCutTree", "Query"),
+    huge_pages
 )]
 pub fn dynamic_tree_vertex_set_path_composite(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
@@ -136,7 +138,8 @@ pub fn dynamic_tree_vertex_set_path_composite(reader: impl Read, writer: impl Wr
 
 #[verify::library_checker(
     "dynamic_tree_vertex_set_path_composite",
-    include("PathCompositeTopTree", "Query")
+    include("PathCompositeTopTree", "Query"),
+    huge_pages
 )]
 pub fn dynamic_tree_vertex_set_path_composite_top_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
