@@ -19,7 +19,8 @@ where
     root: u32,
     free: Vec<u32>,
     spare: Vec<Vec<L::Key>>,
-    paths: [SplitPath; 2],
+    // Indexed by split boundary, then by the sibling's side (left or right).
+    paths: [[Vec<(u32, u32)>; 2]; 2],
 }
 
 impl<L, const B: usize> Default for ImplicitAvlTree<L, B>
@@ -54,16 +55,26 @@ where
         I: IntoIterator<Item = L::Key>,
     {
         let mut iter = iter.into_iter();
-        loop {
-            let chunk: Vec<_> = iter.by_ref().take(B).collect();
+        let mut trees = Vec::new();
+        for count in 1usize.. {
+            let chunk: Vec<_> = iter.by_ref().take(Self::INITIAL_CHUNK_LEN).collect();
             if chunk.is_empty() {
                 break;
             }
             let id = self.alloc();
             self.chunks[id as usize] = chunk;
-            let leaf = self.pull_leaf(id);
-            self.root = self.concat(self.root, leaf);
+            let mut tree = self.pull_leaf(id);
+            // Each set bit of count represents a run of consecutive chunks.
+            for _ in 0..count.trailing_zeros() {
+                tree = self.concat(trees.pop().unwrap(), tree);
+            }
+            trees.push(tree);
         }
+        let mut tail = 0;
+        while let Some(tree) = trees.pop() {
+            tail = self.concat(tree, tail);
+        }
+        self.root = self.concat(self.root, tail);
     }
 }
 
@@ -75,12 +86,15 @@ where
         Self::with_capacity(0)
     }
 
-    /// Reserves the tree nodes for `capacity` elements packed into chunks.
+    /// Reserves the tree nodes for `capacity` elements built by `extend`.
     /// The chunks themselves are allocated as elements are inserted.
     pub fn with_capacity(capacity: usize) -> Self {
         assert!(B >= 4);
         // One branch per pair of joined trees, plus the empty sentinel.
-        let slots = (2 * capacity.div_ceil(B)).max(1);
+        let slots = capacity
+            .div_ceil(Self::INITIAL_CHUNK_LEN)
+            .saturating_mul(2)
+            .max(1);
         let mut nodes = Vec::with_capacity(slots);
         let mut chunks = Vec::with_capacity(slots);
         nodes.push(Node::empty());
@@ -106,6 +120,8 @@ where
     pub fn clear(&mut self) {
         *self = Self::new();
     }
+
+    const INITIAL_CHUNK_LEN: usize = B.div_ceil(2);
 
     #[inline]
     fn size(&self, edge: u32) -> usize {
@@ -232,7 +248,7 @@ where
             .to_range_bounded(0, self.len())
             .expect("invalid range");
         if !range.is_empty() {
-            self.apply_range(self.root, range.start, range.end, &act);
+            self.apply_range(self.root, range.start, range.end, &act, &L::act_unit());
         }
     }
 
@@ -419,15 +435,18 @@ where
         }
         let [left, right] = self.children(edge);
         let n = self.size(left);
-        let (left, right, result) = if i < n {
-            let (left, result) = self.edit(left, i, edit);
-            (left, right, result)
+        let height = self.height(if i < n { left } else { right });
+        let (left, right, result, child) = if i < n {
+            let (child, result) = self.edit(left, i, edit);
+            (child, right, result, child)
         } else {
-            let (right, result) = self.edit(right, i - n, edit);
-            (left, right, result)
+            let (child, result) = self.edit(right, i - n, edit);
+            (left, child, result, child)
         };
-        let root = if self.size(left) < B / 4 || self.size(right) < B / 4 {
+        let root = if self.size(child) < B / 4 {
             self.link(id, left, right)
+        } else if self.height(child) == height {
+            self.branch(id, left, right)
         } else {
             self.balance(id, left, right)
         };
@@ -457,8 +476,15 @@ where
 
         // Walk inward from both ends. With the right half viewed backwards
         // the two boundary fragments are suffixes in the same orientation.
-        let (x, i) = self.boundary(left, l, 0);
-        let (y, j) = self.boundary(right ^ 1, self.size(right) - (r - n), 1);
+        let (mut a, mut b) = (left, right ^ 1);
+        let (mut i, mut j) = (l, self.size(edge) - r);
+        // Interleave the two independent chains of child lookups.
+        while self.height(a) > 0 && self.height(b) > 0 {
+            (a, i) = self.boundary_step(a, i, 0);
+            (b, j) = self.boundary_step(b, j, 1);
+        }
+        let (x, i) = self.boundary(a, i, 0);
+        let (y, j) = self.boundary(b, j, 1);
         let [a, b] = self
             .chunks
             .get_disjoint_mut([x as usize, y as usize])
@@ -477,18 +503,19 @@ where
         self.concat(head, tail ^ 1)
     }
 
+    #[inline]
+    fn boundary_step(&mut self, edge: u32, index: usize, side: usize) -> (u32, usize) {
+        let child = self.children(edge);
+        let n = self.size(child[0]);
+        let dir = usize::from(index >= n);
+        let sibling = dir ^ 1;
+        self.paths[side][sibling].push((edge >> 1, child[sibling]));
+        (child[dir], if dir == 0 { index } else { index - n })
+    }
+
     fn boundary(&mut self, mut edge: u32, mut index: usize, side: usize) -> (u32, usize) {
         while self.height(edge) > 0 {
-            let [left, right] = self.children(edge);
-            let n = self.size(left);
-            if index < n {
-                self.paths[side].right.push((edge >> 1, right));
-                edge = left;
-            } else {
-                self.paths[side].left.push((edge >> 1, left));
-                edge = right;
-                index -= n;
-            }
+            (edge, index) = self.boundary_step(edge, index, side);
         }
         self.materialize(edge);
         (edge >> 1, index)
@@ -500,52 +527,63 @@ where
         } else {
             self.pull_leaf(id)
         };
-        // Only the side containing the changed chunk may need repair.
-        while let Some((parent, sibling)) = self.paths[side].left.pop() {
+        // Only the first join can have an undersized chunk.
+        if let Some((parent, sibling)) = self.paths[side][0].pop() {
             left = self.link(parent, sibling, left);
+            while let Some((parent, sibling)) = self.paths[side][0].pop() {
+                left = self.join(parent, sibling, left);
+            }
         }
-        let Some((parent, mut right)) = self.paths[side].right.pop() else {
+        let Some((parent, mut right)) = self.paths[side][1].pop() else {
             return (left, 0);
         };
         self.free.push(parent);
-        while let Some((parent, sibling)) = self.paths[side].right.pop() {
+        while let Some((parent, sibling)) = self.paths[side][1].pop() {
             right = self.join(parent, right, sibling);
         }
         (left, right)
     }
 
-    fn fold_range(&mut self, edge: u32, l: usize, r: usize) -> MapAgg<L> {
+    fn fold_range(&self, edge: u32, l: usize, r: usize) -> MapAgg<L> {
         if l == 0 && r == self.size(edge) {
-            return self.agg(edge);
-        }
-        if self.height(edge) == 0 {
-            let id = (edge >> 1) as usize;
-            let node = &self.nodes[id];
-            let chunk = &self.chunks[id];
-            let mut agg = if edge & 1 == 0 {
-                L::agg_slice(&chunk[l..r])
-            } else {
-                let mut agg = L::agg_slice(&chunk[chunk.len() - r..chunk.len() - l]);
-                L::toggle(&mut agg);
-                agg
-            };
-            if !L::is_act_unit(&node.act) {
-                agg = L::act_agg(&agg, &node.act).unwrap();
-            }
-            return agg;
-        }
-        let [left, right] = self.children(edge);
-        let n = self.size(left);
-        if r <= n {
-            self.fold_range(left, l, r)
-        } else if l >= n {
-            self.fold_range(right, l - n, r - n)
+            self.agg(edge)
         } else {
-            L::agg_operate(
-                &self.fold_range(left, l, n),
-                &self.fold_range(right, 0, r - n),
-            )
+            self.fold_partial(edge, l, r)
         }
+    }
+
+    fn fold_partial(&self, edge: u32, l: usize, r: usize) -> MapAgg<L> {
+        let id = (edge >> 1) as usize;
+        let node = &self.nodes[id];
+        let (l, r) = if edge & 1 == 0 {
+            (l, r)
+        } else {
+            (node.len - r, node.len - l)
+        };
+        let mut agg = if node.height == 0 {
+            L::agg_slice(&self.chunks[id][l..r])
+        } else {
+            let [left, right] = node.child;
+            let n = self.size(left);
+            if r <= n {
+                self.fold_range(left, l, r)
+            } else if l >= n {
+                self.fold_range(right, l - n, r - n)
+            } else {
+                L::agg_operate(
+                    &self.fold_range(left, l, n),
+                    &self.fold_range(right, 0, r - n),
+                )
+            }
+        };
+        // Apply pending updates to the result without pushing them to either child.
+        if !L::is_act_unit(&node.act) {
+            agg = L::act_agg(&agg, &node.act).unwrap();
+        }
+        if edge & 1 != 0 {
+            L::toggle(&mut agg);
+        }
+        agg
     }
 
     fn find_boundary<F>(
@@ -601,47 +639,59 @@ where
             .map(|i| n + i)
     }
 
-    fn apply_range(&mut self, edge: u32, l: usize, r: usize, act: &LazyMapAct<L>) {
-        if l == 0 && r == self.size(edge) {
-            self.apply(edge, act);
+    fn apply_range(
+        &mut self,
+        edge: u32,
+        l: usize,
+        r: usize,
+        act: &LazyMapAct<L>,
+        inherited: &LazyMapAct<L>,
+    ) {
+        let id = (edge >> 1) as usize;
+        let node = &mut self.nodes[id];
+        // The inherited action covers the whole node, even outside [l, r).
+        if l == r {
+            if !L::is_act_unit(inherited) {
+                self.apply(edge, inherited);
+            }
             return;
         }
-        let id = (edge >> 1) as usize;
-        if self.height(edge) == 0 {
-            let node = &mut self.nodes[id];
+        if l == 0 && r == node.len {
+            self.apply(edge, &L::act_operate(inherited, act));
+            return;
+        }
+        // A partial update replaces the aggregate, so only carry the pending action down.
+        let pending = L::act_operate(&node.act, inherited);
+        node.act = L::act_unit();
+        let (l, r) = if edge & 1 == 0 {
+            (l, r)
+        } else {
+            (node.len - r, node.len - l)
+        };
+        if node.height == 0 {
             let chunk = &mut self.chunks[id];
-            let (l, r) = if edge & 1 == 0 {
-                (l, r)
-            } else {
-                (chunk.len() - r, chunk.len() - l)
-            };
             let (prefix, rest) = chunk.split_at_mut(l);
             let (mid, suffix) = rest.split_at_mut(r - l);
-            let combined = L::act_operate(&node.act, act);
-            if !L::is_act_unit(&node.act) {
+            let combined = L::act_operate(&pending, act);
+            if !L::is_act_unit(&pending) {
                 for x in prefix {
-                    *x = L::act_key(x, &node.act);
+                    *x = L::act_key(x, &pending);
                 }
                 for x in suffix {
-                    *x = L::act_key(x, &node.act);
+                    *x = L::act_key(x, &pending);
                 }
-                node.act = L::act_unit();
             }
             for x in mid {
                 *x = L::act_key(x, &combined);
             }
             node.agg = L::agg_slice(chunk);
         } else {
-            let [left, right] = self.children(edge);
+            let [left, right] = node.child;
             let n = self.size(left);
-            if l < n {
-                self.apply_range(left, l, r.min(n), act);
-            }
-            if r > n {
-                self.apply_range(right, l.saturating_sub(n), r - n, act);
-            }
-            let [a, b] = self.nodes[id].child;
-            self.nodes[id].agg = L::agg_operate(&self.agg(a), &self.agg(b));
+            self.apply_range(left, l.min(n), r.min(n), act, &pending);
+            let (l, r) = (l.saturating_sub(n), r.saturating_sub(n));
+            self.apply_range(right, l, r, act, &pending);
+            self.nodes[id].agg = L::agg_operate(&self.agg(left), &self.agg(right));
         }
     }
 }
@@ -684,12 +734,6 @@ where
         };
         id * 2
     }
-}
-
-#[derive(Default)]
-struct SplitPath {
-    left: Vec<(u32, u32)>,
-    right: Vec<(u32, u32)>,
 }
 
 struct Node<L>
@@ -818,7 +862,8 @@ mod tests {
         assert!(seq.iter().eq(std::iter::repeat_n(&-1, values.len())));
         seq.clear();
         assert!(seq.is_empty());
-        seq.extend(values.iter().copied());
+        seq.push(values[0]);
+        seq.extend(values[1..].iter().copied());
         while !seq.is_empty() {
             assert_eq!(seq.pop(), values.pop());
             check_tree(&seq, seq.root);
