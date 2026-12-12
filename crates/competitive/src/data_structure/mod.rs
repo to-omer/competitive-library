@@ -132,6 +132,8 @@ pub use self::range_minimum_subset_size::RangeMinimumSubsetSize;
 pub use self::range_parallel_union_find::RangeParallelUnionFind;
 #[codesnip::entry("RankSelectBitSet")]
 pub use self::rank_select_bitset::RankSelectBitSet;
+#[codesnip::entry("RemovableHeap")]
+pub use self::removable_heap::{RemovableHeap, RemovableHeapBackend};
 #[codesnip::entry("SegmentTree")]
 pub use self::segment_tree::SegmentTree;
 #[codesnip::entry("SegmentTreeMap")]
@@ -306,6 +308,10 @@ mod range_parallel_union_find;
     include("BitSet", "BitVector", "DaryPrefixSumTree")
 )]
 mod rank_select_bitset;
+#[codesnip::entry(when("RemovableHeap", "DaryHeap"))]
+mod removable_dary_heap;
+#[codesnip::entry("RemovableHeap")]
+mod removable_heap;
 #[codesnip::entry("SegmentTree", include("algebra", "discrete_steps"))]
 mod segment_tree;
 #[codesnip::entry(
