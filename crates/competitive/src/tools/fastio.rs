@@ -761,8 +761,13 @@ impl<'input> FastInput<'input> {
                 _mm256_movemask_epi8(_mm256_cmpgt_epi8(sp, _mm256_loadu_si256(q.cast()))) as u32
             };
             let ld = |q: *const u8| _mm_loadu_si128(q.cast());
-            let parse_pair = |win: __m256i, rows: __m256i| {
-                let d = _mm256_shuffle_epi8(_mm256_subs_epu8(win, zero), rows);
+            let parse_pair = |win: __m256i, rows: __m256i, bias: __m256i| {
+                let digits = if SIGNED {
+                    _mm256_subs_epu8(win, zero)
+                } else {
+                    _mm256_sub_epi8(win, bias)
+                };
+                let d = _mm256_shuffle_epi8(digits, rows);
                 let g = _mm256_madd_epi16(_mm256_maddubs_epi16(d, w1), w2);
                 if !SIGNED {
                     return g;
@@ -781,20 +786,25 @@ impl<'input> FastInput<'input> {
             };
             let (mut prefix, stride) = (0usize, sep32(p).trailing_zeros() as usize + 1);
             if (2..=11 + usize::from(SIGNED)).contains(&stride) {
-                let mask = (1u128 << (8 * stride)) - 1;
-                let pat = (mask / ((1u128 << stride) - 1)) << (stride - 1);
+                // Subtraction sets the high bit for separators. Flip it at each
+                // expected separator so any misplaced one leaves a high bit set.
+                let mask = ((1u32 << stride) - 1) * 0x0001_0001;
+                let flip = 1u128 << (8 * stride - 1);
+                let flip = _mm256_broadcastsi128_si256(ld(ptr::from_ref(&flip).cast()));
+                let bias = _mm256_xor_si256(if SIGNED { sp } else { zero }, flip);
                 let row = _mm256_broadcastsi128_si256(ld(sh.add(stride - 1)));
+                // Even on a mismatch, 48 tokens and the padding cover 7 * 12 + 16 bytes.
                 while left_n >= 48 {
-                    let s0 = u128::from(sep32(p)) | (u128::from(sep32(p.add(32))) << 32);
-                    if (s0 | (u128::from(sep32(p.add(64))) << 64)) & mask != pat {
+                    let mut bad = _mm256_setzero_si256();
+                    let g = std::array::from_fn(|i| {
+                        let win =
+                            _mm256_set_m128i(ld(p.add((i + 4) * stride)), ld(p.add(i * stride)));
+                        bad = _mm256_or_si256(bad, _mm256_sub_epi8(win, bias));
+                        parse_pair(win, row, bias)
+                    });
+                    if _mm256_movemask_epi8(bad) as u32 & mask != 0 {
                         break;
                     }
-                    let g = std::array::from_fn(|i| {
-                        parse_pair(
-                            _mm256_set_m128i(ld(p.add((i + 4) * stride)), ld(p.add(i * stride))),
-                            row,
-                        )
-                    });
                     _mm256_storeu_si256(dst.cast(), combine(g));
                     (p, dst, prefix, left_n) =
                         (p.add(8 * stride), dst.add(8), prefix + 8, left_n - 8);
@@ -825,7 +835,7 @@ impl<'input> FastInput<'input> {
                 let rows = _mm256_set_m128i(ld(sh.add(sec - f - 1)), ld(sh.add(f)));
                 let hi = ld((*cur).add(f + 1));
                 *cur = (*cur).add(sec + 1);
-                parse_pair(_mm256_inserti128_si256::<1>(bytes, hi), rows)
+                parse_pair(_mm256_inserti128_si256::<1>(bytes, hi), rows, zero)
             };
             let step = 22 + 2 * isize::from(SIGNED);
             loop {
@@ -1210,20 +1220,22 @@ unsafe fn pack8(v: u32) -> u64 {
 }
 
 #[inline(always)]
-fn skip8(v: u32) -> usize {
-    [10, 100, 1_000, 10_000, 100_000, 1_000_000, 10_000_000]
-        .into_iter()
-        .map(|p| usize::from(v < p))
-        .sum()
+unsafe fn write_first8(p: *mut u8, v: u32) -> *mut u8 {
+    // SAFETY: caller guarantees v < 100_000_000 and eight writable bytes at p.
+    unsafe {
+        let digits = pack8(v);
+        // The last byte always differs, so zero keeps its final digit.
+        let shift = (digits ^ u64::from_le_bytes(*b"0000000\0")).trailing_zeros() & !7;
+        p.cast::<u64>().write_unaligned(digits >> shift);
+        p.add(8 - shift as usize / 8)
+    }
 }
 
 #[inline(always)]
 unsafe fn write_u32_raw(mut p: *mut u8, x: u32) -> *mut u8 {
     unsafe {
         if x < 100_000_000 {
-            let skip = skip8(x);
-            p.cast::<u64>().write_unaligned(pack8(x) >> (8 * skip));
-            return p.add(8 - skip);
+            return write_first8(p, x);
         }
         let q = x / 100_000_000;
         p = write_first4(p, q as usize);
@@ -1275,11 +1287,7 @@ unsafe fn write_u64_raw(mut p: *mut u8, x: u64) -> *mut u8 {
             let lo = (x - u64::from(hi) * 100_000_000) as u32;
             let has_hi = hi != 0;
             let head = std::hint::select_unpredictable(has_hi, hi, lo);
-            let digits = pack8(head);
-            // The first nonzero digit of this nonzero group is in the low-order bytes.
-            let shift = (digits ^ u64::from_le_bytes(*b"00000000")).trailing_zeros() & !7;
-            p.cast::<u64>().write_unaligned(digits >> shift);
-            p = p.add(8 - shift as usize / 8);
+            p = write_first8(p, head);
             p.cast::<u64>().write_unaligned(pack8(lo));
             return p.add(usize::from(has_hi) * 8);
         }
@@ -2132,13 +2140,14 @@ mod tests {
         for n in [
             0, 1, 7, 8, 9, 255, 256, 257, 543, 544, 545, 65567, 65568, 65569,
         ] {
-            for mode in 0..4 {
+            for mode in 0..5 {
                 let values: Vec<u32> = (0..n)
                     .map(|i| {
-                        if mode == 2 {
+                        if matches!(mode, 2 | 4) {
                             match i {
                                 0 => 1_000_000_000,
                                 1 => u32::MAX,
+                                15 if mode == 4 => 999_999_999,
                                 _ => rng.random(1_000_000_000..=u32::MAX),
                             }
                         } else if i < boundaries.len() {
