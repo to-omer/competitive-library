@@ -2,12 +2,12 @@
 
 use crate::{
     algebra::{
-        AbelianGroup, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma, MapAgg, Monoid,
-        ReversibleMapMonoid, Unital,
+        AbelianGroup, Invertible, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma,
+        MapAgg, Monoid, ReversibleMapMonoid, Unital,
     },
     algorithm::CartesianTree,
     data_structure::{
-        Allocator, BinaryIndexedTree, MemoryPool, RangeMinimumQuery, binary_search_tree,
+        Allocator, BinaryIndexedTree, MemoryPool, RangeMinimumQuery, avl_rope, binary_search_tree,
         splay_operations,
     },
     graph::{Graph, UndirectedSparseGraph},
@@ -29,8 +29,12 @@ pub use self::level_ancestor::LevelAncestor;
 #[codesnip::entry("LinkCutTree")]
 pub use self::link_cut_tree::{
     LinkCutTree, LinkCutTreePathFold, LinkCutTreePathUpdate, LinkCutTreeSpec,
-    LinkCutTreeSubtreeFold, LinkCutTreeSubtreeUpdate, PathLinkCutTree,
+    LinkCutTreeSubtreeFold, LinkCutTreeSubtreeUpdate, PathFoldLinkCutTree, PathLinkCutTree,
 };
+#[codesnip::entry("OfflineDynamicForestComponentFold")]
+pub use self::offline_dynamic_forest_component_fold::OfflineDynamicForestComponentFold;
+#[codesnip::entry("OfflineDynamicTreePathFold")]
+pub use self::offline_dynamic_tree_path_fold::OfflineDynamicTreePathFold;
 pub use self::rerooting::ReRooting;
 #[codesnip::entry("StaticTopTree")]
 pub use self::static_top_tree::{Cluster, MonoidCluster, StaticTopTree, StaticTopTreeDp};
@@ -68,6 +72,10 @@ mod level_ancestor;
     include("_splay_operations", "Allocator", "LazyMapMonoid")
 )]
 mod link_cut_tree;
+#[codesnip::entry("OfflineDynamicForestComponentFold", include("LazyMapMonoid"))]
+mod offline_dynamic_forest_component_fold;
+#[codesnip::entry("OfflineDynamicTreePathFold", include("LinkCutTree", "_avl_rope"))]
+mod offline_dynamic_tree_path_fold;
 mod rerooting;
 #[codesnip::entry("StaticTopTree", include("algebra", "SparseGraph"))]
 mod static_top_tree;

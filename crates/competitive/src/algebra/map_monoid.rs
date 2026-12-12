@@ -24,6 +24,12 @@ pub trait MapMonoid {
     fn agg_operate_key(agg: &MapAgg<Self>, key: &Self::Key) -> MapAgg<Self> {
         Self::agg_operate(agg, &Self::single_agg(key))
     }
+    #[inline]
+    fn agg_slice(keys: &[Self::Key]) -> MapAgg<Self> {
+        keys.iter().fold(Self::agg_unit(), |agg, key| {
+            Self::agg_operate_key(&agg, key)
+        })
+    }
 }
 
 /// Reverses aggregate order while leaving single-key aggregates unchanged.

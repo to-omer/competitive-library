@@ -396,7 +396,10 @@ mod tests {
                     let code =
                         source::generate(&original.items, function, &symbols, &snippets, &resolver)
                             .unwrap();
-                    let top_tree = function.sig.ident.to_string().ends_with("_top_tree");
+                    let function_name = function.sig.ident.to_string();
+                    let top_tree = function_name.ends_with("_top_tree");
+                    let offline = function_name.ends_with("_offline");
+                    let forest = offline && name.ends_with("_subtree_sum");
                     for qualified in &variants {
                         let changed = qualified
                             .items
@@ -432,10 +435,15 @@ mod tests {
                         }
                     }
                     assert_eq!(code.contains("TopTreeSpec"), top_tree);
-                    assert_eq!(code.contains("LinkCutTreeSpec"), !top_tree);
+                    assert_eq!(code.contains("LinkCutTreeSpec"), !top_tree && !forest);
+                    assert_eq!(code.contains("OfflineDynamicForestComponentFold"), forest);
+                    assert_eq!(
+                        code.contains("OfflineDynamicTreePathFold"),
+                        offline && !forest
+                    );
                     if name == "dynamic_tree_vertex_set_path_composite" {
                         assert_eq!(
-                            code.contains("impl LazyMapMonoid for PathComposite"),
+                            code.contains("impl ReversibleMapMonoid for PathComposite"),
                             !top_tree
                         );
                         assert_eq!(
@@ -450,7 +458,7 @@ mod tests {
                     }
                 }
             }
-            assert_eq!(count, 2);
+            assert_eq!(count, 3);
         }
     }
 

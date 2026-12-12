@@ -1,7 +1,7 @@
 use competitive::prelude::*;
 use competitive::{
     algebra::{AdditiveOperation, EmptyActLazy},
-    tree::{PathLinkCutTree, TopTree, TopTreeSpec},
+    tree::{OfflineDynamicTreePathFold, PathFoldLinkCutTree, TopTree, TopTreeSpec},
 };
 
 #[codesnip::entry("SumTopTree", include("TopTree"))]
@@ -49,14 +49,12 @@ competitive::define_enum_scan! {
 pub fn dynamic_tree_vertex_add_path_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; n], edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); n - 1]);
-    let mut tree = PathLinkCutTree::<EmptyActLazy<AdditiveOperation<i64>>>::from_edges(a, &edges);
+    let mut tree =
+        PathFoldLinkCutTree::<EmptyActLazy<AdditiveOperation<i64>>>::from_edges(a, &edges);
     for _ in 0..q {
         sc!(query: Query);
         match query {
-            Query::Relink { u, v, w, x } => {
-                tree.cut(u, v);
-                tree.link(w, x);
-            }
+            Query::Relink { u, v, w, x } => tree.relink(u, v, w, x),
             Query::Add { p, x } => tree.modify(p, |value| *value + x),
             Query::Sum { u, v } => {
                 pp!(tree.fold_path(u, v));
@@ -86,5 +84,33 @@ pub fn dynamic_tree_vertex_add_path_sum_top_tree(reader: impl Read, writer: impl
                 pp!(tree.fold_path(u, v));
             }
         }
+    }
+}
+
+#[verify::library_checker(
+    "dynamic_tree_vertex_add_path_sum",
+    include("OfflineDynamicTreePathFold", "Query"),
+    huge_pages
+)]
+pub fn dynamic_tree_vertex_add_path_sum_offline(reader: impl Read, writer: impl Write) {
+    prepare_io!(reader, writer);
+    sc!(n, q, mut a: [BoundedInt<i64, 1_000_000_000>; n], edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); iter n - 1]);
+    let mut tree = OfflineDynamicTreePathFold::<EmptyActLazy<AdditiveOperation<i64>>>::from_edges(
+        a.iter().copied(),
+        edges,
+    );
+    for _ in 0..q {
+        sc!(query: Query);
+        match query {
+            Query::Relink { u, v, w, x } => tree.relink(u, v, w, x),
+            Query::Add { p, x } => {
+                a[p] += x;
+                tree.set(p, a[p]);
+            }
+            Query::Sum { u, v } => tree.push_fold_path(u, v),
+        }
+    }
+    for sum in tree.solve() {
+        pp!(sum);
     }
 }

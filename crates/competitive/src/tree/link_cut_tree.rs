@@ -2,8 +2,7 @@ use super::{
     Allocator, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, MapAgg, MemoryPool,
     ReversibleMapMonoid,
     binary_search_tree::{
-        BstDataMutRef, BstNode, BstRoot, BstSeeker, BstSpec, EqualSide, data::LazyMapElement,
-        node::WithParent,
+        BstDataMutRef, BstNode, BstRoot, BstSeeker, BstSpec, EqualSide, node::WithParent,
     },
     splay_operations,
 };
@@ -422,90 +421,134 @@ where
     }
 }
 
-pub struct PathLinkCutTreeData<L>
+/// Path aggregation and point assignments without pending path updates.
+pub type PathFoldLinkCutTree<M> = LinkCutTree<PathLinkCutTreeSpec<M, ()>>;
+
+/// `L::act_agg` must return `Some` for every action.
+pub type PathLinkCutTree<L> = LinkCutTree<PathLinkCutTreeSpec<L, LazyPathAction<L>>>;
+
+pub struct PathLinkCutTreeSpec<M, A>(PhantomData<fn() -> (M, A)>);
+
+pub struct PathLinkCutTreeData<M, A>
 where
-    L: LazyMapMonoid,
+    M: ReversibleMapMonoid,
 {
-    value: LazyMapElement<L>,
+    key: M::Key,
+    agg: MapAgg<M>,
+    act: A,
 }
 
-pub struct PathLinkCutTreeSpec<L>(PhantomData<fn() -> L>);
-
-impl<L> PathLinkCutTreeSpec<L>
+trait PathAction<M>: Sized
 where
-    L: LazyMapMonoidWithKeyAct,
+    M: ReversibleMapMonoid,
 {
-    #[inline]
-    fn apply_non_unit(data: &mut PathLinkCutTreeData<L>, action: &LazyMapAct<L>) {
-        L::act_operate_assign(&mut data.value.act, action);
-        data.value.key = L::act_key(&data.value.key, action);
-        data.value.agg = L::act_agg(&data.value.agg, action)
-            .expect("a path link-cut tree action must update aggregates lazily");
-    }
+    fn unit() -> Self;
+    fn push(&mut self, children: [Option<&mut PathLinkCutTreeData<M, Self>>; 2]);
 }
 
-impl<L> LinkCutTreeSpec for PathLinkCutTreeSpec<L>
+impl<M> PathAction<M> for ()
+where
+    M: ReversibleMapMonoid,
+{
+    fn unit() {}
+    fn push(&mut self, _: [Option<&mut PathLinkCutTreeData<M, Self>>; 2]) {}
+}
+
+pub struct LazyPathAction<L>(LazyMapAct<L>)
+where
+    L: LazyMapMonoid;
+
+impl<L> PathAction<L> for LazyPathAction<L>
 where
     L: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
 {
-    type Value = L::Key;
-    type Data = PathLinkCutTreeData<L>;
-
-    const ROOT_TO_NODE_TOP_DOWN: bool = false;
-    const MODIFY_REQUIRES_ACCESS: bool = false;
-
-    fn new(value: Self::Value) -> Self::Data {
-        Self::Data {
-            value: LazyMapElement::from_key(value),
-        }
+    fn unit() -> Self {
+        Self(L::act_unit())
     }
 
-    fn value(data: &Self::Data) -> &Self::Value {
-        &data.value.key
-    }
-
-    fn value_mut(data: &mut Self::Data) -> &mut Self::Value {
-        &mut data.value.key
-    }
-
-    fn top_down(data: &mut Self::Data, children: [Option<&mut Self::Data>; 2]) {
-        if L::is_act_unit(&data.value.act) {
+    fn push(&mut self, children: [Option<&mut PathLinkCutTreeData<L, Self>>; 2]) {
+        if L::is_act_unit(&self.0) {
             return;
         }
-        let action = replace(&mut data.value.act, L::act_unit());
+        let action = replace(&mut self.0, L::act_unit());
         for child in children.into_iter().flatten() {
             Self::apply_non_unit(child, &action);
         }
     }
-
-    fn bottom_up(data: &mut Self::Data, children: [Option<&Self::Data>; 2]) {
-        let mut aggregate = L::single_agg(&data.value.key);
-        if let Some(left) = children[0] {
-            aggregate = L::agg_operate(&left.value.agg, &aggregate);
-        }
-        if let Some(right) = children[1] {
-            aggregate = L::agg_operate(&aggregate, &right.value.agg);
-        }
-        data.value.agg = aggregate;
-    }
-
-    fn reverse(data: &mut Self::Data) {
-        L::toggle(&mut data.value.agg);
-    }
 }
 
-impl<L> LinkCutTreePathFold for PathLinkCutTreeSpec<L>
+impl<L> LazyPathAction<L>
 where
     L: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
 {
-    type Path = MapAgg<L>;
-
-    fn fold_path(data: &Self::Data) -> Self::Path {
-        data.value.agg.clone()
+    fn apply_non_unit(data: &mut PathLinkCutTreeData<L, Self>, action: &LazyMapAct<L>) {
+        L::act_operate_assign(&mut data.act.0, action);
+        data.key = L::act_key(&data.key, action);
+        data.agg = L::act_agg(&data.agg, action)
+            .expect("a path link-cut tree action must update aggregates lazily");
     }
 }
 
-impl<L> LinkCutTreePathUpdate for PathLinkCutTreeSpec<L>
+impl<M, A> LinkCutTreeSpec for PathLinkCutTreeSpec<M, A>
+where
+    M: ReversibleMapMonoid,
+    A: PathAction<M>,
+{
+    type Value = M::Key;
+    type Data = PathLinkCutTreeData<M, A>;
+
+    const ROOT_TO_NODE_TOP_DOWN: bool = false;
+    const MODIFY_REQUIRES_ACCESS: bool = false;
+
+    fn new(key: Self::Value) -> Self::Data {
+        Self::Data {
+            agg: M::single_agg(&key),
+            key,
+            act: A::unit(),
+        }
+    }
+
+    fn value(data: &Self::Data) -> &Self::Value {
+        &data.key
+    }
+
+    fn value_mut(data: &mut Self::Data) -> &mut Self::Value {
+        &mut data.key
+    }
+
+    fn top_down(data: &mut Self::Data, children: [Option<&mut Self::Data>; 2]) {
+        data.act.push(children);
+    }
+
+    fn bottom_up(data: &mut Self::Data, children: [Option<&Self::Data>; 2]) {
+        let mut aggregate = M::single_agg(&data.key);
+        if let Some(left) = children[0] {
+            aggregate = M::agg_operate(&left.agg, &aggregate);
+        }
+        if let Some(right) = children[1] {
+            aggregate = M::agg_operate(&aggregate, &right.agg);
+        }
+        data.agg = aggregate;
+    }
+
+    fn reverse(data: &mut Self::Data) {
+        M::toggle(&mut data.agg);
+    }
+}
+
+impl<M, A> LinkCutTreePathFold for PathLinkCutTreeSpec<M, A>
+where
+    M: ReversibleMapMonoid,
+    A: PathAction<M>,
+{
+    type Path = MapAgg<M>;
+
+    fn fold_path(data: &Self::Data) -> Self::Path {
+        data.agg.clone()
+    }
+}
+
+impl<L> LinkCutTreePathUpdate for PathLinkCutTreeSpec<L, LazyPathAction<L>>
 where
     L: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
 {
@@ -513,21 +556,60 @@ where
 
     fn update_path(data: &mut Self::Data, action: &Self::PathAction) {
         if !L::is_act_unit(action) {
-            Self::apply_non_unit(data, action);
+            LazyPathAction::apply_non_unit(data, action);
         }
     }
 }
 
-/// `L::act_agg` must return `Some` for every action.
-pub type PathLinkCutTree<L> = LinkCutTree<PathLinkCutTreeSpec<L>>;
+impl<M, A> LinkCutTree<PathLinkCutTreeSpec<M, A>>
+where
+    PathLinkCutTreeSpec<M, A>: LinkCutTreeSpec,
+{
+    /// Replaces an existing edge (u, v) with (w, x). The new edge must join
+    /// the two resulting components. The root may change.
+    pub fn relink(&mut self, u: usize, v: usize, w: usize, x: usize) {
+        assert_ne!(u, v);
+        assert_ne!(w, x);
+        let mut u = self.node(u);
+        let mut v = self.node(v);
+        let mut x = self.node(x);
+        // On one preferred path the endpoints are consecutive in order.
+        // After both splays u is a child of v. Otherwise the edge is virtual.
+        unsafe {
+            Self::splay(u);
+            Self::splay(v);
+            if v.as_ref().child[0] == Some(u) {
+                u.as_mut().parent.parent = v.as_ref().parent.parent;
+                v.as_mut().parent.parent = None;
+                v.as_mut().child[0] = None;
+                Self::pull(v);
+            } else if v.as_ref().child[1] == Some(u) {
+                u.as_mut().parent.parent = None;
+                v.as_mut().child[1] = None;
+                Self::pull(v);
+            } else if u.as_ref().parent.parent == Some(v) {
+                u.as_mut().parent.parent = None;
+            } else {
+                assert_eq!(v.as_ref().parent.parent, Some(u));
+                v.as_mut().parent.parent = None;
+            }
+
+            // A path-only tree has no virtual aggregate to update at the parent.
+            if x.as_ref().parent.parent.is_none() && x.as_ref().child[0].is_none() {
+                x.as_mut().parent.parent = Some(self.node(w));
+                return;
+            }
+        }
+        self.reroot(w);
+        unsafe { self.node(w).as_mut().parent.parent = Some(x) };
+    }
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{
-        algebra::{
-            Associative, EmptyAct, Magma, MapMonoid, MonoidAct, RangeSumRangeLinear, Unital,
-        },
+        algebra::{Associative, Magma, MapMonoid, RangeSumRangeLinear, Unital},
         graph::{Graph, UndirectedSparseGraph},
         tools::Xorshift,
         tree::{MixedTree, PathTree, StarTree},
@@ -754,18 +836,6 @@ mod tests {
             std::mem::swap(&mut value.0, &mut value.1);
         }
     }
-    impl LazyMapMonoid for StringPath {
-        type ActMonoid = ();
-
-        fn act_agg(value: &MapAgg<Self>, _action: &LazyMapAct<Self>) -> Option<MapAgg<Self>> {
-            Some(value.clone())
-        }
-    }
-    impl LazyMapMonoidWithKeyAct for StringPath {
-        fn act_key(key: &Self::Key, act: &LazyMapAct<Self>) -> Self::Key {
-            EmptyAct::act(key, act)
-        }
-    }
 
     fn run_path_case(graph: &UndirectedSparseGraph, rounds: usize, rng: &mut Xorshift) {
         let n = graph.vertices_size();
@@ -805,9 +875,13 @@ mod tests {
                 }
                 _ => {
                     let (u, v, a, b) = rewire(&mut adjacency, &mut edges, rng);
-                    tree.cut(u, v);
-                    assert!(!tree.is_connected(u, v));
-                    tree.link(a, b);
+                    if rng.random(0..2) == 0 {
+                        tree.cut(u, v);
+                        assert!(!tree.is_connected(u, v));
+                        tree.link(a, b);
+                    } else {
+                        tree.relink(u, v, b, a);
+                    }
                     assert!(tree.is_connected(u, v));
                 }
             }
@@ -831,10 +905,16 @@ mod tests {
         let mut values = (0..n)
             .map(|_| rng.random(b'a'..=b'z') as char)
             .collect::<Vec<_>>();
-        let mut tree = PathLinkCutTree::<StringPath>::from_edges(values.iter().copied(), &edges);
+        let mut tree =
+            PathFoldLinkCutTree::<StringPath>::from_edges(values.iter().copied(), &edges);
 
-        for _ in 0..rounds {
-            match rng.random(0..if edges.is_empty() { 2 } else { 3 }) {
+        for step in 0..rounds {
+            let op = if !edges.is_empty() && step < 2 {
+                2 + step
+            } else {
+                rng.random(0..if edges.is_empty() { 2 } else { 4 })
+            };
+            match op {
                 0 => {
                     let u = rng.random(0..n);
                     values[u] = rng.random(b'a'..=b'z') as char;
@@ -851,8 +931,12 @@ mod tests {
                 }
                 _ => {
                     let (u, v, a, b) = rewire(&mut adjacency, &mut edges, rng);
-                    tree.cut(u, v);
-                    tree.link(a, b);
+                    if op == 2 {
+                        tree.cut(u, v);
+                        tree.link(a, b);
+                    } else {
+                        tree.relink(u, v, a, b);
+                    }
                 }
             }
 

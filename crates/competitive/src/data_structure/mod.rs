@@ -78,6 +78,8 @@ pub use self::dual_segment_tree::DualSegmentTree;
 pub use self::fibonacci_hash::{
     FibHashMap, FibHashSet, FibonacciHasher, FibonacciHasheru32, FibonacciHasheru64,
 };
+#[codesnip::entry("ImplicitAvlTree")]
+pub use self::implicit_avl_tree::ImplicitAvlTree;
 #[codesnip::entry("ImplicitSplayTree")]
 pub use self::implicit_splay_tree::ImplicitSplayTree;
 #[codesnip::entry("ImplicitTreap")]
@@ -176,6 +178,8 @@ pub use self::wavelet_matrix::{WaveletMatrix, WaveletMatrixPointAdd};
 mod accumulate;
 #[codesnip::entry("Allocator")]
 mod allocator;
+#[codesnip::entry("_avl_rope")]
+pub mod avl_rope;
 #[codesnip::entry("BinaryIndexedTree", include("algebra"))]
 mod binary_indexed_tree;
 #[codesnip::entry("BinaryIndexedTree2D", include("algebra"))]
@@ -220,6 +224,11 @@ mod doubly_linked_list;
 mod dual_segment_tree;
 #[codesnip::entry("FibonacciHash")]
 mod fibonacci_hash;
+#[codesnip::entry(
+    "ImplicitAvlTree",
+    include("_avl_rope", "LazyMapMonoid", "discrete_steps")
+)]
+mod implicit_avl_tree;
 #[codesnip::entry("ImplicitSplayTree", include("_splay_operations"))]
 mod implicit_splay_tree;
 #[codesnip::entry(

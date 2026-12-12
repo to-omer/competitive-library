@@ -1,6 +1,6 @@
 use competitive::{
     algebra::RangeSumRangeLinear,
-    data_structure::{ImplicitSplayTree, ImplicitTreap},
+    data_structure::{ImplicitAvlTree, ImplicitSplayTree, ImplicitTreap},
     num::mint_basic::MInt998244353,
     tools::Xorshift,
 };
@@ -59,59 +59,39 @@ fn gen_case(n: usize, q: usize) -> (Vec<M>, Vec<Query>) {
     (a, queries)
 }
 
-fn run_implicit_treap(a: &[M], queries: &[Query]) -> M {
-    let mut seq = ImplicitTreap::<RangeSumRangeLinear<M>>::with_capacity(a.len() + queries.len());
-    seq.extend(a.iter().copied());
-    let mut acc = M::new_unchecked(0);
-    for &query in queries {
-        match query {
-            Query::Insert { i, x } => seq.insert(i, x),
-            Query::Remove { i } => {
-                seq.remove(i);
-            }
-            Query::Reverse { l, r } => seq.reverse(l..r),
-            Query::Update { l, r, a, b } => seq.update(l..r, (a, b)),
-            Query::Fold { l, r } => acc += seq.fold(l..r).0,
-        }
-    }
-    acc
-}
-
-fn run_implicit_splay_tree(a: &[M], queries: &[Query]) -> M {
-    let mut seq =
-        ImplicitSplayTree::<RangeSumRangeLinear<M>>::with_capacity(a.len() + queries.len());
-    seq.extend(a.iter().copied());
-    let mut acc = M::new_unchecked(0);
-    for &query in queries {
-        match query {
-            Query::Insert { i, x } => seq.insert(i, x),
-            Query::Remove { i } => {
-                seq.remove(i);
-            }
-            Query::Reverse { l, r } => seq.reverse(l..r),
-            Query::Update { l, r, a, b } => seq.update(l..r, (a, b)),
-            Query::Fold { l, r } => acc += seq.fold(l..r).0,
-        }
-    }
-    acc
-}
-
 pub fn bench_dynamic_sequence(c: &mut Criterion) {
     let (a, queries) = gen_case(5_000, 20_000);
     let mut group = c.benchmark_group("dynamic_sequence");
-    group.bench_function("implicit_treap", |b| {
-        b.iter_batched(
-            || (a.clone(), queries.clone()),
-            |(a, queries)| black_box(run_implicit_treap(&a, &queries)),
-            BatchSize::LargeInput,
-        )
-    });
-    group.bench_function("implicit_splay_tree", |b| {
-        b.iter_batched(
-            || (a.clone(), queries.clone()),
-            |(a, queries)| black_box(run_implicit_splay_tree(&a, &queries)),
-            BatchSize::LargeInput,
-        )
-    });
+    macro_rules! bench {
+        ($name:literal, $tree:ident) => {
+            group.bench_function($name, |b| {
+                b.iter_batched(
+                    || (a.clone(), queries.clone()),
+                    |(a, queries)| {
+                        let mut seq =
+                            $tree::<RangeSumRangeLinear<M>>::with_capacity(a.len() + queries.len());
+                        seq.extend(a.iter().copied());
+                        let mut acc = M::new_unchecked(0);
+                        for &query in &queries {
+                            match query {
+                                Query::Insert { i, x } => seq.insert(i, x),
+                                Query::Remove { i } => {
+                                    seq.remove(i);
+                                }
+                                Query::Reverse { l, r } => seq.reverse(l..r),
+                                Query::Update { l, r, a, b } => seq.update(l..r, (a, b)),
+                                Query::Fold { l, r } => acc += seq.fold(l..r).0,
+                            }
+                        }
+                        black_box(acc)
+                    },
+                    BatchSize::LargeInput,
+                )
+            });
+        };
+    }
+    bench!("implicit_treap", ImplicitTreap);
+    bench!("implicit_splay_tree", ImplicitSplayTree);
+    bench!("implicit_avl_tree", ImplicitAvlTree);
     group.finish();
 }

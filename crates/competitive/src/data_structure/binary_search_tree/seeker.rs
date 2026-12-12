@@ -115,17 +115,12 @@ impl<Spec> SeekBySize<Spec> {
 
 impl<Spec> BstSeeker for SeekBySize<Spec>
 where
-    Spec: BstSpec<Data: BstDataAccess<data::marker::Size, Value = usize>>,
+    Spec: BstSpec<Data: data::BstSize>,
 {
     type Spec = Spec;
 
     fn bst_seek(&mut self, node: BstImmutRef<'_, Self::Spec>) -> Ordering {
-        let lsize = node
-            .reborrow()
-            .left()
-            .descend()
-            .map(|l| *l.into_data().bst_data())
-            .unwrap_or_default();
+        let lsize = Spec::left_size(node.reborrow());
         let ord = lsize.cmp(&self.index);
         if matches!(ord, Ordering::Less) {
             self.index -= lsize + 1;

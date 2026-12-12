@@ -1,4 +1,4 @@
-use super::{Allocator, BstSeeker};
+use super::{Allocator, BstSeeker, data::BstSize};
 use std::{cmp::Ordering, marker::PhantomData, ptr::NonNull};
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -24,6 +24,16 @@ pub trait BstSpec: Sized {
     fn top_down(_node: BstDataMutRef<'_, Self>) {}
 
     fn bottom_up(_node: BstDataMutRef<'_, Self>) {}
+
+    fn left_size(node: BstImmutRef<'_, Self>) -> usize
+    where
+        Self::Data: BstSize,
+    {
+        node.reborrow()
+            .left()
+            .descend()
+            .map_or(0, |left| left.into_data().bst_size())
+    }
 
     fn merge(left: Option<BstRoot<Self>>, right: Option<BstRoot<Self>>) -> Option<BstRoot<Self>>;
 

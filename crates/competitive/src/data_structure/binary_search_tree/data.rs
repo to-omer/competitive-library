@@ -1,6 +1,6 @@
 use super::{
-    BstDataMutRef, BstSpec, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, MapAgg, Monoid,
-    MonoidAct,
+    BstDataMutRef, BstImmutRef, BstSpec, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct,
+    MapAgg, Monoid, MonoidAct,
 };
 use std::{fmt, fmt::Debug, mem::replace};
 
@@ -145,22 +145,13 @@ where
         }
     }
 
-    pub fn update_act<Spec>(mut node: BstDataMutRef<'_, Spec>, act: &LazyMapAct<L>)
+    pub fn update_act<Spec>(node: BstDataMutRef<'_, Spec>, act: &LazyMapAct<L>)
     where
         L: LazyMapMonoidWithKeyAct,
         Spec: BstSpec<Data: BstDataAccess<marker::LazyMap, Value = Self>>,
     {
-        if L::is_act_unit(act) {
-            return;
-        }
-        L::act_operate_assign(&mut node.data_mut().bst_data_mut().act, act);
-        node.data_mut().bst_data_mut().key =
-            L::act_key(&node.reborrow().into_data().bst_data().key, act);
-        if let Some(nxlazy) = L::act_agg(&node.reborrow().into_data().bst_data().agg, act) {
-            node.data_mut().bst_data_mut().agg = nxlazy;
-        } else {
-            Self::top_down(node.reborrow_datamut());
-            Self::bottom_up(node.reborrow_datamut());
+        if !L::is_act_unit(act) {
+            Self::apply_non_unit(node, act);
         }
     }
 
@@ -174,10 +165,10 @@ where
         }
         let act = replace(&mut node.data_mut().bst_data_mut().act, L::act_unit());
         if let Ok(left) = node.reborrow_datamut().left().descend() {
-            Self::update_act(left, &act);
+            Self::apply_non_unit(left, &act);
         }
         if let Ok(right) = node.reborrow_datamut().right().descend() {
-            Self::update_act(right, &act);
+            Self::apply_non_unit(right, &act);
         }
     }
 
@@ -194,6 +185,89 @@ where
         }
         node.data_mut().bst_data_mut().agg = agg;
     }
+
+    fn apply_non_unit<Spec>(mut node: BstDataMutRef<'_, Spec>, act: &LazyMapAct<L>)
+    where
+        L: LazyMapMonoidWithKeyAct,
+        Spec: BstSpec<Data: BstDataAccess<marker::LazyMap, Value = Self>>,
+    {
+        L::act_operate_assign(&mut node.data_mut().bst_data_mut().act, act);
+        node.data_mut().bst_data_mut().key =
+            L::act_key(&node.reborrow().into_data().bst_data().key, act);
+        if let Some(nxlazy) = L::act_agg(&node.reborrow().into_data().bst_data().agg, act) {
+            node.data_mut().bst_data_mut().agg = nxlazy;
+        } else {
+            // Descent must also propagate any pending reversal before rebuilding.
+            Spec::top_down(node.reborrow_datamut());
+            Spec::bottom_up(node);
+        }
+    }
+}
+
+pub trait BstSize {
+    fn bst_size(&self) -> usize;
+}
+
+impl<T> BstSize for T
+where
+    T: BstDataAccess<marker::Size, Value = usize>,
+{
+    fn bst_size(&self) -> usize {
+        *self.bst_data()
+    }
+}
+
+/// Subtree sizes for nonempty trees with at most `usize::MAX / 2` nodes.
+pub struct ReversibleSize {
+    total: usize,
+    left_and_reverse: usize,
+}
+
+impl ReversibleSize {
+    pub fn new(left: usize, right: usize) -> Self {
+        Self {
+            total: left + 1 + right,
+            left_and_reverse: left << 1,
+        }
+    }
+
+    pub fn from_children<Spec>(node: BstImmutRef<'_, Spec>) -> Self
+    where
+        Spec: BstSpec<Data: BstSize>,
+    {
+        let left = node
+            .reborrow()
+            .left()
+            .descend()
+            .map_or(0, |left| left.into_data().bst_size());
+        let right = node
+            .reborrow()
+            .right()
+            .descend()
+            .map_or(0, |right| right.into_data().bst_size());
+        Self::new(left, right)
+    }
+
+    pub fn total(&self) -> usize {
+        self.total
+    }
+
+    pub fn left_size(&self) -> usize {
+        self.left_and_reverse >> 1
+    }
+
+    pub fn is_reversed(&self) -> bool {
+        self.left_and_reverse & 1 != 0
+    }
+
+    pub fn reverse(&mut self) {
+        // 2 * left + bit becomes 2 * right + (1 - bit).
+        self.left_and_reverse = (self.total << 1) - 1 - self.left_and_reverse;
+    }
+
+    pub fn clear_reverse(&mut self) {
+        self.left_and_reverse &= !1;
+    }
 }
 
 pub mod marker {
@@ -202,4 +276,29 @@ pub mod marker {
     pub enum MonoidAgg {}
     pub enum MonoidAct {}
     pub enum LazyMap {}
+}
+
+#[cfg(kani)]
+mod verification {
+    use super::ReversibleSize;
+
+    #[kani::proof]
+    fn proof_reversible_size() {
+        let left: usize = kani::any();
+        let right: usize = kani::any();
+        kani::assume(left < usize::MAX / 2);
+        kani::assume(right < usize::MAX / 2 - left);
+        let mut size = ReversibleSize::new(left, right);
+        size.reverse();
+        kani::assert(
+            size.left_size() == right && size.is_reversed(),
+            "For any subtree with at most usize::MAX / 2 nodes, reversal exchanges the child sizes and sets the pending flag",
+        );
+        size.reverse();
+        kani::assert(
+            size.left_size() == left && !size.is_reversed() && size.total() == left + right + 1,
+            "Two reversals restore the original sizes and clear the pending flag",
+        );
+        kani::cover!(size.total() == usize::MAX / 2 && right == 0);
+    }
 }

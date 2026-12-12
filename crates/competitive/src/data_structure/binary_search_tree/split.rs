@@ -172,7 +172,7 @@ where
 
     pub fn seek_by_size<R>(node: &'a mut Option<BstRoot<Spec>>, range: R) -> Self
     where
-        Spec: BstSpec<Data: BstDataAccess<data::marker::Size, Value = usize>>,
+        Spec: BstSpec<Data: data::BstSize>,
         R: RangeBounds<usize>,
     {
         // Splaying the predecessor leaves the left tree ready for a constant-time merge.

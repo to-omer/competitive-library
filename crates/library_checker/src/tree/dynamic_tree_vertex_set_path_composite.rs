@@ -1,11 +1,10 @@
 use competitive::prelude::*;
 use competitive::{
     algebra::{
-        Associative, EmptyAct, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, LinearOperation,
-        Magma, MapAgg, MapMonoid, MonoidAct, ReversibleMapMonoid, Unital,
+        Associative, LinearOperation, Magma, MapAgg, MapMonoid, ReversibleMapMonoid, Unital,
     },
     num::mint_basic::MInt998244353 as M,
-    tree::{PathLinkCutTree, TopTree, TopTreeSpec},
+    tree::{OfflineDynamicTreePathFold, PathFoldLinkCutTree, TopTree, TopTreeSpec},
 };
 
 #[codesnip::entry("Affine", include("MInt"))]
@@ -58,20 +57,6 @@ impl ReversibleMapMonoid for PathComposite {
         std::mem::swap(forward, backward);
     }
 }
-#[codesnip::entry("PathCompositeLinkCutTree")]
-impl LazyMapMonoid for PathComposite {
-    type ActMonoid = ();
-
-    fn act_agg(value: &MapAgg<Self>, _action: &LazyMapAct<Self>) -> Option<MapAgg<Self>> {
-        Some(*value)
-    }
-}
-#[codesnip::entry("PathCompositeLinkCutTree")]
-impl LazyMapMonoidWithKeyAct for PathComposite {
-    fn act_key(key: &Self::Key, act: &LazyMapAct<Self>) -> Self::Key {
-        EmptyAct::act(key, act)
-    }
-}
 
 #[codesnip::entry(
     "PathCompositeTopTree",
@@ -120,14 +105,11 @@ competitive::define_enum_scan! {
 pub fn dynamic_tree_vertex_set_path_composite(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, ab: [Affine; n], edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); n - 1]);
-    let mut tree = PathLinkCutTree::<PathComposite>::from_edges(ab, &edges);
+    let mut tree = PathFoldLinkCutTree::<PathComposite>::from_edges(ab, &edges);
     for _ in 0..q {
         sc!(query: Query);
         match query {
-            Query::Relink { u, v, w, x } => {
-                tree.cut(u, v);
-                tree.link(w, x);
-            }
+            Query::Relink { u, v, w, x } => tree.relink(u, v, w, x),
             Query::Set { p, cd } => tree.set(p, cd),
             Query::Apply { u, v, x } => {
                 pp!(LinearOperation::apply(&tree.fold_path(u, v).0, &x));
@@ -157,5 +139,31 @@ pub fn dynamic_tree_vertex_set_path_composite_top_tree(reader: impl Read, writer
                 pp!(LinearOperation::apply(&tree.fold_path(u, v).0, &x));
             }
         }
+    }
+}
+
+#[verify::library_checker(
+    "dynamic_tree_vertex_set_path_composite",
+    include("OfflineDynamicTreePathFold", "PathCompositeLinkCutTree", "Query"),
+    huge_pages
+)]
+pub fn dynamic_tree_vertex_set_path_composite_offline(reader: impl Read, writer: impl Write) {
+    prepare_io!(reader, writer);
+    sc!(n, q, ab: [Affine; n], edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); iter n - 1]);
+    let mut tree = OfflineDynamicTreePathFold::<PathComposite>::from_edges(ab, edges);
+    let mut inputs = Vec::new();
+    for _ in 0..q {
+        sc!(query: Query);
+        match query {
+            Query::Relink { u, v, w, x } => tree.relink(u, v, w, x),
+            Query::Set { p, cd } => tree.set(p, cd),
+            Query::Apply { u, v, x } => {
+                tree.push_fold_path(u, v);
+                inputs.push(x);
+            }
+        }
+    }
+    for ((f, _), x) in tree.solve().into_iter().zip(inputs) {
+        pp!(LinearOperation::apply(&f, &x));
     }
 }

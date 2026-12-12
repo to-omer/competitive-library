@@ -2,8 +2,8 @@ use super::{
     Allocator, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, MapAgg, MemoryPool,
     ReversibleMapMonoid,
     binary_search_tree::{
-        BstDataAccess, BstDataMutRef, BstNode, BstRoot, BstSeeker, BstSpec, EqualSide,
-        data::{self, LazyMapElement},
+        BstDataAccess, BstDataMutRef, BstImmutRef, BstNode, BstRoot, BstSeeker, BstSpec, EqualSide,
+        data::{self, LazyMapElement, ReversibleSize},
         node::WithNoParent,
         seeker::{SeekByAccCond, SeekByRaccCond, SeekBySize},
         split::Split3,
@@ -14,7 +14,7 @@ use std::{
     cmp::Ordering,
     fmt::{self, Debug},
     marker::PhantomData,
-    mem::{ManuallyDrop, replace},
+    mem::ManuallyDrop,
     ops::{DerefMut, RangeBounds},
 };
 
@@ -30,8 +30,7 @@ where
     T: LazyMapMonoid,
 {
     value: LazyMapElement<T>,
-    size: usize,
-    rev: bool,
+    size: ReversibleSize,
 }
 
 impl<T> Debug for ImplicitSplayTreeData<T>
@@ -43,24 +42,18 @@ where
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ImplicitSplayTreeData")
             .field("value", &self.value)
-            .field("size", &self.size)
-            .field("rev", &self.rev)
+            .field("size", &self.size.total())
+            .field("rev", &self.size.is_reversed())
             .finish()
     }
 }
 
-impl<T> BstDataAccess<data::marker::Size> for ImplicitSplayTreeData<T>
+impl<T> data::BstSize for ImplicitSplayTreeData<T>
 where
     T: LazyMapMonoid,
 {
-    type Value = usize;
-
-    fn bst_data(&self) -> &Self::Value {
-        &self.size
-    }
-
-    fn bst_data_mut(&mut self) -> &mut Self::Value {
-        &mut self.size
+    fn bst_size(&self) -> usize {
+        self.size.total()
     }
 }
 
@@ -83,25 +76,11 @@ impl<T> ImplicitSplayTreeSpec<T>
 where
     T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
 {
-    fn update_act(mut node: BstDataMutRef<'_, Self>, act: &LazyMapAct<T>) {
-        if T::is_act_unit(act) {
-            return;
-        }
-        T::act_operate_assign(&mut node.data_mut().value.act, act);
-        node.data_mut().value.key = T::act_key(&node.reborrow().into_data().value.key, act);
-        if let Some(agg) = T::act_agg(&node.reborrow().into_data().value.agg, act) {
-            node.data_mut().value.agg = agg;
-        } else {
-            Self::top_down(node.reborrow_datamut());
-            Self::bottom_up(node);
-        }
-    }
-
     fn reverse(mut node: BstDataMutRef<'_, Self>) {
         node.swap_children();
         let data = node.data_mut();
         T::toggle(&mut data.value.agg);
-        data.rev ^= true;
+        data.size.reverse();
     }
 }
 
@@ -113,17 +92,9 @@ where
     type Data = ImplicitSplayTreeData<T>;
 
     fn top_down(mut node: BstDataMutRef<'_, Self>) {
-        if !T::is_act_unit(&node.reborrow().into_data().value.act) {
-            let act = replace(&mut node.data_mut().value.act, T::act_unit());
-            if let Ok(left) = node.reborrow_datamut().left().descend() {
-                Self::update_act(left, &act);
-            }
-            if let Ok(right) = node.reborrow_datamut().right().descend() {
-                Self::update_act(right, &act);
-            }
-        }
-        if node.reborrow().into_data().rev {
-            node.data_mut().rev = false;
+        LazyMapElement::top_down(node.reborrow_datamut());
+        if node.reborrow().into_data().size.is_reversed() {
+            node.data_mut().size.clear_reverse();
             if let Ok(left) = node.reborrow_datamut().left().descend() {
                 Self::reverse(left);
             }
@@ -134,21 +105,12 @@ where
     }
 
     fn bottom_up(mut node: BstDataMutRef<'_, Self>) {
-        let mut agg = T::single_agg(&node.reborrow().into_data().value.key);
-        let mut size = 1;
-        if let Ok(left) = node.reborrow().left().descend() {
-            let data = left.into_data();
-            agg = T::agg_operate(&data.value.agg, &agg);
-            size += data.size;
-        }
-        if let Ok(right) = node.reborrow().right().descend() {
-            let data = right.into_data();
-            agg = T::agg_operate(&agg, &data.value.agg);
-            size += data.size;
-        }
-        let data = node.data_mut();
-        data.value.agg = agg;
-        data.size = size;
+        LazyMapElement::bottom_up(node.reborrow_datamut());
+        node.data_mut().size = ReversibleSize::from_children(node.reborrow());
+    }
+
+    fn left_size(node: BstImmutRef<'_, Self>) -> usize {
+        node.reborrow().into_data().size.left_size()
     }
 
     fn merge(
@@ -242,8 +204,7 @@ where
             BstRoot::from_data(
                 ImplicitSplayTreeData {
                     value: LazyMapElement::from_key(key),
-                    size: 1,
-                    rev: false,
+                    size: ReversibleSize::new(0, 0),
                 },
                 self.allocator.deref_mut(),
             )
@@ -274,7 +235,7 @@ where
     {
         let mut split = Split3::seek_by_size(&mut self.root, range);
         if let Some(root) = split.mid_datamut() {
-            ImplicitSplayTreeSpec::update_act(root, &act);
+            LazyMapElement::update_act(root, &act);
         }
     }
 
@@ -325,25 +286,25 @@ where
     pub fn insert(&mut self, index: usize, key: T::Key) {
         assert!(index <= self.length);
         let mut node = self.node(key);
-        if self.root.is_none() {
-            self.root = Some(node);
+        let (left, right) = if index == 0 {
+            (None, self.root.take())
         } else if index == self.length {
-            self.splay(SeekBySize::new(index));
-            unsafe { node.borrow_mut().left_mut().set(self.root.take().unwrap()) };
-            ImplicitSplayTreeSpec::bottom_up(node.borrow_datamut());
-            self.root = Some(node);
+            (self.root.take(), None)
         } else {
-            self.splay(SeekBySize::new(index));
-            let mut root = self.root.take().unwrap();
-            let left = unsafe { root.borrow_mut().left_mut().take() };
-            if let Some(left) = left {
-                unsafe { node.borrow_mut().left_mut().set(left) };
-            }
-            ImplicitSplayTreeSpec::bottom_up(root.borrow_datamut());
-            unsafe { node.borrow_mut().right_mut().set(root) };
-            ImplicitSplayTreeSpec::bottom_up(node.borrow_datamut());
-            self.root = Some(node);
+            ImplicitSplayTreeSpec::split(
+                self.root.take(),
+                SeekBySize::new(index - 1),
+                EqualSide::Left,
+            )
+        };
+        if let Some(left) = left {
+            unsafe { node.borrow_mut().left_mut().set(left) };
         }
+        if let Some(right) = right {
+            unsafe { node.borrow_mut().right_mut().set(right) };
+        }
+        ImplicitSplayTreeSpec::bottom_up(node.borrow_datamut());
+        self.root = Some(node);
         self.length += 1;
     }
 
@@ -369,12 +330,12 @@ where
         let mut split3 = Split3::seek_by_size(&mut self.root, left..);
         let front_size = split3
             .left()
-            .map(|node| node.into_data().size)
+            .map(|node| node.into_data().size.total())
             .unwrap_or_default();
         let split = split3.split_mid(SeekByAccCond::new(|acc| !pred(acc)), EqualSide::Right);
         let index = split
             .left()
-            .map(|node| node.into_data().size)
+            .map(|node| node.into_data().size.total())
             .unwrap_or_default();
         front_size + index
     }
@@ -387,7 +348,7 @@ where
         let split = split3.split_mid(SeekByRaccCond::new(|acc| !pred(acc)), EqualSide::Left);
         split
             .left()
-            .map(|node| node.into_data().size)
+            .map(|node| node.into_data().size.total())
             .unwrap_or_default()
     }
 

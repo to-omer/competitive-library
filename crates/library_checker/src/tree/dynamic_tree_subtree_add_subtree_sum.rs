@@ -1,9 +1,9 @@
 use competitive::prelude::*;
 use competitive::{
-    algebra::AdditiveOperation,
+    algebra::{AdditiveOperation, RangeSumRangeAdd},
     tree::{
-        LinkCutTree, LinkCutTreeSpec, LinkCutTreeSubtreeFold, LinkCutTreeSubtreeUpdate, TopTree,
-        TopTreeAction, TopTreeSpec,
+        LinkCutTree, LinkCutTreeSpec, LinkCutTreeSubtreeFold, LinkCutTreeSubtreeUpdate,
+        OfflineDynamicForestComponentFold, TopTree, TopTreeAction, TopTreeSpec,
     },
 };
 
@@ -238,5 +238,40 @@ pub fn dynamic_tree_subtree_add_subtree_sum_top_tree(reader: impl Read, writer: 
                 pp!(tree.fold_subtree(v, p).0);
             }
         }
+    }
+}
+
+#[verify::library_checker(
+    "dynamic_tree_subtree_add_subtree_sum",
+    include("Query", "OfflineDynamicForestComponentFold"),
+    huge_pages
+)]
+pub fn dynamic_tree_subtree_add_subtree_sum_offline(reader: impl Read, writer: impl Write) {
+    prepare_io!(reader, writer);
+    sc!(n, q, a: [BoundedInt<i64, 10_000_000>; iter n]);
+    let mut forest: OfflineDynamicForestComponentFold<RangeSumRangeAdd<i64>> = a.collect();
+    sc!(edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>); iter n - 1]);
+    forest.link_edges(edges);
+    for _ in 0..q {
+        sc!(query: Query);
+        match query {
+            Query::Relink { u, v, w, x } => {
+                forest.cut(u, v);
+                forest.link(w, x);
+            }
+            Query::Add { v, p, x } => {
+                forest.cut(v, p);
+                forest.update_component(v, x as i64);
+                forest.link(v, p);
+            }
+            Query::Sum { v, p } => {
+                forest.cut(v, p);
+                forest.push_fold_component(v);
+                forest.link(v, p);
+            }
+        }
+    }
+    for (sum, _) in forest.solve() {
+        pp!(sum);
     }
 }
