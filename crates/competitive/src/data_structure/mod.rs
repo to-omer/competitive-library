@@ -52,6 +52,8 @@ pub use self::dary_affine_kernel::{
     AffineFraction, DaryAffinePointKernel, DaryAffineSumKernel, DaryAssignCompositeKernel,
     DaryInvertibleCompositeKernel, InvertibleAffine, InvertibleAffineBlock, InvertibleAffineValue,
 };
+#[codesnip::entry("DaryBitSet")]
+pub use self::dary_bitset::{BitSearch, DaryBitSet};
 pub use self::dary_dual_segment_tree::{DaryDualKernel, DaryDualSegmentTree};
 #[codesnip::entry("DaryHeap")]
 pub use self::dary_heap::{
@@ -209,6 +211,8 @@ mod container;
 #[codesnip::entry("Counter")]
 mod counter;
 mod dary_affine_kernel;
+#[codesnip::entry("DaryBitSet", include("BitSet"))]
+mod dary_bitset;
 mod dary_dual_segment_tree;
 #[codesnip::entry("DaryHeap", include("_simd"))]
 mod dary_heap;
