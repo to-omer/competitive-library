@@ -78,6 +78,8 @@ pub use self::dual_segment_tree::DualSegmentTree;
 pub use self::fibonacci_hash::{
     FibHashMap, FibHashSet, FibonacciHasher, FibonacciHasheru32, FibonacciHasheru64,
 };
+#[codesnip::entry("HashMapU64")]
+pub use self::hash_map_u64::{HashMapU64, HashMapU64Entry};
 #[codesnip::entry("ImplicitAvlTree")]
 pub use self::implicit_avl_tree::ImplicitAvlTree;
 #[codesnip::entry("ImplicitSplayTree")]
@@ -224,6 +226,8 @@ mod doubly_linked_list;
 mod dual_segment_tree;
 #[codesnip::entry("FibonacciHash")]
 mod fibonacci_hash;
+#[codesnip::entry("HashMapU64")]
+mod hash_map_u64;
 #[codesnip::entry(
     "ImplicitAvlTree",
     include("_avl_rope", "LazyMapMonoid", "discrete_steps")
