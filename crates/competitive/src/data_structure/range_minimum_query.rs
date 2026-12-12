@@ -1,4 +1,4 @@
-const BLOCK_SIZE: usize = 64;
+const BLOCK_SIZE: usize = 8;
 
 #[derive(Clone, Debug)]
 pub struct RangeMinimumQuery<T> {
@@ -27,25 +27,22 @@ where
         }
         let levels = usize::BITS as usize - blocks.leading_zeros() as usize;
         let mut table = vec![data[0]; levels * blocks];
-        let mut prefix = Vec::with_capacity(n);
-        let mut minimum = data[0];
-        for (i, &value) in data.iter().enumerate() {
-            minimum = if i % BLOCK_SIZE == 0 {
-                value
-            } else {
-                minimum.min(value)
-            };
-            prefix.push(minimum);
-            if i % BLOCK_SIZE == BLOCK_SIZE - 1 || i + 1 == n {
-                table[i / BLOCK_SIZE] = minimum;
+        let mut prefix = data.clone();
+        for (minimum, block) in table.iter_mut().zip(prefix.chunks_mut(BLOCK_SIZE)) {
+            let mut acc = block[0];
+            for x in &mut block[1..] {
+                acc = acc.min(*x);
+                *x = acc;
             }
+            *minimum = acc;
         }
         let mut suffix = data.clone();
         for block in suffix.chunks_mut(BLOCK_SIZE) {
-            minimum = *block.last().unwrap();
-            for value in block.iter_mut().rev() {
-                minimum = minimum.min(*value);
-                *value = minimum;
+            let (last, rest) = block.split_last_mut().unwrap();
+            let mut acc = *last;
+            for x in rest.iter_mut().rev() {
+                acc = acc.min(*x);
+                *x = acc;
             }
         }
         for level in 1..levels {

@@ -9,7 +9,6 @@ where
     S: SemiGroup,
 {
     table: Vec<S::T>,
-    offsets: Vec<usize>,
     len: usize,
 }
 
@@ -20,7 +19,6 @@ where
     fn clone(&self) -> Self {
         Self {
             table: self.table.clone(),
-            offsets: self.offsets.clone(),
             len: self.len,
         }
     }
@@ -33,7 +31,6 @@ where
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.debug_struct("DisjointSparseTable")
             .field("table", &self.table)
-            .field("offsets", &self.offsets)
             .field("len", &self.len)
             .finish()
     }
@@ -43,63 +40,53 @@ impl<S> DisjointSparseTable<S>
 where
     S: SemiGroup,
 {
-    pub fn new(v: Vec<S::T>) -> Self {
-        let n = v.len();
-        let mut levels = 1;
-        let mut k = 2;
-        while k < n {
-            levels += 1;
-            k *= 2;
-        }
-
-        let mut table = Vec::with_capacity(n * levels);
-        table.extend(v);
-        let mut offsets = vec![0];
-        let mut k = 2;
-        while k < n {
-            let offset = table.len();
-            offsets.push(offset);
-            table.extend_from_within(0..n);
-            for i in (0..n).step_by(k * 2) {
-                for j in (i..n.min(i + k) - 1).rev() {
-                    let j = offset + j;
-                    let x = S::operate(&table[j], &table[j + 1]);
-                    table[j] = x;
+    pub fn new(mut table: Vec<S::T>) -> Self {
+        let len = table.len();
+        let extra_rows = len.saturating_sub(1).checked_ilog2().unwrap_or(0);
+        table.reserve_exact(len * extra_rows as usize);
+        for level in 1..=extra_rows {
+            let half = 1 << level;
+            let start = table.len();
+            table.extend_from_within(..len);
+            for block in table[start..].chunks_mut(2 * half) {
+                // Only queries crossing the midpoint use this row.
+                if block.len() <= half {
+                    break;
                 }
-                for j in i + k + 1..n.min(i + k * 2) {
-                    let j = offset + j;
-                    let x = S::operate(&table[j - 1], &table[j]);
-                    table[j] = x;
+                let (left, right) = block.split_at_mut(half);
+                let (last, left) = left.split_last_mut().unwrap();
+                let (first, right) = right.split_first_mut().unwrap();
+                let mut suffix = last.clone();
+                let mut prefix = first.clone();
+                let (head, tail) = left.split_at_mut(left.len() - right.len());
+                for (x, y) in tail.iter_mut().rev().zip(right) {
+                    suffix = S::operate(x, &suffix);
+                    prefix = S::operate(&prefix, y);
+                    *x = suffix.clone();
+                    *y = prefix.clone();
+                }
+                for x in head.iter_mut().rev() {
+                    suffix = S::operate(x, &suffix);
+                    *x = suffix.clone();
                 }
             }
-            k *= 2;
         }
-        Self {
-            table,
-            offsets,
-            len: n,
-        }
+        Self { table, len }
     }
     #[inline]
     pub fn height(&self) -> usize {
         self.len
     }
     #[inline]
-    fn most_significant_bit_place(x: usize) -> Option<usize> {
-        const C: u32 = usize::MAX.count_ones();
-        ((C - x.leading_zeros()) as usize).checked_sub(1)
-    }
-    #[inline]
     pub fn fold_close(&self, l: usize, r: usize) -> S::T {
         debug_assert!(l < self.height());
         debug_assert!(r < self.height());
         debug_assert!(l <= r);
-        if let Some(x) = Self::most_significant_bit_place(l ^ r) {
-            let offset = self.offsets[x];
-            S::operate(&self.table[offset + l], &self.table[offset + r])
-        } else {
-            self.table[l].clone()
+        if l == r {
+            return self.table[l].clone();
         }
+        let offset = (l ^ r).ilog2() as usize * self.len;
+        S::operate(&self.table[offset + l], &self.table[offset + r])
     }
     #[inline]
     pub fn fold(&self, l: usize, r: usize) -> S::T {

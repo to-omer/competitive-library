@@ -56,8 +56,8 @@ where
         let block_size = 1usize << block_shift;
         let blocks = block_products::<S>(&data, block_size);
         let between = if blocks.products.len() > 2 {
-            let level = inverse_ackermann(blocks.products.len()).max(1);
-            Some(FixedRangeProduct::new(blocks.products, level))
+            let level = inverse_ackermann(blocks.products.len());
+            Some(FixedRangeProduct::new(blocks.products, level, block_size))
         } else {
             None
         };
@@ -157,12 +157,14 @@ impl<S> FixedRangeProduct<S>
 where
     S: SemiGroup,
 {
-    fn new(data: Vec<S::T>, level: usize) -> Self {
+    fn new(data: Vec<S::T>, level: usize, parent_block_size: usize) -> Self {
         let n = data.len();
         if n <= DIRECT_SIZE || level == 0 {
             return Self::Direct { data };
         }
-        if level == 1 {
+        // With at most one row per element of a parent block, the table
+        // takes linear space in the parent level.
+        if level == 1 || (n - 1).ilog2() < parent_block_size as u32 {
             return Self::Disjoint {
                 table: DisjointSparseTable::new(data),
             };
@@ -173,7 +175,7 @@ where
             return Self::Direct { data };
         }
         let blocks = block_products::<S>(&data, block_size);
-        let between = Box::new(Self::new(blocks.products, level - 1));
+        let between = Box::new(Self::new(blocks.products, level - 1, block_size));
         Self::Recursive {
             data,
             block_shift,
@@ -321,6 +323,15 @@ mod tests {
             let n = n.min(80);
             let data: Vec<Vec<i32>> = (0..n).map(|_| vec![rng.random(-1000..=1000)]).collect();
             assert_all_ranges::<ConcatenateOperation<i32>>(data);
+        }
+
+        // One more block than fits in a 16-row disjoint table.
+        let n = (1 << 20) + 1;
+        let table = StaticRangeProduct::<AdditiveOperation<i64>>::new((0..n as i64).collect());
+        let mut sum = 0;
+        for r in 1..=n {
+            sum += (r - 1) as i64;
+            assert_eq!(table.fold(0, r), sum);
         }
     }
 }
