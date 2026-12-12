@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["branches","young_lattice"],"struct":["Branch","Edge","Row","Shape","SymmetricGroupConvolve","Transform"]};

@@ -668,7 +668,291 @@
 <span data-nosnippet>628</span>            }
 <span data-nosnippet>629</span>        }
 <span data-nosnippet>630</span>        <span class="bool-val">true
-<span data-nosnippet>631</span>    </span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.div" class="method"><a class="src rightside" href="../../src/competitive/algebra/ring.rs.html#117-119">Source</a><h4 class="code-header">fn <a href="#method.div" class="fn">div</a>(x: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>, y: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>) -&gt; Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a></h4></section></summary><div class="docblock"><p>multiplicative right inversed operaion: $-$</p>
+<span data-nosnippet>631</span>    </span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[29,29],&#34;../../src/competitive/math/symmetric_group_convolve.rs.html#175&#34;,&#34;line 175&#34;],[[83,83],&#34;../../src/competitive/math/symmetric_group_convolve.rs.html#229&#34;,&#34;line 229&#34;],[[246,246],&#34;../../src/competitive/math/symmetric_group_convolve.rs.html#392&#34;,&#34;line 392&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/symmetric_group_convolve.rs (<a href="../../src/competitive/math/symmetric_group_convolve.rs.html#175">line 175</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>146</span><span class="kw">fn </span>branches&lt;R, <span class="kw">const </span>INVERSE: bool&gt;(levels: <span class="kw-2">&amp;</span>[Vec&lt;Shape&gt;]) -&gt; Vec&lt;Vec&lt;Branch&lt;R::T&gt;&gt;&gt;
+<span data-nosnippet>147</span><span class="kw">where
+<span data-nosnippet>148</span>    </span>R: Field&lt;T: Copy + PartialEq + From&lt;usize&gt;, Additive: Invertible, Multiplicative: Invertible&gt;,
+<span data-nosnippet>149</span>{
+<span data-nosnippet>150</span>    <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[<span class="macro">vec!</span>[Branch {
+<span data-nosnippet>151</span>        rows: <span class="macro">vec!</span>[<span class="macro">vec!</span>[Row {
+<span data-nosnippet>152</span>            coset: <span class="number">0</span>,
+<span data-nosnippet>153</span>            index: <span class="number">0</span>,
+<span data-nosnippet>154</span>            scale: R::one(),
+<span data-nosnippet>155</span>        }]],
+<span data-nosnippet>156</span>        mixing: Vec::new(),
+<span data-nosnippet>157</span>    }]];
+<span data-nosnippet>158</span>    <span class="kw">for </span>k <span class="kw">in </span><span class="number">1</span>..levels.len() - <span class="number">1 </span>{
+<span data-nosnippet>159</span>        <span class="kw">let </span>shapes = <span class="kw-2">&amp;</span>levels[k];
+<span data-nosnippet>160</span>        <span class="kw">let </span><span class="kw-2">mut </span>branches = Vec::with_capacity(shapes.len());
+<span data-nosnippet>161</span>        <span class="kw">for </span>(mu, s) <span class="kw">in </span>shapes.iter().enumerate() {
+<span data-nosnippet>162</span>            <span class="kw">let </span>parent_rows = |i: usize, beta: usize| {
+<span data-nosnippet>163</span>                <span class="kw">let </span>edge = <span class="kw-2">&amp;</span>s.parents[i];
+<span data-nosnippet>164</span>                <span class="kw">let </span>children = <span class="kw-2">&amp;</span>levels[k - <span class="number">1</span>][edge.index].children;
+<span data-nosnippet>165</span>                <span class="kw">let </span>j = children.iter().position(|e| e.index == beta).unwrap();
+<span data-nosnippet>166</span>                result[k - <span class="number">1</span>][edge.index].rows[j]
+<span data-nosnippet>167</span>                    .iter()
+<span data-nosnippet>168</span>                    .map(<span class="kw">move </span>|row| Row {
+<span data-nosnippet>169</span>                        coset: row.coset + <span class="number">1</span>,
+<span data-nosnippet>170</span>                        index: row.index + edge.start,
+<span data-nosnippet>171</span>                        scale: row.scale,
+<span data-nosnippet>172</span>                    })
+<span data-nosnippet>173</span>            };
+<span data-nosnippet>174</span>            <span class="kw">let </span>reciprocal = |d: isize| {
+<span data-nosnippet>175</span>                <span class="kw">let </span>x = <span class="highlight focus">R::inv</span>(<span class="kw-2">&amp;</span>R::T::from(d.unsigned_abs()));
+<span data-nosnippet>176</span>                <span class="kw">if </span>d &lt; <span class="number">0 </span>{ R::neg(<span class="kw-2">&amp;</span>x) } <span class="kw">else </span>{ x }
+<span data-nosnippet>177</span>            };
+<span data-nosnippet>178</span>            <span class="comment">// The adjacent transposition on a path through mu has
+<span data-nosnippet>179</span>            // diagonal 1/(added content - removed content). The fixing
+<span data-nosnippet>180</span>            // coset contributes the first column of ones.
+<span data-nosnippet>181</span>            </span><span class="kw">let </span>r = s.children.len();
+<span data-nosnippet>182</span>            <span class="kw">let </span><span class="kw-2">mut </span>matrix = Matrix::&lt;R&gt;::new_with((r, r), |i, j| {
+<span data-nosnippet>183</span>                <span class="kw">if </span>j == <span class="number">0 </span>{
+<span data-nosnippet>184</span>                    R::one()
+<span data-nosnippet>185</span>                } <span class="kw">else </span>{
+<span data-nosnippet>186</span>                    reciprocal(s.children[i].content - s.parents[j - <span class="number">1</span>].content)
+<span data-nosnippet>187</span>                }
+<span data-nosnippet>188</span>            });
+<span data-nosnippet>189</span>            <span class="kw">if </span>INVERSE {
+<span data-nosnippet>190</span>                matrix = matrix.inverse().unwrap();
+<span data-nosnippet>191</span>            }
+<span data-nosnippet>192</span>            <span class="kw">let </span>fixed = (<span class="number">0</span>..s.dim).map(|index| Row {
+<span data-nosnippet>193</span>                coset: <span class="number">0</span>,
+<span data-nosnippet>194</span>                index,
+<span data-nosnippet>195</span>                scale: R::one(),
+<span data-nosnippet>196</span>            });
+<span data-nosnippet>197</span>            <span class="kw">let </span><span class="kw-2">mut </span>sources = <span class="macro">vec!</span>[fixed.collect::&lt;Vec&lt;<span class="kw">_</span>&gt;&gt;()];
+<span data-nosnippet>198</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..s.parents.len() {
+<span data-nosnippet>199</span>                sources.push(parent_rows(i, mu).collect());
+<span data-nosnippet>200</span>            }
+<span data-nosnippet>201</span>            <span class="kw">let </span><span class="kw-2">mut </span>mixing = Vec::with_capacity(s.dim * r * r);
+<span data-nosnippet>202</span>            <span class="kw">for </span>(i, <span class="kw">_</span>) <span class="kw">in </span>sources[<span class="number">0</span>].iter().enumerate() {
+<span data-nosnippet>203</span>                <span class="kw">for </span>(j, row) <span class="kw">in </span>matrix.data.iter().enumerate() {
+<span data-nosnippet>204</span>                    <span class="kw">for </span>(l, a) <span class="kw">in </span>row.iter().enumerate() {
+<span data-nosnippet>205</span>                        <span class="kw">let </span>source = <span class="kw">if </span>INVERSE { j } <span class="kw">else </span>{ l };
+<span data-nosnippet>206</span>                        mixing.push(R::mul(a, <span class="kw-2">&amp;</span>sources[source][i].scale));
+<span data-nosnippet>207</span>                    }
+<span data-nosnippet>208</span>                }
+<span data-nosnippet>209</span>            }
+<span data-nosnippet>210</span>            <span class="kw">let </span><span class="kw-2">mut </span>rows = Vec::with_capacity(r);
+<span data-nosnippet>211</span>            <span class="kw">for </span>(c, source) <span class="kw">in </span>s.children.iter().zip(sources) {
+<span data-nosnippet>212</span>                <span class="kw">let </span><span class="kw-2">mut </span>block = Vec::with_capacity(levels[k + <span class="number">1</span>][c.index].dim);
+<span data-nosnippet>213</span>                <span class="kw">for </span>b <span class="kw">in </span><span class="kw-2">&amp;</span>levels[k + <span class="number">1</span>][c.index].parents {
+<span data-nosnippet>214</span>                    <span class="kw">if </span>b.index == mu {
+<span data-nosnippet>215</span>                        block.extend(source.iter().map(|<span class="kw-2">&amp;</span>row| Row {
+<span data-nosnippet>216</span>                            scale: R::one(),
+<span data-nosnippet>217</span>                            ..row
+<span data-nosnippet>218</span>                        }));
+<span data-nosnippet>219</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>220</span>                        <span class="comment">// A different intermediate shape gives a unique
+<span data-nosnippet>221</span>                        // diamond. Defer its scalar until the row is mixed.
+<span data-nosnippet>222</span>                        </span><span class="kw">let </span>i = s
+<span data-nosnippet>223</span>                            .parents
+<span data-nosnippet>224</span>                            .iter()
+<span data-nosnippet>225</span>                            .position(|p| p.content == b.content)
+<span data-nosnippet>226</span>                            .unwrap();
+<span data-nosnippet>227</span>                        <span class="kw">let </span><span class="kw-2">mut </span>factor = R::add(<span class="kw-2">&amp;</span>R::one(), <span class="kw-2">&amp;</span>reciprocal(c.content - b.content));
+<span data-nosnippet>228</span>                        <span class="kw">if </span>INVERSE {
+<span data-nosnippet>229</span>                            factor = <span class="highlight">R::inv</span>(<span class="kw-2">&amp;</span>factor);
+<span data-nosnippet>230</span>                        }
+<span data-nosnippet>231</span>                        block.extend(parent_rows(i, b.index).map(|row| Row {
+<span data-nosnippet>232</span>                            scale: R::mul(<span class="kw-2">&amp;</span>row.scale, <span class="kw-2">&amp;</span>factor),
+<span data-nosnippet>233</span>                            ..row
+<span data-nosnippet>234</span>                        }));
+<span data-nosnippet>235</span>                    }
+<span data-nosnippet>236</span>                }
+<span data-nosnippet>237</span>                rows.push(block);
+<span data-nosnippet>238</span>            }
+<span data-nosnippet>239</span>            branches.push(Branch { rows, mixing });
+<span data-nosnippet>240</span>        }
+<span data-nosnippet>241</span>        result.push(branches);
+<span data-nosnippet>242</span>    }
+<span data-nosnippet>243</span>    result
+<span data-nosnippet>244</span>}
+<span data-nosnippet>245</span>
+<span data-nosnippet>246</span><span class="kw">struct </span>Transform&lt;<span class="lifetime">'a</span>, R, <span class="kw">const </span>INVERSE: bool&gt;
+<span data-nosnippet>247</span><span class="kw">where
+<span data-nosnippet>248</span>    </span>R: SemiRing,
+<span data-nosnippet>249</span>{
+<span data-nosnippet>250</span>    levels: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[Vec&lt;Shape&gt;],
+<span data-nosnippet>251</span>    branches: Vec&lt;Vec&lt;Branch&lt;R::T&gt;&gt;&gt;,
+<span data-nosnippet>252</span>    positions: Vec&lt;usize&gt;,
+<span data-nosnippet>253</span>    stride: usize,
+<span data-nosnippet>254</span>}
+<span data-nosnippet>255</span>
+<span data-nosnippet>256</span><span class="kw">impl</span>&lt;R&gt; Transform&lt;<span class="lifetime">'_</span>, R, <span class="bool-val">false</span>&gt;
+<span data-nosnippet>257</span><span class="kw">where
+<span data-nosnippet>258</span>    </span>R: Field&lt;T: Copy + PartialEq + From&lt;usize&gt;, Additive: Invertible, Multiplicative: Invertible&gt;,
+<span data-nosnippet>259</span>{
+<span data-nosnippet>260</span>    <span class="kw">fn </span>forward(
+<span data-nosnippet>261</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<span data-nosnippet>262</span>        <span class="kw-2">mut </span>data: Vec&lt;R::T&gt;,
+<span data-nosnippet>263</span>        scratch: <span class="kw-2">&amp;mut </span>Vec&lt;R::T&gt;,
+<span data-nosnippet>264</span>    ) -&gt; Vec&lt;(Vec&lt;usize&gt;, Matrix&lt;R&gt;)&gt; {
+<span data-nosnippet>265</span>        <span class="self">self</span>.run(<span class="kw-2">&amp;mut </span>data, scratch);
+<span data-nosnippet>266</span>        <span class="self">self</span>.levels
+<span data-nosnippet>267</span>            .last()
+<span data-nosnippet>268</span>            .unwrap()
+<span data-nosnippet>269</span>            .iter()
+<span data-nosnippet>270</span>            .map(|s| {
+<span data-nosnippet>271</span>                <span class="kw">let </span>rows = data[s.offset..s.offset + s.dim * s.dim]
+<span data-nosnippet>272</span>                    .chunks_exact(s.dim)
+<span data-nosnippet>273</span>                    .map(&lt;[<span class="kw">_</span>]&gt;::to_vec)
+<span data-nosnippet>274</span>                    .collect();
+<span data-nosnippet>275</span>                (s.parts.clone(), Matrix::from_vec(rows))
+<span data-nosnippet>276</span>            })
+<span data-nosnippet>277</span>            .collect()
+<span data-nosnippet>278</span>    }
+<span data-nosnippet>279</span>}
+<span data-nosnippet>280</span>
+<span data-nosnippet>281</span><span class="kw">impl</span>&lt;R&gt; Transform&lt;<span class="lifetime">'_</span>, R, <span class="bool-val">true</span>&gt;
+<span data-nosnippet>282</span><span class="kw">where
+<span data-nosnippet>283</span>    </span>R: Field&lt;T: Copy + PartialEq + From&lt;usize&gt;, Additive: Invertible, Multiplicative: Invertible&gt;,
+<span data-nosnippet>284</span>{
+<span data-nosnippet>285</span>    <span class="kw">fn </span>inverse(
+<span data-nosnippet>286</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<span data-nosnippet>287</span>        blocks: Vec&lt;(Vec&lt;usize&gt;, Matrix&lt;R&gt;)&gt;,
+<span data-nosnippet>288</span>        len: usize,
+<span data-nosnippet>289</span>        scratch: <span class="kw-2">&amp;mut </span>Vec&lt;R::T&gt;,
+<span data-nosnippet>290</span>    ) -&gt; Vec&lt;R::T&gt; {
+<span data-nosnippet>291</span>        <span class="kw">let </span><span class="kw-2">mut </span>data = Vec::with_capacity(len);
+<span data-nosnippet>292</span>        <span class="kw">for </span>row <span class="kw">in </span>blocks.into_iter().flat_map(|(<span class="kw">_</span>, m)| m.data) {
+<span data-nosnippet>293</span>            data.extend(row);
+<span data-nosnippet>294</span>        }
+<span data-nosnippet>295</span>        <span class="macro">assert_eq!</span>(data.len(), len);
+<span data-nosnippet>296</span>        <span class="self">self</span>.run(<span class="kw-2">&amp;mut </span>data, scratch);
+<span data-nosnippet>297</span>        data
+<span data-nosnippet>298</span>    }
+<span data-nosnippet>299</span>}
+<span data-nosnippet>300</span>
+<span data-nosnippet>301</span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, R, <span class="kw">const </span>INVERSE: bool&gt; Transform&lt;<span class="lifetime">'a</span>, R, INVERSE&gt;
+<span data-nosnippet>302</span><span class="kw">where
+<span data-nosnippet>303</span>    </span>R: Field&lt;T: Copy + PartialEq + From&lt;usize&gt;, Additive: Invertible, Multiplicative: Invertible&gt;,
+<span data-nosnippet>304</span>{
+<span data-nosnippet>305</span>    <span class="kw">fn </span>new(levels: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[Vec&lt;Shape&gt;]) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>306</span>        <span class="self">Self </span>{
+<span data-nosnippet>307</span>            levels,
+<span data-nosnippet>308</span>            branches: branches::&lt;R, INVERSE&gt;(levels),
+<span data-nosnippet>309</span>            positions: Vec::new(),
+<span data-nosnippet>310</span>            stride: <span class="number">0</span>,
+<span data-nosnippet>311</span>        }
+<span data-nosnippet>312</span>    }
+<span data-nosnippet>313</span>
+<span data-nosnippet>314</span>    <span class="comment">// Restrict mu to all shapes one box smaller, induce those recursively,
+<span data-nosnippet>315</span>    // then combine paths with the same intermediate tableau.
+<span data-nosnippet>316</span>    </span><span class="kw">fn </span>induce(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, mu: usize, width: <a href="../../trait.Magma.html">usize</a>, a: <span class="kw-2">&amp;mut </span>[R::T], work: <span class="kw-2">&amp;mut </span>[R::T]) {
+<span data-nosnippet>317</span>        <span class="kw">let </span>s = <span class="kw-2">&amp;</span><span class="self">self</span>.levels[k][mu];
+<span data-nosnippet>318</span>        <span class="kw">let </span>restrict = |this: <span class="kw-2">&amp;mut </span><span class="self">Self</span>, a: <span class="kw-2">&amp;mut </span>[R::T], work: <span class="kw-2">&amp;mut </span>[R::T]| {
+<span data-nosnippet>319</span>            <span class="kw">if </span>k &gt; <span class="number">2 </span>{
+<span data-nosnippet>320</span>                <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">&amp;</span>s.parents {
+<span data-nosnippet>321</span>                    this.induce(
+<span data-nosnippet>322</span>                        k - <span class="number">1</span>,
+<span data-nosnippet>323</span>                        p.index,
+<span data-nosnippet>324</span>                        width,
+<span data-nosnippet>325</span>                        <span class="kw-2">&amp;mut </span>a[this.stride + p.start * width..],
+<span data-nosnippet>326</span>                        work,
+<span data-nosnippet>327</span>                    );
+<span data-nosnippet>328</span>                }
+<span data-nosnippet>329</span>            }
+<span data-nosnippet>330</span>        };
+<span data-nosnippet>331</span>        <span class="kw">if </span>!INVERSE {
+<span data-nosnippet>332</span>            restrict(<span class="self">self</span>, a, work);
+<span data-nosnippet>333</span>        }
+<span data-nosnippet>334</span>        <span class="kw">let </span>branch = <span class="kw-2">&amp;</span><span class="self">self</span>.branches[k][mu];
+<span data-nosnippet>335</span>        <span class="kw">let </span>r = s.children.len();
+<span data-nosnippet>336</span>        <span class="kw">for </span>(j, coeff) <span class="kw">in </span>branch.mixing.chunks_exact(r * r).enumerate() {
+<span data-nosnippet>337</span>            <span class="self">self</span>.positions.clear();
+<span data-nosnippet>338</span>            <span class="kw">for </span>(c, rows) <span class="kw">in </span>s.children.iter().zip(<span class="kw-2">&amp;</span>branch.rows) {
+<span data-nosnippet>339</span>                <span class="kw">let </span>row = rows[c.start + j];
+<span data-nosnippet>340</span>                <span class="self">self</span>.positions
+<span data-nosnippet>341</span>                    .push(row.coset * <span class="self">self</span>.stride + row.index * width);
+<span data-nosnippet>342</span>            }
+<span data-nosnippet>343</span>            <span class="kw">let </span>first = <span class="kw-2">&amp;</span>a[j * width..(j + <span class="number">1</span>) * width];
+<span data-nosnippet>344</span>            <span class="kw">for </span>(dst, row) <span class="kw">in </span>work.chunks_exact_mut(width).zip(coeff.chunks_exact(r)) {
+<span data-nosnippet>345</span>                <span class="kw">if </span>INVERSE {
+<span data-nosnippet>346</span>                    dst.fill(R::zero());
+<span data-nosnippet>347</span>                    R::add_scaled_assign(dst, first, <span class="kw-2">&amp;</span>row[<span class="number">0</span>]);
+<span data-nosnippet>348</span>                } <span class="kw">else </span>{
+<span data-nosnippet>349</span>                    dst.copy_from_slice(first);
+<span data-nosnippet>350</span>                }
+<span data-nosnippet>351</span>                <span class="kw">for </span>(<span class="kw-2">&amp;</span>pos, factor) <span class="kw">in </span><span class="self">self</span>.positions[<span class="number">1</span>..].iter().zip(<span class="kw-2">&amp;</span>row[<span class="number">1</span>..]) {
+<span data-nosnippet>352</span>                    R::add_scaled_assign(dst, <span class="kw-2">&amp;</span>a[pos..pos + width], factor);
+<span data-nosnippet>353</span>                }
+<span data-nosnippet>354</span>            }
+<span data-nosnippet>355</span>            <span class="kw">for </span>(<span class="kw-2">&amp;</span>pos, row) <span class="kw">in </span><span class="self">self</span>.positions.iter().zip(work.chunks_exact(width)) {
+<span data-nosnippet>356</span>                a[pos..pos + width].copy_from_slice(row);
+<span data-nosnippet>357</span>            }
+<span data-nosnippet>358</span>        }
+<span data-nosnippet>359</span>        <span class="kw">if </span>INVERSE {
+<span data-nosnippet>360</span>            restrict(<span class="self">self</span>, a, work);
+<span data-nosnippet>361</span>        }
+<span data-nosnippet>362</span>    }
+<span data-nosnippet>363</span>
+<span data-nosnippet>364</span>    <span class="kw">fn </span>stage(<span class="kw-2">&amp;mut </span><span class="self">self</span>, m: usize, w: usize, input: <span class="kw-2">&amp;mut </span>[R::T], output: <span class="kw-2">&amp;mut </span>[R::T]) {
+<span data-nosnippet>365</span>        <span class="kw">let </span>stride = (<span class="number">1</span>..m).product::&lt;usize&gt;() * w;
+<span data-nosnippet>366</span>        <span class="self">self</span>.stride = stride;
+<span data-nosnippet>367</span>        <span class="kw">let </span>shapes = <span class="kw-2">&amp;</span><span class="self">self</span>.levels[m - <span class="number">1</span>];
+<span data-nosnippet>368</span>        <span class="kw">let </span>scatter = |this: <span class="kw-2">&amp;</span><span class="self">Self</span>, src: <span class="kw-2">&amp;</span>[R::T], dst: <span class="kw-2">&amp;mut </span>[R::T]| {
+<span data-nosnippet>369</span>            <span class="kw">for </span>(s, branch) <span class="kw">in </span>shapes.iter().zip(<span class="kw-2">&amp;</span>this.branches[m - <span class="number">1</span>]) {
+<span data-nosnippet>370</span>                <span class="kw">let </span>width = s.dim * w;
+<span data-nosnippet>371</span>                <span class="kw">for </span>(c, rows) <span class="kw">in </span>s.children.iter().zip(<span class="kw-2">&amp;</span>branch.rows) {
+<span data-nosnippet>372</span>                    <span class="kw">let </span>next = <span class="kw-2">&amp;</span>this.levels[m][c.index];
+<span data-nosnippet>373</span>                    <span class="kw">for </span>(j, row) <span class="kw">in </span>rows.iter().enumerate() {
+<span data-nosnippet>374</span>                        <span class="kw">let </span>from = s.offset * w + row.coset * stride + row.index * width;
+<span data-nosnippet>375</span>                        <span class="kw">let </span>to = (next.offset + j * next.dim + c.start) * w;
+<span data-nosnippet>376</span>                        <span class="kw">let </span>(a, b) = <span class="kw">if </span>INVERSE { (to, from) } <span class="kw">else </span>{ (from, to) };
+<span data-nosnippet>377</span>                        <span class="kw">let </span>values = <span class="kw-2">&amp;</span>src[a..a + width];
+<span data-nosnippet>378</span>                        <span class="kw">let </span>out = <span class="kw-2">&amp;mut </span>dst[b..b + width];
+<span data-nosnippet>379</span>                        <span class="kw">if </span>R::is_one(<span class="kw-2">&amp;</span>row.scale) {
+<span data-nosnippet>380</span>                            out.copy_from_slice(values);
+<span data-nosnippet>381</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>382</span>                            out.fill(R::zero());
+<span data-nosnippet>383</span>                            R::add_scaled_assign(out, values, <span class="kw-2">&amp;</span>row.scale);
+<span data-nosnippet>384</span>                        }
+<span data-nosnippet>385</span>                    }
+<span data-nosnippet>386</span>                }
+<span data-nosnippet>387</span>            }
+<span data-nosnippet>388</span>        };
+<span data-nosnippet>389</span>        <span class="comment">// Conjugating by reversal makes the cosets fixing the first image
+<span data-nosnippet>390</span>        // contiguous. All S_2 butterflies use the last two cosets.
+<span data-nosnippet>391</span>        </span><span class="kw">let </span>half = <span class="kw">if </span>INVERSE {
+<span data-nosnippet>392</span>            <span class="highlight">R::inv</span>(<span class="kw-2">&amp;</span>R::T::from(<span class="number">2</span>))
+<span data-nosnippet>393</span>        } <span class="kw">else </span>{
+<span data-nosnippet>394</span>            R::one()
+<span data-nosnippet>395</span>        };
+<span data-nosnippet>396</span>        <span class="kw">let </span>pair = |a: <span class="kw-2">&amp;mut </span>[R::T]| {
+<span data-nosnippet>397</span>            <span class="kw">let </span>(x, y) = a[(m - <span class="number">2</span>) * stride..].split_at_mut(stride);
+<span data-nosnippet>398</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>x.iter_mut().zip(y) {
+<span data-nosnippet>399</span>                <span class="kw">if </span>INVERSE {
+<span data-nosnippet>400</span>                    <span class="kw">let </span>u = R::mul(<span class="kw-2">&amp;</span>R::add(x, y), <span class="kw-2">&amp;</span>half);
+<span data-nosnippet>401</span>                    <span class="kw-2">*</span>y = R::sub(x, <span class="kw-2">&amp;</span>u);
+<span data-nosnippet>402</span>                    <span class="kw-2">*</span>x = u;
+<span data-nosnippet>403</span>                } <span class="kw">else </span>{
+<span data-nosnippet>404</span>                    (<span class="kw-2">*</span>x, <span class="kw-2">*</span>y) = (R::add(x, y), R::sub(x, y));
+<span data-nosnippet>405</span>                }
+<span data-nosnippet>406</span>            }
+<span data-nosnippet>407</span>        };
+<span data-nosnippet>408</span>        <span class="kw">for </span>(src, dst) <span class="kw">in </span>input
+<span data-nosnippet>409</span>            .chunks_exact_mut(m * stride)
+<span data-nosnippet>410</span>            .zip(output.chunks_exact_mut(m * stride))
+<span data-nosnippet>411</span>        {
+<span data-nosnippet>412</span>            <span class="kw">let </span>(a, work) = <span class="kw">if </span>INVERSE {
+<span data-nosnippet>413</span>                scatter(<span class="self">self</span>, src, dst);
+<span data-nosnippet>414</span>                (dst, src)
+<span data-nosnippet>415</span>            } <span class="kw">else </span>{
+<span data-nosnippet>416</span>                pair(src);
+<span data-nosnippet>417</span>                (src, dst)
+<span data-nosnippet>418</span>            };
+<span data-nosnippet>419</span>            <span class="kw">if </span>m &gt; <span class="number">2 </span>{
+<span data-nosnippet>420</span>                <span class="kw">for </span>(i, s) <span class="kw">in </span>shapes.iter().enumerate() {
+<span data-nosnippet>421</span>                    <span class="self">self</span>.induce(m - <span class="number">1</span>, i, s.dim * w, <span class="kw-2">&amp;mut </span>a[s.offset * w..], work);
+<span data-nosnippet>422</span>                }
+<span data-nosnippet>423</span>            }
+<span data-nosnippet>424</span>            <span class="kw">if </span>INVERSE {
+<span data-nosnippet>425</span>                pair(a);
+<span data-nosnippet>426</span>            } <span class="kw">else </span>{
+<span data-nosnippet>427</span>                scatter(<span class="self">self</span>, a, work);
+<span data-nosnippet>428</span>            }
+<span data-nosnippet>429</span>        }
+<span data-nosnippet>430</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.div" class="method"><a class="src rightside" href="../../src/competitive/algebra/ring.rs.html#117-119">Source</a><h4 class="code-header">fn <a href="#method.div" class="fn">div</a>(x: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>, y: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>) -&gt; Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a></h4></section></summary><div class="docblock"><p>multiplicative right inversed operaion: $-$</p>
 </div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[5,5],&#34;../../src/competitive/math/bitwisexor_convolve.rs.html#103&#34;,&#34;line 103&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/bitwisexor_convolve.rs (<a href="../../src/competitive/math/bitwisexor_convolve.rs.html#103">line 103</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>98</span>    <span class="kw">fn </span>inverse_transform(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F, len: usize) -&gt; <span class="self">Self</span>::T {
 <span data-nosnippet>99</span>        BitwisexorConvolve::&lt;R::Additive, EXACT_DIVISION&gt;::hadamard_transform(<span class="kw-2">&amp;mut </span>f);
 <span data-nosnippet>100</span>        <span class="kw">let </span>len = R::T::from_length(len);
