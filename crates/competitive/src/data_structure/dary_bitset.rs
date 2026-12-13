@@ -10,73 +10,56 @@ pub enum BitSearch {
 /// A fixed-length bitset with a 64-ary tree of nonempty words.
 #[derive(Clone, Debug)]
 pub struct DaryBitSet {
-    len: usize,
+    bits: BitSet,
     words: Vec<u64>,
     offsets: [usize; usize::BITS.div_ceil(6) as usize + 1],
-    extrema: Vec<[usize; 2]>,
+    extrema: [Vec<[usize; 2]>; 2],
 }
 
 impl DaryBitSet {
     pub fn new(len: usize) -> Self {
-        // The final offset marks the end of the highest level.
-        let mut offsets = [0; usize::BITS.div_ceil(6) as usize + 1];
-        let mut size = 0;
-        let mut count = len.div_ceil(64);
-        for (level, offset) in offsets.iter_mut().enumerate() {
-            *offset = size;
-            size += count;
-            count = if count == 1 && level + 1 >= Self::CACHE_LEVEL {
-                0
-            } else {
-                count.div_ceil(64)
-            };
-        }
-        Self {
-            len,
-            words: vec![0; size],
-            offsets,
-            extrema: vec![[usize::MAX, 0]; len.div_ceil(1 << (6 * Self::CACHE_LEVEL))],
-        }
+        Self::init(BitSet::new(len))
     }
 
     pub fn len(&self) -> usize {
-        self.len
+        self.bits.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.len == 0
+        self.bits.is_empty()
     }
 
     pub fn get(&self, index: usize) -> bool {
-        assert!(index < self.len);
-        self.words[index / 64] >> (index % 64) & 1 != 0
+        assert!(index < self.len());
+        self.bits.words()[index / 64] >> (index % 64) & 1 != 0
     }
 
+    #[inline]
     pub fn set(&mut self, index: usize, value: bool) {
-        assert!(index < self.len);
-        let mut child = index;
-        for &offset in &self.offsets {
-            if offset == self.words.len() {
-                break;
-            }
-            let word = &mut self.words[offset + child / 64];
-            let was_empty = *word == 0;
-            let shift = child % 64;
-            *word = (*word & !(1 << shift)) | (u64::from(value) << shift);
-            if was_empty == (*word == 0) {
-                break;
-            }
-            child /= 64;
+        assert!(index < self.len());
+        let word = &mut self.bits.words_mut()[index / 64];
+        let shift = index % 64;
+        let was_empty = *word == 0;
+        *word = (*word & !(1 << shift)) | (u64::from(value) << shift);
+        if was_empty != (*word == 0) {
+            self.propagate(index / 64);
         }
-        let block = index >> (6 * Self::CACHE_LEVEL);
-        let [first, last] = self.extrema[block];
+        let block = index / Self::BLOCK_BITS;
+        let [first, last] = self.extrema[0][block];
         if first < index && index < last {
             return;
         }
+        let group = block / 64;
         if value {
-            self.extrema[block] = [first.min(index), last.max(index)];
+            self.extrema[0][block] = [first.min(index), last.max(index)];
+            let [start, end] = self.extrema[1][group];
+            self.extrema[1][group] = [start.min(index), end.max(index)];
         } else if index == first || index == last {
-            self.refresh(block);
+            self.refresh(0, block);
+            let [start, end] = self.extrema[1][group];
+            if index == start || index == end {
+                self.refresh(1, group);
+            }
         }
     }
 
@@ -95,69 +78,132 @@ impl DaryBitSet {
     pub fn find_one(&self, bound: usize, search: BitSearch) -> Option<usize> {
         let backward = search == BitSearch::Before;
         let mut index = bound.wrapping_sub(backward as usize);
-        if index >= self.len {
+        if index >= self.len() {
             return None;
         }
-        // Only the bottom level includes the starting bit. At higher levels
-        // the current child has already been searched.
-        let invert = u64::from(backward).wrapping_neg();
-        let mut mask = (u64::MAX - u64::from(backward)).wrapping_shl(index as u32) ^ invert;
-        let mut height = 0;
-        macro_rules! probe {
-            () => {{
-                let bits = *self.words.get(self.offsets[height] + index / 64)? & mask;
-                index /= 64;
-                if bits != 0 {
-                    index = index * 64 + Self::extreme(bits, backward);
-                    let stop = if height >= Self::CACHE_LEVEL {
-                        Self::CACHE_LEVEL
-                    } else {
-                        0
-                    };
-                    for &lower in self.offsets[stop..height].iter().rev() {
-                        index = index * 64 + Self::extreme(self.words[lower + index], backward);
-                    }
-                    return Some(if stop == 0 {
-                        index
-                    } else {
-                        self.extrema[index][backward as usize]
-                    });
-                }
-                mask = (u64::MAX - u64::from(!backward)).wrapping_shl(index as u32) ^ invert;
-                height += 1;
-            }};
+        // The starting position survives when exclude_forward == backward.
+        let mask = |pos: usize, exclude_forward: bool| {
+            (u64::MAX - u64::from(exclude_forward)).wrapping_shl(pos as u32)
+                ^ u64::from(backward).wrapping_neg()
+        };
+        let block = index / Self::BLOCK_BITS;
+        let group = block / 64;
+        let [start, end] = self.extrema[1][group];
+        // Inside the group's extrema both answers exist. Outside, all its bits
+        // lie on one side, so the mask can include or skip the whole group.
+        if (index >= start) & (index <= end) {
+            let word = index / 64;
+            let local = self.bits.words()[word] & mask(index, backward);
+            if local != 0 {
+                return Some(word * 64 + Self::extreme(local, backward));
+            }
+            let others = self.words[self.offsets[0] + block] & mask(word, !backward);
+            if others != 0 {
+                let child = block * 64 + Self::extreme(others, backward);
+                let bits = self.bits.words()[child];
+                return Some(child * 64 + Self::extreme(bits, backward));
+            }
+            let bits = self.words[self.offsets[1] + group] & mask(block, !backward);
+            let child = group * 64 + Self::extreme(bits, backward);
+            return Some(self.extrema[0][child][backward as usize]);
         }
-        // Four levels cover up to 64^4 bits.
-        probe!();
-        probe!();
-        probe!();
-        probe!();
+        let groups = &self.extrema[1];
+        let mut candidates = mask(group, index > start);
+        if groups.len() <= 64 + 1 {
+            let bits = self.words[self.offsets[2]] & candidates;
+            let child = Self::extreme(bits, backward);
+            let pos = if bits != 0 { child } else { groups.len() - 1 };
+            let value = groups[pos][backward as usize];
+            return (value != usize::MAX).then_some(value);
+        }
+        index = group;
+        let mut height = 2;
         loop {
-            probe!();
+            let bits = *self.words.get(self.offsets[height] + index / 64)? & candidates;
+            index /= 64;
+            if bits != 0 {
+                index = index * 64 + Self::extreme(bits, backward);
+                for &offset in self.offsets[2..height].iter().rev() {
+                    index = index * 64 + Self::extreme(self.words[offset + index], backward);
+                }
+                return Some(groups[index][backward as usize]);
+            }
+            candidates = mask(index, !backward);
+            height += 1;
         }
     }
 
-    // For a nonempty block, either descent can stop here.
-    const CACHE_LEVEL: usize = 2;
+    const BLOCK_BITS: usize = 64 * 64;
 
-    fn refresh(&mut self, block: usize) {
-        if self.words[self.offsets[Self::CACHE_LEVEL - 1] + block] == 0 {
-            self.extrema[block] = [usize::MAX, 0];
-            return;
+    fn init(bits: BitSet) -> Self {
+        let len = bits.len();
+        // The final offset marks the end of the highest level.
+        let mut offsets = [0; usize::BITS.div_ceil(6) as usize + 1];
+        let mut size = 0;
+        let mut count = len.div_ceil(Self::BLOCK_BITS);
+        for (level, offset) in offsets.iter_mut().enumerate() {
+            *offset = size;
+            size += count;
+            count = if count == 1 && level >= 2 {
+                0
+            } else {
+                count.div_ceil(64)
+            };
         }
-        let mut first = block;
-        let mut last = block;
-        for &offset in self.offsets[..Self::CACHE_LEVEL].iter().rev() {
-            first = first * 64 + Self::extreme(self.words[offset + first], false);
-            last = last * 64 + Self::extreme(self.words[offset + last], true);
+        // The last pair represents a search that ran out of groups in either direction.
+        let mut groups = vec![[usize::MAX, 0]; len.div_ceil(64 * Self::BLOCK_BITS) + 1];
+        *groups.last_mut().unwrap() = [usize::MAX; 2];
+        Self {
+            bits,
+            words: vec![0; size],
+            offsets,
+            extrema: [
+                vec![[usize::MAX, 0]; len.div_ceil(Self::BLOCK_BITS)],
+                groups,
+            ],
         }
-        self.extrema[block] = [first, last];
+    }
+
+    // Each affected child changed between empty and nonempty.
+    fn propagate(&mut self, mut child: usize) {
+        for &offset in &self.offsets {
+            if offset == self.words.len() {
+                break;
+            }
+            let word = &mut self.words[offset + child / 64];
+            let was_empty = *word == 0;
+            let shift = child % 64;
+            *word ^= 1 << shift;
+            if was_empty == (*word == 0) {
+                break;
+            }
+            child /= 64;
+        }
+    }
+
+    #[inline]
+    fn refresh(&mut self, level: usize, block: usize) {
+        let bits = self.words[self.offsets[level] + block];
+        self.extrema[level][block] = if bits == 0 {
+            [usize::MAX, 0]
+        } else {
+            let first = block * 64 + Self::extreme(bits, false);
+            let last = block * 64 + Self::extreme(bits, true);
+            if level == 0 {
+                [
+                    first * 64 + Self::extreme(self.bits.words()[first], false),
+                    last * 64 + Self::extreme(self.bits.words()[last], true),
+                ]
+            } else {
+                [self.extrema[0][first][0], self.extrema[0][last][1]]
+            }
+        };
     }
 
     #[inline]
     fn extreme(bits: u64, backward: bool) -> usize {
         if backward {
-            63 - bits.leading_zeros() as usize
+            63usize.wrapping_sub(bits.leading_zeros() as usize)
         } else {
             bits.trailing_zeros() as usize
         }
@@ -166,18 +212,23 @@ impl DaryBitSet {
 
 impl From<BitSet> for DaryBitSet {
     fn from(bits: BitSet) -> Self {
-        let mut set = Self::new(bits.len());
-        set.words[..bits.words().len()].copy_from_slice(bits.words());
-        for level in set.offsets.windows(2) {
-            let (lower, upper) = set.words.split_at_mut(level[1]);
-            for (word, chunk) in upper.iter_mut().zip(lower[level[0]..].chunks(64)) {
+        let mut set = Self::init(bits);
+        let summarize = |lower: &[u64], upper: &mut [u64]| {
+            for (word, chunk) in upper.iter_mut().zip(lower.chunks(64)) {
                 for (i, &child) in chunk.iter().enumerate() {
                     *word |= u64::from(child != 0) << i;
                 }
             }
+        };
+        summarize(set.bits.words(), &mut set.words);
+        for level in set.offsets.windows(2) {
+            let (lower, upper) = set.words.split_at_mut(level[1]);
+            summarize(&lower[level[0]..], upper);
         }
-        for block in 0..set.extrema.len() {
-            set.refresh(block);
+        for level in 0..2 {
+            for block in 0..set.offsets[level + 1] - set.offsets[level] {
+                set.refresh(level, block);
+            }
         }
         set
     }
@@ -255,6 +306,18 @@ mod tests {
                 set.set(last, true);
                 assert_eq!(set.next_one(0), Some(last));
             }
+        }
+        let boundary = 64usize.pow(4);
+        let mut set = DaryBitSet::new(boundary + 8192);
+        for gap in [4096, 64] {
+            set.set(boundary - gap, true);
+            set.set(boundary + gap, true);
+        }
+        for gap in [64, 4096] {
+            assert_eq!(set.next_one(boundary - 1), Some(boundary + gap));
+            assert_eq!(set.prev_one(boundary + 1), Some(boundary - gap));
+            set.set(boundary - gap, false);
+            set.set(boundary + gap, false);
         }
     }
 }
