@@ -1392,16 +1392,21 @@ unsafe fn format8_avx2<const SIGNED: bool>(
 
     let vp = _mm256_permutevar8x32_epi32(v, _mm256_setr_epi32(0, 2, 4, 6, 1, 3, 5, 7));
     let top = divide_avx2::<1_441_151_881, 57>(vp);
-    let rest = _mm256_sub_epi32(vp, _mm256_mullo_epi32(top, _mm256_set1_epi32(100_000_000)));
-    let high = divide_avx2::<3_518_437_209, 45>(rest);
-    let low = _mm256_sub_epi32(rest, _mm256_madd_epi16(high, _mm256_set1_epi32(10_000)));
+    // Compute both quotients independently. The top group has at most two digits.
+    let upper = divide_avx2::<3_518_437_209, 45>(vp);
+    let low = _mm256_sub_epi32(vp, _mm256_mullo_epi32(upper, _mm256_set1_epi32(10_000)));
+    let high = _mm256_sub_epi32(upper, _mm256_madd_epi16(top, _mm256_set1_epi32(10_000)));
     let quad = |g| {
         let h = _mm256_srli_epi16::<3>(_mm256_mulhi_epu16(g, _mm256_set1_epi16(5243)));
         let l = _mm256_sub_epi16(g, _mm256_mullo_epi16(h, _mm256_set1_epi16(100)));
         let d = two_digits_avx2(_mm256_or_si256(h, _mm256_slli_epi32::<16>(l)));
         _mm256_or_si256(d, _mm256_set1_epi8(b'0' as i8))
     };
-    let (t, h, l) = (quad(top), quad(high), quad(low));
+    let t = _mm256_or_si256(
+        _mm256_slli_epi32::<16>(two_digits_avx2(top)),
+        _mm256_set1_epi8(b'0' as i8),
+    );
+    let (h, l) = (quad(high), quad(low));
     let s = _mm256_set1_epi32(i32::from(sep));
     let (th_lo, th_hi) = (_mm256_unpacklo_epi32(t, h), _mm256_unpackhi_epi32(t, h));
     let (ls_lo, ls_hi) = (_mm256_unpacklo_epi32(l, s), _mm256_unpackhi_epi32(l, s));
