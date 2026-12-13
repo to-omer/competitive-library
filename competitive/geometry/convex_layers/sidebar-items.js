@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BLOCK"],"fn":["convex_layers","remove_vertex"],"struct":["Chain","HullPeeling"]};

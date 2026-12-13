@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["cgl_3_b","test_cgl_3_b"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["envelope","lattice_point_sums"],"struct":["AxisTranslation","LatticePath"],"type":["Constraint"]};

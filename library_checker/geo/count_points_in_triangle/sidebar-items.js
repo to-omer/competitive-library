@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["count_points_in_triangle","test_count_points_in_triangle"]};

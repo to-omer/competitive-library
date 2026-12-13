@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["angle_intersection","directed_edges","directed_edges_by_angle","max_collinear_count","max_squared_norm_subset_sum","projection_order_swaps"]};

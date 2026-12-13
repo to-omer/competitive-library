@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["PlanarLocation"],"fn":["sweep"],"struct":["PointLocation","SweepSegment"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["cgl_3_a"]};
+window.SIDEBAR_ITEMS = {"mod":["cgl_1_a","cgl_1_b","cgl_1_c","cgl_2_a","cgl_2_b","cgl_2_c","cgl_2_d","cgl_3_a","cgl_3_b","cgl_3_c","cgl_4_a","cgl_4_b","cgl_4_c","cgl_5_a","cgl_5_b","cgl_6_a","cgl_7_a","cgl_7_b","cgl_7_c","cgl_7_d","cgl_7_e","cgl_7_f","cgl_7_g","cgl_7_h","cgl_7_i"]};

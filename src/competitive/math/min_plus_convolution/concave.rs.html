@@ -77,9 +77,9 @@
 </script>
 
 </head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/math/min_plus_convolution/</div>concave.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{
-<a href=#2 id=2 data-nosnippet>2</a>    <a href="mod.rs.html#32">CONCAVE_NAIVE_CUTOFF</a>, <a href="../../num/integer.rs.html#18-51">IntBase</a>, <a href="../../num/integer.rs.html#136-167">Signed</a>, <a href="../../num/integer.rs.html#81-133">Unsigned</a>, <a href="../../num/zero_one.rs.html#1-14">Zero</a>, <a href="mod.rs.html#45-53">assert_finite</a>,
-<a href=#3 id=3 data-nosnippet>3</a>    convex::{<a href="convex.rs.html#322-346">first_true</a>, <a href="convex.rs.html#306-317">slopes_ordered</a>},
-<a href=#4 id=4 data-nosnippet>4</a>    <a href="mod.rs.html#61-90">min_plus_convolution_naive</a>, <a href="mod.rs.html#35-43">output_len</a>,
+<a href=#2 id=2 data-nosnippet>2</a>    <a href="mod.rs.html#33">CONCAVE_NAIVE_CUTOFF</a>, <a href="../../num/integer.rs.html#18-51">IntBase</a>, <a href="../../num/integer.rs.html#136-167">Signed</a>, <a href="../../num/integer.rs.html#81-133">Unsigned</a>, <a href="../../num/zero_one.rs.html#1-14">Zero</a>, <a href="mod.rs.html#47-55">assert_finite</a>,
+<a href=#3 id=3 data-nosnippet>3</a>    convex::{<a href="convex.rs.html#264-288">first_true</a>, <a href="convex.rs.html#248-259">slopes_ordered</a>},
+<a href=#4 id=4 data-nosnippet>4</a>    <a href="mod.rs.html#63-92">min_plus_convolution_naive</a>, <a href="mod.rs.html#37-45">output_len</a>,
 <a href=#5 id=5 data-nosnippet>5</a>};
 <a href=#6 id=6 data-nosnippet>6</a>
 <a href=#7 id=7 data-nosnippet>7</a><span class="doccomment">/// Computes convolution when one finite input is concave using offline envelopes.
@@ -94,7 +94,7 @@
 <a href=#16 id=16 data-nosnippet>16</a><span class="kw">where
 <a href=#17 id=17 data-nosnippet>17</a>    </span>T: <a href="../../num/integer.rs.html#136-167">Signed</a>,
 <a href=#18 id=18 data-nosnippet>18</a>{
-<a href=#19 id=19 data-nosnippet>19</a>    <span class="kw">let </span>len = <a href="mod.rs.html#35-43">output_len</a>(<a href="#15">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>(), <a href="#15">b</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>());
+<a href=#19 id=19 data-nosnippet>19</a>    <span class="kw">let </span>len = <a href="mod.rs.html#37-45">output_len</a>(<a href="#15">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>(), <a href="#15">b</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>());
 <a href=#20 id=20 data-nosnippet>20</a>    <span class="kw">if </span><a href="#19">len</a> == <span class="number">0 </span>{
 <a href=#21 id=21 data-nosnippet>21</a>        <span class="kw">return </span><a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.new">new</a>();
 <a href=#22 id=22 data-nosnippet>22</a>    }
@@ -106,14 +106,14 @@
 <a href=#28 id=28 data-nosnippet>28</a>        <a href="https://doc.rust-lang.org/nightly/std/macro.panic.html">panic!</a>(<span class="string">"at least one min-plus convolution input must be finite and concave"</span>)
 <a href=#29 id=29 data-nosnippet>29</a>    };
 <a href=#30 id=30 data-nosnippet>30</a>    <span class="kw">if </span><a href="#37-39">use_naive</a>(<a href="#23">arbitrary</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>(), <a href="#23">concave</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>()) {
-<a href=#31 id=31 data-nosnippet>31</a>        <a href="mod.rs.html#61-90">min_plus_convolution_naive</a>(<a href="#23">arbitrary</a>, <a href="#23">concave</a>)
+<a href=#31 id=31 data-nosnippet>31</a>        <a href="mod.rs.html#63-92">min_plus_convolution_naive</a>(<a href="#23">arbitrary</a>, <a href="#23">concave</a>)
 <a href=#32 id=32 data-nosnippet>32</a>    } <span class="kw">else </span>{
 <a href=#33 id=33 data-nosnippet>33</a>        <a href="#41-58">concave_envelope</a>(<a href="#23">arbitrary</a>, <a href="#23">concave</a>)
 <a href=#34 id=34 data-nosnippet>34</a>    }
 <a href=#35 id=35 data-nosnippet>35</a>}
 <a href=#36 id=36 data-nosnippet>36</a>
 <a href=#37 id=37 data-nosnippet>37</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span><a href="../../../../competitive/math/concave/fn.use_naive.html">use_naive</a>(arbitrary: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, concave: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a> {
-<a href=#38 id=38 data-nosnippet>38</a>    <a href="#37">concave</a> &lt;= <a href="mod.rs.html#32">CONCAVE_NAIVE_CUTOFF</a> || <a href="#37">arbitrary</a> &lt;= <span class="number">2
+<a href=#38 id=38 data-nosnippet>38</a>    <a href="#37">concave</a> &lt;= <a href="mod.rs.html#33">CONCAVE_NAIVE_CUTOFF</a> || <a href="#37">arbitrary</a> &lt;= <span class="number">2
 <a href=#39 id=39 data-nosnippet>39</a></span>}
 <a href=#40 id=40 data-nosnippet>40</a>
 <a href=#41 id=41 data-nosnippet>41</a><span class="kw">pub</span>(<span class="kw">super</span>) <span class="kw">fn </span><a href="../../../../competitive/math/concave/fn.concave_envelope.html">concave_envelope</a>&lt;T&gt;(arbitrary: <span class="kw-2">&amp;</span>[T], concave: <span class="kw-2">&amp;</span>[T]) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;
@@ -146,12 +146,12 @@
 <a href=#68 id=68 data-nosnippet>68</a><span class="kw">where
 <a href=#69 id=69 data-nosnippet>69</a>    </span>T: <a href="../../num/integer.rs.html#136-167">Signed</a>,
 <a href=#70 id=70 data-nosnippet>70</a>{
-<a href=#71 id=71 data-nosnippet>71</a>    <span class="kw">let </span>len = <a href="mod.rs.html#35-43">output_len</a>(<a href="#67">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>(), <a href="#67">b</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>());
+<a href=#71 id=71 data-nosnippet>71</a>    <span class="kw">let </span>len = <a href="mod.rs.html#37-45">output_len</a>(<a href="#67">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>(), <a href="#67">b</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>());
 <a href=#72 id=72 data-nosnippet>72</a>    <span class="kw">if </span><a href="#71">len</a> == <span class="number">0 </span>{
 <a href=#73 id=73 data-nosnippet>73</a>        <span class="kw">return </span><a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.new">new</a>();
 <a href=#74 id=74 data-nosnippet>74</a>    }
-<a href=#75 id=75 data-nosnippet>75</a>    <a href="mod.rs.html#45-53">assert_finite</a>(<a href="#67">a</a>);
-<a href=#76 id=76 data-nosnippet>76</a>    <a href="mod.rs.html#45-53">assert_finite</a>(<a href="#67">b</a>);
+<a href=#75 id=75 data-nosnippet>75</a>    <a href="mod.rs.html#47-55">assert_finite</a>(<a href="#67">a</a>);
+<a href=#76 id=76 data-nosnippet>76</a>    <a href="mod.rs.html#47-55">assert_finite</a>(<a href="#67">b</a>);
 <a href=#77 id=77 data-nosnippet>77</a>    <a href="https://doc.rust-lang.org/nightly/core/macro.assert.html">assert!</a>(
 <a href=#78 id=78 data-nosnippet>78</a>        is_concave(a) &amp;&amp; is_concave(b),
 <a href=#79 id=79 data-nosnippet>79</a>        <span class="string">"both inputs must be concave"
@@ -163,7 +163,7 @@
 <a href=#85 id=85 data-nosnippet>85</a><span class="kw">where
 <a href=#86 id=86 data-nosnippet>86</a>    </span>T: <a href="../../num/integer.rs.html#136-167">Signed</a>,
 <a href=#87 id=87 data-nosnippet>87</a>{
-<a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">let </span>len = <a href="mod.rs.html#35-43">output_len</a>(<a href="#84">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>(), <a href="#84">b</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>());
+<a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">let </span>len = <a href="mod.rs.html#37-45">output_len</a>(<a href="#84">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>(), <a href="#84">b</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>());
 <a href=#89 id=89 data-nosnippet>89</a>    <span class="kw">let </span><span class="kw-2">mut </span>result = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a href="#88">len</a>);
 <a href=#90 id=90 data-nosnippet>90</a>    <span class="kw">for </span>output <span class="kw">in </span><span class="number">0</span>..len {
 <a href=#91 id=91 data-nosnippet>91</a>        <span class="kw">let </span>first = output.saturating_sub(b.len() - <span class="number">1</span>);
@@ -177,7 +177,7 @@
 <a href=#99 id=99 data-nosnippet>99</a><span class="kw">where
 <a href=#100 id=100 data-nosnippet>100</a>    </span>T: <a href="../../num/integer.rs.html#136-167">Signed</a>,
 <a href=#101 id=101 data-nosnippet>101</a>{
-<a href=#102 id=102 data-nosnippet>102</a>    <a href="convex.rs.html#306-317">slopes_ordered</a>(<a href="#98">values</a>, |left, right| <a href="#102">left</a> &gt;= <a href="#102">right</a>)
+<a href=#102 id=102 data-nosnippet>102</a>    <a href="convex.rs.html#248-259">slopes_ordered</a>(<a href="#98">values</a>, |left, right| <a href="#102">left</a> &gt;= <a href="#102">right</a>)
 <a href=#103 id=103 data-nosnippet>103</a>}
 <a href=#104 id=104 data-nosnippet>104</a>
 <a href=#105 id=105 data-nosnippet>105</a><span class="attr">#[derive(<a href="https://doc.rust-lang.org/nightly/core/clone/derive.Clone.html">Clone</a>, <a href="https://doc.rust-lang.org/nightly/core/marker/derive.Copy.html">Copy</a>)]
@@ -310,7 +310,7 @@
 <a href=#232 id=232 data-nosnippet>232</a>            }
 <a href=#233 id=233 data-nosnippet>233</a>            <a href="#201">lo</a> += <span class="number">7</span>;
 <a href=#234 id=234 data-nosnippet>234</a>        }
-<a href=#235 id=235 data-nosnippet>235</a>        <a href="convex.rs.html#322-346">first_true</a>(<a href="#201">lo</a>, <a href="#202">hi</a>, <span class="number">1</span>, |row| {
+<a href=#235 id=235 data-nosnippet>235</a>        <a href="convex.rs.html#264-288">first_true</a>(<a href="#201">lo</a>, <a href="#202">hi</a>, <span class="number">1</span>, |row| {
 <a href=#236 id=236 data-nosnippet>236</a>            <a class="self" href="#198">self</a>.<a href="#193-195">value</a>::&lt;<a href="#197">REVERSE</a>&gt;(<a href="#235">row</a>, <a href="#199">new</a>) &gt; <a class="self" href="#198">self</a>.<a href="#193-195">value</a>::&lt;<a href="#197">REVERSE</a>&gt;(<a href="#235">row</a>, <a href="#200">old</a>)
 <a href=#237 id=237 data-nosnippet>237</a>        })
 <a href=#238 id=238 data-nosnippet>238</a>    }

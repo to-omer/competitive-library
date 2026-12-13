@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["area_of_union_of_circles","circle_convex_hull"],"struct":["CircleArc"]};

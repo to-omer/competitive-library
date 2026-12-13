@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Ccw"],"trait":["Ccwable"]};
+window.SIDEBAR_ITEMS = {"enum":["Ccw"],"macro":[["impl_float_ccwable",1]],"trait":["Ccwable"]};

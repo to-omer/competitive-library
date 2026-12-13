@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["minimum_enclosing_circle","test_minimum_enclosing_circle"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"mod":["all_furthest_neighbors","closest_pair","convex_layers","count_points_in_triangle","euclidean_mst","furthest_pair","manhattanmst","minimum_enclosing_circle","sort_points_by_argument","static_convex_hull"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["Circle"]};
+window.SIDEBAR_ITEMS = {"enum":["CircleRelation"],"struct":["Circle"]};

@@ -76,52 +76,195 @@
   });
 </script>
 
-</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/geometry/</div>mod.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use crate</span>::{
-<a href=#2 id=2 data-nosnippet>2</a>    algebra::{<a href="../algebra/operations.rs.html#1256-1258">ArrayOperation</a>, <a href="../algebra/magma.rs.html#181-220">Invertible</a>, <a href="../algebra/ring.rs.html#94-107">Ring</a>, <a href="../algebra/ring.rs.html#8-92">SemiRing</a>},
-<a href=#3 id=3 data-nosnippet>3</a>    <a href="../algorithm/sort.rs.html#47-70">algorithm::SliceSortExt</a>,
-<a href=#4 id=4 data-nosnippet>4</a>    data_structure::{<a href="../data_structure/binary_indexed_tree.rs.html#4-10">BinaryIndexedTree</a>, <a href="../data_structure/static_search.rs.html#779-783">StaticSearch</a>},
-<a href=#5 id=5 data-nosnippet>5</a>    num::{<a href="../num/complex.rs.html#9-12">Complex</a>, <a href="../num/float.rs.html#10-114">Float</a>, <a href="../num/zero_one.rs.html#1-14">Zero</a>},
-<a href=#6 id=6 data-nosnippet>6</a>    tools::{<a href="../tools/totalord.rs.html#17">TotalOrd</a>, <a href="../tools/avx_helper.rs.html#36-51">prefetch_block</a>},
-<a href=#7 id=7 data-nosnippet>7</a>};
-<a href=#8 id=8 data-nosnippet>8</a>
-<a href=#9 id=9 data-nosnippet>9</a><span class="attr">#[codesnip::entry(<span class="string">"Approx"</span>)]
-<a href=#10 id=10 data-nosnippet>10</a></span><span class="kw">pub use </span><span class="self">self</span>::approx::{<a href="approx.rs.html#57-59">Approx</a>, <a href="approx.rs.html#3-6">ApproxOrd</a>};
-<a href=#11 id=11 data-nosnippet>11</a><span class="attr">#[codesnip::entry(<span class="string">"area_of_union_of_rectangles"</span>)]
-<a href=#12 id=12 data-nosnippet>12</a></span><span class="kw">pub use </span><a href="area_of_union_of_rectangles.rs.html#6-44"><span class="self">self</span>::area_of_union_of_rectangles::area_of_union_of_rectangles</a>;
-<a href=#13 id=13 data-nosnippet>13</a><span class="attr">#[codesnip::entry(<span class="string">"Ccw"</span>)]
-<a href=#14 id=14 data-nosnippet>14</a></span><span class="kw">pub use </span><span class="self">self</span>::ccw::{<a href="ccw.rs.html#22-33">Ccw</a>, <a href="ccw.rs.html#7-10">Ccwable</a>};
-<a href=#15 id=15 data-nosnippet>15</a><span class="attr">#[codesnip::entry(<span class="string">"Circle"</span>)]
-<a href=#16 id=16 data-nosnippet>16</a></span><span class="kw">pub use </span><a href="circle.rs.html#4-7"><span class="self">self</span>::circle::Circle</a>;
-<a href=#17 id=17 data-nosnippet>17</a><span class="attr">#[codesnip::entry(<span class="string">"closest_pair"</span>)]
-<a href=#18 id=18 data-nosnippet>18</a></span><span class="kw">pub use </span><a href="closest_pair.rs.html#3-7"><span class="self">self</span>::closest_pair::closest_pair</a>;
-<a href=#19 id=19 data-nosnippet>19</a><span class="attr">#[codesnip::entry(<span class="string">"ConvexHull"</span>)]
-<a href=#20 id=20 data-nosnippet>20</a></span><span class="kw">pub use </span><a href="convex_hull.rs.html#9-11"><span class="self">self</span>::convex_hull::ConvexHull</a>;
-<a href=#21 id=21 data-nosnippet>21</a><span class="attr">#[codesnip::entry(<span class="string">"Line"</span>)]
-<a href=#22 id=22 data-nosnippet>22</a></span><span class="kw">pub use </span><span class="self">self</span>::line::{<a href="line.rs.html#4-7">Line</a>, <a href="line.rs.html#48-51">LineSegment</a>};
-<a href=#23 id=23 data-nosnippet>23</a><span class="attr">#[codesnip::entry(<span class="string">"polygon"</span>)]
-<a href=#24 id=24 data-nosnippet>24</a></span><span class="kw">pub use </span><span class="self">self</span>::polygon::{<a href="polygon.rs.html#5-12">polygon_area2</a>, <a href="polygon.rs.html#24-34">polygon_centroid</a>, <a href="polygon.rs.html#15-21">polygon_edge_moments</a>, <a href="polygon.rs.html#37-48">polygon_moments</a>};
-<a href=#25 id=25 data-nosnippet>25</a><span class="attr">#[codesnip::entry(<span class="string">"StaticRectangleAddRectangleSum"</span>)]
-<a href=#26 id=26 data-nosnippet>26</a></span><span class="kw">pub use </span><a href="static_rectangle_add_rectangle_sum.rs.html#5-11"><span class="self">self</span>::static_rectangle_add_rectangle_sum::StaticRectangleAddRectangleSum</a>;
-<a href=#27 id=27 data-nosnippet>27</a>
-<a href=#28 id=28 data-nosnippet>28</a><span class="attr">#[codesnip::entry(<span class="string">"Approx"</span>)]
-<a href=#29 id=29 data-nosnippet>29</a></span><span class="kw">mod </span><a href="approx.rs.html#1-84">approx</a>;
-<a href=#30 id=30 data-nosnippet>30</a><span class="attr">#[codesnip::entry(<span class="string">"area_of_union_of_rectangles"</span>, include(<span class="string">"sort"</span>, <span class="string">"avx_helper"</span>))]
-<a href=#31 id=31 data-nosnippet>31</a></span><span class="kw">mod </span><a href="area_of_union_of_rectangles.rs.html#1-299">area_of_union_of_rectangles</a>;
-<a href=#32 id=32 data-nosnippet>32</a><span class="attr">#[codesnip::entry(<span class="string">"Ccw"</span>, include(<span class="string">"Approx"</span>, <span class="string">"Complex"</span>, <span class="string">"zero_one"</span>))]
-<a href=#33 id=33 data-nosnippet>33</a></span><span class="kw">mod </span><a href="ccw.rs.html#1-77">ccw</a>;
-<a href=#34 id=34 data-nosnippet>34</a><span class="attr">#[codesnip::entry(<span class="string">"Circle"</span>, include(<span class="string">"Ccw"</span>))]
-<a href=#35 id=35 data-nosnippet>35</a></span><span class="kw">mod </span><a href="circle.rs.html#1-32">circle</a>;
-<a href=#36 id=36 data-nosnippet>36</a><span class="attr">#[codesnip::entry(<span class="string">"closest_pair"</span>, include(<span class="string">"Complex"</span>, <span class="string">"TotalOrd"</span>))]
-<a href=#37 id=37 data-nosnippet>37</a></span><span class="kw">mod </span><a href="closest_pair.rs.html#1-38">closest_pair</a>;
-<a href=#38 id=38 data-nosnippet>38</a><span class="attr">#[codesnip::entry(<span class="string">"ConvexHull"</span>, include(<span class="string">"Complex"</span>, <span class="string">"TotalOrd"</span>))]
-<a href=#39 id=39 data-nosnippet>39</a></span><span class="kw">mod </span><a href="convex_hull.rs.html#1-341">convex_hull</a>;
-<a href=#40 id=40 data-nosnippet>40</a><span class="attr">#[codesnip::entry(<span class="string">"Line"</span>, include(<span class="string">"Ccw"</span>))]
-<a href=#41 id=41 data-nosnippet>41</a></span><span class="kw">mod </span><a href="line.rs.html#1-125">line</a>;
-<a href=#42 id=42 data-nosnippet>42</a><span class="attr">#[codesnip::entry(<span class="string">"polygon"</span>, include(<span class="string">"Approx"</span>, <span class="string">"Complex"</span>))]
-<a href=#43 id=43 data-nosnippet>43</a></span><span class="kw">mod </span><a href="polygon.rs.html#1-130">polygon</a>;
-<a href=#44 id=44 data-nosnippet>44</a><span class="attr">#[codesnip::entry(
-<a href=#45 id=45 data-nosnippet>45</a>    <span class="string">"StaticRectangleAddRectangleSum"</span>,
-<a href=#46 id=46 data-nosnippet>46</a>    include(<span class="string">"BinaryIndexedTree"</span>, <span class="string">"StaticSearch"</span>, <span class="string">"sort"</span>, <span class="string">"ring"</span>, <span class="string">"ArrayOperation"</span>)
-<a href=#47 id=47 data-nosnippet>47</a>)]
-<a href=#48 id=48 data-nosnippet>48</a></span><span class="kw">mod </span><a href="static_rectangle_add_rectangle_sum.rs.html#1-188">static_rectangle_add_rectangle_sum</a>;
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/geometry/</div>mod.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="attr">#[codesnip::entry(<span class="string">"angle"</span>)]
+<a href=#2 id=2 data-nosnippet>2</a></span><span class="kw">pub use </span><span class="self">self</span>::angle::{
+<a href=#3 id=3 data-nosnippet>3</a>    <a href="angle.rs.html#8-17">angle_intersection</a>, <a href="angle.rs.html#47-58">directed_edges_by_angle</a>, <a href="angle.rs.html#19-44">max_collinear_count</a>, <a href="angle.rs.html#85-115">max_squared_norm_subset_sum</a>,
+<a href=#4 id=4 data-nosnippet>4</a>    <a href="angle.rs.html#61-82">projection_order_swaps</a>,
+<a href=#5 id=5 data-nosnippet>5</a>};
+<a href=#6 id=6 data-nosnippet>6</a><span class="attr">#[codesnip::entry(<span class="string">"Approx"</span>)]
+<a href=#7 id=7 data-nosnippet>7</a></span><span class="kw">pub use </span><span class="self">self</span>::approx::{<a href="approx.rs.html#58-60">Approx</a>, <a href="approx.rs.html#4-7">ApproxOrd</a>};
+<a href=#8 id=8 data-nosnippet>8</a><span class="attr">#[codesnip::entry(<span class="string">"area_of_union_of_rectangles"</span>)]
+<a href=#9 id=9 data-nosnippet>9</a></span><span class="kw">pub use </span><a href="area_of_union_of_rectangles.rs.html#6-47"><span class="self">self</span>::area_of_union_of_rectangles::area_of_union_of_rectangles</a>;
+<a href=#10 id=10 data-nosnippet>10</a><span class="attr">#[codesnip::entry(<span class="string">"Ccw"</span>)]
+<a href=#11 id=11 data-nosnippet>11</a></span><span class="kw">pub use </span><span class="self">self</span>::ccw::{<a href="ccw.rs.html#65-76">Ccw</a>, <a href="ccw.rs.html#7-18">Ccwable</a>};
+<a href=#12 id=12 data-nosnippet>12</a><span class="attr">#[codesnip::entry(<span class="string">"Circle"</span>)]
+<a href=#13 id=13 data-nosnippet>13</a></span><span class="kw">pub use </span><span class="self">self</span>::circle::{<a href="circle.rs.html#5-8">Circle</a>, <a href="circle.rs.html#11-18">CircleRelation</a>};
+<a href=#14 id=14 data-nosnippet>14</a><span class="attr">#[codesnip::entry(<span class="string">"Circle"</span>)]
+<a href=#15 id=15 data-nosnippet>15</a></span><span class="kw">pub use </span><span class="self">self</span>::circle_set::{<a href="circle_set.rs.html#5-9">CircleArc</a>, <a href="circle_set.rs.html#93-144">area_of_union_of_circles</a>, <a href="circle_set.rs.html#12-91">circle_convex_hull</a>};
+<a href=#16 id=16 data-nosnippet>16</a><span class="attr">#[codesnip::entry(<span class="string">"closest_pair"</span>)]
+<a href=#17 id=17 data-nosnippet>17</a></span><span class="kw">pub use </span><a href="closest_pair.rs.html#5-20"><span class="self">self</span>::closest_pair::closest_pair</a>;
+<a href=#18 id=18 data-nosnippet>18</a><span class="attr">#[codesnip::entry(<span class="string">"closest_pair_3d"</span>)]
+<a href=#19 id=19 data-nosnippet>19</a></span><span class="kw">pub use </span><a href="closest_pair_3d.rs.html#5-54"><span class="self">self</span>::closest_pair_3d::closest_pair_3d</a>;
+<a href=#20 id=20 data-nosnippet>20</a><span class="attr">#[codesnip::entry(<span class="string">"closest_pair_integer"</span>)]
+<a href=#21 id=21 data-nosnippet>21</a></span><span class="kw">pub use </span><a href="closest_pair_integer.rs.html#4-107"><span class="self">self</span>::closest_pair_integer::closest_pair_integer</a>;
+<a href=#22 id=22 data-nosnippet>22</a><span class="attr">#[codesnip::entry(<span class="string">"ConvexHull"</span>)]
+<a href=#23 id=23 data-nosnippet>23</a></span><span class="kw">pub use </span><span class="self">self</span>::convex_hull::{
+<a href=#24 id=24 data-nosnippet>24</a>    <a href="convex_hull.rs.html#9-11">ConvexHull</a>, <a href="convex_hull.rs.html#456-461">convex_hull_boundary</a>, <a href="convex_hull.rs.html#464-515">lower_integer_hull</a>, <a href="convex_hull.rs.html#520-583">lower_lattice_hull</a>, <a href="convex_hull.rs.html#587-596">minimum_slope_sum</a>,
+<a href=#25 id=25 data-nosnippet>25</a>};
+<a href=#26 id=26 data-nosnippet>26</a><span class="attr">#[codesnip::entry(<span class="string">"ConvexHull3D"</span>)]
+<a href=#27 id=27 data-nosnippet>27</a></span><span class="kw">pub use </span><a href="convex_hull_3d.rs.html#5-8"><span class="self">self</span>::convex_hull_3d::ConvexHull3D</a>;
+<a href=#28 id=28 data-nosnippet>28</a><span class="attr">#[codesnip::entry(<span class="string">"convex_layers"</span>)]
+<a href=#29 id=29 data-nosnippet>29</a></span><span class="kw">pub use </span><a href="convex_layers.rs.html#5-58"><span class="self">self</span>::convex_layers::convex_layers</a>;
+<a href=#30 id=30 data-nosnippet>30</a><span class="attr">#[codesnip::entry(<span class="string">"TrianglePointCounter"</span>)]
+<a href=#31 id=31 data-nosnippet>31</a></span><span class="kw">pub use </span><a href="count_points_in_triangle.rs.html#5-9"><span class="self">self</span>::count_points_in_triangle::TrianglePointCounter</a>;
+<a href=#32 id=32 data-nosnippet>32</a><span class="attr">#[codesnip::entry(<span class="string">"DelaunayTriangulation"</span>)]
+<a href=#33 id=33 data-nosnippet>33</a></span><span class="kw">pub use </span><span class="self">self</span>::delaunay::{<a href="delaunay.rs.html#5-9">DelaunayTriangulation</a>, <a href="delaunay.rs.html#214-235">euclidean_mst</a>};
+<a href=#34 id=34 data-nosnippet>34</a><span class="attr">#[codesnip::entry(<span class="string">"DynamicConvexHull"</span>)]
+<a href=#35 id=35 data-nosnippet>35</a></span><span class="kw">pub use </span><a href="dynamic_convex_hull.rs.html#5-9"><span class="self">self</span>::dynamic_convex_hull::DynamicConvexHull</a>;
+<a href=#36 id=36 data-nosnippet>36</a><span class="attr">#[codesnip::entry(<span class="string">"furthest_pair"</span>)]
+<a href=#37 id=37 data-nosnippet>37</a></span><span class="kw">pub use </span><a href="furthest_pair.rs.html#6-33"><span class="self">self</span>::furthest_pair::furthest_pair</a>;
+<a href=#38 id=38 data-nosnippet>38</a><span class="attr">#[codesnip::entry(<span class="string">"half_plane"</span>)]
+<a href=#39 id=39 data-nosnippet>39</a></span><span class="kw">pub use </span><span class="self">self</span>::half_plane::{<a href="half_plane.rs.html#4-8">HalfPlaneBoundary</a>, <a href="half_plane.rs.html#178-181">HalfPlanePolygon</a>, <a href="half_plane.rs.html#13-176">intersect_half_planes</a>};
+<a href=#40 id=40 data-nosnippet>40</a><span class="attr">#[codesnip::entry(<span class="string">"IncrementalConvexHull"</span>)]
+<a href=#41 id=41 data-nosnippet>41</a></span><span class="kw">pub use </span><a href="incremental_convex_hull.rs.html#8-11"><span class="self">self</span>::incremental_convex_hull::IncrementalConvexHull</a>;
+<a href=#42 id=42 data-nosnippet>42</a><span class="attr">#[codesnip::entry(<span class="string">"intersecting_segment_pairs"</span>)]
+<a href=#43 id=43 data-nosnippet>43</a></span><span class="kw">pub use </span><a href="intersecting_segment_pairs.rs.html#6-141"><span class="self">self</span>::intersecting_segment_pairs::intersecting_segment_pairs</a>;
+<a href=#44 id=44 data-nosnippet>44</a><span class="attr">#[codesnip::entry(<span class="string">"lattice_point_sums"</span>)]
+<a href=#45 id=45 data-nosnippet>45</a></span><span class="kw">pub use </span><a href="lattice_point_sums.rs.html#7-109"><span class="self">self</span>::lattice_point_sums::lattice_point_sums</a>;
+<a href=#46 id=46 data-nosnippet>46</a><span class="attr">#[codesnip::entry(<span class="string">"Line"</span>)]
+<a href=#47 id=47 data-nosnippet>47</a></span><span class="kw">pub use </span><span class="self">self</span>::line::{<a href="line.rs.html#4-7">Line</a>, <a href="line.rs.html#73-76">LineSegment</a>};
+<a href=#48 id=48 data-nosnippet>48</a><span class="attr">#[codesnip::entry(<span class="string">"manhattan_nearest_neighbors"</span>)]
+<a href=#49 id=49 data-nosnippet>49</a></span><span class="kw">pub use </span><a href="manhattan.rs.html#5-50"><span class="self">self</span>::manhattan::manhattan_nearest_neighbors</a>;
+<a href=#50 id=50 data-nosnippet>50</a><span class="attr">#[codesnip::entry(<span class="string">"manhattan_mst"</span>)]
+<a href=#51 id=51 data-nosnippet>51</a></span><span class="kw">pub use </span><a href="manhattan_mst.rs.html#6-65"><span class="self">self</span>::manhattan_mst::manhattan_mst</a>;
+<a href=#52 id=52 data-nosnippet>52</a><span class="attr">#[codesnip::entry(<span class="string">"max_points_in_disk"</span>)]
+<a href=#53 id=53 data-nosnippet>53</a></span><span class="kw">pub use </span><span class="self">self</span>::max_points_in_disk::{<a href="max_points_in_disk.rs.html#4-50">max_points_in_disk</a>, <a href="max_points_in_disk.rs.html#52-86">max_points_in_disk_integer</a>};
+<a href=#54 id=54 data-nosnippet>54</a><span class="attr">#[codesnip::entry(<span class="string">"Circle"</span>)]
+<a href=#55 id=55 data-nosnippet>55</a></span><span class="kw">pub use </span><a href="minimum_enclosing_circle.rs.html#5-9"><span class="self">self</span>::minimum_enclosing_circle::MinimumEnclosingCircle</a>;
+<a href=#56 id=56 data-nosnippet>56</a><span class="attr">#[codesnip::entry(<span class="string">"orthogonal_intersections"</span>)]
+<a href=#57 id=57 data-nosnippet>57</a></span><span class="kw">pub use </span><a href="orthogonal_intersections.rs.html#4-36"><span class="self">self</span>::orthogonal_intersections::count_orthogonal_intersections</a>;
+<a href=#58 id=58 data-nosnippet>58</a><span class="attr">#[codesnip::entry(<span class="string">"planar"</span>)]
+<a href=#59 id=59 data-nosnippet>59</a></span><span class="kw">pub use </span><span class="self">self</span>::planar::{<a href="planar.rs.html#8-12">PlanarLocation</a>, <a href="planar.rs.html#14-21">PointLocation</a>};
+<a href=#60 id=60 data-nosnippet>60</a><span class="attr">#[codesnip::entry(<span class="string">"PlanarFaces"</span>)]
+<a href=#61 id=61 data-nosnippet>61</a></span><span class="kw">pub use </span><a href="planar_faces.rs.html#4-8"><span class="self">self</span>::planar_faces::PlanarFaces</a>;
+<a href=#62 id=62 data-nosnippet>62</a><span class="attr">#[codesnip::entry(<span class="string">"polygon"</span>)]
+<a href=#63 id=63 data-nosnippet>63</a></span><span class="kw">pub use </span><span class="self">self</span>::polygon::{<a href="polygon.rs.html#49-53">Containment</a>, <a href="polygon.rs.html#5">Polygon</a>, <a href="polygon.rs.html#156-161">area_of_union_of_polygons</a>, <a href="polygon.rs.html#164-184">split_polygon_indices</a>};
+<a href=#64 id=64 data-nosnippet>64</a><span class="attr">#[codesnip::entry(<span class="string">"range_closest_pair"</span>)]
+<a href=#65 id=65 data-nosnippet>65</a></span><span class="kw">pub use </span><a href="range_closest_pair.rs.html#5-63"><span class="self">self</span>::range_closest_pair::closest_pairs_in_ranges</a>;
+<a href=#66 id=66 data-nosnippet>66</a><span class="attr">#[codesnip::entry(<span class="string">"rectangle"</span>)]
+<a href=#67 id=67 data-nosnippet>67</a></span><span class="kw">pub use </span><span class="self">self</span>::rectangle::{
+<a href=#68 id=68 data-nosnippet>68</a>    <a href="rectangle.rs.html#51-54">OriginRectangleUnion</a>, <a href="rectangle.rs.html#7-26">interval_union_length</a>, <a href="rectangle.rs.html#110-122">origin_cuboid_union_volume</a>, <a href="rectangle.rs.html#29-47">rectangle_fits</a>,
+<a href=#69 id=69 data-nosnippet>69</a>};
+<a href=#70 id=70 data-nosnippet>70</a><span class="attr">#[codesnip::entry(<span class="string">"Point3D"</span>)]
+<a href=#71 id=71 data-nosnippet>71</a></span><span class="kw">pub use </span><span class="self">self</span>::space::{<a href="space.rs.html#118-121">Line3D</a>, <a href="space.rs.html#124-127">Plane3D</a>, <a href="space.rs.html#5-9">Point3D</a>};
+<a href=#72 id=72 data-nosnippet>72</a><span class="attr">#[codesnip::entry(<span class="string">"StaticRectangleAddRectangleSum"</span>)]
+<a href=#73 id=73 data-nosnippet>73</a></span><span class="kw">pub use </span><a href="static_rectangle_add_rectangle_sum.rs.html#6-12"><span class="self">self</span>::static_rectangle_add_rectangle_sum::StaticRectangleAddRectangleSum</a>;
+<a href=#74 id=74 data-nosnippet>74</a><span class="attr">#[codesnip::entry(<span class="string">"triangle"</span>)]
+<a href=#75 id=75 data-nosnippet>75</a></span><span class="kw">pub use </span><a href="triangle.rs.html#4"><span class="self">self</span>::triangle::Triangle</a>;
+<a href=#76 id=76 data-nosnippet>76</a><span class="kw">use crate</span>::{
+<a href=#77 id=77 data-nosnippet>77</a>    algebra::{
+<a href=#78 id=78 data-nosnippet>78</a>        <a href="../algebra/operations.rs.html#243-248">AdditiveOperation</a>, <a href="../algebra/operations.rs.html#1256-1258">ArrayOperation</a>, <a href="../algebra/magma.rs.html#21-46">Associative</a>, <a href="../algebra/lazy_map.rs.html#78-80">EmptyAggActLazy</a>, <a href="../algebra/magma.rs.html#83-86">ExpBits</a>, <a href="../algebra/magma.rs.html#181-220">Invertible</a>,
+<a href=#79 id=79 data-nosnippet>79</a>        <a href="../algebra/magma.rs.html#4-18">Magma</a>, <a href="../algebra/operations.rs.html#12-17">MaxOperation</a>, <a href="../algebra/operations.rs.html#69-74">MinOperation</a>, <a href="../algebra/magma.rs.html#145-176">Monoid</a>, <a href="../algebra/ring.rs.html#94-107">Ring</a>, <a href="../algebra/ring.rs.html#8-92">SemiRing</a>, <a href="../algebra/magma.rs.html#54-81">Unital</a>,
+<a href=#80 id=80 data-nosnippet>80</a>    },
+<a href=#81 id=81 data-nosnippet>81</a>    algorithm::{<a href="../algorithm/sort.rs.html#3-6">RadixSortKey</a>, <a href="../algorithm/sort.rs.html#48-71">SliceSortExt</a>, <a href="../algorithm/smawk.rs.html#2-60">smawk</a>},
+<a href=#82 id=82 data-nosnippet>82</a>    data_structure::{
+<a href=#83 id=83 data-nosnippet>83</a>        <a href="../data_structure/binary_indexed_tree.rs.html#4-10">BinaryIndexedTree</a>, <a href="../data_structure/implicit_avl_tree.rs.html#13-24">ImplicitAvlTree</a>, <a href="../data_structure/persistent_segment_tree.rs.html#39-46">PersistentSegmentTree</a>, <a href="../data_structure/persistent_segment_tree.rs.html#23">PersistentSegmentTreeVersion</a>,
+<a href=#84 id=84 data-nosnippet>84</a>        <a href="../data_structure/static_search.rs.html#27-31">SimdKey</a>, <a href="../data_structure/static_search.rs.html#779-783">StaticSearch</a>, <a href="../data_structure/union_find.rs.html#522">UnionFind</a>,
+<a href=#85 id=85 data-nosnippet>85</a>    },
+<a href=#86 id=86 data-nosnippet>86</a>    <a href="../math/floor_sum.rs.html#291-326">math::floor_monoid_product</a>,
+<a href=#87 id=87 data-nosnippet>87</a>    num::{<a href="../num/integer.rs.html#356-380">BinaryRepr</a>, <a href="../num/bounded.rs.html#2-17">Bounded</a>, <a href="../num/complex.rs.html#9-12">Complex</a>, <a href="../num/float.rs.html#10-114">Float</a>, <a href="../num/integer.rs.html#18-51">IntBase</a>, <a href="../num/zero_one.rs.html#15-28">One</a>, <a href="../num/integer.rs.html#136-167">Signed</a>, <a href="../num/integer.rs.html#81-133">Unsigned</a>, <a href="../num/float.rs.html#416">WithEpsilon</a>, <a href="../num/zero_one.rs.html#1-14">Zero</a>},
+<a href=#88 id=88 data-nosnippet>88</a>    tools::{<a href="../tools/totalord.rs.html#17">TotalOrd</a>, <a href="../tools/xorshift.rs.html#12-14">Xorshift</a>, <a href="../tools/avx_helper.rs.html#36-51">prefetch_block</a>},
+<a href=#89 id=89 data-nosnippet>89</a>};
+<a href=#90 id=90 data-nosnippet>90</a><span class="attr">#[codesnip::entry(<span class="string">"all_furthest_neighbors"</span>, include(<span class="string">"polygon"</span>, <span class="string">"smawk"</span>))]
+<a href=#91 id=91 data-nosnippet>91</a></span><span class="kw">mod </span><a href="all_furthest_neighbors.rs.html#1-30">all_furthest_neighbors</a>;
+<a href=#92 id=92 data-nosnippet>92</a><span class="attr">#[codesnip::entry(<span class="string">"angle"</span>, include(<span class="string">"Complex"</span>))]
+<a href=#93 id=93 data-nosnippet>93</a></span><span class="kw">mod </span><a href="angle.rs.html#1-234">angle</a>;
+<a href=#94 id=94 data-nosnippet>94</a><span class="attr">#[codesnip::entry(<span class="string">"Approx"</span>, include(<span class="string">"float"</span>))]
+<a href=#95 id=95 data-nosnippet>95</a></span><span class="kw">mod </span><a href="approx.rs.html#1-89">approx</a>;
+<a href=#96 id=96 data-nosnippet>96</a><span class="attr">#[codesnip::entry(
+<a href=#97 id=97 data-nosnippet>97</a>    <span class="string">"area_of_union_of_rectangles"</span>,
+<a href=#98 id=98 data-nosnippet>98</a>    include(<span class="string">"integer"</span>, <span class="string">"sort"</span>, <span class="string">"avx_helper"</span>)
+<a href=#99 id=99 data-nosnippet>99</a>)]
+<a href=#100 id=100 data-nosnippet>100</a></span><span class="kw">mod </span><a href="area_of_union_of_rectangles.rs.html#1-319">area_of_union_of_rectangles</a>;
+<a href=#101 id=101 data-nosnippet>101</a><span class="attr">#[codesnip::entry(<span class="string">"Ccw"</span>, include(<span class="string">"Approx"</span>, <span class="string">"Complex"</span>))]
+<a href=#102 id=102 data-nosnippet>102</a></span><span class="kw">mod </span><a href="ccw.rs.html#1-122">ccw</a>;
+<a href=#103 id=103 data-nosnippet>103</a><span class="attr">#[codesnip::entry(<span class="string">"Circle"</span>, include(<span class="string">"Line"</span>, <span class="string">"Xorshift"</span>))]
+<a href=#104 id=104 data-nosnippet>104</a></span><span class="kw">mod </span><a href="circle.rs.html#1-334">circle</a>;
+<a href=#105 id=105 data-nosnippet>105</a><span class="attr">#[codesnip::entry(<span class="string">"Circle"</span>)]
+<a href=#106 id=106 data-nosnippet>106</a></span><span class="kw">mod </span><a href="circle_set.rs.html#1-245">circle_set</a>;
+<a href=#107 id=107 data-nosnippet>107</a><span class="attr">#[codesnip::entry(<span class="string">"closest_pair"</span>, include(<span class="string">"Complex"</span>, <span class="string">"TotalOrd"</span>))]
+<a href=#108 id=108 data-nosnippet>108</a></span><span class="kw">mod </span><a href="closest_pair.rs.html#1-123">closest_pair</a>;
+<a href=#109 id=109 data-nosnippet>109</a><span class="attr">#[codesnip::entry(<span class="string">"closest_pair_3d"</span>, include(<span class="string">"Point3D"</span>, <span class="string">"integer"</span>, <span class="string">"Xorshift"</span>))]
+<a href=#110 id=110 data-nosnippet>110</a></span><span class="kw">mod </span><a href="closest_pair_3d.rs.html#1-105">closest_pair_3d</a>;
+<a href=#111 id=111 data-nosnippet>111</a><span class="attr">#[codesnip::entry(
+<a href=#112 id=112 data-nosnippet>112</a>    <span class="string">"closest_pair_integer"</span>,
+<a href=#113 id=113 data-nosnippet>113</a>    include(<span class="string">"Complex"</span>, <span class="string">"integer"</span>, <span class="string">"Xorshift"</span>, <span class="string">"sort"</span>)
+<a href=#114 id=114 data-nosnippet>114</a>)]
+<a href=#115 id=115 data-nosnippet>115</a></span><span class="kw">mod </span><a href="closest_pair_integer.rs.html#1-107">closest_pair_integer</a>;
+<a href=#116 id=116 data-nosnippet>116</a><span class="attr">#[codesnip::entry(<span class="string">"ConvexHull"</span>, include(<span class="string">"polygon"</span>, <span class="string">"TotalOrd"</span>, <span class="string">"integer"</span>))]
+<a href=#117 id=117 data-nosnippet>117</a></span><span class="kw">mod </span><a href="convex_hull.rs.html#1-1269">convex_hull</a>;
+<a href=#118 id=118 data-nosnippet>118</a><span class="attr">#[codesnip::entry(<span class="string">"ConvexHull3D"</span>, include(<span class="string">"integer"</span>, <span class="string">"Point3D"</span>, <span class="string">"Xorshift"</span>))]
+<a href=#119 id=119 data-nosnippet>119</a></span><span class="kw">mod </span><a href="convex_hull_3d.rs.html#1-234">convex_hull_3d</a>;
+<a href=#120 id=120 data-nosnippet>120</a><span class="attr">#[codesnip::entry(<span class="string">"convex_layers"</span>, include(<span class="string">"Complex"</span>))]
+<a href=#121 id=121 data-nosnippet>121</a></span><span class="kw">mod </span><a href="convex_layers.rs.html#1-353">convex_layers</a>;
+<a href=#122 id=122 data-nosnippet>122</a><span class="attr">#[codesnip::entry(<span class="string">"TrianglePointCounter"</span>, include(<span class="string">"Complex"</span>))]
+<a href=#123 id=123 data-nosnippet>123</a></span><span class="kw">mod </span><a href="count_points_in_triangle.rs.html#1-72">count_points_in_triangle</a>;
+<a href=#124 id=124 data-nosnippet>124</a><span class="attr">#[codesnip::entry(<span class="string">"DelaunayTriangulation"</span>, include(<span class="string">"Complex"</span>, <span class="string">"UnionFind"</span>))]
+<a href=#125 id=125 data-nosnippet>125</a></span><span class="kw">mod </span><a href="delaunay.rs.html#1-274">delaunay</a>;
+<a href=#126 id=126 data-nosnippet>126</a><span class="attr">#[codesnip::entry(<span class="string">"DynamicConvexHull"</span>, include(<span class="string">"Complex"</span>))]
+<a href=#127 id=127 data-nosnippet>127</a></span><span class="kw">mod </span><a href="dynamic_convex_hull.rs.html#1-271">dynamic_convex_hull</a>;
+<a href=#128 id=128 data-nosnippet>128</a><span class="attr">#[codesnip::entry(<span class="string">"furthest_pair"</span>, include(<span class="string">"ConvexHull"</span>, <span class="string">"sort"</span>))]
+<a href=#129 id=129 data-nosnippet>129</a></span><span class="kw">mod </span><a href="furthest_pair.rs.html#1-33">furthest_pair</a>;
+<a href=#130 id=130 data-nosnippet>130</a><span class="attr">#[codesnip::entry(<span class="string">"half_plane"</span>, include(<span class="string">"polygon"</span>, <span class="string">"TotalOrd"</span>))]
+<a href=#131 id=131 data-nosnippet>131</a></span><span class="kw">mod </span><a href="half_plane.rs.html#1-423">half_plane</a>;
+<a href=#132 id=132 data-nosnippet>132</a><span class="attr">#[codesnip::entry(<span class="string">"IncrementalConvexHull"</span>, include(<span class="string">"polygon"</span>))]
+<a href=#133 id=133 data-nosnippet>133</a></span><span class="kw">mod </span><a href="incremental_convex_hull.rs.html#1-140">incremental_convex_hull</a>;
+<a href=#134 id=134 data-nosnippet>134</a><span class="attr">#[codesnip::entry(<span class="string">"intersecting_segment_pairs"</span>, include(<span class="string">"Line"</span>, <span class="string">"ImplicitAvlTree"</span>))]
+<a href=#135 id=135 data-nosnippet>135</a></span><span class="kw">mod </span><a href="intersecting_segment_pairs.rs.html#1-185">intersecting_segment_pairs</a>;
+<a href=#136 id=136 data-nosnippet>136</a><span class="attr">#[codesnip::entry(<span class="string">"lattice_point_counts"</span>, include(<span class="string">"polygon"</span>, <span class="string">"integer"</span>))]
+<a href=#137 id=137 data-nosnippet>137</a></span><span class="kw">mod </span><a href="lattice_point_counts.rs.html#1-60">lattice_point_counts</a>;
+<a href=#138 id=138 data-nosnippet>138</a><span class="attr">#[codesnip::entry(<span class="string">"lattice_point_sums"</span>, include(<span class="string">"integer"</span>, <span class="string">"floor_sum"</span>))]
+<a href=#139 id=139 data-nosnippet>139</a></span><span class="kw">mod </span><a href="lattice_point_sums.rs.html#1-326">lattice_point_sums</a>;
+<a href=#140 id=140 data-nosnippet>140</a><span class="attr">#[codesnip::entry(<span class="string">"Line"</span>, include(<span class="string">"Ccw"</span>))]
+<a href=#141 id=141 data-nosnippet>141</a></span><span class="kw">mod </span><a href="line.rs.html#1-215">line</a>;
+<a href=#142 id=142 data-nosnippet>142</a><span class="attr">#[codesnip::entry(
+<a href=#143 id=143 data-nosnippet>143</a>    <span class="string">"manhattan_nearest_neighbors"</span>,
+<a href=#144 id=144 data-nosnippet>144</a>    include(<span class="string">"Complex"</span>, <span class="string">"BinaryIndexedTree"</span>, <span class="string">"MinOperation"</span>)
+<a href=#145 id=145 data-nosnippet>145</a>)]
+<a href=#146 id=146 data-nosnippet>146</a></span><span class="kw">mod </span><a href="manhattan.rs.html#1-78">manhattan</a>;
+<a href=#147 id=147 data-nosnippet>147</a><span class="attr">#[codesnip::entry(
+<a href=#148 id=148 data-nosnippet>148</a>    <span class="string">"manhattan_mst"</span>,
+<a href=#149 id=149 data-nosnippet>149</a>    include(<span class="string">"Complex"</span>, <span class="string">"BinaryIndexedTree"</span>, <span class="string">"MinOperation"</span>, <span class="string">"UnionFind"</span>, <span class="string">"sort"</span>)
+<a href=#150 id=150 data-nosnippet>150</a>)]
+<a href=#151 id=151 data-nosnippet>151</a></span><span class="kw">mod </span><a href="manhattan_mst.rs.html#1-65">manhattan_mst</a>;
+<a href=#152 id=152 data-nosnippet>152</a><span class="attr">#[codesnip::entry(<span class="string">"manhattan_path"</span>, include(<span class="string">"Complex"</span>, <span class="string">"integer"</span>))]
+<a href=#153 id=153 data-nosnippet>153</a></span><span class="kw">mod </span><a href="manhattan_path.rs.html#1-82">manhattan_path</a>;
+<a href=#154 id=154 data-nosnippet>154</a><span class="attr">#[codesnip::entry(<span class="string">"max_points_in_disk"</span>, include(<span class="string">"Ccw"</span>, <span class="string">"integer"</span>))]
+<a href=#155 id=155 data-nosnippet>155</a></span><span class="kw">mod </span><a href="max_points_in_disk.rs.html#1-187">max_points_in_disk</a>;
+<a href=#156 id=156 data-nosnippet>156</a><span class="attr">#[codesnip::entry(<span class="string">"Circle"</span>)]
+<a href=#157 id=157 data-nosnippet>157</a></span><span class="kw">mod </span><a href="minimum_enclosing_circle.rs.html#1-97">minimum_enclosing_circle</a>;
+<a href=#158 id=158 data-nosnippet>158</a><span class="attr">#[codesnip::entry(<span class="string">"normalized_key"</span>, include(<span class="string">"Line"</span>, <span class="string">"integer"</span>))]
+<a href=#159 id=159 data-nosnippet>159</a></span><span class="kw">mod </span><a href="normalized_key.rs.html#1-88">normalized_key</a>;
+<a href=#160 id=160 data-nosnippet>160</a><span class="attr">#[codesnip::entry(
+<a href=#161 id=161 data-nosnippet>161</a>    <span class="string">"orthogonal_intersections"</span>,
+<a href=#162 id=162 data-nosnippet>162</a>    include(<span class="string">"Line"</span>, <span class="string">"BinaryIndexedTree"</span>, <span class="string">"AdditiveOperation"</span>)
+<a href=#163 id=163 data-nosnippet>163</a>)]
+<a href=#164 id=164 data-nosnippet>164</a></span><span class="kw">mod </span><a href="orthogonal_intersections.rs.html#1-36">orthogonal_intersections</a>;
+<a href=#165 id=165 data-nosnippet>165</a><span class="attr">#[codesnip::entry(
+<a href=#166 id=166 data-nosnippet>166</a>    <span class="string">"planar"</span>,
+<a href=#167 id=167 data-nosnippet>167</a>    include(<span class="string">"polygon"</span>, <span class="string">"PlanarFaces"</span>, <span class="string">"PersistentSegmentTree"</span>, <span class="string">"MaxOperation"</span>)
+<a href=#168 id=168 data-nosnippet>168</a>)]
+<a href=#169 id=169 data-nosnippet>169</a></span><span class="kw">mod </span><a href="planar.rs.html#1-431">planar</a>;
+<a href=#170 id=170 data-nosnippet>170</a><span class="attr">#[codesnip::entry(<span class="string">"PlanarFaces"</span>, include(<span class="string">"Ccw"</span>))]
+<a href=#171 id=171 data-nosnippet>171</a></span><span class="kw">mod </span><a href="planar_faces.rs.html#1-98">planar_faces</a>;
+<a href=#172 id=172 data-nosnippet>172</a><span class="attr">#[codesnip::entry(<span class="string">"polygon"</span>, include(<span class="string">"Line"</span>))]
+<a href=#173 id=173 data-nosnippet>173</a></span><span class="kw">mod </span><a href="polygon.rs.html#1-457">polygon</a>;
+<a href=#174 id=174 data-nosnippet>174</a><span class="attr">#[codesnip::entry(
+<a href=#175 id=175 data-nosnippet>175</a>    <span class="string">"range_closest_pair"</span>,
+<a href=#176 id=176 data-nosnippet>176</a>    include(<span class="string">"Complex"</span>, <span class="string">"integer"</span>, <span class="string">"BinaryIndexedTree"</span>, <span class="string">"MinOperation"</span>)
+<a href=#177 id=177 data-nosnippet>177</a>)]
+<a href=#178 id=178 data-nosnippet>178</a></span><span class="kw">mod </span><a href="range_closest_pair.rs.html#1-141">range_closest_pair</a>;
+<a href=#179 id=179 data-nosnippet>179</a><span class="attr">#[codesnip::entry(<span class="string">"rectangle"</span>, include(<span class="string">"zero_one"</span>, <span class="string">"TotalOrd"</span>))]
+<a href=#180 id=180 data-nosnippet>180</a></span><span class="kw">mod </span><a href="rectangle.rs.html#1-221">rectangle</a>;
+<a href=#181 id=181 data-nosnippet>181</a><span class="attr">#[codesnip::entry(<span class="string">"Point3D"</span>, include(<span class="string">"Approx"</span>))]
+<a href=#182 id=182 data-nosnippet>182</a></span><span class="kw">mod </span><a href="space.rs.html#1-270">space</a>;
+<a href=#183 id=183 data-nosnippet>183</a><span class="attr">#[codesnip::entry(
+<a href=#184 id=184 data-nosnippet>184</a>    <span class="string">"StaticRectangleAddRectangleSum"</span>,
+<a href=#185 id=185 data-nosnippet>185</a>    include(<span class="string">"BinaryIndexedTree"</span>, <span class="string">"StaticSearch"</span>, <span class="string">"sort"</span>, <span class="string">"ring"</span>, <span class="string">"ArrayOperation"</span>)
+<a href=#186 id=186 data-nosnippet>186</a>)]
+<a href=#187 id=187 data-nosnippet>187</a></span><span class="kw">mod </span><a href="static_rectangle_add_rectangle_sum.rs.html#1-190">static_rectangle_add_rectangle_sum</a>;
+<a href=#188 id=188 data-nosnippet>188</a><span class="attr">#[codesnip::entry(<span class="string">"tangent_to_three"</span>, include(<span class="string">"Circle"</span>, <span class="string">"Point3D"</span>))]
+<a href=#189 id=189 data-nosnippet>189</a></span><span class="kw">mod </span><a href="tangent_to_three.rs.html#1-137">tangent_to_three</a>;
+<a href=#190 id=190 data-nosnippet>190</a><span class="attr">#[codesnip::entry(<span class="string">"triangle"</span>, include(<span class="string">"Circle"</span>))]
+<a href=#191 id=191 data-nosnippet>191</a></span><span class="kw">mod </span><a href="triangle.rs.html#1-136">triangle</a>;
 </code></pre></div></section></main></body></html>

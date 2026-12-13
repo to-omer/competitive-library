@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["intersecting_segment_pairs","position"]};

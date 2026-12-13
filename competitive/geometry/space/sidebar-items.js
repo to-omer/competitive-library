@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["Line3D","Plane3D","Point3D"]};

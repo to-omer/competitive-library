@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["max_points_in_disk","max_points_in_disk_integer"],"struct":["DiskEvent"]};

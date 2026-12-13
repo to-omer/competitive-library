@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["closest_pair","closest_pair_inner"]};
+window.SIDEBAR_ITEMS = {"fn":["abs_diff","closest_pair","divide_and_conquer"]};

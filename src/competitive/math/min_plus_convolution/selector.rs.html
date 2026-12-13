@@ -77,8 +77,8 @@
 </script>
 
 </head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/math/min_plus_convolution/</div>selector.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{
-<a href=#2 id=2 data-nosnippet>2</a>    <a href="../../num/integer.rs.html#136-167">Signed</a>, <a href="mod.rs.html#172-194">bounded_requirements_from_extrema</a>, <a href="mod.rs.html#24">concave</a>, <a href="mod.rs.html#25">convex</a>, <a href="mod.rs.html#202-257">min_plus_convolution_bounded_ntt</a>,
-<a href=#3 id=3 data-nosnippet>3</a>    <a href="mod.rs.html#61-90">min_plus_convolution_naive</a>, <a href="mod.rs.html#26">monotone</a>, <a href="mod.rs.html#35-43">output_len</a>, <a href="mod.rs.html#28">piecewise_linear</a>, <a href="mod.rs.html#124-139">sparse</a>,
+<a href=#2 id=2 data-nosnippet>2</a>    <a href="../../num/integer.rs.html#136-167">Signed</a>, <a href="mod.rs.html#174-196">bounded_requirements_from_extrema</a>, <a href="mod.rs.html#25">concave</a>, <a href="mod.rs.html#26">convex</a>, <a href="mod.rs.html#204-259">min_plus_convolution_bounded_ntt</a>,
+<a href=#3 id=3 data-nosnippet>3</a>    <a href="mod.rs.html#63-92">min_plus_convolution_naive</a>, <a href="mod.rs.html#27">monotone</a>, <a href="mod.rs.html#37-45">output_len</a>, <a href="mod.rs.html#29">piecewise_linear</a>, <a href="mod.rs.html#126-141">sparse</a>,
 <a href=#4 id=4 data-nosnippet>4</a>};
 <a href=#5 id=5 data-nosnippet>5</a>
 <a href=#6 id=6 data-nosnippet>6</a><span class="attr">#[derive(<a href="https://doc.rust-lang.org/nightly/core/clone/derive.Clone.html">Clone</a>, <a href="https://doc.rust-lang.org/nightly/core/marker/derive.Copy.html">Copy</a>, <a href="https://doc.rust-lang.org/nightly/core/fmt/macros/derive.Debug.html">Debug</a>, <a href="https://doc.rust-lang.org/nightly/core/cmp/derive.Eq.html">Eq</a>, <a href="https://doc.rust-lang.org/nightly/core/cmp/derive.PartialEq.html">PartialEq</a>)]
@@ -266,7 +266,7 @@
 <a href=#188 id=188 data-nosnippet>188</a>    <span class="kw">if let </span>(<a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(a_extrema), <a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(b_extrema)) =
 <a href=#189 id=189 data-nosnippet>189</a>        (<a href="#164">a_characteristics</a>.extrema, <a href="#165">b_characteristics</a>.extrema)
 <a href=#190 id=190 data-nosnippet>190</a>        &amp;&amp; <span class="kw">let </span><a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(requirements) =
-<a href=#191 id=191 data-nosnippet>191</a>            <a href="mod.rs.html#172-194">bounded_requirements_from_extrema</a>(<a href="#162">a_len</a>, <a href="#163">b_len</a>, <a href="#188">a_extrema</a>, <a href="#188">b_extrema</a>)
+<a href=#191 id=191 data-nosnippet>191</a>            <a href="mod.rs.html#174-196">bounded_requirements_from_extrema</a>(<a href="#162">a_len</a>, <a href="#163">b_len</a>, <a href="#188">a_extrema</a>, <a href="#188">b_extrema</a>)
 <a href=#192 id=192 data-nosnippet>192</a>    {
 <a href=#193 id=193 data-nosnippet>193</a>        <span class="comment">// min_plus/bounded: small transforms need a wider margin for encoding
 <a href=#194 id=194 data-nosnippet>194</a>        // overhead; at 2^20 and above the NTT wins from a lower work ratio.
@@ -287,7 +287,7 @@
 <a href=#209 id=209 data-nosnippet>209</a>        <a href="#173">consider</a>(<a href="#171">output</a>, Algorithm::<a href="#13">ConvexMerge</a>);
 <a href=#210 id=210 data-nosnippet>210</a>    } <span class="kw">else if </span><a href="#164">a_characteristics</a>.is_convex
 <a href=#211 id=211 data-nosnippet>211</a>        &amp;&amp; <a href="#165">b_characteristics</a>.finite_count == <a href="#163">b_len</a>
-<a href=#212 id=212 data-nosnippet>212</a>        &amp;&amp; !convex::<a href="convex.rs.html#168-170">use_naive</a>(<a href="#163">b_len</a>, <a href="#162">a_len</a>)
+<a href=#212 id=212 data-nosnippet>212</a>        &amp;&amp; !convex::<a href="convex.rs.html#170-172">use_naive</a>(<a href="#163">b_len</a>, <a href="#162">a_len</a>)
 <a href=#213 id=213 data-nosnippet>213</a>    {
 <a href=#214 id=214 data-nosnippet>214</a>        <a href="#173">consider</a>(
 <a href=#215 id=215 data-nosnippet>215</a>            <a href="#150-152">scaled_work</a>(<span class="number">2</span>, <a href="#171">output</a>),
@@ -295,7 +295,7 @@
 <a href=#217 id=217 data-nosnippet>217</a>        );
 <a href=#218 id=218 data-nosnippet>218</a>    } <span class="kw">else if </span><a href="#165">b_characteristics</a>.is_convex
 <a href=#219 id=219 data-nosnippet>219</a>        &amp;&amp; <a href="#164">a_characteristics</a>.finite_count == <a href="#162">a_len</a>
-<a href=#220 id=220 data-nosnippet>220</a>        &amp;&amp; !convex::<a href="convex.rs.html#168-170">use_naive</a>(<a href="#162">a_len</a>, <a href="#163">b_len</a>)
+<a href=#220 id=220 data-nosnippet>220</a>        &amp;&amp; !convex::<a href="convex.rs.html#170-172">use_naive</a>(<a href="#162">a_len</a>, <a href="#163">b_len</a>)
 <a href=#221 id=221 data-nosnippet>221</a>    {
 <a href=#222 id=222 data-nosnippet>222</a>        <a href="#173">consider</a>(
 <a href=#223 id=223 data-nosnippet>223</a>            <a href="#150-152">scaled_work</a>(<span class="number">2</span>, <a href="#171">output</a>),
@@ -382,7 +382,7 @@
 <a href=#304 id=304 data-nosnippet>304</a>    T::Unsigned: <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryInto.html">TryInto</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
 <a href=#305 id=305 data-nosnippet>305</a>{
 <a href=#306 id=306 data-nosnippet>306</a>    <span class="kw">if </span>(<a href="#301">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">u128</a>) * (<a href="#301">b</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">u128</a>) &lt;= <a href="#156">SMALL_PAIR_COUNT</a> {
-<a href=#307 id=307 data-nosnippet>307</a>        <span class="kw">return </span><a href="mod.rs.html#61-90">min_plus_convolution_naive</a>(<a href="#301">a</a>, <a href="#301">b</a>);
+<a href=#307 id=307 data-nosnippet>307</a>        <span class="kw">return </span><a href="mod.rs.html#63-92">min_plus_convolution_naive</a>(<a href="#301">a</a>, <a href="#301">b</a>);
 <a href=#308 id=308 data-nosnippet>308</a>    }
 <a href=#309 id=309 data-nosnippet>309</a>    <span class="kw">let </span>a_characteristics = <a href="#41-116">analyze</a>(<a href="#301">a</a>);
 <a href=#310 id=310 data-nosnippet>310</a>    <span class="kw">let </span>distinct_b_characteristics = (!std::ptr::<a href="https://doc.rust-lang.org/nightly/core/ptr/fn.eq.html">eq</a>(<a href="#301">a</a>, <a href="#301">b</a>)).<a href="https://doc.rust-lang.org/nightly/core/primitive.bool.html#method.then">then</a>(|| <a href="#41-116">analyze</a>(<a href="#301">b</a>));
@@ -390,7 +390,7 @@
 <a href=#312 id=312 data-nosnippet>312</a>        .<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.as_ref">as_ref</a>()
 <a href=#313 id=313 data-nosnippet>313</a>        .<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.unwrap_or">unwrap_or</a>(<span class="kw-2">&amp;</span><a href="#309">a_characteristics</a>);
 <a href=#314 id=314 data-nosnippet>314</a>    <span class="kw">match </span><a href="#161-292">select_algorithm</a>(<a href="#301">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>(), <a href="#301">b</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>(), <span class="kw-2">&amp;</span><a href="#309">a_characteristics</a>, <a href="#311">b_characteristics</a>) {
-<a href=#315 id=315 data-nosnippet>315</a>        Algorithm::<a href="#8">Naive</a> =&gt; <a href="mod.rs.html#61-90">min_plus_convolution_naive</a>(<a href="#301">a</a>, <a href="#301">b</a>),
+<a href=#315 id=315 data-nosnippet>315</a>        Algorithm::<a href="#8">Naive</a> =&gt; <a href="mod.rs.html#63-92">min_plus_convolution_naive</a>(<a href="#301">a</a>, <a href="#301">b</a>),
 <a href=#316 id=316 data-nosnippet>316</a>        Algorithm::<a href="#9">Sparse</a> =&gt; {
 <a href=#317 id=317 data-nosnippet>317</a>            <span class="kw">let </span>a_entries = <a href="#301">a</a>[..a_characteristics.finite_prefix_len]
 <a href=#318 id=318 data-nosnippet>318</a>                .<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.iter">iter</a>()
@@ -402,12 +402,12 @@
 <a href=#324 id=324 data-nosnippet>324</a>                .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.copied">copied</a>()
 <a href=#325 id=325 data-nosnippet>325</a>                .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.enumerate">enumerate</a>()
 <a href=#326 id=326 data-nosnippet>326</a>                .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.chain">chain</a>(<a href="#311">b_characteristics</a>.finite_entries.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.iter">iter</a>().<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.copied">copied</a>());
-<a href=#327 id=327 data-nosnippet>327</a>            <a href="mod.rs.html#124-139">sparse</a>(<a href="#317">a_entries</a>, <a href="#322">b_entries</a>, <a href="mod.rs.html#35-43">output_len</a>(<a href="#301">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>(), <a href="#301">b</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>()))
+<a href=#327 id=327 data-nosnippet>327</a>            <a href="mod.rs.html#126-141">sparse</a>(<a href="#317">a_entries</a>, <a href="#322">b_entries</a>, <a href="mod.rs.html#37-45">output_len</a>(<a href="#301">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>(), <a href="#301">b</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>()))
 <a href=#328 id=328 data-nosnippet>328</a>        }
-<a href=#329 id=329 data-nosnippet>329</a>        Algorithm::<a href="#10">BoundedNtt</a> =&gt; <a href="mod.rs.html#202-257">min_plus_convolution_bounded_ntt</a>(<a href="#301">a</a>, <a href="#301">b</a>),
-<a href=#330 id=330 data-nosnippet>330</a>        Algorithm::<a href="#11">ConvexDivideAndConquerLeft</a> =&gt; convex::<a href="convex.rs.html#119-166">convex_divide_and_conquer</a>(<a href="#301">b</a>, <a href="#301">a</a>),
-<a href=#331 id=331 data-nosnippet>331</a>        Algorithm::<a href="#12">ConvexDivideAndConquerRight</a> =&gt; convex::<a href="convex.rs.html#119-166">convex_divide_and_conquer</a>(<a href="#301">a</a>, <a href="#301">b</a>),
-<a href=#332 id=332 data-nosnippet>332</a>        Algorithm::<a href="#13">ConvexMerge</a> =&gt; convex::<a href="convex.rs.html#62-117">convex_merge</a>(<a href="#301">a</a>, <a href="#301">b</a>),
+<a href=#329 id=329 data-nosnippet>329</a>        Algorithm::<a href="#10">BoundedNtt</a> =&gt; <a href="mod.rs.html#204-259">min_plus_convolution_bounded_ntt</a>(<a href="#301">a</a>, <a href="#301">b</a>),
+<a href=#330 id=330 data-nosnippet>330</a>        Algorithm::<a href="#11">ConvexDivideAndConquerLeft</a> =&gt; convex::<a href="convex.rs.html#121-168">convex_divide_and_conquer</a>(<a href="#301">b</a>, <a href="#301">a</a>),
+<a href=#331 id=331 data-nosnippet>331</a>        Algorithm::<a href="#12">ConvexDivideAndConquerRight</a> =&gt; convex::<a href="convex.rs.html#121-168">convex_divide_and_conquer</a>(<a href="#301">a</a>, <a href="#301">b</a>),
+<a href=#332 id=332 data-nosnippet>332</a>        Algorithm::<a href="#13">ConvexMerge</a> =&gt; convex::<a href="convex.rs.html#64-119">convex_merge</a>(<a href="#301">a</a>, <a href="#301">b</a>),
 <a href=#333 id=333 data-nosnippet>333</a>        Algorithm::<a href="#14">ConcaveEnvelopeLeft</a> =&gt; concave::<a href="concave.rs.html#41-58">concave_envelope</a>(<a href="#301">b</a>, <a href="#301">a</a>),
 <a href=#334 id=334 data-nosnippet>334</a>        Algorithm::<a href="#15">ConcaveEnvelopeRight</a> =&gt; concave::<a href="concave.rs.html#41-58">concave_envelope</a>(<a href="#301">a</a>, <a href="#301">b</a>),
 <a href=#335 id=335 data-nosnippet>335</a>        Algorithm::<a href="#16">ConcaveBoth</a> =&gt; concave::<a href="concave.rs.html#84-96">concave_both</a>(<a href="#301">a</a>, <a href="#301">b</a>),

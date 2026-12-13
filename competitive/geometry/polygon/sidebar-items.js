@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["polygon_area2","polygon_centroid","polygon_edge_moments","polygon_moments"]};
+window.SIDEBAR_ITEMS = {"enum":["Containment"],"fn":["area_of_union_of_polygons","polygon_coverage_area","split_polygon_indices"],"struct":["Polygon"]};

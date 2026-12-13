@@ -1,0 +1,387 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `slope_pair` fn in crate `competitive`."><title>slope_pair in competitive::geometry::convex_hull - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (fb83c26bd 2026-12-12)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">slope_pair</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>geometry::<wbr>convex_<wbr>hull</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">geometry</a>::<wbr><a href="index.html">convex_hull</a></div><h1>Function <span class="fn">slope_<wbr>pair</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/geometry/convex_hull.rs.html#648-699">Source</a> </span></div><pre class="rust item-decl"><code>fn slope_pair&lt;T&gt;(
+    n: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    a: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html" title="trait core::ops::function::Fn">Fn</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="struct" href="../../num/complex/struct.Complex.html" title="struct competitive::num::complex::Complex">Complex</a>&lt;T&gt;,
+    m: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    b: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html" title="trait core::ops::function::Fn">Fn</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="struct" href="../../num/complex/struct.Complex.html" title="struct competitive::num::complex::Complex">Complex</a>&lt;T&gt;,
+    upper: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>,
+) -&gt; (<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)<div class="where">where
+    T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a> + <a class="trait" href="../../num/zero_one/trait.Zero.html" title="trait competitive::num::zero_one::Zero">Zero</a> + <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.PartialOrd.html" title="trait core::cmp::PartialOrd">PartialOrd</a> + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html" title="trait core::ops::arith::Add">Add</a>&lt;Output = T&gt; + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Sub.html" title="trait core::ops::arith::Sub">Sub</a>&lt;Output = T&gt; + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Mul.html" title="trait core::ops::arith::Mul">Mul</a>&lt;Output = T&gt;,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[75,75],&#34;../../../src/competitive/geometry/convex_hull.rs.html#370&#34;,&#34;line 370&#34;],[[299,299],&#34;../../../src/competitive/geometry/convex_hull.rs.html#594&#34;,&#34;line 594&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/convex_hull.rs (<a href="../../../src/competitive/geometry/convex_hull.rs.html#370">line 370</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>295</span>    <span class="kw">pub fn </span>common_tangents(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;[(usize, usize); <span class="number">4</span>]&gt;
+<span data-nosnippet>296</span>    <span class="kw">where
+<span data-nosnippet>297</span>        </span>T: Signed,
+<span data-nosnippet>298</span>    {
+<span data-nosnippet>299</span>        <span class="kw">let </span>(n, m) = (<span class="self">self</span>.ps.len(), other.ps.len());
+<span data-nosnippet>300</span>        <span class="kw">if </span>n &lt; <span class="number">3 </span>|| m &lt; <span class="number">3 </span>{
+<span data-nosnippet>301</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>302</span>        }
+<span data-nosnippet>303</span>        <span class="kw">let </span>a = |i: usize| <span class="self">self</span>.ps[i % n];
+<span data-nosnippet>304</span>        <span class="kw">let </span>b = |j: usize| other.ps[j % m];
+<span data-nosnippet>305</span>        <span class="kw">let </span>i = <span class="self">self</span>.extreme_index(|p, q| p &gt; q)<span class="question-mark">?</span>;
+<span data-nosnippet>306</span>        <span class="kw">let </span>j = other.extreme_index(|p, q| p &gt; q)<span class="question-mark">?</span>;
+<span data-nosnippet>307</span>        <span class="kw">let </span>axis = <span class="kw">if </span>a(i).re &lt; b(<span class="number">0</span>).re {
+<span data-nosnippet>308</span>            Complex::new(T::one(), T::zero())
+<span data-nosnippet>309</span>        } <span class="kw">else if </span>b(j).re &lt; a(<span class="number">0</span>).re {
+<span data-nosnippet>310</span>            Complex::new(-T::one(), T::zero())
+<span data-nosnippet>311</span>        } <span class="kw">else if let </span><span class="prelude-val">Some</span>(d) = separating_normal(n - i, |k| -a(k + i), j, b) {
+<span data-nosnippet>312</span>            d
+<span data-nosnippet>313</span>        } <span class="kw">else </span>{
+<span data-nosnippet>314</span>            -separating_normal(m - j, |k| -b(k + j), i, a)<span class="question-mark">?
+<span data-nosnippet>315</span>        </span>};
+<span data-nosnippet>316</span>        <span class="kw">let </span>extremes = |h: <span class="kw-2">&amp;</span><span class="self">Self</span>| {
+<span data-nosnippet>317</span>            <span class="kw">let </span>key = |v: Complex&lt;T&gt;| (v.dot(axis), axis.cross(v));
+<span data-nosnippet>318</span>            (
+<span data-nosnippet>319</span>                h.extreme_index(|p, q| key(p) &lt; key(q)).unwrap(),
+<span data-nosnippet>320</span>                h.extreme_index(|p, q| key(p) &gt; key(q)).unwrap(),
+<span data-nosnippet>321</span>            )
+<span data-nosnippet>322</span>        };
+<span data-nosnippet>323</span>        <span class="kw">let </span>((al, ar), (bl, br)) = (extremes(<span class="self">self</span>), extremes(other));
+<span data-nosnippet>324</span>        <span class="kw">let </span>split = b(bl).dot(axis);
+<span data-nosnippet>325</span>        <span class="kw">if </span>a(ar).dot(axis) &gt;= split {
+<span data-nosnippet>326</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>327</span>        }
+<span data-nosnippet>328</span>        <span class="kw">let </span><span class="kw-2">mut </span>out = [(<span class="number">0</span>, <span class="number">0</span>); <span class="number">4</span>];
+<span data-nosnippet>329</span>        <span class="kw">for </span>side <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<span data-nosnippet>330</span>            <span class="kw">let </span>upper = side == <span class="number">1</span>;
+<span data-nosnippet>331</span>            <span class="kw">let </span>chain = |n: usize, l: usize, r: usize| {
+<span data-nosnippet>332</span>                <span class="kw">let </span>step = <span class="kw">if </span>upper { n - <span class="number">1 </span>} <span class="kw">else </span>{ <span class="number">1 </span>};
+<span data-nosnippet>333</span>                <span class="kw">let </span>len = <span class="kw">if </span>upper {
+<span data-nosnippet>334</span>                    (l + n - r) % n
+<span data-nosnippet>335</span>                } <span class="kw">else </span>{
+<span data-nosnippet>336</span>                    (r + n - l) % n
+<span data-nosnippet>337</span>                };
+<span data-nosnippet>338</span>                (<span class="kw">move </span>|i: usize| (l + step * i) % n, len)
+<span data-nosnippet>339</span>            };
+<span data-nosnippet>340</span>            <span class="kw">let </span>(f, nx) = chain(n, al, ar);
+<span data-nosnippet>341</span>            <span class="kw">let </span>(g, ny) = chain(m, bl, br);
+<span data-nosnippet>342</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>l, <span class="kw-2">mut </span>r, <span class="kw-2">mut </span>s, <span class="kw-2">mut </span>t) = (<span class="number">0</span>, nx, <span class="number">0</span>, ny);
+<span data-nosnippet>343</span>            <span class="kw">let </span>sign = <span class="kw">if </span>upper { T::one() } <span class="kw">else </span>{ -T::one() };
+<span data-nosnippet>344</span>            <span class="kw">while </span>l &lt; r || s &lt; t {
+<span data-nosnippet>345</span>                <span class="kw">let </span>i = l.midpoint(r);
+<span data-nosnippet>346</span>                <span class="kw">let </span>j = s.midpoint(t);
+<span data-nosnippet>347</span>                <span class="kw">let </span>(p, q, u, v) = (a(f(i)), a(f((i + <span class="number">1</span>).min(r))), b(g(j)), b(g((j + <span class="number">1</span>).min(t))));
+<span data-nosnippet>348</span>                <span class="kw">let </span>d = (q - p).cross(u - p) * sign;
+<span data-nosnippet>349</span>                <span class="kw">if </span>d &gt; T::zero() {
+<span data-nosnippet>350</span>                    r = i;
+<span data-nosnippet>351</span>                } <span class="kw">else if </span>(u - q).cross(v - q) * sign &gt; T::zero() {
+<span data-nosnippet>352</span>                    s = j + <span class="number">1</span>;
+<span data-nosnippet>353</span>                } <span class="kw">else if </span>l == r {
+<span data-nosnippet>354</span>                    t = j;
+<span data-nosnippet>355</span>                } <span class="kw">else if </span>s == t {
+<span data-nosnippet>356</span>                    l = i + <span class="number">1</span>;
+<span data-nosnippet>357</span>                } <span class="kw">else </span>{
+<span data-nosnippet>358</span>                    <span class="kw">let </span>e = (p - q).cross(v - q) * sign;
+<span data-nosnippet>359</span>                    <span class="kw">if </span>d + e == T::zero()
+<span data-nosnippet>360</span>                        || d * (v.dot(axis) - split) + e * (u.dot(axis) - split) &lt; T::zero()
+<span data-nosnippet>361</span>                    {
+<span data-nosnippet>362</span>                        l = i + <span class="number">1</span>;
+<span data-nosnippet>363</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>364</span>                        t = j;
+<span data-nosnippet>365</span>                    }
+<span data-nosnippet>366</span>                }
+<span data-nosnippet>367</span>            }
+<span data-nosnippet>368</span>            out[side] = (f(l), g(s));
+<span data-nosnippet>369</span>            <span class="kw">let </span>(f, nx) = chain(n, ar, al);
+<span data-nosnippet>370</span>            <span class="kw">let </span>(i, j) = <span class="highlight focus">slope_pair</span>(nx + <span class="number">1</span>, |i| -a(f(i)), ny + <span class="number">1</span>, |j| b(g(j)), upper);
+<span data-nosnippet>371</span>            out[side + <span class="number">2</span>] = (f(i), g(j));
+<span data-nosnippet>372</span>        }
+<span data-nosnippet>373</span>        <span class="prelude-val">Some</span>(out)
+<span data-nosnippet>374</span>    }
+<span data-nosnippet>375</span>
+<span data-nosnippet>376</span>    <span class="kw">fn </span>extreme_index(<span class="kw-2">&amp;</span><span class="self">self</span>, better: <span class="kw">impl </span>Fn(Complex&lt;T&gt;, Complex&lt;T&gt;) -&gt; bool) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>377</span>        <span class="kw">let </span>n = <span class="self">self</span>.ps.len();
+<span data-nosnippet>378</span>        <span class="kw">if </span>n == <span class="number">0 </span>{
+<span data-nosnippet>379</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>380</span>        }
+<span data-nosnippet>381</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>l, <span class="kw-2">mut </span>m, <span class="kw-2">mut </span>r) = (<span class="number">0</span>, n, <span class="number">2 </span>* n);
+<span data-nosnippet>382</span>        <span class="kw">while </span>r - l &gt; <span class="number">2 </span>{
+<span data-nosnippet>383</span>            <span class="kw">let </span>a = l.midpoint(m);
+<span data-nosnippet>384</span>            <span class="kw">let </span>b = m + (r - m).div_ceil(<span class="number">2</span>);
+<span data-nosnippet>385</span>            <span class="kw">if </span>better(<span class="self">self</span>.ps[a % n], <span class="self">self</span>.ps[m % n]) {
+<span data-nosnippet>386</span>                r = m;
+<span data-nosnippet>387</span>                m = a;
+<span data-nosnippet>388</span>            } <span class="kw">else if </span>better(<span class="self">self</span>.ps[b % n], <span class="self">self</span>.ps[m % n]) {
+<span data-nosnippet>389</span>                l = m;
+<span data-nosnippet>390</span>                m = b;
+<span data-nosnippet>391</span>            } <span class="kw">else </span>{
+<span data-nosnippet>392</span>                l = a;
+<span data-nosnippet>393</span>                r = b;
+<span data-nosnippet>394</span>            }
+<span data-nosnippet>395</span>        }
+<span data-nosnippet>396</span>        <span class="prelude-val">Some</span>(m % n)
+<span data-nosnippet>397</span>    }
+<span data-nosnippet>398</span>}
+<span data-nosnippet>399</span>
+<span data-nosnippet>400</span><span class="kw">impl</span>&lt;T&gt; ConvexHull&lt;T&gt;
+<span data-nosnippet>401</span><span class="kw">where
+<span data-nosnippet>402</span>    </span>T: Float + Ccwable,
+<span data-nosnippet>403</span>{
+<span data-nosnippet>404</span>    <span class="doccomment">/// Minimum and maximum area over all orientations of a bounding rectangle.
+<span data-nosnippet>405</span>    </span><span class="kw">pub fn </span>enclosing_rectangle_areas(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;(T, T)&gt; {
+<span data-nosnippet>406</span>        <span class="kw">let </span>ps = <span class="kw-2">&amp;</span><span class="self">self</span>.ps;
+<span data-nosnippet>407</span>        <span class="kw">let </span>n = ps.len();
+<span data-nosnippet>408</span>        <span class="kw">if </span>n == <span class="number">0 </span>{
+<span data-nosnippet>409</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>410</span>        }
+<span data-nosnippet>411</span>        <span class="kw">let </span>two = T::one() + T::one();
+<span data-nosnippet>412</span>        <span class="kw">if </span>n &lt;= <span class="number">2 </span>{
+<span data-nosnippet>413</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((T::zero(), (ps[n - <span class="number">1</span>] - ps[<span class="number">0</span>]).norm() / two));
+<span data-nosnippet>414</span>        }
+<span data-nosnippet>415</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>min, <span class="kw-2">mut </span>max) = (T::INFINITY, T::zero());
+<span data-nosnippet>416</span>        <span class="kw">let </span><span class="kw-2">mut </span>support = [<span class="number">0</span>; <span class="number">3</span>];
+<span data-nosnippet>417</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
+<span data-nosnippet>418</span>            <span class="kw">let </span>b = ps[(i + <span class="number">1</span>) % n];
+<span data-nosnippet>419</span>            <span class="kw">let </span>edge = b - ps[i];
+<span data-nosnippet>420</span>            <span class="kw">for </span>(k, d) <span class="kw">in </span>[edge, edge.rotate90(), -edge].into_iter().enumerate() {
+<span data-nosnippet>421</span>                <span class="kw">let </span>j = <span class="kw-2">&amp;mut </span>support[k];
+<span data-nosnippet>422</span>                <span class="kw">if </span>i == <span class="number">0 </span>{
+<span data-nosnippet>423</span>                    <span class="kw-2">*</span>j = (<span class="number">0</span>..n).max_by_key(|<span class="kw-2">&amp;</span>x| TotalOrd(ps[x].dot(d))).unwrap();
+<span data-nosnippet>424</span>                }
+<span data-nosnippet>425</span>                <span class="kw">while </span>(ps[(<span class="kw-2">*</span>j + <span class="number">1</span>) % n] - ps[<span class="kw-2">*</span>j]).dot(d) &gt;= T::zero() {
+<span data-nosnippet>426</span>                    <span class="kw-2">*</span>j = (<span class="kw-2">*</span>j + <span class="number">1</span>) % n;
+<span data-nosnippet>427</span>                }
+<span data-nosnippet>428</span>            }
+<span data-nosnippet>429</span>            <span class="kw">let </span>[r, u, l] = support;
+<span data-nosnippet>430</span>            <span class="kw">let </span>w = ps[r] - ps[l];
+<span data-nosnippet>431</span>            <span class="kw">let </span>h = ps[u] - b;
+<span data-nosnippet>432</span>            min = min.min(w.dot(edge) * edge.cross(h) / edge.norm());
+<span data-nosnippet>433</span>            <span class="comment">// Maximize (w · d)(d × h) for a unit vector d between support changes.
+<span data-nosnippet>434</span>            </span>max = max.max((w.cross(h) + w.abs() * h.abs()) / two);
+<span data-nosnippet>435</span>        }
+<span data-nosnippet>436</span>        <span class="prelude-val">Some</span>((min, max))
+<span data-nosnippet>437</span>    }
+<span data-nosnippet>438</span>
+<span data-nosnippet>439</span>    <span class="kw">pub fn </span>distance(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;T&gt; {
+<span data-nosnippet>440</span>        <span class="kw">let </span><span class="kw-2">mut </span>neg = other.clone();
+<span data-nosnippet>441</span>        neg.scale(-T::one());
+<span data-nosnippet>442</span>        <span class="kw">let </span>hull = <span class="self">self</span>.minkowski_sum(<span class="kw-2">&amp;</span>neg);
+<span data-nosnippet>443</span>        <span class="kw">let </span>origin = Complex::zero();
+<span data-nosnippet>444</span>        <span class="kw">if </span>hull.locate(origin) != Containment::Outside {
+<span data-nosnippet>445</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(T::zero());
+<span data-nosnippet>446</span>        }
+<span data-nosnippet>447</span>        <span class="kw">let </span>ps = hull.as_slice();
+<span data-nosnippet>448</span>        ps.iter()
+<span data-nosnippet>449</span>            .zip(ps.iter().cycle().skip(<span class="number">1</span>))
+<span data-nosnippet>450</span>            .map(|(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)| LineSegment::new(a, b).distance_to_point(origin))
+<span data-nosnippet>451</span>            .reduce(T::min)
+<span data-nosnippet>452</span>    }
+<span data-nosnippet>453</span>}
+<span data-nosnippet>454</span>
+<span data-nosnippet>455</span><span class="doccomment">/// All distinct boundary points, counterclockwise or lexicographic for a segment.
+<span data-nosnippet>456</span></span><span class="kw">pub fn </span>convex_hull_boundary&lt;T&gt;(ps: Vec&lt;Complex&lt;T&gt;&gt;) -&gt; Vec&lt;Complex&lt;T&gt;&gt;
+<span data-nosnippet>457</span><span class="kw">where
+<span data-nosnippet>458</span>    </span>T: Copy + PartialOrd + Zero + Sub&lt;Output = T&gt; + Mul&lt;Output = T&gt;,
+<span data-nosnippet>459</span>{
+<span data-nosnippet>460</span>    build_hull::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>&gt;(ps)
+<span data-nosnippet>461</span>}
+<span data-nosnippet>462</span>
+<span data-nosnippet>463</span><span class="doccomment">/// Lower envelope of the data supported by lines of integer slope.
+<span data-nosnippet>464</span></span><span class="kw">pub fn </span>lower_integer_hull&lt;T&gt;(<span class="kw-2">mut </span>ps: Vec&lt;Complex&lt;T&gt;&gt;) -&gt; Vec&lt;Complex&lt;T&gt;&gt;
+<span data-nosnippet>465</span><span class="kw">where
+<span data-nosnippet>466</span>    </span>T: Signed,
+<span data-nosnippet>467</span>{
+<span data-nosnippet>468</span>    ps.sort_unstable();
+<span data-nosnippet>469</span>    ps.dedup_by_key(|p| p.re);
+<span data-nosnippet>470</span>    <span class="kw">if </span>ps.len() &lt; <span class="number">2 </span>{
+<span data-nosnippet>471</span>        <span class="kw">return </span>ps;
+<span data-nosnippet>472</span>    }
+<span data-nosnippet>473</span>    <span class="kw">let </span><span class="kw-2">mut </span>lower: Vec&lt;Complex&lt;T&gt;&gt; = Vec::new();
+<span data-nosnippet>474</span>    <span class="kw">for </span>p <span class="kw">in </span>ps {
+<span data-nosnippet>475</span>        <span class="kw">while </span>lower.len() &gt;= <span class="number">2 </span>{
+<span data-nosnippet>476</span>            <span class="kw">let </span>n = lower.len();
+<span data-nosnippet>477</span>            <span class="kw">let </span>(a, b) = (lower[n - <span class="number">2</span>], lower[n - <span class="number">1</span>]);
+<span data-nosnippet>478</span>            <span class="kw">if </span>(b - a).cross(p - a) &gt; T::zero() {
+<span data-nosnippet>479</span>                <span class="kw">break</span>;
+<span data-nosnippet>480</span>            }
+<span data-nosnippet>481</span>            lower.pop();
+<span data-nosnippet>482</span>        }
+<span data-nosnippet>483</span>        lower.push(p);
+<span data-nosnippet>484</span>    }
+<span data-nosnippet>485</span>    <span class="kw">let </span><span class="kw-2">mut </span>lines: Vec&lt;(T, T)&gt; = Vec::new();
+<span data-nosnippet>486</span>    <span class="kw">for </span>(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b) <span class="kw">in </span>lower.iter().zip(<span class="kw-2">&amp;</span>lower[<span class="number">1</span>..]) {
+<span data-nosnippet>487</span>        <span class="kw">let </span>d = b - a;
+<span data-nosnippet>488</span>        <span class="kw">let </span>floor = d.im.div_euclid(d.re);
+<span data-nosnippet>489</span>        <span class="kw">let </span>ceil = -(-d.im).div_euclid(d.re);
+<span data-nosnippet>490</span>        <span class="kw">for </span>(s, p) <span class="kw">in </span>[(floor, a), (ceil, b)] {
+<span data-nosnippet>491</span>            <span class="kw">let </span>y = p.im - s * p.re;
+<span data-nosnippet>492</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>((u, v)) = lines.last_mut()
+<span data-nosnippet>493</span>                &amp;&amp; s &lt;= <span class="kw-2">*</span>u
+<span data-nosnippet>494</span>            {
+<span data-nosnippet>495</span>                <span class="kw">if </span>s == <span class="kw-2">*</span>u {
+<span data-nosnippet>496</span>                    <span class="kw-2">*</span>v = (<span class="kw-2">*</span>v).min(y);
+<span data-nosnippet>497</span>                }
+<span data-nosnippet>498</span>            } <span class="kw">else </span>{
+<span data-nosnippet>499</span>                lines.push((s, y));
+<span data-nosnippet>500</span>            }
+<span data-nosnippet>501</span>        }
+<span data-nosnippet>502</span>    }
+<span data-nosnippet>503</span>    <span class="kw">let </span><span class="kw-2">mut </span>ans = <span class="macro">vec!</span>[lower[<span class="number">0</span>]];
+<span data-nosnippet>504</span>    <span class="kw">for </span>(<span class="kw-2">&amp;</span>(a, b), <span class="kw-2">&amp;</span>(c, d)) <span class="kw">in </span>lines.iter().zip(<span class="kw-2">&amp;</span>lines[<span class="number">1</span>..]) {
+<span data-nosnippet>505</span>        <span class="kw">let </span>x = (b - d) / (c - a);
+<span data-nosnippet>506</span>        <span class="kw">if </span>ans.last().unwrap().re &lt; x {
+<span data-nosnippet>507</span>            ans.push(Complex::new(x, a * x + b));
+<span data-nosnippet>508</span>        }
+<span data-nosnippet>509</span>    }
+<span data-nosnippet>510</span>    <span class="kw">let </span>end = <span class="kw-2">*</span>lower.last().unwrap();
+<span data-nosnippet>511</span>    <span class="kw">if </span>ans.last() != <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>end) {
+<span data-nosnippet>512</span>        ans.push(end);
+<span data-nosnippet>513</span>    }
+<span data-nosnippet>514</span>    ans
+<span data-nosnippet>515</span>}
+<span data-nosnippet>516</span>
+<span data-nosnippet>517</span><span class="doccomment">/// Lower lattice hull of a convex epigraph through x = right. Start at the lowest
+<span data-nosnippet>518</span>/// feasible point of its column. For an exterior point q, candidate(q,d) returns
+<span data-nosnippet>519</span>/// any positive k with q+k*d feasible, or None if the ray misses the lattice region.
+<span data-nosnippet>520</span></span><span class="kw">pub fn </span>lower_lattice_hull&lt;T&gt;(
+<span data-nosnippet>521</span>    <span class="kw-2">mut </span>p: Complex&lt;T&gt;,
+<span data-nosnippet>522</span>    right: T,
+<span data-nosnippet>523</span>    inside: <span class="kw">impl </span>Fn(Complex&lt;T&gt;) -&gt; bool,
+<span data-nosnippet>524</span>    candidate: <span class="kw">impl </span>Fn(Complex&lt;T&gt;, Complex&lt;T&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;T&gt;,
+<span data-nosnippet>525</span>) -&gt; Vec&lt;Complex&lt;T&gt;&gt;
+<span data-nosnippet>526</span><span class="kw">where
+<span data-nosnippet>527</span>    </span>T: Signed,
+<span data-nosnippet>528</span>{
+<span data-nosnippet>529</span>    <span class="kw">let </span>one = T::one();
+<span data-nosnippet>530</span>    <span class="kw">let </span>valid = |q: Complex&lt;T&gt;| q.re &lt;= right &amp;&amp; inside(q);
+<span data-nosnippet>531</span>    <span class="kw">let </span>run = |q: Complex&lt;T&gt;, d: Complex&lt;T&gt;| {
+<span data-nosnippet>532</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>lo, <span class="kw-2">mut </span>hi) = (T::zero(), one);
+<span data-nosnippet>533</span>        <span class="kw">while </span>valid(q + d * hi) {
+<span data-nosnippet>534</span>            lo = hi;
+<span data-nosnippet>535</span>            hi += hi;
+<span data-nosnippet>536</span>        }
+<span data-nosnippet>537</span>        <span class="kw">while </span>hi - lo &gt; one {
+<span data-nosnippet>538</span>            <span class="kw">let </span>mid = lo.midpoint(hi);
+<span data-nosnippet>539</span>            <span class="kw">if </span>valid(q + d * mid) {
+<span data-nosnippet>540</span>                lo = mid;
+<span data-nosnippet>541</span>            } <span class="kw">else </span>{
+<span data-nosnippet>542</span>                hi = mid;
+<span data-nosnippet>543</span>            }
+<span data-nosnippet>544</span>        }
+<span data-nosnippet>545</span>        lo
+<span data-nosnippet>546</span>    };
+<span data-nosnippet>547</span>    <span class="kw">let </span><span class="kw-2">mut </span>hull = <span class="macro">vec!</span>[p];
+<span data-nosnippet>548</span>    <span class="kw">while </span>p.re &lt; right {
+<span data-nosnippet>549</span>        <span class="kw">let </span>up = Complex::new(T::zero(), one);
+<span data-nosnippet>550</span>        <span class="kw">let </span>east = Complex::new(one, T::zero());
+<span data-nosnippet>551</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>a, <span class="kw-2">mut </span>b) = <span class="kw">if </span>valid(p + east) {
+<span data-nosnippet>552</span>            (east, -up)
+<span data-nosnippet>553</span>        } <span class="kw">else </span>{
+<span data-nosnippet>554</span>            (up, east)
+<span data-nosnippet>555</span>        };
+<span data-nosnippet>556</span>        <span class="comment">// The two directions form a unimodular basis bracketing the next slope.
+<span data-nosnippet>557</span>        </span><span class="kw">loop </span>{
+<span data-nosnippet>558</span>            <span class="kw">if </span>valid(p + a + b) {
+<span data-nosnippet>559</span>                a += b * run(p + a, b);
+<span data-nosnippet>560</span>            } <span class="kw">else </span>{
+<span data-nosnippet>561</span>                <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>hi) = candidate(p + b, a) <span class="kw">else </span>{
+<span data-nosnippet>562</span>                    <span class="kw">break</span>;
+<span data-nosnippet>563</span>                };
+<span data-nosnippet>564</span>                <span class="kw">let </span><span class="kw-2">mut </span>lo = T::zero();
+<span data-nosnippet>565</span>                <span class="kw">while </span>hi - lo &gt; one {
+<span data-nosnippet>566</span>                    <span class="kw">let </span>mid = lo.midpoint(hi);
+<span data-nosnippet>567</span>                    <span class="kw">if </span>inside(p + b + a * mid) {
+<span data-nosnippet>568</span>                        hi = mid;
+<span data-nosnippet>569</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>570</span>                        lo = mid;
+<span data-nosnippet>571</span>                    }
+<span data-nosnippet>572</span>                }
+<span data-nosnippet>573</span>                <span class="kw">if </span>(p + b + a * hi).re &gt; right {
+<span data-nosnippet>574</span>                    <span class="kw">break</span>;
+<span data-nosnippet>575</span>                }
+<span data-nosnippet>576</span>                b += a * lo;
+<span data-nosnippet>577</span>            }
+<span data-nosnippet>578</span>        }
+<span data-nosnippet>579</span>        p += a * run(p, a);
+<span data-nosnippet>580</span>        hull.push(p);
+<span data-nosnippet>581</span>    }
+<span data-nosnippet>582</span>    hull
+<span data-nosnippet>583</span>}
+<span data-nosnippet>584</span>
+<span data-nosnippet>585</span><span class="doccomment">/// Returns a minimum-slope sum of two lower chains in increasing x order.
+<span data-nosnippet>586</span>/// Every pairwise sum must have positive x.
+<span data-nosnippet>587</span></span><span class="kw">pub fn </span>minimum_slope_sum&lt;T&gt;(a: <span class="kw-2">&amp;</span>[Complex&lt;T&gt;], b: <span class="kw-2">&amp;</span>[Complex&lt;T&gt;]) -&gt; <span class="prelude-ty">Option</span>&lt;Complex&lt;T&gt;&gt;
+<span data-nosnippet>588</span><span class="kw">where
+<span data-nosnippet>589</span>    </span>T: Copy + Zero + PartialOrd + Add&lt;Output = T&gt; + Sub&lt;Output = T&gt; + Mul&lt;Output = T&gt;,
+<span data-nosnippet>590</span>{
+<span data-nosnippet>591</span>    <span class="kw">if </span>a.is_empty() || b.is_empty() {
+<span data-nosnippet>592</span>        <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>593</span>    }
+<span data-nosnippet>594</span>    <span class="kw">let </span>(i, j) = <span class="highlight">slope_pair</span>(a.len(), |i| a[i], b.len(), |j| b[j], <span class="bool-val">false</span>);
+<span data-nosnippet>595</span>    <span class="prelude-val">Some</span>(a[i] + b[j])
+<span data-nosnippet>596</span>}</code></pre></div></div></div></section></div></main></body></html>

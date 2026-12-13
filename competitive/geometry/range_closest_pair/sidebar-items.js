@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["build","closest_pairs_in_ranges"],"struct":["RangeNode"]};

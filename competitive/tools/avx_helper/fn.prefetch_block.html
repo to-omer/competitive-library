@@ -440,44 +440,49 @@
 <span data-nosnippet>345</span>        </span><span class="highlight">prefetch_block</span>(<span class="kw">unsafe </span>{ <span class="kw-2">&amp;*</span>rows.add(w <span class="kw">as </span>usize) });
 <span data-nosnippet>346</span>        <span class="self">self</span>.trail.push(w);
 <span data-nosnippet>347</span>        <span class="bool-val">true
-<span data-nosnippet>348</span>    </span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[28,28],&#34;../../../src/competitive/geometry/area_of_union_of_rectangles.rs.html#149&#34;,&#34;line 149&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/area_of_union_of_rectangles.rs (<a href="../../../src/competitive/geometry/area_of_union_of_rectangles.rs.html#149">line 149</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>121</span><span class="kw">fn </span>sweep&lt;<span class="kw">const </span>PREFETCH: bool&gt;(
-<span data-nosnippet>122</span>    events: <span class="kw-2">&amp;</span>[(u32, u32, u32)],
-<span data-nosnippet>123</span>    ys: <span class="kw-2">&amp;</span>[u32],
-<span data-nosnippet>124</span>    update_block: <span class="kw">impl </span>Fn(<span class="kw-2">&amp;mut </span>CoverageBlock, u32, usize, usize) -&gt; u32,
-<span data-nosnippet>125</span>) -&gt; u64 {
-<span data-nosnippet>126</span>    <span class="comment">// Zero-length leaves at the ends let both update boundaries refer to excluded leaves.
-<span data-nosnippet>127</span>    </span><span class="kw">let </span><span class="kw-2">mut </span>leaves = <span class="macro">vec!</span>[CoverageBlock::default(); (ys.len() + <span class="number">1</span>).div_ceil(WIDTH)];
-<span data-nosnippet>128</span>    <span class="kw">for </span>(i, pair) <span class="kw">in </span>ys.windows(<span class="number">2</span>).enumerate() {
-<span data-nosnippet>129</span>        <span class="kw">let </span>index = i + <span class="number">1</span>;
-<span data-nosnippet>130</span>        leaves[index / WIDTH].gap[index % WIDTH] = pair[<span class="number">1</span>] - pair[<span class="number">0</span>];
-<span data-nosnippet>131</span>    }
-<span data-nosnippet>132</span>    <span class="kw">let </span><span class="kw-2">mut </span>levels = <span class="macro">vec!</span>[leaves];
-<span data-nosnippet>133</span>    <span class="kw">while let </span><span class="prelude-val">Some</span>(level) = levels.last().filter(|level| level.len() &gt; <span class="number">1</span>) {
-<span data-nosnippet>134</span>        <span class="kw">let </span><span class="kw-2">mut </span>parents = <span class="macro">vec!</span>[CoverageBlock::default(); level.len().div_ceil(WIDTH)];
-<span data-nosnippet>135</span>        <span class="kw">for </span>(i, block) <span class="kw">in </span>level.iter().enumerate() {
-<span data-nosnippet>136</span>            parents[i / WIDTH].gap[i % WIDTH] = block.gap.iter().sum();
-<span data-nosnippet>137</span>        }
-<span data-nosnippet>138</span>        levels.push(parents);
-<span data-nosnippet>139</span>    }
-<span data-nosnippet>140</span>
-<span data-nosnippet>141</span>    <span class="kw">let </span>height = ys[ys.len() - <span class="number">1</span>] - ys[<span class="number">0</span>];
-<span data-nosnippet>142</span>    <span class="kw">let </span><span class="kw-2">mut </span>uncovered = height;
-<span data-nosnippet>143</span>    <span class="kw">let </span><span class="kw-2">mut </span>previous = events[<span class="number">0</span>].<span class="number">0</span>;
-<span data-nosnippet>144</span>    <span class="kw">let </span><span class="kw-2">mut </span>area = <span class="number">0</span>;
-<span data-nosnippet>145</span>    <span class="kw">for </span>(index, <span class="kw-2">&amp;</span>(x, first, last)) <span class="kw">in </span>events.iter().enumerate() {
-<span data-nosnippet>146</span>        <span class="kw">if </span>PREFETCH &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>(<span class="kw">_</span>, a, b)) = events.get(index + <span class="number">12</span>) {
-<span data-nosnippet>147</span>            <span class="kw">let </span>leaves = <span class="kw-2">&amp;</span>levels[<span class="number">0</span>];
-<span data-nosnippet>148</span>            <span class="kw">for </span>leaf <span class="kw">in </span>[a.min(b) <span class="kw">as </span>usize / WIDTH, (a.max(b) <span class="kw">as </span>usize + <span class="number">1</span>) / WIDTH] {
-<span data-nosnippet>149</span>                <span class="highlight focus">prefetch_block</span>(<span class="kw-2">&amp;</span>leaves[leaf]);
-<span data-nosnippet>150</span>            }
-<span data-nosnippet>151</span>        }
-<span data-nosnippet>152</span>        area += u64::from(x - previous) * u64::from(height - uncovered);
-<span data-nosnippet>153</span>        previous = x;
-<span data-nosnippet>154</span>        <span class="comment">// Reversed ranks encode a closing event and a modular delta of -1.
-<span data-nosnippet>155</span>        </span><span class="kw">let </span>delta = <span class="number">1u32</span>.wrapping_sub(<span class="number">2 </span>* u32::from(first &gt; last));
-<span data-nosnippet>156</span>        <span class="kw">let </span>left = first.min(last) <span class="kw">as </span>usize;
-<span data-nosnippet>157</span>        <span class="kw">let </span>right = first.max(last) <span class="kw">as </span>usize + <span class="number">1</span>;
-<span data-nosnippet>158</span>        uncovered = uncovered.wrapping_add(update(<span class="kw-2">&amp;mut </span>levels, left, right, delta, <span class="kw-2">&amp;</span>update_block));
-<span data-nosnippet>159</span>    }
-<span data-nosnippet>160</span>    area
-<span data-nosnippet>161</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../src/competitive/graph/strongly_connected_component.rs.html#230">crates/competitive/src/graph/strongly_connected_component.rs</a></li></ul></div></div></details></div></section></div></main></body></html>
+<span data-nosnippet>348</span>    </span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[31,31],&#34;../../../src/competitive/geometry/area_of_union_of_rectangles.rs.html#166&#34;,&#34;line 166&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/area_of_union_of_rectangles.rs (<a href="../../../src/competitive/geometry/area_of_union_of_rectangles.rs.html#166">line 166</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>135</span><span class="kw">fn </span>sweep&lt;<span class="kw">const </span>PREFETCH: bool, T&gt;(
+<span data-nosnippet>136</span>    events: <span class="kw-2">&amp;</span>[(T, u32, u32)],
+<span data-nosnippet>137</span>    ys: <span class="kw-2">&amp;</span>[T],
+<span data-nosnippet>138</span>    update_block: <span class="kw">impl </span>Fn(<span class="kw-2">&amp;mut </span>CoverageBlock&lt;T&gt;, u32, usize, usize) -&gt; T,
+<span data-nosnippet>139</span>) -&gt; T
+<span data-nosnippet>140</span><span class="kw">where
+<span data-nosnippet>141</span>    </span>T: IntBase,
+<span data-nosnippet>142</span>{
+<span data-nosnippet>143</span>    <span class="comment">// Zero-length leaves at the ends let both update boundaries refer to excluded leaves.
+<span data-nosnippet>144</span>    </span><span class="kw">let </span><span class="kw-2">mut </span>leaves = <span class="macro">vec!</span>[CoverageBlock::default(); (ys.len() + <span class="number">1</span>).div_ceil(WIDTH)];
+<span data-nosnippet>145</span>    <span class="kw">for </span>(i, pair) <span class="kw">in </span>ys.windows(<span class="number">2</span>).enumerate() {
+<span data-nosnippet>146</span>        <span class="kw">let </span>index = i + <span class="number">1</span>;
+<span data-nosnippet>147</span>        leaves[index / WIDTH].gap[index % WIDTH] = pair[<span class="number">1</span>] - pair[<span class="number">0</span>];
+<span data-nosnippet>148</span>    }
+<span data-nosnippet>149</span>    <span class="kw">let </span><span class="kw-2">mut </span>levels = <span class="macro">vec!</span>[leaves];
+<span data-nosnippet>150</span>    <span class="kw">while let </span><span class="prelude-val">Some</span>(level) = levels.last().filter(|level| level.len() &gt; <span class="number">1</span>) {
+<span data-nosnippet>151</span>        <span class="kw">let </span><span class="kw-2">mut </span>parents = <span class="macro">vec!</span>[CoverageBlock::default(); level.len().div_ceil(WIDTH)];
+<span data-nosnippet>152</span>        <span class="kw">for </span>(i, block) <span class="kw">in </span>level.iter().enumerate() {
+<span data-nosnippet>153</span>            parents[i / WIDTH].gap[i % WIDTH] = block.gap.iter().copied().sum();
+<span data-nosnippet>154</span>        }
+<span data-nosnippet>155</span>        levels.push(parents);
+<span data-nosnippet>156</span>    }
+<span data-nosnippet>157</span>
+<span data-nosnippet>158</span>    <span class="kw">let </span>height = ys[ys.len() - <span class="number">1</span>] - ys[<span class="number">0</span>];
+<span data-nosnippet>159</span>    <span class="kw">let </span><span class="kw-2">mut </span>uncovered = height;
+<span data-nosnippet>160</span>    <span class="kw">let </span><span class="kw-2">mut </span>previous = events[<span class="number">0</span>].<span class="number">0</span>;
+<span data-nosnippet>161</span>    <span class="kw">let </span><span class="kw-2">mut </span>area = T::zero();
+<span data-nosnippet>162</span>    <span class="kw">for </span>(index, <span class="kw-2">&amp;</span>(x, first, last)) <span class="kw">in </span>events.iter().enumerate() {
+<span data-nosnippet>163</span>        <span class="kw">if </span>PREFETCH &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>(<span class="kw">_</span>, a, b)) = events.get(index + <span class="number">12</span>) {
+<span data-nosnippet>164</span>            <span class="kw">let </span>leaves = <span class="kw-2">&amp;</span>levels[<span class="number">0</span>];
+<span data-nosnippet>165</span>            <span class="kw">for </span>leaf <span class="kw">in </span>[a.min(b) <span class="kw">as </span>usize / WIDTH, (a.max(b) <span class="kw">as </span>usize + <span class="number">1</span>) / WIDTH] {
+<span data-nosnippet>166</span>                <span class="highlight focus">prefetch_block</span>(<span class="kw-2">&amp;</span>leaves[leaf]);
+<span data-nosnippet>167</span>            }
+<span data-nosnippet>168</span>        }
+<span data-nosnippet>169</span>        area += (x - previous) * (height - uncovered);
+<span data-nosnippet>170</span>        previous = x;
+<span data-nosnippet>171</span>        <span class="kw">let </span>left = first.min(last) <span class="kw">as </span>usize;
+<span data-nosnippet>172</span>        <span class="kw">let </span>right = first.max(last) <span class="kw">as </span>usize + <span class="number">1</span>;
+<span data-nosnippet>173</span>        <span class="kw">if </span>first &gt; last {
+<span data-nosnippet>174</span>            uncovered += update::&lt;<span class="bool-val">true</span>, <span class="kw">_</span>&gt;(<span class="kw-2">&amp;mut </span>levels, left, right, <span class="kw-2">&amp;</span>update_block);
+<span data-nosnippet>175</span>        } <span class="kw">else </span>{
+<span data-nosnippet>176</span>            uncovered -= update::&lt;<span class="bool-val">false</span>, <span class="kw">_</span>&gt;(<span class="kw-2">&amp;mut </span>levels, left, right, <span class="kw-2">&amp;</span>update_block);
+<span data-nosnippet>177</span>        }
+<span data-nosnippet>178</span>    }
+<span data-nosnippet>179</span>    area
+<span data-nosnippet>180</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../src/competitive/graph/strongly_connected_component.rs.html#230">crates/competitive/src/graph/strongly_connected_component.rs</a></li></ul></div></div></details></div></section></div></main></body></html>

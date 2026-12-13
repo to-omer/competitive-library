@@ -76,48 +76,48 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">merge</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>algorithm::<wbr>sort</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">algorithm</a>::<wbr><a href="index.html">sort</a></div><h1>Function <span class="fn">merge</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/algorithm/sort.rs.html#199-243">Source</a> </span></div><pre class="rust item-decl"><code>unsafe fn merge&lt;T, F&gt;(v: &amp;mut <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.slice.html">[T]</a>, mid: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, buf: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*mut T</a>, is_less: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;mut F</a>)<div class="where">where
-    F: <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;T</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;T</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[21,26],&#34;../../../src/competitive/algorithm/sort.rs.html#266-271&#34;,&#34;lines 266-271&#34;]]"><div class="scraped-example-title">crates/competitive/src/algorithm/sort.rs (<a href="../../../src/competitive/algorithm/sort.rs.html#266-271">lines 266-271</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>245</span><span class="kw">fn </span>merge_sort&lt;T, F&gt;(v: <span class="kw-2">&amp;mut </span>[T], <span class="kw-2">mut </span>is_less: F)
-<span data-nosnippet>246</span><span class="kw">where
-<span data-nosnippet>247</span>    </span>F: FnMut(<span class="kw-2">&amp;</span>T, <span class="kw-2">&amp;</span>T) -&gt; bool,
-<span data-nosnippet>248</span>{
-<span data-nosnippet>249</span>    <span class="kw">let </span>len = v.len();
-<span data-nosnippet>250</span>    <span class="kw">if </span>len &lt;= <span class="number">1 </span>{
-<span data-nosnippet>251</span>        <span class="kw">return</span>;
-<span data-nosnippet>252</span>    }
-<span data-nosnippet>253</span>    <span class="kw">let </span><span class="kw-2">mut </span>buf = Vec::with_capacity(len / <span class="number">2</span>);
-<span data-nosnippet>254</span>    <span class="kw">let </span><span class="kw-2">mut </span>runs: Vec&lt;Run&gt; = <span class="macro">vec!</span>[];
-<span data-nosnippet>255</span>    <span class="kw">let </span><span class="kw-2">mut </span>end = len;
-<span data-nosnippet>256</span>    <span class="kw">while </span>end &gt; <span class="number">0 </span>{
-<span data-nosnippet>257</span>        <span class="kw">let </span>start = end - <span class="number">1</span>;
-<span data-nosnippet>258</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = Run {
-<span data-nosnippet>259</span>            start,
-<span data-nosnippet>260</span>            len: end - start,
-<span data-nosnippet>261</span>        };
-<span data-nosnippet>262</span>        end = start;
-<span data-nosnippet>263</span>
-<span data-nosnippet>264</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>(right) = runs.pop_if(|right| left.start == <span class="number">0 </span>|| right.len &lt;= left.len) {
-<span data-nosnippet>265</span>            <span class="kw">unsafe </span>{
-<span data-nosnippet>266</span>                <span class="highlight focus">merge</span>(
-<span data-nosnippet>267</span>                    <span class="kw-2">&amp;mut </span>v[left.start..right.start + right.len],
-<span data-nosnippet>268</span>                    left.len,
-<span data-nosnippet>269</span>                    buf.as_mut_ptr(),
-<span data-nosnippet>270</span>                    <span class="kw-2">&amp;mut </span>is_less,
-<span data-nosnippet>271</span>                );
-<span data-nosnippet>272</span>            }
-<span data-nosnippet>273</span>            left = Run {
-<span data-nosnippet>274</span>                start: left.start,
-<span data-nosnippet>275</span>                len: left.len + right.len,
-<span data-nosnippet>276</span>            };
-<span data-nosnippet>277</span>        }
-<span data-nosnippet>278</span>        runs.push(left);
-<span data-nosnippet>279</span>    }
-<span data-nosnippet>280</span>
-<span data-nosnippet>281</span>    <span class="macro">debug_assert!</span>(runs.len() == <span class="number">1 </span>&amp;&amp; runs[<span class="number">0</span>].start == <span class="number">0 </span>&amp;&amp; runs[<span class="number">0</span>].len == len);
-<span data-nosnippet>282</span>
-<span data-nosnippet>283</span>    <span class="attr">#[derive(Clone, Copy)]
-<span data-nosnippet>284</span>    </span><span class="kw">struct </span>Run {
-<span data-nosnippet>285</span>        start: usize,
-<span data-nosnippet>286</span>        len: usize,
-<span data-nosnippet>287</span>    }
-<span data-nosnippet>288</span>}</code></pre></div></div></div></section></div></main></body></html>
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">merge</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>algorithm::<wbr>sort</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">algorithm</a>::<wbr><a href="index.html">sort</a></div><h1>Function <span class="fn">merge</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/algorithm/sort.rs.html#239-283">Source</a> </span></div><pre class="rust item-decl"><code>unsafe fn merge&lt;T, F&gt;(v: &amp;mut <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.slice.html">[T]</a>, mid: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, buf: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*mut T</a>, is_less: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;mut F</a>)<div class="where">where
+    F: <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;T</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;T</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[21,26],&#34;../../../src/competitive/algorithm/sort.rs.html#306-311&#34;,&#34;lines 306-311&#34;]]"><div class="scraped-example-title">crates/competitive/src/algorithm/sort.rs (<a href="../../../src/competitive/algorithm/sort.rs.html#306-311">lines 306-311</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>285</span><span class="kw">fn </span>merge_sort&lt;T, F&gt;(v: <span class="kw-2">&amp;mut </span>[T], <span class="kw-2">mut </span>is_less: F)
+<span data-nosnippet>286</span><span class="kw">where
+<span data-nosnippet>287</span>    </span>F: FnMut(<span class="kw-2">&amp;</span>T, <span class="kw-2">&amp;</span>T) -&gt; bool,
+<span data-nosnippet>288</span>{
+<span data-nosnippet>289</span>    <span class="kw">let </span>len = v.len();
+<span data-nosnippet>290</span>    <span class="kw">if </span>len &lt;= <span class="number">1 </span>{
+<span data-nosnippet>291</span>        <span class="kw">return</span>;
+<span data-nosnippet>292</span>    }
+<span data-nosnippet>293</span>    <span class="kw">let </span><span class="kw-2">mut </span>buf = Vec::with_capacity(len / <span class="number">2</span>);
+<span data-nosnippet>294</span>    <span class="kw">let </span><span class="kw-2">mut </span>runs: Vec&lt;Run&gt; = <span class="macro">vec!</span>[];
+<span data-nosnippet>295</span>    <span class="kw">let </span><span class="kw-2">mut </span>end = len;
+<span data-nosnippet>296</span>    <span class="kw">while </span>end &gt; <span class="number">0 </span>{
+<span data-nosnippet>297</span>        <span class="kw">let </span>start = end - <span class="number">1</span>;
+<span data-nosnippet>298</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = Run {
+<span data-nosnippet>299</span>            start,
+<span data-nosnippet>300</span>            len: end - start,
+<span data-nosnippet>301</span>        };
+<span data-nosnippet>302</span>        end = start;
+<span data-nosnippet>303</span>
+<span data-nosnippet>304</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>(right) = runs.pop_if(|right| left.start == <span class="number">0 </span>|| right.len &lt;= left.len) {
+<span data-nosnippet>305</span>            <span class="kw">unsafe </span>{
+<span data-nosnippet>306</span>                <span class="highlight focus">merge</span>(
+<span data-nosnippet>307</span>                    <span class="kw-2">&amp;mut </span>v[left.start..right.start + right.len],
+<span data-nosnippet>308</span>                    left.len,
+<span data-nosnippet>309</span>                    buf.as_mut_ptr(),
+<span data-nosnippet>310</span>                    <span class="kw-2">&amp;mut </span>is_less,
+<span data-nosnippet>311</span>                );
+<span data-nosnippet>312</span>            }
+<span data-nosnippet>313</span>            left = Run {
+<span data-nosnippet>314</span>                start: left.start,
+<span data-nosnippet>315</span>                len: left.len + right.len,
+<span data-nosnippet>316</span>            };
+<span data-nosnippet>317</span>        }
+<span data-nosnippet>318</span>        runs.push(left);
+<span data-nosnippet>319</span>    }
+<span data-nosnippet>320</span>
+<span data-nosnippet>321</span>    <span class="macro">debug_assert!</span>(runs.len() == <span class="number">1 </span>&amp;&amp; runs[<span class="number">0</span>].start == <span class="number">0 </span>&amp;&amp; runs[<span class="number">0</span>].len == len);
+<span data-nosnippet>322</span>
+<span data-nosnippet>323</span>    <span class="attr">#[derive(Clone, Copy)]
+<span data-nosnippet>324</span>    </span><span class="kw">struct </span>Run {
+<span data-nosnippet>325</span>        start: usize,
+<span data-nosnippet>326</span>        len: usize,
+<span data-nosnippet>327</span>    }
+<span data-nosnippet>328</span>}</code></pre></div></div></div></section></div></main></body></html>

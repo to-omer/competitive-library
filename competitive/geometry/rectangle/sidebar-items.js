@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["interval_union_length","origin_cuboid_union_volume","rectangle_fits"],"struct":["OriginRectangleUnion"]};

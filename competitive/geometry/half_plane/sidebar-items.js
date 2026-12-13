@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["intersect_half_planes"],"struct":["HalfPlaneBoundary","HalfPlanePolygon"]};
