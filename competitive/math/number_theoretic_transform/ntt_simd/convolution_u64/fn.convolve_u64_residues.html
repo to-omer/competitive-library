@@ -76,7 +76,7 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">convolve_u64_residues</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform::<wbr>ntt_<wbr>simd::<wbr>convolution_<wbr>u64</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../../index.html">competitive</a>::<wbr><a href="../../../index.html">math</a>::<wbr><a href="../../index.html">number_theoretic_transform</a>::<wbr><a href="../index.html">ntt_simd</a>::<wbr><a href="index.html">convolution_u64</a></div><h1>Function <span class="fn">convolve_<wbr>u64_<wbr>residues</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_u64.rs.html#74-106">Source</a> </span></div><pre class="rust item-decl"><code>unsafe fn convolve_u64_residues&lt;const I: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;(
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">convolve_u64_residues</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform::<wbr>ntt_<wbr>simd::<wbr>convolution_<wbr>u64</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../../index.html">competitive</a>::<wbr><a href="../../../index.html">math</a>::<wbr><a href="../../index.html">number_theoretic_transform</a>::<wbr><a href="../index.html">ntt_simd</a>::<wbr><a href="index.html">convolution_u64</a></div><h1>Function <span class="fn">convolve_<wbr>u64_<wbr>residues</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_u64.rs.html#77-109">Source</a> </span></div><pre class="rust item-decl"><code>unsafe fn convolve_u64_residues&lt;const I: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;(
     a: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>],
     b: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>],
     size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
@@ -108,23 +108,26 @@
 <span data-nosnippet>29</span>    <span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>residues {
 <span data-nosnippet>30</span>        row.resize(padded_len, <span class="number">0</span>);
 <span data-nosnippet>31</span>    }
-<span data-nosnippet>32</span>    <span class="kw">let </span><span class="kw-2">mut </span>result = Vec::with_capacity(padded_len);
-<span data-nosnippet>33</span>    <span class="kw">let </span>chunks = residues.each_ref().map(|r| r.as_chunks::&lt;<span class="number">8</span>&gt;().<span class="number">0</span>);
-<span data-nosnippet>34</span>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..padded_len / <span class="number">8 </span>{
-<span data-nosnippet>35</span>        <span class="kw">let </span>group = chunks.map(|row| <span class="kw-2">&amp;</span>row[i]);
-<span data-nosnippet>36</span>        <span class="kw">let </span>values: [u64; <span class="number">8</span>] = std::array::from_fn(|lane| {
-<span data-nosnippet>37</span>            <span class="kw">let </span>values = group.map(|v| v[lane] <span class="kw">as </span>u64);
-<span data-nosnippet>38</span>            <span class="comment">// Each coefficient is below 2^148, or 0.302 times the prime product.
-<span data-nosnippet>39</span>            // Replacing each reciprocal by 2^-30 shifts the CRT quotient by less than 0.184.
-<span data-nosnippet>40</span>            </span><span class="kw">let </span>q = (values.iter().sum::&lt;u64&gt;() + (<span class="number">1 </span>&lt;&lt; <span class="number">29</span>)) &gt;&gt; <span class="number">30</span>;
-<span data-nosnippet>41</span>            values
-<span data-nosnippet>42</span>                .into_iter()
-<span data-nosnippet>43</span>                .zip(factors)
-<span data-nosnippet>44</span>                .fold(<span class="number">0u64</span>, |v, (x, f)| v.wrapping_add(x.wrapping_mul(f)))
-<span data-nosnippet>45</span>                .wrapping_sub(q.wrapping_mul(product))
-<span data-nosnippet>46</span>        });
-<span data-nosnippet>47</span>        result.extend(values);
-<span data-nosnippet>48</span>    }
-<span data-nosnippet>49</span>    result.truncate(len);
-<span data-nosnippet>50</span>    result
-<span data-nosnippet>51</span>}</code></pre></div></div></div></section></div></main></body></html>
+<span data-nosnippet>32</span>    <span class="kw">let </span>chunks = residues.each_ref().map(|r| r.as_chunks::&lt;<span class="number">8</span>&gt;().<span class="number">0</span>);
+<span data-nosnippet>33</span>    <span class="kw">let </span><span class="kw-2">mut </span>result = Vec::with_capacity(padded_len);
+<span data-nosnippet>34</span>    <span class="kw">let </span>output = <span class="kw-2">&amp;mut </span>result.spare_capacity_mut()[..padded_len];
+<span data-nosnippet>35</span>    <span class="kw">for </span>(i, out) <span class="kw">in </span>output.as_chunks_mut::&lt;<span class="number">8</span>&gt;().<span class="number">0</span>.iter_mut().enumerate() {
+<span data-nosnippet>36</span>        <span class="kw">let </span>group = chunks.map(|row| <span class="kw-2">&amp;</span>row[i]);
+<span data-nosnippet>37</span>        <span class="kw">let </span>values: [u64; <span class="number">8</span>] = std::array::from_fn(|lane| {
+<span data-nosnippet>38</span>            <span class="kw">let </span>values = group.map(|v| v[lane] <span class="kw">as </span>u64);
+<span data-nosnippet>39</span>            <span class="comment">// Each coefficient is below 2^148, or 0.302 times the prime product.
+<span data-nosnippet>40</span>            // Replacing each reciprocal by 2^-30 shifts the CRT quotient by less than 0.184.
+<span data-nosnippet>41</span>            </span><span class="kw">let </span>q = (values.iter().sum::&lt;u64&gt;() + (<span class="number">1 </span>&lt;&lt; <span class="number">29</span>)) &gt;&gt; <span class="number">30</span>;
+<span data-nosnippet>42</span>            values
+<span data-nosnippet>43</span>                .into_iter()
+<span data-nosnippet>44</span>                .zip(factors)
+<span data-nosnippet>45</span>                .fold(<span class="number">0u64</span>, |v, (x, f)| v.wrapping_add(x.wrapping_mul(f)))
+<span data-nosnippet>46</span>                .wrapping_sub(q.wrapping_mul(product))
+<span data-nosnippet>47</span>        });
+<span data-nosnippet>48</span>        <span class="kw">for </span>(dst, value) <span class="kw">in </span>out.iter_mut().zip(values) {
+<span data-nosnippet>49</span>            dst.write(value);
+<span data-nosnippet>50</span>        }
+<span data-nosnippet>51</span>    }
+<span data-nosnippet>52</span>    <span class="kw">unsafe </span>{ result.set_len(len) };
+<span data-nosnippet>53</span>    result
+<span data-nosnippet>54</span>}</code></pre></div></div></div></section></div></main></body></html>

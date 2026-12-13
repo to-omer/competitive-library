@@ -81,4 +81,55 @@
     factor: <a class="struct" href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html" title="struct core::core_arch::x86::__m256i">__m256i</a>,
     quotient: <a class="struct" href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html" title="struct core::core_arch::x86::__m256i">__m256i</a>,
     modulus: <a class="struct" href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html" title="struct core::core_arch::x86::__m256i">__m256i</a>,
-) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html" title="struct core::core_arch::x86::__m256i">__m256i</a></code></pre></section></div></main></body></html>
+) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html" title="struct core::core_arch::x86::__m256i">__m256i</a></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[15,15],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#355&#34;,&#34;line 355&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#355">line 355</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>340</span><span class="kw">unsafe fn </span>radix8_avx2&lt;M&gt;(a: <span class="kw-2">*mut </span>u32, stride: usize)
+<span data-nosnippet>341</span><span class="kw">where
+<span data-nosnippet>342</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>343</span>{
+<span data-nosnippet>344</span>    <span class="kw">let </span>modulus = _mm256_set1_epi32(M::MOD <span class="kw">as </span>i32);
+<span data-nosnippet>345</span>    <span class="kw">let </span>modulus2 = _mm256_set1_epi32((M::MOD * <span class="number">2</span>) <span class="kw">as </span>i32);
+<span data-nosnippet>346</span>    <span class="kw">let </span>imag = M::INFO.root[<span class="number">2</span>];
+<span data-nosnippet>347</span>    <span class="kw">let </span>root = M::INFO.root[<span class="number">3</span>];
+<span data-nosnippet>348</span>    <span class="kw">let </span>root3 = M::mod_mul(root, imag);
+<span data-nosnippet>349</span>    <span class="kw">let </span>add = |x, y| _mm256_add_epi32(x, y);
+<span data-nosnippet>350</span>    <span class="kw">let </span>sub = |x, y| lazy_sub_avx2(x, y, modulus2);
+<span data-nosnippet>351</span>    <span class="kw">let </span>shrink = |x| shrink_avx2(x, modulus2);
+<span data-nosnippet>352</span>    <span class="kw">let </span>mul = |x, w: u32| {
+<span data-nosnippet>353</span>        <span class="kw">let </span>factor = _mm256_set1_epi32(M::reduce(w <span class="kw">as </span>u64) <span class="kw">as </span>i32);
+<span data-nosnippet>354</span>        <span class="kw">let </span>quotient = _mm256_set1_epi32(w.wrapping_mul(M::R) <span class="kw">as </span>i32);
+<span data-nosnippet>355</span>        <span class="highlight focus">shoup_mul_256</span>(x, factor, quotient, modulus)
+<span data-nosnippet>356</span>    };
+<span data-nosnippet>357</span>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..stride {
+<span data-nosnippet>358</span>        <span class="kw">let </span>load = |j: usize| load_block_avx2(a, i + j * stride);
+<span data-nosnippet>359</span>        <span class="kw">let </span>[x0, x1, x2, x3] = std::array::from_fn(load);
+<span data-nosnippet>360</span>        <span class="kw">let </span>a0 = add(x0, x2);
+<span data-nosnippet>361</span>        <span class="kw">let </span>a1 = add(x1, x3);
+<span data-nosnippet>362</span>        <span class="kw">let </span>a2 = lazy_sub_avx2(x0, x2, modulus);
+<span data-nosnippet>363</span>        <span class="kw">let </span>a3 = mul(lazy_sub_avx2(x1, x3, modulus), imag);
+<span data-nosnippet>364</span>        <span class="kw">let </span>t2 = mul(x2, imag);
+<span data-nosnippet>365</span>        <span class="kw">let </span>t3 = mul(x3, imag);
+<span data-nosnippet>366</span>        <span class="kw">let </span>b0 = shrink(add(x0, t2));
+<span data-nosnippet>367</span>        <span class="kw">let </span>b1 = mul(add(x1, t3), root);
+<span data-nosnippet>368</span>        <span class="kw">let </span>b2 = shrink(sub(x0, t2));
+<span data-nosnippet>369</span>        <span class="kw">let </span>b3 = mul(sub(x1, t3), root3);
+<span data-nosnippet>370</span>        <span class="comment">// Only the first group feeds another identity butterfly. Its
+<span data-nosnippet>371</span>        // bound is 2p, while the other seven groups may reach 4p-1.
+<span data-nosnippet>372</span>        </span><span class="kw">let </span>values = [
+<span data-nosnippet>373</span>            shrink(add(a0, a1)),
+<span data-nosnippet>374</span>            sub(a0, a1),
+<span data-nosnippet>375</span>            add(a2, a3),
+<span data-nosnippet>376</span>            sub(a2, a3),
+<span data-nosnippet>377</span>            add(b0, b1),
+<span data-nosnippet>378</span>            sub(b0, b1),
+<span data-nosnippet>379</span>            add(b2, b3),
+<span data-nosnippet>380</span>            sub(b2, b3),
+<span data-nosnippet>381</span>        ];
+<span data-nosnippet>382</span>        <span class="kw">for </span>(j, x) <span class="kw">in </span>values.into_iter().enumerate() {
+<span data-nosnippet>383</span>            <span class="kw">let </span>x = <span class="kw">if </span>stride == <span class="number">1 </span>{
+<span data-nosnippet>384</span>                normalize_avx2(x, modulus, modulus2)
+<span data-nosnippet>385</span>            } <span class="kw">else </span>{
+<span data-nosnippet>386</span>                x
+<span data-nosnippet>387</span>            };
+<span data-nosnippet>388</span>            store_block_avx2(a, i + j * stride, x);
+<span data-nosnippet>389</span>        }
+<span data-nosnippet>390</span>    }
+<span data-nosnippet>391</span>}</code></pre></div></div></div></section></div></main></body></html>

@@ -375,7 +375,7 @@
 <a href=#297 id=297 data-nosnippet>297</a>    }
 <a href=#298 id=298 data-nosnippet>298</a>    <span class="kw">pub fn </span>exp(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <span class="self">Self
 <a href=#299 id=299 data-nosnippet>299</a>    </span><span class="kw">where
-<a href=#300 id=300 data-nosnippet>300</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#300 id=300 data-nosnippet>300</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#301 id=301 data-nosnippet>301</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#302 id=302 data-nosnippet>302</a>    {
 <a href=#303 id=303 data-nosnippet>303</a>        <span class="kw">if </span><a href="#298">deg</a> == <span class="number">0 </span>{
@@ -390,19 +390,19 @@
 <a href=#312 id=312 data-nosnippet>312</a>
 <a href=#313 id=313 data-nosnippet>313</a>    <span class="kw">fn </span>sum_products(f: <span class="kw-2">&amp;</span>[C::F], g: <span class="kw-2">&amp;</span>[C::F], len: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;
 <a href=#314 id=314 data-nosnippet>314</a>    <span class="kw">where
-<a href=#315 id=315 data-nosnippet>315</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#315 id=315 data-nosnippet>315</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#316 id=316 data-nosnippet>316</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#317 id=317 data-nosnippet>317</a>    {
-<a href=#318 id=318 data-nosnippet>318</a>        <span class="kw">let </span>chunk = C::<a href="../number_theoretic_transform.rs.html#898-900">max_product_sum_count</a>(<span class="kw-2">&amp;</span><a href="#313">f</a>[<span class="number">0</span>]);
+<a href=#318 id=318 data-nosnippet>318</a>        <span class="kw">let </span>chunk = C::<a href="../number_theoretic_transform.rs.html#949-951">max_product_sum_count</a>(<span class="kw-2">&amp;</span><a href="#313">f</a>[<span class="number">0</span>]);
 <a href=#319 id=319 data-nosnippet>319</a>        <a href="#313">f</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.rchunks">rchunks</a>(<a href="#318">chunk</a>)
 <a href=#320 id=320 data-nosnippet>320</a>            .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.zip">zip</a>(<a href="#313">g</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.chunks">chunks</a>(<a href="#318">chunk</a>))
 <a href=#321 id=321 data-nosnippet>321</a>            .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.map">map</a>(|(f, g)| {
 <a href=#322 id=322 data-nosnippet>322</a>                <span class="kw">let </span><span class="kw-2">mut </span>sum = <a href="#321">f</a>[<a href="#321">f</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>() - <span class="number">1</span>].<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">clone</a>();
-<a href=#323 id=323 data-nosnippet>323</a>                C::<a href="../number_theoretic_transform.rs.html#890">multiply_prefix</a>(<span class="kw-2">&amp;mut </span><a href="#322">sum</a>, <span class="kw-2">&amp;</span><a href="#321">g</a>[<span class="number">0</span>]);
+<a href=#323 id=323 data-nosnippet>323</a>                C::<a href="../number_theoretic_transform.rs.html#941">multiply_prefix</a>(<span class="kw-2">&amp;mut </span><a href="#322">sum</a>, <span class="kw-2">&amp;</span><a href="#321">g</a>[<span class="number">0</span>]);
 <a href=#324 id=324 data-nosnippet>324</a>                <span class="kw">for </span>(f, g) <span class="kw">in </span>f.iter().rev().skip(<span class="number">1</span>).zip(<span class="kw-2">&amp;</span>g[<span class="number">1</span>..]) {
 <a href=#325 id=325 data-nosnippet>325</a>                    C::multiply_add(<span class="kw-2">&amp;mut </span>sum, f, g);
 <a href=#326 id=326 data-nosnippet>326</a>                }
-<a href=#327 id=327 data-nosnippet>327</a>                C::<a href="../number_theoretic_transform.rs.html#869-871">inverse_transform_ntt</a>(<a href="#322">sum</a>, <a href="#313">len</a>)
+<a href=#327 id=327 data-nosnippet>327</a>                C::<a href="../number_theoretic_transform.rs.html#920-922">inverse_transform_ntt</a>(<a href="#322">sum</a>, <a href="#313">len</a>)
 <a href=#328 id=328 data-nosnippet>328</a>            })
 <a href=#329 id=329 data-nosnippet>329</a>            .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.reduce">reduce</a>(|<span class="kw-2">mut </span>sum, part| {
 <a href=#330 id=330 data-nosnippet>330</a>                <span class="kw">for </span>(sum, value) <span class="kw">in </span>sum.iter_mut().zip(part) {
@@ -415,7 +415,7 @@
 <a href=#337 id=337 data-nosnippet>337</a>
 <a href=#338 id=338 data-nosnippet>338</a>    <span class="kw">fn </span>exp_or_pow&lt;<span class="kw">const </span>POW: <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;(data: <span class="kw-2">&amp;</span>[T], power: T, initial: T, deg: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <span class="self">Self
 <a href=#339 id=339 data-nosnippet>339</a>    </span><span class="kw">where
-<a href=#340 id=340 data-nosnippet>340</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#340 id=340 data-nosnippet>340</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#341 id=341 data-nosnippet>341</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#342 id=342 data-nosnippet>342</a>    {
 <a href=#343 id=343 data-nosnippet>343</a>        <span class="kw">if </span><a href="#338">deg</a> == <span class="number">1 </span>{
@@ -581,7 +581,7 @@
 <a href=#503 id=503 data-nosnippet>503</a>    }
 <a href=#504 id=504 data-nosnippet>504</a>    <span class="kw">pub fn </span>pow(<span class="kw-2">&amp;</span><span class="self">self</span>, rhs: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, deg: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <span class="self">Self
 <a href=#505 id=505 data-nosnippet>505</a>    </span><span class="kw">where
-<a href=#506 id=506 data-nosnippet>506</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#506 id=506 data-nosnippet>506</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#507 id=507 data-nosnippet>507</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#508 id=508 data-nosnippet>508</a>    {
 <a href=#509 id=509 data-nosnippet>509</a>        <span class="kw">if </span><a href="#504">rhs</a> == <span class="number">0 </span>{
@@ -610,7 +610,7 @@
 <a href=#532 id=532 data-nosnippet>532</a>    }
 <a href=#533 id=533 data-nosnippet>533</a>    <span class="kw">fn </span>pow_with_constant(data: <span class="kw-2">&amp;</span>[T], rhs: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, deg: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, initial: T) -&gt; <span class="self">Self
 <a href=#534 id=534 data-nosnippet>534</a>    </span><span class="kw">where
-<a href=#535 id=535 data-nosnippet>535</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#535 id=535 data-nosnippet>535</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#536 id=536 data-nosnippet>536</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#537 id=537 data-nosnippet>537</a>    {
 <a href=#538 id=538 data-nosnippet>538</a>        <span class="kw">let </span>power = T::<a href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html#tymethod.from">from</a>(<a href="#533">rhs</a>);
@@ -882,7 +882,7 @@
 <a href=#804 id=804 data-nosnippet>804</a>    <span class="kw">pub fn </span>count_subset_sum&lt;F&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="kw-2">mut </span>inverse: F) -&gt; <span class="self">Self
 <a href=#805 id=805 data-nosnippet>805</a>    </span><span class="kw">where
 <a href=#806 id=806 data-nosnippet>806</a>        </span>F: <a href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html">FnMut</a>(<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; T,
-<a href=#807 id=807 data-nosnippet>807</a>        C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#807 id=807 data-nosnippet>807</a>        C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#808 id=808 data-nosnippet>808</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#809 id=809 data-nosnippet>809</a>    {
 <a href=#810 id=810 data-nosnippet>810</a>        <span class="kw">let </span>n = <a class="self" href="#804">self</a>.<a href="#19-21">length</a>();
@@ -903,7 +903,7 @@
 <a href=#825 id=825 data-nosnippet>825</a>    <span class="kw">pub fn </span>count_multiset_sum&lt;F&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="kw-2">mut </span>inverse: F) -&gt; <span class="self">Self
 <a href=#826 id=826 data-nosnippet>826</a>    </span><span class="kw">where
 <a href=#827 id=827 data-nosnippet>827</a>        </span>F: <a href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html">FnMut</a>(<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; T,
-<a href=#828 id=828 data-nosnippet>828</a>        C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#828 id=828 data-nosnippet>828</a>        C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#829 id=829 data-nosnippet>829</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#830 id=830 data-nosnippet>830</a>    {
 <a href=#831 id=831 data-nosnippet>831</a>        <span class="kw">let </span>n = <a class="self" href="#825">self</a>.<a href="#19-21">length</a>();
@@ -920,7 +920,7 @@
 <a href=#842 id=842 data-nosnippet>842</a>    <span class="doccomment">/// [x^n] P(x) / Q(x)
 <a href=#843 id=843 data-nosnippet>843</a>    </span><span class="kw">pub fn </span>bostan_mori(<span class="kw-2">mut </span><span class="self">self</span>, <span class="kw-2">mut </span>rhs: <span class="self">Self</span>, <span class="kw-2">mut </span>n: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; T
 <a href=#844 id=844 data-nosnippet>844</a>    <span class="kw">where
-<a href=#845 id=845 data-nosnippet>845</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#845 id=845 data-nosnippet>845</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#846 id=846 data-nosnippet>846</a>    {
 <a href=#847 id=847 data-nosnippet>847</a>        <span class="kw">let </span><span class="kw-2">mut </span>res = T::<a href="../../num/zero_one.rs.html#2">zero</a>();
 <a href=#848 id=848 data-nosnippet>848</a>        <a href="#843">rhs</a>.<a href="#84-94">trim_tail_zeros</a>();
@@ -933,8 +933,8 @@
 <a href=#855 id=855 data-nosnippet>855</a>            <a class="self" href="#843">self</a>.<a href="#84-94">trim_tail_zeros</a>();
 <a href=#856 id=856 data-nosnippet>856</a>        }
 <a href=#857 id=857 data-nosnippet>857</a>        <span class="kw">let </span><span class="kw-2">mut </span>k = <a href="#843">rhs</a>.<a href="#19-21">length</a>().<a href="https://doc.rust-lang.org/nightly/core/primitive.usize.html#method.next_power_of_two">next_power_of_two</a>();
-<a href=#858 id=858 data-nosnippet>858</a>        <span class="kw">let </span><span class="kw-2">mut </span>p = C::<a href="../number_theoretic_transform.rs.html#864-866">transform_ntt</a>(<a class="self" href="#843">self</a>.data, <a href="#857">k</a> * <span class="number">2</span>);
-<a href=#859 id=859 data-nosnippet>859</a>        <span class="kw">let </span><span class="kw-2">mut </span>q = C::<a href="../number_theoretic_transform.rs.html#864-866">transform_ntt</a>(<a href="#843">rhs</a>.data, <a href="#857">k</a> * <span class="number">2</span>);
+<a href=#858 id=858 data-nosnippet>858</a>        <span class="kw">let </span><span class="kw-2">mut </span>p = C::<a href="../number_theoretic_transform.rs.html#915-917">transform_ntt</a>(<a class="self" href="#843">self</a>.data, <a href="#857">k</a> * <span class="number">2</span>);
+<a href=#859 id=859 data-nosnippet>859</a>        <span class="kw">let </span><span class="kw-2">mut </span>q = C::<a href="../number_theoretic_transform.rs.html#915-917">transform_ntt</a>(<a href="#843">rhs</a>.data, <a href="#857">k</a> * <span class="number">2</span>);
 <a href=#860 id=860 data-nosnippet>860</a>        <span class="kw">while </span>n &gt; <span class="number">0 </span>{
 <a href=#861 id=861 data-nosnippet>861</a>            <span class="kw">let </span>t = C::even_mul_normal_neg(<span class="kw-2">&amp;</span>q, <span class="kw-2">&amp;</span>q);
 <a href=#862 id=862 data-nosnippet>862</a>            p = <span class="kw">if </span>n.is_multiple_of(<span class="number">2</span>) {
@@ -958,8 +958,8 @@
 <a href=#880 id=880 data-nosnippet>880</a>                }
 <a href=#881 id=881 data-nosnippet>881</a>            }
 <a href=#882 id=882 data-nosnippet>882</a>        }
-<a href=#883 id=883 data-nosnippet>883</a>        <span class="kw">let </span>p = C::<a href="../number_theoretic_transform.rs.html#869-871">inverse_transform_ntt</a>(<a href="#858">p</a>, <a href="#857">k</a>);
-<a href=#884 id=884 data-nosnippet>884</a>        <span class="kw">let </span>q = C::<a href="../number_theoretic_transform.rs.html#869-871">inverse_transform_ntt</a>(<a href="#859">q</a>, <a href="#857">k</a>);
+<a href=#883 id=883 data-nosnippet>883</a>        <span class="kw">let </span>p = C::<a href="../number_theoretic_transform.rs.html#920-922">inverse_transform_ntt</a>(<a href="#858">p</a>, <a href="#857">k</a>);
+<a href=#884 id=884 data-nosnippet>884</a>        <span class="kw">let </span>q = C::<a href="../number_theoretic_transform.rs.html#920-922">inverse_transform_ntt</a>(<a href="#859">q</a>, <a href="#857">k</a>);
 <a href=#885 id=885 data-nosnippet>885</a>        <a href="#847">res</a> + <a href="#883">p</a>[<span class="number">0</span>].<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">clone</a>() / <a href="#884">q</a>[<span class="number">0</span>].<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">clone</a>()
 <a href=#886 id=886 data-nosnippet>886</a>    }
 <a href=#887 id=887 data-nosnippet>887</a>    <span class="doccomment">/// return F(x) where [x^n] P(x) / Q(x) = [x^d-1] P(x) F(x)
@@ -996,7 +996,7 @@
 <a href=#918 id=918 data-nosnippet>918</a>    }
 <a href=#919 id=919 data-nosnippet>919</a>    <span class="kw">pub fn </span>multipoint_evaluation(<span class="self">self</span>, points: <span class="kw-2">&amp;</span>[T]) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;
 <a href=#920 id=920 data-nosnippet>920</a>    <span class="kw">where
-<a href=#921 id=921 data-nosnippet>921</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#921 id=921 data-nosnippet>921</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#922 id=922 data-nosnippet>922</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#923 id=923 data-nosnippet>923</a>    {
 <a href=#924 id=924 data-nosnippet>924</a>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
@@ -1010,7 +1010,7 @@
 <a href=#932 id=932 data-nosnippet>932</a>    #[target_feature(enable = <span class="string">"avx2"</span>)]
 <a href=#933 id=933 data-nosnippet>933</a>    </span><span class="kw">fn </span>evaluate_tree_avx2(<span class="self">self</span>, points: <span class="kw-2">&amp;</span>[T]) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;
 <a href=#934 id=934 data-nosnippet>934</a>    <span class="kw">where
-<a href=#935 id=935 data-nosnippet>935</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#935 id=935 data-nosnippet>935</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#936 id=936 data-nosnippet>936</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#937 id=937 data-nosnippet>937</a>    {
 <a href=#938 id=938 data-nosnippet>938</a>        <a class="self" href="#933">self</a>.<a href="#941-1028">evaluate_tree</a>(<a href="#933">points</a>)
@@ -1018,14 +1018,14 @@
 <a href=#940 id=940 data-nosnippet>940</a>    <span class="attr">#[inline(always)]
 <a href=#941 id=941 data-nosnippet>941</a>    </span><span class="kw">fn </span>evaluate_tree(<span class="self">self</span>, points: <span class="kw-2">&amp;</span>[T]) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;
 <a href=#942 id=942 data-nosnippet>942</a>    <span class="kw">where
-<a href=#943 id=943 data-nosnippet>943</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#943 id=943 data-nosnippet>943</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#944 id=944 data-nosnippet>944</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#945 id=945 data-nosnippet>945</a>    {
 <a href=#946 id=946 data-nosnippet>946</a>        <span class="kw">let </span>n = <a href="#941">points</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>();
 <a href=#947 id=947 data-nosnippet>947</a>        <span class="kw">if </span><a href="#946">n</a> &lt;= <span class="number">32 </span>|| <a class="self" href="#941">self</a>.<a href="#19-21">length</a>() &lt;= <span class="number">32 </span>{
 <a href=#948 id=948 data-nosnippet>948</a>            <span class="kw">return </span><a href="#941">points</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.iter">iter</a>().<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.map">map</a>(|p| <a class="self" href="#941">self</a>.<a href="#235-239">eval</a>(<a href="#948">p</a>.<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">clone</a>())).<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.collect">collect</a>();
 <a href=#949 id=949 data-nosnippet>949</a>        }
-<a href=#950 id=950 data-nosnippet>950</a>        <span class="kw">let </span>width = C::<a href="../number_theoretic_transform.rs.html#932-934">ntt_batch_width</a>();
+<a href=#950 id=950 data-nosnippet>950</a>        <span class="kw">let </span>width = C::<a href="../number_theoretic_transform.rs.html#983-985">ntt_batch_width</a>();
 <a href=#951 id=951 data-nosnippet>951</a>        <span class="kw">if </span><a href="#950">width</a> &gt; <span class="number">1 </span>&amp;&amp; <a href="#946">n</a> &gt; <span class="number">32 </span>* <a href="#950">width</a> {
 <a href=#952 id=952 data-nosnippet>952</a>            <span class="kw">return </span><a class="self" href="#941">self</a>.<a href="#1030-1222">evaluate_tree_batched</a>(<a href="#941">points</a>, <a href="#950">width</a>);
 <a href=#953 id=953 data-nosnippet>953</a>        }
@@ -1060,7 +1060,7 @@
 <a href=#982 id=982 data-nosnippet>982</a>            }
 <a href=#983 id=983 data-nosnippet>983</a>            subproduct_tree[i] = <span class="prelude-val">Some</span>(product);
 <a href=#984 id=984 data-nosnippet>984</a>        }
-<a href=#985 id=985 data-nosnippet>985</a>        <span class="kw">let </span><span class="kw-2">mut </span>product = C::<a href="../number_theoretic_transform.rs.html#869-871">inverse_transform_ntt</a>(<a href="#957">subproduct_tree</a>[<span class="number">1</span>].<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.take">take</a>().<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.unwrap">unwrap</a>(), <a href="#954">size</a>);
+<a href=#985 id=985 data-nosnippet>985</a>        <span class="kw">let </span><span class="kw-2">mut </span>product = C::<a href="../number_theoretic_transform.rs.html#920-922">inverse_transform_ntt</a>(<a href="#957">subproduct_tree</a>[<span class="number">1</span>].<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.take">take</a>().<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.unwrap">unwrap</a>(), <a href="#954">size</a>);
 <a href=#986 id=986 data-nosnippet>986</a>        <a href="#985">product</a>[<span class="number">0</span>] -= T::<a href="../../num/zero_one.rs.html#16">one</a>();
 <a href=#987 id=987 data-nosnippet>987</a>        <a href="#985">product</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(T::<a href="../../num/zero_one.rs.html#16">one</a>());
 <a href=#988 id=988 data-nosnippet>988</a>        <span class="kw">let </span><span class="kw-2">mut </span>uptree_t = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a href="#956">leaves</a> * <span class="number">2</span>);
@@ -1107,7 +1107,7 @@
 <a href=#1029 id=1029 data-nosnippet>1029</a>    <span class="attr">#[inline(always)]
 <a href=#1030 id=1030 data-nosnippet>1030</a>    </span><span class="kw">fn </span>evaluate_tree_batched(<span class="self">self</span>, points: <span class="kw-2">&amp;</span>[T], width: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;
 <a href=#1031 id=1031 data-nosnippet>1031</a>    <span class="kw">where
-<a href=#1032 id=1032 data-nosnippet>1032</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#1032 id=1032 data-nosnippet>1032</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#1033 id=1033 data-nosnippet>1033</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#1034 id=1034 data-nosnippet>1034</a>    {
 <a href=#1035 id=1035 data-nosnippet>1035</a>        <span class="kw">let </span>n = <a href="#1030">points</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>();
@@ -1174,7 +1174,7 @@
 <a href=#1096 id=1096 data-nosnippet>1096</a>        }
 <a href=#1097 id=1097 data-nosnippet>1097</a>        <span class="comment">// Each lane represents a separate tree. Join their roots with ordinary transforms.
 <a href=#1098 id=1098 data-nosnippet>1098</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>lane_products = std::mem::<a href="https://doc.rust-lang.org/nightly/core/mem/fn.take.html">take</a>(<span class="kw-2">&amp;mut </span><a href="#1040">lane_tree</a>[<span class="number">1</span>]);
-<a href=#1099 id=1099 data-nosnippet>1099</a>        C::<a href="../number_theoretic_transform.rs.html#937-945">transform_interleaved</a>(<span class="kw-2">&amp;mut </span><a href="#1098">lane_products</a>, <a href="#1030">width</a>, <span class="bool-val">true</span>);
+<a href=#1099 id=1099 data-nosnippet>1099</a>        C::<a href="../number_theoretic_transform.rs.html#988-996">transform_interleaved</a>(<span class="kw-2">&amp;mut </span><a href="#1098">lane_products</a>, <a href="#1030">width</a>, <span class="bool-val">true</span>);
 <a href=#1100 id=1100 data-nosnippet>1100</a>        <span class="kw">for </span>a <span class="kw">in </span><span class="kw-2">&amp;mut </span>lane_products[..width] {
 <a href=#1101 id=1101 data-nosnippet>1101</a>            <span class="kw-2">*</span>a -= T::one();
 <a href=#1102 id=1102 data-nosnippet>1102</a>        }
@@ -1197,7 +1197,7 @@
 <a href=#1119 id=1119 data-nosnippet>1119</a>            }
 <a href=#1120 id=1120 data-nosnippet>1120</a>            tree[i] = <span class="prelude-val">Some</span>(f);
 <a href=#1121 id=1121 data-nosnippet>1121</a>        }
-<a href=#1122 id=1122 data-nosnippet>1122</a>        <span class="kw">let </span><span class="kw-2">mut </span>product = C::<a href="../number_theoretic_transform.rs.html#869-871">inverse_transform_ntt</a>(<a href="#1104">tree</a>[<span class="number">1</span>].<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.take">take</a>().<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.unwrap">unwrap</a>(), <a href="#1036">size</a>);
+<a href=#1122 id=1122 data-nosnippet>1122</a>        <span class="kw">let </span><span class="kw-2">mut </span>product = C::<a href="../number_theoretic_transform.rs.html#920-922">inverse_transform_ntt</a>(<a href="#1104">tree</a>[<span class="number">1</span>].<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.take">take</a>().<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.unwrap">unwrap</a>(), <a href="#1036">size</a>);
 <a href=#1123 id=1123 data-nosnippet>1123</a>        <a href="#1122">product</a>[<span class="number">0</span>] -= T::<a href="../../num/zero_one.rs.html#16">one</a>();
 <a href=#1124 id=1124 data-nosnippet>1124</a>        <a href="#1122">product</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(T::<a href="../../num/zero_one.rs.html#16">one</a>());
 <a href=#1125 id=1125 data-nosnippet>1125</a>        <span class="kw">let </span>m = <a class="self" href="#1030">self</a>.<a href="#19-21">length</a>();
@@ -1236,7 +1236,7 @@
 <a href=#1158 id=1158 data-nosnippet>1158</a>            std::mem::swap(<span class="kw-2">&amp;mut </span>level, <span class="kw-2">&amp;mut </span>next);
 <a href=#1159 id=1159 data-nosnippet>1159</a>            degree = half;
 <a href=#1160 id=1160 data-nosnippet>1160</a>        }
-<a href=#1161 id=1161 data-nosnippet>1161</a>        C::<a href="../number_theoretic_transform.rs.html#937-945">transform_interleaved</a>(<span class="kw-2">&amp;mut </span><a href="#1134">windows</a>, <a href="#1030">width</a>, <span class="bool-val">false</span>);
+<a href=#1161 id=1161 data-nosnippet>1161</a>        C::<a href="../number_theoretic_transform.rs.html#988-996">transform_interleaved</a>(<span class="kw-2">&amp;mut </span><a href="#1134">windows</a>, <a href="#1030">width</a>, <span class="bool-val">false</span>);
 <a href=#1162 id=1162 data-nosnippet>1162</a>        <span class="kw">let </span><span class="kw-2">mut </span>level = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[windows];
 <a href=#1163 id=1163 data-nosnippet>1163</a>        <span class="kw">let </span><span class="kw-2">mut </span>degree = <a href="#1036">size</a>;
 <a href=#1164 id=1164 data-nosnippet>1164</a>        <span class="kw">let </span><span class="kw-2">mut </span>result = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a href="#1035">n</a>);
@@ -1375,7 +1375,7 @@
 <a href=#1297 id=1297 data-nosnippet>1297</a>    }
 <a href=#1298 id=1298 data-nosnippet>1298</a>    <span class="kw">pub fn </span>kth_term_of_linearly_recurrence(<span class="self">self</span>, a: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;, k: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; T
 <a href=#1299 id=1299 data-nosnippet>1299</a>    <span class="kw">where
-<a href=#1300 id=1300 data-nosnippet>1300</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#1300 id=1300 data-nosnippet>1300</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#1301 id=1301 data-nosnippet>1301</a>    {
 <a href=#1302 id=1302 data-nosnippet>1302</a>        <span class="kw">if let </span><a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(x) = <a href="#1298">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.get">get</a>(<a href="#1298">k</a>) {
 <a href=#1303 id=1303 data-nosnippet>1303</a>            <span class="kw">return </span><a href="#1302">x</a>.<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">clone</a>();
@@ -1385,7 +1385,7 @@
 <a href=#1307 id=1307 data-nosnippet>1307</a>    }
 <a href=#1308 id=1308 data-nosnippet>1308</a>    <span class="kw">pub fn </span>kth_term(a: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;, k: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; T
 <a href=#1309 id=1309 data-nosnippet>1309</a>    <span class="kw">where
-<a href=#1310 id=1310 data-nosnippet>1310</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#1310 id=1310 data-nosnippet>1310</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#1311 id=1311 data-nosnippet>1311</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#1312 id=1312 data-nosnippet>1312</a>    {
 <a href=#1313 id=1313 data-nosnippet>1313</a>        <span class="kw">if let </span><a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(x) = <a href="#1308">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.get">get</a>(<a href="#1308">k</a>) {
@@ -1428,7 +1428,7 @@
 <a href=#1350 id=1350 data-nosnippet>1350</a>
 <a href=#1351 id=1351 data-nosnippet>1351</a>    <span class="kw">pub fn </span>power_projection(<span class="kw-2">&amp;</span><span class="self">self</span>, w: <span class="kw-2">&amp;</span>[T], m: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <span class="self">Self
 <a href=#1352 id=1352 data-nosnippet>1352</a>    </span><span class="kw">where
-<a href=#1353 id=1353 data-nosnippet>1353</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#1353 id=1353 data-nosnippet>1353</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#1354 id=1354 data-nosnippet>1354</a>    {
 <a href=#1355 id=1355 data-nosnippet>1355</a>        <span class="kw">if </span><a href="#1351">w</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.is_empty">is_empty</a>() {
 <a href=#1356 id=1356 data-nosnippet>1356</a>            <span class="kw">return </span><span class="self">Self</span>::<a href="#55-57">zeros</a>(<a href="#1351">m</a>);
@@ -1492,7 +1492,7 @@
 <a href=#1414 id=1414 data-nosnippet>1414</a>
 <a href=#1415 id=1415 data-nosnippet>1415</a>    <span class="kw">pub fn </span>compositional_inverse(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <span class="self">Self
 <a href=#1416 id=1416 data-nosnippet>1416</a>    </span><span class="kw">where
-<a href=#1417 id=1417 data-nosnippet>1417</a>        </span>C: <a href="../number_theoretic_transform.rs.html#860-964">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
+<a href=#1417 id=1417 data-nosnippet>1417</a>        </span>C: <a href="../number_theoretic_transform.rs.html#911-1015">NttReuse</a>&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <a href=#1418 id=1418 data-nosnippet>1418</a>        C::F: <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">Clone</a>,
 <a href=#1419 id=1419 data-nosnippet>1419</a>    {
 <a href=#1420 id=1420 data-nosnippet>1420</a>        <span class="kw">if </span><a href="#1415">deg</a> == <span class="number">0 </span>{
@@ -1515,7 +1515,7 @@
 <a href=#1437 id=1437 data-nosnippet>1437</a>        <a href="#1436">p</a>[<span class="number">0</span>] += T::<a href="../../num/zero_one.rs.html#16">one</a>();
 <a href=#1438 id=1438 data-nosnippet>1438</a>        <span class="comment">// Q_1(x,y) = y - f(x). After eliminating the signs of x, Q_r(g(y)^r,y) = 0.
 <a href=#1439 id=1439 data-nosnippet>1439</a>        // Its packed coefficients give 1 - p(y) = (y/g(y))^r mod y^r.
-<a href=#1440 id=1440 data-nosnippet>1440</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>p = C::<a href="../number_theoretic_transform.rs.html#928">reversion_norms</a>(<a href="#1436">p</a>, <a href="#1415">deg</a> - <span class="number">1</span>);
+<a href=#1440 id=1440 data-nosnippet>1440</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>p = C::<a href="../number_theoretic_transform.rs.html#979">reversion_norms</a>(<a href="#1436">p</a>, <a href="#1415">deg</a> - <span class="number">1</span>);
 <a href=#1441 id=1441 data-nosnippet>1441</a>        <a href="#1440">p</a>[<span class="number">0</span>] -= T::<a href="../../num/zero_one.rs.html#16">one</a>();
 <a href=#1442 id=1442 data-nosnippet>1442</a>        <span class="kw">let </span>exponent = -T::<a href="../../num/zero_one.rs.html#16">one</a>() / T::<a href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html#tymethod.from">from</a>((<a href="#1415">deg</a> - <span class="number">1</span>).<a href="https://doc.rust-lang.org/nightly/core/primitive.usize.html#method.next_power_of_two">next_power_of_two</a>());
 <a href=#1443 id=1443 data-nosnippet>1443</a>        <span class="self">Self</span>::<a href="#533-555">pow_with_constant</a>(<span class="kw-2">&amp;</span><a href="#1440">p</a>, <a href="#1442">exponent</a>.<a href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html#tymethod.into">into</a>(), <a href="#1415">deg</a> - <span class="number">1</span>, <a href="#1429">inv_c</a>) &lt;&lt; <span class="number">1
