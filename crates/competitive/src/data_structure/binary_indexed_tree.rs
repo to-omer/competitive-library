@@ -74,9 +74,15 @@ where
     }
     #[inline]
     pub fn update(&mut self, k: usize, x: M::T) {
+        self.update_while(k, x, |_, _| true);
+    }
+    /// Stops at the first node where pred(aggregate, x) is false.
+    /// The update must leave this node and all its ancestors unchanged.
+    #[inline]
+    pub fn update_while(&mut self, k: usize, x: M::T, mut pred: impl FnMut(&M::T, &M::T) -> bool) {
         debug_assert!(k < self.n);
         let mut k = k + 1;
-        while k <= self.n {
+        while k <= self.n && pred(&self.bit[k], &x) {
             self.bit[k] = M::operate(&self.bit[k], &x);
             k += k & (!k + 1);
         }
@@ -236,9 +242,15 @@ mod tests {
         let mut arr: Vec<_> = rng.random_iter(..A).take(N).collect();
         let mut bit = BinaryIndexedTree::<MaxOperation<_>>::from_slice(&arr);
         for (k, v) in rng.random_iter((..N, ..A)).take(Q) {
-            bit.update(k, v);
+            bit.update_while(k, v, PartialOrd::lt);
             arr[k] = std::cmp::max(arr[k], v);
         }
+        let mut calls = 0;
+        bit.update_while(0, 0, |_, _| {
+            calls += 1;
+            false
+        });
+        assert_eq!(calls, 1);
         for i in 0..N - 1 {
             arr[i + 1] = std::cmp::max(arr[i], arr[i + 1]);
         }

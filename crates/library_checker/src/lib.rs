@@ -9,6 +9,7 @@
 pub mod convolution;
 pub mod data_structure;
 pub mod enumerative_combinatorics;
+pub mod geo;
 pub mod graph;
 pub mod linear_algebra;
 pub mod number_theory;

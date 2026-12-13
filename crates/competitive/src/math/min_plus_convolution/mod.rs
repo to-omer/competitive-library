@@ -6,6 +6,7 @@
 
 use super::{
     Convolve998244353, ConvolveSteps, IntBase, Signed, Unsigned, Zero, montgomery::MInt998244353,
+    smawk,
 };
 
 pub use self::concave::{min_plus_convolution_concave_both, min_plus_convolution_concave_envelope};
@@ -30,6 +31,7 @@ mod selector;
 mod squared_distance;
 
 const CONCAVE_NAIVE_CUTOFF: usize = 32;
+
 const CONVEX_NAIVE_CUTOFF: usize = 64;
 
 fn output_len(a_len: usize, b_len: usize) -> usize {

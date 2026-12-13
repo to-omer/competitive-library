@@ -49,6 +49,8 @@ pub use self::other::*;
 pub use self::quotient_index::{CeilQuotientIndex, FloorQuotientIndex};
 #[codesnip::entry("RhoPath")]
 pub use self::rho_path::RhoPath;
+#[codesnip::entry("smawk")]
+pub use self::smawk::smawk;
 #[codesnip::entry("01_on_tree")]
 pub use self::solve_01_on_tree::solve_01_on_tree;
 #[codesnip::entry("sort")]
@@ -116,6 +118,8 @@ mod other;
 mod quotient_index;
 #[codesnip::entry("RhoPath")]
 mod rho_path;
+#[codesnip::entry("smawk")]
+mod smawk;
 #[codesnip::entry("01_on_tree", include("UnionFind"))]
 mod solve_01_on_tree;
 #[codesnip::entry("sort")]

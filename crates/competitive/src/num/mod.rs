@@ -1,4 +1,4 @@
-use crate::tools::{FastOutput, FastPrint, Scan, ScanSource};
+use crate::tools::{FastIterPrint, FastOutput, FastPrint, IterPrint, Scan, ScanSource};
 
 #[codesnip::entry("BarrettReduction")]
 pub use self::barrett_reduction::{BarrettReduction, Barrettable};
@@ -17,7 +17,7 @@ pub use self::dual_number::DualNumber;
 #[codesnip::entry("Dyadic")]
 pub use self::dyadic::Dyadic;
 #[codesnip::entry("float")]
-pub use self::float::{Float, Float32, Float64};
+pub use self::float::{Float, Float32, Float64, WithEpsilon};
 #[codesnip::entry("integer")]
 pub use self::integer::{
     BinaryRepr, ExtendedGcd, IntBase, Saturating, Saturatingable, Signed, Unsigned, Wrapping,
@@ -37,6 +37,10 @@ mod barrett_reduction;
 mod bounded;
 #[codesnip::entry("Complex", include("zero_one", "scanner", "float"))]
 mod complex;
+#[codesnip::entry(when("Complex", "fastio"))]
+mod complex_fast_print;
+#[codesnip::entry(when("Complex", "_iter_print"))]
+mod complex_iter_print;
 #[codesnip::entry("Decimal", include("zero_one", "scanner"))]
 pub mod decimal;
 #[codesnip::entry(include("bounded"))]

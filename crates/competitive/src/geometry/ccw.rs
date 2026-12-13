@@ -1,4 +1,4 @@
-use super::{Approx, ApproxOrd, Complex, Zero};
+use super::{Approx, ApproxOrd, Complex, Float, WithEpsilon, Zero};
 use std::{
     cmp::Ordering,
     ops::{Add, Mul, Sub},
@@ -7,16 +7,59 @@ use std::{
 pub trait Ccwable:
     ApproxOrd + Copy + Zero + Add<Output = Self> + Sub<Output = Self> + Mul<Output = Self>
 {
+    /// A common comparison scale for distances and absolute scalar lengths.
+    fn length_key(v: Complex<Self>) -> Self {
+        v.norm()
+    }
+
+    fn radius_key(r: Self) -> Self {
+        r * r
+    }
 }
 
 impl Ccwable for i8 {}
+
 impl Ccwable for i16 {}
+
 impl Ccwable for i32 {}
+
 impl Ccwable for i64 {}
+
 impl Ccwable for i128 {}
+
 impl Ccwable for isize {}
-impl Ccwable for f32 {}
-impl Ccwable for f64 {}
+
+macro_rules! impl_float_ccwable {
+    ($($t:ty)*) => {$(
+        impl Ccwable for $t {
+            #[inline]
+            fn length_key(v: Complex<Self>) -> Self {
+                v.abs()
+            }
+
+            #[inline]
+            fn radius_key(r: Self) -> Self {
+                r.abs()
+            }
+        }
+    )*};
+}
+
+impl_float_ccwable!(f32 f64);
+
+impl<T, const EPSILON: u64> Ccwable for WithEpsilon<T, EPSILON>
+where
+    T: Float,
+    Self: ApproxOrd,
+{
+    fn length_key(v: Complex<Self>) -> Self {
+        v.abs()
+    }
+
+    fn radius_key(r: Self) -> Self {
+        r.abs()
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Ccw {
@@ -31,6 +74,7 @@ pub enum Ccw {
     /// c--a--b
     OnlineBack = 2,
 }
+
 impl Ccw {
     pub fn new<T>(a: Complex<T>, b: Complex<T>, c: Complex<T>) -> Self
     where
@@ -53,6 +97,7 @@ impl Ccw {
             }
         }
     }
+
     pub fn new_open<T>(a: Complex<T>, b: Complex<T>, c: Complex<T>) -> Self
     where
         T: Ccwable,

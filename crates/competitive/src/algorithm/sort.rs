@@ -35,6 +35,7 @@ macro_rules! signed_radix_sort_key {
 }
 
 unsigned_radix_sort_key!(u8, u16, u32, u64, u128, usize);
+
 signed_radix_sort_key!(
     i8 => u8,
     i16 => u16,
@@ -68,6 +69,7 @@ pub trait SliceSortExt<T> {
         T: Clone,
         K: RadixSortKey;
 }
+
 impl<T> SliceSortExt<T> for [T] {
     fn bubble_sort(&mut self)
     where
@@ -110,23 +112,61 @@ impl<T> SliceSortExt<T> for [T] {
         T: Clone,
         K: RadixSortKey,
     {
-        radix_sort_by_key(self, key);
+        if K::BYTES != 8 {
+            radix_sort_by_key::<256, _, _>(self, key, K::BYTES, K::radix_byte);
+            return;
+        }
+        let mut key = key;
+        let mut word = move |x: &T| {
+            let k = key(x);
+            u64::from_le_bytes(std::array::from_fn(|i| k.radix_byte(i) as u8))
+        };
+        if self.len() <= 1024 {
+            self.sort_by_key(word);
+            return;
+        }
+        let (mut lo, mut hi) = (u64::MAX, 0);
+        for x in self.iter() {
+            let k = word(x);
+            lo = lo.min(k);
+            hi = hi.max(k);
+        }
+        if lo == hi {
+            return;
+        }
+        let bits = 64 - (hi - lo).leading_zeros() as usize;
+        let passes = bits.div_ceil(11);
+        // Prefer fewer buckets when both widths take the same number of passes.
+        if bits <= passes * 10 {
+            radix_sort_by_key::<1024, _, _>(self, word, passes, |k, i| {
+                (k.wrapping_sub(lo) >> (10 * i)) as usize & 1023
+            });
+        } else {
+            radix_sort_by_key::<2048, _, _>(self, word, passes, |k, i| {
+                (k.wrapping_sub(lo) >> (11 * i)) as usize & 2047
+            });
+        }
     }
 }
 
-fn radix_sort_by_key<T, K>(values: &mut [T], mut key: impl FnMut(&T) -> K)
-where
+#[inline]
+fn radix_sort_by_key<const R: usize, T, K>(
+    values: &mut [T],
+    mut key: impl FnMut(&T) -> K,
+    passes: usize,
+    digit: impl Fn(K, usize) -> usize,
+) where
     T: Clone,
-    K: RadixSortKey,
+    K: Copy,
 {
     if values.len() <= 1 {
         return;
     }
-    let mut histograms = vec![[0usize; 256]; K::BYTES];
+    let mut histograms = vec![[0usize; R]; passes];
     for value in values.iter() {
         let key = key(value);
-        for (byte, histogram) in histograms.iter_mut().enumerate() {
-            histogram[key.radix_byte(byte)] += 1;
+        for (pass, histogram) in histograms.iter_mut().enumerate() {
+            histogram[digit(key, pass)] += 1;
         }
     }
     for histogram in histograms.iter_mut() {
@@ -137,14 +177,14 @@ where
             position = next;
         }
     }
-    let mut ends = [values.len(); 256];
-    ends[..255].copy_from_slice(&histograms[0][1..]);
+    let mut ends = [values.len(); R];
+    ends[..R - 1].copy_from_slice(&histograms[0][1..]);
     let mut buffer = Vec::with_capacity(values.len());
     {
         let spare = buffer.spare_capacity_mut();
         let positions = &mut histograms[0];
         for value in values.iter() {
-            let bucket = key(value).radix_byte(0);
+            let bucket = digit(key(value), 0);
             let position = &mut positions[bucket];
             assert!(*position < ends[bucket]);
             spare[*position].write(value.clone());
@@ -153,26 +193,26 @@ where
     }
     // Every bucket filled its disjoint range completely.
     unsafe { buffer.set_len(values.len()) };
-    for (byte, positions) in histograms.iter_mut().enumerate().skip(1) {
+    for (pass, positions) in histograms.iter_mut().enumerate().skip(1) {
         macro_rules! distribute {
             ($source:expr, $destination:expr) => {{
                 let source = $source;
                 let destination = $destination;
                 for value in source {
-                    let bucket = key(value).radix_byte(byte);
+                    let bucket = digit(key(value), pass);
                     let position = &mut positions[bucket];
                     destination[*position].clone_from(value);
                     *position += 1;
                 }
             }};
         }
-        if byte % 2 == 0 {
+        if pass % 2 == 0 {
             distribute!(&*values, &mut buffer);
         } else {
             distribute!(&buffer, &mut *values);
         }
     }
-    if K::BYTES % 2 == 1 {
+    if passes % 2 == 1 {
         values.clone_from_slice(&buffer);
     }
 }
@@ -418,6 +458,15 @@ mod tests {
         }
         test_types!(u8, u16, u32, u64, u128, usize);
         test_types!(i8, i16, i32, i64, i128, isize);
+        for n in [0, 1, 1024, 1025, 2048, 2049, 10000] {
+            for mask in [0, 63, (1 << 20) - 1, 1 << 63, u64::MAX] {
+                let mut a: Vec<_> = (0..n).map(|i| (rng.rand64() | !mask, i)).collect();
+                let mut expected = a.clone();
+                expected.sort_by_key(|p| p.0);
+                a.radix_sort_by_key(|p| p.0);
+                assert_eq!(a, expected);
+            }
+        }
         for _ in 0..20 {
             let n = rng.random(0..1000);
             let mut actual: Vec<_> = rng

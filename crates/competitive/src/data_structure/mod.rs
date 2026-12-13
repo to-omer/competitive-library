@@ -109,7 +109,7 @@ pub use self::pairing_heap::PairingHeap;
 #[codesnip::entry("PartiallyRetroactivePriorityQueue")]
 pub use self::partially_retroactive_priority_queue::PartiallyRetroactivePriorityQueue;
 #[codesnip::entry("PersistentSegmentTree")]
-pub use self::persistent_segment_tree::PersistentSegmentTree;
+pub use self::persistent_segment_tree::{PersistentSegmentTree, PersistentSegmentTreeVersion};
 #[codesnip::entry("RadixHeap")]
 pub use self::radix_heap::{RadixHeapU32, RadixHeapU64};
 #[codesnip::entry("RangeAddBinaryIndexedTree")]

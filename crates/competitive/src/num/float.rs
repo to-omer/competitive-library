@@ -206,43 +206,41 @@ macro_rules! impl_primitive_float {
         })*
     };
 }
+
 impl_primitive_float!({f32 i32 u32 31} {f64 i64 u64 63});
 
-macro_rules! impl_ord_float {
-    ($({$t:ident $n:ident})*) => {$(
-        #[derive(Debug, Copy, Clone, Default)]
-        #[repr(transparent)]
-        pub struct $n(pub $t);
-        impl std::fmt::Display for $n {
+macro_rules! impl_float_wrapper {
+    ([$($g:tt)*] $n:ty, $t:ty) => {
+        impl $($g)* std::fmt::Display for $n {
             fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
                 <$t as std::fmt::Display>::fmt(&self.0, f)
             }
         }
-        impl std::str::FromStr for $n {
-            type Err = std::num::ParseFloatError;
+        impl $($g)* std::str::FromStr for $n {
+            type Err = <$t as FromStr>::Err;
             fn from_str(s: &str) -> Result<Self, Self::Err> {
                 <$t as std::str::FromStr>::from_str(s).map(Self)
             }
         }
-        impl From<$t> for $n {
+        impl $($g)* From<$t> for $n {
             fn from(x: $t) -> Self {
                 Self(x)
             }
         }
-        impl Zero for $n {
+        impl $($g)* Zero for $n {
             fn zero() -> Self {
                 Self(<$t as Zero>::zero())
             }
             fn is_zero(&self) -> bool {
-                self.0 == 0.0
+                self.0.is_zero()
             }
         }
-        impl One for $n {
+        impl $($g)* One for $n {
             fn one() -> Self {
                 Self(<$t as One>::one())
             }
         }
-        impl Bounded for $n {
+        impl $($g)* Bounded for $n {
             fn maximum() -> Self {
                 Self(<$t as Bounded>::maximum())
             }
@@ -250,65 +248,43 @@ macro_rules! impl_ord_float {
                 Self(<$t as Bounded>::minimum())
             }
         }
-        impl Add for $n {
+        impl $($g)* Add for $n {
             type Output = Self;
             fn add(self, rhs: Self) -> Self::Output {
                 Self(<$t as Add>::add(self.0, rhs.0))
             }
         }
-        impl Sub for $n {
+        impl $($g)* Sub for $n {
             type Output = Self;
             fn sub(self, rhs: Self) -> Self::Output {
                 Self(<$t as Sub>::sub(self.0, rhs.0))
             }
         }
-        impl Mul for $n {
+        impl $($g)* Mul for $n {
             type Output = Self;
             fn mul(self, rhs: Self) -> Self::Output {
                 Self(<$t as Mul>::mul(self.0, rhs.0))
             }
         }
-        impl Div for $n {
+        impl $($g)* Div for $n {
             type Output = Self;
             fn div(self, rhs: Self) -> Self::Output {
                 Self(<$t as Div>::div(self.0, rhs.0))
             }
         }
-        impl Neg for $n {
+        impl $($g)* Neg for $n {
             type Output = Self;
             fn neg(self) -> Self::Output {
                 Self(<$t as Neg>::neg(self.0))
             }
         }
-        impl Rem for $n {
+        impl $($g)* Rem for $n {
             type Output = Self;
             fn rem(self, rhs: Self) -> Self::Output {
                 Self(<$t as Rem>::rem(self.0, rhs.0))
             }
         }
-        impl PartialEq for $n {
-            fn eq(&self, other: &Self) -> bool {
-                self.total_cmp(other).is_eq()
-            }
-        }
-        impl Eq for $n {}
-        impl PartialOrd for $n {
-            fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-                Some(self.cmp(other))
-            }
-        }
-        impl Ord for $n {
-            fn cmp(&self, other: &Self) -> Ordering {
-                self.total_cmp(other)
-            }
-        }
-        impl Scan for $n {
-            type Output = Self;
-            fn scan<I: ScanSource>(iter: &mut I) -> Option<Self::Output> {
-                <$t as Scan>::scan(iter).map(Self)
-            }
-        }
-        impl Float for $n {
+        impl $($g)* Float for $n {
             type Bits = <$t as Float>::Bits;
             fn floor(self) -> Self { Self(<$t as Float>::floor(self.0)) }
             fn ceil(self) -> Self { Self(<$t as Float>::ceil(self.0)) }
@@ -396,7 +372,57 @@ macro_rules! impl_ord_float {
             const LOG10_E: Self = Self(<$t as Float>::LOG10_E);
             const LN_2: Self = Self(<$t as Float>::LN_2);
             const LN_10: Self = Self(<$t as Float>::LN_10);
-        })*
+        }
     };
 }
+
+macro_rules! impl_ord_float {
+    ($({$t:ident $n:ident})*) => {$(
+        #[derive(Debug, Copy, Clone, Default)]
+        #[repr(transparent)]
+        pub struct $n(pub $t);
+        impl_float_wrapper!([] $n, $t);
+        impl PartialEq for $n {
+            fn eq(&self, other: &Self) -> bool {
+                self.total_cmp(other).is_eq()
+            }
+        }
+        impl Eq for $n {}
+        impl PartialOrd for $n {
+            fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+                Some(self.cmp(other))
+            }
+        }
+        impl Ord for $n {
+            fn cmp(&self, other: &Self) -> Ordering {
+                self.total_cmp(other)
+            }
+        }
+        impl Scan for $n {
+            type Output = Self;
+            fn scan<I: ScanSource>(iter: &mut I) -> Option<Self::Output> {
+                <$t as Scan>::scan(iter).map(Self)
+            }
+        }
+    )*
+    };
+}
+
 impl_ord_float!({f32 Float32} {f64 Float64});
+
+/// Absolute tolerance as f64 bits, e.g. `WithEpsilon<f64, { 4e-8_f64.to_bits() }>`.
+#[derive(Debug, Copy, Clone, Default, PartialEq, PartialOrd)]
+#[repr(transparent)]
+pub struct WithEpsilon<T, const EPSILON: u64>(pub T);
+
+impl_float_wrapper!([<T: Float, const EPSILON: u64>] WithEpsilon<T, EPSILON>, T);
+
+impl<T, const EPSILON: u64> Scan for WithEpsilon<T, EPSILON>
+where
+    T: Scan<Output = T>,
+{
+    type Output = Self;
+    fn scan<I: ScanSource>(iter: &mut I) -> Option<Self> {
+        T::scan(iter).map(Self)
+    }
+}

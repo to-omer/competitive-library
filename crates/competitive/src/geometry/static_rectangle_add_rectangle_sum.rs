@@ -1,21 +1,22 @@
 use super::{
-    ArrayOperation, BinaryIndexedTree, Invertible, Ring, SemiRing, SliceSortExt, StaticSearch,
+    ArrayOperation, BinaryIndexedTree, Invertible, RadixSortKey, Ring, SemiRing, SimdKey,
+    SliceSortExt, StaticSearch,
 };
 
-pub struct StaticRectangleAddRectangleSum<R>
+pub struct StaticRectangleAddRectangleSum<T, R>
 where
     R: SemiRing,
 {
-    rectangles: Vec<(u32, u32, u32, u32, R::T)>,
-    queries: Vec<(u32, u32, u32, u32)>,
+    rectangles: Vec<(T, T, T, T, R::T)>,
+    queries: Vec<(T, T, T, T)>,
 }
 
-impl<R> StaticRectangleAddRectangleSum<R>
+impl<T, R> StaticRectangleAddRectangleSum<T, R>
 where
     R: SemiRing,
 {
     /// Rectangles are `(left, bottom, right, top, weight)`.
-    pub fn new(rectangles: impl IntoIterator<Item = (u32, u32, u32, u32, R::T)>) -> Self {
+    pub fn new(rectangles: impl IntoIterator<Item = (T, T, T, T, R::T)>) -> Self {
         Self {
             rectangles: rectangles.into_iter().collect(),
             queries: Vec::new(),
@@ -23,7 +24,7 @@ where
     }
 
     /// Returns its index in `execute`'s results.
-    pub fn query(&mut self, l: u32, d: u32, r: u32, u: u32) -> usize {
+    pub fn query(&mut self, l: T, d: T, r: T, u: T) -> usize {
         let index = self.queries.len();
         self.queries.push((l, d, r, u));
         index
@@ -33,7 +34,8 @@ where
     pub fn execute(self) -> Vec<R::T>
     where
         R: Ring<Additive: Invertible>,
-        R::T: From<u32>,
+        R::T: From<T>,
+        T: SimdKey + RadixSortKey,
     {
         let n = self.rectangles.len();
         let mut ys: Vec<_> = self
@@ -157,10 +159,10 @@ mod tests {
                         .sum()
                 })
                 .collect();
-            let mut integer = StaticRectangleAddRectangleSum::<AddMulOperation<i128>>::new(
+            let mut integer = StaticRectangleAddRectangleSum::<_, AddMulOperation<i128>>::new(
                 input.iter().map(|&(l, d, r, u, w)| (l, d, r, u, w as i128)),
             );
-            let mut modular = StaticRectangleAddRectangleSum::<AddMulOperation<M>>::new(
+            let mut modular = StaticRectangleAddRectangleSum::<_, AddMulOperation<M>>::new(
                 input
                     .iter()
                     .map(|&(l, d, r, u, w)| (l, d, r, u, M::from(w))),
@@ -176,7 +178,7 @@ mod tests {
             );
         }
         assert!(
-            StaticRectangleAddRectangleSum::<AddMulOperation<i128>>::new(
+            StaticRectangleAddRectangleSum::<_, AddMulOperation<i128>>::new(
                 weighted
                     .into_iter()
                     .map(|(l, d, r, u, w)| (l, d, r, u, w as i128)),

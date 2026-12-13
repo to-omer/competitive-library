@@ -1,9 +1,10 @@
 //! mathematical datas
 
 use crate::algebra::{
-    AbelianGroup, AddMulOperation, Associative, DotProduct, Field, Group, Invertible, Magma,
-    Monoid, ProductSum, Ring, SemiRing, Unital,
+    AbelianGroup, AddMulOperation, Associative, DotProduct, ExpBits, Field, Group, Invertible,
+    Magma, Monoid, ProductSum, Ring, SemiRing, Unital,
 };
+use crate::algorithm::smawk;
 use crate::array;
 use crate::data_structure::BitSet;
 #[cfg(target_arch = "x86_64")]
@@ -58,8 +59,8 @@ pub use self::fast_fourier_transform::ConvolveRealFft;
 pub use self::fast_prime_mod::FastPrimeMod;
 #[codesnip::entry("floor_sum")]
 pub use self::floor_sum::{
-    floor_power_sum, floor_sum, floor_sum_i64, floor_sum_polynomial, floor_sum_polynomial_i64,
-    floor_sum_range_freq, min_of_mod_of_linear,
+    floor_monoid_product, floor_power_sum, floor_sum, floor_sum_i64, floor_sum_polynomial,
+    floor_sum_polynomial_i64, floor_sum_range_freq, min_of_mod_of_linear,
 };
 #[codesnip::entry("FormalPowerSeries")]
 pub use self::formal_power_series::{
@@ -203,7 +204,10 @@ mod linear_congruence;
 mod linear_diophantine;
 #[codesnip::entry("Matrix", include("zero_one", "ring"))]
 mod matrix;
-#[codesnip::entry("min_plus_convolution", include("integer", "NumberTheoreticTransform"))]
+#[codesnip::entry(
+    "min_plus_convolution",
+    include("integer", "NumberTheoreticTransform", "smawk")
+)]
 mod min_plus_convolution;
 #[cfg(target_arch = "x86_64")]
 #[codesnip::entry("NumberTheoreticTransform")]

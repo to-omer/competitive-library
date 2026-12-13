@@ -1,15 +1,12 @@
 use super::{
-    AddMulOperation, Associative, BarrettReduction, DotProduct, Group, Invertible, Magma, Monoid,
-    One, Ring, SemiRing, Unital, Wrapping, array,
+    AddMulOperation, Associative, BarrettReduction, DotProduct, ExpBits, Group, Invertible, Magma,
+    Monoid, One, Ring, SemiRing, Unital, Unsigned, Wrapping, array,
 };
 use std::{marker::PhantomData, mem::swap, ops::Range};
 
 fn choose2(n: Wrapping<u64>) -> Wrapping<u64> {
-    if n.0.is_multiple_of(2) {
-        n / 2 * (n - 1)
-    } else {
-        (n - 1) / 2 * n
-    }
+    // Halve the even factor before multiplying modulo 2^64.
+    n / 2 * (n - 1 + (n.0 & 1))
 }
 
 /// Sum of Floor of Linear mod 2^64
@@ -25,11 +22,9 @@ pub fn floor_sum(n: u64, a: u64, b: u64, m: u64) -> u64 {
             ans += choose2(n) * q;
             a = r;
         }
-        if b >= m {
-            let (q, r) = br.div_rem(b);
-            ans += n * q;
-            b = r;
-        }
+        let (q, r) = br.div_rem(b);
+        ans += n * q;
+        b = r;
         let (q, r) = if let Some(y_max) = n.0.checked_mul(a).and_then(|x| x.checked_add(b)) {
             if y_max < m {
                 break;
@@ -291,16 +286,19 @@ where
 
 impl<R, const X: usize, const Y: usize> Associative for FloorSum<R, X, Y> where R: SemiRing {}
 
-fn floor_monoid_product<M>(
+/// Path of n horizontal x steps. At column i the height is floor((a*i+b)/m),
+/// reached by y steps before the next x (also at i=n). Requires m>0.
+pub fn floor_monoid_product<M, U>(
     mut x: M::T,
     mut y: M::T,
-    mut n: u64,
-    mut a: u64,
-    mut b: u64,
-    mut m: u64,
+    mut n: U,
+    mut a: U,
+    mut b: U,
+    mut m: U,
 ) -> M::T
 where
     M: Monoid,
+    U: Unsigned + ExpBits,
 {
     let mut c = (a * n + b) / m;
     let mut pre = M::unit();
@@ -312,13 +310,13 @@ where
         x = M::operate(&x, &M::pow(y.clone(), p));
         pre = M::operate(&pre, &M::pow(y.clone(), q));
         c -= p * n + q;
-        if c == 0 {
+        if c == U::zero() {
             break;
         }
-        let d = (m * c - b - 1) / a + 1;
+        let d = (m * c - b - U::one()) / a + U::one();
         suf = M::operate(&y, &M::operate(&M::pow(x.clone(), n - d), &suf));
-        b = m - b - 1 + a;
-        n = c - 1;
+        b = m - b - U::one() + a;
+        n = c - U::one();
         c = d;
         swap(&mut m, &mut a);
         swap(&mut x, &mut y);
@@ -338,7 +336,7 @@ where
     T: DotProduct + One,
 {
     debug_assert!(a == 0 || n < (u64::MAX - b) / a);
-    floor_monoid_product::<FloorSum<AddMulOperation<T>, X, Y>>(
+    floor_monoid_product::<FloorSum<AddMulOperation<T>, X, Y>, _>(
         FloorSum::<AddMulOperation<T>, X, Y>::to_x(),
         FloorSum::<AddMulOperation<T>, X, Y>::to_y(),
         n,
@@ -382,7 +380,7 @@ where
     let b = b.rem_euclid(m as i64);
     assert!(a >= 0);
     assert!(b >= 0);
-    let data = floor_monoid_product::<FloorSum<AddMulOperation<T>, X, Y>>(
+    let data = floor_monoid_product::<FloorSum<AddMulOperation<T>, X, Y>, _>(
         FloorSum::<AddMulOperation<T>, X, Y>::to_x(),
         FloorSum::<AddMulOperation<T>, X, Y>::to_y(),
         n,
@@ -464,7 +462,7 @@ pub fn floor_power_sum<R>(x: R::T, y: R::T, n: u64, a: u64, b: u64, m: u64) -> R
 where
     R: SemiRing,
 {
-    floor_monoid_product::<FloorPowerSum<R>>(
+    floor_monoid_product::<FloorPowerSum<R>, _>(
         FloorPowerSum::<R>::to_x(x),
         FloorPowerSum::<R>::to_y(y),
         n,

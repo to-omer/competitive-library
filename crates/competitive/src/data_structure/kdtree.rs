@@ -7,6 +7,7 @@ where
 {
     data: Vec<(T, U, V)>,
 }
+
 impl<T, U, V> Static2DTree<T, U, V>
 where
     T: Ord,
@@ -73,6 +74,46 @@ where
     }
 }
 
+impl<T, V> Static2DTree<T, T, V>
+where
+    T: Copy
+        + Ord
+        + std::ops::Sub<Output = T>
+        + std::ops::Add<Output = T>
+        + std::ops::Mul<Output = T>,
+{
+    /// Returns a value and its squared Euclidean distance.
+    pub fn nearest_neighbor(&self, x: T, y: T) -> Option<(&V, T)> {
+        let mut best = None;
+        Self::nearest(&self.data, x, y, false, &mut best);
+        best
+    }
+    fn nearest<'a>(
+        data: &'a [(T, T, V)],
+        x: T,
+        y: T,
+        vertical: bool,
+        best: &mut Option<(&'a V, T)>,
+    ) {
+        if data.is_empty() {
+            return;
+        }
+        let (l, r) = data.split_at(data.len() / 2);
+        let (a, b, v) = &r[0];
+        let (dx, dy) = (x.max(*a) - x.min(*a), y.max(*b) - y.min(*b));
+        let dist = dx * dx + dy * dy;
+        if best.is_none_or(|(_, d)| dist < d) {
+            *best = Some((v, dist));
+        }
+        let (left, delta) = if vertical { (y < *b, dy) } else { (x < *a, dx) };
+        let (near, far) = if left { (l, &r[1..]) } else { (&r[1..], l) };
+        Self::nearest(near, x, y, !vertical, best);
+        if delta * delta < best.unwrap().1 {
+            Self::nearest(far, x, y, !vertical, best);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -81,8 +122,12 @@ mod tests {
     #[test]
     fn test_static_2d_tree() {
         let mut rng = Xorshift::default();
-        for _ in 0..64 {
-            let len = rng.rand(300) as usize;
+        for i in 0..66 {
+            let len = if i < 64 {
+                rng.rand(300) as usize
+            } else {
+                i - 64
+            };
             let radius = rng.rand(64) as i32 + 1;
             let values: Vec<_> = (0..len)
                 .map(|index| {
@@ -103,6 +148,15 @@ mod tests {
                     rng.rand((radius * 2 + 3) as u64) as i32 - radius - 1,
                     rng.rand((radius * 2 + 3) as u64) as i32 - radius - 1,
                 ];
+                let distance = |i: usize| (values[i].0 - x[0]).pow(2) + (values[i].1 - y[0]).pow(2);
+                let nearest = tree.nearest_neighbor(x[0], y[0]);
+                assert_eq!(
+                    nearest.map(|(&i, d)| {
+                        assert_eq!(d, distance(i));
+                        d
+                    }),
+                    (0..len).map(distance).min()
+                );
                 x.sort_unstable();
                 y.sort_unstable();
 
