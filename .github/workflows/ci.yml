@@ -380,13 +380,16 @@ jobs:
           key: cache-checker-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: cache-checker-
 
-      - name: Install cargo-llvm-cov
+      - name: Install coverage tools
         uses: taiki-e/install-action@c93ccc03e00cd0e08e494f5fd058a6c55a6a1907 # v2.82.8
         with:
-          tool: cargo-llvm-cov
+          tool: cargo-llvm-cov,cargo-nextest
 
       - name: cargo llvm-cov html
-        run: cargo +nightly llvm-cov --workspace --all-targets --branch --html
+        env:
+          # Share four profile files per binary across nextest processes.
+          LLVM_PROFILE_FILE_NAME: "coverage-%4m.profraw"
+        run: cargo +nightly llvm-cov nextest --workspace --all-targets --branch --html --test-threads=4
 
       - name: Coverage report summary
         run: |
