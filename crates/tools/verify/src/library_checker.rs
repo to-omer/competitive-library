@@ -5,7 +5,7 @@ use std::{
     env::consts::OS,
     error::Error,
     fmt::{self, Display},
-    fs::{File, create_dir, read_dir, read_to_string, remove_dir_all},
+    fs::{File, create_dir, create_dir_all, read_dir, read_to_string, remove_dir_all},
     path::{Path, PathBuf},
     process::Command,
     time::{Duration, SystemTime},
@@ -183,12 +183,14 @@ fn find_problem(rootdir: &PathBuf, problem: &str) -> BoxResult<LibraryCheckerPro
 }
 
 fn prepare_library_checker_problems() -> BoxResult<PathBuf> {
-    let lock_file = File::create(app_cache_directory().join(LIBRARY_CHECKER_PROBLEMS_REPO_LOCK))?;
+    let cache_directory = app_cache_directory();
+    create_dir_all(&cache_directory)?;
+    let lock_file = File::create(cache_directory.join(LIBRARY_CHECKER_PROBLEMS_REPO_LOCK))?;
     let mut lock = RwLock::new(lock_file);
     let _lock_guard = lock.write()?;
 
-    let rootdir = app_cache_directory().join(LIBRARY_CHECKER_PROBLEMS_REPO);
-    let stamp_path = app_cache_directory().join(LIBRARY_CHECKER_PROBLEMS_PULL_STAMP);
+    let rootdir = cache_directory.join(LIBRARY_CHECKER_PROBLEMS_REPO);
+    let stamp_path = cache_directory.join(LIBRARY_CHECKER_PROBLEMS_PULL_STAMP);
     let last_prepared_at = stamp_path
         .metadata()
         .ok()

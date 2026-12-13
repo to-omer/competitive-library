@@ -229,7 +229,27 @@ jobs:
           path: ${{ runner.temp }}/formal.md
           if-no-files-found: error
 
+  verify-timings:
+    name: Estimate verification times
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      timings: ${{ steps.history.outputs.timings }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Read recent successful runs
+        id: history
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/workflows/verify_timings.py
+
   verify:
+    needs: verify-timings
     strategy:
       fail-fast: false
       matrix:
@@ -239,6 +259,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       RUST_BACKTRACE: full
+      VERIFY_TIMINGS: ${{ needs.verify-timings.outputs.timings }}
 
     steps:
       - name: Checkout
@@ -249,10 +270,15 @@ jobs:
         with:
           python-version: "3.x"
 
-      - name: Install Python dependencies
+      - name: Prepare test case cache
         run: |
-          curl -LJO https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/requirements.txt
-          pip install -r requirements.txt
+          root="$RUNNER_TEMP/verify/competitive-library"
+          repo="$root/library-checker-problems"
+          git clone --depth 1 https://github.com/yosupo06/library-checker-problems "$repo"
+          touch "$root/library-checker-problems-pull.stamp"
+          pip install -r "$repo/requirements.txt"
+          npm ci --prefix .github/actions/testcase-cache --ignore-scripts --no-audit --no-fund
+          echo "XDG_CACHE_HOME=$RUNNER_TEMP/verify" >> "$GITHUB_ENV"
 
       - name: Setup `stable`
         uses: dtolnay/rust-toolchain@stable
@@ -260,14 +286,13 @@ jobs:
       - name: Cache
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
 
-      - id: testcases-hash
-        run: python ./.github/workflows/matrix.py ${{ matrix.job-id }} ${{ strategy.job-total }} --hash >> "$GITHUB_OUTPUT"
+      - name: List problems
+        run: python .github/workflows/matrix.py ${{ matrix.job-id }} ${{ strategy.job-total }} --cache-plan > "$RUNNER_TEMP/problems.json"
 
-      - name: Cache Testcases
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Cache test cases by problem
+        uses: ./.github/actions/testcase-cache
         with:
-          path: ~/.cache
-          key: testcases-${{ steps.testcases-hash.outputs.hash }}
+          jobs: ${{ strategy.job-total }}
 
       - name: Verify
         env:

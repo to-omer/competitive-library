@@ -1,10 +1,11 @@
+import json
+import os
+import sys
 from argparse import ArgumentParser
-from hashlib import sha256
-from itertools import islice
 from pathlib import Path
 from shutil import move
+from statistics import median
 from subprocess import PIPE, run
-import sys
 
 verify_packages = ["aizu_online_judge", "library_checker"]
 
@@ -31,7 +32,8 @@ def cargo_verify(package: str, name: str):
             "--ignored",
             "--exact",
             "--nocapture",
-        ]
+        ],
+        check=False,
     )
     if res.returncode:
         print(f"::error::verify failed `{name}`")
@@ -59,6 +61,49 @@ def verify_list():
                 yield (package, name)
 
 
+def distribute(tests, size, timings):
+    unknown = median(timings.values()) if timings else 0
+    weights = {test: timings.get("::".join(test), unknown) for test in tests}
+    jobs = [[] for _ in range(size)]
+    loads = [0] * size
+    # Longest processing time first, with deterministic ties across runners.
+    for test in sorted(weights, key=lambda test: (-weights[test], test)):
+        i = loads.index(min(loads))
+        jobs[i].append(test)
+        # Each cargo test invocation adds about 100 ms, even for tiny cases.
+        loads[i] += weights[test] + 100
+    return jobs
+
+
+def cache_plan(jobs, nth):
+    root = Path(os.environ["XDG_CACHE_HOME"]) / "competitive-library"
+    repo = root / "library-checker-problems"
+    sys.path.insert(0, str(repo))
+    from generate import Problem
+
+    # Multiple implementations of a problem can run in different jobs.
+    owners = {}
+    problems = {}
+    for i, tests in enumerate(jobs):
+        for package, name in tests:
+            category, problem, _ = name.split("::")
+            owner = owners.setdefault((package, problem), i)
+            if i == nth:
+                problems[package, category, problem] = owner == nth
+
+    entries = []
+    for (package, category, problem), save in problems.items():
+        if package == "library_checker":
+            path = repo / category / problem
+            version = Problem(repo, path).problem_version()
+            key = f"lc-{problem}-{version}"
+        else:
+            path = root / "aizu-online-judge" / problem.upper()
+            key = f"aoj-{problem.upper()}"
+        entries.append({"key": key, "path": str(path), "save": save})
+    return entries
+
+
 def arrange_artifacts():
     res = run(
         ["git", "ls-files", "-o", "--", ":(glob)crates/**/*.md"],
@@ -77,22 +122,19 @@ def main():
     parser = ArgumentParser()
     parser.add_argument("nth", type=int)
     parser.add_argument("size", type=int)
-    parser.add_argument("--hash", action="store_true")
+    parser.add_argument("--cache-plan", action="store_true")
     args = parser.parse_args()
     if not 0 <= args.nth < args.size:
         parser.error("expected 0 <= nth < size")
 
-    if args.hash:
-        h = sha256(
-            " ".join(
-                f"{package}::{name}"
-                for package, name in islice(verify_list(), args.nth, None, args.size)
-            ).encode()
-        ).hexdigest()
-        print(f"hash={h}")
+    timings = json.loads(os.environ.get("VERIFY_TIMINGS") or "{}")
+    jobs = distribute(verify_list(), args.size, timings)
+
+    if args.cache_plan:
+        print(json.dumps(cache_plan(jobs, args.nth)))
     else:
         success = True
-        for package, name in islice(verify_list(), args.nth, None, args.size):
+        for package, name in jobs[args.nth]:
             if not cargo_verify(package, name):
                 success = False
 

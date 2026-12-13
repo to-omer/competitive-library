@@ -3,7 +3,13 @@ use codesnip::{mapping::SnippetMapExt as _, source::Sources};
 use codesnip_core::{Filter, FormatOption, SnippetMap, parse_file_recursive};
 use proc_macro2::{Delimiter, Group, TokenStream, TokenTree};
 use quote::ToTokens as _;
-use std::{collections::BTreeMap, fs, path::Path, process::Command};
+use std::{
+    collections::{BTreeMap, VecDeque},
+    fs,
+    path::Path,
+    process::Command,
+    thread,
+};
 use syn::Item;
 
 mod imports;
@@ -22,25 +28,52 @@ fn main() -> Result<()> {
     let output = Path::new("target/doc/submissions");
     fs::create_dir_all(output)?;
     let mut manifest = BTreeMap::new();
-    for package in ["library_checker", "aizu_online_judge"] {
-        let tree = parse_file_recursive(
-            format!("crates/{package}/src/lib.rs").into(),
-            &[],
-            &[
-                syn::parse_quote!(test),
-                syn::parse_quote!(feature = "verify_doc"),
-            ],
-        )?;
-        generate_module(
-            &tree.items,
-            package,
-            &symbols,
-            &snippets,
-            &resolver,
-            output,
-            &mut manifest,
-        )?;
-    }
+    thread::scope(|scope| -> Result<()> {
+        let mut pending: VecDeque<thread::ScopedJoinHandle<Result<()>>> = VecDeque::new();
+        let mut submit = |module: &str, name: &syn::Ident, code: String| {
+            let page = format!("{module}/fn.{name}.html");
+            let source = format!("submissions/{module}/{name}.rs.txt");
+            ensure!(
+                manifest.insert(page, source).is_none(),
+                "duplicate verify: {module}::{name}"
+            );
+            if pending.len() == 2 {
+                pending.pop_front().unwrap().join().unwrap()?;
+            }
+            let path = output.join(module).join(format!("{name}.rs.txt"));
+            let target = format!("{module}::{name}");
+            pending.push_back(scope.spawn(move || {
+                check_source(&code)
+                    .with_context(|| format!("standalone compilation failed for {target}"))?;
+                fs::create_dir_all(path.parent().unwrap())?;
+                fs::write(path, code)?;
+                Ok(())
+            }));
+            Ok(())
+        };
+        for package in ["library_checker", "aizu_online_judge"] {
+            let tree = parse_file_recursive(
+                format!("crates/{package}/src/lib.rs").into(),
+                &[],
+                &[
+                    syn::parse_quote!(test),
+                    syn::parse_quote!(feature = "verify_doc"),
+                ],
+            )?;
+            generate_module(
+                &tree.items,
+                package,
+                &symbols,
+                &snippets,
+                &resolver,
+                &mut submit,
+            )?;
+        }
+        for check in pending {
+            check.join().unwrap()?;
+        }
+        Ok(())
+    })?;
     ensure!(!manifest.is_empty(), "no verify functions found");
     fs::write(
         output.join("index.json"),
@@ -191,8 +224,7 @@ fn generate_module(
     symbols: &symbols::Symbols,
     snippets: &SnippetMap,
     resolver: &imports::ImportResolver,
-    output: &Path,
-    manifest: &mut BTreeMap<String, String>,
+    submit: &mut impl FnMut(&str, &syn::Ident, String) -> Result<()>,
 ) -> Result<()> {
     for item in items {
         match item {
@@ -204,8 +236,7 @@ fn generate_module(
                         symbols,
                         snippets,
                         resolver,
-                        output,
-                        manifest,
+                        submit,
                     )?;
                 }
             }
@@ -224,18 +255,7 @@ fn generate_module(
                     code.len() <= 1_048_576,
                     "submission exceeds 1 MiB: {module}::{name}"
                 );
-                check_source(&code).with_context(|| {
-                    format!("standalone compilation failed for {module}::{name}")
-                })?;
-                let path = output.join(module).join(format!("{name}.rs.txt"));
-                fs::create_dir_all(path.parent().unwrap())?;
-                fs::write(path, code)?;
-                let page = format!("{module}/fn.{name}.html");
-                let source = format!("submissions/{module}/{name}.rs.txt");
-                ensure!(
-                    manifest.insert(page, source).is_none(),
-                    "duplicate verify: {module}::{name}"
-                );
+                submit(module, name, code)?;
             }
             _ => {}
         }
