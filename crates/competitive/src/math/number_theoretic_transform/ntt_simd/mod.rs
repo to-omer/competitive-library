@@ -14,6 +14,6 @@ pub mod ntt_avx512;
 
 pub use convolution_avx2::{
     convolve_scaled_blocks, double_blocks_avx2, inverse_transform_blocks_avx2,
-    multiply_blocks_avx2, reversion_product_avx2, transform_blocks_avx2,
+    multiply_blocks_avx2, reconstruct_mint_avx2, reversion_product_avx2, transform_blocks_avx2,
 };
 pub use convolution_u64::convolve as convolve_u64_avx2;

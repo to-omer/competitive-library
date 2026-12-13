@@ -29,9 +29,10 @@ pub unsafe fn convolve(a: &[u64], b: &[u64]) -> Vec<u64> {
     for row in &mut residues {
         row.resize(padded_len, 0);
     }
-    let mut result = Vec::with_capacity(padded_len);
     let chunks = residues.each_ref().map(|r| r.as_chunks::<8>().0);
-    for i in 0..padded_len / 8 {
+    let mut result = Vec::with_capacity(padded_len);
+    let output = &mut result.spare_capacity_mut()[..padded_len];
+    for (i, out) in output.as_chunks_mut::<8>().0.iter_mut().enumerate() {
         let group = chunks.map(|row| &row[i]);
         let values: [u64; 8] = std::array::from_fn(|lane| {
             let values = group.map(|v| v[lane] as u64);
@@ -44,9 +45,11 @@ pub unsafe fn convolve(a: &[u64], b: &[u64]) -> Vec<u64> {
                 .fold(0u64, |v, (x, f)| v.wrapping_add(x.wrapping_mul(f)))
                 .wrapping_sub(q.wrapping_mul(product))
         });
-        result.extend(values);
+        for (dst, value) in out.iter_mut().zip(values) {
+            dst.write(value);
+        }
     }
-    result.truncate(len);
+    unsafe { result.set_len(len) };
     result
 }
 

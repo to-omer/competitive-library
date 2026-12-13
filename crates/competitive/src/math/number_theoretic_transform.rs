@@ -407,10 +407,28 @@ where
         Self::inverse_transform(f, len)
     }
     fn convolve(a: Self::T, b: Self::T) -> Self::T {
-        let len = (Self::length(&a) + Self::length(&b)).saturating_sub(1);
-        if a.len().min(b.len()) <= 8 {
-            return convolve_naive(&a, &b);
-        }
+        Self::convolve_scaled(a, b, M::N1)
+    }
+}
+
+impl<M> Convolve<M>
+where
+    M: Montgomery32NttModulus,
+{
+    /// Convolves ordinary residues in `0..M::MOD` and returns ordinary residues.
+    pub fn convolve_u32(a: Vec<u32>, b: Vec<u32>) -> Vec<u32> {
+        // Reading ordinary residues as Montgomery words gives xy/R after multiplication.
+        // Multiplying by R in the inverse transform cancels that factor.
+        let a = a.into_iter().map(MInt::new_unchecked).collect();
+        let b = b.into_iter().map(MInt::new_unchecked).collect();
+        Self::convolve_scaled(a, b, M::N2)
+            .into_iter()
+            .map(MInt::into_raw)
+            .collect()
+    }
+
+    fn convolve_scaled(a: MVec<M>, b: MVec<M>, scale: u32) -> MVec<M> {
+        let len = (a.len() + b.len()).saturating_sub(1);
         let size = len.max(1).next_power_of_two();
         let max_size = 1usize << M::RANK;
         #[cfg(target_arch = "x86_64")]
@@ -419,13 +437,29 @@ where
         } else {
             max_size
         };
-        if size > max_size {
-            return convolve_large_ntt(a, b);
+        let mut result = if a.len().min(b.len()) <= 8 {
+            convolve_naive(&a, &b)
+        } else if size > max_size {
+            convolve_large_ntt(a, b)
+        } else {
+            let mut f = Self::transform(a, len);
+            let g = Self::transform(b, len);
+            Self::multiply(&mut f, &g);
+            #[cfg(target_arch = "x86_64")]
+            if use_block_ntt::<M>(size) {
+                unsafe { ntt_simd::inverse_transform_blocks_avx2(&mut f, scale) };
+                f.truncate(len);
+                return f;
+            }
+            Self::inverse_transform(f, len)
+        };
+        if scale != M::N1 {
+            let scale = MInt::new_unchecked(scale);
+            for value in &mut result {
+                *value *= scale;
+            }
         }
-        let mut a = Self::transform(a, len);
-        let b = Self::transform(b, len);
-        Self::multiply(&mut a, &b);
-        Self::inverse_transform(a, len)
+        result
     }
 }
 
@@ -560,9 +594,9 @@ where
     let correction = ((modulus - capacity % modulus) % modulus) as u64;
     let reciprocals = const {
         [
-            (1u64 << 36) / N1::MOD as u64,
-            (1u64 << 36) / N2::MOD as u64,
-            (1u64 << 36) / N3::MOD as u64,
+            (1u64 << 33) / N1::MOD as u64,
+            (1u64 << 33) / N2::MOD as u64,
+            (1u64 << 33) / N3::MOD as u64,
         ]
     };
     let convolve = |a: &[MInt<M>], b: &[MInt<M>]| {
@@ -571,18 +605,38 @@ where
         let x = convolve_mint_residues::<M, N1, N2, N3>(a, b, &mut scratch);
         let y = convolve_mint_residues::<M, N2, N3, N1>(a, b, &mut scratch);
         let z = convolve_mint_residues::<M, N3, N1, N2>(a, b, &mut scratch);
+        // The fractional part of Σ y_i/p_i is c/P < 1/2. Truncating the
+        // reciprocals subtracts less than Σ p_i/2^33 < 1/2, so rounding is exact.
+        let rounded =
+            bound <= capacity / 2 && primes.map(u64::from).iter().sum::<u64>() <= u32::MAX as u64;
+        #[cfg(target_arch = "x86_64")]
+        if rounded && is_x86_feature_detected!("avx2") {
+            let residues = [
+                x.into_iter().map(MInt::into_raw).collect(),
+                y.into_iter().map(MInt::into_raw).collect(),
+                z.into_iter().map(MInt::into_raw).collect(),
+            ];
+            let result = unsafe {
+                ntt_simd::reconstruct_mint_avx2(
+                    residues,
+                    reciprocals,
+                    weights,
+                    correction,
+                    modulus as u64,
+                )
+            };
+            return result.into_iter().map(MInt::<M>::from).collect();
+        }
         let values = x
             .into_iter()
             .zip(y)
             .zip(z)
             .map(|((x, y), z)| [x.into_raw(), y.into_raw(), z.into_raw()].map(u64::from));
-        if bound <= capacity / 2 && primes.map(u64::from).iter().sum::<u64>() <= u32::MAX as u64 {
-            // The fractional part of Σ y_i/p_i is c/P < 1/2. Truncating the
-            // reciprocals subtracts less than Σ p_i/2^36 < 3/16, so rounding is exact.
+        if rounded {
             values
                 .map(|v| {
                     let fixed: u64 = (0..3).map(|i| v[i] * reciprocals[i]).sum();
-                    let q = (fixed + (1 << 35)) >> 36;
+                    let q = (fixed + (1 << 32)) >> 33;
                     let low: u64 = (0..3).map(|i| v[i] * weights[i]).sum();
                     MInt::<M>::from(((low + q * correction) % modulus as u64) as u32)
                 })
@@ -651,14 +705,11 @@ where
         return unsafe { ntt_simd::convolve_scaled_blocks(a, b, size, encode, scale, scratch) };
     }
     let _ = scratch;
-    let mut c = Convolve::<N>::convolve(
+    Convolve::<N>::convolve_scaled(
         a.iter().map(encode).collect(),
         b.iter().map(encode).collect(),
-    );
-    for x in &mut c {
-        *x = MInt::<N>::new_unchecked(N::mod_mul(x.into_raw(), scale));
-    }
-    c
+        scale,
+    )
 }
 
 impl<N1, N2, N3> ConvolveSteps for Convolve<(u64, (N1, N2, N3))>
@@ -1642,6 +1693,11 @@ mod tests {
                 assert_eq!(Convolve998244353::square(a.clone(), c.len()), c);
             }
             assert_eq!(c, Convolve998244353::convolve(a.clone(), b.clone()));
+            let raw = Convolve998244353::convolve_u32(
+                a.iter().copied().map(MInt::inner).collect(),
+                b.iter().copied().map(MInt::inner).collect(),
+            );
+            assert!(raw.into_iter().eq(c.iter().copied().map(MInt::inner)));
             let size = (n + m).max(1).next_power_of_two();
             let mut a = a;
             a.resize(size, -MInt998244353::one());
@@ -1696,7 +1752,16 @@ mod tests {
                             .map(MInt::from)
                             .collect()
                     };
-                    assert_eq!(convolve_naive(&a, &b), Convolve::<M>::convolve(a, b));
+                    let expected = convolve_naive(&a, &b);
+                    let raw = Convolve::<M>::convolve_u32(
+                        a.iter().copied().map(MInt::inner).collect(),
+                        b.iter().copied().map(MInt::inner).collect(),
+                    );
+                    assert!(
+                        raw.into_iter()
+                            .eq(expected.iter().copied().map(MInt::inner))
+                    );
+                    assert_eq!(expected, Convolve::<M>::convolve(a, b));
                 }
             }
         }
