@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="A fixed-length bitset with a 64-ary tree of nonempty words."><title>DaryBitSet in competitive::data_structure::dary_bitset - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (cb1dc3302 2026-12-11)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="A fixed-length bitset with a 64-ary tree of nonempty words."><title>DaryBitSet in competitive::data_structure::dary_bitset - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (fb83c26bd 2026-12-12)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -76,28 +76,115 @@
   });
 </script>
 
-</head><body class="rustdoc struct"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">DaryBitSet</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Dary<wbr>BitSet</a></h2><h3><a href="#fields">Fields</a></h3><ul class="block structfield"><li><a href="#structfield.extrema" title="extrema">extrema</a></li><li><a href="#structfield.len" title="len">len</a></li><li><a href="#structfield.offsets" title="offsets">offsets</a></li><li><a href="#structfield.words" title="words">words</a></li></ul><h3><a href="#implementations">Associated Constants</a></h3><ul class="block associatedconstant"><li><a href="#associatedconstant.CACHE_LEVEL" title="CACHE_LEVEL">CACHE_LEVEL</a></li></ul><h3><a href="#implementations">Associated Functions</a></h3><ul class="block method"><li><a href="#method.extreme" title="extreme">extreme</a></li><li><a href="#method.new" title="new">new</a></li></ul><h3><a href="#implementations">Methods</a></h3><ul class="block method"><li><a href="#method.find_one" title="find_one">find_one</a></li><li><a href="#method.get" title="get">get</a></li><li><a href="#method.is_empty" title="is_empty">is_empty</a></li><li><a href="#method.len" title="len">len</a></li><li><a href="#method.next_one" title="next_one">next_one</a></li><li><a href="#method.prev_one" title="prev_one">prev_one</a></li><li><a href="#method.refresh" title="refresh">refresh</a></li><li><a href="#method.set" title="set">set</a></li></ul><h3><a href="#trait-implementations">Trait Implementations</a></h3><ul class="block trait-implementation"><li><a href="#impl-Clone-for-DaryBitSet" title="Clone">Clone</a></li><li><a href="#impl-Debug-for-DaryBitSet" title="Debug">Debug</a></li><li><a href="#impl-From%3CBitSet%3E-for-DaryBitSet" title="From&#60;BitSet&#62;">From&#60;BitSet&#62;</a></li></ul><h3><a href="#synthetic-implementations">Auto Trait Implementations</a></h3><ul class="block synthetic-implementation"><li><a href="#impl-Forget-for-DaryBitSet" title="Forget">Forget</a></li><li><a href="#impl-Freeze-for-DaryBitSet" title="Freeze">Freeze</a></li><li><a href="#impl-Move-for-DaryBitSet" title="Move">Move</a></li><li><a href="#impl-RefUnwindSafe-for-DaryBitSet" title="RefUnwindSafe">RefUnwindSafe</a></li><li><a href="#impl-Send-for-DaryBitSet" title="Send">Send</a></li><li><a href="#impl-Sync-for-DaryBitSet" title="Sync">Sync</a></li><li><a href="#impl-Unpin-for-DaryBitSet" title="Unpin">Unpin</a></li><li><a href="#impl-UnsafeUnpin-for-DaryBitSet" title="UnsafeUnpin">UnsafeUnpin</a></li><li><a href="#impl-UnwindSafe-for-DaryBitSet" title="UnwindSafe">UnwindSafe</a></li></ul><h3><a href="#blanket-implementations">Blanket Implementations</a></h3><ul class="block blanket-implementation"><li><a href="#impl-Any-for-T" title="Any">Any</a></li><li><a href="#impl-Borrow%3CT%3E-for-T" title="Borrow&#60;T&#62;">Borrow&#60;T&#62;</a></li><li><a href="#impl-BorrowMut%3CT%3E-for-T" title="BorrowMut&#60;T&#62;">BorrowMut&#60;T&#62;</a></li><li><a href="#impl-CloneToUninit-for-T" title="CloneToUninit">CloneToUninit</a></li><li><a href="#impl-From%3CT%3E-for-T" title="From&#60;T&#62;">From&#60;T&#62;</a></li><li><a href="#impl-Into%3CU%3E-for-T" title="Into&#60;U&#62;">Into&#60;U&#62;</a></li><li><a href="#impl-ToArrayVecScalar-for-T" title="ToArrayVecScalar">ToArrayVecScalar</a></li><li><a href="#impl-ToOwned-for-T" title="ToOwned">ToOwned</a></li><li><a href="#impl-TryFrom%3CU%3E-for-T" title="TryFrom&#60;U&#62;">TryFrom&#60;U&#62;</a></li><li><a href="#impl-TryInto%3CU%3E-for-T" title="TryInto&#60;U&#62;">TryInto&#60;U&#62;</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>data_<wbr>structure::<wbr>dary_<wbr>bitset</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">data_structure</a>::<wbr><a href="index.html">dary_bitset</a></div><h1>Struct <span class="struct">Dary<wbr>BitSet</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/data_structure/dary_bitset.rs.html#12-17">Source</a> </span></div><pre class="rust item-decl"><code>pub struct DaryBitSet {
-    len: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+</head><body class="rustdoc struct"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">DaryBitSet</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Dary<wbr>BitSet</a></h2><h3><a href="#fields">Fields</a></h3><ul class="block structfield"><li><a href="#structfield.bits" title="bits">bits</a></li><li><a href="#structfield.extrema" title="extrema">extrema</a></li><li><a href="#structfield.offsets" title="offsets">offsets</a></li><li><a href="#structfield.words" title="words">words</a></li></ul><h3><a href="#implementations">Associated Constants</a></h3><ul class="block associatedconstant"><li><a href="#associatedconstant.BLOCK_BITS" title="BLOCK_BITS">BLOCK_BITS</a></li></ul><h3><a href="#implementations">Associated Functions</a></h3><ul class="block method"><li><a href="#method.extreme" title="extreme">extreme</a></li><li><a href="#method.init" title="init">init</a></li><li><a href="#method.new" title="new">new</a></li></ul><h3><a href="#implementations">Methods</a></h3><ul class="block method"><li><a href="#method.find_one" title="find_one">find_one</a></li><li><a href="#method.get" title="get">get</a></li><li><a href="#method.is_empty" title="is_empty">is_empty</a></li><li><a href="#method.len" title="len">len</a></li><li><a href="#method.next_one" title="next_one">next_one</a></li><li><a href="#method.prev_one" title="prev_one">prev_one</a></li><li><a href="#method.propagate" title="propagate">propagate</a></li><li><a href="#method.refresh" title="refresh">refresh</a></li><li><a href="#method.set" title="set">set</a></li></ul><h3><a href="#trait-implementations">Trait Implementations</a></h3><ul class="block trait-implementation"><li><a href="#impl-Clone-for-DaryBitSet" title="Clone">Clone</a></li><li><a href="#impl-Debug-for-DaryBitSet" title="Debug">Debug</a></li><li><a href="#impl-From%3CBitSet%3E-for-DaryBitSet" title="From&#60;BitSet&#62;">From&#60;BitSet&#62;</a></li></ul><h3><a href="#synthetic-implementations">Auto Trait Implementations</a></h3><ul class="block synthetic-implementation"><li><a href="#impl-Forget-for-DaryBitSet" title="Forget">Forget</a></li><li><a href="#impl-Freeze-for-DaryBitSet" title="Freeze">Freeze</a></li><li><a href="#impl-Move-for-DaryBitSet" title="Move">Move</a></li><li><a href="#impl-RefUnwindSafe-for-DaryBitSet" title="RefUnwindSafe">RefUnwindSafe</a></li><li><a href="#impl-Send-for-DaryBitSet" title="Send">Send</a></li><li><a href="#impl-Sync-for-DaryBitSet" title="Sync">Sync</a></li><li><a href="#impl-Unpin-for-DaryBitSet" title="Unpin">Unpin</a></li><li><a href="#impl-UnsafeUnpin-for-DaryBitSet" title="UnsafeUnpin">UnsafeUnpin</a></li><li><a href="#impl-UnwindSafe-for-DaryBitSet" title="UnwindSafe">UnwindSafe</a></li></ul><h3><a href="#blanket-implementations">Blanket Implementations</a></h3><ul class="block blanket-implementation"><li><a href="#impl-Any-for-T" title="Any">Any</a></li><li><a href="#impl-Borrow%3CT%3E-for-T" title="Borrow&#60;T&#62;">Borrow&#60;T&#62;</a></li><li><a href="#impl-BorrowMut%3CT%3E-for-T" title="BorrowMut&#60;T&#62;">BorrowMut&#60;T&#62;</a></li><li><a href="#impl-CloneToUninit-for-T" title="CloneToUninit">CloneToUninit</a></li><li><a href="#impl-From%3CT%3E-for-T" title="From&#60;T&#62;">From&#60;T&#62;</a></li><li><a href="#impl-Into%3CU%3E-for-T" title="Into&#60;U&#62;">Into&#60;U&#62;</a></li><li><a href="#impl-ToArrayVecScalar-for-T" title="ToArrayVecScalar">ToArrayVecScalar</a></li><li><a href="#impl-ToOwned-for-T" title="ToOwned">ToOwned</a></li><li><a href="#impl-TryFrom%3CU%3E-for-T" title="TryFrom&#60;U&#62;">TryFrom&#60;U&#62;</a></li><li><a href="#impl-TryInto%3CU%3E-for-T" title="TryInto&#60;U&#62;">TryInto&#60;U&#62;</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>data_<wbr>structure::<wbr>dary_<wbr>bitset</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">data_structure</a>::<wbr><a href="index.html">dary_bitset</a></div><h1>Struct <span class="struct">Dary<wbr>BitSet</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/data_structure/dary_bitset.rs.html#12-17">Source</a> </span></div><pre class="rust item-decl"><code>pub struct DaryBitSet {
+    bits: <a class="struct" href="../bitset/struct.BitSet.html" title="struct competitive::data_structure::bitset::BitSet">BitSet</a>,
     words: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;,
     offsets: [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">12</a>],
-    extrema: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]&gt;,
+    extrema: [<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]&gt;; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>],
 }</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>A fixed-length bitset with a 64-ary tree of nonempty words.</p>
-</div></details><h2 id="fields" class="fields section-header">Fields<a href="#fields" class="anchor">§</a></h2><span id="structfield.len" class="structfield section-header"><a href="#structfield.len" class="anchor field">§</a><code>len: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></code></span><span id="structfield.words" class="structfield section-header"><a href="#structfield.words" class="anchor field">§</a><code>words: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;</code></span><span id="structfield.offsets" class="structfield section-header"><a href="#structfield.offsets" class="anchor field">§</a><code>offsets: [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">12</a>]</code></span><span id="structfield.extrema" class="structfield section-header"><a href="#structfield.extrema" class="anchor field">§</a><code>extrema: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]&gt;</code></span><h2 id="implementations" class="section-header">Implementations<a href="#implementations" class="anchor">§</a></h2><div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-DaryBitSet" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#19-165">Source</a><a href="#impl-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section></summary><div class="impl-items"><section id="associatedconstant.CACHE_LEVEL" class="associatedconstant"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#141">Source</a><h4 class="code-header">const <a href="#associatedconstant.CACHE_LEVEL" class="constant">CACHE_LEVEL</a>: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a> = 2</h4></section><details class="toggle method-toggle" open><summary><section id="method.new" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#20-40">Source</a><h4 class="code-header">pub fn <a href="#method.new" class="fn">new</a>(len: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; Self</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#169&#34;,&#34;line 169&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#169">line 169</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>168</span>    <span class="kw">fn </span>from(bits: BitSet) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>169</span>        <span class="kw">let </span><span class="kw-2">mut </span>set = <span class="highlight focus"><span class="self">Self</span>::new</span>(bits.len());
-<span data-nosnippet>170</span>        set.words[..bits.words().len()].copy_from_slice(bits.words());
-<span data-nosnippet>171</span>        <span class="kw">for </span>level <span class="kw">in </span>set.offsets.windows(<span class="number">2</span>) {
-<span data-nosnippet>172</span>            <span class="kw">let </span>(lower, upper) = set.words.split_at_mut(level[<span class="number">1</span>]);
-<span data-nosnippet>173</span>            <span class="kw">for </span>(word, chunk) <span class="kw">in </span>upper.iter_mut().zip(lower[level[<span class="number">0</span>]..].chunks(<span class="number">64</span>)) {
-<span data-nosnippet>174</span>                <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>child) <span class="kw">in </span>chunk.iter().enumerate() {
-<span data-nosnippet>175</span>                    <span class="kw-2">*</span>word |= u64::from(child != <span class="number">0</span>) &lt;&lt; i;
-<span data-nosnippet>176</span>                }
-<span data-nosnippet>177</span>            }
-<span data-nosnippet>178</span>        }
-<span data-nosnippet>179</span>        <span class="kw">for </span>block <span class="kw">in </span><span class="number">0</span>..set.extrema.len() {
-<span data-nosnippet>180</span>            set.refresh(block);
-<span data-nosnippet>181</span>        }
-<span data-nosnippet>182</span>        set
-<span data-nosnippet>183</span>    }</code></pre></div></div></div></details><section id="method.len" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#42-44">Source</a><h4 class="code-header">pub fn <a href="#method.len" class="fn">len</a>(&amp;self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section><section id="method.is_empty" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#46-48">Source</a><h4 class="code-header">pub fn <a href="#method.is_empty" class="fn">is_empty</a>(&amp;self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.get" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#50-53">Source</a><h4 class="code-header">pub fn <a href="#method.get" class="fn">get</a>(&amp;self, index: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[12,12],&#34;../../../src/library_checker/data_structure/predecessor_problem.rs.html#17&#34;,&#34;line 17&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/predecessor_problem.rs (<a href="../../../src/library_checker/data_structure/predecessor_problem.rs.html#17">line 17</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>predecessor_problem(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+</div></details><h2 id="fields" class="fields section-header">Fields<a href="#fields" class="anchor">§</a></h2><span id="structfield.bits" class="structfield section-header"><a href="#structfield.bits" class="anchor field">§</a><code>bits: <a class="struct" href="../bitset/struct.BitSet.html" title="struct competitive::data_structure::bitset::BitSet">BitSet</a></code></span><span id="structfield.words" class="structfield section-header"><a href="#structfield.words" class="anchor field">§</a><code>words: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;</code></span><span id="structfield.offsets" class="structfield section-header"><a href="#structfield.offsets" class="anchor field">§</a><code>offsets: [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">12</a>]</code></span><span id="structfield.extrema" class="structfield section-header"><a href="#structfield.extrema" class="anchor field">§</a><code>extrema: [<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]&gt;; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]</code></span><h2 id="implementations" class="section-header">Implementations<a href="#implementations" class="anchor">§</a></h2><div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-DaryBitSet" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#19-211">Source</a><a href="#impl-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section></summary><div class="impl-items"><section id="associatedconstant.BLOCK_BITS" class="associatedconstant"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#136">Source</a><h4 class="code-header">const <a href="#associatedconstant.BLOCK_BITS" class="constant">BLOCK_BITS</a>: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section><section id="method.new" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#20-22">Source</a><h4 class="code-header">pub fn <a href="#method.new" class="fn">new</a>(len: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; Self</h4></section><details class="toggle method-toggle" open><summary><section id="method.len" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#24-26">Source</a><h4 class="code-header">pub fn <a href="#method.len" class="fn">len</a>(&amp;self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#33&#34;,&#34;line 33&#34;],[[7,7],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#39&#34;,&#34;line 39&#34;],[[49,49],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#81&#34;,&#34;line 81&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#33">line 33</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>32</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; bool {
+<span data-nosnippet>33</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.<span class="highlight focus">len</span>());
+<span data-nosnippet>34</span>        <span class="self">self</span>.bits.words()[index / <span class="number">64</span>] &gt;&gt; (index % <span class="number">64</span>) &amp; <span class="number">1 </span>!= <span class="number">0
+<span data-nosnippet>35</span>    </span>}
+<span data-nosnippet>36</span>
+<span data-nosnippet>37</span>    <span class="attr">#[inline]
+<span data-nosnippet>38</span>    </span><span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, value: bool) {
+<span data-nosnippet>39</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.<span class="highlight">len</span>());
+<span data-nosnippet>40</span>        <span class="kw">let </span>word = <span class="kw-2">&amp;mut </span><span class="self">self</span>.bits.words_mut()[index / <span class="number">64</span>];
+<span data-nosnippet>41</span>        <span class="kw">let </span>shift = index % <span class="number">64</span>;
+<span data-nosnippet>42</span>        <span class="kw">let </span>was_empty = <span class="kw-2">*</span>word == <span class="number">0</span>;
+<span data-nosnippet>43</span>        <span class="kw-2">*</span>word = (<span class="kw-2">*</span>word &amp; !(<span class="number">1 </span>&lt;&lt; shift)) | (u64::from(value) &lt;&lt; shift);
+<span data-nosnippet>44</span>        <span class="kw">if </span>was_empty != (<span class="kw-2">*</span>word == <span class="number">0</span>) {
+<span data-nosnippet>45</span>            <span class="self">self</span>.propagate(index / <span class="number">64</span>);
+<span data-nosnippet>46</span>        }
+<span data-nosnippet>47</span>        <span class="kw">let </span>block = index / <span class="self">Self</span>::BLOCK_BITS;
+<span data-nosnippet>48</span>        <span class="kw">let </span>[first, last] = <span class="self">self</span>.extrema[<span class="number">0</span>][block];
+<span data-nosnippet>49</span>        <span class="kw">if </span>first &lt; index &amp;&amp; index &lt; last {
+<span data-nosnippet>50</span>            <span class="kw">return</span>;
+<span data-nosnippet>51</span>        }
+<span data-nosnippet>52</span>        <span class="kw">let </span>group = block / <span class="number">64</span>;
+<span data-nosnippet>53</span>        <span class="kw">if </span>value {
+<span data-nosnippet>54</span>            <span class="self">self</span>.extrema[<span class="number">0</span>][block] = [first.min(index), last.max(index)];
+<span data-nosnippet>55</span>            <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>56</span>            <span class="self">self</span>.extrema[<span class="number">1</span>][group] = [start.min(index), end.max(index)];
+<span data-nosnippet>57</span>        } <span class="kw">else if </span>index == first || index == last {
+<span data-nosnippet>58</span>            <span class="self">self</span>.refresh(<span class="number">0</span>, block);
+<span data-nosnippet>59</span>            <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>60</span>            <span class="kw">if </span>index == start || index == end {
+<span data-nosnippet>61</span>                <span class="self">self</span>.refresh(<span class="number">1</span>, group);
+<span data-nosnippet>62</span>            }
+<span data-nosnippet>63</span>        }
+<span data-nosnippet>64</span>    }
+<span data-nosnippet>65</span>
+<span data-nosnippet>66</span>    <span class="doccomment">/// Returns the first set bit in `start..self.len()`.
+<span data-nosnippet>67</span>    </span><span class="kw">pub fn </span>next_one(<span class="kw-2">&amp;</span><span class="self">self</span>, start: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>68</span>        <span class="self">self</span>.find_one(start, BitSearch::AtOrAfter)
+<span data-nosnippet>69</span>    }
+<span data-nosnippet>70</span>
+<span data-nosnippet>71</span>    <span class="doccomment">/// Returns the last set bit in `0..end`.
+<span data-nosnippet>72</span>    </span><span class="kw">pub fn </span>prev_one(<span class="kw-2">&amp;</span><span class="self">self</span>, end: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>73</span>        <span class="self">self</span>.find_one(end, BitSearch::Before)
+<span data-nosnippet>74</span>    }
+<span data-nosnippet>75</span>
+<span data-nosnippet>76</span>    <span class="doccomment">/// Finds the first one in `bound..` or the last one in `..bound`.
+<span data-nosnippet>77</span>    </span><span class="attr">#[inline]
+<span data-nosnippet>78</span>    </span><span class="kw">pub fn </span>find_one(<span class="kw-2">&amp;</span><span class="self">self</span>, bound: usize, search: BitSearch) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>79</span>        <span class="kw">let </span>backward = search == BitSearch::Before;
+<span data-nosnippet>80</span>        <span class="kw">let </span><span class="kw-2">mut </span>index = bound.wrapping_sub(backward <span class="kw">as </span>usize);
+<span data-nosnippet>81</span>        <span class="kw">if </span>index &gt;= <span class="self">self</span>.<span class="highlight">len</span>() {
+<span data-nosnippet>82</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>83</span>        }
+<span data-nosnippet>84</span>        <span class="comment">// The starting position survives when exclude_forward == backward.
+<span data-nosnippet>85</span>        </span><span class="kw">let </span>mask = |pos: usize, exclude_forward: bool| {
+<span data-nosnippet>86</span>            (u64::MAX - u64::from(exclude_forward)).wrapping_shl(pos <span class="kw">as </span>u32)
+<span data-nosnippet>87</span>                ^ u64::from(backward).wrapping_neg()
+<span data-nosnippet>88</span>        };
+<span data-nosnippet>89</span>        <span class="kw">let </span>block = index / <span class="self">Self</span>::BLOCK_BITS;
+<span data-nosnippet>90</span>        <span class="kw">let </span>group = block / <span class="number">64</span>;
+<span data-nosnippet>91</span>        <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>92</span>        <span class="comment">// Inside the group's extrema both answers exist. Outside, all its bits
+<span data-nosnippet>93</span>        // lie on one side, so the mask can include or skip the whole group.
+<span data-nosnippet>94</span>        </span><span class="kw">if </span>(index &gt;= start) &amp; (index &lt;= end) {
+<span data-nosnippet>95</span>            <span class="kw">let </span>word = index / <span class="number">64</span>;
+<span data-nosnippet>96</span>            <span class="kw">let </span>local = <span class="self">self</span>.bits.words()[word] &amp; mask(index, backward);
+<span data-nosnippet>97</span>            <span class="kw">if </span>local != <span class="number">0 </span>{
+<span data-nosnippet>98</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(word * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(local, backward));
+<span data-nosnippet>99</span>            }
+<span data-nosnippet>100</span>            <span class="kw">let </span>others = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">0</span>] + block] &amp; mask(word, !backward);
+<span data-nosnippet>101</span>            <span class="kw">if </span>others != <span class="number">0 </span>{
+<span data-nosnippet>102</span>                <span class="kw">let </span>child = block * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(others, backward);
+<span data-nosnippet>103</span>                <span class="kw">let </span>bits = <span class="self">self</span>.bits.words()[child];
+<span data-nosnippet>104</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(child * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, backward));
+<span data-nosnippet>105</span>            }
+<span data-nosnippet>106</span>            <span class="kw">let </span>bits = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">1</span>] + group] &amp; mask(block, !backward);
+<span data-nosnippet>107</span>            <span class="kw">let </span>child = group * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, backward);
+<span data-nosnippet>108</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">self</span>.extrema[<span class="number">0</span>][child][backward <span class="kw">as </span>usize]);
+<span data-nosnippet>109</span>        }
+<span data-nosnippet>110</span>        <span class="kw">let </span>groups = <span class="kw-2">&amp;</span><span class="self">self</span>.extrema[<span class="number">1</span>];
+<span data-nosnippet>111</span>        <span class="kw">let </span><span class="kw-2">mut </span>candidates = mask(group, index &gt; start);
+<span data-nosnippet>112</span>        <span class="kw">if </span>groups.len() &lt;= <span class="number">64 </span>+ <span class="number">1 </span>{
+<span data-nosnippet>113</span>            <span class="kw">let </span>bits = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">2</span>]] &amp; candidates;
+<span data-nosnippet>114</span>            <span class="kw">let </span>child = <span class="self">Self</span>::extreme(bits, backward);
+<span data-nosnippet>115</span>            <span class="kw">let </span>pos = <span class="kw">if </span>bits != <span class="number">0 </span>{ child } <span class="kw">else </span>{ groups.len() - <span class="number">1 </span>};
+<span data-nosnippet>116</span>            <span class="kw">let </span>value = groups[pos][backward <span class="kw">as </span>usize];
+<span data-nosnippet>117</span>            <span class="kw">return </span>(value != usize::MAX).then_some(value);
+<span data-nosnippet>118</span>        }
+<span data-nosnippet>119</span>        index = group;
+<span data-nosnippet>120</span>        <span class="kw">let </span><span class="kw-2">mut </span>height = <span class="number">2</span>;
+<span data-nosnippet>121</span>        <span class="kw">loop </span>{
+<span data-nosnippet>122</span>            <span class="kw">let </span>bits = <span class="kw-2">*</span><span class="self">self</span>.words.get(<span class="self">self</span>.offsets[height] + index / <span class="number">64</span>)<span class="question-mark">? </span>&amp; candidates;
+<span data-nosnippet>123</span>            index /= <span class="number">64</span>;
+<span data-nosnippet>124</span>            <span class="kw">if </span>bits != <span class="number">0 </span>{
+<span data-nosnippet>125</span>                index = index * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, backward);
+<span data-nosnippet>126</span>                <span class="kw">for </span><span class="kw-2">&amp;</span>offset <span class="kw">in </span><span class="self">self</span>.offsets[<span class="number">2</span>..height].iter().rev() {
+<span data-nosnippet>127</span>                    index = index * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(<span class="self">self</span>.words[offset + index], backward);
+<span data-nosnippet>128</span>                }
+<span data-nosnippet>129</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(groups[index][backward <span class="kw">as </span>usize]);
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>            candidates = mask(index, !backward);
+<span data-nosnippet>132</span>            height += <span class="number">1</span>;
+<span data-nosnippet>133</span>        }
+<span data-nosnippet>134</span>    }</code></pre></div></div></div></details><section id="method.is_empty" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#28-30">Source</a><h4 class="code-header">pub fn <a href="#method.is_empty" class="fn">is_empty</a>(&amp;self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.get" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#32-35">Source</a><h4 class="code-header">pub fn <a href="#method.get" class="fn">get</a>(&amp;self, index: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[12,12],&#34;../../../src/library_checker/data_structure/predecessor_problem.rs.html#17&#34;,&#34;line 17&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/predecessor_problem.rs (<a href="../../../src/library_checker/data_structure/predecessor_problem.rs.html#17">line 17</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>predecessor_problem(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>6</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>7</span>    <span class="macro">sc!</span>(_n, q, bits: @BitSet::from_binary);
 <span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>set = DaryBitSet::from(bits);
@@ -122,7 +209,7 @@
 <span data-nosnippet>27</span>        }
 <span data-nosnippet>28</span>    });
 <span data-nosnippet>29</span>    <span class="macro">pp!</span>(@lf @it answers);
-<span data-nosnippet>30</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.set" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#55-81">Source</a><h4 class="code-header">pub fn <a href="#method.set" class="fn">set</a>(&amp;mut self, index: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, value: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/data_structure/predecessor_problem.rs.html#14&#34;,&#34;line 14&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/predecessor_problem.rs (<a href="../../../src/library_checker/data_structure/predecessor_problem.rs.html#14">line 14</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>predecessor_problem(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>30</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.set" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#38-64">Source</a><h4 class="code-header">pub fn <a href="#method.set" class="fn">set</a>(&amp;mut self, index: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, value: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/data_structure/predecessor_problem.rs.html#14&#34;,&#34;line 14&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/predecessor_problem.rs (<a href="../../../src/library_checker/data_structure/predecessor_problem.rs.html#14">line 14</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>predecessor_problem(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>6</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>7</span>    <span class="macro">sc!</span>(_n, q, bits: @BitSet::from_binary);
 <span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>set = DaryBitSet::from(bits);
@@ -147,17 +234,17 @@
 <span data-nosnippet>27</span>        }
 <span data-nosnippet>28</span>    });
 <span data-nosnippet>29</span>    <span class="macro">pp!</span>(@lf @it answers);
-<span data-nosnippet>30</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.next_one" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#84-86">Source</a><h4 class="code-header">pub fn <a href="#method.next_one" class="fn">next_one</a>(&amp;self, start: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section></summary><div class="docblock"><p>Returns the first set bit in <code>start..self.len()</code>.</p>
-</div></details><details class="toggle method-toggle" open><summary><section id="method.prev_one" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#89-91">Source</a><h4 class="code-header">pub fn <a href="#method.prev_one" class="fn">prev_one</a>(&amp;self, end: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section></summary><div class="docblock"><p>Returns the last set bit in <code>0..end</code>.</p>
-</div></details><details class="toggle method-toggle" open><summary><section id="method.find_one" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#95-138">Source</a><h4 class="code-header">pub fn <a href="#method.find_one" class="fn">find_one</a>(&amp;self, bound: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, search: <a class="enum" href="enum.BitSearch.html" title="enum competitive::data_structure::dary_bitset::BitSearch">BitSearch</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section></summary><div class="docblock"><p>Finds the first one in <code>bound..</code> or the last one in <code>..bound</code>.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#85&#34;,&#34;line 85&#34;],[[6,6],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#90&#34;,&#34;line 90&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#85">line 85</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>84</span>    <span class="kw">pub fn </span>next_one(<span class="kw-2">&amp;</span><span class="self">self</span>, start: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
-<span data-nosnippet>85</span>        <span class="self">self</span>.<span class="highlight focus">find_one</span>(start, BitSearch::AtOrAfter)
-<span data-nosnippet>86</span>    }
-<span data-nosnippet>87</span>
-<span data-nosnippet>88</span>    <span class="doccomment">/// Returns the last set bit in `0..end`.
-<span data-nosnippet>89</span>    </span><span class="kw">pub fn </span>prev_one(<span class="kw-2">&amp;</span><span class="self">self</span>, end: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
-<span data-nosnippet>90</span>        <span class="self">self</span>.<span class="highlight">find_one</span>(end, BitSearch::Before)
-<span data-nosnippet>91</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[20,20],&#34;../../../src/library_checker/data_structure/predecessor_problem.rs.html#25&#34;,&#34;line 25&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/predecessor_problem.rs (<a href="../../../src/library_checker/data_structure/predecessor_problem.rs.html#25">line 25</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>predecessor_problem(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>30</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.next_one" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#67-69">Source</a><h4 class="code-header">pub fn <a href="#method.next_one" class="fn">next_one</a>(&amp;self, start: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section></summary><div class="docblock"><p>Returns the first set bit in <code>start..self.len()</code>.</p>
+</div></details><details class="toggle method-toggle" open><summary><section id="method.prev_one" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#72-74">Source</a><h4 class="code-header">pub fn <a href="#method.prev_one" class="fn">prev_one</a>(&amp;self, end: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section></summary><div class="docblock"><p>Returns the last set bit in <code>0..end</code>.</p>
+</div></details><details class="toggle method-toggle" open><summary><section id="method.find_one" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#78-134">Source</a><h4 class="code-header">pub fn <a href="#method.find_one" class="fn">find_one</a>(&amp;self, bound: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, search: <a class="enum" href="enum.BitSearch.html" title="enum competitive::data_structure::dary_bitset::BitSearch">BitSearch</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section></summary><div class="docblock"><p>Finds the first one in <code>bound..</code> or the last one in <code>..bound</code>.</p>
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#68&#34;,&#34;line 68&#34;],[[6,6],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#73&#34;,&#34;line 73&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#68">line 68</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>67</span>    <span class="kw">pub fn </span>next_one(<span class="kw-2">&amp;</span><span class="self">self</span>, start: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>68</span>        <span class="self">self</span>.<span class="highlight focus">find_one</span>(start, BitSearch::AtOrAfter)
+<span data-nosnippet>69</span>    }
+<span data-nosnippet>70</span>
+<span data-nosnippet>71</span>    <span class="doccomment">/// Returns the last set bit in `0..end`.
+<span data-nosnippet>72</span>    </span><span class="kw">pub fn </span>prev_one(<span class="kw-2">&amp;</span><span class="self">self</span>, end: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>73</span>        <span class="self">self</span>.<span class="highlight">find_one</span>(end, BitSearch::Before)
+<span data-nosnippet>74</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[20,20],&#34;../../../src/library_checker/data_structure/predecessor_problem.rs.html#25&#34;,&#34;line 25&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/predecessor_problem.rs (<a href="../../../src/library_checker/data_structure/predecessor_problem.rs.html#25">line 25</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>predecessor_problem(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>6</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>7</span>    <span class="macro">sc!</span>(_n, q, bits: @BitSet::from_binary);
 <span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>set = DaryBitSet::from(bits);
@@ -182,154 +269,575 @@
 <span data-nosnippet>27</span>        }
 <span data-nosnippet>28</span>    });
 <span data-nosnippet>29</span>    <span class="macro">pp!</span>(@lf @it answers);
-<span data-nosnippet>30</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.refresh" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#143-155">Source</a><h4 class="code-header">fn <a href="#method.refresh" class="fn">refresh</a>(&amp;mut self, block: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-4"><a href="#scraped-examples-4">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[24,24],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#79&#34;,&#34;line 79&#34;],[[125,125],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#180&#34;,&#34;line 180&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#79">line 79</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>55</span>    <span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, value: bool) {
-<span data-nosnippet>56</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.len);
-<span data-nosnippet>57</span>        <span class="kw">let </span><span class="kw-2">mut </span>child = index;
-<span data-nosnippet>58</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>offset <span class="kw">in </span><span class="kw-2">&amp;</span><span class="self">self</span>.offsets {
-<span data-nosnippet>59</span>            <span class="kw">if </span>offset == <span class="self">self</span>.words.len() {
-<span data-nosnippet>60</span>                <span class="kw">break</span>;
-<span data-nosnippet>61</span>            }
-<span data-nosnippet>62</span>            <span class="kw">let </span>word = <span class="kw-2">&amp;mut </span><span class="self">self</span>.words[offset + child / <span class="number">64</span>];
-<span data-nosnippet>63</span>            <span class="kw">let </span>was_empty = <span class="kw-2">*</span>word == <span class="number">0</span>;
-<span data-nosnippet>64</span>            <span class="kw">let </span>shift = child % <span class="number">64</span>;
-<span data-nosnippet>65</span>            <span class="kw-2">*</span>word = (<span class="kw-2">*</span>word &amp; !(<span class="number">1 </span>&lt;&lt; shift)) | (u64::from(value) &lt;&lt; shift);
-<span data-nosnippet>66</span>            <span class="kw">if </span>was_empty == (<span class="kw-2">*</span>word == <span class="number">0</span>) {
-<span data-nosnippet>67</span>                <span class="kw">break</span>;
-<span data-nosnippet>68</span>            }
-<span data-nosnippet>69</span>            child /= <span class="number">64</span>;
-<span data-nosnippet>70</span>        }
-<span data-nosnippet>71</span>        <span class="kw">let </span>block = index &gt;&gt; (<span class="number">6 </span>* <span class="self">Self</span>::CACHE_LEVEL);
-<span data-nosnippet>72</span>        <span class="kw">let </span>[first, last] = <span class="self">self</span>.extrema[block];
-<span data-nosnippet>73</span>        <span class="kw">if </span>first &lt; index &amp;&amp; index &lt; last {
-<span data-nosnippet>74</span>            <span class="kw">return</span>;
-<span data-nosnippet>75</span>        }
-<span data-nosnippet>76</span>        <span class="kw">if </span>value {
-<span data-nosnippet>77</span>            <span class="self">self</span>.extrema[block] = [first.min(index), last.max(index)];
-<span data-nosnippet>78</span>        } <span class="kw">else if </span>index == first || index == last {
-<span data-nosnippet>79</span>            <span class="self">self</span>.<span class="highlight focus">refresh</span>(block);
-<span data-nosnippet>80</span>        }
-<span data-nosnippet>81</span>    }
-<span data-nosnippet>82</span>
-<span data-nosnippet>83</span>    <span class="doccomment">/// Returns the first set bit in `start..self.len()`.
-<span data-nosnippet>84</span>    </span><span class="kw">pub fn </span>next_one(<span class="kw-2">&amp;</span><span class="self">self</span>, start: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
-<span data-nosnippet>85</span>        <span class="self">self</span>.find_one(start, BitSearch::AtOrAfter)
-<span data-nosnippet>86</span>    }
-<span data-nosnippet>87</span>
-<span data-nosnippet>88</span>    <span class="doccomment">/// Returns the last set bit in `0..end`.
-<span data-nosnippet>89</span>    </span><span class="kw">pub fn </span>prev_one(<span class="kw-2">&amp;</span><span class="self">self</span>, end: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
-<span data-nosnippet>90</span>        <span class="self">self</span>.find_one(end, BitSearch::Before)
-<span data-nosnippet>91</span>    }
-<span data-nosnippet>92</span>
-<span data-nosnippet>93</span>    <span class="doccomment">/// Finds the first one in `bound..` or the last one in `..bound`.
-<span data-nosnippet>94</span>    </span><span class="attr">#[inline]
-<span data-nosnippet>95</span>    </span><span class="kw">pub fn </span>find_one(<span class="kw-2">&amp;</span><span class="self">self</span>, bound: usize, search: BitSearch) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
-<span data-nosnippet>96</span>        <span class="kw">let </span>backward = search == BitSearch::Before;
-<span data-nosnippet>97</span>        <span class="kw">let </span><span class="kw-2">mut </span>index = bound.wrapping_sub(backward <span class="kw">as </span>usize);
-<span data-nosnippet>98</span>        <span class="kw">if </span>index &gt;= <span class="self">self</span>.len {
-<span data-nosnippet>99</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>100</span>        }
-<span data-nosnippet>101</span>        <span class="comment">// Only the bottom level includes the starting bit. At higher levels
-<span data-nosnippet>102</span>        // the current child has already been searched.
-<span data-nosnippet>103</span>        </span><span class="kw">let </span>invert = u64::from(backward).wrapping_neg();
-<span data-nosnippet>104</span>        <span class="kw">let </span><span class="kw-2">mut </span>mask = (u64::MAX - u64::from(backward)).wrapping_shl(index <span class="kw">as </span>u32) ^ invert;
-<span data-nosnippet>105</span>        <span class="kw">let </span><span class="kw-2">mut </span>height = <span class="number">0</span>;
-<span data-nosnippet>106</span>        <span class="macro">macro_rules!</span> probe {
-<span data-nosnippet>107</span>            () =&gt; {{
-<span data-nosnippet>108</span>                <span class="kw">let </span>bits = <span class="kw-2">*</span><span class="self">self</span>.words.get(<span class="self">self</span>.offsets[height] + index / <span class="number">64</span>)<span class="question-mark">? </span>&amp; mask;
-<span data-nosnippet>109</span>                index /= <span class="number">64</span>;
-<span data-nosnippet>110</span>                <span class="kw">if </span>bits != <span class="number">0 </span>{
-<span data-nosnippet>111</span>                    index = index * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, backward);
-<span data-nosnippet>112</span>                    <span class="kw">let </span>stop = <span class="kw">if </span>height &gt;= <span class="self">Self</span>::CACHE_LEVEL {
-<span data-nosnippet>113</span>                        <span class="self">Self</span>::CACHE_LEVEL
-<span data-nosnippet>114</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>115</span>                        <span class="number">0
-<span data-nosnippet>116</span>                    </span>};
-<span data-nosnippet>117</span>                    <span class="kw">for </span><span class="kw-2">&amp;</span>lower <span class="kw">in </span><span class="self">self</span>.offsets[stop..height].iter().rev() {
-<span data-nosnippet>118</span>                        index = index * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(<span class="self">self</span>.words[lower + index], backward);
-<span data-nosnippet>119</span>                    }
-<span data-nosnippet>120</span>                    <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="kw">if </span>stop == <span class="number">0 </span>{
-<span data-nosnippet>121</span>                        index
-<span data-nosnippet>122</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>123</span>                        <span class="self">self</span>.extrema[index][backward <span class="kw">as </span>usize]
-<span data-nosnippet>124</span>                    });
-<span data-nosnippet>125</span>                }
-<span data-nosnippet>126</span>                mask = (u64::MAX - u64::from(!backward)).wrapping_shl(index <span class="kw">as </span>u32) ^ invert;
-<span data-nosnippet>127</span>                height += <span class="number">1</span>;
-<span data-nosnippet>128</span>            }};
-<span data-nosnippet>129</span>        }
-<span data-nosnippet>130</span>        <span class="comment">// Four levels cover up to 64^4 bits.
-<span data-nosnippet>131</span>        </span><span class="macro">probe!</span>();
-<span data-nosnippet>132</span>        <span class="macro">probe!</span>();
-<span data-nosnippet>133</span>        <span class="macro">probe!</span>();
-<span data-nosnippet>134</span>        <span class="macro">probe!</span>();
-<span data-nosnippet>135</span>        <span class="kw">loop </span>{
-<span data-nosnippet>136</span>            <span class="macro">probe!</span>();
-<span data-nosnippet>137</span>        }
-<span data-nosnippet>138</span>    }
-<span data-nosnippet>139</span>
-<span data-nosnippet>140</span>    <span class="comment">// For a nonempty block, either descent can stop here.
-<span data-nosnippet>141</span>    </span><span class="kw">const </span>CACHE_LEVEL: usize = <span class="number">2</span>;
-<span data-nosnippet>142</span>
-<span data-nosnippet>143</span>    <span class="kw">fn </span>refresh(<span class="kw-2">&amp;mut </span><span class="self">self</span>, block: usize) {
-<span data-nosnippet>144</span>        <span class="kw">if </span><span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="self">Self</span>::CACHE_LEVEL - <span class="number">1</span>] + block] == <span class="number">0 </span>{
-<span data-nosnippet>145</span>            <span class="self">self</span>.extrema[block] = [usize::MAX, <span class="number">0</span>];
-<span data-nosnippet>146</span>            <span class="kw">return</span>;
-<span data-nosnippet>147</span>        }
-<span data-nosnippet>148</span>        <span class="kw">let </span><span class="kw-2">mut </span>first = block;
-<span data-nosnippet>149</span>        <span class="kw">let </span><span class="kw-2">mut </span>last = block;
-<span data-nosnippet>150</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>offset <span class="kw">in </span><span class="self">self</span>.offsets[..<span class="self">Self</span>::CACHE_LEVEL].iter().rev() {
-<span data-nosnippet>151</span>            first = first * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(<span class="self">self</span>.words[offset + first], <span class="bool-val">false</span>);
-<span data-nosnippet>152</span>            last = last * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(<span class="self">self</span>.words[offset + last], <span class="bool-val">true</span>);
-<span data-nosnippet>153</span>        }
-<span data-nosnippet>154</span>        <span class="self">self</span>.extrema[block] = [first, last];
-<span data-nosnippet>155</span>    }
-<span data-nosnippet>156</span>
-<span data-nosnippet>157</span>    <span class="attr">#[inline]
-<span data-nosnippet>158</span>    </span><span class="kw">fn </span>extreme(bits: u64, backward: bool) -&gt; usize {
-<span data-nosnippet>159</span>        <span class="kw">if </span>backward {
-<span data-nosnippet>160</span>            <span class="number">63 </span>- bits.leading_zeros() <span class="kw">as </span>usize
-<span data-nosnippet>161</span>        } <span class="kw">else </span>{
-<span data-nosnippet>162</span>            bits.trailing_zeros() <span class="kw">as </span>usize
-<span data-nosnippet>163</span>        }
-<span data-nosnippet>164</span>    }
-<span data-nosnippet>165</span>}
+<span data-nosnippet>30</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.init" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#138-165">Source</a><h4 class="code-header">fn <a href="#method.init" class="fn">init</a>(bits: <a class="struct" href="../bitset/struct.BitSet.html" title="struct competitive::data_structure::bitset::BitSet">BitSet</a>) -&gt; Self</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-4"><a href="#scraped-examples-4">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#21&#34;,&#34;line 21&#34;],[[195,195],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#215&#34;,&#34;line 215&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#21">line 21</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>20</span>    <span class="kw">pub fn </span>new(len: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>21</span>        <span class="highlight focus"><span class="self">Self</span>::init</span>(BitSet::new(len))
+<span data-nosnippet>22</span>    }
+<span data-nosnippet>23</span>
+<span data-nosnippet>24</span>    <span class="kw">pub fn </span>len(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
+<span data-nosnippet>25</span>        <span class="self">self</span>.bits.len()
+<span data-nosnippet>26</span>    }
+<span data-nosnippet>27</span>
+<span data-nosnippet>28</span>    <span class="kw">pub fn </span>is_empty(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
+<span data-nosnippet>29</span>        <span class="self">self</span>.bits.is_empty()
+<span data-nosnippet>30</span>    }
+<span data-nosnippet>31</span>
+<span data-nosnippet>32</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; bool {
+<span data-nosnippet>33</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.len());
+<span data-nosnippet>34</span>        <span class="self">self</span>.bits.words()[index / <span class="number">64</span>] &gt;&gt; (index % <span class="number">64</span>) &amp; <span class="number">1 </span>!= <span class="number">0
+<span data-nosnippet>35</span>    </span>}
+<span data-nosnippet>36</span>
+<span data-nosnippet>37</span>    <span class="attr">#[inline]
+<span data-nosnippet>38</span>    </span><span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, value: bool) {
+<span data-nosnippet>39</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.len());
+<span data-nosnippet>40</span>        <span class="kw">let </span>word = <span class="kw-2">&amp;mut </span><span class="self">self</span>.bits.words_mut()[index / <span class="number">64</span>];
+<span data-nosnippet>41</span>        <span class="kw">let </span>shift = index % <span class="number">64</span>;
+<span data-nosnippet>42</span>        <span class="kw">let </span>was_empty = <span class="kw-2">*</span>word == <span class="number">0</span>;
+<span data-nosnippet>43</span>        <span class="kw-2">*</span>word = (<span class="kw-2">*</span>word &amp; !(<span class="number">1 </span>&lt;&lt; shift)) | (u64::from(value) &lt;&lt; shift);
+<span data-nosnippet>44</span>        <span class="kw">if </span>was_empty != (<span class="kw-2">*</span>word == <span class="number">0</span>) {
+<span data-nosnippet>45</span>            <span class="self">self</span>.propagate(index / <span class="number">64</span>);
+<span data-nosnippet>46</span>        }
+<span data-nosnippet>47</span>        <span class="kw">let </span>block = index / <span class="self">Self</span>::BLOCK_BITS;
+<span data-nosnippet>48</span>        <span class="kw">let </span>[first, last] = <span class="self">self</span>.extrema[<span class="number">0</span>][block];
+<span data-nosnippet>49</span>        <span class="kw">if </span>first &lt; index &amp;&amp; index &lt; last {
+<span data-nosnippet>50</span>            <span class="kw">return</span>;
+<span data-nosnippet>51</span>        }
+<span data-nosnippet>52</span>        <span class="kw">let </span>group = block / <span class="number">64</span>;
+<span data-nosnippet>53</span>        <span class="kw">if </span>value {
+<span data-nosnippet>54</span>            <span class="self">self</span>.extrema[<span class="number">0</span>][block] = [first.min(index), last.max(index)];
+<span data-nosnippet>55</span>            <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>56</span>            <span class="self">self</span>.extrema[<span class="number">1</span>][group] = [start.min(index), end.max(index)];
+<span data-nosnippet>57</span>        } <span class="kw">else if </span>index == first || index == last {
+<span data-nosnippet>58</span>            <span class="self">self</span>.refresh(<span class="number">0</span>, block);
+<span data-nosnippet>59</span>            <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>60</span>            <span class="kw">if </span>index == start || index == end {
+<span data-nosnippet>61</span>                <span class="self">self</span>.refresh(<span class="number">1</span>, group);
+<span data-nosnippet>62</span>            }
+<span data-nosnippet>63</span>        }
+<span data-nosnippet>64</span>    }
+<span data-nosnippet>65</span>
+<span data-nosnippet>66</span>    <span class="doccomment">/// Returns the first set bit in `start..self.len()`.
+<span data-nosnippet>67</span>    </span><span class="kw">pub fn </span>next_one(<span class="kw-2">&amp;</span><span class="self">self</span>, start: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>68</span>        <span class="self">self</span>.find_one(start, BitSearch::AtOrAfter)
+<span data-nosnippet>69</span>    }
+<span data-nosnippet>70</span>
+<span data-nosnippet>71</span>    <span class="doccomment">/// Returns the last set bit in `0..end`.
+<span data-nosnippet>72</span>    </span><span class="kw">pub fn </span>prev_one(<span class="kw-2">&amp;</span><span class="self">self</span>, end: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>73</span>        <span class="self">self</span>.find_one(end, BitSearch::Before)
+<span data-nosnippet>74</span>    }
+<span data-nosnippet>75</span>
+<span data-nosnippet>76</span>    <span class="doccomment">/// Finds the first one in `bound..` or the last one in `..bound`.
+<span data-nosnippet>77</span>    </span><span class="attr">#[inline]
+<span data-nosnippet>78</span>    </span><span class="kw">pub fn </span>find_one(<span class="kw-2">&amp;</span><span class="self">self</span>, bound: usize, search: BitSearch) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>79</span>        <span class="kw">let </span>backward = search == BitSearch::Before;
+<span data-nosnippet>80</span>        <span class="kw">let </span><span class="kw-2">mut </span>index = bound.wrapping_sub(backward <span class="kw">as </span>usize);
+<span data-nosnippet>81</span>        <span class="kw">if </span>index &gt;= <span class="self">self</span>.len() {
+<span data-nosnippet>82</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>83</span>        }
+<span data-nosnippet>84</span>        <span class="comment">// The starting position survives when exclude_forward == backward.
+<span data-nosnippet>85</span>        </span><span class="kw">let </span>mask = |pos: usize, exclude_forward: bool| {
+<span data-nosnippet>86</span>            (u64::MAX - u64::from(exclude_forward)).wrapping_shl(pos <span class="kw">as </span>u32)
+<span data-nosnippet>87</span>                ^ u64::from(backward).wrapping_neg()
+<span data-nosnippet>88</span>        };
+<span data-nosnippet>89</span>        <span class="kw">let </span>block = index / <span class="self">Self</span>::BLOCK_BITS;
+<span data-nosnippet>90</span>        <span class="kw">let </span>group = block / <span class="number">64</span>;
+<span data-nosnippet>91</span>        <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>92</span>        <span class="comment">// Inside the group's extrema both answers exist. Outside, all its bits
+<span data-nosnippet>93</span>        // lie on one side, so the mask can include or skip the whole group.
+<span data-nosnippet>94</span>        </span><span class="kw">if </span>(index &gt;= start) &amp; (index &lt;= end) {
+<span data-nosnippet>95</span>            <span class="kw">let </span>word = index / <span class="number">64</span>;
+<span data-nosnippet>96</span>            <span class="kw">let </span>local = <span class="self">self</span>.bits.words()[word] &amp; mask(index, backward);
+<span data-nosnippet>97</span>            <span class="kw">if </span>local != <span class="number">0 </span>{
+<span data-nosnippet>98</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(word * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(local, backward));
+<span data-nosnippet>99</span>            }
+<span data-nosnippet>100</span>            <span class="kw">let </span>others = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">0</span>] + block] &amp; mask(word, !backward);
+<span data-nosnippet>101</span>            <span class="kw">if </span>others != <span class="number">0 </span>{
+<span data-nosnippet>102</span>                <span class="kw">let </span>child = block * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(others, backward);
+<span data-nosnippet>103</span>                <span class="kw">let </span>bits = <span class="self">self</span>.bits.words()[child];
+<span data-nosnippet>104</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(child * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, backward));
+<span data-nosnippet>105</span>            }
+<span data-nosnippet>106</span>            <span class="kw">let </span>bits = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">1</span>] + group] &amp; mask(block, !backward);
+<span data-nosnippet>107</span>            <span class="kw">let </span>child = group * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, backward);
+<span data-nosnippet>108</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">self</span>.extrema[<span class="number">0</span>][child][backward <span class="kw">as </span>usize]);
+<span data-nosnippet>109</span>        }
+<span data-nosnippet>110</span>        <span class="kw">let </span>groups = <span class="kw-2">&amp;</span><span class="self">self</span>.extrema[<span class="number">1</span>];
+<span data-nosnippet>111</span>        <span class="kw">let </span><span class="kw-2">mut </span>candidates = mask(group, index &gt; start);
+<span data-nosnippet>112</span>        <span class="kw">if </span>groups.len() &lt;= <span class="number">64 </span>+ <span class="number">1 </span>{
+<span data-nosnippet>113</span>            <span class="kw">let </span>bits = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">2</span>]] &amp; candidates;
+<span data-nosnippet>114</span>            <span class="kw">let </span>child = <span class="self">Self</span>::extreme(bits, backward);
+<span data-nosnippet>115</span>            <span class="kw">let </span>pos = <span class="kw">if </span>bits != <span class="number">0 </span>{ child } <span class="kw">else </span>{ groups.len() - <span class="number">1 </span>};
+<span data-nosnippet>116</span>            <span class="kw">let </span>value = groups[pos][backward <span class="kw">as </span>usize];
+<span data-nosnippet>117</span>            <span class="kw">return </span>(value != usize::MAX).then_some(value);
+<span data-nosnippet>118</span>        }
+<span data-nosnippet>119</span>        index = group;
+<span data-nosnippet>120</span>        <span class="kw">let </span><span class="kw-2">mut </span>height = <span class="number">2</span>;
+<span data-nosnippet>121</span>        <span class="kw">loop </span>{
+<span data-nosnippet>122</span>            <span class="kw">let </span>bits = <span class="kw-2">*</span><span class="self">self</span>.words.get(<span class="self">self</span>.offsets[height] + index / <span class="number">64</span>)<span class="question-mark">? </span>&amp; candidates;
+<span data-nosnippet>123</span>            index /= <span class="number">64</span>;
+<span data-nosnippet>124</span>            <span class="kw">if </span>bits != <span class="number">0 </span>{
+<span data-nosnippet>125</span>                index = index * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, backward);
+<span data-nosnippet>126</span>                <span class="kw">for </span><span class="kw-2">&amp;</span>offset <span class="kw">in </span><span class="self">self</span>.offsets[<span class="number">2</span>..height].iter().rev() {
+<span data-nosnippet>127</span>                    index = index * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(<span class="self">self</span>.words[offset + index], backward);
+<span data-nosnippet>128</span>                }
+<span data-nosnippet>129</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(groups[index][backward <span class="kw">as </span>usize]);
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>            candidates = mask(index, !backward);
+<span data-nosnippet>132</span>            height += <span class="number">1</span>;
+<span data-nosnippet>133</span>        }
+<span data-nosnippet>134</span>    }
+<span data-nosnippet>135</span>
+<span data-nosnippet>136</span>    <span class="kw">const </span>BLOCK_BITS: usize = <span class="number">64 </span>* <span class="number">64</span>;
+<span data-nosnippet>137</span>
+<span data-nosnippet>138</span>    <span class="kw">fn </span>init(bits: BitSet) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>139</span>        <span class="kw">let </span>len = bits.len();
+<span data-nosnippet>140</span>        <span class="comment">// The final offset marks the end of the highest level.
+<span data-nosnippet>141</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>offsets = [<span class="number">0</span>; usize::BITS.div_ceil(<span class="number">6</span>) <span class="kw">as </span>usize + <span class="number">1</span>];
+<span data-nosnippet>142</span>        <span class="kw">let </span><span class="kw-2">mut </span>size = <span class="number">0</span>;
+<span data-nosnippet>143</span>        <span class="kw">let </span><span class="kw-2">mut </span>count = len.div_ceil(<span class="self">Self</span>::BLOCK_BITS);
+<span data-nosnippet>144</span>        <span class="kw">for </span>(level, offset) <span class="kw">in </span>offsets.iter_mut().enumerate() {
+<span data-nosnippet>145</span>            <span class="kw-2">*</span>offset = size;
+<span data-nosnippet>146</span>            size += count;
+<span data-nosnippet>147</span>            count = <span class="kw">if </span>count == <span class="number">1 </span>&amp;&amp; level &gt;= <span class="number">2 </span>{
+<span data-nosnippet>148</span>                <span class="number">0
+<span data-nosnippet>149</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>150</span>                count.div_ceil(<span class="number">64</span>)
+<span data-nosnippet>151</span>            };
+<span data-nosnippet>152</span>        }
+<span data-nosnippet>153</span>        <span class="comment">// The last pair represents a search that ran out of groups in either direction.
+<span data-nosnippet>154</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>groups = <span class="macro">vec!</span>[[usize::MAX, <span class="number">0</span>]; len.div_ceil(<span class="number">64 </span>* <span class="self">Self</span>::BLOCK_BITS) + <span class="number">1</span>];
+<span data-nosnippet>155</span>        <span class="kw-2">*</span>groups.last_mut().unwrap() = [usize::MAX; <span class="number">2</span>];
+<span data-nosnippet>156</span>        <span class="self">Self </span>{
+<span data-nosnippet>157</span>            bits,
+<span data-nosnippet>158</span>            words: <span class="macro">vec!</span>[<span class="number">0</span>; size],
+<span data-nosnippet>159</span>            offsets,
+<span data-nosnippet>160</span>            extrema: [
+<span data-nosnippet>161</span>                <span class="macro">vec!</span>[[usize::MAX, <span class="number">0</span>]; len.div_ceil(<span class="self">Self</span>::BLOCK_BITS)],
+<span data-nosnippet>162</span>                groups,
+<span data-nosnippet>163</span>            ],
+<span data-nosnippet>164</span>        }
+<span data-nosnippet>165</span>    }
 <span data-nosnippet>166</span>
-<span data-nosnippet>167</span><span class="kw">impl </span>From&lt;BitSet&gt; <span class="kw">for </span>DaryBitSet {
-<span data-nosnippet>168</span>    <span class="kw">fn </span>from(bits: BitSet) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>169</span>        <span class="kw">let </span><span class="kw-2">mut </span>set = <span class="self">Self</span>::new(bits.len());
-<span data-nosnippet>170</span>        set.words[..bits.words().len()].copy_from_slice(bits.words());
-<span data-nosnippet>171</span>        <span class="kw">for </span>level <span class="kw">in </span>set.offsets.windows(<span class="number">2</span>) {
-<span data-nosnippet>172</span>            <span class="kw">let </span>(lower, upper) = set.words.split_at_mut(level[<span class="number">1</span>]);
-<span data-nosnippet>173</span>            <span class="kw">for </span>(word, chunk) <span class="kw">in </span>upper.iter_mut().zip(lower[level[<span class="number">0</span>]..].chunks(<span class="number">64</span>)) {
-<span data-nosnippet>174</span>                <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>child) <span class="kw">in </span>chunk.iter().enumerate() {
-<span data-nosnippet>175</span>                    <span class="kw-2">*</span>word |= u64::from(child != <span class="number">0</span>) &lt;&lt; i;
-<span data-nosnippet>176</span>                }
-<span data-nosnippet>177</span>            }
-<span data-nosnippet>178</span>        }
-<span data-nosnippet>179</span>        <span class="kw">for </span>block <span class="kw">in </span><span class="number">0</span>..set.extrema.len() {
-<span data-nosnippet>180</span>            set.<span class="highlight">refresh</span>(block);
+<span data-nosnippet>167</span>    <span class="comment">// Each affected child changed between empty and nonempty.
+<span data-nosnippet>168</span>    </span><span class="kw">fn </span>propagate(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>child: usize) {
+<span data-nosnippet>169</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>offset <span class="kw">in </span><span class="kw-2">&amp;</span><span class="self">self</span>.offsets {
+<span data-nosnippet>170</span>            <span class="kw">if </span>offset == <span class="self">self</span>.words.len() {
+<span data-nosnippet>171</span>                <span class="kw">break</span>;
+<span data-nosnippet>172</span>            }
+<span data-nosnippet>173</span>            <span class="kw">let </span>word = <span class="kw-2">&amp;mut </span><span class="self">self</span>.words[offset + child / <span class="number">64</span>];
+<span data-nosnippet>174</span>            <span class="kw">let </span>was_empty = <span class="kw-2">*</span>word == <span class="number">0</span>;
+<span data-nosnippet>175</span>            <span class="kw">let </span>shift = <a href="../algebra/magma.rs.html#1-370">child</a> % <span class="number">64</span>;
+<span data-nosnippet>176</span>            <span class="kw-2">*</span>word ^= <span class="number">1 </span>&lt;&lt; shift;
+<span data-nosnippet>177</span>            <span class="kw">if </span>was_empty == (<span class="kw-2">*</span>word == <span class="number">0</span>) {
+<span data-nosnippet>178</span>                <span class="kw">break</span>;
+<span data-nosnippet>179</span>            }
+<span data-nosnippet>180</span>            child /= <span class="number">64</span>;
 <span data-nosnippet>181</span>        }
-<span data-nosnippet>182</span>        set
-<span data-nosnippet>183</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.extreme" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#158-164">Source</a><h4 class="code-header">fn <a href="#method.extreme" class="fn">extreme</a>(bits: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>, backward: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-5"><a href="#scraped-examples-5">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#151&#34;,&#34;line 151&#34;],[[9,9],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#152&#34;,&#34;line 152&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#151">line 151</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>143</span>    <span class="kw">fn </span>refresh(<span class="kw-2">&amp;mut </span><span class="self">self</span>, block: usize) {
-<span data-nosnippet>144</span>        <span class="kw">if </span><span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="self">Self</span>::CACHE_LEVEL - <span class="number">1</span>] + block] == <span class="number">0 </span>{
-<span data-nosnippet>145</span>            <span class="self">self</span>.extrema[block] = [usize::MAX, <span class="number">0</span>];
-<span data-nosnippet>146</span>            <span class="kw">return</span>;
-<span data-nosnippet>147</span>        }
-<span data-nosnippet>148</span>        <span class="kw">let </span><span class="kw-2">mut </span>first = block;
-<span data-nosnippet>149</span>        <span class="kw">let </span><span class="kw-2">mut </span>last = block;
-<span data-nosnippet>150</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>offset <span class="kw">in </span><span class="self">self</span>.offsets[..<span class="self">Self</span>::CACHE_LEVEL].iter().rev() {
-<span data-nosnippet>151</span>            first = first * <span class="number">64 </span>+ <span class="highlight focus"><span class="self">Self</span>::extreme</span>(<span class="self">self</span>.words[offset + first], <span class="bool-val">false</span>);
-<span data-nosnippet>152</span>            last = last * <span class="number">64 </span>+ <span class="highlight"><span class="self">Self</span>::extreme</span>(<span class="self">self</span>.words[offset + last], <span class="bool-val">true</span>);
-<span data-nosnippet>153</span>        }
-<span data-nosnippet>154</span>        <span class="self">self</span>.extrema[block] = [first, last];
-<span data-nosnippet>155</span>    }</code></pre></div></div></div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-DaryBitSet" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#11">Source</a><a href="#impl-Clone-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#11">Source</a><a href="#method.clone" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone" class="fn">clone</a>(&amp;self) -&gt; Self</h4></section></summary><div class='docblock'>Returns a duplicate of the value. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_from" class="method trait-impl"><span class="rightside"><span class="since" title="Stable since Rust version 1.0.0, const unstable">1.0.0 (const: <a href="https://github.com/rust-lang/rust/issues/142757" title="Tracking issue for const_clone">unstable</a>)</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#245-247">Source</a></span><a href="#method.clone_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from" class="fn">clone_from</a>(&amp;mut self, source: &amp;Self)</h4></section></summary><div class='docblock'>Performs copy-assignment from <code>source</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from">Read more</a></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-Debug-for-DaryBitSet" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#11">Source</a><a href="#impl-Debug-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html" title="trait core::fmt::Debug">Debug</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.fmt" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#11">Source</a><a href="#method.fmt" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt" class="fn">fmt</a>(&amp;self, f: &amp;mut <a class="struct" href="https://doc.rust-lang.org/nightly/core/fmt/struct.Formatter.html" title="struct core::fmt::Formatter">Formatter</a>&lt;'_&gt;) -&gt; <a class="type" href="https://doc.rust-lang.org/nightly/core/fmt/type.Result.html" title="type core::fmt::Result">Result</a></h4></section></summary><div class='docblock'>Formats the value using the given formatter. <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt">Read more</a></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-From%3CBitSet%3E-for-DaryBitSet" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#167-184">Source</a><a href="#impl-From%3CBitSet%3E-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html" title="trait core::convert::From">From</a>&lt;<a class="struct" href="../bitset/struct.BitSet.html" title="struct competitive::data_structure::bitset::BitSet">BitSet</a>&gt; for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.from" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#168-183">Source</a><a href="#method.from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html#tymethod.from" class="fn">from</a>(bits: <a class="struct" href="../bitset/struct.BitSet.html" title="struct competitive::data_structure::bitset::BitSet">BitSet</a>) -&gt; Self</h4></section></summary><div class='docblock'>Converts to this type from the input type.</div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-DaryBitSet" class="impl"><a href="#impl-Forget-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section><section id="impl-Freeze-for-DaryBitSet" class="impl"><a href="#impl-Freeze-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a><div class="where">where
+<span data-nosnippet>182</span>    }
+<span data-nosnippet>183</span>
+<span data-nosnippet>184</span>    <span class="attr">#[inline]
+<span data-nosnippet>185</span>    </span><span class="kw">fn </span>refresh(<span class="kw-2">&amp;mut </span><span class="self">self</span>, level: usize, block: usize) {
+<span data-nosnippet>186</span>        <span class="kw">let </span>bits = <span class="self">self</span>.words[<span class="self">self</span>.offsets[level] + block];
+<span data-nosnippet>187</span>        <span class="self">self</span>.extrema[level][block] = <span class="kw">if </span>bits == <span class="number">0 </span>{
+<span data-nosnippet>188</span>            [usize::MAX, <span class="number">0</span>]
+<span data-nosnippet>189</span>        } <span class="kw">else </span>{
+<span data-nosnippet>190</span>            <span class="kw">let </span>first = block * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, <span class="bool-val">false</span>);
+<span data-nosnippet>191</span>            <span class="kw">let </span>last = block * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, <span class="bool-val">true</span>);
+<span data-nosnippet>192</span>            <span class="kw">if </span>level == <span class="number">0 </span>{
+<span data-nosnippet>193</span>                [
+<span data-nosnippet>194</span>                    first * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(<span class="self">self</span>.bits.words()[first], <span class="bool-val">false</span>),
+<span data-nosnippet>195</span>                    last * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(<span class="self">self</span>.bits.words()[last], <span class="bool-val">true</span>),
+<span data-nosnippet>196</span>                ]
+<span data-nosnippet>197</span>            } <span class="kw">else </span>{
+<span data-nosnippet>198</span>                [<span class="self">self</span>.extrema[<span class="number">0</span>][first][<span class="number">0</span>], <span class="self">self</span>.extrema[<span class="number">0</span>][last][<span class="number">1</span>]]
+<span data-nosnippet>199</span>            }
+<span data-nosnippet>200</span>        };
+<span data-nosnippet>201</span>    }
+<span data-nosnippet>202</span>
+<span data-nosnippet>203</span>    <span class="attr">#[inline]
+<span data-nosnippet>204</span>    </span><span class="kw">fn </span>extreme(bits: u64, backward: bool) -&gt; usize {
+<span data-nosnippet>205</span>        <span class="kw">if </span>backward {
+<span data-nosnippet>206</span>            <span class="number">63usize</span>.wrapping_sub(bits.leading_zeros() <span class="kw">as </span>usize)
+<span data-nosnippet>207</span>        } <span class="kw">else </span>{
+<span data-nosnippet>208</span>            bits.trailing_zeros() <span class="kw">as </span>usize
+<span data-nosnippet>209</span>        }
+<span data-nosnippet>210</span>    }
+<span data-nosnippet>211</span>}
+<span data-nosnippet>212</span>
+<span data-nosnippet>213</span><span class="kw">impl </span>From&lt;BitSet&gt; <span class="kw">for </span>DaryBitSet {
+<span data-nosnippet>214</span>    <span class="kw">fn </span>from(bits: BitSet) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>215</span>        <span class="kw">let </span><span class="kw-2">mut </span>set = <span class="highlight"><span class="self">Self</span>::init</span>(bits);
+<span data-nosnippet>216</span>        <span class="kw">let </span>summarize = |lower: <span class="kw-2">&amp;</span>[u64], upper: <span class="kw-2">&amp;mut </span>[u64]| {
+<span data-nosnippet>217</span>            <span class="kw">for </span>(word, chunk) <span class="kw">in </span>upper.iter_mut().zip(lower.chunks(<span class="number">64</span>)) {
+<span data-nosnippet>218</span>                <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>child) <span class="kw">in </span>chunk.iter().enumerate() {
+<span data-nosnippet>219</span>                    <span class="kw-2">*</span>word |= u64::from(child != <span class="number">0</span>) &lt;&lt; i;
+<span data-nosnippet>220</span>                }
+<span data-nosnippet>221</span>            }
+<span data-nosnippet>222</span>        };
+<span data-nosnippet>223</span>        summarize(set.bits.words(), <span class="kw-2">&amp;mut </span>set.words);
+<span data-nosnippet>224</span>        <span class="kw">for </span>level <span class="kw">in </span>set.offsets.windows(<span class="number">2</span>) {
+<span data-nosnippet>225</span>            <span class="kw">let </span>(lower, upper) = set.words.split_at_mut(level[<span class="number">1</span>]);
+<span data-nosnippet>226</span>            summarize(<span class="kw-2">&amp;</span>lower[level[<span class="number">0</span>]..], upper);
+<span data-nosnippet>227</span>        }
+<span data-nosnippet>228</span>        <span class="kw">for </span>level <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<span data-nosnippet>229</span>            <span class="kw">for </span>block <span class="kw">in </span><span class="number">0</span>..set.offsets[level + <span class="number">1</span>] - set.offsets[level] {
+<span data-nosnippet>230</span>                set.refresh(level, block);
+<span data-nosnippet>231</span>            }
+<span data-nosnippet>232</span>        }
+<span data-nosnippet>233</span>        set
+<span data-nosnippet>234</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.propagate" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#168-182">Source</a><h4 class="code-header">fn <a href="#method.propagate" class="fn">propagate</a>(&amp;mut self, child: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-5"><a href="#scraped-examples-5">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#45&#34;,&#34;line 45&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#45">line 45</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>38</span>    <span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, value: bool) {
+<span data-nosnippet>39</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.len());
+<span data-nosnippet>40</span>        <span class="kw">let </span>word = <span class="kw-2">&amp;mut </span><span class="self">self</span>.bits.words_mut()[index / <span class="number">64</span>];
+<span data-nosnippet>41</span>        <span class="kw">let </span>shift = index % <span class="number">64</span>;
+<span data-nosnippet>42</span>        <span class="kw">let </span>was_empty = <span class="kw-2">*</span>word == <span class="number">0</span>;
+<span data-nosnippet>43</span>        <span class="kw-2">*</span>word = (<span class="kw-2">*</span>word &amp; !(<span class="number">1 </span>&lt;&lt; shift)) | (u64::from(value) &lt;&lt; shift);
+<span data-nosnippet>44</span>        <span class="kw">if </span>was_empty != (<span class="kw-2">*</span>word == <span class="number">0</span>) {
+<span data-nosnippet>45</span>            <span class="self">self</span>.<span class="highlight focus">propagate</span>(index / <span class="number">64</span>);
+<span data-nosnippet>46</span>        }
+<span data-nosnippet>47</span>        <span class="kw">let </span>block = index / <span class="self">Self</span>::BLOCK_BITS;
+<span data-nosnippet>48</span>        <span class="kw">let </span>[first, last] = <span class="self">self</span>.extrema[<span class="number">0</span>][block];
+<span data-nosnippet>49</span>        <span class="kw">if </span>first &lt; index &amp;&amp; index &lt; last {
+<span data-nosnippet>50</span>            <span class="kw">return</span>;
+<span data-nosnippet>51</span>        }
+<span data-nosnippet>52</span>        <span class="kw">let </span>group = block / <span class="number">64</span>;
+<span data-nosnippet>53</span>        <span class="kw">if </span>value {
+<span data-nosnippet>54</span>            <span class="self">self</span>.extrema[<span class="number">0</span>][block] = [first.min(index), last.max(index)];
+<span data-nosnippet>55</span>            <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>56</span>            <span class="self">self</span>.extrema[<span class="number">1</span>][group] = [start.min(index), end.max(index)];
+<span data-nosnippet>57</span>        } <span class="kw">else if </span>index == first || index == last {
+<span data-nosnippet>58</span>            <span class="self">self</span>.refresh(<span class="number">0</span>, block);
+<span data-nosnippet>59</span>            <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>60</span>            <span class="kw">if </span>index == start || index == end {
+<span data-nosnippet>61</span>                <span class="self">self</span>.refresh(<span class="number">1</span>, group);
+<span data-nosnippet>62</span>            }
+<span data-nosnippet>63</span>        }
+<span data-nosnippet>64</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.refresh" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#185-201">Source</a><h4 class="code-header">fn <a href="#method.refresh" class="fn">refresh</a>(&amp;mut self, level: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, block: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-6"><a href="#scraped-examples-6">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[20,20],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#58&#34;,&#34;line 58&#34;],[[23,23],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#61&#34;,&#34;line 61&#34;],[[192,192],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#230&#34;,&#34;line 230&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#58">line 58</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>38</span>    <span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, value: bool) {
+<span data-nosnippet>39</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.len());
+<span data-nosnippet>40</span>        <span class="kw">let </span>word = <span class="kw-2">&amp;mut </span><span class="self">self</span>.bits.words_mut()[index / <span class="number">64</span>];
+<span data-nosnippet>41</span>        <span class="kw">let </span>shift = index % <span class="number">64</span>;
+<span data-nosnippet>42</span>        <span class="kw">let </span>was_empty = <span class="kw-2">*</span>word == <span class="number">0</span>;
+<span data-nosnippet>43</span>        <span class="kw-2">*</span>word = (<span class="kw-2">*</span>word &amp; !(<span class="number">1 </span>&lt;&lt; shift)) | (u64::from(value) &lt;&lt; shift);
+<span data-nosnippet>44</span>        <span class="kw">if </span>was_empty != (<span class="kw-2">*</span>word == <span class="number">0</span>) {
+<span data-nosnippet>45</span>            <span class="self">self</span>.propagate(index / <span class="number">64</span>);
+<span data-nosnippet>46</span>        }
+<span data-nosnippet>47</span>        <span class="kw">let </span>block = index / <span class="self">Self</span>::BLOCK_BITS;
+<span data-nosnippet>48</span>        <span class="kw">let </span>[first, last] = <span class="self">self</span>.extrema[<span class="number">0</span>][block];
+<span data-nosnippet>49</span>        <span class="kw">if </span>first &lt; index &amp;&amp; index &lt; last {
+<span data-nosnippet>50</span>            <span class="kw">return</span>;
+<span data-nosnippet>51</span>        }
+<span data-nosnippet>52</span>        <span class="kw">let </span>group = block / <span class="number">64</span>;
+<span data-nosnippet>53</span>        <span class="kw">if </span>value {
+<span data-nosnippet>54</span>            <span class="self">self</span>.extrema[<span class="number">0</span>][block] = [first.min(index), last.max(index)];
+<span data-nosnippet>55</span>            <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>56</span>            <span class="self">self</span>.extrema[<span class="number">1</span>][group] = [start.min(index), end.max(index)];
+<span data-nosnippet>57</span>        } <span class="kw">else if </span>index == first || index == last {
+<span data-nosnippet>58</span>            <span class="self">self</span>.<span class="highlight focus">refresh</span>(<span class="number">0</span>, block);
+<span data-nosnippet>59</span>            <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>60</span>            <span class="kw">if </span>index == start || index == end {
+<span data-nosnippet>61</span>                <span class="self">self</span>.<span class="highlight">refresh</span>(<span class="number">1</span>, group);
+<span data-nosnippet>62</span>            }
+<span data-nosnippet>63</span>        }
+<span data-nosnippet>64</span>    }
+<span data-nosnippet>65</span>
+<span data-nosnippet>66</span>    <span class="doccomment">/// Returns the first set bit in `start..self.len()`.
+<span data-nosnippet>67</span>    </span><span class="kw">pub fn </span>next_one(<span class="kw-2">&amp;</span><span class="self">self</span>, start: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>68</span>        <span class="self">self</span>.find_one(start, BitSearch::AtOrAfter)
+<span data-nosnippet>69</span>    }
+<span data-nosnippet>70</span>
+<span data-nosnippet>71</span>    <span class="doccomment">/// Returns the last set bit in `0..end`.
+<span data-nosnippet>72</span>    </span><span class="kw">pub fn </span>prev_one(<span class="kw-2">&amp;</span><span class="self">self</span>, end: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>73</span>        <span class="self">self</span>.find_one(end, BitSearch::Before)
+<span data-nosnippet>74</span>    }
+<span data-nosnippet>75</span>
+<span data-nosnippet>76</span>    <span class="doccomment">/// Finds the first one in `bound..` or the last one in `..bound`.
+<span data-nosnippet>77</span>    </span><span class="attr">#[inline]
+<span data-nosnippet>78</span>    </span><span class="kw">pub fn </span>find_one(<span class="kw-2">&amp;</span><span class="self">self</span>, bound: usize, search: BitSearch) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>79</span>        <span class="kw">let </span>backward = search == BitSearch::Before;
+<span data-nosnippet>80</span>        <span class="kw">let </span><span class="kw-2">mut </span>index = bound.wrapping_sub(backward <span class="kw">as </span>usize);
+<span data-nosnippet>81</span>        <span class="kw">if </span>index &gt;= <span class="self">self</span>.len() {
+<span data-nosnippet>82</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>83</span>        }
+<span data-nosnippet>84</span>        <span class="comment">// The starting position survives when exclude_forward == backward.
+<span data-nosnippet>85</span>        </span><span class="kw">let </span>mask = |pos: usize, exclude_forward: bool| {
+<span data-nosnippet>86</span>            (u64::MAX - u64::from(exclude_forward)).wrapping_shl(pos <span class="kw">as </span>u32)
+<span data-nosnippet>87</span>                ^ u64::from(backward).wrapping_neg()
+<span data-nosnippet>88</span>        };
+<span data-nosnippet>89</span>        <span class="kw">let </span>block = index / <span class="self">Self</span>::BLOCK_BITS;
+<span data-nosnippet>90</span>        <span class="kw">let </span>group = block / <span class="number">64</span>;
+<span data-nosnippet>91</span>        <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>92</span>        <span class="comment">// Inside the group's extrema both answers exist. Outside, all its bits
+<span data-nosnippet>93</span>        // lie on one side, so the mask can include or skip the whole group.
+<span data-nosnippet>94</span>        </span><span class="kw">if </span>(index &gt;= start) &amp; (index &lt;= end) {
+<span data-nosnippet>95</span>            <span class="kw">let </span>word = index / <span class="number">64</span>;
+<span data-nosnippet>96</span>            <span class="kw">let </span>local = <span class="self">self</span>.bits.words()[word] &amp; mask(index, backward);
+<span data-nosnippet>97</span>            <span class="kw">if </span>local != <span class="number">0 </span>{
+<span data-nosnippet>98</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(word * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(local, backward));
+<span data-nosnippet>99</span>            }
+<span data-nosnippet>100</span>            <span class="kw">let </span>others = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">0</span>] + block] &amp; mask(word, !backward);
+<span data-nosnippet>101</span>            <span class="kw">if </span>others != <span class="number">0 </span>{
+<span data-nosnippet>102</span>                <span class="kw">let </span>child = block * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(others, backward);
+<span data-nosnippet>103</span>                <span class="kw">let </span>bits = <span class="self">self</span>.bits.words()[child];
+<span data-nosnippet>104</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(child * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, backward));
+<span data-nosnippet>105</span>            }
+<span data-nosnippet>106</span>            <span class="kw">let </span>bits = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">1</span>] + group] &amp; mask(block, !backward);
+<span data-nosnippet>107</span>            <span class="kw">let </span>child = group * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, backward);
+<span data-nosnippet>108</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">self</span>.extrema[<span class="number">0</span>][child][backward <span class="kw">as </span>usize]);
+<span data-nosnippet>109</span>        }
+<span data-nosnippet>110</span>        <span class="kw">let </span>groups = <span class="kw-2">&amp;</span><span class="self">self</span>.extrema[<span class="number">1</span>];
+<span data-nosnippet>111</span>        <span class="kw">let </span><span class="kw-2">mut </span>candidates = mask(group, index &gt; start);
+<span data-nosnippet>112</span>        <span class="kw">if </span>groups.len() &lt;= <span class="number">64 </span>+ <span class="number">1 </span>{
+<span data-nosnippet>113</span>            <span class="kw">let </span>bits = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">2</span>]] &amp; candidates;
+<span data-nosnippet>114</span>            <span class="kw">let </span>child = <span class="self">Self</span>::extreme(bits, backward);
+<span data-nosnippet>115</span>            <span class="kw">let </span>pos = <span class="kw">if </span>bits != <span class="number">0 </span>{ child } <span class="kw">else </span>{ groups.len() - <span class="number">1 </span>};
+<span data-nosnippet>116</span>            <span class="kw">let </span>value = groups[pos][backward <span class="kw">as </span>usize];
+<span data-nosnippet>117</span>            <span class="kw">return </span>(value != usize::MAX).then_some(value);
+<span data-nosnippet>118</span>        }
+<span data-nosnippet>119</span>        index = group;
+<span data-nosnippet>120</span>        <span class="kw">let </span><span class="kw-2">mut </span>height = <span class="number">2</span>;
+<span data-nosnippet>121</span>        <span class="kw">loop </span>{
+<span data-nosnippet>122</span>            <span class="kw">let </span>bits = <span class="kw-2">*</span><span class="self">self</span>.words.get(<span class="self">self</span>.offsets[height] + index / <span class="number">64</span>)<span class="question-mark">? </span>&amp; candidates;
+<span data-nosnippet>123</span>            index /= <span class="number">64</span>;
+<span data-nosnippet>124</span>            <span class="kw">if </span>bits != <span class="number">0 </span>{
+<span data-nosnippet>125</span>                index = index * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, backward);
+<span data-nosnippet>126</span>                <span class="kw">for </span><span class="kw-2">&amp;</span>offset <span class="kw">in </span><span class="self">self</span>.offsets[<span class="number">2</span>..height].iter().rev() {
+<span data-nosnippet>127</span>                    index = index * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(<span class="self">self</span>.words[offset + index], backward);
+<span data-nosnippet>128</span>                }
+<span data-nosnippet>129</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(groups[index][backward <span class="kw">as </span>usize]);
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>            candidates = mask(index, !backward);
+<span data-nosnippet>132</span>            height += <span class="number">1</span>;
+<span data-nosnippet>133</span>        }
+<span data-nosnippet>134</span>    }
+<span data-nosnippet>135</span>
+<span data-nosnippet>136</span>    <span class="kw">const </span>BLOCK_BITS: usize = <span class="number">64 </span>* <span class="number">64</span>;
+<span data-nosnippet>137</span>
+<span data-nosnippet>138</span>    <span class="kw">fn </span>init(bits: BitSet) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>139</span>        <span class="kw">let </span>len = bits.len();
+<span data-nosnippet>140</span>        <span class="comment">// The final offset marks the end of the highest level.
+<span data-nosnippet>141</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>offsets = [<span class="number">0</span>; usize::BITS.div_ceil(<span class="number">6</span>) <span class="kw">as </span>usize + <span class="number">1</span>];
+<span data-nosnippet>142</span>        <span class="kw">let </span><span class="kw-2">mut </span>size = <span class="number">0</span>;
+<span data-nosnippet>143</span>        <span class="kw">let </span><span class="kw-2">mut </span>count = len.div_ceil(<span class="self">Self</span>::BLOCK_BITS);
+<span data-nosnippet>144</span>        <span class="kw">for </span>(level, offset) <span class="kw">in </span>offsets.iter_mut().enumerate() {
+<span data-nosnippet>145</span>            <span class="kw-2">*</span>offset = size;
+<span data-nosnippet>146</span>            size += count;
+<span data-nosnippet>147</span>            count = <span class="kw">if </span>count == <span class="number">1 </span>&amp;&amp; level &gt;= <span class="number">2 </span>{
+<span data-nosnippet>148</span>                <span class="number">0
+<span data-nosnippet>149</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>150</span>                count.div_ceil(<span class="number">64</span>)
+<span data-nosnippet>151</span>            };
+<span data-nosnippet>152</span>        }
+<span data-nosnippet>153</span>        <span class="comment">// The last pair represents a search that ran out of groups in either direction.
+<span data-nosnippet>154</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>groups = <span class="macro">vec!</span>[[usize::MAX, <span class="number">0</span>]; len.div_ceil(<span class="number">64 </span>* <span class="self">Self</span>::BLOCK_BITS) + <span class="number">1</span>];
+<span data-nosnippet>155</span>        <span class="kw-2">*</span>groups.last_mut().unwrap() = [usize::MAX; <span class="number">2</span>];
+<span data-nosnippet>156</span>        <span class="self">Self </span>{
+<span data-nosnippet>157</span>            bits,
+<span data-nosnippet>158</span>            words: <span class="macro">vec!</span>[<span class="number">0</span>; size],
+<span data-nosnippet>159</span>            offsets,
+<span data-nosnippet>160</span>            extrema: [
+<span data-nosnippet>161</span>                <span class="macro">vec!</span>[[usize::MAX, <span class="number">0</span>]; len.div_ceil(<span class="self">Self</span>::BLOCK_BITS)],
+<span data-nosnippet>162</span>                groups,
+<span data-nosnippet>163</span>            ],
+<span data-nosnippet>164</span>        }
+<span data-nosnippet>165</span>    }
+<span data-nosnippet>166</span>
+<span data-nosnippet>167</span>    <span class="comment">// Each affected child changed between empty and nonempty.
+<span data-nosnippet>168</span>    </span><span class="kw">fn </span>propagate(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>child: usize) {
+<span data-nosnippet>169</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>offset <span class="kw">in </span><span class="kw-2">&amp;</span><span class="self">self</span>.offsets {
+<span data-nosnippet>170</span>            <span class="kw">if </span>offset == <span class="self">self</span>.words.len() {
+<span data-nosnippet>171</span>                <span class="kw">break</span>;
+<span data-nosnippet>172</span>            }
+<span data-nosnippet>173</span>            <span class="kw">let </span>word = <span class="kw-2">&amp;mut </span><span class="self">self</span>.words[offset + child / <span class="number">64</span>];
+<span data-nosnippet>174</span>            <span class="kw">let </span>was_empty = <span class="kw-2">*</span>word == <span class="number">0</span>;
+<span data-nosnippet>175</span>            <span class="kw">let </span>shift = child % <span class="number">64</span>;
+<span data-nosnippet>176</span>            <span class="kw-2">*</span>word ^= <span class="number">1 </span>&lt;&lt; shift;
+<span data-nosnippet>177</span>            <span class="kw">if </span>was_empty == (<span class="kw-2">*</span>word == <span class="number">0</span>) {
+<span data-nosnippet>178</span>                <span class="kw">break</span>;
+<span data-nosnippet>179</span>            }
+<span data-nosnippet>180</span>            child /= <span class="number">64</span>;
+<span data-nosnippet>181</span>        }
+<span data-nosnippet>182</span>    }
+<span data-nosnippet>183</span>
+<span data-nosnippet>184</span>    <span class="attr">#[inline]
+<span data-nosnippet>185</span>    </span><span class="kw">fn </span>refresh(<span class="kw-2">&amp;mut </span><span class="self">self</span>, level: usize, block: usize) {
+<span data-nosnippet>186</span>        <span class="kw">let </span>bits = <span class="self">self</span>.words[<span class="self">self</span>.offsets[level] + block];
+<span data-nosnippet>187</span>        <span class="self">self</span>.extrema[level][block] = <span class="kw">if </span>bits == <span class="number">0 </span>{
+<span data-nosnippet>188</span>            [usize::MAX, <span class="number">0</span>]
+<span data-nosnippet>189</span>        } <span class="kw">else </span>{
+<span data-nosnippet>190</span>            <span class="kw">let </span>first = block * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, <span class="bool-val">false</span>);
+<span data-nosnippet>191</span>            <span class="kw">let </span>last = block * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(bits, <span class="bool-val">true</span>);
+<span data-nosnippet>192</span>            <span class="kw">if </span>level == <span class="number">0 </span>{
+<span data-nosnippet>193</span>                [
+<span data-nosnippet>194</span>                    first * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(<span class="self">self</span>.bits.words()[first], <span class="bool-val">false</span>),
+<span data-nosnippet>195</span>                    last * <span class="number">64 </span>+ <span class="self">Self</span>::extreme(<span class="self">self</span>.bits.words()[last], <span class="bool-val">true</span>),
+<span data-nosnippet>196</span>                ]
+<span data-nosnippet>197</span>            } <span class="kw">else </span>{
+<span data-nosnippet>198</span>                [<span class="self">self</span>.extrema[<span class="number">0</span>][first][<span class="number">0</span>], <span class="self">self</span>.extrema[<span class="number">0</span>][last][<span class="number">1</span>]]
+<span data-nosnippet>199</span>            }
+<span data-nosnippet>200</span>        };
+<span data-nosnippet>201</span>    }
+<span data-nosnippet>202</span>
+<span data-nosnippet>203</span>    <span class="attr">#[inline]
+<span data-nosnippet>204</span>    </span><span class="kw">fn </span>extreme(bits: u64, backward: bool) -&gt; usize {
+<span data-nosnippet>205</span>        <span class="kw">if </span>backward {
+<span data-nosnippet>206</span>            <span class="number">63usize</span>.wrapping_sub(bits.leading_zeros() <span class="kw">as </span>usize)
+<span data-nosnippet>207</span>        } <span class="kw">else </span>{
+<span data-nosnippet>208</span>            bits.trailing_zeros() <span class="kw">as </span>usize
+<span data-nosnippet>209</span>        }
+<span data-nosnippet>210</span>    }
+<span data-nosnippet>211</span>}
+<span data-nosnippet>212</span>
+<span data-nosnippet>213</span><span class="kw">impl </span>From&lt;BitSet&gt; <span class="kw">for </span>DaryBitSet {
+<span data-nosnippet>214</span>    <span class="kw">fn </span>from(bits: BitSet) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>215</span>        <span class="kw">let </span><span class="kw-2">mut </span>set = <span class="self">Self</span>::init(bits);
+<span data-nosnippet>216</span>        <span class="kw">let </span>summarize = |lower: <span class="kw-2">&amp;</span>[u64], upper: <span class="kw-2">&amp;mut </span>[u64]| {
+<span data-nosnippet>217</span>            <span class="kw">for </span>(word, chunk) <span class="kw">in </span>upper.iter_mut().zip(lower.chunks(<span class="number">64</span>)) {
+<span data-nosnippet>218</span>                <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>child) <span class="kw">in </span>chunk.iter().enumerate() {
+<span data-nosnippet>219</span>                    <span class="kw-2">*</span>word |= u64::from(child != <span class="number">0</span>) &lt;&lt; i;
+<span data-nosnippet>220</span>                }
+<span data-nosnippet>221</span>            }
+<span data-nosnippet>222</span>        };
+<span data-nosnippet>223</span>        summarize(set.bits.words(), <span class="kw-2">&amp;mut </span>set.words);
+<span data-nosnippet>224</span>        <span class="kw">for </span>level <span class="kw">in </span>set.offsets.windows(<span class="number">2</span>) {
+<span data-nosnippet>225</span>            <span class="kw">let </span>(lower, upper) = set.words.split_at_mut(level[<span class="number">1</span>]);
+<span data-nosnippet>226</span>            summarize(<span class="kw-2">&amp;</span>lower[level[<span class="number">0</span>]..], upper);
+<span data-nosnippet>227</span>        }
+<span data-nosnippet>228</span>        <span class="kw">for </span>level <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<span data-nosnippet>229</span>            <span class="kw">for </span>block <span class="kw">in </span><span class="number">0</span>..set.offsets[level + <span class="number">1</span>] - set.offsets[level] {
+<span data-nosnippet>230</span>                set.<span class="highlight">refresh</span>(level, block);
+<span data-nosnippet>231</span>            }
+<span data-nosnippet>232</span>        }
+<span data-nosnippet>233</span>        set
+<span data-nosnippet>234</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.extreme" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#204-210">Source</a><h4 class="code-header">fn <a href="#method.extreme" class="fn">extreme</a>(bits: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>, backward: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-7"><a href="#scraped-examples-7">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[20,20],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#98&#34;,&#34;line 98&#34;],[[24,24],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#102&#34;,&#34;line 102&#34;],[[26,26],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#104&#34;,&#34;line 104&#34;],[[29,29],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#107&#34;,&#34;line 107&#34;],[[36,36],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#114&#34;,&#34;line 114&#34;],[[47,47],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#125&#34;,&#34;line 125&#34;],[[49,49],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#127&#34;,&#34;line 127&#34;],[[112,112],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#190&#34;,&#34;line 190&#34;],[[113,113],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#191&#34;,&#34;line 191&#34;],[[116,116],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#194&#34;,&#34;line 194&#34;],[[117,117],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#195&#34;,&#34;line 195&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#98">line 98</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>78</span>    <span class="kw">pub fn </span>find_one(<span class="kw-2">&amp;</span><span class="self">self</span>, bound: usize, search: BitSearch) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>79</span>        <span class="kw">let </span>backward = search == BitSearch::Before;
+<span data-nosnippet>80</span>        <span class="kw">let </span><span class="kw-2">mut </span>index = bound.wrapping_sub(backward <span class="kw">as </span>usize);
+<span data-nosnippet>81</span>        <span class="kw">if </span>index &gt;= <span class="self">self</span>.len() {
+<span data-nosnippet>82</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>83</span>        }
+<span data-nosnippet>84</span>        <span class="comment">// The starting position survives when exclude_forward == backward.
+<span data-nosnippet>85</span>        </span><span class="kw">let </span>mask = |pos: usize, exclude_forward: bool| {
+<span data-nosnippet>86</span>            (u64::MAX - u64::from(exclude_forward)).wrapping_shl(pos <span class="kw">as </span>u32)
+<span data-nosnippet>87</span>                ^ u64::from(backward).wrapping_neg()
+<span data-nosnippet>88</span>        };
+<span data-nosnippet>89</span>        <span class="kw">let </span>block = index / <span class="self">Self</span>::BLOCK_BITS;
+<span data-nosnippet>90</span>        <span class="kw">let </span>group = block / <span class="number">64</span>;
+<span data-nosnippet>91</span>        <span class="kw">let </span>[start, end] = <span class="self">self</span>.extrema[<span class="number">1</span>][group];
+<span data-nosnippet>92</span>        <span class="comment">// Inside the group's extrema both answers exist. Outside, all its bits
+<span data-nosnippet>93</span>        // lie on one side, so the mask can include or skip the whole group.
+<span data-nosnippet>94</span>        </span><span class="kw">if </span>(index &gt;= start) &amp; (index &lt;= end) {
+<span data-nosnippet>95</span>            <span class="kw">let </span>word = index / <span class="number">64</span>;
+<span data-nosnippet>96</span>            <span class="kw">let </span>local = <span class="self">self</span>.bits.words()[word] &amp; mask(index, backward);
+<span data-nosnippet>97</span>            <span class="kw">if </span>local != <span class="number">0 </span>{
+<span data-nosnippet>98</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(word * <span class="number">64 </span>+ <span class="highlight focus"><span class="self">Self</span>::extreme</span>(local, backward));
+<span data-nosnippet>99</span>            }
+<span data-nosnippet>100</span>            <span class="kw">let </span>others = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">0</span>] + block] &amp; mask(word, !backward);
+<span data-nosnippet>101</span>            <span class="kw">if </span>others != <span class="number">0 </span>{
+<span data-nosnippet>102</span>                <span class="kw">let </span>child = block * <span class="number">64 </span>+ <span class="highlight"><span class="self">Self</span>::extreme</span>(others, backward);
+<span data-nosnippet>103</span>                <span class="kw">let </span>bits = <span class="self">self</span>.bits.words()[child];
+<span data-nosnippet>104</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(child * <span class="number">64 </span>+ <span class="highlight"><span class="self">Self</span>::extreme</span>(bits, backward));
+<span data-nosnippet>105</span>            }
+<span data-nosnippet>106</span>            <span class="kw">let </span>bits = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">1</span>] + group] &amp; mask(block, !backward);
+<span data-nosnippet>107</span>            <span class="kw">let </span>child = group * <span class="number">64 </span>+ <span class="highlight"><span class="self">Self</span>::extreme</span>(bits, backward);
+<span data-nosnippet>108</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">self</span>.extrema[<span class="number">0</span>][child][backward <span class="kw">as </span>usize]);
+<span data-nosnippet>109</span>        }
+<span data-nosnippet>110</span>        <span class="kw">let </span>groups = <span class="kw-2">&amp;</span><span class="self">self</span>.extrema[<span class="number">1</span>];
+<span data-nosnippet>111</span>        <span class="kw">let </span><span class="kw-2">mut </span>candidates = mask(group, index &gt; start);
+<span data-nosnippet>112</span>        <span class="kw">if </span>groups.len() &lt;= <span class="number">64 </span>+ <span class="number">1 </span>{
+<span data-nosnippet>113</span>            <span class="kw">let </span>bits = <span class="self">self</span>.words[<span class="self">self</span>.offsets[<span class="number">2</span>]] &amp; candidates;
+<span data-nosnippet>114</span>            <span class="kw">let </span>child = <span class="highlight"><span class="self">Self</span>::extreme</span>(bits, backward);
+<span data-nosnippet>115</span>            <span class="kw">let </span>pos = <span class="kw">if </span>bits != <span class="number">0 </span>{ child } <span class="kw">else </span>{ groups.len() - <span class="number">1 </span>};
+<span data-nosnippet>116</span>            <span class="kw">let </span>value = groups[pos][backward <span class="kw">as </span>usize];
+<span data-nosnippet>117</span>            <span class="kw">return </span>(value != usize::MAX).then_some(value);
+<span data-nosnippet>118</span>        }
+<span data-nosnippet>119</span>        index = group;
+<span data-nosnippet>120</span>        <span class="kw">let </span><span class="kw-2">mut </span>height = <span class="number">2</span>;
+<span data-nosnippet>121</span>        <span class="kw">loop </span>{
+<span data-nosnippet>122</span>            <span class="kw">let </span>bits = <span class="kw-2">*</span><span class="self">self</span>.words.get(<span class="self">self</span>.offsets[height] + index / <span class="number">64</span>)<span class="question-mark">? </span>&amp; candidates;
+<span data-nosnippet>123</span>            index /= <span class="number">64</span>;
+<span data-nosnippet>124</span>            <span class="kw">if </span>bits != <span class="number">0 </span>{
+<span data-nosnippet>125</span>                index = index * <span class="number">64 </span>+ <span class="highlight"><span class="self">Self</span>::extreme</span>(bits, backward);
+<span data-nosnippet>126</span>                <span class="kw">for </span><span class="kw-2">&amp;</span>offset <span class="kw">in </span><span class="self">self</span>.offsets[<span class="number">2</span>..height].iter().rev() {
+<span data-nosnippet>127</span>                    index = index * <span class="number">64 </span>+ <span class="highlight"><span class="self">Self</span>::extreme</span>(<span class="self">self</span>.words[offset + index], backward);
+<span data-nosnippet>128</span>                }
+<span data-nosnippet>129</span>                <span class="kw">return </span><span class="prelude-val">Some</span>(groups[index][backward <span class="kw">as </span>usize]);
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>            candidates = mask(index, !backward);
+<span data-nosnippet>132</span>            height += <span class="number">1</span>;
+<span data-nosnippet>133</span>        }
+<span data-nosnippet>134</span>    }
+<span data-nosnippet>135</span>
+<span data-nosnippet>136</span>    <span class="kw">const </span>BLOCK_BITS: usize = <span class="number">64 </span>* <span class="number">64</span>;
+<span data-nosnippet>137</span>
+<span data-nosnippet>138</span>    <span class="kw">fn </span>init(bits: BitSet) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>139</span>        <span class="kw">let </span>len = bits.len();
+<span data-nosnippet>140</span>        <span class="comment">// The final offset marks the end of the highest level.
+<span data-nosnippet>141</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>offsets = [<span class="number">0</span>; usize::BITS.div_ceil(<span class="number">6</span>) <span class="kw">as </span>usize + <span class="number">1</span>];
+<span data-nosnippet>142</span>        <span class="kw">let </span><span class="kw-2">mut </span>size = <span class="number">0</span>;
+<span data-nosnippet>143</span>        <span class="kw">let </span><span class="kw-2">mut </span>count = len.div_ceil(<span class="self">Self</span>::BLOCK_BITS);
+<span data-nosnippet>144</span>        <span class="kw">for </span>(level, offset) <span class="kw">in </span>offsets.iter_mut().enumerate() {
+<span data-nosnippet>145</span>            <span class="kw-2">*</span>offset = size;
+<span data-nosnippet>146</span>            size += count;
+<span data-nosnippet>147</span>            count = <span class="kw">if </span>count == <span class="number">1 </span>&amp;&amp; level &gt;= <span class="number">2 </span>{
+<span data-nosnippet>148</span>                <span class="number">0
+<span data-nosnippet>149</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>150</span>                count.div_ceil(<span class="number">64</span>)
+<span data-nosnippet>151</span>            };
+<span data-nosnippet>152</span>        }
+<span data-nosnippet>153</span>        <span class="comment">// The last pair represents a search that ran out of groups in either direction.
+<span data-nosnippet>154</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>groups = <span class="macro">vec!</span>[[usize::MAX, <span class="number">0</span>]; len.div_ceil(<span class="number">64 </span>* <span class="self">Self</span>::BLOCK_BITS) + <span class="number">1</span>];
+<span data-nosnippet>155</span>        <span class="kw-2">*</span>groups.last_mut().unwrap() = [usize::MAX; <span class="number">2</span>];
+<span data-nosnippet>156</span>        <span class="self">Self </span>{
+<span data-nosnippet>157</span>            bits,
+<span data-nosnippet>158</span>            words: <span class="macro">vec!</span>[<span class="number">0</span>; size],
+<span data-nosnippet>159</span>            offsets,
+<span data-nosnippet>160</span>            extrema: [
+<span data-nosnippet>161</span>                <span class="macro">vec!</span>[[usize::MAX, <span class="number">0</span>]; len.div_ceil(<span class="self">Self</span>::BLOCK_BITS)],
+<span data-nosnippet>162</span>                groups,
+<span data-nosnippet>163</span>            ],
+<span data-nosnippet>164</span>        }
+<span data-nosnippet>165</span>    }
+<span data-nosnippet>166</span>
+<span data-nosnippet>167</span>    <span class="comment">// Each affected child changed between empty and nonempty.
+<span data-nosnippet>168</span>    </span><span class="kw">fn </span>propagate(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>child: usize) {
+<span data-nosnippet>169</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>offset <span class="kw">in </span><span class="kw-2">&amp;</span><span class="self">self</span>.offsets {
+<span data-nosnippet>170</span>            <span class="kw">if </span>offset == <span class="self">self</span>.words.len() {
+<span data-nosnippet>171</span>                <span class="kw">break</span>;
+<span data-nosnippet>172</span>            }
+<span data-nosnippet>173</span>            <span class="kw">let </span>word = <span class="kw-2">&amp;mut </span><span class="self">self</span>.words[offset + child / <span class="number">64</span>];
+<span data-nosnippet>174</span>            <span class="kw">let </span>was_empty = <span class="kw-2">*</span>word == <span class="number">0</span>;
+<span data-nosnippet>175</span>            <span class="kw">let </span>shift = child % <span class="number">64</span>;
+<span data-nosnippet>176</span>            <span class="kw-2">*</span>word ^= <span class="number">1 </span>&lt;&lt; shift;
+<span data-nosnippet>177</span>            <span class="kw">if </span>was_empty == (<span class="kw-2">*</span>word == <span class="number">0</span>) {
+<span data-nosnippet>178</span>                <span class="kw">break</span>;
+<span data-nosnippet>179</span>            }
+<span data-nosnippet>180</span>            child /= <span class="number">64</span>;
+<span data-nosnippet>181</span>        }
+<span data-nosnippet>182</span>    }
+<span data-nosnippet>183</span>
+<span data-nosnippet>184</span>    <span class="attr">#[inline]
+<span data-nosnippet>185</span>    </span><span class="kw">fn </span>refresh(<span class="kw-2">&amp;mut </span><span class="self">self</span>, level: usize, block: usize) {
+<span data-nosnippet>186</span>        <span class="kw">let </span>bits = <span class="self">self</span>.words[<span class="self">self</span>.offsets[level] + block];
+<span data-nosnippet>187</span>        <span class="self">self</span>.extrema[level][block] = <span class="kw">if </span>bits == <span class="number">0 </span>{
+<span data-nosnippet>188</span>            [usize::MAX, <span class="number">0</span>]
+<span data-nosnippet>189</span>        } <span class="kw">else </span>{
+<span data-nosnippet>190</span>            <span class="kw">let </span>first = block * <span class="number">64 </span>+ <span class="highlight"><span class="self">Self</span>::extreme</span>(bits, <span class="bool-val">false</span>);
+<span data-nosnippet>191</span>            <span class="kw">let </span>last = block * <span class="number">64 </span>+ <span class="highlight"><span class="self">Self</span>::extreme</span>(bits, <span class="bool-val">true</span>);
+<span data-nosnippet>192</span>            <span class="kw">if </span>level == <span class="number">0 </span>{
+<span data-nosnippet>193</span>                [
+<span data-nosnippet>194</span>                    first * <span class="number">64 </span>+ <span class="highlight"><span class="self">Self</span>::<a href="../prelude.rs.html#1-36">extreme</a></span>(<span class="self">self</span>.bits.words()[first], <span class="bool-val">false</span>),
+<span data-nosnippet>195</span>                    last * <span class="number">64 </span>+ <span class="highlight"><span class="self">Self</span>::extreme</span>(<span class="self">self</span>.bits.words()[last], <span class="bool-val">true</span>),
+<span data-nosnippet>196</span>                ]
+<span data-nosnippet>197</span>            } <span class="kw">else </span>{
+<span data-nosnippet>198</span>                [<span class="self">self</span>.extrema[<span class="number">0</span>][first][<span class="number">0</span>], <span class="self">self</span>.extrema[<span class="number">0</span>][last][<span class="number">1</span>]]
+<span data-nosnippet>199</span>            }
+<span data-nosnippet>200</span>        };
+<span data-nosnippet>201</span>    }</code></pre></div></div></div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-DaryBitSet" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#11">Source</a><a href="#impl-Clone-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#11">Source</a><a href="#method.clone" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone" class="fn">clone</a>(&amp;self) -&gt; Self</h4></section></summary><div class='docblock'>Returns a duplicate of the value. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_from" class="method trait-impl"><span class="rightside"><span class="since" title="Stable since Rust version 1.0.0, const unstable">1.0.0 (const: <a href="https://github.com/rust-lang/rust/issues/142757" title="Tracking issue for const_clone">unstable</a>)</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#245-247">Source</a></span><a href="#method.clone_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from" class="fn">clone_from</a>(&amp;mut self, source: &amp;Self)</h4></section></summary><div class='docblock'>Performs copy-assignment from <code>source</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from">Read more</a></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-Debug-for-DaryBitSet" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#11">Source</a><a href="#impl-Debug-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html" title="trait core::fmt::Debug">Debug</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.fmt" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#11">Source</a><a href="#method.fmt" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt" class="fn">fmt</a>(&amp;self, f: &amp;mut <a class="struct" href="https://doc.rust-lang.org/nightly/core/fmt/struct.Formatter.html" title="struct core::fmt::Formatter">Formatter</a>&lt;'_&gt;) -&gt; <a class="type" href="https://doc.rust-lang.org/nightly/core/fmt/type.Result.html" title="type core::fmt::Result">Result</a></h4></section></summary><div class='docblock'>Formats the value using the given formatter. <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt">Read more</a></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-From%3CBitSet%3E-for-DaryBitSet" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#213-235">Source</a><a href="#impl-From%3CBitSet%3E-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html" title="trait core::convert::From">From</a>&lt;<a class="struct" href="../bitset/struct.BitSet.html" title="struct competitive::data_structure::bitset::BitSet">BitSet</a>&gt; for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.from" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#214-234">Source</a><a href="#method.from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html#tymethod.from" class="fn">from</a>(bits: <a class="struct" href="../bitset/struct.BitSet.html" title="struct competitive::data_structure::bitset::BitSet">BitSet</a>) -&gt; Self</h4></section></summary><div class='docblock'>Converts to this type from the input type.</div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-DaryBitSet" class="impl"><a href="#impl-Forget-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section><section id="impl-Freeze-for-DaryBitSet" class="impl"><a href="#impl-Freeze-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a><div class="where">where
     <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a> is !null: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
+    <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;<a class="struct" href="../bitset/struct.Block.html" title="struct competitive::data_structure::bitset::Block">Block</a>&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
     <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
     <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,</div></h3></section><section id="impl-Move-for-DaryBitSet" class="impl"><a href="#impl-Move-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Move.html" title="trait core::marker::Move">Move</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section><section id="impl-RefUnwindSafe-for-DaryBitSet" class="impl"><a href="#impl-RefUnwindSafe-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a></h3></section><section id="impl-Send-for-DaryBitSet" class="impl"><a href="#impl-Send-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a><div class="where">where
     <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/raw_vec/struct.RawVecInner.html" title="struct alloc::raw_vec::RawVecInner">RawVecInner</a>: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a>,</div></h3></section><section id="impl-Sync-for-DaryBitSet" class="impl"><a href="#impl-Sync-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a><div class="where">where
     <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/raw_vec/struct.RawVecInner.html" title="struct alloc::raw_vec::RawVecInner">RawVecInner</a>: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a>,</div></h3></section><section id="impl-Unpin-for-DaryBitSet" class="impl"><a href="#impl-Unpin-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Unpin.html" title="trait core::marker::Unpin">Unpin</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a><div class="where">where
     <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a> is !null: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Unpin.html" title="trait core::marker::Unpin">Unpin</a>,</div></h3></section><section id="impl-UnsafeUnpin-for-DaryBitSet" class="impl"><a href="#impl-UnsafeUnpin-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a><div class="where">where
     <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a> is !null: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a>,
+    <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;<a class="struct" href="../bitset/struct.Block.html" title="struct competitive::data_structure::bitset::Block">Block</a>&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a>,
     <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a>,
     <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a>,</div></h3></section><section id="impl-UnwindSafe-for-DaryBitSet" class="impl"><a href="#impl-UnwindSafe-for-DaryBitSet" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.UnwindSafe.html" title="trait core::panic::unwind_safe::UnwindSafe">UnwindSafe</a> for <a class="struct" href="struct.DaryBitSet.html" title="struct competitive::data_structure::dary_bitset::DaryBitSet">DaryBitSet</a><div class="where">where
     <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/raw_vec/struct.RawVecInner.html" title="struct alloc::raw_vec::RawVecInner">RawVecInner</a>: <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.UnwindSafe.html" title="trait core::panic::unwind_safe::UnwindSafe">UnwindSafe</a>,</div></h3></section></div><h2 id="blanket-implementations" class="section-header">Blanket Implementations<a href="#blanket-implementations" class="anchor">§</a></h2><div id="blanket-implementations-list"><details class="toggle implementors-toggle"><summary><section id="impl-Any-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/any.rs.html#142">Source</a><a href="#impl-Any-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/any/trait.Any.html" title="trait core::any::Any">Any</a> for T<div class="where">where
