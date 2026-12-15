@@ -7,11 +7,10 @@ cd target/llvm-cov-target
 
 # Match each profile to the executable or proc macro that wrote it.
 declare -A binaries
-for binary in debug/deps/*; do
-    [[ -f "$binary" && -x "$binary" ]] || continue
+while IFS= read -r -d '' binary; do
     id=$(llvm-readobj --notes "$binary" | awk '/Build ID:/ { print $3 }')
     binaries[$id]=$binary
-done
+done < <(find debug -type f -perm -100 ! -name 'build_script_*' -print0)
 
 # Merging profiles across binaries can hide calls behind another binary's unused functions.
 printf '%s\n' *.profraw | sed 's/_[0-9]*\.profraw$//' | sort -u | while read -r group; do
