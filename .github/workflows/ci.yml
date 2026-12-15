@@ -33,6 +33,14 @@ jobs:
           curl -LJO https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/requirements.txt
           pip install -r requirements.txt
 
+      - name: Cache checker
+        background: true
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache
+          key: cache-checker-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cache-checker-
+
       - name: Setup submission toolchain
         uses: dtolnay/rust-toolchain@1.89.0
         with:
@@ -47,12 +55,7 @@ jobs:
       - name: Cache
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
 
-      - name: Cache checker
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache
-          key: cache-checker-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: cache-checker-
+      - wait-all:
 
       - name: cargo-fmt
         run: cargo fmt --all -- --check
@@ -253,7 +256,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job-id: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        job-id: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
 
     name: Verify
     runs-on: ubuntu-latest
@@ -310,6 +313,11 @@ jobs:
           path: artifact/**/*
 
   benchmark:
+    strategy:
+      fail-fast: false
+      matrix:
+        job-id: [0, 1]
+
     name: Benchmark
     runs-on: ubuntu-latest
     env:
@@ -326,21 +334,40 @@ jobs:
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
 
       - name: Benchmark
-        env:
-          CRITERION_HOME: ./../../target/doc/benchmarks
+        shell: bash
         run: |
           ulimit -s unlimited
-          cargo bench -p competitive_bench --bench criterion -- --plotting-backend plotters
+          export CRITERION_HOME="$PWD/benchmarks"
+          bench=$(cargo bench -p competitive_bench --bench criterion --no-run --message-format=json-render-diagnostics |
+            jq -er 'select(.executable != null) | .executable')
+          filter=$("$bench" --bench --list |
+            python3 .github/workflows/matrix.py ${{ matrix.job-id }} ${{ strategy.job-total }} --benchmark-filter)
+          "$bench" --bench --plotting-backend plotters "$filter"
+          # Generate the index once from both sets of results in Generate Doc.
+          rm benchmarks/report/index.html
+          if [ ${{ matrix.job-id }} = 0 ]; then
+            cp "$bench" benchmarks/criterion
+          fi
 
       - name: upload artifacts
         if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: benchmarks
-          path: target/doc/benchmarks/**/*
+          name: benchmarks-${{ matrix.job-id }}
+          path: benchmarks/
+          if-no-files-found: error
 
-  coverage:
-    name: Coverage
+  coverage-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - scope: competitive
+            packages: -p competitive
+          - scope: other
+            packages: --workspace --exclude competitive
+
+    name: Coverage (${{ matrix.scope }})
     runs-on: ubuntu-latest
     env:
       RUST_BACKTRACE: full
@@ -351,16 +378,28 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
       - name: Setup Python
+        if: matrix.scope == 'other'
         uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: "3.x"
 
       - name: Install Python dependencies
+        if: matrix.scope == 'other'
         run: |
           curl -LJO https://raw.githubusercontent.com/yosupo06/library-checker-problems/master/requirements.txt
           pip install -r requirements.txt
 
+      - name: Cache checker
+        if: matrix.scope == 'other'
+        background: true
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache
+          key: cache-checker-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: cache-checker-
+
       - name: Setup submission toolchain
+        if: matrix.scope == 'other'
         uses: dtolnay/rust-toolchain@1.89.0
         with:
           targets: x86_64-unknown-linux-gnu
@@ -372,26 +411,75 @@ jobs:
 
       - name: Cache
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
-
-      - name: Cache checker
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache
-          key: cache-checker-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: cache-checker-
+          key: ${{ matrix.scope }}
+
+      - wait-all:
 
       - name: Install coverage tools
         uses: taiki-e/install-action@c93ccc03e00cd0e08e494f5fd058a6c55a6a1907 # v2.82.8
         with:
           tool: cargo-llvm-cov,cargo-nextest
 
-      - name: cargo llvm-cov html
+      - name: Run coverage tests
         env:
           # Share four profile files per binary across nextest processes.
-          LLVM_PROFILE_FILE_NAME: "coverage-%4m.profraw"
-        run: cargo +nightly llvm-cov nextest --workspace --all-targets --branch --html --test-threads=4
+          LLVM_PROFILE_FILE_NAME: "coverage-${{ matrix.scope }}-%4m.profraw"
+        shell: bash
+        run: |
+          cargo +nightly llvm-cov clean --workspace
+          cargo +nightly llvm-cov nextest ${{ matrix.packages }} --all-targets --branch --no-report --test-threads=4
+          cd target/llvm-cov-target
+          # Outside Cargo's build tree, llvm-cov finds the binaries without fingerprint metadata.
+          find debug -type f -perm -100 ! -name 'build_script_*' -print0 |
+            tar -cf "$RUNNER_TEMP/coverage-${{ matrix.scope }}.tar" --transform='s|^debug/.*/|debug/|' ./*.profraw --null -T -
+
+      - name: Upload coverage data
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: coverage-${{ matrix.scope }}
+          path: ${{ runner.temp }}/coverage-${{ matrix.scope }}.tar
+          if-no-files-found: error
+          retention-days: 1
+
+  coverage:
+    name: Coverage report
+    needs: coverage-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Download coverage data
+        background: true
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: coverage-*
+          path: ${{ runner.temp }}
+          merge-multiple: true
+
+      - name: Setup `nightly`
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          components: llvm-tools-preview
+
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@c93ccc03e00cd0e08e494f5fd058a6c55a6a1907 # v2.82.8
+        with:
+          tool: cargo-llvm-cov
+
+      - wait-all:
+
+      - name: Generate coverage report
+        run: |
+          mkdir -p target/llvm-cov-target
+          for scope in competitive other; do
+            tar -xf "$RUNNER_TEMP/coverage-$scope.tar" -C target/llvm-cov-target
+          done
+          cargo +nightly llvm-cov report --html --output-dir coverage
 
       - name: Coverage report summary
+        shell: bash
         run: |
           {
             echo '```text'
@@ -399,17 +487,13 @@ jobs:
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Prepare coverage artifact
-        run: |
-          mkdir -p coverage
-          cp -r target/llvm-cov/html coverage/html
-
       - name: upload artifacts
         if: ${{ always() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: coverage
           path: coverage/**/*
+          if-no-files-found: error
 
   generate-doc:
     needs: [verify, benchmark, coverage, formal, snippet, submission]
@@ -431,13 +515,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
 
-      - name: Setup `nightly`
-        uses: dtolnay/rust-toolchain@nightly
-
-      - name: Cache
-        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
-
       - name: Download verification artifacts
+        background: true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
           pattern: artifact-*
@@ -445,9 +524,18 @@ jobs:
           merge-multiple: true
 
       - name: Download documentation artifacts
+        background: true
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
-          pattern: '{benchmarks,coverage,formal-kani,formal-verus,snippets,submissions}'
+          pattern: '{benchmarks-*,coverage,formal-kani,formal-verus,snippets,submissions}'
+
+      - name: Setup `nightly`
+        uses: dtolnay/rust-toolchain@nightly
+
+      - name: Cache
+        uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
+
+      - wait-all:
 
       - name: Arrange artifacts
         env:
@@ -484,8 +572,13 @@ jobs:
 
       - name: Arrange benchmarks
         run: |
+          mv benchmarks-0/criterion "$RUNNER_TEMP/criterion"
+          chmod +x "$RUNNER_TEMP/criterion"
           mkdir -p target/doc/benchmarks
-          cp -r benchmarks/* target/doc/benchmarks
+          cp -r benchmarks-{0,1}/* target/doc/benchmarks
+          export CRITERION_HOME="$PWD/target/doc/benchmarks"
+          "$RUNNER_TEMP/criterion" --bench --ignored --plotting-backend plotters
+          test -s "$CRITERION_HOME/report/index.html"
 
       - name: Arrange coverage report
         run: |

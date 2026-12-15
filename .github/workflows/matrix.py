@@ -1,7 +1,9 @@
 import json
 import os
+import re
 import sys
 from argparse import ArgumentParser
+from collections import Counter
 from pathlib import Path
 from shutil import move
 from statistics import median
@@ -61,18 +63,28 @@ def verify_list():
                 yield (package, name)
 
 
-def distribute(tests, size, timings):
-    unknown = median(timings.values()) if timings else 0
-    weights = {test: timings.get("::".join(test), unknown) for test in tests}
+def distribute(weights, size):
     jobs = [[] for _ in range(size)]
     loads = [0] * size
     # Longest processing time first, with deterministic ties across runners.
     for test in sorted(weights, key=lambda test: (-weights[test], test)):
         i = loads.index(min(loads))
         jobs[i].append(test)
-        # Each cargo test invocation adds about 100 ms, even for tiny cases.
-        loads[i] += weights[test] + 100
+        loads[i] += weights[test]
     return jobs
+
+
+def benchmark_filter(nth, size):
+    # Keep all comparisons in a Criterion group on the same runner.
+    counts = Counter(
+        name.removesuffix(": benchmark").split("/", 1)[0]
+        for name in sys.stdin.read().splitlines()
+        if name.endswith(": benchmark")
+    )
+    groups = distribute(counts, size)[nth]
+    if not groups:
+        sys.exit("No Criterion benchmark groups assigned")
+    return "^(" + "|".join(map(re.escape, groups)) + ")(/|$)"
 
 
 def cache_plan(jobs, nth):
@@ -122,13 +134,24 @@ def main():
     parser = ArgumentParser()
     parser.add_argument("nth", type=int)
     parser.add_argument("size", type=int)
-    parser.add_argument("--cache-plan", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--cache-plan", action="store_true")
+    mode.add_argument("--benchmark-filter", action="store_true")
     args = parser.parse_args()
     if not 0 <= args.nth < args.size:
         parser.error("expected 0 <= nth < size")
 
+    if args.benchmark_filter:
+        print(benchmark_filter(args.nth, args.size))
+        return
+
     timings = json.loads(os.environ.get("VERIFY_TIMINGS") or "{}")
-    jobs = distribute(verify_list(), args.size, timings)
+    unknown = median(timings.values()) if timings else 0
+    # Each cargo test invocation adds about 100 ms, even for tiny cases.
+    weights = {
+        test: timings.get("::".join(test), unknown) + 100 for test in verify_list()
+    }
+    jobs = distribute(weights, args.size)
 
     if args.cache_plan:
         print(json.dumps(cache_plan(jobs, args.nth)))
