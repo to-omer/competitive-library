@@ -55,6 +55,12 @@ jobs:
       - name: Cache
         uses: Swatinem/rust-cache@c19371144df3bb44fab255c43d04cbc2ab54d1c4 # v2.9.1
 
+      - name: Install cargo-nextest
+        if: github.event_name == 'push'
+        uses: taiki-e/install-action@c93ccc03e00cd0e08e494f5fd058a6c55a6a1907 # v2.82.8
+        with:
+          tool: cargo-nextest
+
       - wait-all:
 
       - name: cargo-fmt
@@ -66,7 +72,16 @@ jobs:
       - name: cargo-build
         run: cargo build --workspace --all-targets
 
+      - name: cargo-nextest
+        if: github.event_name == 'push'
+        run: |
+          ulimit -s unlimited
+          cargo nextest run --profile build --workspace --all-targets --no-fail-fast --test-threads=4 \
+            --config 'profile.test.opt-level=1' \
+            --config 'profile.test.package."*".opt-level=0'
+
       - name: cargo-test
+        if: github.event_name == 'schedule'
         run: |
           ulimit -s unlimited
           cargo test --workspace --all-targets --no-fail-fast
@@ -425,20 +440,16 @@ jobs:
         env:
           # Share four profile files per binary across nextest processes.
           LLVM_PROFILE_FILE_NAME: "coverage-${{ matrix.scope }}-%4m.profraw"
-        shell: bash
         run: |
           cargo +nightly llvm-cov clean --workspace
           cargo +nightly llvm-cov nextest ${{ matrix.packages }} --all-targets --branch --no-report --test-threads=4
-          cd target/llvm-cov-target
-          # Outside Cargo's build tree, llvm-cov finds the binaries without fingerprint metadata.
-          find debug -type f -perm -100 ! -name 'build_script_*' -print0 |
-            tar -cf "$RUNNER_TEMP/coverage-${{ matrix.scope }}.tar" --transform='s|^debug/.*/|debug/|' ./*.profraw --null -T -
+          bash .github/workflows/coverage.sh
 
       - name: Upload coverage data
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: coverage-${{ matrix.scope }}
-          path: ${{ runner.temp }}/coverage-${{ matrix.scope }}.tar
+          path: ${{ runner.temp }}/coverage-*.info
           if-no-files-found: error
           retention-days: 1
 
@@ -456,36 +467,21 @@ jobs:
         with:
           pattern: coverage-*
           path: ${{ runner.temp }}
-          merge-multiple: true
 
-      - name: Setup `nightly`
-        uses: dtolnay/rust-toolchain@nightly
-        with:
-          components: llvm-tools-preview
-
-      - name: Install cargo-llvm-cov
+      - name: Install grcov
         uses: taiki-e/install-action@c93ccc03e00cd0e08e494f5fd058a6c55a6a1907 # v2.82.8
         with:
-          tool: cargo-llvm-cov
+          tool: grcov
 
       - wait-all:
 
       - name: Generate coverage report
         run: |
-          mkdir -p target/llvm-cov-target
-          for scope in competitive other; do
-            tar -xf "$RUNNER_TEMP/coverage-$scope.tar" -C target/llvm-cov-target
-          done
-          cargo +nightly llvm-cov report --html --output-dir coverage
-
-      - name: Coverage report summary
-        shell: bash
-        run: |
-          {
-            echo '```text'
-            cargo +nightly llvm-cov report
-            echo '```'
-          } | tee -a "$GITHUB_STEP_SUMMARY"
+          shopt -s failglob
+          mkdir coverage
+          grcov "$RUNNER_TEMP"/coverage-{competitive,other}/*.info --source-dir . --branch \
+            --output-types html,markdown --output-path coverage
+          cat coverage/markdown.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: upload artifacts
         if: ${{ always() }}
