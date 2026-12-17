@@ -375,3 +375,75 @@ impl<T: Scan> Scan for Complex<T> {
         ))
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tools::{
+        FastIterPrint, FastOutput, IterPrint,
+        testutil::{for_float, integer_cases, integer_pairs},
+    };
+
+    #[test]
+    fn direction_and_determinant() {
+        for (x, y) in integer_pairs(-127i8..=127) {
+            let z = Complex::new(x, y);
+            assert_eq!(z.rotate90(), Complex::new(-y, x));
+            for (a, b) in [
+                (-1, 0),
+                (0, 0),
+                (1, 0),
+                (1, 1),
+                (0, 1),
+                (-1, -1),
+                (0, -1),
+                (1, -1),
+            ] {
+                let w = Complex::new(a, b);
+                let angle = |z: Complex<i8>| f64::from(z.im).atan2(f64::from(z.re));
+                assert_eq!(
+                    z.map(i32::from).cmp_by_arg(w.map(i32::from)),
+                    angle(z).partial_cmp(&angle(w)).unwrap()
+                );
+            }
+        }
+        for_float!(|f, value, _tol| {
+            for n in integer_cases(1i32..=10_000) {
+                let k = f64::from(n);
+                let a = Complex::new(f(k), f(k + 1.));
+                let b = Complex::new(f(k - 1.), f(k));
+                assert_eq!(value(a.cross_with_error_correction(b)), 1.);
+                assert_eq!(value(b.cross_with_error_correction(a)), -1.);
+            }
+        });
+        for n in integer_cases(10_001i32..=1_000_000_000) {
+            let k = f64::from(n);
+            let a = Complex::new(k, k + 1.);
+            let b = Complex::new(k - 1., k);
+            assert_eq!(a.cross_with_error_correction(b), 1.);
+            assert_eq!(b.cross_with_error_correction(a), -1.);
+        }
+    }
+
+    #[test]
+    fn print_coordinates() {
+        let mut fast = Vec::new();
+        let mut text = Vec::new();
+        let mut expected = String::new();
+        {
+            let mut output = FastOutput::new(&mut fast);
+            for (i, (x, y)) in integer_pairs(i16::MIN..=i16::MAX).enumerate() {
+                let p = Complex::new(x, y);
+                p.iter_print(&mut text, "/", i == 0).unwrap();
+                p.fast_iter_print(&mut output, "/", i == 0);
+                if i > 0 {
+                    expected.push('/');
+                }
+                expected.push_str(&format!("{x}/{y}"));
+            }
+            output.flush();
+        }
+        assert_eq!(text, expected.as_bytes());
+        assert_eq!(fast, text);
+    }
+}

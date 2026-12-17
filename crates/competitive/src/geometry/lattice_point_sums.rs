@@ -3,7 +3,8 @@ use std::ops::{Add, Div, Mul, Neg};
 
 /// Sums p^x q^y x^i y^j for i<X, j<Y over ax+by<=c. With p=q=1,
 /// entry [0][0] counts lattice points. None indicates an unbounded strip.
-/// Weights must be invertible.
+/// Weights must be invertible. Coefficient products, determinants, c-ax and quotients must fit in I.
+/// Each piece's width w and |a|w + (|b|-1) must fit in I::Unsigned.
 pub fn lattice_point_sums<I, T, const X: usize, const Y: usize>(
     lines: &[(I, I, I)],
     p: T,
@@ -15,25 +16,26 @@ where
     T: Copy + Zero + One + Add<Output = T> + Mul<Output = T> + Neg<Output = T> + Div<Output = T>,
 {
     let mut ans = [[T::zero(); Y]; X];
-    let (mut left, mut right) = (I::minimum(), I::maximum());
+    let (mut left, mut right) = (None, None);
     let mut lower = Vec::new();
     let mut upper = Vec::new();
     for &(a, b, c) in lines {
         if b != I::zero() {
             if b > I::zero() {
-                upper.push((a, -c, b));
+                upper.push((a, c, b));
             } else {
-                lower.push((a, -c, -b));
+                lower.push((a, c, b));
             }
         } else if a > I::zero() {
-            right = right.min(c.div_euclid(a) + I::one());
+            let x = c.div_euclid(a);
+            right = Some(right.map_or(x, |r: I| r.min(x)));
         } else if a < I::zero() {
-            left = left.max(-c.div_euclid(-a));
+            left = left.max(Some(c.div_euclid(a)));
         } else if c < I::zero() {
             return Some(ans);
         }
     }
-    if left >= right {
+    if left.zip(right).is_some_and(|(l, r)| l > r) {
         return Some(ans);
     }
     if lower.is_empty() || upper.is_empty() {
@@ -45,43 +47,50 @@ where
     while i < lo.len() && j < hi.len() {
         let (x, (a, b, m)) = lo[i];
         let (y, (c, d, n)) = hi[j];
-        let u = lo.get(i + 1).map_or(I::maximum(), |e| e.0);
-        let v = hi.get(j + 1).map_or(I::maximum(), |e| e.0);
-        let (mut l, mut r) = (left.max(x).max(y), right.min(u).min(v));
-        i += usize::from(u <= v);
-        j += usize::from(v <= u);
-        let (s, t) = (a * n + c * m, b * n + d * m);
-        if s > I::zero() {
-            r = r.min((-t).div_euclid(s) + I::one());
-        } else if s < I::zero() {
-            l = l.max(-(-t).div_euclid(-s));
-        } else if t > I::zero() {
+        let u = lo.get(i + 1).and_then(|e| e.0);
+        let v = hi.get(j + 1).and_then(|e| e.0);
+        let end = u.into_iter().chain(v).min();
+        i += usize::from(u == end);
+        j += usize::from(v == end);
+        let mut l = left.max(x).max(y);
+        let mut r = right;
+        // m < 0 < n, so feasibility is (an-cm)x <= bn-dm.
+        let s = a * n - c * m;
+        if s != I::zero() {
+            let bound = (b * n - d * m).div_euclid(s);
+            if s > I::zero() {
+                r = Some(r.map_or(bound, |x| x.min(bound)));
+            } else {
+                l = l.max(Some(bound));
+            }
+        } else if b * n < d * m {
             continue;
         }
-        if l >= r {
+        if l.zip(end).is_some_and(|(l, end)| l >= end) || l.zip(r).is_some_and(|(l, r)| l > r) {
             continue;
         }
-        if l == I::minimum() || r == I::maximum() {
-            return None;
-        }
-        for (a, b, m, sign) in [
-            (-c, n - d, n, T::one()),
-            (a, b + m - I::one(), m, -T::one()),
-        ] {
-            let start = if a < I::zero() { r - I::one() } else { l };
-            let y = a * start + b;
+        let l = l?;
+        let r = r.into_iter().chain(end.map(|x| x - I::one())).min()?;
+        for (a, b, m, sign) in [(c, d, n, T::one()), (a, b, m, -T::one())] {
+            let upper = m > I::zero();
+            let backward = if upper { a > I::zero() } else { a < I::zero() };
+            let start = if backward { r } else { l };
+            let y = b - a * start;
             let height = y.div_euclid(m);
+            let rem = y.rem_euclid(m);
+            // The upper staircase starts one step above floor(y/m), the lower at ceil(y/m).
+            let base = if upper { -I::one() } else { I::zero() };
             let mut offset = LatticePath::<T, X, Y>::unit();
             offset.x = AxisTranslation::pow(
                 AxisTranslation::step(p, start < I::zero()),
                 start.abs_diff(I::zero()),
             );
             offset.y = AxisTranslation::pow(
-                AxisTranslation::step(q, height < I::zero()),
-                height.abs_diff(I::zero()),
+                AxisTranslation::step(q, height < base),
+                height.abs_diff(base),
             );
             let mut horizontal = LatticePath {
-                x: AxisTranslation::step(p, a < I::zero()),
+                x: AxisTranslation::step(p, backward),
                 ..LatticePath::unit()
             };
             horizontal.x.sum = AxisTranslation::step(p, false).sum;
@@ -92,10 +101,10 @@ where
             let path = floor_monoid_product::<LatticePath<T, X, Y>, _>(
                 horizontal,
                 vertical,
-                r.abs_diff(l),
+                r.abs_diff(l) + I::Unsigned::one(),
                 a.abs_diff(I::zero()),
-                y.rem_euclid(m).unsigned(),
-                m.unsigned(),
+                if upper { rem } else { -(m + I::one()) - rem }.unsigned(),
+                m.abs_diff(I::zero()),
             );
             let part = LatticePath::operate(&offset, &path);
             for (row, add) in ans.iter_mut().zip(part.area) {
@@ -110,29 +119,36 @@ where
 
 type Constraint<I> = (I, I, I);
 
-fn envelope<I>(mut lines: Vec<Constraint<I>>) -> Vec<(I, Constraint<I>)>
+fn envelope<I>(mut lines: Vec<Constraint<I>>) -> Vec<(Option<I>, Constraint<I>)>
 where
     I: Signed,
 {
     lines.sort_unstable_by(|&(a, b, m), &(c, d, n)| {
-        (a * n).cmp(&(c * m)).then_with(|| (d * m).cmp(&(b * n)))
+        let order = (a * n).cmp(&(c * m)).then_with(|| (b * n).cmp(&(d * m)));
+        if m < I::zero() {
+            order.reverse()
+        } else {
+            order
+        }
     });
-    let mut out: Vec<(I, Constraint<I>)> = Vec::new();
+    let mut out: Vec<(Option<I>, Constraint<I>)> = Vec::new();
     'next: for (a, b, m) in lines {
-        let mut start = I::minimum();
+        let mut start = None;
         while let Some(&(l, (c, d, n))) = out.last() {
             let diff = a * n - c * m;
             if diff == I::zero() {
                 continue 'next;
             }
-            start = -(b * n - d * m).div_euclid(diff);
-            if l < start {
+            let t = b * n - d * m;
+            let mut x = t.div_euclid(diff);
+            if diff > I::zero() && t.rem_euclid(diff) != I::zero() {
+                x += I::one();
+            }
+            if l < Some(x) {
+                start = Some(x);
                 break;
             }
             out.pop();
-        }
-        if out.is_empty() {
-            start = I::minimum();
         }
         out.push((start, (a, b, m)));
     }
@@ -281,6 +297,22 @@ mod tests {
     fn test_weighted_moments() {
         let mut rng = Xorshift::default();
         assert_eq!(lattice_point_sums::<i64, _, 1, 1>(&[], 1i128, 1), None);
+        for x in crate::tools::testutil::integer_cases(i8::MIN..=i8::MAX) {
+            for line in [(1, 0, x), (0, 1, x), (0, x, 0)] {
+                assert_eq!(lattice_point_sums::<_, _, 1, 1>(&[line], 1i128, 1), None);
+            }
+            if x != i8::MIN {
+                for w in 0..=4 {
+                    if let Some(l) = x.checked_sub(w).filter(|&l| l != i8::MIN) {
+                        let lines = [(1, 0, x), (-1, 0, -l), (0, 1, 0), (0, -1, 0)];
+                        assert_eq!(
+                            lattice_point_sums(&lines, 1i128, 1),
+                            Some([[i128::from(w) + 1]])
+                        );
+                    }
+                }
+            }
+        }
         for n in 0..=12 {
             for _ in 0..50 {
                 let mut lines = vec![(1, 0, 6), (-1, 0, 6), (0, 1, 6), (0, -1, 6)];

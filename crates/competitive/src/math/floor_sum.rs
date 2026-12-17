@@ -287,7 +287,7 @@ where
 impl<R, const X: usize, const Y: usize> Associative for FloorSum<R, X, Y> where R: SemiRing {}
 
 /// Path of n horizontal x steps. At column i the height is floor((a*i+b)/m),
-/// reached by y steps before the next x (also at i=n). Requires m>0.
+/// reached by y steps before the next x (also at i=n). Requires m>0 and a*n+b to fit in U.
 pub fn floor_monoid_product<M, U>(
     mut x: M::T,
     mut y: M::T,
@@ -315,9 +315,11 @@ where
         }
         let d = (m * c - b - U::one()) / a + U::one();
         suf = M::operate(&y, &M::operate(&M::pow(x.clone(), n - d), &suf));
-        b = m - b - U::one() + a;
+        // Take the first x step here instead of adding a to the next intercept.
+        pre = M::operate(&pre, &x);
+        b = m - b - U::one();
         n = c - U::one();
-        c = d;
+        c = d - U::one();
         swap(&mut m, &mut a);
         swap(&mut x, &mut y);
     }
@@ -326,6 +328,7 @@ where
 }
 
 /// $$\sum_{i=0}^{n-1}i^X\left\lfloor\frac{a\times i+b}{m}\right\rfloor^Y$$
+/// Requires m>0 and a*n+b to fit in u64.
 pub fn floor_sum_polynomial<T, const X: usize, const Y: usize>(
     n: u64,
     a: u64,
@@ -335,7 +338,7 @@ pub fn floor_sum_polynomial<T, const X: usize, const Y: usize>(
 where
     T: DotProduct + One,
 {
-    debug_assert!(a == 0 || n < (u64::MAX - b) / a);
+    debug_assert!(a == 0 || n <= (u64::MAX - b) / a);
     floor_monoid_product::<FloorSum<AddMulOperation<T>, X, Y>, _>(
         FloorSum::<AddMulOperation<T>, X, Y>::to_x(),
         FloorSum::<AddMulOperation<T>, X, Y>::to_y(),
@@ -458,6 +461,7 @@ where
 impl<R> Associative for FloorPowerSum<R> where R: SemiRing {}
 
 /// $$\sum_{i=0}^{n-1}x^iy^{\left\lfloor\frac{a\times i+b}{m}\right\rfloor}$$
+/// Requires m>0 and a*n+b to fit in u64.
 pub fn floor_power_sum<R>(x: R::T, y: R::T, n: u64, a: u64, b: u64, m: u64) -> R::T
 where
     R: SemiRing,
@@ -503,6 +507,22 @@ mod tests {
 
     #[test]
     fn test_floor_sum() {
+        for m in crate::tools::testutil::integer_cases(1..=u64::MAX) {
+            for n in 0..=16u64 {
+                let a = m / n.max(1);
+                let b = m - a * n;
+                let values = (0..n).map(|i| u128::from(i) * u128::from(a) + u128::from(b));
+                let expected: u128 = values.clone().map(|v| v / u128::from(m)).sum();
+                assert_eq!(u128::from(floor_sum(n, a, b, m)), expected);
+                assert_eq!(
+                    u128::from(min_of_mod_of_linear(n, a, b, m)),
+                    values
+                        .map(|v| v % u128::from(m))
+                        .min()
+                        .unwrap_or(u128::from(m))
+                );
+            }
+        }
         const A: u64 = 1_000;
         const B: i64 = 1_000;
         const Q: usize = 1_000;
@@ -540,6 +560,18 @@ mod tests {
 
     #[test]
     fn test_floor_sum_polynomial() {
+        for m in crate::tools::testutil::integer_cases(1..=u64::MAX) {
+            for n in 1..=16 {
+                let (a, b) = (m / n, m % n);
+                let sum: u128 = (0..n)
+                    .map(|i| (u128::from(a) * u128::from(i) + u128::from(b)) / u128::from(m))
+                    .sum();
+                assert_eq!(
+                    floor_sum_polynomial::<u64, 1, 2>(n, a, b, m),
+                    [[n, sum as u64]]
+                );
+            }
+        }
         const P: usize = 3;
         const A: u64 = 100;
         const B: i64 = 100;
@@ -577,6 +609,21 @@ mod tests {
 
     #[test]
     fn test_floor_power_sum() {
+        for m in crate::tools::testutil::integer_cases(1..=u64::MAX) {
+            for n in 1..=16 {
+                let (a, b) = (m / n, m % n);
+                let expected: u128 = (0..n)
+                    .map(|i| {
+                        let h = (u128::from(a) * u128::from(i) + u128::from(b)) / u128::from(m);
+                        (1u128 << i) * 3u128.pow(h as u32)
+                    })
+                    .sum();
+                assert_eq!(
+                    u128::from(floor_power_sum::<AddMulOperation<u64>>(2, 3, n, a, b, m)),
+                    expected
+                );
+            }
+        }
         const A: u64 = 1_000;
         const Q: usize = 1_000;
         let mut rng = Xorshift::default();
@@ -592,6 +639,44 @@ mod tests {
                 .sum();
             let result = floor_power_sum::<AddMulOperation<MInt998244353>>(x, y, n, a, b, m);
             assert_eq!(expected, result);
+        }
+    }
+
+    #[test]
+    fn floor_path() {
+        use crate::{algebra::ConcatenateOperation, tools::testutil::integer_cases};
+        let cases: Vec<_> = integer_cases(0..=u8::MAX).collect();
+        for &n in &cases {
+            for a in 0..=u8::MAX {
+                let Some(an) = a.checked_mul(n) else { break };
+                for b in integer_cases(0..=u8::MAX - an) {
+                    for &m in &cases[1..] {
+                        let h = |i: u8| {
+                            ((i128::from(a) * i128::from(i) + i128::from(b)) / i128::from(m))
+                                as usize
+                        };
+                        let mut expected = Vec::with_capacity(n as usize + h(n));
+                        for i in 0..=n {
+                            expected.resize(i as usize + h(i), true);
+                            if i < n {
+                                expected.push(false);
+                            }
+                        }
+                        assert_eq!(
+                            floor_monoid_product::<ConcatenateOperation<bool>, _>(
+                                vec![false],
+                                vec![true],
+                                n,
+                                a,
+                                b,
+                                m
+                            ),
+                            expected,
+                            "{n} {a} {b} {m}"
+                        );
+                    }
+                }
+            }
         }
     }
 }

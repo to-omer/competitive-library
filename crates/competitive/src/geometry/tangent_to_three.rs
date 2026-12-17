@@ -1,4 +1,4 @@
-use super::{Ccwable, Circle, Complex, Float, Plane3D, Point3D};
+use super::{Approx, Ccwable, Circle, Complex, Float, Plane3D, Point3D};
 
 impl<T> Circle<T>
 where
@@ -8,14 +8,13 @@ where
     pub fn tangent_to_three(a: Self, b: Self, c: Self) -> Vec<Self> {
         let mut out = Vec::new();
         let two = T::one() + T::one();
-        let eps = T::EPSILON * two.powi(6);
         let scale = a
             .radius
             .max(b.radius)
             .max(c.radius)
             .max((b.center - a.center).abs())
             .max((c.center - a.center).abs());
-        if scale == T::zero() {
+        if scale.approx_eq(&T::zero()) {
             return out;
         }
         let r = a.radius / scale;
@@ -42,26 +41,36 @@ where
                 let mut emit = |s: T| {
                     let center = a.center + Complex::new(p.x + s * v.x, p.y + s * v.y) * scale;
                     let radius = (p.z + s * v.z).abs() * scale;
-                    let tol = eps * (scale + radius);
                     let same = |q: &Self| {
-                        (q.center - center).abs() <= tol && (q.radius - radius).abs() <= tol
+                        q.center.map(Approx) == center.map(Approx) && q.radius.approx_eq(&radius)
                     };
-                    if radius > tol && ![a, b, c].iter().any(same) && !out.iter().any(same) {
+                    if radius
+                        .approx_cmp_with_terms(&T::zero(), || [p.z * scale, s * v.z * scale, scale])
+                        .is_gt()
+                        && ![a, b, c].iter().any(same)
+                        && !out.iter().any(same)
+                    {
                         out.push(Self::new(center, radius));
                     }
                 };
-                if u.abs() <= eps {
-                    if w.abs() > eps {
+                if u.approx_cmp_with_terms(&T::zero(), || [v.x * v.x, v.y * v.y, v.z * v.z])
+                    .is_eq()
+                {
+                    if !w
+                        .approx_cmp_with_terms(&T::zero(), || [p.x * v.x, p.y * v.y, z * v.z])
+                        .is_eq()
+                    {
                         emit(-t / (two * w));
                     }
                 } else {
                     let disc = w * w - u * t;
-                    let error = eps * (T::one() + p.norm() + z * z);
-                    if disc > error {
+                    let sign =
+                        disc.approx_cmp_with_terms(&T::zero(), || [w * w, u * t, p.norm(), z * z]);
+                    if sign.is_gt() {
                         let q = -w - disc.sqrt().copysign(w);
                         emit(q / u);
                         emit(t / q);
-                    } else if disc >= -error {
+                    } else if sign.is_eq() {
                         emit(-w / u);
                     }
                 }
@@ -85,6 +94,8 @@ mod tests {
             ([(3, -3, 2), (3, 4, 2), (2, -3, 3)], 1),
             ([(3, -1, 4), (0, 3, 1), (-4, -4, 2)], 6),
             ([(4, -3, 4), (-2, -4, 2), (0, -2, 1)], 4),
+            ([(0, 0, 1), (3, 0, 2), (6, 0, 3)], 2),
+            ([(0, 0, 1), (-1, 0, 2), (-2, 0, 3)], 0),
         ] {
             for k in [1., 0.001, 1000.] {
                 let [a, b, c] = cs
@@ -133,5 +144,41 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn collinear_centers() {
+        use crate::tools::testutil::{for_float, integer_cases};
+        for_float!(|f, value, tol| {
+            for k in integer_cases(1..=10000i32) {
+                let s = f64::from(k) / 10.;
+                for (step, count) in [(-1., 0), (3., 2)] {
+                    let mut cs = [0., 1., 2.].map(|i| {
+                        Circle::new(
+                            Complex::new(f((i * step + 0.7) * s), f(-0.3 * s)),
+                            f((1. + i) * s),
+                        )
+                    });
+                    for _ in 0..3 {
+                        let [a, b, c] = cs;
+                        let solutions = Circle::tangent_to_three(a, b, c);
+                        assert_eq!(solutions.len(), count, "{cs:?} {solutions:?}");
+                        for circle in solutions {
+                            let r = value(circle.radius);
+                            assert!(r.is_finite() && r > 0.);
+                            for p in cs {
+                                let d = value((p.center - circle.center).abs());
+                                let t = value(p.radius);
+                                assert!(
+                                    (d - r - t).abs().min((d - (r - t).abs()).abs())
+                                        <= s * tol * 10.
+                                );
+                            }
+                        }
+                        cs.rotate_left(1);
+                    }
+                }
+            }
+        });
     }
 }

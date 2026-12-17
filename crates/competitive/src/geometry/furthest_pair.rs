@@ -1,11 +1,12 @@
 use super::{
-    BinaryRepr, Complex, ConvexHull, One, RadixSortKey, Signed, SliceSortExt, Unsigned, Zero,
+    ApproxOrd, BinaryRepr, Complex, ConvexHull, One, RadixSortKey, Signed, SliceSortExt, Unsigned,
+    Zero,
 };
 
 /// Original indices maximizing squared distance.
 pub fn furthest_pair<T>(ps: &[Complex<T>]) -> Option<(usize, usize)>
 where
-    T: Signed,
+    T: Signed + ApproxOrd,
     T::Unsigned: BinaryRepr + RadixSortKey,
 {
     if ps.len() < 2 {
@@ -30,4 +31,25 @@ where
         ps.iter().position(|&p| p == a)?,
         ps.iter().rposition(|&p| p == b)?,
     ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn diameter_indices() {
+        for ps in crate::tools::testutil::point_sets() {
+            let distance =
+                |i: usize, j: usize| (ps[i].map(i128::from) - ps[j].map(i128::from)).norm();
+            let expected = (0..ps.len())
+                .flat_map(|i| (0..i).map(move |j| distance(i, j)))
+                .max();
+            let result = furthest_pair(&ps).map(|(i, j)| {
+                assert_ne!(i, j);
+                distance(i, j)
+            });
+            assert_eq!(result, expected);
+        }
+    }
 }

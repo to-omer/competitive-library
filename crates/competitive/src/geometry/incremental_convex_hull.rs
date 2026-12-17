@@ -106,18 +106,18 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        geometry::{ConvexHull, Polygon},
-        tools::Xorshift,
-    };
+    use crate::{geometry::ConvexHull, tools::Xorshift};
+
     #[test]
     fn test_insert() {
-        let m = 1_000_000_000i64;
-        let mut hull = IncrementalConvexHull::default();
-        for (x, y) in [(m, m), (1 - m, m), (m, 1 - m), (1 - m, 1 - m), (-m, m)] {
-            hull.insert(Complex::new(x, y));
+        for m in crate::tools::testutil::integer_cases(1..=1_000_000_000i64) {
+            let mut hull = IncrementalConvexHull::default();
+            for (x, y) in [(m, m), (1 - m, m), (m, 1 - m), (1 - m, 1 - m), (-m, m)] {
+                hull.insert(Complex::new(x, y));
+            }
+            let side = 2 * m - 1;
+            assert_eq!(hull.twice_area(), side * (2 * side + 1));
         }
-        assert_eq!(hull.twice_area(), 7_999_999_994_000_000_001);
         let mut rng = Xorshift::default();
         for n in 0..=64 {
             let mut ps = Vec::new();
@@ -127,11 +127,21 @@ mod tests {
                 ps.push(p);
                 hull.insert(p);
                 let v = ConvexHull::from_points(ps.clone()).into_vec();
-                assert_eq!(hull.twice_area(), Polygon(&v).twice_signed_area());
+                let edges = || v.iter().zip(v.iter().cycle().skip(1));
+                assert_eq!(hull.twice_area(), edges().map(|(&a, &b)| a.cross(b)).sum());
                 for x in -5..=5 {
                     for y in -5..=5 {
                         let p = Complex::new(x, y);
-                        assert_eq!(hull.locate(p), Polygon(&v).locate(p));
+                        let expected = if edges()
+                            .any(|(&a, &b)| (a - p).cross(b - p) == 0 && (a - p).dot(b - p) <= 0)
+                        {
+                            Containment::Boundary
+                        } else if edges().all(|(&a, &b)| (a - p).cross(b - p) > 0) {
+                            Containment::Inside
+                        } else {
+                            Containment::Outside
+                        };
+                        assert_eq!(hull.locate(p), expected);
                     }
                 }
             }

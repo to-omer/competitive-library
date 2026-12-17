@@ -388,7 +388,7 @@ mod tests {
     use super::*;
     use crate::tools::{
         Xorshift, spec,
-        testutil::{exhaustive_sequences, sample_usize, sequence_cases},
+        testutil::{exhaustive_sequences, integer_cases, sample_usize, sequence_cases},
     };
 
     #[test]
@@ -444,10 +444,16 @@ mod tests {
         macro_rules! test_types {
             ($($t:ty),* $(,)?) => {
                 $(
-                    for _ in 0..20 {
-                        let n = rng.random(0..1000);
+                    let lengths = [0, 1, 2, 255, 256, 257, 1023, 1024, 1025, 2047, 2048, 2049, 4096];
+                    let random: [usize; 20] = std::array::from_fn(|_| rng.random(0..1000));
+                    let edges: Vec<_> = integer_cases(<$t>::MIN..=<$t>::MAX).collect();
+                    for n in lengths.into_iter().chain(random) {
                         let mut actual: Vec<($t, usize)> =
                             rng.random_iter(..).take(n).zip(0..).collect();
+                        let keys = edges.iter().rev().chain(&edges);
+                        for ((key, _), &edge) in actual.iter_mut().step_by(2).zip(keys) {
+                            *key = edge;
+                        }
                         let mut expected = actual.clone();
                         actual.radix_sort_by_key(|&(key, _)| key);
                         expected.sort_by_key(|&(key, _)| key);

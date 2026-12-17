@@ -1,4 +1,7 @@
-use super::{Approx, ApproxOrd, Ccwable, Complex, Float, Line, LineSegment, Zero};
+use super::{
+    Approx, ApproxOrd, Ccwable, Complex, Float, Line, LineSegment, Zero,
+    ccw::{dot_sign, orientation},
+};
 use std::ops::{Add, Mul, Sub};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -10,10 +13,11 @@ impl<T> Polygon<'_, T> {
     where
         T: Copy + Zero + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
     {
-        let ps = self.0;
-        ps.iter()
-            .zip(ps.iter().cycle().skip(1))
-            .fold(T::zero(), |sum, (&a, &b)| sum + a.cross(b))
+        let Some((&o, ps)) = self.0.split_first() else {
+            return T::zero();
+        };
+        ps.windows(2)
+            .fold(T::zero(), |sum, w| sum + (w[0] - o).cross(w[1] - o))
     }
 
     /// `None` if the signed area is approximately zero.
@@ -22,7 +26,7 @@ impl<T> Polygon<'_, T> {
         T: Float + ApproxOrd,
     {
         let (area, moment) = self.moments();
-        if Approx(area) == Approx(T::zero()) {
+        if self.area_sign(area).is_eq() {
             None
         } else {
             Some(moment / (area + area + area))
@@ -30,18 +34,21 @@ impl<T> Polygon<'_, T> {
     }
 
     /// Signed `(twice_area, six_times_moment)`; centroid is `six_times_moment / (3 * twice_area)`.
+    /// For integers, products of twice an area with a coordinate and their sums must fit in T.
     pub fn moments(&self) -> (T, Complex<T>)
     where
         T: Copy + Zero + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
     {
-        let ps = self.0;
-        ps.iter().zip(ps.iter().cycle().skip(1)).fold(
-            (T::zero(), Complex::zero()),
-            |(area, moment), (&a, &b)| {
-                let (cross, contribution) = LineSegment::new(a, b).edge_moments();
-                (area + cross, moment + contribution)
-            },
-        )
+        let Some((&o, ps)) = self.0.split_first() else {
+            return (T::zero(), Complex::zero());
+        };
+        let (area, moment): (_, Complex<T>) =
+            ps.windows(2)
+                .fold((T::zero(), Complex::zero()), |(area, moment), w| {
+                    let (cross, contribution) = LineSegment::new(w[0] - o, w[1] - o).edge_moments();
+                    (area + cross, moment + contribution)
+                });
+        (area, moment + o * (area + area + area))
     }
 }
 
@@ -64,7 +71,7 @@ impl<T> Polygon<'_, T> {
             let a = ps[i];
             let b = ps[(i + 1) % ps.len()];
             let c = ps[(i + 2) % ps.len()];
-            let turn = (b - a).cross(c - b).approx_cmp(&T::zero());
+            let turn = orientation(b - a, c - b);
             if !turn.is_eq() {
                 if !sign.is_eq() && sign != turn {
                     return false;
@@ -83,8 +90,8 @@ impl<T> Polygon<'_, T> {
         let mut inside = false;
         for (&a, &b) in ps.iter().zip(ps.iter().cycle().skip(1)) {
             let (a, b) = if a.im <= b.im { (a, b) } else { (b, a) };
-            let side = (b - a).cross(p - a).approx_cmp(&T::zero());
-            if side.is_eq() && Approx((p - a).dot(p - b)) <= Approx(T::zero()) {
+            let side = orientation(b - a, p - a);
+            if side.is_eq() && dot_sign(p - a, p - b).is_le() {
                 return Containment::Boundary;
             }
             if a.im <= p.im && p.im < b.im && side.is_gt() {
@@ -108,13 +115,8 @@ impl<T> Polygon<'_, T> {
         let d = line.direction();
         let side = |p: Complex<T>| {
             let v = p - line.p1;
-            let s = d.cross(v);
-            let error = d.re.abs() * (p.im.abs() + line.p1.im.abs())
-                + d.im.abs() * (p.re.abs() + line.p1.re.abs())
-                + v.re.abs() * (line.p1.im.abs() + line.p2.im.abs())
-                + v.im.abs() * (line.p1.re.abs() + line.p2.re.abs());
-            if s.abs().approx_cmp(&(error * T::EPSILON)).is_gt() {
-                s
+            if !orientation(d, v).is_eq() {
+                d.cross(v)
             } else {
                 T::zero()
             }
@@ -133,7 +135,7 @@ impl<T> Polygon<'_, T> {
 
     pub fn intersection_area(&self, b: &[Complex<T>]) -> T
     where
-        T: Float,
+        T: Float + ApproxOrd,
     {
         let a = self.0;
         polygon_coverage_area(&[a, b], 1).max(T::zero())
@@ -142,6 +144,7 @@ impl<T> Polygon<'_, T> {
 
 impl<T> LineSegment<T> {
     /// `(twice_area, six_times_moment)` contribution.
+    /// For integers, products of three absolute coordinates and their sums must fit in T.
     pub fn edge_moments(&self) -> (T, Complex<T>)
     where
         T: Copy + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
@@ -155,7 +158,7 @@ impl<T> LineSegment<T> {
 /// Area of the union of simple polygons in either orientation, in O(E² log E) for E edges.
 pub fn area_of_union_of_polygons<T>(polygons: &[&[Complex<T>]]) -> T
 where
-    T: Float,
+    T: Float + ApproxOrd,
 {
     polygon_coverage_area(polygons, 0)
 }
@@ -183,41 +186,39 @@ pub fn split_polygon_indices(n: usize, diagonals: &[(usize, usize)]) -> Vec<Vec<
         .collect()
 }
 
+impl<T> Polygon<'_, T>
+where
+    T: Float + ApproxOrd,
+{
+    fn area_sign(&self, area: T) -> std::cmp::Ordering {
+        area.approx_cmp_with_terms(&T::zero(), || {
+            self.0.windows(2).skip(1).flat_map(|pair| {
+                let a = pair[0] - self.0[0];
+                let b = pair[1] - self.0[0];
+                [a.re * b.im, a.im * b.re]
+            })
+        })
+    }
+}
+
 fn polygon_coverage_area<T>(polygons: &[&[Complex<T>]], depth: i32) -> T
 where
-    T: Float,
+    T: Float + ApproxOrd,
 {
     let Some(&origin) = polygons.iter().find_map(|ps| ps.first()) else {
         return T::zero();
     };
-    let extent = polygons
-        .iter()
-        .flat_map(|ps| ps.iter())
-        .map(|&p| {
-            let u = p - origin;
-            u.re.abs().max(u.im.abs())
-        })
-        .fold(T::zero(), T::max);
-    if extent == T::zero() {
-        return T::zero();
-    }
-    let unit = extent * T::EPSILON * (T::one() + T::one());
-    let grid = |p: Complex<T>| ((p - origin) / unit).map(T::round);
     let mut edges = Vec::new();
     for (id, &ps) in polygons.iter().enumerate() {
-        let vertices: Vec<_> = ps.iter().copied().map(grid).collect();
-        let ps = vertices.as_slice();
-        let area = Polygon(ps).twice_signed_area();
-        if area == T::zero() {
+        let polygon = Polygon(ps);
+        let sign = polygon.area_sign(polygon.twice_signed_area());
+        if sign.is_eq() {
             continue;
         }
         for (&a, &b) in ps.iter().zip(ps.iter().cycle().skip(1)) {
-            if a != b {
-                edges.push(if area > T::zero() {
-                    (id, a, b)
-                } else {
-                    (id, b, a)
-                });
+            if a.map(Approx) != b.map(Approx) {
+                let (a, b) = (a - origin, b - origin);
+                edges.push(if sign.is_gt() { (id, a, b) } else { (id, b, a) });
             }
         }
     }
@@ -231,13 +232,18 @@ where
                 continue;
             }
             let v = d - c;
-            // On the shared grid all coordinate differences are exact.
-            let x = u.cross_with_error_correction(c - a);
-            let y = u.cross_with_error_correction(d - a);
+            let side = |p| {
+                if orientation(u, p - a).is_eq() {
+                    T::zero()
+                } else {
+                    u.cross_with_error_correction(p - a)
+                }
+            };
+            let (x, y) = (side(c), side(d));
             if (x < T::zero()) != (y < T::zero()) {
                 let t = ((c - a).dot(u) * y - (d - a).dot(u) * x) / ((y - x) * u.norm());
                 events.push((t, if x < y { -1 } else { 1 }));
-            } else if i > j && x == T::zero() && y == T::zero() && u.dot(v) > T::zero() {
+            } else if i > j && x == T::zero() && y == T::zero() && dot_sign(u, v).is_gt() {
                 // Keep one copy of a shared edge with the same interior side.
                 events.push(((c - a).dot(u) / u.norm(), 1));
                 events.push(((d - a).dot(u) / u.norm(), -1));
@@ -258,7 +264,7 @@ where
         }
         sum = sum + a.cross(b) * visible;
     }
-    sum * unit * unit / (T::one() + T::one())
+    sum / (T::one() + T::one())
 }
 
 #[cfg(test)]
@@ -283,14 +289,22 @@ mod tests {
                     moment += (first + triangle[0] + triangle[1]) * cross;
                 }
             }
+            let mut edge_sum = (0, P::zero());
+            for (&a, &b) in ps.iter().zip(ps.iter().cycle().skip(1)) {
+                let (d, m) = LineSegment::new(a, b).edge_moments();
+                edge_sum.0 += d;
+                edge_sum.1 += m;
+            }
+            assert_eq!(edge_sum, (area, moment));
             assert_eq!(Polygon(&ps).twice_signed_area(), area);
             assert_eq!(Polygon(&ps).moments(), (area, moment));
             ps.reverse();
             assert_eq!(Polygon(&ps).moments(), (-area, -moment));
-            let translation = P::new(1000000000, -2000000000);
+            let translation = P::new(1 << 80, -(1 << 81));
             for p in &mut ps {
                 *p += translation;
             }
+            assert_eq!(Polygon(&ps).twice_signed_area(), -area);
             assert_eq!(
                 Polygon(&ps).moments(),
                 (-area, -moment - translation * (3 * area))
@@ -316,6 +330,7 @@ mod tests {
 
     #[test]
     fn test_polygon_centroid() {
+        use crate::tools::testutil::{decimal_frames, for_float};
         let points: Vec<_> = (-1..=1)
             .flat_map(|x| (-1..=1).map(move |y| P::new(x, y)))
             .collect();
@@ -324,7 +339,7 @@ mod tests {
         for &a in &points {
             for &b in &points {
                 for &c in &points {
-                    let mut ps = [a, b, c].map(|p| p.map(|x| x as f64));
+                    let mut ps = [a, b, c].map(|p| p.map(|x| x as f64 / 10.));
                     if (b - a).cross(c - a) == 0 {
                         assert_eq!(Polygon(&ps).centroid(), None);
                     } else {
@@ -340,6 +355,14 @@ mod tests {
                 }
             }
         }
+        for_float!(|f, _value, _tol| {
+            for [o, u, _] in decimal_frames() {
+                let ps = [-3, 1, 8].map(|i| {
+                    Complex::new(0, 1).map(|k: usize| f(f64::from(o[k] + i * u[k]) / 10.))
+                });
+                assert_eq!(Polygon(&ps).centroid(), None);
+            }
+        });
     }
 
     #[test]
@@ -353,8 +376,16 @@ mod tests {
         for n in 0..=8 {
             for _ in 0..60 {
                 let mut polygons = Vec::new();
+                let mut cover = [[0; 7]; 7];
                 for i in 0..n {
                     let (x, y) = (rng.rand(5) as f64, rng.rand(5) as f64);
+                    for dx in 0..3 {
+                        for dy in 0..3 {
+                            if i % 3 == 0 || dx == 0 || dy == 0 {
+                                cover[x as usize + dx][y as usize + dy] += 1;
+                            }
+                        }
+                    }
                     let mut poly: Vec<_> = [(0, 0), (3, 0), (3, 1), (1, 1), (1, 3), (0, 3)]
                         .iter()
                         .map(|&(a, b)| Complex::new(x + a as f64, y + b as f64))
@@ -372,20 +403,9 @@ mod tests {
                 let slices: Vec<_> = polygons.iter().map(Vec::as_slice).collect();
                 let mut union = 0.0;
                 let mut intersection = 0.0;
-                for x in 0..7 {
-                    for y in 0..7 {
-                        let p = Complex::new(x as f64 + 0.5, y as f64 + 0.5);
-                        let count = slices
-                            .iter()
-                            .filter(|poly| Polygon(poly).locate(p) == Containment::Inside)
-                            .count();
-                        if count > 0 {
-                            union += 1.0;
-                        }
-                        if count == 2 {
-                            intersection += 1.0;
-                        }
-                    }
+                for count in cover.into_iter().flatten() {
+                    union += f64::from(count > 0);
+                    intersection += f64::from(count == 2);
                 }
                 assert_eq!(Approx(area_of_union_of_polygons(&slices)), Approx(union));
                 if n == 2 {
@@ -421,7 +441,7 @@ mod tests {
             for mask in 0..1 << (n - 3) {
                 let diagonals: Vec<_> = (2..n - 1)
                     .filter(|&i| mask >> (i - 2) & 1 != 0)
-                    .map(|i| (i, 0))
+                    .map(|i| ((i + mask) % n, mask % n))
                     .collect();
                 let regions = split_polygon_indices(n, &diagonals);
                 let mut edges = Vec::new();
@@ -444,14 +464,58 @@ mod tests {
 
     #[test]
     fn test_small_polygon() {
-        let unit = 1.0 / 16384.0;
-        let v = [(0., 0.), (2., 0.), (1., 1.), (2., 2.), (0., 2.)]
-            .map(|(x, y)| Complex::new(x * unit, y * unit));
-        let p = Complex::new(unit / 2., unit);
-        assert!(Polygon(&v).is_convex());
-        assert_eq!(Polygon(&v).locate(p), Containment::Boundary);
-        let v = v.map(|z| z.map(WithEpsilon::<_, { 1e-12_f64.to_bits() }>));
-        assert!(!Polygon(&v).is_convex());
-        assert_eq!(Polygon(&v).locate(p.map(WithEpsilon)), Containment::Inside);
+        for exp in 14..=19 {
+            let unit = 2f64.powi(-exp);
+            let v = [(0., 0.), (2., 0.), (1., 1.), (2., 2.), (0., 2.)]
+                .map(|(x, y)| Complex::new(x * unit, y * unit));
+            let p = Complex::new(unit / 2., unit);
+            assert!(Polygon(&v).is_convex());
+            assert_eq!(Polygon(&v).locate(p), Containment::Boundary);
+            let v = v.map(|z| z.map(WithEpsilon::<_, { 1e-12_f64.to_bits() }>));
+            assert!(!Polygon(&v).is_convex());
+            assert_eq!(Polygon(&v).locate(p.map(WithEpsilon)), Containment::Inside);
+        }
+    }
+
+    #[test]
+    fn decimal_squares() {
+        use crate::tools::testutil::{for_float, integer_cases};
+        for_float!(|f, value, tol| {
+            for n in integer_cases(1..=10000i32) {
+                let s = f64::from(n) / 10.;
+                let p = |i: i32, j: i32| {
+                    Complex::new(f((f64::from(i) + 0.3) * s), f((f64::from(j) - 0.7) * s))
+                };
+                let square = |i| [p(i, 0), p(i + 4, 0), p(i + 4, 4), p(i, 4)];
+                let line = [p(-3, -6), p(2, 4), p(7, 14)];
+                assert!(Polygon(&line).centroid().is_none());
+                assert_eq!(value(area_of_union_of_polygons(&[&line])), 0.);
+                let ps = square(0);
+                let h = Polygon(&ps);
+                assert!(h.is_convex());
+                let c = h.centroid().unwrap();
+                assert!(value((c - p(2, 2)).abs()) <= s * tol);
+                let check = |area, expected| {
+                    assert!((value(area) / s / s - expected as f64).abs() < tol * 100.)
+                };
+                check(h.twice_signed_area(), 32);
+                for i in -5i32..=5 {
+                    let q = square(i);
+                    let overlap = 4 * (4 - i.abs()).max(0);
+                    check(h.intersection_area(&q), overlap);
+                    check(area_of_union_of_polygons(&[&ps, &q, &ps]), 32 - overlap);
+                    assert_eq!(
+                        h.locate(p(i, 1)),
+                        match i {
+                            0 | 4 => Containment::Boundary,
+                            1..=3 => Containment::Inside,
+                            _ => Containment::Outside,
+                        }
+                    );
+                    let clip = h.clip_left(&Line::new(p(i, 0), p(i, 1)));
+                    check(Polygon(&clip).twice_signed_area(), 8 * i.clamp(0, 4));
+                }
+            }
+        });
     }
 }

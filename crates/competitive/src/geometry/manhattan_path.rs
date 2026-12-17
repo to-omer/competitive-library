@@ -2,6 +2,7 @@ use super::{Complex, Signed};
 
 impl<T> Complex<T> {
     /// Returns the lattice walk, including both endpoints. Step lengths must be nonnegative.
+    /// The initial distance plus all step lengths and each visited coordinate must fit in T.
     pub fn manhattan_path_to(self, t: Complex<T>, steps: &[T]) -> Option<Vec<Complex<T>>>
     where
         T: Signed,
@@ -48,7 +49,7 @@ mod tests {
 
     #[test]
     fn test_walks() {
-        let s = Complex::new(-2, 3);
+        let s = Complex::new(i32::MIN + 12, i32::MAX - 12);
         for steps in exhaustive_sequences(0..=3, 0..=4) {
             let mut reachable = BTreeSet::from([s]);
             for &d in &steps {
@@ -68,6 +69,7 @@ mod tests {
                     let path = s.manhattan_path_to(t, &steps);
                     assert_eq!(path.is_some(), reachable.contains(&t));
                     if let Some(path) = path {
+                        assert_eq!(path.len(), steps.len() + 1);
                         assert_eq!(path[0], s);
                         assert_eq!(path[steps.len()], t);
                         for (pair, &d) in path.windows(2).zip(&steps) {

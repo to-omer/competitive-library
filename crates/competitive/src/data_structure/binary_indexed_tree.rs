@@ -238,24 +238,34 @@ mod tests {
         for (i, a) in arr.iter().cloned().enumerate() {
             assert_eq!(bit.accumulate(i), a);
         }
+    }
 
-        let mut arr: Vec<_> = rng.random_iter(..A).take(N).collect();
-        let mut bit = BinaryIndexedTree::<MaxOperation<_>>::from_slice(&arr);
-        for (k, v) in rng.random_iter((..N, ..A)).take(Q) {
-            bit.update_while(k, v, PartialOrd::lt);
-            arr[k] = std::cmp::max(arr[k], v);
-        }
-        let mut calls = 0;
-        bit.update_while(0, 0, |_, _| {
-            calls += 1;
-            false
-        });
-        assert_eq!(calls, 1);
-        for i in 0..N - 1 {
-            arr[i + 1] = std::cmp::max(arr[i], arr[i + 1]);
-        }
-        for (i, a) in arr.iter().cloned().enumerate() {
-            assert_eq!(bit.accumulate(i), a);
+    #[test]
+    fn conditional_update() {
+        use crate::tools::testutil::integer_cases;
+        for n in integer_cases(1..=128usize) {
+            let mut bit = BinaryIndexedTree::<MaxOperation<i8>>::new(n);
+            let mut values = vec![i8::MIN; n];
+            for x in integer_cases(i8::MIN..=i8::MAX) {
+                for k in (0..n).rev() {
+                    for v in [x, x, i8::MIN] {
+                        let mut calls = 0;
+                        bit.update_while(k, v, |a, b| {
+                            calls += 1;
+                            a < b
+                        });
+                        if v <= values[k] {
+                            assert_eq!(calls, 1);
+                        }
+                        values[k] = values[k].max(v);
+                        let mut max = i8::MIN;
+                        for (i, &z) in values.iter().enumerate() {
+                            max = max.max(z);
+                            assert_eq!(bit.accumulate(i), max);
+                        }
+                    }
+                }
+            }
         }
     }
 

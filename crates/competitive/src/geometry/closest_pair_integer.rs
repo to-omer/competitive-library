@@ -105,3 +105,24 @@ where
     let j = ps.iter().rposition(|p| pack(p) == answer.1).unwrap();
     Some((i, j))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn strip_and_duplicates() {
+        for ps in crate::tools::testutil::point_sets() {
+            let distance =
+                |i: usize, j: usize| (ps[i].map(i128::from) - ps[j].map(i128::from)).norm();
+            let expected = (0..ps.len())
+                .flat_map(|i| (0..i).map(move |j| distance(i, j)))
+                .min();
+            let result = closest_pair_integer(&ps).map(|(i, j)| {
+                assert_ne!(i, j);
+                distance(i, j)
+            });
+            assert_eq!(result, expected);
+        }
+    }
+}

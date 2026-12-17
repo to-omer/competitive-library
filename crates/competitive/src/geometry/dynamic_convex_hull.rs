@@ -2,6 +2,7 @@ use super::{Complex, Zero};
 use std::ops::{Add, Mul, Neg, Range, Sub};
 
 /// Dynamic subset of distinct points. Indices are in increasing lexicographic order.
+/// Products of three coordinate differences and their sums must fit in T.
 pub struct DynamicConvexHull<T> {
     ps: Vec<Complex<T>>,
     size: usize,
@@ -91,12 +92,12 @@ where
                 }
                 while k < self.size {
                     let (a, b) = self.nodes[k].bridge[side];
-                    k = self.nodes[2 * k
-                        + usize::from(self.ps[a].dot(direction) > self.ps[b].dot(direction))]
+                    k = self.nodes
+                        [2 * k + usize::from((self.ps[a] - self.ps[b]).dot(direction) > T::zero())]
                     .root;
                 }
                 let i = k - self.size;
-                let pair = (self.ps[i].dot(direction), i);
+                let pair = ((self.ps[i] - self.ps[range.start]).dot(direction), i);
                 if best.is_none_or(|old| pair < old) {
                     best = Some(pair);
                 }
@@ -219,10 +220,18 @@ mod tests {
             ps.sort_unstable();
             ps.dedup();
             let n = ps.len();
-            let mut hull = DynamicConvexHull::from_sorted_points(ps.clone(), false);
-            let mut on = vec![false; n];
-            for _ in 0..3 * n {
+            let shifted = ps.iter().map(|&p| p + Complex::new(i64::MIN, 0)).collect();
+            let mut hull = DynamicConvexHull::from_sorted_points(shifted, n % 2 == 0);
+            let mut on = vec![n % 2 == 0; n];
+            for step in 0..3 * n {
                 let i = rng.rand(n as u64) as usize;
+                if step == n {
+                    let remove: Vec<_> = (0..n).filter(|&j| on[j] && j % 3 != 0).collect();
+                    hull.remove_sorted(&remove);
+                    for j in remove {
+                        on[j] = false;
+                    }
+                }
                 on[i] = !on[i];
                 if !on[i] && i.is_multiple_of(2) {
                     hull.remove_sorted(&[i]);

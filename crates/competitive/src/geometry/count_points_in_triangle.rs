@@ -70,3 +70,45 @@ where
             as usize
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tools::testutil::integer_cases;
+
+    #[test]
+    fn strict_interior() {
+        for start in integer_cases(i8::MIN..=i8::MAX - 5) {
+            let p = |x: i8, y: i8| Complex::new(start + x, start + y);
+            let mut vertices: Vec<_> = (0..=3)
+                .flat_map(|x| (0..=3).map(move |y| p(x, y)))
+                .collect();
+            vertices.push(vertices[0]);
+            let ps: Vec<_> = vertices
+                .iter()
+                .copied()
+                .chain([p(1, 1), p(1, 1), p(5, 5)])
+                .collect();
+            let n = vertices.len();
+            let table = TrianglePointCounter::new(vertices.clone(), ps.clone());
+            for i in 0..n {
+                for j in 0..n {
+                    for k in 0..n {
+                        let [a, b, c] = [i, j, k].map(|l| vertices[l].map(i128::from));
+                        let expected = ps
+                            .iter()
+                            .filter(|p| {
+                                let p = p.map(i128::from);
+                                let side =
+                                    |(a, b): (Complex<i128>, Complex<i128>)| (b - a).cross(p - a);
+                                let signs = [(a, b), (b, c), (c, a)].map(side);
+                                signs.iter().all(|&s| s > 0) || signs.iter().all(|&s| s < 0)
+                            })
+                            .count();
+                        assert_eq!(table.count(i, j, k), expected);
+                    }
+                }
+            }
+        }
+    }
+}

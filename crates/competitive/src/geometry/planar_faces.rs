@@ -72,10 +72,17 @@ mod tests {
 
     #[test]
     fn test_faces() {
-        for n in 1..=24 {
+        let mut rng = crate::tools::Xorshift::default();
+        for n in 1..=64 {
             let ps: Vec<_> = (0..=n).flat_map(|x| [P::new(x, 0), P::new(x, 2)]).collect();
             let mut edges: Vec<_> = (0..=n as usize).map(|i| (2 * i, 2 * i + 1)).collect();
             edges.extend((0..2 * n as usize).map(|i| (i, i + 2)));
+            rng.shuffle(&mut edges);
+            for e in &mut edges {
+                if rng.rand(2) != 0 {
+                    *e = (e.1, e.0);
+                }
+            }
             let f = PlanarFaces::new(&ps, &edges);
             assert_eq!(f.vertices.len(), n as usize + 1);
             for (i, face) in f.vertices.iter().enumerate() {

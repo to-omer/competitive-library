@@ -1,4 +1,4 @@
-use super::{Ccwable, Circle, Complex, Float};
+use super::{Ccwable, Circle, Complex, Float, ccw::orientation};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Triangle<T>(pub Complex<T>, pub Complex<T>, pub Complex<T>);
@@ -32,7 +32,7 @@ impl<T> Triangle<T> {
         let &Self(a, b, c) = self;
         let (u, v) = (b - a, c - a);
         let d = u.cross(v);
-        if d == T::zero() {
+        if orientation(u, v).is_eq() {
             return None;
         }
         let offset = (u * v.norm() - v * u.norm()).rotate90() / (d + d);
@@ -64,7 +64,7 @@ impl<T> Triangle<T> {
         let two = T::one() + T::one();
         for (p, q, r) in [(a, b, c), (b, c, a), (c, a, b)] {
             let (u, v) = (q - p, r - p);
-            if two * u.dot(v) <= -u.abs() * v.abs() {
+            if (two * u.dot(v)).approx_cmp(&(-u.abs() * v.abs())).is_le() {
                 return p;
             }
         }
@@ -96,6 +96,10 @@ mod tests {
                 assert!(Triangle(a, b, c).orthocenter().is_none());
                 continue;
             }
+            let circle = Triangle(a, b, c).circumcircle().unwrap();
+            for x in [a, b, c] {
+                assert!(((circle.center - x).abs() - circle.radius).abs() < 1e-10);
+            }
             let h = Triangle(a, b, c).orthocenter().unwrap();
             let g = Triangle(a, b, c).centroid();
             for (p, q, r) in [(a, b, c), (b, c, a), (c, a, b)] {
@@ -115,6 +119,8 @@ mod tests {
             .collect();
         for ps in exhaustive_sequences(points, 3..=3) {
             let p = Triangle(ps[0], ps[1], ps[2]).fermat_point();
+            let other = Triangle(ps[2], ps[1], ps[0]).fermat_point();
+            assert!((p - other).abs() < 1e-8);
             let cost = |q: P| ps.iter().map(|&x| (q - x).abs()).sum::<f64>();
             let mut q = ps[0];
             for i in 0..45 {
@@ -132,5 +138,38 @@ mod tests {
             }
             assert!((cost(q) - cost(p)).abs() < 1e-7);
         }
+    }
+
+    #[test]
+    fn decimal_triangles() {
+        use crate::tools::testutil::{decimal_frames, for_float};
+        for_float!(|f, value, tol| {
+            for [o, u, _] in decimal_frames() {
+                let p = |i: i32, j: i32| {
+                    Complex::new(
+                        f(f64::from(o[0] + i * u[0] - j * u[1]) / 10.),
+                        f(f64::from(o[1] + i * u[1] + j * u[0]) / 10.),
+                    )
+                };
+                let [a, b, c] = [p(0, 0), p(3, 0), p(0, 4)];
+                let s = f64::from(u[0]).hypot(f64::from(u[1])) / 10.;
+                assert!(Triangle(a, b, p(1, 0)).circumcircle().is_none());
+                let tri = Triangle(a, b, c);
+                let inc = tri.incircle();
+                let circ = tri.circumcircle().unwrap();
+                let e = 10. * tol * s;
+                assert!(value((inc.center - p(1, 1)).abs()) <= e);
+                assert!((value(inc.radius) - s).abs() <= e);
+                assert!(value((circ.center - (b + c) / f(2.)).abs()) <= e);
+                assert!((value(circ.radius) - 2.5 * s).abs() <= e);
+                assert!(value((tri.orthocenter().unwrap() - a).abs()) <= e);
+                assert!(value((tri.centroid() * f(3.) - a - b - c).abs()) <= e);
+                let bisector = tri.external_bisector_direction();
+                assert!(value(bisector.dot(p(1, 1) - a)).abs() <= e);
+                let q = tri.fermat_point();
+                let sum = (a - q).unit() + (b - q).unit() + (c - q).unit();
+                assert!(value(sum.abs()) < tol * 10.);
+            }
+        });
     }
 }

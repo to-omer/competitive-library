@@ -1,4 +1,4 @@
-use super::{ApproxOrd, Float, Zero};
+use super::{ApproxOrd, Float};
 use std::ops::{Add, Mul, Neg, Sub};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -90,6 +90,36 @@ where
     {
         self.dot(self)
     }
+
+    fn dot_eq(self, p: Self, offset: T) -> bool
+    where
+        T: Add<Output = T> + ApproxOrd,
+    {
+        self.dot(p)
+            .approx_cmp_with_terms(&offset, || {
+                [self.x * p.x, self.y * p.y, self.z * p.z, offset]
+            })
+            .is_eq()
+    }
+
+    fn parallel(self, b: Self) -> bool
+    where
+        T: ApproxOrd,
+    {
+        let terms = [
+            self.y * b.z,
+            self.z * b.y,
+            self.z * b.x,
+            self.x * b.z,
+            self.x * b.y,
+            self.y * b.x,
+        ];
+        terms
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .all(|[x, y]| x.approx_cmp_with_terms(y, || terms).is_eq())
+    }
 }
 
 impl<T> Point3D<T>
@@ -139,10 +169,9 @@ where
 
     pub fn contains(&self, p: Point3D<T>) -> bool
     where
-        T: Mul<Output = T> + Zero + ApproxOrd,
+        T: Mul<Output = T> + ApproxOrd,
     {
-        let c = (p - self.origin).cross(self.direction);
-        [c.x, c.y, c.z].into_iter().all(|x| x.approx_eq(&T::zero()))
+        (p - self.origin).parallel(self.direction)
     }
 
     pub fn intersection(&self, other: &Self) -> Option<Point3D<T>>
@@ -151,7 +180,12 @@ where
     {
         let n = self.direction.cross(other.direction);
         let d = other.origin - self.origin;
-        if n.norm() == T::zero() || !d.dot(n).approx_eq(&T::zero()) {
+        if !n.dot_eq(d, T::zero()) {
+            return None;
+        }
+        if n == Point3D::new(T::zero(), T::zero(), T::zero())
+            || self.direction.parallel(other.direction)
+        {
             return None;
         }
         Some(self.origin + self.direction * (d.cross(other.direction).dot(n) / n.norm()))
@@ -162,6 +196,7 @@ impl<T> Plane3D<T>
 where
     T: Copy + Sub<Output = T> + Add<Output = T> + Mul<Output = T>,
 {
+    /// For integers, normal components times absolute coordinates and their sums must fit in T.
     pub fn new(a: Point3D<T>, b: Point3D<T>, c: Point3D<T>) -> Self {
         let normal = (b - a).cross(c - a);
         Self {
@@ -174,7 +209,7 @@ where
     where
         T: ApproxOrd,
     {
-        self.normal.dot(p).approx_eq(&self.offset)
+        self.normal.dot_eq(p, self.offset)
     }
 
     pub fn intersection_with_line(&self, line: &Line3D<T>) -> Option<Point3D<T>>
@@ -182,7 +217,7 @@ where
         T: Float + ApproxOrd,
     {
         let den = self.normal.dot(line.direction);
-        (!den.approx_eq(&T::zero())).then(|| {
+        (!self.normal.dot_eq(line.direction, T::zero())).then(|| {
             line.origin + line.direction * ((self.offset - self.normal.dot(line.origin)) / den)
         })
     }
@@ -191,11 +226,15 @@ where
     where
         T: Float + ApproxOrd,
     {
-        let direction = self.normal.cross(other.normal);
-        let det = direction.norm();
-        (det != T::zero()).then(|| Line3D {
-            origin: (other.normal * self.offset - self.normal * other.offset).cross(direction)
-                * det.recip(),
+        let n = self.normal.cross(other.normal);
+        let length = n.x.hypot(n.y).hypot(n.z);
+        if self.normal.parallel(other.normal) {
+            return None;
+        }
+        let direction = n * length.recip();
+        Some(Line3D {
+            origin: (other.normal * (self.offset / length) - self.normal * (other.offset / length))
+                .cross(direction),
             direction,
         })
     }
@@ -207,6 +246,66 @@ mod tests {
 
     #[test]
     fn test_intersections() {
+        use crate::tools::testutil::{decimal_frames, for_float};
+        for_float!(|f, value, tol| {
+            for [o, u, v] in decimal_frames() {
+                let p =
+                    |i: i32, j: i32, k: i32| {
+                        Point3D::new(0, 1, 2).map(|a: usize| {
+                            f(f64::from(
+                                o[a] + i * u[a] + j * v[a] + if a == 2 { k * o[2] } else { 0 },
+                            ) / 10.)
+                        })
+                    };
+                let origin = p(0, 0, 0);
+                let a = p(1, 0, 0);
+                let b = p(0, 1, 0);
+                let c = p(0, 0, 1);
+                let plane = Plane3D::new(origin, a, b);
+                let l = Line3D::new(p(-1, 0, 0), a);
+                let m = Line3D::new(p(0, -1, 0), b);
+                let r = tol * (1. + value(origin.norm().sqrt()));
+                assert!(l.contains(p(3, 0, 0)));
+                assert!(!l.contains(b));
+                assert!(l.intersection(&Line3D::new(c, p(2, 0, 1))).is_none());
+                assert!(l.intersection(&Line3D::new(c, p(0, 1, 1))).is_none());
+                assert!(value((l.intersection(&m).unwrap() - origin).norm().sqrt()) < r);
+                assert!(plane.contains(p(1, 1, 0)));
+                assert!(!plane.contains(c));
+                assert!(plane.intersection_with_line(&l).is_none());
+                let perp = Line3D::new(c, p(0, 0, -1));
+                assert!(
+                    value(
+                        (plane.intersection_with_line(&perp).unwrap() - origin)
+                            .norm()
+                            .sqrt()
+                    ) < r
+                );
+                let parallel = Plane3D::new(c, p(1, 0, 1), p(0, 1, 1));
+                assert!(
+                    plane.intersection_with_plane(&parallel).is_none(),
+                    "{o:?} {u:?} {v:?}"
+                );
+                let other = Plane3D::new(origin, a, c);
+                let line = plane.intersection_with_plane(&other).unwrap();
+                assert!(value((line.origin - origin).cross(line.direction).norm().sqrt()) < r);
+                assert!(value((line.origin - a).cross(line.direction).norm().sqrt()) < r);
+            }
+        });
+        let p = Point3D::<f32>::new;
+        let a = p(105056., 25392., 16160.);
+        let b = p(-148880., -133264., -126784.);
+        let c = p(-159248., -133120., -129792.);
+        assert!(Plane3D::new(a, b, c).contains(b + c - a));
+        let o = p(1., 2., 3.);
+        let u = p(1e5, 0., 0.);
+        let v = p(0., 1e5, 0.);
+        let w = p(0., 0., 1e5);
+        let xy = Plane3D::new(o, o + u, o + v);
+        let yz = Plane3D::new(o, o + v, o + w);
+        assert!(!yz.contains(o + v * 100. + p(1., 0., 0.)));
+        let line = xy.intersection_with_plane(&yz).unwrap();
+        assert!(xy.contains(line.origin) && yz.contains(line.origin));
         let points: Vec<_> = (-1..=1)
             .flat_map(|x| {
                 (-1..=1).flat_map(move |y| {
@@ -249,22 +348,73 @@ mod tests {
 
     #[test]
     fn test_spherical() {
-        for x in -6..=6 {
-            for y in -6..=6 {
-                for z in -6..=6 {
-                    let p = Point3D::new(x as f64, y as f64, z as f64);
-                    let (r, a, b) = p.spherical();
-                    let q = Point3D::from_spherical(r, a, b);
-                    assert!((q - p).norm() < 1e-20);
-                    if r > 0.0 {
-                        for v in [Point3D::new(r, 0.0, 0.0), -p, p] {
-                            let expected =
-                                2.0 * r * (p - v).norm().sqrt().atan2((p + v).norm().sqrt());
-                            assert!((p.spherical_distance(v) - expected).abs() < 1e-8);
+        use crate::tools::testutil::for_float;
+        for_float!(|f, value, tol| {
+            for x in -8..=8 {
+                for y in -8..=8 {
+                    for z in -8..=8 {
+                        let p = Point3D::new(x, y, z).map(|a| f(f64::from(a) / 10.));
+                        let (r, a, b) = p.spherical();
+                        let q = Point3D::from_spherical(r, a, b);
+                        assert!(value((q - p).norm()).sqrt() < tol);
+                        if value(r) > 0. {
+                            for v in [Point3D::new(r, f(0.), f(0.)), -p, p] {
+                                let expected = 2.
+                                    * value(r)
+                                    * value((p - v).norm())
+                                        .sqrt()
+                                        .atan2(value((p + v).norm()).sqrt());
+                                assert!((value(p.spherical_distance(v)) - expected).abs() < tol);
+                            }
                         }
                     }
                 }
             }
+        });
+    }
+
+    #[test]
+    fn integer_incidence() {
+        use crate::tools::testutil::integer_cases;
+        for k in integer_cases(i16::MIN / 8..=i16::MAX / 8) {
+            let a = Point3D::new(k, -k, k);
+            let b = a + Point3D::new(1, 2, 1);
+            let c = a + Point3D::new(-1, 1, 0);
+            let l = Line3D::new(a, b);
+            let plane = Plane3D::new(a, b, c);
+            for i in -3..=3 {
+                for j in -3..=3 {
+                    for z in -1..=1 {
+                        let p = a + (b - a) * i + (c - a) * j + Point3D::new(0, 0, z);
+                        assert_eq!(l.contains(p), j == 0 && z == 0);
+                        assert_eq!(plane.contains(p), z == 0);
+                    }
+                }
+            }
         }
+    }
+
+    #[test]
+    fn incidence_tolerance() {
+        use crate::tools::testutil::for_float;
+        for_float!(|f, value, _tol, eps| {
+            for k in [0.1, 1., 10., 100., 1000., 10000.] {
+                let p = |x, y, z| Point3D::new(f(x), f(y), f(z));
+                let o = p(0., 0., 0.);
+                let l = Line3D::new(o, p(k, 0., 0.));
+                let plane = Plane3D::new(o, p(k, 0., 0.), p(0., k, 0.));
+                for i in -10i32..=10 {
+                    let t = f64::from(i) * eps / 4.5;
+                    let q = p(0., 0., t / k / k);
+                    assert_eq!(plane.contains(q), i.abs() <= 4);
+                    assert_eq!(l.contains(p(k, 0., t / k)), i.abs() <= 4);
+                    let m = Line3D::new(q, p(k * 0.5, k, t / k / k));
+                    assert_eq!(l.intersection(&m).is_some(), i.abs() <= 4);
+                    if let Some(a) = plane.intersection_with_line(&Line3D::new(q, o)) {
+                        assert!(value(a.norm()).is_finite());
+                    }
+                }
+            }
+        });
     }
 }

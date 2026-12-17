@@ -1,4 +1,4 @@
-use super::{Complex, Float, Zero};
+use super::{ApproxOrd, Complex, Float, Zero};
 use std::{
     cmp::Reverse,
     ops::{Add, Mul, Neg, Sub},
@@ -7,13 +7,22 @@ use std::{
 /// Intersection of two closed counterclockwise arcs shorter than π, modulo 2π.
 pub fn angle_intersection<T>(a: (T, T), b: (T, T)) -> Option<(T, T)>
 where
-    T: Float,
+    T: Float + ApproxOrd,
 {
     let len = (a.1 - a.0).rem_euclid(T::TAU);
     let offset = (b.0 - a.0 + T::PI).rem_euclid(T::TAU) - T::PI;
     let l = offset.max(T::zero());
     let r = (offset + (b.1 - b.0).rem_euclid(T::TAU)).min(len);
-    (l <= r).then(|| ((a.0 + l).rem_euclid(T::TAU), (a.0 + r).rem_euclid(T::TAU)))
+    match l.approx_cmp_with_terms(&r, || [l, r, T::PI, a.0, b.0]) {
+        std::cmp::Ordering::Greater => None,
+        std::cmp::Ordering::Equal => {
+            let p = (a.0 + l).rem_euclid(T::TAU);
+            Some((p, p))
+        }
+        std::cmp::Ordering::Less => {
+            Some(((a.0 + l).rem_euclid(T::TAU), (a.0 + r).rem_euclid(T::TAU)))
+        }
+    }
 }
 
 pub fn max_collinear_count<T>(ps: &[Complex<T>]) -> usize
@@ -52,7 +61,7 @@ where
     edges.sort_unstable_by(|&(i, j), &(k, l)| {
         let d = ps[j] - ps[i];
         d.cmp_by_arg(ps[l] - ps[k])
-            .then_with(|| ps[l].dot(d).cmp(&ps[j].dot(d)))
+            .then_with(|| (ps[l] - ps[j]).dot(d).cmp(&T::zero()))
     });
     edges
 }
@@ -69,19 +78,22 @@ where
         let d = ps[j] - ps[i];
         let n = d.rotate90();
         n.cmp_by_arg((ps[l] - ps[k]).rotate90()).then_with(|| {
-            (ps[i].dot(n), ps[j].dot(d), ps[i].dot(d), Reverse(i), j).cmp(&(
-                ps[k].dot(n),
-                ps[l].dot(d),
-                ps[k].dot(d),
-                Reverse(k),
-                l,
-            ))
+            let delta = ps[i] - ps[k];
+            (
+                delta.dot(n),
+                (ps[j] - ps[l]).dot(d),
+                delta.dot(d),
+                Reverse(i),
+                j,
+            )
+                .cmp(&(T::zero(), T::zero(), T::zero(), Reverse(k), l))
         })
     });
     (order, swaps)
 }
 
 /// Maximum squared length and the selected indices.
+/// For integers, squared lengths of subset sums must fit in T.
 pub fn max_squared_norm_subset_sum<T>(ps: &[Complex<T>]) -> (T, Vec<usize>)
 where
     T: Copy + Ord + Zero + Sub<Output = T> + Mul<Output = T> + Add<Output = T> + Neg<Output = T>,
@@ -138,27 +150,33 @@ mod tests {
 
     #[test]
     fn test_arcs() {
-        let unit = std::f64::consts::TAU / 12.0;
-        for i in 0..12 {
-            for j in 0..12 {
-                for a in 1..6 {
-                    for b in 1..6 {
-                        let arc = angle_intersection(
-                            (i as f64 * unit, (i as f64 + a as f64 + 0.1) * unit),
-                            (j as f64 * unit, (j as f64 + b as f64 + 0.1) * unit),
-                        );
-                        for k in 0..12 {
-                            let x = (k as f64 + 0.05) * unit;
-                            let inside = arc.is_some_and(|(l, r)| {
-                                (x - l).rem_euclid(std::f64::consts::TAU)
-                                    <= (r - l).rem_euclid(std::f64::consts::TAU)
-                            });
-                            assert_eq!(inside, (k + 12 - i) % 12 <= a && (k + 12 - j) % 12 <= b);
+        use crate::tools::testutil::for_float;
+        for_float!(|f, value, _tol| {
+            let unit = std::f64::consts::TAU / 12.0;
+            for i in 0..12 {
+                for j in 0..12 {
+                    for a in 1..6 {
+                        for b in 1..6 {
+                            let arc = angle_intersection(
+                                (f(i as f64 * unit), f((i as f64 + a as f64 + 0.1) * unit)),
+                                (f(j as f64 * unit), f((j as f64 + b as f64 + 0.1) * unit)),
+                            );
+                            for k in 0..12 {
+                                let x = (k as f64 + 0.05) * unit;
+                                let inside = arc.is_some_and(|(l, r)| {
+                                    (x - value(l)).rem_euclid(std::f64::consts::TAU)
+                                        <= (value(r) - value(l)).rem_euclid(std::f64::consts::TAU)
+                                });
+                                assert_eq!(
+                                    inside,
+                                    (k + 12 - i) % 12 <= a && (k + 12 - j) % 12 <= b
+                                );
+                            }
                         }
                     }
                 }
             }
-        }
+        });
     }
 
     #[test]
@@ -185,7 +203,8 @@ mod tests {
                 }
             }
             assert_eq!(max_collinear_count(&ps), expected);
-            let edges = directed_edges_by_angle(&ps);
+            let shifted: Vec<_> = ps.iter().map(|&p| p + P::new(i64::MIN + 4, 0)).collect();
+            let edges = directed_edges_by_angle(&shifted);
             let angle = |v: P| v.map(|x| x as f64).angle();
             let mut last = vec![f64::NEG_INFINITY; n];
             let mut prev = f64::NEG_INFINITY;
@@ -196,7 +215,7 @@ mod tests {
                 prev = a;
                 last[j] = a;
             }
-            let (initial, swaps) = projection_order_swaps(&ps);
+            let (initial, swaps) = projection_order_swaps(&shifted);
             let mut order = initial.clone();
             assert_eq!(swaps.len(), edges.len());
             for (i, j) in swaps {
@@ -217,6 +236,9 @@ mod tests {
             .collect();
         for ps in exhaustive_sequences(grid, 0..=5) {
             let (best, ids) = max_squared_norm_subset_sum(&ps);
+            assert!(ids.windows(2).all(|w| w[0] < w[1]));
+            let narrow: Vec<_> = ps.iter().map(|p| p.map(|x| x as i8)).collect();
+            assert_eq!(i64::from(max_squared_norm_subset_sum(&narrow).0), best);
             assert_eq!(best, ids.into_iter().map(|i| ps[i]).sum::<P>().norm());
             let expected = (0..1 << ps.len())
                 .map(|mask| {
@@ -230,5 +252,22 @@ mod tests {
                 .unwrap();
             assert_eq!(best, expected);
         }
+    }
+
+    #[test]
+    fn closed_arcs() {
+        use crate::tools::testutil::for_float;
+        for_float!(|f, value, tol| {
+            for i in -100..=100 {
+                let a = i as f64 / 10.;
+                let b = a + 0.3;
+                let c = b + 0.5;
+                let arc = angle_intersection((f(a), f(b)), (f(b), f(c))).unwrap();
+                for x in [arc.0, arc.1] {
+                    assert!((value(x) - b).sin().abs() <= tol);
+                }
+                assert!(angle_intersection((f(a), f(b)), (f(b + 0.01), f(c))).is_none());
+            }
+        });
     }
 }

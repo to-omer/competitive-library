@@ -1,4 +1,4 @@
-use super::{Ccwable, Complex, Float, Line, Polygon, TotalOrd, Zero};
+use super::{Ccwable, Complex, Float, Line, Polygon, TotalOrd, ccw::orientation};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HalfPlaneBoundary<T> {
@@ -17,16 +17,15 @@ where
     let Some(origin) = lines.first().map(|l| l.p1) else {
         return Some(Vec::new());
     };
-    let mut scale: Complex<T> = Complex::zero();
+    let mut scale = T::zero();
     let mut lower = Vec::new();
     let mut upper = Vec::new();
     let (mut left, mut right) = (-T::INFINITY, T::INFINITY);
     for (i, l) in lines.iter().enumerate() {
         let d = l.direction();
         let p = l.p1 - origin;
-        scale.re = scale.re.max(p.re.abs());
-        scale.im = scale.im.max(p.im.abs());
-        if d.re == T::zero() {
+        scale = scale.max(p.re.abs());
+        if d.re.approx_eq(&T::zero()) {
             if d.im > T::zero() {
                 right = right.min(p.re);
             } else {
@@ -42,10 +41,7 @@ where
             }
         }
     }
-    let two = T::one() + T::one();
-    let eps = two * two * T::EPSILON;
-    let le = |a: T, b: T| a <= b || a - b < eps * (scale.re + a.abs() + b.abs());
-    let tolerance = |k: T| eps * (scale.im + k.abs() * scale.re);
+    let le = |a: T, b: T| a.approx_cmp_with_terms(&b, || [a, b, scale]).is_le();
     let cross_x = |i: usize, j: usize| {
         let (a, b) = (lines[i], lines[j]);
         let (u, v) = (a.direction(), b.direction());
@@ -59,13 +55,18 @@ where
                 .unwrap()
                 .then_with(|| b.1.total_cmp(&a.1))
         });
-        let mut pieces: Vec<(T, T, T, usize)> = Vec::new();
-        'next: for (k, b, i) in slopes {
+        let mut pieces: Vec<(T, usize)> = Vec::new();
+        'next: for (_, _, i) in slopes {
             let mut start = -T::INFINITY;
-            while let Some(&(x, m, c, j)) = pieces.last() {
-                if k == m {
-                    if (b - c).abs() <= tolerance(k) {
+            while let Some(&(x, j)) = pieces.last() {
+                if lines[i].is_parallel(&lines[j]) {
+                    let side = orientation(lines[j].direction(), lines[i].p1 - lines[j].p1);
+                    if side.is_eq() {
                         copies[j].push(i);
+                    }
+                    if side.is_gt() {
+                        pieces.pop();
+                        continue;
                     }
                     continue 'next;
                 }
@@ -76,29 +77,28 @@ where
                 }
                 pieces.pop();
             }
-            pieces.push((start, k, b, i));
+            pieces.push((start, i));
         }
         pieces
     };
     let lower = envelope(lower);
     let upper = envelope(upper);
-    let end =
-        |pieces: &[(T, T, T, usize)], i: usize| pieces.get(i + 1).map_or(T::INFINITY, |p| p.0);
+    let end = |pieces: &[(T, usize)], i: usize| pieces.get(i + 1).map_or(T::INFINITY, |p| p.0);
     if !lower.is_empty() && !upper.is_empty() {
         // The sum of the lower envelope and the negated upper envelope is convex.
         let (mut i, mut j) = (0, 0);
         let (mut lo, mut hi) = (T::INFINITY, -T::INFINITY);
         while i < lower.len() && j < upper.len() {
-            let (x, k, b, a) = lower[i];
-            let (y, m, c, d) = upper[j];
+            let (x, a) = lower[i];
+            let (y, d) = upper[j];
             let (u, v) = (end(&lower, i), end(&upper, j));
             let (mut l, mut r) = (x.max(y), u.min(v));
-            let slope = k + m;
-            if slope > T::zero() {
+            let slope = orientation(lines[a].direction(), lines[d].direction());
+            if slope.is_gt() {
                 r = r.min(cross_x(a, d));
-            } else if slope < T::zero() {
+            } else if slope.is_lt() {
                 l = l.max(cross_x(a, d));
-            } else if b + c > tolerance(k) {
+            } else if orientation(lines[a].direction(), lines[d].p1 - lines[a].p1).is_lt() {
                 l = T::INFINITY;
                 r = -T::INFINITY;
             }
@@ -122,7 +122,7 @@ where
     };
     let mut out = Vec::new();
     for (pieces, sign) in [(&lower, T::one()), (&upper, -T::one())] {
-        for (i, &(start, _, _, index)) in pieces.iter().enumerate() {
+        for (i, &(start, index)) in pieces.iter().enumerate() {
             let (l, r) = (start.max(left), end(pieces, i).min(right));
             if !le(l, r) {
                 continue;
@@ -142,10 +142,10 @@ where
         }
     }
     let vertical = |x: T| {
-        let value = |pieces: &[(T, T, T, usize)], sign: T| {
+        let value = |pieces: &[(T, usize)], sign: T| {
             pieces
                 .iter()
-                .map(|&(_, _, _, i)| height(i, x) * sign)
+                .map(|&(_, i)| height(i, x) * sign)
                 .reduce(T::max)
                 .map(|y| origin + Complex::new(x, y * sign))
         };
@@ -154,7 +154,7 @@ where
     let l = left.is_finite().then(|| vertical(left));
     let r = right.is_finite().then(|| vertical(right));
     for (index, h) in lines.iter().enumerate() {
-        if h.direction().re != T::zero() {
+        if !h.direction().re.approx_eq(&T::zero()) {
             continue;
         }
         let (start, end) = if h.direction().im > T::zero() && le(h.p1.re - origin.re, right) {
@@ -232,6 +232,9 @@ impl<T> Polygon<'_, T> {
         let center = |a: usize, b: usize, c: usize, p: Complex<T>, q: Complex<T>| {
             let u = bisector(sides[a], sides[b]);
             let v = bisector(sides[b], sides[c]);
+            if orientation(u, v).is_eq() {
+                return None;
+            }
             let t = (q - p).cross(v) / u.cross(v);
             t.is_finite().then(|| p + u * t)
         };
@@ -285,6 +288,32 @@ mod tests {
 
     #[test]
     fn test_boundaries() {
+        use crate::tools::testutil::{for_float, integer_cases};
+        for_float!(|f, value, tol, eps| {
+            for n in integer_cases(1..=10000i32) {
+                let s = f64::from(n) / 10.;
+                let p = |x, y| Complex::new(f(x * s), f(y * s));
+                let lines = [
+                    Line::new(p(-1., 1.), p(1., -1.)),
+                    Line::new(p(-1., 0.), p(1., 0.)),
+                    Line::new(p(-3., -3.), p(2., 2.)),
+                ];
+                let edges = intersect_half_planes(&lines).unwrap();
+                let contact = edges.iter().find(|e| e.index == 1).unwrap();
+                for end in [contact.start, contact.end] {
+                    assert!(value(end.unwrap().abs()) <= tol * s);
+                }
+            }
+            for k in -16..=16 {
+                let gap = f(eps * f64::from(k) / 8.);
+                let vertical = |x, y| Line::new(Complex::new(x, f(0.)), Complex::new(x, f(y)));
+                let lines = [vertical(gap, -1.), vertical(f(0.), 1.)];
+                for pair in [lines, [lines[1], lines[0]]] {
+                    let edges = intersect_half_planes(&pair);
+                    assert_eq!(edges.map(|es| es.len()), (k < 8).then_some(2));
+                }
+            }
+        });
         let p = P::new(0., 0.);
         let lines = [
             Line::new(p, P::new(1e-5, 0.)),
@@ -294,14 +323,16 @@ mod tests {
         assert_eq!(edges.len(), 2);
         assert_eq!(edges[0].end, Some(p));
         assert_eq!(edges[1].start, Some(p));
-        // The two slopes differ but both products in the determinant round to n².
-        let n = 100_000_007.;
-        let edges = intersect_half_planes(&[
-            Line::new(p, P::new(n, n + 1.)),
-            Line::new(P::new(0., 1.), P::new(n - 1., n + 1.)),
-        ])
-        .unwrap();
-        assert_eq!(edges[0].end.unwrap().re, -n * (n - 1.));
+        for n in [1e7, 1e8, 1e9] {
+            let lines = [
+                Line::new(p, P::new(n, n + 1.)),
+                Line::new(P::new(0., 1.), P::new(n - 1., n + 1.)),
+            ];
+            let edges = intersect_half_planes(&lines).unwrap();
+            assert_eq!(edges.len(), 1);
+            assert_eq!(edges[0].index, 1);
+            assert!(edges[0].start.is_none() && edges[0].end.is_none());
+        }
         let a = P::new(-81051863., -1e9);
         let b = P::new(-81051859., 999999994.);
         let edges = intersect_half_planes(&[Line::new(a, b), Line::new(b, a)]).unwrap();
@@ -377,8 +408,8 @@ mod tests {
             P::new(10., 10.),
             P::new(0., 10.),
         ]);
-        for i in (-1..=24).rev() {
-            let t = i as f64;
+        for i in (-10..=240).rev() {
+            let t = i as f64 / 10.;
             poly.insert(&Line::new(P::new(t, 0.), P::new(t - 1., 1.)));
             let exp = if t >= 10. {
                 100. - (20. - t).max(0.).powi(2) / 2.
@@ -413,11 +444,58 @@ mod tests {
             for (i, cell) in cells.iter().enumerate() {
                 assert!(Polygon(cell).twice_signed_area() >= 0.);
                 for &p in cell {
-                    let dist =
-                        |j: usize| Line::new(ps[j], ps[(j + 1) % ps.len()]).distance_to_point(p);
+                    let dist = |j: usize| {
+                        let d = ps[(j + 1) % ps.len()] - ps[j];
+                        d.cross(p - ps[j]).abs() / d.re.hypot(d.im)
+                    };
                     assert!((0..ps.len()).all(|j| dist(i) <= dist(j) + 1e-7));
                 }
             }
         }
+    }
+
+    #[test]
+    fn repeated_constraints() {
+        use crate::tools::testutil::{for_float, integer_cases};
+        for_float!(|f, value, tol| {
+            let mut rng = Xorshift::default();
+            for n in integer_cases(1..=10000i32) {
+                let s = f64::from(n) / 10.;
+                let p = |x: f64, y: f64| Complex::new(f((x + 0.7) * s), f((y - 0.3) * s));
+                let ps = [p(0., 0.), p(2., 0.), p(2., 2.), p(0., 2.)];
+                let mut lines: Vec<_> = (0..8)
+                    .map(|i| Line::new(ps[i % 4], ps[(i + 1) % 4]))
+                    .collect();
+                rng.shuffle(&mut lines);
+                let result = intersect_half_planes(&lines).unwrap();
+                assert_eq!(result.len(), lines.len());
+                for e in result {
+                    let l = lines[e.index];
+                    assert!(value((e.start.unwrap() - l.p1).abs()) <= tol * s);
+                    assert!(value((e.end.unwrap() - l.p2).abs()) <= tol * s);
+                }
+                let mut region = HalfPlanePolygon::from_convex_polygon(ps.to_vec());
+                for i in (0..=8).rev() {
+                    let x = i as f64 / 4.;
+                    region.insert(&Line::new(p(x, 0.), p(x, 1.)));
+                    assert!((value(region.area()) / s / s - 2. * x).abs() <= tol * 10.);
+                    assert!(
+                        region
+                            .as_slice()
+                            .iter()
+                            .all(|z| value(z.re) <= (x + 0.7 + tol) * s)
+                    );
+                }
+                let cells = Polygon(&ps).nearest_edge_cells();
+                assert_eq!(cells.len(), 4);
+                for cell in cells {
+                    assert!(
+                        (value(Polygon(&cell).twice_signed_area()) / s / s - 2.).abs() <= tol * 10.
+                    );
+                }
+                lines.push(Line::new(p(-1., 0.), p(-1., 1.)));
+                assert!(intersect_half_planes(&lines).is_none());
+            }
+        });
     }
 }

@@ -329,7 +329,12 @@ mod tests {
         for n in 0..=256 {
             for span in [1, 7, 10000] {
                 let ps: Vec<_> = (0..n)
-                    .map(|_| Complex::new(rng.rand(span) as i64, rng.rand(span) as i64))
+                    .map(|_| {
+                        Complex::new(
+                            i64::MIN + rng.rand(span) as i64,
+                            i64::MAX - rng.rand(span) as i64,
+                        )
+                    })
                     .collect();
                 let mut left = ps.clone();
                 let mut expected = vec![0; n];
@@ -347,6 +352,23 @@ mod tests {
                     left.retain(|p| hull.binary_search(p).is_err());
                 }
                 assert_eq!(convex_layers(&ps), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn nested_squares() {
+        let mut rng = Xorshift::default();
+        for r in 0..=30i32 {
+            let mut ps: Vec<_> = (-r..=r)
+                .flat_map(|x| (-r..=r).map(move |y| Complex::new(x, y)))
+                .collect();
+            ps.extend_from_within(..=r as usize);
+            rng.shuffle(&mut ps);
+            let depths = convex_layers(&ps);
+            assert_eq!(depths.len(), ps.len());
+            for (p, d) in ps.iter().zip(depths) {
+                assert_eq!(d, (r - p.re.abs().max(p.im.abs()) + 1) as usize);
             }
         }
     }

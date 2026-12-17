@@ -16,6 +16,7 @@ struct HullFace {
 
 impl ConvexHull3D {
     /// Randomized incremental hull. Returns None for coplanar input.
+    /// Products of three coordinate differences and their sums must fit in T.
     pub fn from_points<T>(ps: &[Point3D<T>]) -> Option<Self>
     where
         T: Signed,
@@ -175,18 +176,20 @@ mod tests {
         for n in 0..=21 {
             for m in [2, 3, 9, 100] {
                 for _ in 0..20 {
-                    let mut coord = || rng.rand(m) as i64;
+                    let mut coord = || i64::MAX - rng.rand(m) as i64;
                     let ps: Vec<_> = (0..n)
                         .map(|_| Point3D::new(coord(), coord(), coord()))
                         .collect();
                     let support = |a: usize, b: usize, c: usize| {
                         let u = ps[a];
-                        let normal = (ps[b] - u).cross(ps[c] - u);
+                        let normal = (ps[b] - u)
+                            .map(i128::from)
+                            .cross((ps[c] - u).map(i128::from));
                         let mut pos = false;
                         let mut neg = false;
                         let mut mask = 0u32;
                         for (i, &p) in ps.iter().enumerate() {
-                            let d = normal.dot(p - u);
+                            let d = normal.dot((p - u).map(i128::from));
                             pos |= d > 0;
                             neg |= d < 0;
                             if d == 0 {
@@ -228,6 +231,36 @@ mod tests {
                     assert_eq!(h.vertices, vertices.into_iter().collect::<Vec<_>>());
                     assert_eq!(h.vertices.len() + h.faces.len(), 2 + edges.len() / 2);
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn cube_and_plane() {
+        let mut rng = Xorshift::default();
+        for size in 1..=9i32 {
+            let mut ps: Vec<_> = (0..=size)
+                .flat_map(|x| (0..=size).map(move |y| Point3D::new(x, y, x + y)))
+                .collect();
+            assert!(ConvexHull3D::from_points(&ps).is_none());
+            for z in 1..=size {
+                ps.extend(
+                    (0..=size).flat_map(|x| (0..=size).map(move |y| Point3D::new(x, y, x + y + z))),
+                );
+            }
+            ps.extend_from_within(..=size as usize);
+            rng.shuffle(&mut ps);
+            let hull = ConvexHull3D::from_points(&ps).unwrap();
+            assert_eq!(hull.vertices.len(), 8);
+            assert_eq!(hull.faces.len(), 6);
+            assert!(hull.faces.iter().all(|f| f.len() == 4));
+            for i in hull.vertices {
+                let p = ps[i];
+                assert!(
+                    [p.x, p.y, p.z - p.x - p.y]
+                        .into_iter()
+                        .all(|v| v == 0 || v == size)
+                );
             }
         }
     }

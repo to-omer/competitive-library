@@ -426,3 +426,29 @@ where
         T::scan(iter).map(Self)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tools::testutil::integer_pairs;
+
+    #[test]
+    fn wrapped_arithmetic() {
+        for (x, y) in integer_pairs(i16::MIN..=i16::MAX) {
+            let (a, b) = (f64::from(x) / 10., f64::from(y) / 10.);
+            let wrap = WithEpsilon::<_, { 4e-8_f64.to_bits() }>;
+            let (u, v) = (wrap(a), wrap(b));
+            assert_eq!(u.partial_cmp(&v), a.partial_cmp(&b));
+            assert_eq!((u + v).0, a + b);
+            assert_eq!((u - v).0, a - b);
+            assert_eq!((u * v).0, a * b);
+            if y != 0 {
+                assert_eq!((u / v).0, a / b);
+            }
+            assert_eq!(u.hypot(v).0, a.hypot(b));
+            assert_eq!(u.mul_add(v, u).0, a.mul_add(b, a));
+            assert_eq!(u.sin_cos(), (wrap(a.sin()), wrap(a.cos())));
+            assert_ne!(u, wrap(a + 1e-10));
+        }
+    }
+}

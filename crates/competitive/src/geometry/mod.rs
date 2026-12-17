@@ -89,7 +89,7 @@ use crate::{
 };
 #[codesnip::entry("all_furthest_neighbors", include("polygon", "smawk"))]
 mod all_furthest_neighbors;
-#[codesnip::entry("angle", include("Complex"))]
+#[codesnip::entry("angle", include("Complex", "Approx"))]
 mod angle;
 #[codesnip::entry("Approx", include("float"))]
 mod approx;
@@ -176,7 +176,7 @@ mod polygon;
     include("Complex", "integer", "BinaryIndexedTree", "MinOperation")
 )]
 mod range_closest_pair;
-#[codesnip::entry("rectangle", include("zero_one", "TotalOrd"))]
+#[codesnip::entry("rectangle", include("Approx", "TotalOrd"))]
 mod rectangle;
 #[codesnip::entry("Point3D", include("Approx"))]
 mod space;

@@ -58,3 +58,33 @@ where
     solve(&row_indices, &col_indices, cost, &mut argmins);
     argmins
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tools::testutil::{exhaustive_sequences, integer_cases};
+
+    #[test]
+    fn rightmost_minimum() {
+        for steps in exhaustive_sequences(0..=3, 0..=6) {
+            let mut x = 0i32;
+            let rows: Vec<_> = steps
+                .into_iter()
+                .map(|step| {
+                    x += step;
+                    x
+                })
+                .collect();
+            for cols in 1..=10 {
+                let cost = |i: usize, j: usize| (rows[i] - 2 * j as i32).abs();
+                let expected: Vec<_> = (0..rows.len())
+                    .map(|i| (0..cols).rev().min_by_key(|&j| cost(i, j)).unwrap())
+                    .collect();
+                assert_eq!(smawk(rows.len(), cols, &cost), expected);
+            }
+        }
+        for n in integer_cases(1..=1024usize) {
+            assert_eq!(smawk(n, n, &|_, _| 0), vec![n - 1; n]);
+        }
+    }
+}

@@ -1,4 +1,4 @@
-use super::{Ccwable, Circle, Complex, Float};
+use super::{Ccwable, Circle, CircleRelation, Complex, Float};
 
 /// Angles of the outward normals at the two endpoints, in radians.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -11,11 +11,11 @@ pub struct CircleArc<T> {
 /// Counterclockwise support arcs. Consecutive endpoints are joined by a tangent segment.
 pub fn circle_convex_hull<T>(cs: &[Circle<T>]) -> Vec<CircleArc<T>>
 where
-    T: Float,
+    T: Float + Ccwable,
 {
     fn envelope<T>(cs: &[Circle<T>], l: usize, r: usize) -> Vec<CircleArc<T>>
     where
-        T: Float,
+        T: Float + Ccwable,
     {
         if r - l == 1 {
             return vec![CircleArc {
@@ -37,12 +37,13 @@ where
             let mut start = u.start.max(v.start);
             let end = u.end.min(v.end);
             let mut cuts = [end; 3];
-            if dr.abs() < d.abs() {
+            let overlap = d.norm().approx_cmp(&(dr * dr)).is_gt();
+            if overlap {
                 let t = (dr / d.abs()).acos();
                 let angle = d.angle();
                 for (cut, x) in cuts.iter_mut().zip([angle - t, angle + t]) {
                     let x = x.rem_euclid(T::TAU);
-                    if start < x && x < end {
+                    if start.approx_cmp(&x).is_lt() && x.approx_cmp(&end).is_lt() {
                         *cut = x;
                     }
                 }
@@ -55,9 +56,13 @@ where
                     continue;
                 }
                 let n = Complex::polar(T::one(), (start + t) / (T::one() + T::one()));
-                let circle = if dr.abs() >= d.abs() {
+                let circle = if !overlap {
                     if dr > T::zero() { v.circle } else { u.circle }
-                } else if d.dot(n) >= dr {
+                } else if d
+                    .dot(n)
+                    .approx_cmp_with_terms(&dr, || [d.re * n.re, d.im * n.im, dr])
+                    .is_ge()
+                {
                     u.circle
                 } else {
                     v.circle
@@ -96,25 +101,33 @@ where
 {
     let mut area = T::zero();
     let mut events = Vec::new();
-    'circle: for (i, c) in circles.iter().enumerate() {
-        let r = c.radius;
-        if r == T::zero() {
-            continue;
+    // Coincident copies must also be excluded when clipping the other circles.
+    let mut distinct = Vec::new();
+    for &c in circles {
+        if !c.radius.approx_eq(&T::zero())
+            && distinct
+                .iter()
+                .all(|b| c.relation(b) != CircleRelation::Coincident)
+        {
+            distinct.push(c);
         }
+    }
+    'circle: for (i, c) in distinct.iter().enumerate() {
+        let r = c.radius;
         events.clear();
         let mut depth = 0;
-        for (j, b) in circles.iter().enumerate() {
+        for (j, b) in distinct.iter().enumerate() {
             if i == j {
                 continue;
             }
             let v = b.center - c.center;
             let d = v.abs();
-            let error = (d + r + b.radius) * T::EPSILON * (T::one() + T::one());
-            if d <= b.radius - r + error && (r < b.radius || r == b.radius && j < i) {
-                continue 'circle;
-            }
-            if d <= (r - b.radius).abs() + error || d >= r + b.radius - error {
-                continue;
+            match c.relation(b) {
+                CircleRelation::Intersecting => {}
+                CircleRelation::Contained | CircleRelation::InternallyTangent if r < b.radius => {
+                    continue 'circle;
+                }
+                _ => continue,
             }
             let delta = ((v.norm() + (r - b.radius) * (r + b.radius)) / ((d + d) * r))
                 .clamp(-T::one(), T::one())
@@ -134,7 +147,7 @@ where
         for &(angle, change) in &events {
             if depth == 0 {
                 let chord = Complex::polar(r, angle) - Complex::polar(r, last);
-                area = area + (c.center - circles[0].center).cross(chord) + r * r * (angle - last);
+                area = area + (c.center - distinct[0].center).cross(chord) + r * r * (angle - last);
             }
             last = angle;
             depth += change;
@@ -160,21 +173,24 @@ mod tests {
             Approx(area_of_union_of_circles(&cs)),
             Approx(std::f64::consts::PI * 2.9 * 2.9)
         );
-        let shift = P::new(1e6, -1e6);
-        let cs = [
-            Circle::new(
-                shift + P::new(2.0224392298543226, 4.259904602765689),
-                1.3877629023722144,
-            ),
-            Circle::new(
-                shift + P::new(-0.7470998523537582, 5.236569143316838),
-                1.5489393897656802,
-            ),
-        ];
-        assert_eq!(
-            Approx(area_of_union_of_circles(&cs)),
-            Approx(std::f64::consts::PI * (cs[0].radius.powi(2) + cs[1].radius.powi(2)))
-        );
+        for k in 0..=6 {
+            let x = 10f64.powi(k);
+            let shift = P::new(x, -x);
+            let cs = [
+                Circle::new(
+                    shift + P::new(2.0224392298543226, 4.259904602765689),
+                    1.3877629023722144,
+                ),
+                Circle::new(
+                    shift + P::new(-0.7470998523537582, 5.236569143316838),
+                    1.5489393897656802,
+                ),
+            ];
+            assert_eq!(
+                Approx(area_of_union_of_circles(&cs)),
+                Approx(std::f64::consts::PI * (cs[0].radius.powi(2) + cs[1].radius.powi(2)))
+            );
+        }
         use crate::geometry::interval_union_length;
         let mut rng = Xorshift::default();
         for n in 0..=10 {
@@ -219,6 +235,11 @@ mod tests {
                     )
                 })
                 .collect();
+            let mut cs = cs;
+            if let Some(c) = cs.first().copied() {
+                cs.push(c);
+                rng.shuffle(&mut cs);
+            }
             let arcs = circle_convex_hull(&cs);
             assert_eq!(arcs.is_empty(), n == 0);
             let mut angle = 0.;
@@ -239,6 +260,49 @@ mod tests {
             }
             if n > 0 {
                 assert!((angle - std::f64::consts::TAU).abs() < 1e-8);
+            }
+        }
+    }
+
+    #[test]
+    fn concentric_and_tangent_disks() {
+        use crate::tools::testutil::{for_float, integer_cases};
+        for_float!(|f, value, tol| {
+            for k in integer_cases(1..=10000i32) {
+                let s = f64::from(k) / 10.;
+                let c = |x: f64, y: f64, r: f64| {
+                    Circle::new(Complex::new(f(x * s), f(y * s)), f(s * r))
+                };
+                let a = c(0., 0., 5.);
+                let b = c(6., 8., 5.);
+                let mut cs = [a, a, c(0., 0., 2.), c(1.8, 2.4, 2.), b];
+                for _ in 0..cs.len() {
+                    let area = value(area_of_union_of_circles(&cs));
+                    assert!((area / (s * s) - 50. * std::f64::consts::PI).abs() < 200. * tol);
+                    let arcs = circle_convex_hull(&cs);
+                    assert_eq!(arcs.len(), 2);
+                    for arc in arcs {
+                        assert!(
+                            (value(arc.end - arc.start) - std::f64::consts::PI).abs() < tol * 10.
+                        );
+                        assert!(cs[arc.circle] == a || cs[arc.circle] == b);
+                    }
+                    cs.rotate_left(1);
+                }
+            }
+        });
+    }
+
+    #[test]
+    fn almost_repeated_disks() {
+        for i in 1..=64 {
+            let shift = i as f64 * 1e-7;
+            let circle = |x| Circle::new(P::new(x, 0.), 1.);
+            let mut cs = [circle(0.), circle(2.), circle(shift)];
+            for _ in 0..3 {
+                let area = area_of_union_of_circles(&cs);
+                assert!((area - std::f64::consts::TAU).abs() <= shift);
+                cs.rotate_left(1);
             }
         }
     }

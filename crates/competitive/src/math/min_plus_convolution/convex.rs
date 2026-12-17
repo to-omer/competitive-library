@@ -510,22 +510,48 @@ mod tests {
                 );
             }
         }
-        let a = [1_000_000_000i32; 33];
-        let b = [1_000_000_000; 17];
-        assert_eq!(
-            min_plus_convolution_convex_merge(&a, &b),
-            [2_000_000_000; 49]
-        );
-        assert_eq!(
-            min_plus_convolution_convex_divide_and_conquer(&a, &b),
-            [2_000_000_000; 49]
-        );
+        for x in crate::tools::testutil::integer_cases(i32::MIN / 2..=i32::MAX / 2)
+            .chain([1_000_000_000])
+        {
+            let a = [x; 33];
+            let b = [x; 17];
+            assert_eq!(min_plus_convolution_convex_merge(&a, &b), [2 * x; 49]);
+            assert_eq!(
+                min_plus_convolution_convex_divide_and_conquer(&a, &b),
+                [2 * x; 49]
+            );
+            assert_eq!(min_plus_convolution_convex_smawk(&a, &b), [2 * x; 49]);
+        }
         for n in [15, 16, 17, 31, 32, 33, 129] {
             let a: Vec<i64> = (0..n).map(|i| i * i).collect();
             let b: Vec<i64> = (0..n + 2).map(|i| i * (i + 1)).collect();
             let expected = min_plus_convolution_naive(&a, &b);
             assert_eq!(min_plus_convolution_convex_merge(&a, &b), expected);
             assert_eq!(min_plus_convolution_convex_merge(&b, &a), expected);
+        }
+    }
+
+    #[test]
+    fn smawk_minima_near_limits() {
+        use crate::tools::testutil::integer_cases;
+        for offset in integer_cases(i16::MIN + 32..=i16::MAX - 32) {
+            for n in 1..=16 {
+                let a: Vec<_> = (0..n).map(|i| offset + (i * 7) % 13 - 6).collect();
+                for m in 1..=16 {
+                    let b: Vec<_> = (0..m).map(|j: i16| (2 * j - m).abs()).collect();
+                    let result = min_plus_convolution_convex_smawk(&a, &b);
+                    let mut expected = vec![i128::MAX; a.len() + b.len() - 1];
+                    for (i, x) in a.iter().enumerate() {
+                        for (j, y) in b.iter().enumerate() {
+                            expected[i + j] = expected[i + j].min(i128::from(*x) + i128::from(*y));
+                        }
+                    }
+                    assert_eq!(
+                        result.into_iter().map(i128::from).collect::<Vec<_>>(),
+                        expected
+                    );
+                }
+            }
         }
     }
 }

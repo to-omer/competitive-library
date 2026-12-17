@@ -1,6 +1,11 @@
-use super::{Ccwable, Complex, Containment, Float, Line, LineSegment, Signed, TotalOrd, Zero};
+use super::{
+    Approx, ApproxOrd, Ccwable, Complex, Containment, Float, Line, LineSegment, Signed, TotalOrd,
+    Zero,
+    ccw::{dot_sign, orientation},
+};
 use std::{
     cmp::Ordering,
+    num::Saturating,
     ops::{Add, Mul, Neg, Sub},
 };
 
@@ -13,7 +18,7 @@ pub struct ConvexHull<T> {
 impl<T> ConvexHull<T> {
     pub fn from_points(ps: Vec<Complex<T>>) -> Self
     where
-        T: Copy + PartialOrd + Zero + Sub<Output = T> + Mul<Output = T>,
+        T: Copy + PartialOrd + ApproxOrd + Mul<Output = T> + Sub<Output = T>,
     {
         Self {
             ps: build_hull::<_, false>(ps),
@@ -25,7 +30,7 @@ impl<T> ConvexHull<T> {
         points: impl DoubleEndedIterator<Item = Complex<T>> + ExactSizeIterator + Clone,
     ) -> Self
     where
-        T: Copy + PartialOrd + Zero + Sub<Output = T> + Mul<Output = T>,
+        T: Copy + PartialOrd + ApproxOrd + Mul<Output = T> + Sub<Output = T>,
     {
         Self {
             ps: sorted_hull::<_, false>(points),
@@ -69,14 +74,26 @@ impl<T> ConvexHull<T> {
     /// Squared diameter; `None` for an empty hull.
     pub fn squared_diameter(&self) -> Option<T>
     where
-        T: Copy + PartialOrd + Zero + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
+        T: Copy
+            + ApproxOrd
+            + PartialOrd
+            + Zero
+            + Add<Output = T>
+            + Sub<Output = T>
+            + Mul<Output = T>,
     {
         self.diameter_pair().map(|(a, b)| (a - b).norm())
     }
 
     pub fn diameter_pair(&self) -> Option<(Complex<T>, Complex<T>)>
     where
-        T: Copy + PartialOrd + Zero + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
+        T: Copy
+            + ApproxOrd
+            + PartialOrd
+            + Zero
+            + Add<Output = T>
+            + Sub<Output = T>
+            + Mul<Output = T>,
     {
         let ps = self.as_slice();
         if ps.is_empty() {
@@ -89,7 +106,7 @@ impl<T> ConvexHull<T> {
         let mut pair = (ps[i], ps[j]);
         for _ in 0..n {
             let (ni, nj) = ((i + 1) % n, (j + 1) % n);
-            if (ps[ni] - ps[i]).cross(ps[nj] - ps[j]) < T::zero() {
+            if orientation(ps[ni] - ps[i], ps[nj] - ps[j]).is_lt() {
                 i = ni;
             } else {
                 j = nj;
@@ -104,15 +121,18 @@ impl<T> ConvexHull<T> {
     }
 
     /// Indices of a maximum-area triangle in O(n).
+    /// Coordinate differences and their cross products must fit in T.
     pub fn max_area_triangle(&self) -> Option<[usize; 3]>
     where
-        T: Copy + Ord + Zero + Sub<Output = T> + Mul<Output = T>,
+        T: Signed,
+        Saturating<T>: Mul<Output = Saturating<T>>,
     {
         let n = self.ps.len();
         if n < 3 {
             return None;
         }
-        let p = |i: usize| self.ps[i % n];
+        let wrap = |i| if i < n { i } else { i - n };
+        let p = |i| self.ps[wrap(i)];
         let edge = |i| p(i + 1) - p(i);
         let (mut a, mut b, mut c) = (2, 0, 1);
         let mut best = (T::zero(), [0, 1, 2]);
@@ -128,15 +148,20 @@ impl<T> ConvexHull<T> {
             }
             let area = d.cross(p(a) - p(b));
             if best.0 < area {
-                best = (area, [b, c % n, a % n]);
+                best = (area, [b, wrap(c), wrap(a)]);
             }
             // Jin's Rotate-and-Kill: compare a's height to the intersection
-            // of the two translated outgoing edge rays, without division.
+            // of the two translated outgoing edge rays.
             let (u, v) = (edge(b), edge(c));
-            if area * u.cross(v) <= u.cross(d) * d.cross(v) {
+            let turn = u.cross(v);
+            if turn <= T::zero() {
                 b += 1;
-            } else {
+                continue;
+            }
+            if product_gt(area, turn, u.cross(d), d.cross(v)) {
                 c += 1;
+            } else {
+                b += 1;
             }
         }
         Some(best.1)
@@ -146,6 +171,7 @@ impl<T> ConvexHull<T> {
     where
         T: Copy
             + PartialOrd
+            + ApproxOrd
             + Zero
             + Add<Output = T>
             + Sub<Output = T>
@@ -177,7 +203,11 @@ impl<T> ConvexHull<T> {
             } else {
                 let a = ps[(i + 1) % ps.len()] - ps[i];
                 let b = qs[(j + 1) % qs.len()] - qs[j];
-                (-a.rotate90()).cmp_by_arg(-b.rotate90())
+                if orientation(a, b).is_eq() && dot_sign(a, b).is_gt() {
+                    Ordering::Equal
+                } else {
+                    (-a.rotate90()).cmp_by_arg(-b.rotate90())
+                }
             };
             match ordering {
                 Ordering::Less => i += 1,
@@ -203,37 +233,41 @@ where
             return Outside;
         };
         if ps.len() == 1 {
-            return if o == p { Boundary } else { Outside };
+            return if o.map(Approx) == p.map(Approx) {
+                Boundary
+            } else {
+                Outside
+            };
         }
-        let side = |a: Complex<T>, b: Complex<T>| (b - a).cross(p - a).approx_cmp(&T::zero());
-        let ends = [ps[1], ps[ps.len() - 1]];
-        for (i, b) in ends.into_iter().enumerate() {
-            let d = side(o, b);
-            if d.is_eq() {
-                return if LineSegment::new(o, b).contains(p) {
-                    Boundary
-                } else {
-                    Outside
-                };
+        let side = |b: Complex<T>| orientation(b - o, p - o);
+        for (i, b) in [ps[1], ps[ps.len() - 1]].into_iter().enumerate() {
+            let d = side(b);
+            if d.is_eq() && LineSegment::new(o, b).contains(p) {
+                return Boundary;
             }
-            if d.is_gt() != (i == 0) {
+            if !d.is_eq() && d.is_gt() != (i == 0) {
                 return Outside;
             }
         }
-        let i = ps[1..].partition_point(|&b| !side(o, b).is_lt());
-        match side(ps[i], ps[i + 1]) {
+        if ps.len() == 2 {
+            return Outside;
+        }
+        let i = 1 + ps[2..ps.len() - 1].partition_point(|&b| side(b).is_ge());
+        let (a, b) = (ps[i], ps[i + 1]);
+        match orientation(b - a, p - a) {
             Ordering::Less => Outside,
-            Ordering::Equal => Boundary,
+            Ordering::Equal if LineSegment::new(a, b).contains(p) => Boundary,
+            Ordering::Equal => Outside,
             Ordering::Greater => Inside,
         }
     }
 
     pub fn min_dot_product_index(&self, d: Complex<T>) -> Option<usize> {
-        self.extreme_index(|a, b| a.dot(d) < b.dot(d))
+        self.extreme_index(|a, b| (a - b).dot(d) < T::zero())
     }
 
     pub fn max_dot_product_index(&self, d: Complex<T>) -> Option<usize> {
-        self.extreme_index(|a, b| a.dot(d) > b.dot(d))
+        self.extreme_index(|a, b| (a - b).dot(d) > T::zero())
     }
 
     /// Inclusive endpoints of the counterclockwise chain visible from an exterior point.
@@ -242,20 +276,20 @@ where
             return None;
         }
         if let &[a, b] = self.ps.as_slice()
-            && (b - a).cross(p - a).approx_eq(&T::zero())
+            && orientation(b - a, p - a).is_eq()
         {
             let i = usize::from(b < p);
             return Some((i, i));
         }
-        let mut a = self.extreme_index(|x, y| (x - p).cross(y - p) < T::zero())?;
-        let mut b = self.extreme_index(|x, y| (x - p).cross(y - p) > T::zero())?;
+        let mut a = self.extreme_index(|x, y| orientation(x - p, y - p).is_lt())?;
+        let mut b = self.extreme_index(|x, y| orientation(x - p, y - p).is_gt())?;
         let n = self.ps.len();
         let prev = (a + n - 1) % n;
         let next = (b + 1) % n;
-        if (self.ps[a] - p).cross(self.ps[prev] - p) == T::zero() {
+        if orientation(self.ps[a] - p, self.ps[prev] - p).is_eq() {
             a = prev;
         }
-        if (self.ps[b] - p).cross(self.ps[next] - p) == T::zero() {
+        if orientation(self.ps[b] - p, self.ps[next] - p).is_eq() {
             b = next;
         }
         Some((a, b))
@@ -272,7 +306,7 @@ where
             return Some(0);
         };
         let j = self.max_dot_product_index(d).unwrap();
-        let side = |i: usize| (ps[i] - line.p1).dot(d).approx_cmp(&T::zero());
+        let side = |i: usize| dot_sign(ps[i] - line.p1, d);
         if side(i).is_gt() || side(j).is_lt() {
             return Some(0);
         }
@@ -295,18 +329,20 @@ where
     pub fn common_tangents(&self, other: &Self) -> Option<[(usize, usize); 4]>
     where
         T: Signed,
+        Saturating<T>: Mul<Output = Saturating<T>>,
     {
         let (n, m) = (self.ps.len(), other.ps.len());
         if n < 3 || m < 3 {
             return None;
         }
-        let a = |i: usize| self.ps[i % n];
-        let b = |j: usize| other.ps[j % m];
+        let origin = self.ps[0];
+        let a = |i: usize| self.ps[i % n] - origin;
+        let b = |j: usize| other.ps[j % m] - origin;
         let i = self.extreme_index(|p, q| p > q)?;
         let j = other.extreme_index(|p, q| p > q)?;
-        let axis = if a(i).re < b(0).re {
+        let axis = if self.ps[i].re < other.ps[0].re {
             Complex::new(T::one(), T::zero())
-        } else if b(j).re < a(0).re {
+        } else if other.ps[j].re < self.ps[0].re {
             Complex::new(-T::one(), T::zero())
         } else if let Some(d) = separating_normal(n - i, |k| -a(k + i), j, b) {
             d
@@ -315,14 +351,15 @@ where
         };
         let extremes = |h: &Self| {
             let key = |v: Complex<T>| (v.dot(axis), axis.cross(v));
+            let zero = (T::zero(), T::zero());
             (
-                h.extreme_index(|p, q| key(p) < key(q)).unwrap(),
-                h.extreme_index(|p, q| key(p) > key(q)).unwrap(),
+                h.extreme_index(|p, q| key(p - q) < zero).unwrap(),
+                h.extreme_index(|p, q| key(p - q) > zero).unwrap(),
             )
         };
         let ((al, ar), (bl, br)) = (extremes(self), extremes(other));
-        let split = b(bl).dot(axis);
-        if a(ar).dot(axis) >= split {
+        let split = other.ps[bl];
+        if (self.ps[ar] - split).dot(axis) >= T::zero() {
             return None;
         }
         let mut out = [(0, 0); 4];
@@ -344,9 +381,10 @@ where
             while l < r || s < t {
                 let i = l.midpoint(r);
                 let j = s.midpoint(t);
-                let (p, q, u, v) = (a(f(i)), a(f((i + 1).min(r))), b(g(j)), b(g((j + 1).min(t))));
-                let d = (q - p).cross(u - p) * sign;
-                if d > T::zero() {
+                let (p, q) = (self.ps[f(i)], self.ps[f((i + 1).min(r))]);
+                let (u, v) = (other.ps[g(j)], other.ps[g((j + 1).min(t))]);
+                let d = (p - q).cross(u - p) * sign;
+                if d < T::zero() {
                     r = i;
                 } else if (u - q).cross(v - q) * sign > T::zero() {
                     s = j + 1;
@@ -356,9 +394,7 @@ where
                     l = i + 1;
                 } else {
                     let e = (p - q).cross(v - q) * sign;
-                    if d + e == T::zero()
-                        || d * (v.dot(axis) - split) + e * (u.dot(axis) - split) < T::zero()
-                    {
+                    if d == e || product_gt(d, (v - split).dot(axis), e, (u - split).dot(axis)) {
                         l = i + 1;
                     } else {
                         t = j;
@@ -413,25 +449,29 @@ where
             return Some((T::zero(), (ps[n - 1] - ps[0]).norm() / two));
         }
         let (mut min, mut max) = (T::INFINITY, T::zero());
-        let mut support = [0; 3];
+        let mut support = [(0, 0); 3];
         for i in 0..n {
             let b = ps[(i + 1) % n];
             let edge = b - ps[i];
             for (k, d) in [edge, edge.rotate90(), -edge].into_iter().enumerate() {
-                let j = &mut support[k];
+                let (j, start) = &mut support[k];
                 if i == 0 {
-                    *j = (0..n).max_by_key(|&x| TotalOrd(ps[x].dot(d))).unwrap();
+                    *j = (0..n)
+                        .max_by_key(|&x| TotalOrd((ps[x] - ps[0]).dot(d)))
+                        .unwrap();
+                    *start = *j;
                 }
-                while (ps[(*j + 1) % n] - ps[*j]).dot(d) >= T::zero() {
-                    *j = (*j + 1) % n;
+                // Each support makes at most one turn, even if all projections round to a tie.
+                while *j < *start + n && dot_sign(ps[(*j + 1) % n] - ps[*j % n], d).is_ge() {
+                    *j += 1;
                 }
             }
-            let [r, u, l] = support;
+            let [r, u, l] = support.map(|(j, _)| j % n);
             let w = ps[r] - ps[l];
             let h = ps[u] - b;
-            min = min.min(w.dot(edge) * edge.cross(h) / edge.norm());
+            min = min.min((w.dot(edge) * edge.cross(h) / edge.norm()).abs());
             // Maximize (w · d)(d × h) for a unit vector d between support changes.
-            max = max.max((w.cross(h) + w.abs() * h.abs()) / two);
+            max = max.max(w.norm().max(w.cross(h) + w.abs() * h.abs()) / two);
         }
         Some((min, max))
     }
@@ -455,7 +495,7 @@ where
 /// All distinct boundary points, counterclockwise or lexicographic for a segment.
 pub fn convex_hull_boundary<T>(ps: Vec<Complex<T>>) -> Vec<Complex<T>>
 where
-    T: Copy + PartialOrd + Zero + Sub<Output = T> + Mul<Output = T>,
+    T: Copy + PartialOrd + ApproxOrd + Mul<Output = T> + Sub<Output = T>,
 {
     build_hull::<_, true>(ps)
 }
@@ -482,12 +522,14 @@ where
         }
         lower.push(p);
     }
+    let origin = lower[0];
     let mut lines: Vec<(T, T)> = Vec::new();
     for (&a, &b) in lower.iter().zip(&lower[1..]) {
         let d = b - a;
         let floor = d.im.div_euclid(d.re);
         let ceil = -(-d.im).div_euclid(d.re);
         for (s, p) in [(floor, a), (ceil, b)] {
+            let p = p - origin;
             let y = p.im - s * p.re;
             if let Some((u, v)) = lines.last_mut()
                 && s <= *u
@@ -503,8 +545,8 @@ where
     let mut ans = vec![lower[0]];
     for (&(a, b), &(c, d)) in lines.iter().zip(&lines[1..]) {
         let x = (b - d) / (c - a);
-        if ans.last().unwrap().re < x {
-            ans.push(Complex::new(x, a * x + b));
+        if ans.last().unwrap().re < origin.re + x {
+            ans.push(origin + Complex::new(x, a * x + b));
         }
     }
     let end = *lower.last().unwrap();
@@ -527,16 +569,23 @@ where
     T: Signed,
 {
     let one = T::one();
-    let valid = |q: Complex<T>| q.re <= right && inside(q);
     let run = |q: Complex<T>, d: Complex<T>| {
+        let limit = if d.re == T::zero() {
+            T::maximum()
+        } else {
+            (right - q.re) / d.re
+        };
         let (mut lo, mut hi) = (T::zero(), one);
-        while valid(q + d * hi) {
+        while inside(q + d * hi) {
             lo = hi;
-            hi += hi;
+            if hi == limit {
+                return hi;
+            }
+            hi += hi.min(limit - hi);
         }
         while hi - lo > one {
             let mid = lo.midpoint(hi);
-            if valid(q + d * mid) {
+            if inside(q + d * mid) {
                 lo = mid;
             } else {
                 hi = mid;
@@ -548,14 +597,14 @@ where
     while p.re < right {
         let up = Complex::new(T::zero(), one);
         let east = Complex::new(one, T::zero());
-        let (mut a, mut b) = if valid(p + east) {
+        let (mut a, mut b) = if inside(p + east) {
             (east, -up)
         } else {
             (up, east)
         };
         // The two directions form a unimodular basis bracketing the next slope.
-        loop {
-            if valid(p + a + b) {
+        while a.re <= right - p.re - b.re {
+            if inside(p + a + b) {
                 a += b * run(p + a, b);
             } else {
                 let Some(mut hi) = candidate(p + b, a) else {
@@ -570,7 +619,7 @@ where
                         lo = mid;
                     }
                 }
-                if (p + b + a * hi).re > right {
+                if a.re * hi > right - p.re - b.re {
                     break;
                 }
                 b += a * lo;
@@ -584,15 +633,39 @@ where
 
 /// Returns a minimum-slope sum of two lower chains in increasing x order.
 /// Every pairwise sum must have positive x.
+/// For integers, pairwise sums and their cross products with edge vectors must fit in T.
 pub fn minimum_slope_sum<T>(a: &[Complex<T>], b: &[Complex<T>]) -> Option<Complex<T>>
 where
-    T: Copy + Zero + PartialOrd + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
+    T: Copy + ApproxOrd + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
 {
     if a.is_empty() || b.is_empty() {
         return None;
     }
     let (i, j) = slope_pair(a.len(), |i| a[i], b.len(), |j| b[j], false);
     Some(a[i] + b[j])
+}
+
+// Compare a * b > c * d with a, b and d nonnegative.
+fn product_gt<T>(a: T, b: T, c: T, d: T) -> bool
+where
+    T: Signed,
+    Saturating<T>: Mul<Output = Saturating<T>>,
+{
+    let x = (Saturating(a) * Saturating(b)).0;
+    let y = (Saturating(c) * Saturating(d)).0;
+    if x != T::maximum() || y != T::maximum() {
+        return x > y;
+    }
+    // Both products saturated. Compare a/c and d/b, swapping sides after each reciprocal.
+    let (mut a, mut b, mut c, mut d) = (a, c, d, b);
+    loop {
+        let (x, y) = (a / b, c / d);
+        let (r, s) = (a % b, c % d);
+        if x != y || r.is_zero() || s.is_zero() {
+            return (x, r) > (y, s);
+        }
+        (a, b, c, d) = (d, s, b, r);
+    }
 }
 
 // Locate the lower Minkowski edge crossing x=0 in the merged slope order.
@@ -653,9 +726,15 @@ fn slope_pair<T>(
     upper: bool,
 ) -> (usize, usize)
 where
-    T: Copy + Zero + PartialOrd + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
+    T: Copy + ApproxOrd + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
 {
-    let positive = |v: T| if upper { v < T::zero() } else { v > T::zero() };
+    let positive = |a, b| {
+        if upper {
+            orientation(a, b).is_lt()
+        } else {
+            orientation(a, b).is_gt()
+        }
+    };
     let (mut l, mut r, mut s, mut t) = (0, n, 0, m);
     while r - l > 1 || t - s > 1 {
         let i = l.midpoint(r);
@@ -664,29 +743,29 @@ where
         let u = (i > l).then(|| a(i) - a(i - 1));
         let v = (j > s).then(|| b(j) - b(j - 1));
         match (u, v) {
-            (Some(u), Some(v)) if positive(u.cross(v)) => {
-                if positive(v.cross(p)) {
+            (Some(u), Some(v)) if positive(u, v) => {
+                if positive(v, p) {
                     l = i;
                 } else {
                     t = j;
                 }
             }
             (Some(u), Some(_)) => {
-                if positive(u.cross(p)) {
+                if positive(u, p) {
                     s = j;
                 } else {
                     r = i;
                 }
             }
             (Some(u), None) => {
-                if positive(u.cross(p)) {
+                if positive(u, p) {
                     l = i;
                 } else {
                     r = i;
                 }
             }
             (None, Some(v)) => {
-                if positive(v.cross(p)) {
+                if positive(v, p) {
                     s = j;
                 } else {
                     t = j;
@@ -700,37 +779,42 @@ where
 
 fn build_hull<T, const BOUNDARY: bool>(mut ps: Vec<Complex<T>>) -> Vec<Complex<T>>
 where
-    T: Copy + PartialOrd + Zero + Sub<Output = T> + Mul<Output = T>,
+    T: Copy + PartialOrd + ApproxOrd + Mul<Output = T> + Sub<Output = T>,
 {
     ps.sort_unstable_by_key(|&p| TotalOrd(p));
     ps.dedup();
-    if ps.len() <= 2 {
-        ps
-    } else {
-        sorted_hull::<_, BOUNDARY>(ps.iter().copied())
-    }
+    sorted_hull::<_, BOUNDARY>(ps.iter().copied())
 }
 
 fn sorted_hull<T, const BOUNDARY: bool>(
     points: impl DoubleEndedIterator<Item = Complex<T>> + ExactSizeIterator + Clone,
 ) -> Vec<Complex<T>>
 where
-    T: Copy + PartialOrd + Zero + Sub<Output = T> + Mul<Output = T>,
+    T: Copy + PartialOrd + ApproxOrd + Mul<Output = T> + Sub<Output = T>,
 {
     let len = points.len();
     if len <= 2 {
-        return points.collect();
+        let mut hull: Vec<_> = points.collect();
+        hull.dedup_by_key(|p| p.map(Approx));
+        return hull;
     }
     let mut hull: Vec<Complex<T>> = Vec::with_capacity(len + 1);
-    for (upper, mut iter) in [(false, points.clone()), (true, points)] {
+    for (upper, mut iter) in [(false, points.clone()), (true, points.clone())] {
         let start = hull.len();
         while let Some(p) = if upper { iter.next_back() } else { iter.next() } {
             while hull.len() >= start + 2 {
                 let n = hull.len();
                 let a = hull[n - 2];
                 let b = hull[n - 1];
-                let turn = (b - a).cross(p - a);
-                if turn > T::zero() || BOUNDARY && turn == T::zero() {
+                let (u, v) = (b - a, p - a);
+                // Rounding a nonpositive turn to zero cannot make it strictly positive.
+                let keep = if !BOUNDARY && u.re * v.im <= u.im * v.re {
+                    false
+                } else {
+                    let turn = orientation(u, v);
+                    turn.is_gt() || BOUNDARY && turn.is_eq()
+                };
+                if keep {
                     break;
                 }
                 hull.pop();
@@ -742,10 +826,31 @@ where
             && hull.len() == len
             && hull[1..]
                 .iter()
-                .all(|&p| (hull[len - 1] - hull[0]).cross(p - hull[0]) == T::zero())
+                .all(|&p| orientation(hull[len - 1] - hull[0], p - hull[0]).is_eq())
         {
             return hull;
         }
+        hull.pop();
+    }
+    // An almost vertical line may have its y-extrema between the lexicographic endpoints.
+    if hull.len() == 2 && hull[0].re != hull[1].re && hull[0].re.approx_eq(&hull[1].re) {
+        let mut lo = hull[0];
+        let mut hi = hull[1];
+        for p in points {
+            if p.im < lo.im {
+                lo = p;
+            }
+            if p.im > hi.im {
+                hi = p;
+            }
+        }
+        if lo > hi {
+            std::mem::swap(&mut lo, &mut hi);
+        }
+        hull[0] = lo;
+        hull[1] = hi;
+    }
+    if hull.len() == 2 && hull[0].map(Approx) == hull[1].map(Approx) {
         hull.pop();
     }
     hull
@@ -754,7 +859,10 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::geometry::{Approx, Ccw, furthest_pair};
+    use crate::{
+        geometry::{Approx, Ccw, furthest_pair},
+        tools::testutil::grid_subsets,
+    };
     use std::collections::BTreeSet;
 
     type P = Complex<i128>;
@@ -790,16 +898,7 @@ mod tests {
 
     #[test]
     fn test_convex_hull() {
-        let points: Vec<_> = (-1..=1)
-            .flat_map(|x| (-1..=1).map(move |y| P::new(x, y)))
-            .collect();
-        for mask in 0..1usize << points.len() {
-            let ps: Vec<_> = points
-                .iter()
-                .enumerate()
-                .filter(|&(i, _)| mask >> i & 1 != 0)
-                .map(|(_, &p)| p)
-                .collect();
+        for ps in grid_subsets() {
             let expected = strict_hull(ps.clone());
             let repeated: Vec<_> = ps.iter().flat_map(|&p| [p, p]).collect();
             let diameter = ps
@@ -869,13 +968,7 @@ mod tests {
         let points: Vec<_> = (-1..=1)
             .flat_map(|x| (-1..=1).map(move |y| P::new(x, y)))
             .collect();
-        for mask in 0..1usize << points.len() {
-            let ps: Vec<_> = points
-                .iter()
-                .enumerate()
-                .filter(|&(i, _)| mask >> i & 1 != 0)
-                .map(|(_, &p)| p)
-                .collect();
+        for ps in grid_subsets() {
             for factor in -2..=2 {
                 for &by in &points {
                     let expected = strict_hull(ps.iter().map(|&p| p * factor + by).collect());
@@ -901,19 +994,7 @@ mod tests {
 
     #[test]
     fn test_minkowski_sum() {
-        let points: Vec<_> = (-1..=1)
-            .flat_map(|x| (-1..=1).map(move |y| P::new(x, y)))
-            .collect();
-        let sets: Vec<Vec<_>> = (0..1usize << points.len())
-            .map(|mask| {
-                points
-                    .iter()
-                    .enumerate()
-                    .filter(|&(i, _)| mask >> i & 1 != 0)
-                    .map(|(_, &p)| p)
-                    .collect()
-            })
-            .collect();
+        let sets: BTreeSet<Vec<_>> = grid_subsets().map(strict_hull).collect();
         let (left_by, right_by) = (P::new(2, -3), P::new(-5, 1));
         for (p, q) in [(1, 1), (4, 9), (-6, 3), (0, 10)] {
             let left: Vec<_> = sets
@@ -952,22 +1033,34 @@ mod tests {
 
     #[test]
     fn test_convex_queries() {
-        use crate::geometry::Polygon;
-        let ps: Vec<_> = (-1..=1)
-            .flat_map(|x| (-1..=1).map(move |y| P::new(x * 2, y * 2)))
-            .collect();
-        for mask in 0..1 << ps.len() {
-            let hull = ConvexHull::from_points(
-                (0..ps.len())
-                    .filter(|i| mask >> i & 1 != 0)
-                    .map(|i| ps[i])
-                    .collect(),
-            );
+        for ps in grid_subsets() {
+            let hull = ConvexHull::from_points(ps.into_iter().map(|p| p * 2).collect());
             let v = hull.as_slice();
             for x in -3..=3 {
                 for y in -3..=3 {
                     let p = P::new(x, y);
-                    let pos = Polygon(v).locate(p);
+                    let pos = if v.is_empty() {
+                        Containment::Outside
+                    } else if v.len() == 1 {
+                        if v[0] == p {
+                            Containment::Boundary
+                        } else {
+                            Containment::Outside
+                        }
+                    } else if v.len() == 2 && (p - v[0]).dot(p - v[1]) > 0 {
+                        Containment::Outside
+                    } else {
+                        match (0..v.len())
+                            .map(|i| (v[(i + 1) % v.len()] - v[i]).cross(p - v[i]))
+                            .min()
+                            .unwrap()
+                            .cmp(&0)
+                        {
+                            Ordering::Less => Containment::Outside,
+                            Ordering::Equal => Containment::Boundary,
+                            Ordering::Greater => Containment::Inside,
+                        }
+                    };
                     assert_eq!(hull.locate(p), pos, "{p:?} {v:?}");
                     assert_eq!(
                         hull.min_dot_product_index(p).map(|i| v[i].dot(p)),
@@ -1031,8 +1124,9 @@ mod tests {
                         .collect(),
                 )
             };
-            let a = make(P::new(0, 0));
-            let b = make(P::new((trial % 31) - 15, (trial / 31 % 31) - 15));
+            let origin = P::new(i128::MIN + 15, i128::MAX - 25);
+            let a = make(origin);
+            let b = make(origin + P::new((trial % 31) - 15, (trial / 31 % 31) - 15));
             let (p, q) = (a.as_slice(), b.as_slice());
             if p.len() < 3 || q.len() < 3 {
                 continue;
@@ -1059,6 +1153,14 @@ mod tests {
                     .all(|&u| (q[(i + 1) % q.len()] - v).cross(u - v) < 0)
             });
             let tangents = a.common_tangents(&b);
+            let narrow = |h: &ConvexHull<i128>| {
+                ConvexHull::from_sorted_points(
+                    h.as_slice()
+                        .iter()
+                        .map(|&p| ((p - origin) * 3).map(|x| x as i16)),
+                )
+            };
+            assert_eq!(narrow(&a).common_tangents(&narrow(&b)), tangents);
             assert_eq!(tangents.is_some(), disjoint, "{p:?} {q:?}");
             if let Some(t) = tangents {
                 let mut signs = t.map(|(i, j)| (side(i, j, p), side(i, j, q)));
@@ -1083,6 +1185,10 @@ mod tests {
                             let x = i as i128 - n as i128 / 2;
                             if trial == 0 {
                                 P::new(x, x * x)
+                            } else if trial == 1 {
+                                P::new(x, x)
+                            } else if trial == 2 {
+                                P::new(x % 2, x % 3)
                             } else {
                                 P::new(rng.rand(101) as i128, rng.rand(101) as i128)
                             }
@@ -1095,6 +1201,9 @@ mod tests {
                     .flat_map(|c| (0..c).flat_map(move |b| (0..b).map(move |a| area([a, b, c]))))
                     .max();
                 assert_eq!(h.max_area_triangle().map(area), expected);
+                let scaled =
+                    ConvexHull::from_points(ps.iter().map(|p| p.map(|x| x as i32 * 100)).collect());
+                assert_eq!(scaled.max_area_triangle().map(area), expected);
             }
         }
     }
@@ -1103,8 +1212,8 @@ mod tests {
     fn test_minimum_slope() {
         use crate::tools::Xorshift;
         let mut rng = Xorshift::default();
-        for n in 1..=32 {
-            for m in 1..=32 {
+        for n in 0..=32 {
+            for m in 0..=32 {
                 let mut chain = |n| {
                     let mut y = rng.rand(100) as i128 - 50;
                     let mut slope = -20;
@@ -1117,6 +1226,10 @@ mod tests {
                         .collect::<Vec<_>>()
                 };
                 let (a, b) = (chain(n), chain(m));
+                if n == 0 || m == 0 {
+                    assert_eq!(minimum_slope_sum(&a, &b), None);
+                    continue;
+                }
                 let result = minimum_slope_sum(&a, &b).unwrap();
                 assert!(a.iter().any(|&x| b.contains(&(result - x))));
                 assert!(
@@ -1139,7 +1252,10 @@ mod tests {
                         ConvexHull::from_points(
                             (0..n)
                                 .map(|_| {
-                                    Complex::new(rng.rand(10) as f64 + dx, rng.rand(10) as f64)
+                                    Complex::new(
+                                        (rng.rand(10) as f64 + dx) / 10.,
+                                        rng.rand(10) as f64 / 10.,
+                                    )
                                 })
                                 .collect(),
                         )
@@ -1173,6 +1289,13 @@ mod tests {
     #[test]
     fn test_integer_slopes() {
         use crate::tools::Xorshift;
+        let x = 4_000_000_000_000_000_000i64;
+        let ps = vec![
+            Complex::new(x, 0),
+            Complex::new(x + 1, 3),
+            Complex::new(x + 2, 10),
+        ];
+        assert_eq!(lower_integer_hull(ps.clone()), ps);
         let mut rng = Xorshift::default();
         for n in 0..=30 {
             for _ in 0..50 {
@@ -1203,7 +1326,7 @@ mod tests {
         let mut rng = Xorshift::default();
         for n in 1..=35 {
             let ps: Vec<_> = (0..n)
-                .map(|_| Complex::new(rng.rand(20) as f64, rng.rand(20) as f64))
+                .map(|_| Complex::new(rng.rand(200) as f64 / 10., rng.rand(200) as f64 / 10.))
                 .collect();
             let hull = ConvexHull::from_points(ps.clone());
             let (min, max) = hull.enclosing_rectangle_areas().unwrap();
@@ -1239,6 +1362,11 @@ mod tests {
 
     #[test]
     fn test_lattice_hull() {
+        let zero = Complex::new(0, 0);
+        assert_eq!(
+            lower_lattice_hull(zero, i64::MAX, |p| p.im >= 0, |_, _| None),
+            [zero, Complex::new(i64::MAX, 0)]
+        );
         for m in 1..=20i128 {
             for b in -8..=8 {
                 let y = |x: i128| -(-(x * x + b * x)).div_euclid(m);
@@ -1263,6 +1391,143 @@ mod tests {
                     })
                     .collect();
                 assert_eq!(ans, exp);
+            }
+        }
+    }
+
+    #[test]
+    fn decimal_boundary() {
+        use crate::tools::testutil::{decimal_frames, for_float};
+        for_float!(|f, value, tol| {
+            for [o, u, v] in decimal_frames() {
+                let p = |i: i32, j: i32| {
+                    Complex::new(0, 1)
+                        .map(|k: usize| f(f64::from(o[k] + i * u[k] + j * v[k]) / 10.))
+                };
+                let [a, b, c, d] = [-2, -1, 0, 2].map(|i| p(i, 0));
+                let mut sorted = [a, b, c, d];
+                if d < a {
+                    sorted.reverse();
+                }
+                for hull in [
+                    ConvexHull::from_points(vec![b, d, a, c, d, b]),
+                    ConvexHull::from_sorted_points(sorted.into_iter()),
+                ] {
+                    let (min, max) = hull.enclosing_rectangle_areas().unwrap();
+                    let expected = (f64::from(u[0]).powi(2) + f64::from(u[1]).powi(2)) * 0.08;
+                    assert!(
+                        value(min).abs() <= tol
+                            && (value(max) - expected).abs() <= tol * (1. + expected)
+                    );
+                    for t in sorted {
+                        assert_eq!(hull.locate(t), Containment::Boundary);
+                    }
+                    assert_eq!(hull.as_slice(), &[sorted[0], sorted[3]]);
+                }
+                assert_eq!(convex_hull_boundary(vec![b, d, a, c, b]), sorted);
+                let h = ConvexHull::from_points(vec![p(0, 2), a, b, c, d]);
+                let tip = p(0, 2);
+                let mut expected = [a, d, tip];
+                if u[0] * v[1] < u[1] * v[0] {
+                    expected.swap(1, 2);
+                }
+                let first = if tip < sorted[0] { tip } else { sorted[0] };
+                let i = expected.iter().position(|&p| p == first).unwrap();
+                expected.rotate_left(i);
+                assert_eq!(h.as_slice(), &expected);
+                for q in sorted {
+                    assert_eq!(h.locate(q), Containment::Boundary);
+                }
+                assert_eq!(h.locate(p(0, 1)), Containment::Inside);
+                assert_eq!(h.locate(p(0, -1)), Containment::Outside);
+            }
+        });
+    }
+
+    #[test]
+    fn decimal_queries() {
+        use crate::tools::testutil::{for_float, integer_cases};
+        for_float!(|f, value, tol| {
+            for k in integer_cases(1..=10000i32) {
+                let s = f64::from(k) / 10.;
+                let p = |x: i32, y: i32| Complex::new(f(f64::from(x) * s), f(f64::from(y) * s));
+                let mut h = ConvexHull::from_points(vec![
+                    p(1, 0),
+                    p(4, 0),
+                    p(4, 2),
+                    p(1, 2),
+                    p(1, 2),
+                    p(3, 0),
+                ]);
+                let check =
+                    |v, expected: f64| assert!((value(v) - expected).abs() <= tol * expected);
+                check(h.squared_diameter().unwrap(), 13. * s * s);
+                let (a, b) = h.diameter_pair().unwrap();
+                check((b - a).norm(), 13. * s * s);
+                let (min, max) = h.enclosing_rectangle_areas().unwrap();
+                check(min, 6. * s * s);
+                check(max, 12.5 * s * s);
+                let v = p(1, 2);
+                assert_eq!(h.min_dot_product_index(v), Some(0));
+                assert_eq!(h.max_dot_product_index(v), Some(2));
+                assert_eq!(h.visible_range(p(5, 1)), Some((1, 2)));
+                assert_eq!(h.visible_range(p(3, 1)), None);
+                for i in 0..=5 {
+                    let expected = match i {
+                        1 | 4 => None,
+                        2 | 3 => Some(2),
+                        _ => Some(0),
+                    };
+                    assert_eq!(
+                        h.count_boundary_intersections(&Line::new(p(i, 0), p(i, 1))),
+                        expected
+                    );
+                }
+                let a = [p(1, 1), p(2, 0), p(3, 2)];
+                check(minimum_slope_sum(&a, &a).unwrap().re, 4. * s);
+                let mut q = h.minkowski_sum(&h);
+                h.scale(f(2.));
+                assert_eq!(q.as_slice().len(), 4);
+                for (&a, &b) in h.as_slice().iter().zip(q.as_slice()) {
+                    assert!(value((b - a).abs()) <= tol * s);
+                }
+                q.translate(p(7, 0));
+                check(q.distance(&h).unwrap(), s);
+            }
+        });
+    }
+
+    #[test]
+    fn collinear_triples() {
+        for k in 1..=1024 {
+            for points in [
+                [(-74, -222), (0, -74), (37, 0)],
+                [(-80, 18), (-50, 30), (100, 90)],
+            ] {
+                let [a, b, c] = points
+                    .map(|(x, y)| Complex::new(f64::from(x * k) / 100., f64::from(y * k) / 100.));
+                let h = ConvexHull::from_points(vec![c, b, a]);
+                assert_eq!(h.locate(c), Containment::Boundary);
+                let (min, max) = h.enclosing_rectangle_areas().unwrap();
+                assert_eq!(min, 0.);
+                assert!((max - (c - a).norm() / 2.).abs() <= 1e-8);
+            }
+        }
+    }
+
+    #[test]
+    fn compare_products() {
+        use crate::tools::testutil::integer_cases;
+        for d in integer_cases(0i8..=i8::MAX) {
+            for e in integer_cases(i8::MIN..=i8::MAX) {
+                for u in 0..=i8::MAX {
+                    for v in 0..=i8::MAX {
+                        assert_eq!(
+                            product_gt(d, v, e, u),
+                            i128::from(d) * i128::from(v) > i128::from(e) * i128::from(u)
+                        );
+                    }
+                }
             }
         }
     }

@@ -35,6 +35,7 @@ where
     T: Signed,
 {
     /// Primitive direction and signed offset, or None for coincident endpoints.
+    /// Products of direction components with absolute coordinates and their difference must fit in T.
     pub fn normalized_key(&self) -> Option<(Complex<T>, T)> {
         let d = (self.p2 - self.p1).slope_key()?;
         Some((d, d.cross(self.p1)))
@@ -80,9 +81,27 @@ mod tests {
                 assert_eq!(e == f, (a == c && b == d) || (a == d && b == c));
             }
         }
-        let v = Complex::new(i8::MIN, 0);
-        assert_eq!(v.primitive_direction(), Some(Complex::new(-1, 0)));
-        let v = Complex::new(i8::MIN, 1);
-        assert_eq!(v.slope_key(), Some(v));
+        for x in i8::MIN..=i8::MAX {
+            for y in i8::MIN..=i8::MAX {
+                let v = Complex::new(x, y);
+                let (a, b) = (i128::from(x), i128::from(y));
+                let (mut g, mut r) = (a.abs(), b.abs());
+                while r != 0 {
+                    (g, r) = (r, g % r);
+                }
+                let expected = (g != 0).then(|| Complex::new(a / g, b / g));
+                assert_eq!(v.primitive_direction().map(|p| p.map(i128::from)), expected);
+                assert_eq!(
+                    v.slope_key().map(|p| p.map(i128::from)),
+                    expected.map(
+                        |p| if p < Complex::new(0, 0) && p.re != -128 && p.im != -128 {
+                            -p
+                        } else {
+                            p
+                        }
+                    )
+                );
+            }
+        }
     }
 }

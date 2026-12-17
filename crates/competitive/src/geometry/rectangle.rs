@@ -1,4 +1,4 @@
-use super::{TotalOrd, Zero};
+use super::{ApproxOrd, TotalOrd, Zero};
 use std::{
     collections::BTreeMap,
     ops::{Add, Mul, Sub},
@@ -26,24 +26,26 @@ where
 }
 
 /// Allows rotation and contact with the boundary.
+/// For integers, products of four side lengths and their sums must fit in T.
 pub fn rectangle_fits<T>(inner: (T, T), outer: (T, T)) -> bool
 where
-    T: Copy + PartialOrd + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
+    T: Copy + ApproxOrd + PartialOrd + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
 {
     let order = |(a, b)| if a < b { (b, a) } else { (a, b) };
     let (a, b) = order(inner);
     let (x, y) = order(outer);
-    if b > y {
+    let fits = |a: T, b: T| a <= b || a.approx_cmp(&b).is_le();
+    if !fits(b, y) {
         return false;
     }
-    if a <= x {
+    if fits(a, x) {
         return true;
     }
     // At simultaneous contact, the cosine and sine are u/d and v/d.
     let d = a * a - b * b;
     let u = a * x - b * y;
     let v = a * y - b * x;
-    d * d <= u * u + v * v
+    fits(d * d, u * u + v * v)
 }
 
 /// Union of rectangles with a common lower left corner at the origin.
@@ -107,6 +109,7 @@ where
     }
 }
 
+/// The union volume and the areas of its horizontal sections must fit in T.
 pub fn origin_cuboid_union_volume<T>(boxes: &mut [(T, T, T)]) -> T
 where
     T: Copy + Ord + Zero + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
@@ -115,6 +118,9 @@ where
     let mut union = OriginRectangleUnion::default();
     let mut volume = T::zero();
     for &(x, y, z) in boxes.iter().rev() {
+        if z == T::zero() {
+            break;
+        }
         let before = union.area();
         volume = volume + (union.insert(x, y) - before) * z;
     }
@@ -128,25 +134,68 @@ mod tests {
 
     #[test]
     fn test_interval_union() {
+        use crate::tools::testutil::for_float;
         let intervals: Vec<_> = (-3..=3)
             .flat_map(|a| (a..=3).map(move |b| (a, b)))
             .collect();
-        for input in exhaustive_sequences(intervals, 0..=4) {
+        for mut input in exhaustive_sequences(intervals, 0..=4) {
             let expected = (-3..3)
                 .filter(|&x| input.iter().any(|&(a, b)| a <= x && x < b))
                 .count();
-            let mut sections: Vec<_> = input
-                .iter()
-                .map(|&(a, b)| (a as f64 / 2.0, b as f64 / 2.0))
-                .collect();
-            assert_eq!(interval_union_length(&mut sections), expected as f64 / 2.0);
+            assert_eq!(interval_union_length(&mut input), expected as i32);
+            input.reverse();
+            for_float!(|f, value, _tol| {
+                let mut sections: Vec<_> = input
+                    .iter()
+                    .map(|&(a, b)| (f(a as f64 / 2.), f(b as f64 / 2.)))
+                    .collect();
+                assert_eq!(
+                    value(interval_union_length(&mut sections)),
+                    expected as f64 / 2.
+                );
+            });
         }
     }
 
     #[test]
     fn test_rotation() {
         // Both sides touch at cos θ = 4/5, sin θ = 3/5.
-        assert!(rectangle_fits((20, 5), (19, 16)));
+        use crate::tools::testutil::{for_float, integer_cases};
+        for k in integer_cases(1..=50000000i128) {
+            for j in -1..=1 {
+                assert_eq!(
+                    rectangle_fits((20 * k, 5 * k), (19 * k + j, 16 * k)),
+                    j >= 0
+                );
+            }
+        }
+        for_float!(|f, _value, _tol| {
+            for k in integer_cases(1..=10000i32) {
+                let s = f64::from(k) / 10.;
+                for j in -1..=1 {
+                    assert_eq!(
+                        rectangle_fits(
+                            (f(20. * s), f(5. * s)),
+                            (f((19. + f64::from(j) / 10.) * s), f(16. * s))
+                        ),
+                        j >= 0
+                    );
+                }
+            }
+        });
+        for a in integer_cases(0..=181i32) {
+            for b in integer_cases(0..=a) {
+                for x in integer_cases(b..=a) {
+                    for y in integer_cases(b..=x) {
+                        let [u, v, w, h] = [a, b, x, y].map(i128::from);
+                        let expected = u <= w
+                            || (u * u - v * v).pow(2)
+                                <= (u * u + v * v) * (w * w + h * h) - 4 * u * v * w * h;
+                        assert_eq!(rectangle_fits((a, b), (x, y)), expected);
+                    }
+                }
+            }
+        }
         for a in 1..=12 {
             for b in 1..=a {
                 for x in 1..=12 {
@@ -185,6 +234,8 @@ mod tests {
                     })
                     .sum();
                 assert_eq!(union.insert(x, y), area);
+                assert_eq!(union.area(), area);
+                assert_eq!(union.insert(x, y), area);
                 for i in 0..12 {
                     for j in 0..12 {
                         assert_eq!(
@@ -199,6 +250,7 @@ mod tests {
 
     #[test]
     fn test_cuboid_union() {
+        assert_eq!(origin_cuboid_union_volume(&mut [(i64::MAX, 2, 0)]), 0);
         let mut rng = Xorshift::default();
         for n in 0..=100 {
             let mut boxes: Vec<_> = (0..n)

@@ -309,49 +309,52 @@ mod tests {
 
     #[test]
     fn test_location() {
-        let ps = [
-            P::new(0, 0),
-            P::new(6, 0),
-            P::new(6, 6),
-            P::new(0, 6),
-            P::new(3, 3),
-        ];
-        let edges = [
-            (0, 1),
-            (2, 1),
-            (2, 3),
-            (0, 3),
-            (4, 0),
-            (1, 4),
-            (2, 4),
-            (4, 3),
-        ];
-        let f = PlanarFaces::new(&ps, &edges);
-        let index = PointLocation::new(&ps, &edges, &f);
-        for x in -1..=7 {
-            for y in -1..=7 {
-                let p = P::new(x, y);
-                let expected = if let Some(i) = ps.iter().position(|&q| q == p) {
-                    PlanarLocation::Vertex(i)
-                } else if let Some(i) = edges
-                    .iter()
-                    .position(|&(a, b)| LineSegment::new(ps[a], ps[b]).contains(p))
-                {
-                    PlanarLocation::Edge(i)
-                } else {
-                    PlanarLocation::Face(
-                        f.vertices
-                            .iter()
-                            .position(|v| {
-                                v.len() == 3
-                                    && v.iter()
-                                        .zip(v.iter().cycle().skip(1))
-                                        .all(|(&a, &b)| (ps[b] - ps[a]).cross(p - ps[a]) > 0)
-                            })
-                            .unwrap_or(0),
-                    )
-                };
-                assert_eq!(index.locate(p), expected, "{p:?}");
+        let mut rng = Xorshift::default();
+        for r in 1..=36 {
+            let o = P::new(-r * 5, r * 7);
+            let ps = [(-r, -r), (r, -r), (r, r), (-r, r), (0, 0)].map(|(x, y)| o + P::new(x, y));
+            let mut edges = [
+                (0, 1),
+                (2, 1),
+                (2, 3),
+                (0, 3),
+                (4, 0),
+                (1, 4),
+                (2, 4),
+                (4, 3),
+            ];
+            for edge in &mut edges {
+                if rng.rand(2) == 0 {
+                    *edge = (edge.1, edge.0);
+                }
+            }
+            rng.shuffle(&mut edges);
+            let f = PlanarFaces::new(&ps, &edges);
+            let index = PointLocation::new(&ps, &edges, &f);
+            for x in -r - 1..=r + 1 {
+                for y in -r - 1..=r + 1 {
+                    let p = o + P::new(x, y);
+                    let expected = if let Some(i) = ps.iter().position(|&q| q == p) {
+                        PlanarLocation::Vertex(i)
+                    } else if let Some(i) = edges.iter().position(|&(a, b)| {
+                        (ps[a] - p).cross(ps[b] - p) == 0 && (ps[a] - p).dot(ps[b] - p) <= 0
+                    }) {
+                        PlanarLocation::Edge(i)
+                    } else {
+                        PlanarLocation::Face(
+                            f.vertices
+                                .iter()
+                                .position(|v| {
+                                    v.len() == 3
+                                        && v.iter()
+                                            .zip(v.iter().cycle().skip(1))
+                                            .all(|(&a, &b)| (ps[b] - ps[a]).cross(p - ps[a]) > 0)
+                                })
+                                .unwrap_or(0),
+                        )
+                    };
+                    assert_eq!(index.locate(p), expected, "{p:?}");
+                }
             }
         }
     }
@@ -371,7 +374,10 @@ mod tests {
                     s.p1 != s.p2
                         && !(s.direction().cross(t.direction()) == 0
                             && s.direction().dot(t.direction()) < 0)
-                        && (i + 2..n).all(|j| (i == 0 && j == n - 1) || !s.intersects(&edge(j)))
+                        && (i + 2..n).all(|j| {
+                            (i == 0 && j == n - 1)
+                                || !crate::tools::testutil::segments_intersect(s, edge(j))
+                        })
                 });
                 assert_eq!(Polygon(&ps).is_simple(), expected, "{ps:?}");
             }
@@ -395,7 +401,7 @@ mod tests {
                             }
                             let u = LineSegment::new(ps[i], ps[i + 1]);
                             let v = LineSegment::new(ps[j], ps[(j + 1) % n]);
-                            if u.intersects(&v)
+                            if crate::tools::testutil::segments_intersect(u, v)
                                 && u.direction().cross(v.p1 - u.p1) != 0
                                 && u.direction().cross(v.p2 - u.p1) != 0
                                 && v.direction().cross(u.p1 - v.p1) != 0
@@ -424,7 +430,7 @@ mod tests {
                     assert!(area > 0, "{ps:?} {i} {j} {k}");
                     sum += area;
                 }
-                assert_eq!(sum, Polygon(&ps).twice_signed_area());
+                assert_eq!(sum, (0..n).map(|i| ps[i].cross(ps[(i + 1) % n])).sum());
             }
         }
     }

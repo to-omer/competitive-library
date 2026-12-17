@@ -284,7 +284,7 @@ mod tests {
         }
 
         let mut rng = Xorshift::default();
-        for n in [5, 6, 7, 61, 62, 63, 509, 510, 511] {
+        for n in [8, 64, 512].into_iter().flat_map(|k| k - 3..=k + 1) {
             for _ in 0..24 {
                 let y = |i: u64| i * 8_000_001;
                 let mut rectangles = vec![(0, 0, 3, y(1)), (3, y(1), 4, y(2))];
@@ -315,5 +315,44 @@ mod tests {
                 assert_eq!(area_of_union_of_rectangles(&rectangles), expected);
             }
         }
+    }
+
+    #[test]
+    fn block_boundaries() {
+        use crate::tools::testutil::integer_cases;
+        for n in integer_cases(1..=4097i32).chain([4095, 4096]) {
+            let rects: Vec<_> = (0..n)
+                .flat_map(|i| {
+                    let y = i32::MIN + i;
+                    [(0, y, 2, y + 1), (1, y, 3, y + 1), (0, y, 2, y + 1)]
+                })
+                .collect();
+            assert_eq!(area_of_union_of_rectangles(&rects), 3 * n);
+        }
+    }
+
+    #[test]
+    fn coordinate_limits() {
+        use crate::tools::testutil::integer_cases;
+        macro_rules! check {
+            ($($t:ty),*) => {$(
+                for x in integer_cases(<$t>::MIN..=<$t>::MAX - 5) {
+                    for y in [<$t>::MIN, <$t>::MAX - 5] {
+                        for i in 0..=3 {
+                            let rects = [
+                                (x, y, x + 3, y + 2),
+                                (x + i, y + 1, x + i + 2, y + 4),
+                                (x, y, x + 3, y + 2),
+                            ];
+                            let expected = 12 - (3 - i).min(2) as i128;
+                            assert_eq!(area_of_union_of_rectangles(&rects) as i128, expected);
+                        }
+                    }
+                }
+            )*};
+        }
+        check!(
+            i8, i16, i32, i64, i128, isize, u8, u16, u32, u64, u128, usize
+        );
     }
 }

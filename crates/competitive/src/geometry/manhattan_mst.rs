@@ -3,6 +3,7 @@ use super::{
 };
 use std::ops::{Add, Neg, Sub};
 
+/// The total tree weight must fit in T.
 pub fn manhattan_mst<T>(ps: &[Complex<T>]) -> (T, Vec<(usize, usize)>)
 where
     T: Copy
@@ -22,6 +23,7 @@ where
     for transpose in [false, true] {
         order.clear();
         order.extend(ps.iter().enumerate().map(|(i, &p)| {
+            let p = p - ps[0];
             let p = if transpose { p.transpose() } else { p };
             (p.im, p.re, i)
         }));
@@ -62,4 +64,22 @@ where
         }
     }
     (weight, tree)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tools::testutil::{check_spanning_tree, point_sets};
+
+    #[test]
+    fn tree_weight() {
+        for ps in point_sets() {
+            let (weight, edges) = manhattan_mst(&ps);
+            let expected = check_spanning_tree(ps.len(), &edges, |i, j| {
+                let d = ps[i].map(i128::from) - ps[j].map(i128::from);
+                d.re.abs() + d.im.abs()
+            });
+            assert_eq!(i128::from(weight), expected);
+        }
+    }
 }

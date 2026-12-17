@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 
 /// Reports up to limit intersecting pairs, including endpoint contacts and overlaps.
 /// O((n + output) log² n) for integer coordinates.
+/// Products of three coordinate differences and their sums must fit in T.
 pub fn intersecting_segment_pairs<T>(
     segments: &[LineSegment<T>],
     limit: usize,
@@ -166,12 +167,22 @@ mod tests {
     #[test]
     fn test_pairs() {
         let mut rng = Xorshift::default();
-        for n in 0..=50 {
+        for (n, kind) in (0..=80).flat_map(|n| (0..4).map(move |k| (n, k))) {
             let mut point = || P::new(rng.rand(5) as i64, rng.rand(5) as i64);
-            let seg: Vec<_> = (0..n).map(|_| LineSegment::new(point(), point())).collect();
+            let seg: Vec<_> = (0..n)
+                .map(|i| {
+                    let t = i as i64;
+                    match kind {
+                        0 => LineSegment::new(point(), point()),
+                        1 => LineSegment::new(P::new(t, 1), P::new(-t, -1)),
+                        2 => LineSegment::new(P::new(1, t % 3), P::new(1, t % 7)),
+                        _ => LineSegment::new(P::new(t, 0), P::new(t, 0)),
+                    }
+                })
+                .collect();
             let expected: BTreeSet<_> = (0..n)
                 .flat_map(|i| (i + 1..n).map(move |j| (i, j)))
-                .filter(|&(i, j)| seg[i].intersects(&seg[j]))
+                .filter(|&(i, j)| crate::tools::testutil::segments_intersect(seg[i], seg[j]))
                 .collect();
             for k in [0, 1, n, n * n] {
                 let got = intersecting_segment_pairs(&seg, k);

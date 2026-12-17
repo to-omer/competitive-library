@@ -8,6 +8,158 @@ use crate::{
 };
 use std::ops::RangeInclusive;
 
+pub fn grid_subsets() -> impl Iterator<Item = Vec<crate::num::Complex<i128>>> {
+    use crate::num::Complex;
+    (0..512).map(|mask| {
+        (0..9)
+            .filter(|i| mask >> i & 1 != 0)
+            .map(|i| Complex::new(i / 3 - 1, i % 3 - 1))
+            .collect()
+    })
+}
+
+pub fn segments_intersect(
+    s: crate::geometry::LineSegment<i64>,
+    t: crate::geometry::LineSegment<i64>,
+) -> bool {
+    use crate::num::Complex;
+    let [a, b, c, d] = [s.p1, s.p2, t.p1, t.p2].map(|p| p.map(i128::from));
+    let straddles = |a: Complex<i128>, b: Complex<i128>, c, d| {
+        (b - a).cross(c - a).signum() * (b - a).cross(d - a).signum() <= 0
+    };
+    let overlap = |a: i128, b: i128, c: i128, d: i128| a.min(b) <= c.max(d) && c.min(d) <= a.max(b);
+    overlap(a.re, b.re, c.re, d.re)
+        && overlap(a.im, b.im, c.im, d.im)
+        && straddles(a, b, c, d)
+        && straddles(c, d, a, b)
+}
+
+pub fn point_sets() -> impl Iterator<Item = Vec<crate::num::Complex<i16>>> {
+    use crate::num::Complex;
+    let mut rng = Xorshift::default();
+    integer_cases(0..=72usize)
+        .chain([19, 20, 21, 31, 32, 33, 63, 64, 65])
+        .flat_map(|n| (0..5).map(move |kind| (n, kind)))
+        .map(move |(n, kind)| {
+            let mut ps: Vec<_> = (0..n)
+                .map(|i| {
+                    let t = (i % 21) as i16 - 10;
+                    let (x, y) = match kind {
+                        0 => (0, 0),
+                        1 => (t, t),
+                        2 => (0, t),
+                        3 => [
+                            (3, 4),
+                            (-3, 4),
+                            (-3, -4),
+                            (3, -4),
+                            (0, 5),
+                            (5, 0),
+                            (0, -5),
+                            (-5, 0),
+                        ][i % 8],
+                        _ => rng.random((-10..=10, -10..=10)),
+                    };
+                    Complex::new(i16::MIN + 10 + x, i16::MAX - 10 + y)
+                })
+                .collect();
+            rng.shuffle(&mut ps);
+            ps
+        })
+}
+
+pub fn check_spanning_tree(
+    n: usize,
+    edges: &[(usize, usize)],
+    cost: impl Fn(usize, usize) -> i128,
+) -> i128 {
+    assert_eq!(edges.len(), n.saturating_sub(1));
+    if n == 0 {
+        return 0;
+    }
+    let mut components: Vec<_> = (0..n).collect();
+    let mut weight = 0;
+    for &(i, j) in edges {
+        let (a, b) = (components[i], components[j]);
+        assert_ne!(a, b);
+        for v in &mut components {
+            if *v == a {
+                *v = b;
+            }
+        }
+        weight += cost(i, j);
+    }
+    let mut best = vec![i128::MAX; n];
+    best[0] = 0;
+    let mut expected = 0;
+    for _ in 0..n {
+        let i = (0..n)
+            .filter(|&i| best[i] >= 0)
+            .min_by_key(|&i| best[i])
+            .unwrap();
+        expected += best[i];
+        best[i] = -1;
+        for (j, d) in best.iter_mut().enumerate() {
+            *d = (*d).min(cost(i, j));
+        }
+    }
+    assert_eq!(weight, expected);
+    weight
+}
+
+// Coordinates in tenths. Each row gives an origin and two independent directions.
+pub fn decimal_frames() -> impl Iterator<Item = [[i32; 3]; 3]> {
+    let mut rng = Xorshift::default();
+    [1, 10, 100, 1000, 10000]
+        .into_iter()
+        .flat_map(|s| (0..512usize).map(move |i| (s, i)))
+        .map(move |(s, i)| {
+            let mut n = || -> i32 { rng.random(s..=2 * s) };
+            let sign = |bit: usize| if i & (1 << bit) == 0 { 1 } else { -1 };
+            let o = [0, 1, 2].map(|k| sign(k) * n());
+            let mut u = [sign(3) * n(), sign(4) * n(), -n()];
+            let mut v = [-sign(4) * n(), sign(3) * n(), n()];
+            if i & 64 != 0 {
+                let axis = (i >> 7) & 1;
+                u[axis] = 0;
+                v[1 - axis] = 0;
+                if i & 256 != 0 {
+                    u[2] = 0;
+                    v[2] = 0;
+                }
+            }
+            [o, u, v.map(|x| sign(5) * x)]
+        })
+}
+
+macro_rules! for_float {
+    (|$from:ident, $to:ident, $tol:ident $(, $eps:ident)?| $body:block) => {{
+        use $crate::num::WithEpsilon;
+        {
+            let $from = |x: f64| x;
+            let $to = |x: f64| x;
+            let $tol = 1e-8_f64;
+            $(let $eps = 1e-8_f64;)?
+            $body
+        }
+        {
+            let $from = |x: f64| x as f32;
+            let $to = |x: f32| f64::from(x);
+            let $tol = 1e-4_f64;
+            $(let $eps = 1e-8_f64;)?
+            $body
+        }
+        {
+            let $from = WithEpsilon::<f64, { 4e-8_f64.to_bits() }>;
+            let $to = |x: WithEpsilon<f64, { 4e-8_f64.to_bits() }>| x.0;
+            let $tol = 4e-8_f64;
+            $(let $eps = 4e-8_f64;)?
+            $body
+        }
+    }};
+}
+pub(crate) use for_float;
+
 // Enumerates the complete Cartesian power for each requested length.
 // The caller chooses the alphabet and exhaustive bound (zero includes the empty sequence).
 pub fn exhaustive_sequences<I>(

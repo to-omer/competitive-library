@@ -31,6 +31,7 @@ where
     }
 
     /// Results in query order.
+    /// In integer rings, sums of weight times both absolute coordinates must fit in R::T.
     pub fn execute(self) -> Vec<R::T>
     where
         R: Ring<Additive: Invertible>,
@@ -138,8 +139,8 @@ mod tests {
             .iter()
             .flat_map(|&(l, d, r, u)| (-1..=1i64).map(move |w| (l, d, r, u, w)))
             .collect();
-        let boundaries =
-            [1, i64::MIN, i64::MAX].map(|weight| vec![(0, 0, u32::MAX, u32::MAX, weight)]);
+        let boundaries = crate::tools::testutil::integer_cases(i64::MIN..=i64::MAX)
+            .map(|weight| vec![(0, 0, u32::MAX, u32::MAX, weight)]);
         let queries: Vec<_> = rectangles
             .iter()
             .copied()

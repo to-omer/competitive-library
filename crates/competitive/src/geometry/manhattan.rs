@@ -10,6 +10,9 @@ where
     T: Copy + Ord + Bounded + Add<Output = T> + Sub<Output = T> + Neg<Output = T>,
 {
     let mut answer = vec![None; queries.len()];
+    let Some(&origin) = targets.first() else {
+        return answer;
+    };
     let mut events = Vec::with_capacity(queries.len() + targets.len());
     let mut ys = Vec::with_capacity(targets.len());
     for sx in [false, true] {
@@ -17,7 +20,8 @@ where
             events.clear();
             ys.clear();
             for (is_query, points) in [(false, targets), (true, queries)] {
-                for (i, p) in points.iter().enumerate() {
+                for (i, &p) in points.iter().enumerate() {
+                    let p = p - origin;
                     let x = if sx { -p.re } else { p.re };
                     let y = if sy { -p.im } else { p.im };
                     events.push((x, is_query, y, i));
@@ -52,10 +56,26 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::Xorshift;
+    use crate::tools::{Xorshift, testutil::point_sets};
 
     #[test]
     fn test_neighbors() {
+        for ps in point_sets() {
+            let (a, b) = ps.split_at(ps.len() / 2);
+            let answers = manhattan_nearest_neighbors(a, b);
+            assert_eq!(answers.len(), a.len());
+            for (p, got) in a.iter().zip(answers) {
+                let expected = b
+                    .iter()
+                    .enumerate()
+                    .map(|(j, q)| {
+                        let d = p.map(i128::from) - q.map(i128::from);
+                        (d.re.abs() + d.im.abs(), j)
+                    })
+                    .min();
+                assert_eq!(got.map(|(d, j)| (i128::from(d), j)), expected);
+            }
+        }
         let mut rng = Xorshift::default();
         for n in 0..=60 {
             let mut points = |m| {

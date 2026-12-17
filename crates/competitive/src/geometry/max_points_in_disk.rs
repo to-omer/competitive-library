@@ -1,4 +1,4 @@
-use super::{Ccwable, Complex, Float, Signed};
+use super::{Approx, Ccwable, Complex, Float, Signed};
 use std::cmp::Ordering;
 
 pub fn max_points_in_disk<T>(ps: &[Complex<T>], radius: T) -> usize
@@ -12,14 +12,13 @@ where
         let mut count = 0;
         for &q in ps {
             let v = q - p;
-            if p == q {
+            if p.map(Approx) == q.map(Approx) {
                 count += 1;
                 continue;
             }
             let d = v.abs();
             let diameter = radius + radius;
-            if d > diameter + T::EPSILON * (d + diameter + p.abs() + q.abs()) || radius == T::zero()
-            {
+            if v.norm().approx_cmp(&(diameter * diameter)).is_gt() || radius.approx_eq(&T::zero()) {
                 continue;
             }
             let angle = (d / diameter).min(T::one()).acos();
@@ -49,6 +48,7 @@ where
     best
 }
 
+/// Products of six coordinate differences or diameters and their sums must fit in T.
 pub fn max_points_in_disk_integer<T>(ps: &[Complex<T>], radius: T) -> usize
 where
     T: Signed,
@@ -138,20 +138,24 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{geometry::Circle, tools::Xorshift};
+    use crate::tools::{
+        Xorshift,
+        testutil::{for_float, integer_cases},
+    };
 
     type P = Complex<f64>;
 
     #[test]
     fn test_disk_coverage() {
-        assert_eq!(
-            max_points_in_disk(&[P::new(0.7, 0.7), P::new(0.8, 0.7)], 0.05),
-            2
-        );
-        assert_eq!(
-            max_points_in_disk(&[P::new(0., 0.7), P::new(0.3, 1.1)], 0.25),
-            2
-        );
+        for_float!(|f, _value, _tol| {
+            for k in integer_cases(1..=10000i32) {
+                let p = |x, y| Complex::new(f(f64::from(k * x) / 10.), f(f64::from(k * y) / 10.));
+                let ps = [p(7, 7), p(7, 7), p(10, 11), p(13, 15)];
+                for (r, n) in [(0., 2), (2.5, 3), (5., 4)] {
+                    assert_eq!(max_points_in_disk(&ps, f(r * f64::from(k) / 10.)), n);
+                }
+            }
+        });
         let mut rng = Xorshift::default();
         for n in 0..=24 {
             for radius in [0.0, 1.0, 2.5, 5.0] {
@@ -159,18 +163,20 @@ mod tests {
                     .map(|_| P::new(rng.rand(9) as f64, rng.rand(9) as f64))
                     .collect();
                 let mut expected = 0;
-                let mut check = |center| {
-                    let circle = Circle::new(center, radius);
-                    expected = expected.max(ps.iter().filter(|&&p| circle.contains(p)).count());
+                let mut check = |center: P| {
+                    expected = expected.max(
+                        ps.iter()
+                            .filter(|&&p| (p - center).norm() <= radius * radius + 1e-9)
+                            .count(),
+                    );
                 };
                 for &a in &ps {
                     check(a);
                     for &b in &ps {
-                        if let Some((p, q)) =
-                            Circle::new(a, radius).circle_intersections(&Circle::new(b, radius))
-                        {
-                            check(p);
-                            check(q);
+                        let v = b - a;
+                        if v.norm() > 0. && v.norm() <= 4. * radius * radius {
+                            let offset = v.rotate90() * (radius * radius / v.norm() - 0.25).sqrt();
+                            check((a + b) * 0.5 + offset);
                         }
                     }
                 }

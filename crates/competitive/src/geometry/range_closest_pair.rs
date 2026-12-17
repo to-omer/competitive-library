@@ -114,7 +114,9 @@ mod tests {
     fn test_ranges() {
         let mut rng = Xorshift::default();
         for n in 0..=45 {
-            let ranges: Vec<_> = (0..=n).flat_map(|l| (l..=n).map(move |r| l..r)).collect();
+            let mut ranges: Vec<_> = (0..=n).flat_map(|l| (l..=n).map(move |r| l..r)).collect();
+            ranges.extend_from_within(..n);
+            rng.shuffle(&mut ranges);
             for m in [1, 7, 20000] {
                 let ps: Vec<_> = (0..n)
                     .map(|_| Complex::new(rng.rand(m) as i64 - 3, rng.rand(m) as i64 - 7))
@@ -135,6 +137,31 @@ mod tests {
                         expected
                     );
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn near_type_limits() {
+        use crate::tools::testutil::point_sets;
+        for ps in point_sets() {
+            let ranges: Vec<_> = (0..=ps.len()).flat_map(|i| [0..i, i..ps.len()]).collect();
+            let distance =
+                |i: usize, j: usize| (ps[i].map(i128::from) - ps[j].map(i128::from)).norm();
+            let answers = closest_pairs_in_ranges(&ps, &ranges);
+            assert_eq!(answers.len(), ranges.len());
+            for (r, answer) in ranges.into_iter().zip(answers) {
+                let expected = r
+                    .clone()
+                    .flat_map(|i| (r.start..i).map(move |j| distance(i, j)))
+                    .min();
+                assert_eq!(
+                    answer.map(|(i, j)| {
+                        assert!(i < j && r.contains(&i) && r.contains(&j));
+                        distance(i, j)
+                    }),
+                    expected
+                );
             }
         }
     }

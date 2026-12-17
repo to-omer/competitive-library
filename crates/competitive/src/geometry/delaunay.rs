@@ -16,6 +16,7 @@ struct HalfEdge {
 }
 
 impl DelaunayTriangulation {
+    /// Products of four coordinate differences and their sums must fit in T.
     pub fn new<T>(ps: &[Complex<T>]) -> Self
     where
         T: Copy + Ord + Zero + Sub<Output = T> + Add<Output = T> + Mul<Output = T>,
@@ -211,6 +212,7 @@ impl DelaunayTriangulation {
     }
 }
 
+/// Products of four coordinate differences and their sums must fit in T.
 pub fn euclidean_mst<T>(ps: &[Complex<T>]) -> Vec<(usize, usize)>
 where
     T: Copy + Ord + Zero + Sub<Output = T> + Add<Output = T> + Mul<Output = T>,
@@ -241,14 +243,9 @@ mod tests {
 
     #[test]
     fn test_delaunay_faces() {
-        let grid: Vec<_> = (-1..=1)
-            .flat_map(|x| (-1..=1).map(move |y| Complex::new(x, y)))
-            .collect();
-        for mask in 0..1usize << grid.len() {
-            let ps: Vec<Complex<i64>> = (0..grid.len())
-                .filter(|i| mask >> i & 1 != 0)
-                .map(|i| grid[i])
-                .collect();
+        let mut rng = crate::tools::Xorshift::default();
+        for mut ps in crate::tools::testutil::grid_subsets() {
+            rng.shuffle(&mut ps);
             let mesh = DelaunayTriangulation::new(&ps);
             let mut area = 0;
             for [i, j, k] in mesh.triangles() {
@@ -256,12 +253,12 @@ mod tests {
                 let d = (b - a).cross(c - a);
                 assert!(d > 0);
                 area += d;
-                let det = (b - a).cross(c - a) as f64;
-                let u = (b - a).map(|x| x as f64);
-                let v = (c - a).map(|x| x as f64);
-                let center = (u * v.norm() - v * u.norm()).rotate90() / (2.0 * det);
+                let (u, v) = (b - a, c - a);
                 for &p in &ps {
-                    assert!(((p - a).map(|x| x as f64) - center).norm() + 1e-9 >= center.norm());
+                    let w = p - a;
+                    assert!(
+                        u.norm() * v.cross(w) + v.norm() * w.cross(u) + w.norm() * u.cross(v) >= 0
+                    );
                 }
             }
             let boundary = convex_hull_boundary(ps.clone());
@@ -269,6 +266,18 @@ mod tests {
             if area > 0 {
                 assert_eq!(mesh.edges().count(), 3 * ps.len() - 3 - boundary.len());
             }
+        }
+    }
+
+    #[test]
+    fn euclidean_tree() {
+        use crate::tools::testutil::{check_spanning_tree, point_sets};
+        for ps in point_sets() {
+            let ps: Vec<_> = ps.iter().map(|p| p.map(i32::from)).collect();
+            let edges = euclidean_mst(&ps);
+            check_spanning_tree(ps.len(), &edges, |i, j| {
+                (ps[i].map(i128::from) - ps[j].map(i128::from)).norm()
+            });
         }
     }
 }

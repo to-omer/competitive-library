@@ -62,8 +62,10 @@ mod tests {
     fn test_closest() {
         let ps = [-1_000_000_000i128, 1_000_000_000, 0, 1].map(|x| Point3D::new(x, x, x));
         assert!(matches!(closest_pair_3d(&ps), Some((2, 3) | (3, 2))));
-        let edge = [i128::MAX, i128::MAX - 1].map(|x| Point3D::new(x, x, x));
-        assert!(matches!(closest_pair_3d(&edge), Some((0, 1) | (1, 0))));
+        for x in crate::tools::testutil::integer_cases(i128::MIN + 1..=i128::MAX) {
+            let edge = [x, x - 1].map(|x| Point3D::new(x, x, x));
+            assert!(matches!(closest_pair_3d(&edge), Some((0, 1) | (1, 0))));
+        }
         let far = &ps[..2];
         assert!(matches!(closest_pair_3d(far), Some((0, 1) | (1, 0))));
         let grid: Vec<_> = (0..8)
@@ -97,6 +99,30 @@ mod tests {
                 closest_pair_3d(&ps).map(|(i, j)| {
                     assert_ne!(i, j);
                     (ps[i] - ps[j]).norm()
+                }),
+                expected
+            );
+        }
+    }
+
+    #[test]
+    fn near_type_limits() {
+        use crate::tools::testutil::point_sets;
+        for ps in point_sets() {
+            let ps: Vec<_> = ps
+                .into_iter()
+                .enumerate()
+                .map(|(i, p)| Point3D::new(p.re, p.im, (i % 7) as i16))
+                .collect();
+            let distance =
+                |i: usize, j: usize| (ps[i].map(i128::from) - ps[j].map(i128::from)).norm();
+            let expected = (0..ps.len())
+                .flat_map(|i| (0..i).map(move |j| distance(i, j)))
+                .min();
+            assert_eq!(
+                closest_pair_3d(&ps).map(|(i, j)| {
+                    assert_ne!(i, j);
+                    distance(i, j)
                 }),
                 expected
             );

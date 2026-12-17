@@ -122,12 +122,9 @@ mod tests {
     #[test]
     fn test_static_2d_tree() {
         let mut rng = Xorshift::default();
-        for i in 0..66 {
-            let len = if i < 64 {
-                rng.rand(300) as usize
-            } else {
-                i - 64
-            };
+        for len in crate::tools::testutil::integer_cases(0..=300usize)
+            .chain([31, 32, 33, 63, 64, 65, 127, 128, 129, 255, 256, 257])
+        {
             let radius = rng.rand(64) as i32 + 1;
             let values: Vec<_> = (0..len)
                 .map(|index| {
@@ -173,6 +170,29 @@ mod tests {
                 actual.sort_unstable();
                 expected.sort_unstable();
                 assert_eq!(actual, expected);
+            }
+        }
+    }
+
+    #[test]
+    fn nearest_at_limits() {
+        for ps in crate::tools::testutil::point_sets() {
+            let tree = Static2DTree::new(ps.iter().enumerate().map(|(i, p)| (p.re, p.im, i)));
+            for x in 0..=20 {
+                for y in 0..=20 {
+                    let (x, y) = (i16::MIN + x, i16::MAX - y);
+                    let dist = |i: usize| {
+                        (i128::from(x) - i128::from(ps[i].re)).pow(2)
+                            + (i128::from(y) - i128::from(ps[i].im)).pow(2)
+                    };
+                    assert_eq!(
+                        tree.nearest_neighbor(x, y).map(|(&i, d)| {
+                            assert_eq!(i128::from(d), dist(i));
+                            dist(i)
+                        }),
+                        (0..ps.len()).map(dist).min()
+                    );
+                }
             }
         }
     }

@@ -83,13 +83,15 @@ mod tests {
     #[test]
     fn test_closest_pair() {
         let mut rng = Xorshift::default();
-        let first = vec![
-            Complex::new(10, 0),
-            Complex::new(0, 1000),
-            Complex::new(11, 500),
-            Complex::new(1, 1001),
-        ];
-        for ps in std::iter::once(first).chain((0..=160).map(|n| {
+        let strips = crate::tools::testutil::integer_cases(2..=1000u64).map(|y| {
+            vec![
+                Complex::new(10, 0),
+                Complex::new(0, y),
+                Complex::new(11, y / 2),
+                Complex::new(1, y + 1),
+            ]
+        });
+        for ps in strips.chain((0..=160).map(|n| {
             (0..n)
                 .map(|_| Complex::new(rng.rand(1001), rng.rand(1001)))
                 .collect()
@@ -118,6 +120,31 @@ mod tests {
                 }),
                 expected
             );
+        }
+    }
+
+    #[test]
+    fn decimal_distances() {
+        use crate::tools::testutil::{for_float, point_sets};
+        for ps in point_sets() {
+            let distance =
+                |i: usize, j: usize| (ps[i].map(i128::from) - ps[j].map(i128::from)).norm();
+            let best = (0..ps.len())
+                .flat_map(|i| (0..i).map(move |j| distance(i, j)))
+                .min();
+            for_float!(|f, _value, _tol| {
+                let points: Vec<_> = ps
+                    .iter()
+                    .map(|p| p.map(|x| f(f64::from(x) / 10.)))
+                    .collect();
+                assert_eq!(
+                    closest_pair(&points).map(|(i, j)| {
+                        assert_ne!(i, j);
+                        distance(i, j)
+                    }),
+                    best
+                );
+            });
         }
     }
 }
