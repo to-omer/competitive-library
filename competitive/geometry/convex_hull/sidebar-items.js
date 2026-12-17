@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["build_hull","convex_hull_boundary","lower_integer_hull","lower_lattice_hull","minimum_slope_sum","separating_normal","slope_pair","sorted_hull"],"struct":["ConvexHull"]};
+window.SIDEBAR_ITEMS = {"fn":["build_hull","convex_hull_boundary","lower_integer_hull","lower_lattice_hull","minimum_slope_sum","product_gt","separating_normal","slope_pair","sorted_hull"],"struct":["ConvexHull"]};

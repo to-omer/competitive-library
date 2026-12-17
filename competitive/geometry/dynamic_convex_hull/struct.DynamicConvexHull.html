@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Dynamic subset of distinct points. Indices are in increasing lexicographic order."><title>DynamicConvexHull in competitive::geometry::dynamic_convex_hull - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (995a63205 2026-12-14)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Dynamic subset of distinct points. Indices are in increasing lexicographic order. Products of three coordinate differences and their sums must fit in T."><title>DynamicConvexHull in competitive::geometry::dynamic_convex_hull - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (09a4ad6b6 2026-12-16)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -76,284 +76,285 @@
   });
 </script>
 
-</head><body class="rustdoc struct"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">DynamicConvexHull</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Dynamic<wbr>Convex<wbr>Hull</a></h2><h3><a href="#fields">Fields</a></h3><ul class="block structfield"><li><a href="#structfield.nodes" title="nodes">nodes</a></li><li><a href="#structfield.ps" title="ps">ps</a></li><li><a href="#structfield.size" title="size">size</a></li></ul><h3><a href="#implementations">Associated Functions</a></h3><ul class="block method"><li><a href="#method.from_sorted_points" title="from_sorted_points">from_sorted_points</a></li></ul><h3><a href="#implementations">Methods</a></h3><ul class="block method"><li><a href="#method.bridge" title="bridge">bridge</a></li><li><a href="#method.chains" title="chains">chains</a></li><li><a href="#method.collect" title="collect">collect</a></li><li><a href="#method.min_dot_product_index" title="min_dot_product_index">min_dot_product_index</a></li><li><a href="#method.rebuild" title="rebuild">rebuild</a></li><li><a href="#method.remove" title="remove">remove</a></li><li><a href="#method.remove_sorted" title="remove_sorted">remove_sorted</a></li><li><a href="#method.set" title="set">set</a></li></ul><h3><a href="#synthetic-implementations">Auto Trait Implementations</a></h3><ul class="block synthetic-implementation"><li><a href="#impl-Forget-for-DynamicConvexHull%3CT%3E" title="Forget">Forget</a></li><li><a href="#impl-Freeze-for-DynamicConvexHull%3CT%3E" title="Freeze">Freeze</a></li><li><a href="#impl-Move-for-DynamicConvexHull%3CT%3E" title="Move">Move</a></li><li><a href="#impl-RefUnwindSafe-for-DynamicConvexHull%3CT%3E" title="RefUnwindSafe">RefUnwindSafe</a></li><li><a href="#impl-Send-for-DynamicConvexHull%3CT%3E" title="Send">Send</a></li><li><a href="#impl-Sync-for-DynamicConvexHull%3CT%3E" title="Sync">Sync</a></li><li><a href="#impl-Unpin-for-DynamicConvexHull%3CT%3E" title="Unpin">Unpin</a></li><li><a href="#impl-UnsafeUnpin-for-DynamicConvexHull%3CT%3E" title="UnsafeUnpin">UnsafeUnpin</a></li><li><a href="#impl-UnwindSafe-for-DynamicConvexHull%3CT%3E" title="UnwindSafe">UnwindSafe</a></li></ul><h3><a href="#blanket-implementations">Blanket Implementations</a></h3><ul class="block blanket-implementation"><li><a href="#impl-Any-for-T" title="Any">Any</a></li><li><a href="#impl-Borrow%3CT%3E-for-T" title="Borrow&#60;T&#62;">Borrow&#60;T&#62;</a></li><li><a href="#impl-BorrowMut%3CT%3E-for-T" title="BorrowMut&#60;T&#62;">BorrowMut&#60;T&#62;</a></li><li><a href="#impl-From%3CT%3E-for-T" title="From&#60;T&#62;">From&#60;T&#62;</a></li><li><a href="#impl-Into%3CU%3E-for-T" title="Into&#60;U&#62;">Into&#60;U&#62;</a></li><li><a href="#impl-ToArrayVecScalar-for-T" title="ToArrayVecScalar">ToArrayVecScalar</a></li><li><a href="#impl-TryFrom%3CU%3E-for-T" title="TryFrom&#60;U&#62;">TryFrom&#60;U&#62;</a></li><li><a href="#impl-TryInto%3CU%3E-for-T" title="TryInto&#60;U&#62;">TryInto&#60;U&#62;</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>geometry::<wbr>dynamic_<wbr>convex_<wbr>hull</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">geometry</a>::<wbr><a href="index.html">dynamic_convex_hull</a></div><h1>Struct <span class="struct">Dynamic<wbr>Convex<wbr>Hull</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#5-9">Source</a> </span></div><pre class="rust item-decl"><code>pub struct DynamicConvexHull&lt;T&gt; {
+</head><body class="rustdoc struct"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">DynamicConvexHull</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Dynamic<wbr>Convex<wbr>Hull</a></h2><h3><a href="#fields">Fields</a></h3><ul class="block structfield"><li><a href="#structfield.nodes" title="nodes">nodes</a></li><li><a href="#structfield.ps" title="ps">ps</a></li><li><a href="#structfield.size" title="size">size</a></li></ul><h3><a href="#implementations">Associated Functions</a></h3><ul class="block method"><li><a href="#method.from_sorted_points" title="from_sorted_points">from_sorted_points</a></li></ul><h3><a href="#implementations">Methods</a></h3><ul class="block method"><li><a href="#method.bridge" title="bridge">bridge</a></li><li><a href="#method.chains" title="chains">chains</a></li><li><a href="#method.collect" title="collect">collect</a></li><li><a href="#method.min_dot_product_index" title="min_dot_product_index">min_dot_product_index</a></li><li><a href="#method.rebuild" title="rebuild">rebuild</a></li><li><a href="#method.remove" title="remove">remove</a></li><li><a href="#method.remove_sorted" title="remove_sorted">remove_sorted</a></li><li><a href="#method.set" title="set">set</a></li></ul><h3><a href="#synthetic-implementations">Auto Trait Implementations</a></h3><ul class="block synthetic-implementation"><li><a href="#impl-Forget-for-DynamicConvexHull%3CT%3E" title="Forget">Forget</a></li><li><a href="#impl-Freeze-for-DynamicConvexHull%3CT%3E" title="Freeze">Freeze</a></li><li><a href="#impl-Move-for-DynamicConvexHull%3CT%3E" title="Move">Move</a></li><li><a href="#impl-RefUnwindSafe-for-DynamicConvexHull%3CT%3E" title="RefUnwindSafe">RefUnwindSafe</a></li><li><a href="#impl-Send-for-DynamicConvexHull%3CT%3E" title="Send">Send</a></li><li><a href="#impl-Sync-for-DynamicConvexHull%3CT%3E" title="Sync">Sync</a></li><li><a href="#impl-Unpin-for-DynamicConvexHull%3CT%3E" title="Unpin">Unpin</a></li><li><a href="#impl-UnsafeUnpin-for-DynamicConvexHull%3CT%3E" title="UnsafeUnpin">UnsafeUnpin</a></li><li><a href="#impl-UnwindSafe-for-DynamicConvexHull%3CT%3E" title="UnwindSafe">UnwindSafe</a></li></ul><h3><a href="#blanket-implementations">Blanket Implementations</a></h3><ul class="block blanket-implementation"><li><a href="#impl-Any-for-T" title="Any">Any</a></li><li><a href="#impl-Borrow%3CT%3E-for-T" title="Borrow&#60;T&#62;">Borrow&#60;T&#62;</a></li><li><a href="#impl-BorrowMut%3CT%3E-for-T" title="BorrowMut&#60;T&#62;">BorrowMut&#60;T&#62;</a></li><li><a href="#impl-From%3CT%3E-for-T" title="From&#60;T&#62;">From&#60;T&#62;</a></li><li><a href="#impl-Into%3CU%3E-for-T" title="Into&#60;U&#62;">Into&#60;U&#62;</a></li><li><a href="#impl-ToArrayVecScalar-for-T" title="ToArrayVecScalar">ToArrayVecScalar</a></li><li><a href="#impl-TryFrom%3CU%3E-for-T" title="TryFrom&#60;U&#62;">TryFrom&#60;U&#62;</a></li><li><a href="#impl-TryInto%3CU%3E-for-T" title="TryInto&#60;U&#62;">TryInto&#60;U&#62;</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>geometry::<wbr>dynamic_<wbr>convex_<wbr>hull</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">geometry</a>::<wbr><a href="index.html">dynamic_convex_hull</a></div><h1>Struct <span class="struct">Dynamic<wbr>Convex<wbr>Hull</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#6-10">Source</a> </span></div><pre class="rust item-decl"><code>pub struct DynamicConvexHull&lt;T&gt; {
     ps: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/complex/struct.Complex.html" title="struct competitive::num::complex::Complex">Complex</a>&lt;T&gt;&gt;,
     size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     nodes: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="struct.Node.html" title="struct competitive::geometry::dynamic_convex_hull::Node">Node</a>&gt;,
-}</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Dynamic subset of distinct points. Indices are in increasing lexicographic order.</p>
-</div></details><h2 id="fields" class="fields section-header">Fields<a href="#fields" class="anchor">§</a></h2><span id="structfield.ps" class="structfield section-header"><a href="#structfield.ps" class="anchor field">§</a><code>ps: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/complex/struct.Complex.html" title="struct competitive::num::complex::Complex">Complex</a>&lt;T&gt;&gt;</code></span><span id="structfield.size" class="structfield section-header"><a href="#structfield.size" class="anchor field">§</a><code>size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></code></span><span id="structfield.nodes" class="structfield section-header"><a href="#structfield.nodes" class="anchor field">§</a><code>nodes: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="struct.Node.html" title="struct competitive::geometry::dynamic_convex_hull::Node">Node</a>&gt;</code></span><h2 id="implementations" class="section-header">Implementations<a href="#implementations" class="anchor">§</a></h2><div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-DynamicConvexHull%3CT%3E" class="impl"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#18-205">Source</a><a href="#impl-DynamicConvexHull%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="struct" href="struct.DynamicConvexHull.html" title="struct competitive::geometry::dynamic_convex_hull::DynamicConvexHull">DynamicConvexHull</a>&lt;T&gt;<div class="where">where
-    T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a> + <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html" title="trait core::cmp::Ord">Ord</a> + <a class="trait" href="../../num/zero_one/trait.Zero.html" title="trait competitive::num::zero_one::Zero">Zero</a> + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html" title="trait core::ops::arith::Add">Add</a>&lt;Output = T&gt; + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Sub.html" title="trait core::ops::arith::Sub">Sub</a>&lt;Output = T&gt; + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Mul.html" title="trait core::ops::arith::Mul">Mul</a>&lt;Output = T&gt; + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Neg.html" title="trait core::ops::arith::Neg">Neg</a>&lt;Output = T&gt;,</div></h3></section></summary><div class="impl-items"><section id="method.from_sorted_points" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#22-49">Source</a><h4 class="code-header">pub fn <a href="#method.from_sorted_points" class="fn">from_sorted_points</a>(ps: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/complex/struct.Complex.html" title="struct competitive::num::complex::Complex">Complex</a>&lt;T&gt;&gt;, active: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>) -&gt; Self</h4></section><section id="method.set" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#51-62">Source</a><h4 class="code-header">pub fn <a href="#method.set" class="fn">set</a>(&amp;mut self, index: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, active: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>)</h4></section><details class="toggle method-toggle" open><summary><section id="method.remove_sorted" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#65-67">Source</a><h4 class="code-header">pub fn <a href="#method.remove_sorted" class="fn">remove_sorted</a>(&amp;mut self, indices: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>])</h4></section></summary><div class="docblock"><p>Remove a batch of active points in increasing index order.</p>
-</div></details><details class="toggle method-toggle" open><summary><section id="method.chains" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#70-76">Source</a><h4 class="code-header">pub fn <a href="#method.chains" class="fn">chains</a>(&amp;self) -&gt; [<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]</h4></section></summary><div class="docblock"><p>Lower and upper chains from left to right, including collinear points.</p>
-</div></details><section id="method.min_dot_product_index" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#78-116">Source</a><h4 class="code-header">pub fn <a href="#method.min_dot_product_index" class="fn">min_dot_product_index</a>(
+}</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Dynamic subset of distinct points. Indices are in increasing lexicographic order.
+Products of three coordinate differences and their sums must fit in T.</p>
+</div></details><h2 id="fields" class="fields section-header">Fields<a href="#fields" class="anchor">§</a></h2><span id="structfield.ps" class="structfield section-header"><a href="#structfield.ps" class="anchor field">§</a><code>ps: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/complex/struct.Complex.html" title="struct competitive::num::complex::Complex">Complex</a>&lt;T&gt;&gt;</code></span><span id="structfield.size" class="structfield section-header"><a href="#structfield.size" class="anchor field">§</a><code>size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></code></span><span id="structfield.nodes" class="structfield section-header"><a href="#structfield.nodes" class="anchor field">§</a><code>nodes: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="struct.Node.html" title="struct competitive::geometry::dynamic_convex_hull::Node">Node</a>&gt;</code></span><h2 id="implementations" class="section-header">Implementations<a href="#implementations" class="anchor">§</a></h2><div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-DynamicConvexHull%3CT%3E" class="impl"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#19-206">Source</a><a href="#impl-DynamicConvexHull%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="struct" href="struct.DynamicConvexHull.html" title="struct competitive::geometry::dynamic_convex_hull::DynamicConvexHull">DynamicConvexHull</a>&lt;T&gt;<div class="where">where
+    T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a> + <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html" title="trait core::cmp::Ord">Ord</a> + <a class="trait" href="../../num/zero_one/trait.Zero.html" title="trait competitive::num::zero_one::Zero">Zero</a> + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html" title="trait core::ops::arith::Add">Add</a>&lt;Output = T&gt; + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Sub.html" title="trait core::ops::arith::Sub">Sub</a>&lt;Output = T&gt; + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Mul.html" title="trait core::ops::arith::Mul">Mul</a>&lt;Output = T&gt; + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Neg.html" title="trait core::ops::arith::Neg">Neg</a>&lt;Output = T&gt;,</div></h3></section></summary><div class="impl-items"><section id="method.from_sorted_points" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#23-50">Source</a><h4 class="code-header">pub fn <a href="#method.from_sorted_points" class="fn">from_sorted_points</a>(ps: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/complex/struct.Complex.html" title="struct competitive::num::complex::Complex">Complex</a>&lt;T&gt;&gt;, active: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>) -&gt; Self</h4></section><section id="method.set" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#52-63">Source</a><h4 class="code-header">pub fn <a href="#method.set" class="fn">set</a>(&amp;mut self, index: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, active: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>)</h4></section><details class="toggle method-toggle" open><summary><section id="method.remove_sorted" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#66-68">Source</a><h4 class="code-header">pub fn <a href="#method.remove_sorted" class="fn">remove_sorted</a>(&amp;mut self, indices: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>])</h4></section></summary><div class="docblock"><p>Remove a batch of active points in increasing index order.</p>
+</div></details><details class="toggle method-toggle" open><summary><section id="method.chains" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#71-77">Source</a><h4 class="code-header">pub fn <a href="#method.chains" class="fn">chains</a>(&amp;self) -&gt; [<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]</h4></section></summary><div class="docblock"><p>Lower and upper chains from left to right, including collinear points.</p>
+</div></details><section id="method.min_dot_product_index" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#79-117">Source</a><h4 class="code-header">pub fn <a href="#method.min_dot_product_index" class="fn">min_dot_product_index</a>(
     &amp;self,
     range: <a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
     direction: <a class="struct" href="../../num/complex/struct.Complex.html" title="struct competitive::num::complex::Complex">Complex</a>&lt;T&gt;,
-) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section><details class="toggle method-toggle" open><summary><section id="method.remove" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#118-143">Source</a><h4 class="code-header">fn <a href="#method.remove" class="fn">remove</a>(&amp;mut self, k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, start: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, end: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, ids: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>])</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#66&#34;,&#34;line 66&#34;],[[63,63],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#128&#34;,&#34;line 128&#34;],[[64,64],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#129&#34;,&#34;line 129&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/dynamic_convex_hull.rs (<a href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#66">line 66</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>65</span>    <span class="kw">pub fn </span>remove_sorted(<span class="kw-2">&amp;mut </span><span class="self">self</span>, indices: <span class="kw-2">&amp;</span>[usize]) {
-<span data-nosnippet>66</span>        <span class="self">self</span>.<span class="highlight focus">remove</span>(<span class="number">1</span>, <span class="number">0</span>, <span class="self">self</span>.size, indices);
-<span data-nosnippet>67</span>    }
-<span data-nosnippet>68</span>
-<span data-nosnippet>69</span>    <span class="doccomment">/// Lower and upper chains from left to right, including collinear points.
-<span data-nosnippet>70</span>    </span><span class="kw">pub fn </span>chains(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; [Vec&lt;usize&gt;; <span class="number">2</span>] {
-<span data-nosnippet>71</span>        std::array::from_fn(|side| {
-<span data-nosnippet>72</span>            <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
-<span data-nosnippet>73</span>            <span class="self">self</span>.collect(<span class="number">1</span>, side, <span class="number">0</span>..<span class="self">self</span>.ps.len(), <span class="kw-2">&amp;mut </span>out);
-<span data-nosnippet>74</span>            out
-<span data-nosnippet>75</span>        })
-<span data-nosnippet>76</span>    }
-<span data-nosnippet>77</span>
-<span data-nosnippet>78</span>    <span class="kw">pub fn </span>min_dot_product_index(
-<span data-nosnippet>79</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
-<span data-nosnippet>80</span>        range: Range&lt;usize&gt;,
-<span data-nosnippet>81</span>        direction: Complex&lt;T&gt;,
-<span data-nosnippet>82</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
-<span data-nosnippet>83</span>        <span class="kw">let </span>side = usize::from(direction.im &lt; T::zero());
-<span data-nosnippet>84</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>l, <span class="kw-2">mut </span>r) = (range.start + <span class="self">self</span>.size, range.end + <span class="self">self</span>.size);
-<span data-nosnippet>85</span>        <span class="kw">let </span><span class="kw-2">mut </span>best = <span class="prelude-val">None</span>;
-<span data-nosnippet>86</span>        <span class="kw">while </span>l &lt; r {
-<span data-nosnippet>87</span>            <span class="kw">let </span><span class="kw-2">mut </span>visit = |node: usize| {
-<span data-nosnippet>88</span>                <span class="kw">let </span><span class="kw-2">mut </span>k = <span class="self">self</span>.nodes[node].root;
-<span data-nosnippet>89</span>                <span class="kw">if </span>k == <span class="number">0 </span>{
-<span data-nosnippet>90</span>                    <span class="kw">return</span>;
-<span data-nosnippet>91</span>                }
-<span data-nosnippet>92</span>                <span class="kw">while </span>k &lt; <span class="self">self</span>.size {
-<span data-nosnippet>93</span>                    <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
-<span data-nosnippet>94</span>                    k = <span class="self">self</span>.nodes[<span class="number">2 </span>* k
-<span data-nosnippet>95</span>                        + usize::from(<span class="self">self</span>.ps[a].dot(direction) &gt; <span class="self">self</span>.ps[b].dot(direction))]
-<span data-nosnippet>96</span>                    .root;
-<span data-nosnippet>97</span>                }
-<span data-nosnippet>98</span>                <span class="kw">let </span>i = k - <span class="self">self</span>.size;
-<span data-nosnippet>99</span>                <span class="kw">let </span>pair = (<span class="self">self</span>.ps[i].dot(direction), i);
-<span data-nosnippet>100</span>                <span class="kw">if </span>best.is_none_or(|old| pair &lt; old) {
-<span data-nosnippet>101</span>                    best = <span class="prelude-val">Some</span>(pair);
-<span data-nosnippet>102</span>                }
-<span data-nosnippet>103</span>            };
-<span data-nosnippet>104</span>            <span class="kw">if </span>l % <span class="number">2 </span>== <span class="number">1 </span>{
-<span data-nosnippet>105</span>                visit(l);
-<span data-nosnippet>106</span>                l += <span class="number">1</span>;
-<span data-nosnippet>107</span>            }
-<span data-nosnippet>108</span>            <span class="kw">if </span>r % <span class="number">2 </span>== <span class="number">1 </span>{
-<span data-nosnippet>109</span>                r -= <span class="number">1</span>;
-<span data-nosnippet>110</span>                visit(r);
-<span data-nosnippet>111</span>            }
-<span data-nosnippet>112</span>            l /= <span class="number">2</span>;
-<span data-nosnippet>113</span>            r /= <span class="number">2</span>;
-<span data-nosnippet>114</span>        }
-<span data-nosnippet>115</span>        best.map(|(<span class="kw">_</span>, i)| i)
-<span data-nosnippet>116</span>    }
-<span data-nosnippet>117</span>
-<span data-nosnippet>118</span>    <span class="kw">fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, start: usize, end: usize, ids: <span class="kw-2">&amp;</span>[usize]) {
-<span data-nosnippet>119</span>        <span class="kw">if </span>ids.is_empty() {
-<span data-nosnippet>120</span>            <span class="kw">return</span>;
-<span data-nosnippet>121</span>        }
-<span data-nosnippet>122</span>        <span class="kw">if </span>k &gt;= <span class="self">self</span>.size {
-<span data-nosnippet>123</span>            <span class="self">self</span>.nodes[k].root = <span class="number">0</span>;
-<span data-nosnippet>124</span>            <span class="kw">return</span>;
-<span data-nosnippet>125</span>        }
-<span data-nosnippet>126</span>        <span class="kw">let </span>mid = (start + end) / <span class="number">2</span>;
-<span data-nosnippet>127</span>        <span class="kw">let </span>i = ids.partition_point(|<span class="kw-2">&amp;</span>x| x &lt; mid);
-<span data-nosnippet>128</span>        <span class="self">self</span>.<span class="highlight">remove</span>(<span class="number">2 </span>* k, start, mid, <span class="kw-2">&amp;</span>ids[..i]);
-<span data-nosnippet>129</span>        <span class="self">self</span>.<span class="highlight">remove</span>(<span class="number">2 </span>* k + <span class="number">1</span>, mid, end, <span class="kw-2">&amp;</span>ids[i..]);
-<span data-nosnippet>130</span>        <span class="kw">let </span>(l, r) = (<span class="self">self</span>.nodes[<span class="number">2 </span>* k], <span class="self">self</span>.nodes[<span class="number">2 </span>* k + <span class="number">1</span>]);
-<span data-nosnippet>131</span>        <span class="kw">if </span>l.root == <span class="number">0 </span>|| r.root == <span class="number">0 </span>{
-<span data-nosnippet>132</span>            <span class="self">self</span>.nodes[k] = <span class="kw">if </span>l.root == <span class="number">0 </span>{ r } <span class="kw">else </span>{ l };
-<span data-nosnippet>133</span>            <span class="kw">return</span>;
-<span data-nosnippet>134</span>        }
-<span data-nosnippet>135</span>        <span class="comment">// Deletions preserve any bridge whose endpoints both survive.
-<span data-nosnippet>136</span>        </span><span class="self">self</span>.nodes[k].first = l.first;
-<span data-nosnippet>137</span>        <span class="kw">for </span>side <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
-<span data-nosnippet>138</span>            <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
-<span data-nosnippet>139</span>            <span class="kw">if </span><span class="self">self</span>.nodes[<span class="self">self</span>.size + a].root == <span class="number">0 </span>|| <span class="self">self</span>.nodes[<span class="self">self</span>.size + b].root == <span class="number">0 </span>{
-<span data-nosnippet>140</span>                <span class="self">self</span>.nodes[k].bridge[side] = <span class="self">self</span>.bridge(l.root, r.root, side);
-<span data-nosnippet>141</span>            }
-<span data-nosnippet>142</span>        }
-<span data-nosnippet>143</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.collect" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#145-157">Source</a><h4 class="code-header">fn <a href="#method.collect" class="fn">collect</a>(
+) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section><details class="toggle method-toggle" open><summary><section id="method.remove" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#119-144">Source</a><h4 class="code-header">fn <a href="#method.remove" class="fn">remove</a>(&amp;mut self, k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, start: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, end: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, ids: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>])</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#67&#34;,&#34;line 67&#34;],[[63,63],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#129&#34;,&#34;line 129&#34;],[[64,64],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#130&#34;,&#34;line 130&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/dynamic_convex_hull.rs (<a href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#67">line 67</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>66</span>    <span class="kw">pub fn </span>remove_sorted(<span class="kw-2">&amp;mut </span><span class="self">self</span>, indices: <span class="kw-2">&amp;</span>[usize]) {
+<span data-nosnippet>67</span>        <span class="self">self</span>.<span class="highlight focus">remove</span>(<span class="number">1</span>, <span class="number">0</span>, <span class="self">self</span>.size, indices);
+<span data-nosnippet>68</span>    }
+<span data-nosnippet>69</span>
+<span data-nosnippet>70</span>    <span class="doccomment">/// Lower and upper chains from left to right, including collinear points.
+<span data-nosnippet>71</span>    </span><span class="kw">pub fn </span>chains(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; [Vec&lt;usize&gt;; <span class="number">2</span>] {
+<span data-nosnippet>72</span>        std::array::from_fn(|side| {
+<span data-nosnippet>73</span>            <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
+<span data-nosnippet>74</span>            <span class="self">self</span>.collect(<span class="number">1</span>, side, <span class="number">0</span>..<span class="self">self</span>.ps.len(), <span class="kw-2">&amp;mut </span>out);
+<span data-nosnippet>75</span>            out
+<span data-nosnippet>76</span>        })
+<span data-nosnippet>77</span>    }
+<span data-nosnippet>78</span>
+<span data-nosnippet>79</span>    <span class="kw">pub fn </span>min_dot_product_index(
+<span data-nosnippet>80</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>81</span>        range: Range&lt;usize&gt;,
+<span data-nosnippet>82</span>        direction: Complex&lt;T&gt;,
+<span data-nosnippet>83</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>84</span>        <span class="kw">let </span>side = usize::from(direction.im &lt; T::zero());
+<span data-nosnippet>85</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>l, <span class="kw-2">mut </span>r) = (range.start + <span class="self">self</span>.size, range.end + <span class="self">self</span>.size);
+<span data-nosnippet>86</span>        <span class="kw">let </span><span class="kw-2">mut </span>best = <span class="prelude-val">None</span>;
+<span data-nosnippet>87</span>        <span class="kw">while </span>l &lt; r {
+<span data-nosnippet>88</span>            <span class="kw">let </span><span class="kw-2">mut </span>visit = |node: usize| {
+<span data-nosnippet>89</span>                <span class="kw">let </span><span class="kw-2">mut </span>k = <span class="self">self</span>.nodes[node].root;
+<span data-nosnippet>90</span>                <span class="kw">if </span>k == <span class="number">0 </span>{
+<span data-nosnippet>91</span>                    <span class="kw">return</span>;
+<span data-nosnippet>92</span>                }
+<span data-nosnippet>93</span>                <span class="kw">while </span>k &lt; <span class="self">self</span>.size {
+<span data-nosnippet>94</span>                    <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
+<span data-nosnippet>95</span>                    k = <span class="self">self</span>.nodes
+<span data-nosnippet>96</span>                        [<span class="number">2 </span>* k + usize::from((<span class="self">self</span>.ps[a] - <span class="self">self</span>.ps[b]).dot(direction) &gt; T::zero())]
+<span data-nosnippet>97</span>                    .root;
+<span data-nosnippet>98</span>                }
+<span data-nosnippet>99</span>                <span class="kw">let </span>i = k - <span class="self">self</span>.size;
+<span data-nosnippet>100</span>                <span class="kw">let </span>pair = ((<span class="self">self</span>.ps[i] - <span class="self">self</span>.ps[range.start]).dot(direction), i);
+<span data-nosnippet>101</span>                <span class="kw">if </span>best.is_none_or(|old| pair &lt; old) {
+<span data-nosnippet>102</span>                    best = <span class="prelude-val">Some</span>(pair);
+<span data-nosnippet>103</span>                }
+<span data-nosnippet>104</span>            };
+<span data-nosnippet>105</span>            <span class="kw">if </span>l % <span class="number">2 </span>== <span class="number">1 </span>{
+<span data-nosnippet>106</span>                visit(l);
+<span data-nosnippet>107</span>                l += <span class="number">1</span>;
+<span data-nosnippet>108</span>            }
+<span data-nosnippet>109</span>            <span class="kw">if </span>r % <span class="number">2 </span>== <span class="number">1 </span>{
+<span data-nosnippet>110</span>                r -= <span class="number">1</span>;
+<span data-nosnippet>111</span>                visit(r);
+<span data-nosnippet>112</span>            }
+<span data-nosnippet>113</span>            l /= <span class="number">2</span>;
+<span data-nosnippet>114</span>            r /= <span class="number">2</span>;
+<span data-nosnippet>115</span>        }
+<span data-nosnippet>116</span>        best.map(|(<span class="kw">_</span>, i)| i)
+<span data-nosnippet>117</span>    }
+<span data-nosnippet>118</span>
+<span data-nosnippet>119</span>    <span class="kw">fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, start: usize, end: usize, ids: <span class="kw-2">&amp;</span>[usize]) {
+<span data-nosnippet>120</span>        <span class="kw">if </span>ids.is_empty() {
+<span data-nosnippet>121</span>            <span class="kw">return</span>;
+<span data-nosnippet>122</span>        }
+<span data-nosnippet>123</span>        <span class="kw">if </span>k &gt;= <span class="self">self</span>.size {
+<span data-nosnippet>124</span>            <span class="self">self</span>.nodes[k].root = <span class="number">0</span>;
+<span data-nosnippet>125</span>            <span class="kw">return</span>;
+<span data-nosnippet>126</span>        }
+<span data-nosnippet>127</span>        <span class="kw">let </span>mid = (start + end) / <span class="number">2</span>;
+<span data-nosnippet>128</span>        <span class="kw">let </span>i = ids.partition_point(|<span class="kw-2">&amp;</span>x| x &lt; mid);
+<span data-nosnippet>129</span>        <span class="self">self</span>.<span class="highlight">remove</span>(<span class="number">2 </span>* k, start, mid, <span class="kw-2">&amp;</span>ids[..i]);
+<span data-nosnippet>130</span>        <span class="self">self</span>.<span class="highlight">remove</span>(<span class="number">2 </span>* k + <span class="number">1</span>, mid, end, <span class="kw-2">&amp;</span>ids[i..]);
+<span data-nosnippet>131</span>        <span class="kw">let </span>(l, r) = (<span class="self">self</span>.nodes[<span class="number">2 </span>* k], <span class="self">self</span>.nodes[<span class="number">2 </span>* k + <span class="number">1</span>]);
+<span data-nosnippet>132</span>        <span class="kw">if </span>l.root == <span class="number">0 </span>|| r.root == <span class="number">0 </span>{
+<span data-nosnippet>133</span>            <span class="self">self</span>.nodes[k] = <span class="kw">if </span>l.root == <span class="number">0 </span>{ r } <span class="kw">else </span>{ l };
+<span data-nosnippet>134</span>            <span class="kw">return</span>;
+<span data-nosnippet>135</span>        }
+<span data-nosnippet>136</span>        <span class="comment">// Deletions preserve any bridge whose endpoints both survive.
+<span data-nosnippet>137</span>        </span><span class="self">self</span>.nodes[k].first = l.first;
+<span data-nosnippet>138</span>        <span class="kw">for </span>side <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<span data-nosnippet>139</span>            <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
+<span data-nosnippet>140</span>            <span class="kw">if </span><span class="self">self</span>.nodes[<span class="self">self</span>.size + a].root == <span class="number">0 </span>|| <span class="self">self</span>.nodes[<span class="self">self</span>.size + b].root == <span class="number">0 </span>{
+<span data-nosnippet>141</span>                <span class="self">self</span>.nodes[k].bridge[side] = <span class="self">self</span>.bridge(l.root, r.root, side);
+<span data-nosnippet>142</span>            }
+<span data-nosnippet>143</span>        }
+<span data-nosnippet>144</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.collect" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#146-158">Source</a><h4 class="code-header">fn <a href="#method.collect" class="fn">collect</a>(
     &amp;self,
     k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     side: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     range: <a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
     out: &amp;mut <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
-)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#73&#34;,&#34;line 73&#34;],[[85,85],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#155&#34;,&#34;line 155&#34;],[[86,86],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#156&#34;,&#34;line 156&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/dynamic_convex_hull.rs (<a href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#73">line 73</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>70</span>    <span class="kw">pub fn </span>chains(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; [Vec&lt;usize&gt;; <span class="number">2</span>] {
-<span data-nosnippet>71</span>        std::array::from_fn(|side| {
-<span data-nosnippet>72</span>            <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
-<span data-nosnippet>73</span>            <span class="self">self</span>.<span class="highlight focus">collect</span>(<span class="number">1</span>, side, <span class="number">0</span>..<span class="self">self</span>.ps.len(), <span class="kw-2">&amp;mut </span>out);
-<span data-nosnippet>74</span>            out
-<span data-nosnippet>75</span>        })
-<span data-nosnippet>76</span>    }
-<span data-nosnippet>77</span>
-<span data-nosnippet>78</span>    <span class="kw">pub fn </span>min_dot_product_index(
-<span data-nosnippet>79</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
-<span data-nosnippet>80</span>        range: Range&lt;usize&gt;,
-<span data-nosnippet>81</span>        direction: Complex&lt;T&gt;,
-<span data-nosnippet>82</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
-<span data-nosnippet>83</span>        <span class="kw">let </span>side = usize::from(direction.im &lt; T::zero());
-<span data-nosnippet>84</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>l, <span class="kw-2">mut </span>r) = (range.start + <span class="self">self</span>.size, range.end + <span class="self">self</span>.size);
-<span data-nosnippet>85</span>        <span class="kw">let </span><span class="kw-2">mut </span>best = <span class="prelude-val">None</span>;
-<span data-nosnippet>86</span>        <span class="kw">while </span>l &lt; r {
-<span data-nosnippet>87</span>            <span class="kw">let </span><span class="kw-2">mut </span>visit = |node: usize| {
-<span data-nosnippet>88</span>                <span class="kw">let </span><span class="kw-2">mut </span>k = <span class="self">self</span>.nodes[node].root;
-<span data-nosnippet>89</span>                <span class="kw">if </span>k == <span class="number">0 </span>{
-<span data-nosnippet>90</span>                    <span class="kw">return</span>;
-<span data-nosnippet>91</span>                }
-<span data-nosnippet>92</span>                <span class="kw">while </span>k &lt; <span class="self">self</span>.size {
-<span data-nosnippet>93</span>                    <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
-<span data-nosnippet>94</span>                    k = <span class="self">self</span>.nodes[<span class="number">2 </span>* k
-<span data-nosnippet>95</span>                        + usize::from(<span class="self">self</span>.ps[a].dot(direction) &gt; <span class="self">self</span>.ps[b].dot(direction))]
-<span data-nosnippet>96</span>                    .root;
-<span data-nosnippet>97</span>                }
-<span data-nosnippet>98</span>                <span class="kw">let </span>i = k - <span class="self">self</span>.size;
-<span data-nosnippet>99</span>                <span class="kw">let </span>pair = (<span class="self">self</span>.ps[i].dot(direction), i);
-<span data-nosnippet>100</span>                <span class="kw">if </span>best.is_none_or(|old| pair &lt; old) {
-<span data-nosnippet>101</span>                    best = <span class="prelude-val">Some</span>(pair);
-<span data-nosnippet>102</span>                }
-<span data-nosnippet>103</span>            };
-<span data-nosnippet>104</span>            <span class="kw">if </span>l % <span class="number">2 </span>== <span class="number">1 </span>{
-<span data-nosnippet>105</span>                visit(l);
-<span data-nosnippet>106</span>                l += <span class="number">1</span>;
-<span data-nosnippet>107</span>            }
-<span data-nosnippet>108</span>            <span class="kw">if </span>r % <span class="number">2 </span>== <span class="number">1 </span>{
-<span data-nosnippet>109</span>                r -= <span class="number">1</span>;
-<span data-nosnippet>110</span>                visit(r);
-<span data-nosnippet>111</span>            }
-<span data-nosnippet>112</span>            l /= <span class="number">2</span>;
-<span data-nosnippet>113</span>            r /= <span class="number">2</span>;
-<span data-nosnippet>114</span>        }
-<span data-nosnippet>115</span>        best.map(|(<span class="kw">_</span>, i)| i)
-<span data-nosnippet>116</span>    }
-<span data-nosnippet>117</span>
-<span data-nosnippet>118</span>    <span class="kw">fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, start: usize, end: usize, ids: <span class="kw-2">&amp;</span>[usize]) {
-<span data-nosnippet>119</span>        <span class="kw">if </span>ids.is_empty() {
-<span data-nosnippet>120</span>            <span class="kw">return</span>;
-<span data-nosnippet>121</span>        }
-<span data-nosnippet>122</span>        <span class="kw">if </span>k &gt;= <span class="self">self</span>.size {
-<span data-nosnippet>123</span>            <span class="self">self</span>.nodes[k].root = <span class="number">0</span>;
-<span data-nosnippet>124</span>            <span class="kw">return</span>;
-<span data-nosnippet>125</span>        }
-<span data-nosnippet>126</span>        <span class="kw">let </span>mid = (start + end) / <span class="number">2</span>;
-<span data-nosnippet>127</span>        <span class="kw">let </span>i = ids.partition_point(|<span class="kw-2">&amp;</span>x| x &lt; mid);
-<span data-nosnippet>128</span>        <span class="self">self</span>.remove(<span class="number">2 </span>* k, start, mid, <span class="kw-2">&amp;</span>ids[..i]);
-<span data-nosnippet>129</span>        <span class="self">self</span>.remove(<span class="number">2 </span>* k + <span class="number">1</span>, mid, end, <span class="kw-2">&amp;</span>ids[i..]);
-<span data-nosnippet>130</span>        <span class="kw">let </span>(l, r) = (<span class="self">self</span>.nodes[<span class="number">2 </span>* k], <span class="self">self</span>.nodes[<span class="number">2 </span>* k + <span class="number">1</span>]);
-<span data-nosnippet>131</span>        <span class="kw">if </span>l.root == <span class="number">0 </span>|| r.root == <span class="number">0 </span>{
-<span data-nosnippet>132</span>            <span class="self">self</span>.nodes[k] = <span class="kw">if </span>l.root == <span class="number">0 </span>{ r } <span class="kw">else </span>{ l };
-<span data-nosnippet>133</span>            <span class="kw">return</span>;
-<span data-nosnippet>134</span>        }
-<span data-nosnippet>135</span>        <span class="comment">// Deletions preserve any bridge whose endpoints both survive.
-<span data-nosnippet>136</span>        </span><span class="self">self</span>.nodes[k].first = l.first;
-<span data-nosnippet>137</span>        <span class="kw">for </span>side <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
-<span data-nosnippet>138</span>            <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
-<span data-nosnippet>139</span>            <span class="kw">if </span><span class="self">self</span>.nodes[<span class="self">self</span>.size + a].root == <span class="number">0 </span>|| <span class="self">self</span>.nodes[<span class="self">self</span>.size + b].root == <span class="number">0 </span>{
-<span data-nosnippet>140</span>                <span class="self">self</span>.nodes[k].bridge[side] = <span class="self">self</span>.bridge(l.root, r.root, side);
-<span data-nosnippet>141</span>            }
-<span data-nosnippet>142</span>        }
-<span data-nosnippet>143</span>    }
-<span data-nosnippet>144</span>
-<span data-nosnippet>145</span>    <span class="kw">fn </span>collect(<span class="kw-2">&amp;</span><span class="self">self</span>, k: usize, side: usize, range: Range&lt;usize&gt;, out: <span class="kw-2">&amp;mut </span>Vec&lt;usize&gt;) {
-<span data-nosnippet>146</span>        <span class="kw">let </span>k = <span class="self">self</span>.nodes[k].root;
-<span data-nosnippet>147</span>        <span class="kw">if </span>k == <span class="number">0 </span>|| range.is_empty() {
-<span data-nosnippet>148</span>            <span class="kw">return</span>;
-<span data-nosnippet>149</span>        }
-<span data-nosnippet>150</span>        <span class="kw">if </span>k &gt;= <span class="self">self</span>.size {
-<span data-nosnippet>151</span>            out.push(k - <span class="self">self</span>.size);
-<span data-nosnippet>152</span>            <span class="kw">return</span>;
-<span data-nosnippet>153</span>        }
-<span data-nosnippet>154</span>        <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
-<span data-nosnippet>155</span>        <span class="self">self</span>.<span class="highlight">collect</span>(<span class="number">2 </span>* k, side, range.start..range.end.min(a + <span class="number">1</span>), out);
-<span data-nosnippet>156</span>        <span class="self">self</span>.<span class="highlight">collect</span>(<span class="number">2 </span>* k + <span class="number">1</span>, side, range.start.max(b)..range.end, out);
-<span data-nosnippet>157</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.rebuild" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#159-172">Source</a><h4 class="code-header">fn <a href="#method.rebuild" class="fn">rebuild</a>(&amp;mut self, k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[23,23],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#45&#34;,&#34;line 45&#34;],[[38,38],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#60&#34;,&#34;line 60&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/dynamic_convex_hull.rs (<a href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#45">line 45</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>22</span>    <span class="kw">pub fn </span>from_sorted_points(ps: Vec&lt;Complex&lt;T&gt;&gt;, active: bool) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>23</span>        <span class="kw">let </span>size = ps.len().next_power_of_two();
-<span data-nosnippet>24</span>        <span class="kw">let </span><span class="kw-2">mut </span>hull = <span class="self">Self </span>{
-<span data-nosnippet>25</span>            size,
-<span data-nosnippet>26</span>            ps,
-<span data-nosnippet>27</span>            nodes: <span class="macro">vec!</span>[
-<span data-nosnippet>28</span>                Node {
-<span data-nosnippet>29</span>                    first: <span class="number">0</span>,
-<span data-nosnippet>30</span>                    root: <span class="number">0</span>,
-<span data-nosnippet>31</span>                    bridge: [(<span class="number">0</span>, <span class="number">0</span>); <span class="number">2</span>]
-<span data-nosnippet>32</span>                };
-<span data-nosnippet>33</span>                <span class="number">2 </span>* size
-<span data-nosnippet>34</span>            ],
-<span data-nosnippet>35</span>        };
-<span data-nosnippet>36</span>        <span class="kw">if </span>active {
-<span data-nosnippet>37</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..hull.ps.len() {
-<span data-nosnippet>38</span>                hull.nodes[size + i] = Node {
-<span data-nosnippet>39</span>                    first: i,
-<span data-nosnippet>40</span>                    root: size + i,
-<span data-nosnippet>41</span>                    bridge: [(i, i); <span class="number">2</span>],
-<span data-nosnippet>42</span>                };
-<span data-nosnippet>43</span>            }
-<span data-nosnippet>44</span>            <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">1</span>..size).rev() {
-<span data-nosnippet>45</span>                hull.<span class="highlight focus">rebuild</span>(i);
-<span data-nosnippet>46</span>            }
-<span data-nosnippet>47</span>        }
-<span data-nosnippet>48</span>        hull
-<span data-nosnippet>49</span>    }
-<span data-nosnippet>50</span>
-<span data-nosnippet>51</span>    <span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, active: bool) {
-<span data-nosnippet>52</span>        <span class="kw">let </span><span class="kw-2">mut </span>k = <span class="self">self</span>.size + index;
-<span data-nosnippet>53</span>        <span class="self">self</span>.nodes[k] = Node {
-<span data-nosnippet>54</span>            first: index,
-<span data-nosnippet>55</span>            root: <span class="kw">if </span>active { k } <span class="kw">else </span>{ <span class="number">0 </span>},
-<span data-nosnippet>56</span>            bridge: [(index, index); <span class="number">2</span>],
-<span data-nosnippet>57</span>        };
-<span data-nosnippet>58</span>        <span class="kw">while </span>k &gt; <span class="number">1 </span>{
-<span data-nosnippet>59</span>            k /= <span class="number">2</span>;
-<span data-nosnippet>60</span>            <span class="self">self</span>.<span class="highlight">rebuild</span>(k);
-<span data-nosnippet>61</span>        }
-<span data-nosnippet>62</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.bridge" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#174-204">Source</a><h4 class="code-header">fn <a href="#method.bridge" class="fn">bridge</a>(&amp;self, l: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, r: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, side: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; (<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[22,22],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#140&#34;,&#34;line 140&#34;],[[51,51],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#169&#34;,&#34;line 169&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/dynamic_convex_hull.rs (<a href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#140">line 140</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>118</span>    <span class="kw">fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, start: usize, end: usize, ids: <span class="kw-2">&amp;</span>[usize]) {
-<span data-nosnippet>119</span>        <span class="kw">if </span>ids.is_empty() {
-<span data-nosnippet>120</span>            <span class="kw">return</span>;
-<span data-nosnippet>121</span>        }
-<span data-nosnippet>122</span>        <span class="kw">if </span>k &gt;= <span class="self">self</span>.size {
-<span data-nosnippet>123</span>            <span class="self">self</span>.nodes[k].root = <span class="number">0</span>;
-<span data-nosnippet>124</span>            <span class="kw">return</span>;
-<span data-nosnippet>125</span>        }
-<span data-nosnippet>126</span>        <span class="kw">let </span>mid = (start + end) / <span class="number">2</span>;
-<span data-nosnippet>127</span>        <span class="kw">let </span>i = ids.partition_point(|<span class="kw-2">&amp;</span>x| x &lt; mid);
-<span data-nosnippet>128</span>        <span class="self">self</span>.remove(<span class="number">2 </span>* k, start, mid, <span class="kw-2">&amp;</span>ids[..i]);
-<span data-nosnippet>129</span>        <span class="self">self</span>.remove(<span class="number">2 </span>* k + <span class="number">1</span>, mid, end, <span class="kw-2">&amp;</span>ids[i..]);
-<span data-nosnippet>130</span>        <span class="kw">let </span>(l, r) = (<span class="self">self</span>.nodes[<span class="number">2 </span>* k], <span class="self">self</span>.nodes[<span class="number">2 </span>* k + <span class="number">1</span>]);
-<span data-nosnippet>131</span>        <span class="kw">if </span>l.root == <span class="number">0 </span>|| r.root == <span class="number">0 </span>{
-<span data-nosnippet>132</span>            <span class="self">self</span>.nodes[k] = <span class="kw">if </span>l.root == <span class="number">0 </span>{ r } <span class="kw">else </span>{ l };
-<span data-nosnippet>133</span>            <span class="kw">return</span>;
-<span data-nosnippet>134</span>        }
-<span data-nosnippet>135</span>        <span class="comment">// Deletions preserve any bridge whose endpoints both survive.
-<span data-nosnippet>136</span>        </span><span class="self">self</span>.nodes[k].first = l.first;
-<span data-nosnippet>137</span>        <span class="kw">for </span>side <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
-<span data-nosnippet>138</span>            <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
-<span data-nosnippet>139</span>            <span class="kw">if </span><span class="self">self</span>.nodes[<span class="self">self</span>.size + a].root == <span class="number">0 </span>|| <span class="self">self</span>.nodes[<span class="self">self</span>.size + b].root == <span class="number">0 </span>{
-<span data-nosnippet>140</span>                <span class="self">self</span>.nodes[k].bridge[side] = <span class="self">self</span>.<span class="highlight focus">bridge</span>(l.root, r.root, side);
-<span data-nosnippet>141</span>            }
-<span data-nosnippet>142</span>        }
-<span data-nosnippet>143</span>    }
-<span data-nosnippet>144</span>
-<span data-nosnippet>145</span>    <span class="kw">fn </span>collect(<span class="kw-2">&amp;</span><span class="self">self</span>, k: usize, side: usize, range: Range&lt;usize&gt;, out: <span class="kw-2">&amp;mut </span>Vec&lt;usize&gt;) {
-<span data-nosnippet>146</span>        <span class="kw">let </span>k = <span class="self">self</span>.nodes[k].root;
-<span data-nosnippet>147</span>        <span class="kw">if </span>k == <span class="number">0 </span>|| range.is_empty() {
-<span data-nosnippet>148</span>            <span class="kw">return</span>;
-<span data-nosnippet>149</span>        }
-<span data-nosnippet>150</span>        <span class="kw">if </span>k &gt;= <span class="self">self</span>.size {
-<span data-nosnippet>151</span>            out.push(k - <span class="self">self</span>.size);
-<span data-nosnippet>152</span>            <span class="kw">return</span>;
-<span data-nosnippet>153</span>        }
-<span data-nosnippet>154</span>        <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
-<span data-nosnippet>155</span>        <span class="self">self</span>.collect(<span class="number">2 </span>* k, side, range.start..range.end.min(a + <span class="number">1</span>), out);
-<span data-nosnippet>156</span>        <span class="self">self</span>.collect(<span class="number">2 </span>* k + <span class="number">1</span>, side, range.start.max(b)..range.end, out);
-<span data-nosnippet>157</span>    }
-<span data-nosnippet>158</span>
-<span data-nosnippet>159</span>    <span class="kw">fn </span>rebuild(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize) {
-<span data-nosnippet>160</span>        <span class="kw">let </span>(l, r) = (<span class="self">self</span>.nodes[<span class="number">2 </span>* k], <span class="self">self</span>.nodes[<span class="number">2 </span>* k + <span class="number">1</span>]);
-<span data-nosnippet>161</span>        <span class="self">self</span>.nodes[k] = <span class="kw">if </span>l.root == <span class="number">0 </span>{
-<span data-nosnippet>162</span>            r
-<span data-nosnippet>163</span>        } <span class="kw">else if </span>r.root == <span class="number">0 </span>{
-<span data-nosnippet>164</span>            l
-<span data-nosnippet>165</span>        } <span class="kw">else </span>{
-<span data-nosnippet>166</span>            Node {
-<span data-nosnippet>167</span>                first: l.first,
-<span data-nosnippet>168</span>                root: k,
-<span data-nosnippet>169</span>                bridge: std::array::from_fn(|side| <span class="self">self</span>.<span class="highlight">bridge</span>(l.root, r.root, side)),
-<span data-nosnippet>170</span>            }
-<span data-nosnippet>171</span>        };
-<span data-nosnippet>172</span>    }</code></pre></div></div></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-DynamicConvexHull%3CT%3E" class="impl"><a href="#impl-Forget-for-DynamicConvexHull%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.DynamicConvexHull.html" title="struct competitive::geometry::dynamic_convex_hull::DynamicConvexHull">DynamicConvexHull</a>&lt;T&gt;</h3></section><section id="impl-Freeze-for-DynamicConvexHull%3CT%3E" class="impl"><a href="#impl-Freeze-for-DynamicConvexHull%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.DynamicConvexHull.html" title="struct competitive::geometry::dynamic_convex_hull::DynamicConvexHull">DynamicConvexHull</a>&lt;T&gt;<div class="where">where
+)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#74&#34;,&#34;line 74&#34;],[[85,85],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#156&#34;,&#34;line 156&#34;],[[86,86],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#157&#34;,&#34;line 157&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/dynamic_convex_hull.rs (<a href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#74">line 74</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>71</span>    <span class="kw">pub fn </span>chains(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; [Vec&lt;usize&gt;; <span class="number">2</span>] {
+<span data-nosnippet>72</span>        std::array::from_fn(|side| {
+<span data-nosnippet>73</span>            <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
+<span data-nosnippet>74</span>            <span class="self">self</span>.<span class="highlight focus">collect</span>(<span class="number">1</span>, side, <span class="number">0</span>..<span class="self">self</span>.ps.len(), <span class="kw-2">&amp;mut </span>out);
+<span data-nosnippet>75</span>            out
+<span data-nosnippet>76</span>        })
+<span data-nosnippet>77</span>    }
+<span data-nosnippet>78</span>
+<span data-nosnippet>79</span>    <span class="kw">pub fn </span>min_dot_product_index(
+<span data-nosnippet>80</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>81</span>        range: Range&lt;usize&gt;,
+<span data-nosnippet>82</span>        direction: Complex&lt;T&gt;,
+<span data-nosnippet>83</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>84</span>        <span class="kw">let </span>side = usize::from(direction.im &lt; T::zero());
+<span data-nosnippet>85</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>l, <span class="kw-2">mut </span>r) = (range.start + <span class="self">self</span>.size, range.end + <span class="self">self</span>.size);
+<span data-nosnippet>86</span>        <span class="kw">let </span><span class="kw-2">mut </span>best = <span class="prelude-val">None</span>;
+<span data-nosnippet>87</span>        <span class="kw">while </span>l &lt; r {
+<span data-nosnippet>88</span>            <span class="kw">let </span><span class="kw-2">mut </span>visit = |node: usize| {
+<span data-nosnippet>89</span>                <span class="kw">let </span><span class="kw-2">mut </span>k = <span class="self">self</span>.nodes[node].root;
+<span data-nosnippet>90</span>                <span class="kw">if </span>k == <span class="number">0 </span>{
+<span data-nosnippet>91</span>                    <span class="kw">return</span>;
+<span data-nosnippet>92</span>                }
+<span data-nosnippet>93</span>                <span class="kw">while </span>k &lt; <span class="self">self</span>.size {
+<span data-nosnippet>94</span>                    <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
+<span data-nosnippet>95</span>                    k = <span class="self">self</span>.nodes
+<span data-nosnippet>96</span>                        [<span class="number">2 </span>* k + usize::from((<span class="self">self</span>.ps[a] - <span class="self">self</span>.ps[b]).dot(direction) &gt; T::zero())]
+<span data-nosnippet>97</span>                    .root;
+<span data-nosnippet>98</span>                }
+<span data-nosnippet>99</span>                <span class="kw">let </span>i = k - <span class="self">self</span>.size;
+<span data-nosnippet>100</span>                <span class="kw">let </span>pair = ((<span class="self">self</span>.ps[i] - <span class="self">self</span>.ps[range.start]).dot(direction), i);
+<span data-nosnippet>101</span>                <span class="kw">if </span>best.is_none_or(|old| pair &lt; old) {
+<span data-nosnippet>102</span>                    best = <span class="prelude-val">Some</span>(pair);
+<span data-nosnippet>103</span>                }
+<span data-nosnippet>104</span>            };
+<span data-nosnippet>105</span>            <span class="kw">if </span>l % <span class="number">2 </span>== <span class="number">1 </span>{
+<span data-nosnippet>106</span>                visit(l);
+<span data-nosnippet>107</span>                l += <span class="number">1</span>;
+<span data-nosnippet>108</span>            }
+<span data-nosnippet>109</span>            <span class="kw">if </span>r % <span class="number">2 </span>== <span class="number">1 </span>{
+<span data-nosnippet>110</span>                r -= <span class="number">1</span>;
+<span data-nosnippet>111</span>                visit(r);
+<span data-nosnippet>112</span>            }
+<span data-nosnippet>113</span>            l /= <span class="number">2</span>;
+<span data-nosnippet>114</span>            r /= <span class="number">2</span>;
+<span data-nosnippet>115</span>        }
+<span data-nosnippet>116</span>        best.map(|(<span class="kw">_</span>, i)| i)
+<span data-nosnippet>117</span>    }
+<span data-nosnippet>118</span>
+<span data-nosnippet>119</span>    <span class="kw">fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, start: usize, end: usize, ids: <span class="kw-2">&amp;</span>[usize]) {
+<span data-nosnippet>120</span>        <span class="kw">if </span>ids.is_empty() {
+<span data-nosnippet>121</span>            <span class="kw">return</span>;
+<span data-nosnippet>122</span>        }
+<span data-nosnippet>123</span>        <span class="kw">if </span>k &gt;= <span class="self">self</span>.size {
+<span data-nosnippet>124</span>            <span class="self">self</span>.nodes[k].root = <span class="number">0</span>;
+<span data-nosnippet>125</span>            <span class="kw">return</span>;
+<span data-nosnippet>126</span>        }
+<span data-nosnippet>127</span>        <span class="kw">let </span>mid = (start + end) / <span class="number">2</span>;
+<span data-nosnippet>128</span>        <span class="kw">let </span>i = ids.partition_point(|<span class="kw-2">&amp;</span>x| x &lt; mid);
+<span data-nosnippet>129</span>        <span class="self">self</span>.remove(<span class="number">2 </span>* k, start, mid, <span class="kw-2">&amp;</span>ids[..i]);
+<span data-nosnippet>130</span>        <span class="self">self</span>.remove(<span class="number">2 </span>* k + <span class="number">1</span>, mid, end, <span class="kw-2">&amp;</span>ids[i..]);
+<span data-nosnippet>131</span>        <span class="kw">let </span>(l, r) = (<span class="self">self</span>.nodes[<span class="number">2 </span>* k], <span class="self">self</span>.nodes[<span class="number">2 </span>* k + <span class="number">1</span>]);
+<span data-nosnippet>132</span>        <span class="kw">if </span>l.root == <span class="number">0 </span>|| r.root == <span class="number">0 </span>{
+<span data-nosnippet>133</span>            <span class="self">self</span>.nodes[k] = <span class="kw">if </span>l.root == <span class="number">0 </span>{ r } <span class="kw">else </span>{ l };
+<span data-nosnippet>134</span>            <span class="kw">return</span>;
+<span data-nosnippet>135</span>        }
+<span data-nosnippet>136</span>        <span class="comment">// Deletions preserve any bridge whose endpoints both survive.
+<span data-nosnippet>137</span>        </span><span class="self">self</span>.nodes[k].first = l.first;
+<span data-nosnippet>138</span>        <span class="kw">for </span>side <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<span data-nosnippet>139</span>            <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
+<span data-nosnippet>140</span>            <span class="kw">if </span><span class="self">self</span>.nodes[<span class="self">self</span>.size + a].root == <span class="number">0 </span>|| <span class="self">self</span>.nodes[<span class="self">self</span>.size + b].root == <span class="number">0 </span>{
+<span data-nosnippet>141</span>                <span class="self">self</span>.nodes[k].bridge[side] = <span class="self">self</span>.bridge(l.root, r.root, side);
+<span data-nosnippet>142</span>            }
+<span data-nosnippet>143</span>        }
+<span data-nosnippet>144</span>    }
+<span data-nosnippet>145</span>
+<span data-nosnippet>146</span>    <span class="kw">fn </span>collect(<span class="kw-2">&amp;</span><span class="self">self</span>, k: usize, side: usize, range: Range&lt;usize&gt;, out: <span class="kw-2">&amp;mut </span>Vec&lt;usize&gt;) {
+<span data-nosnippet>147</span>        <span class="kw">let </span>k = <span class="self">self</span>.nodes[k].root;
+<span data-nosnippet>148</span>        <span class="kw">if </span>k == <span class="number">0 </span>|| range.is_empty() {
+<span data-nosnippet>149</span>            <span class="kw">return</span>;
+<span data-nosnippet>150</span>        }
+<span data-nosnippet>151</span>        <span class="kw">if </span>k &gt;= <span class="self">self</span>.size {
+<span data-nosnippet>152</span>            out.push(k - <span class="self">self</span>.size);
+<span data-nosnippet>153</span>            <span class="kw">return</span>;
+<span data-nosnippet>154</span>        }
+<span data-nosnippet>155</span>        <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
+<span data-nosnippet>156</span>        <span class="self">self</span>.<span class="highlight">collect</span>(<span class="number">2 </span>* k, side, range.start..range.end.min(a + <span class="number">1</span>), out);
+<span data-nosnippet>157</span>        <span class="self">self</span>.<span class="highlight">collect</span>(<span class="number">2 </span>* k + <span class="number">1</span>, side, range.start.max(b)..range.end, out);
+<span data-nosnippet>158</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.rebuild" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#160-173">Source</a><h4 class="code-header">fn <a href="#method.rebuild" class="fn">rebuild</a>(&amp;mut self, k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[23,23],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#46&#34;,&#34;line 46&#34;],[[38,38],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#61&#34;,&#34;line 61&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/dynamic_convex_hull.rs (<a href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#46">line 46</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>23</span>    <span class="kw">pub fn </span>from_sorted_points(ps: Vec&lt;Complex&lt;T&gt;&gt;, active: bool) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>24</span>        <span class="kw">let </span>size = ps.len().next_power_of_two();
+<span data-nosnippet>25</span>        <span class="kw">let </span><span class="kw-2">mut </span>hull = <span class="self">Self </span>{
+<span data-nosnippet>26</span>            size,
+<span data-nosnippet>27</span>            ps,
+<span data-nosnippet>28</span>            nodes: <span class="macro">vec!</span>[
+<span data-nosnippet>29</span>                Node {
+<span data-nosnippet>30</span>                    first: <span class="number">0</span>,
+<span data-nosnippet>31</span>                    root: <span class="number">0</span>,
+<span data-nosnippet>32</span>                    bridge: [(<span class="number">0</span>, <span class="number">0</span>); <span class="number">2</span>]
+<span data-nosnippet>33</span>                };
+<span data-nosnippet>34</span>                <span class="number">2 </span>* size
+<span data-nosnippet>35</span>            ],
+<span data-nosnippet>36</span>        };
+<span data-nosnippet>37</span>        <span class="kw">if </span>active {
+<span data-nosnippet>38</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..hull.ps.len() {
+<span data-nosnippet>39</span>                hull.nodes[size + i] = Node {
+<span data-nosnippet>40</span>                    first: i,
+<span data-nosnippet>41</span>                    root: size + i,
+<span data-nosnippet>42</span>                    bridge: [(i, i); <span class="number">2</span>],
+<span data-nosnippet>43</span>                };
+<span data-nosnippet>44</span>            }
+<span data-nosnippet>45</span>            <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">1</span>..size).rev() {
+<span data-nosnippet>46</span>                hull.<span class="highlight focus">rebuild</span>(i);
+<span data-nosnippet>47</span>            }
+<span data-nosnippet>48</span>        }
+<span data-nosnippet>49</span>        hull
+<span data-nosnippet>50</span>    }
+<span data-nosnippet>51</span>
+<span data-nosnippet>52</span>    <span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, active: bool) {
+<span data-nosnippet>53</span>        <span class="kw">let </span><span class="kw-2">mut </span>k = <span class="self">self</span>.size + index;
+<span data-nosnippet>54</span>        <span class="self">self</span>.nodes[k] = Node {
+<span data-nosnippet>55</span>            first: index,
+<span data-nosnippet>56</span>            root: <span class="kw">if </span>active { k } <span class="kw">else </span>{ <span class="number">0 </span>},
+<span data-nosnippet>57</span>            bridge: [(index, index); <span class="number">2</span>],
+<span data-nosnippet>58</span>        };
+<span data-nosnippet>59</span>        <span class="kw">while </span>k &gt; <span class="number">1 </span>{
+<span data-nosnippet>60</span>            k /= <span class="number">2</span>;
+<span data-nosnippet>61</span>            <span class="self">self</span>.<span class="highlight">rebuild</span>(k);
+<span data-nosnippet>62</span>        }
+<span data-nosnippet>63</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.bridge" class="method"><a class="src rightside" href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#175-205">Source</a><h4 class="code-header">fn <a href="#method.bridge" class="fn">bridge</a>(&amp;self, l: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, r: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, side: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; (<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[22,22],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#141&#34;,&#34;line 141&#34;],[[51,51],&#34;../../../src/competitive/geometry/dynamic_convex_hull.rs.html#170&#34;,&#34;line 170&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/dynamic_convex_hull.rs (<a href="../../../src/competitive/geometry/dynamic_convex_hull.rs.html#141">line 141</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>119</span>    <span class="kw">fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, start: usize, end: usize, ids: <span class="kw-2">&amp;</span>[usize]) {
+<span data-nosnippet>120</span>        <span class="kw">if </span>ids.is_empty() {
+<span data-nosnippet>121</span>            <span class="kw">return</span>;
+<span data-nosnippet>122</span>        }
+<span data-nosnippet>123</span>        <span class="kw">if </span>k &gt;= <span class="self">self</span>.size {
+<span data-nosnippet>124</span>            <span class="self">self</span>.nodes[k].root = <span class="number">0</span>;
+<span data-nosnippet>125</span>            <span class="kw">return</span>;
+<span data-nosnippet>126</span>        }
+<span data-nosnippet>127</span>        <span class="kw">let </span>mid = (start + end) / <span class="number">2</span>;
+<span data-nosnippet>128</span>        <span class="kw">let </span>i = ids.partition_point(|<span class="kw-2">&amp;</span>x| x &lt; mid);
+<span data-nosnippet>129</span>        <span class="self">self</span>.remove(<span class="number">2 </span>* k, start, mid, <span class="kw-2">&amp;</span>ids[..i]);
+<span data-nosnippet>130</span>        <span class="self">self</span>.remove(<span class="number">2 </span>* k + <span class="number">1</span>, mid, end, <span class="kw-2">&amp;</span>ids[i..]);
+<span data-nosnippet>131</span>        <span class="kw">let </span>(l, r) = (<span class="self">self</span>.nodes[<span class="number">2 </span>* k], <span class="self">self</span>.nodes[<span class="number">2 </span>* k + <span class="number">1</span>]);
+<span data-nosnippet>132</span>        <span class="kw">if </span>l.root == <span class="number">0 </span>|| r.root == <span class="number">0 </span>{
+<span data-nosnippet>133</span>            <span class="self">self</span>.nodes[k] = <span class="kw">if </span>l.root == <span class="number">0 </span>{ r } <span class="kw">else </span>{ l };
+<span data-nosnippet>134</span>            <span class="kw">return</span>;
+<span data-nosnippet>135</span>        }
+<span data-nosnippet>136</span>        <span class="comment">// Deletions preserve any bridge whose endpoints both survive.
+<span data-nosnippet>137</span>        </span><span class="self">self</span>.nodes[k].first = l.first;
+<span data-nosnippet>138</span>        <span class="kw">for </span>side <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<span data-nosnippet>139</span>            <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
+<span data-nosnippet>140</span>            <span class="kw">if </span><span class="self">self</span>.nodes[<span class="self">self</span>.size + a].root == <span class="number">0 </span>|| <span class="self">self</span>.nodes[<span class="self">self</span>.size + b].root == <span class="number">0 </span>{
+<span data-nosnippet>141</span>                <span class="self">self</span>.nodes[k].bridge[side] = <span class="self">self</span>.<span class="highlight focus">bridge</span>(l.root, r.root, side);
+<span data-nosnippet>142</span>            }
+<span data-nosnippet>143</span>        }
+<span data-nosnippet>144</span>    }
+<span data-nosnippet>145</span>
+<span data-nosnippet>146</span>    <span class="kw">fn </span>collect(<span class="kw-2">&amp;</span><span class="self">self</span>, k: usize, side: usize, range: Range&lt;usize&gt;, out: <span class="kw-2">&amp;mut </span>Vec&lt;usize&gt;) {
+<span data-nosnippet>147</span>        <span class="kw">let </span>k = <span class="self">self</span>.nodes[k].root;
+<span data-nosnippet>148</span>        <span class="kw">if </span>k == <span class="number">0 </span>|| range.is_empty() {
+<span data-nosnippet>149</span>            <span class="kw">return</span>;
+<span data-nosnippet>150</span>        }
+<span data-nosnippet>151</span>        <span class="kw">if </span>k &gt;= <span class="self">self</span>.size {
+<span data-nosnippet>152</span>            out.push(k - <span class="self">self</span>.size);
+<span data-nosnippet>153</span>            <span class="kw">return</span>;
+<span data-nosnippet>154</span>        }
+<span data-nosnippet>155</span>        <span class="kw">let </span>(a, b) = <span class="self">self</span>.nodes[k].bridge[side];
+<span data-nosnippet>156</span>        <span class="self">self</span>.collect(<span class="number">2 </span>* k, side, range.start..range.end.min(a + <span class="number">1</span>), out);
+<span data-nosnippet>157</span>        <span class="self">self</span>.collect(<span class="number">2 </span>* k + <span class="number">1</span>, side, range.start.max(b)..range.end, out);
+<span data-nosnippet>158</span>    }
+<span data-nosnippet>159</span>
+<span data-nosnippet>160</span>    <span class="kw">fn </span>rebuild(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize) {
+<span data-nosnippet>161</span>        <span class="kw">let </span>(l, r) = (<span class="self">self</span>.nodes[<span class="number">2 </span>* k], <span class="self">self</span>.nodes[<span class="number">2 </span>* k + <span class="number">1</span>]);
+<span data-nosnippet>162</span>        <span class="self">self</span>.nodes[k] = <span class="kw">if </span>l.root == <span class="number">0 </span>{
+<span data-nosnippet>163</span>            r
+<span data-nosnippet>164</span>        } <span class="kw">else if </span>r.root == <span class="number">0 </span>{
+<span data-nosnippet>165</span>            l
+<span data-nosnippet>166</span>        } <span class="kw">else </span>{
+<span data-nosnippet>167</span>            Node {
+<span data-nosnippet>168</span>                first: l.first,
+<span data-nosnippet>169</span>                root: k,
+<span data-nosnippet>170</span>                bridge: std::array::from_fn(|side| <span class="self">self</span>.<span class="highlight">bridge</span>(l.root, r.root, side)),
+<span data-nosnippet>171</span>            }
+<span data-nosnippet>172</span>        };
+<span data-nosnippet>173</span>    }</code></pre></div></div></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-DynamicConvexHull%3CT%3E" class="impl"><a href="#impl-Forget-for-DynamicConvexHull%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.DynamicConvexHull.html" title="struct competitive::geometry::dynamic_convex_hull::DynamicConvexHull">DynamicConvexHull</a>&lt;T&gt;</h3></section><section id="impl-Freeze-for-DynamicConvexHull%3CT%3E" class="impl"><a href="#impl-Freeze-for-DynamicConvexHull%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.DynamicConvexHull.html" title="struct competitive::geometry::dynamic_convex_hull::DynamicConvexHull">DynamicConvexHull</a>&lt;T&gt;<div class="where">where
     <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a> is !null: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
     <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;<a class="struct" href="../../num/complex/struct.Complex.html" title="struct competitive::num::complex::Complex">Complex</a>&lt;T&gt;&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
     <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;<a class="struct" href="struct.Node.html" title="struct competitive::geometry::dynamic_convex_hull::Node">Node</a>&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,</div></h3></section><section id="impl-Move-for-DynamicConvexHull%3CT%3E" class="impl"><a href="#impl-Move-for-DynamicConvexHull%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Move.html" title="trait core::marker::Move">Move</a> for <a class="struct" href="struct.DynamicConvexHull.html" title="struct competitive::geometry::dynamic_convex_hull::DynamicConvexHull">DynamicConvexHull</a>&lt;T&gt;</h3></section><section id="impl-RefUnwindSafe-for-DynamicConvexHull%3CT%3E" class="impl"><a href="#impl-RefUnwindSafe-for-DynamicConvexHull%3CT%3E" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a> for <a class="struct" href="struct.DynamicConvexHull.html" title="struct competitive::geometry::dynamic_convex_hull::DynamicConvexHull">DynamicConvexHull</a>&lt;T&gt;<div class="where">where

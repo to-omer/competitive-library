@@ -1,0 +1,785 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `dot_sign` fn in crate `competitive`."><title>dot_sign in competitive::geometry::ccw - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-1e18a8e7.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.102.0-nightly (09a4ad6b6 2026-12-16)" data-channel="nightly" data-search-js="search-085293d4.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-419f3a3f.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">dot_sign</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>geometry::<wbr>ccw</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">geometry</a>::<wbr><a href="index.html">ccw</a></div><h1>Function <span class="fn">dot_<wbr>sign</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/geometry/ccw.rs.html#96-102">Source</a> </span></div><pre class="rust item-decl"><code>pub fn dot_sign&lt;T&gt;(a: <a class="struct" href="../../num/complex/struct.Complex.html" title="struct competitive::num::complex::Complex">Complex</a>&lt;T&gt;, b: <a class="struct" href="../../num/complex/struct.Complex.html" title="struct competitive::num::complex::Complex">Complex</a>&lt;T&gt;) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/cmp/enum.Ordering.html" title="enum core::cmp::Ordering">Ordering</a><div class="where">where
+    T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a> + <a class="trait" href="../approx/trait.ApproxOrd.html" title="trait competitive::geometry::approx::ApproxOrd">ApproxOrd</a> + <a class="trait" href="../../num/zero_one/trait.Zero.html" title="trait competitive::num::zero_one::Zero">Zero</a> + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Add.html" title="trait core::ops::arith::Add">Add</a>&lt;Output = T&gt; + <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Mul.html" title="trait core::ops::arith::Mul">Mul</a>&lt;Output = T&gt;,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/geometry/line.rs.html#35&#34;,&#34;line 35&#34;],[[81,81],&#34;../../../src/competitive/geometry/line.rs.html#115&#34;,&#34;line 115&#34;],[[168,168],&#34;../../../src/competitive/geometry/line.rs.html#202&#34;,&#34;line 202&#34;],[[170,170],&#34;../../../src/competitive/geometry/line.rs.html#204&#34;,&#34;line 204&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/line.rs (<a href="../../../src/competitive/geometry/line.rs.html#35">line 35</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>34</span>    <span class="kw">pub fn </span>is_orthogonal(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
+<span data-nosnippet>35</span>        <span class="highlight focus">dot_sign</span>(<span class="self">self</span>.direction(), other.direction()).is_eq()
+<span data-nosnippet>36</span>    }
+<span data-nosnippet>37</span>}
+<span data-nosnippet>38</span>
+<span data-nosnippet>39</span><span class="kw">impl</span>&lt;T&gt; Line&lt;T&gt;
+<span data-nosnippet>40</span><span class="kw">where
+<span data-nosnippet>41</span>    </span>T: Ccwable + Float,
+<span data-nosnippet>42</span>{
+<span data-nosnippet>43</span>    <span class="kw">pub fn </span>projection(<span class="kw-2">&amp;</span><span class="self">self</span>, p: Complex&lt;T&gt;) -&gt; Complex&lt;T&gt; {
+<span data-nosnippet>44</span>        <span class="kw">let </span>e = <span class="self">self</span>.direction().unit();
+<span data-nosnippet>45</span>        <span class="self">self</span>.p1 + e * (p - <span class="self">self</span>.p1).dot(e)
+<span data-nosnippet>46</span>    }
+<span data-nosnippet>47</span>
+<span data-nosnippet>48</span>    <span class="kw">pub fn </span>reflection(<span class="kw-2">&amp;</span><span class="self">self</span>, p: Complex&lt;T&gt;) -&gt; Complex&lt;T&gt; {
+<span data-nosnippet>49</span>        <span class="kw">let </span>d = <span class="self">self</span>.projection(p) - p;
+<span data-nosnippet>50</span>        p + d + d
+<span data-nosnippet>51</span>    }
+<span data-nosnippet>52</span>
+<span data-nosnippet>53</span>    <span class="kw">pub fn </span>intersection(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;Complex&lt;T&gt;&gt; {
+<span data-nosnippet>54</span>        (!<span class="self">self</span>.is_parallel(other)).then(|| {
+<span data-nosnippet>55</span>            <span class="kw">let </span>d = <span class="self">self</span>.direction().cross(other.direction());
+<span data-nosnippet>56</span>            <span class="self">self</span>.p1 + <span class="self">self</span>.direction() * ((other.p1 - <span class="self">self</span>.p1).cross(other.direction()) / d)
+<span data-nosnippet>57</span>        })
+<span data-nosnippet>58</span>    }
+<span data-nosnippet>59</span>
+<span data-nosnippet>60</span>    <span class="kw">pub fn </span>perpendicular_bisector(a: Complex&lt;T&gt;, b: Complex&lt;T&gt;) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>61</span>        <span class="kw">let </span>m = (a + b) / (T::one() + T::one());
+<span data-nosnippet>62</span>        <span class="self">Self</span>::new(m, m + (b - a).rotate90())
+<span data-nosnippet>63</span>    }
+<span data-nosnippet>64</span>
+<span data-nosnippet>65</span>    <span class="kw">pub fn </span>distance_to_point(<span class="kw-2">&amp;</span><span class="self">self</span>, p: Complex&lt;T&gt;) -&gt; T {
+<span data-nosnippet>66</span>        <span class="self">self</span>.direction().cross(p - <span class="self">self</span>.p1).abs() / <span class="self">self</span>.direction().abs()
+<span data-nosnippet>67</span>    }
+<span data-nosnippet>68</span>
+<span data-nosnippet>69</span>    <span class="doccomment">/// Orientation-preserving similarity taking the endpoints of this line to those of target.
+<span data-nosnippet>70</span>    </span><span class="kw">pub fn </span>transform_point_to(<span class="kw-2">&amp;</span><span class="self">self</span>, target: <span class="kw-2">&amp;</span><span class="self">Self</span>, p: Complex&lt;T&gt;) -&gt; Complex&lt;T&gt; {
+<span data-nosnippet>71</span>        target.p1 + (p - <span class="self">self</span>.p1) * (target.direction() / <span class="self">self</span>.direction())
+<span data-nosnippet>72</span>    }
+<span data-nosnippet>73</span>}
+<span data-nosnippet>74</span>
+<span data-nosnippet>75</span><span class="attr">#[derive(Clone, Copy, Debug, PartialEq)]
+<span data-nosnippet>76</span></span><span class="kw">pub struct </span>LineSegment&lt;T&gt; {
+<span data-nosnippet>77</span>    <span class="kw">pub </span>p1: Complex&lt;T&gt;,
+<span data-nosnippet>78</span>    <span class="kw">pub </span>p2: Complex&lt;T&gt;,
+<span data-nosnippet>79</span>}
+<span data-nosnippet>80</span>
+<span data-nosnippet>81</span><span class="kw">impl</span>&lt;T&gt; LineSegment&lt;T&gt; {
+<span data-nosnippet>82</span>    <span class="kw">pub fn </span>new(p1: Complex&lt;T&gt;, p2: Complex&lt;T&gt;) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>83</span>        LineSegment { p1, p2 }
+<span data-nosnippet>84</span>    }
+<span data-nosnippet>85</span>
+<span data-nosnippet>86</span>    <span class="kw">pub fn </span>ordered_endpoints(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; (Complex&lt;T&gt;, Complex&lt;T&gt;)
+<span data-nosnippet>87</span>    <span class="kw">where
+<span data-nosnippet>88</span>        </span>T: Copy + Ord,
+<span data-nosnippet>89</span>    {
+<span data-nosnippet>90</span>        <span class="kw">if </span><span class="self">self</span>.p1 &lt;= <span class="self">self</span>.p2 {
+<span data-nosnippet>91</span>            (<span class="self">self</span>.p1, <span class="self">self</span>.p2)
+<span data-nosnippet>92</span>        } <span class="kw">else </span>{
+<span data-nosnippet>93</span>            (<span class="self">self</span>.p2, <span class="self">self</span>.p1)
+<span data-nosnippet>94</span>        }
+<span data-nosnippet>95</span>    }
+<span data-nosnippet>96</span>}
+<span data-nosnippet>97</span>
+<span data-nosnippet>98</span><span class="kw">impl</span>&lt;T&gt; LineSegment&lt;T&gt;
+<span data-nosnippet>99</span><span class="kw">where
+<span data-nosnippet>100</span>    </span>T: Ccwable,
+<span data-nosnippet>101</span>{
+<span data-nosnippet>102</span>    <span class="kw">pub fn </span>direction(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Complex&lt;T&gt; {
+<span data-nosnippet>103</span>        <span class="self">self</span>.p2 - <span class="self">self</span>.p1
+<span data-nosnippet>104</span>    }
+<span data-nosnippet>105</span>
+<span data-nosnippet>106</span>    <span class="kw">pub fn </span>ccw(<span class="kw-2">&amp;</span><span class="self">self</span>, p: Complex&lt;T&gt;) -&gt; Ccw {
+<span data-nosnippet>107</span>        Ccw::new(<span class="self">self</span>.p1, <span class="self">self</span>.p2, p)
+<span data-nosnippet>108</span>    }
+<span data-nosnippet>109</span>
+<span data-nosnippet>110</span>    <span class="kw">pub fn </span>is_parallel(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
+<span data-nosnippet>111</span>        orientation(<span class="self">self</span>.direction(), other.direction()).is_eq()
+<span data-nosnippet>112</span>    }
+<span data-nosnippet>113</span>
+<span data-nosnippet>114</span>    <span class="kw">pub fn </span>is_orthogonal(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
+<span data-nosnippet>115</span>        <span class="highlight">dot_sign</span>(<span class="self">self</span>.direction(), other.direction()).is_eq()
+<span data-nosnippet>116</span>    }
+<span data-nosnippet>117</span>
+<span data-nosnippet>118</span>    <span class="kw">pub fn </span>intersects(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
+<span data-nosnippet>119</span>        <span class="self">self</span>.intersection_by(other, || <span class="self">self</span>.p1).is_some()
+<span data-nosnippet>120</span>    }
+<span data-nosnippet>121</span>
+<span data-nosnippet>122</span>    <span class="kw">pub fn </span>contains(<span class="kw-2">&amp;</span><span class="self">self</span>, p: Complex&lt;T&gt;) -&gt; bool {
+<span data-nosnippet>123</span>        <span class="kw">if </span><span class="self">self</span>.p1.map(Approx) == <span class="self">self</span>.p2.map(Approx) {
+<span data-nosnippet>124</span>            <span class="self">self</span>.p1.map(Approx) == p.map(Approx)
+<span data-nosnippet>125</span>        } <span class="kw">else </span>{
+<span data-nosnippet>126</span>            <span class="self">self</span>.ccw(p) == Ccw::OnSegment
+<span data-nosnippet>127</span>        }
+<span data-nosnippet>128</span>    }
+<span data-nosnippet>129</span>
+<span data-nosnippet>130</span>    <span class="attr">#[inline(always)]
+<span data-nosnippet>131</span>    </span><span class="kw">fn </span>intersection_by(
+<span data-nosnippet>132</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>133</span>        other: <span class="kw-2">&amp;</span><span class="self">Self</span>,
+<span data-nosnippet>134</span>        crossing: <span class="kw">impl </span>FnOnce() -&gt; Complex&lt;T&gt;,
+<span data-nosnippet>135</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;Complex&lt;T&gt;&gt; {
+<span data-nosnippet>136</span>        <span class="kw">if </span><span class="self">self</span>.p1.map(Approx) == <span class="self">self</span>.p2.map(Approx) {
+<span data-nosnippet>137</span>            <span class="kw">return </span>other.contains(<span class="self">self</span>.p1).then_some(<span class="self">self</span>.p1);
+<span data-nosnippet>138</span>        }
+<span data-nosnippet>139</span>        <span class="kw">if </span>other.p1.map(Approx) == other.p2.map(Approx) {
+<span data-nosnippet>140</span>            <span class="kw">return </span>(<span class="self">self</span>.ccw(other.p1) == Ccw::OnSegment).then_some(other.p1);
+<span data-nosnippet>141</span>        }
+<span data-nosnippet>142</span>        <span class="comment">// A first endpoint on the segment makes the second test immaterial.
+<span data-nosnippet>143</span>        </span><span class="kw">let </span>a = <span class="self">self</span>.ccw(other.p1);
+<span data-nosnippet>144</span>        <span class="kw">let </span>b = <span class="kw">if </span>a == Ccw::OnSegment {
+<span data-nosnippet>145</span>            a
+<span data-nosnippet>146</span>        } <span class="kw">else </span>{
+<span data-nosnippet>147</span>            <span class="self">self</span>.ccw(other.p2)
+<span data-nosnippet>148</span>        };
+<span data-nosnippet>149</span>        <span class="kw">if </span>a <span class="kw">as </span>i8 * b <span class="kw">as </span>i8 &gt; <span class="number">0 </span>{
+<span data-nosnippet>150</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>151</span>        }
+<span data-nosnippet>152</span>        <span class="kw">let </span>c = other.ccw(<span class="self">self</span>.p1);
+<span data-nosnippet>153</span>        <span class="kw">let </span>d = <span class="kw">if </span>c == Ccw::OnSegment {
+<span data-nosnippet>154</span>            c
+<span data-nosnippet>155</span>        } <span class="kw">else </span>{
+<span data-nosnippet>156</span>            other.ccw(<span class="self">self</span>.p2)
+<span data-nosnippet>157</span>        };
+<span data-nosnippet>158</span>        <span class="kw">if </span>c <span class="kw">as </span>i8 * d <span class="kw">as </span>i8 &gt; <span class="number">0 </span>{
+<span data-nosnippet>159</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>160</span>        }
+<span data-nosnippet>161</span>        <span class="kw">if </span>a == Ccw::OnSegment {
+<span data-nosnippet>162</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(other.p1);
+<span data-nosnippet>163</span>        }
+<span data-nosnippet>164</span>        <span class="kw">if </span>b == Ccw::OnSegment {
+<span data-nosnippet>165</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(other.p2);
+<span data-nosnippet>166</span>        }
+<span data-nosnippet>167</span>        <span class="kw">if </span>c == Ccw::OnSegment {
+<span data-nosnippet>168</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">self</span>.p1);
+<span data-nosnippet>169</span>        }
+<span data-nosnippet>170</span>        <span class="kw">if </span>d == Ccw::OnSegment {
+<span data-nosnippet>171</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">self</span>.p2);
+<span data-nosnippet>172</span>        }
+<span data-nosnippet>173</span>        <span class="prelude-val">Some</span>(crossing())
+<span data-nosnippet>174</span>    }
+<span data-nosnippet>175</span>}
+<span data-nosnippet>176</span>
+<span data-nosnippet>177</span><span class="kw">impl</span>&lt;T&gt; LineSegment&lt;T&gt;
+<span data-nosnippet>178</span><span class="kw">where
+<span data-nosnippet>179</span>    </span>T: Ccwable + Float,
+<span data-nosnippet>180</span>{
+<span data-nosnippet>181</span>    <span class="kw">pub fn </span>projection(<span class="kw-2">&amp;</span><span class="self">self</span>, p: Complex&lt;T&gt;) -&gt; Complex&lt;T&gt; {
+<span data-nosnippet>182</span>        <span class="kw">let </span>e = <span class="self">self</span>.direction().unit();
+<span data-nosnippet>183</span>        <span class="self">self</span>.p1 + e * (p - <span class="self">self</span>.p1).dot(e)
+<span data-nosnippet>184</span>    }
+<span data-nosnippet>185</span>
+<span data-nosnippet>186</span>    <span class="kw">pub fn </span>reflection(<span class="kw-2">&amp;</span><span class="self">self</span>, p: Complex&lt;T&gt;) -&gt; Complex&lt;T&gt; {
+<span data-nosnippet>187</span>        <span class="kw">let </span>d = <span class="self">self</span>.projection(p) - p;
+<span data-nosnippet>188</span>        p + d + d
+<span data-nosnippet>189</span>    }
+<span data-nosnippet>190</span>
+<span data-nosnippet>191</span>    <span class="kw">pub fn </span>intersection(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;Complex&lt;T&gt;&gt; {
+<span data-nosnippet>192</span>        <span class="self">self</span>.intersection_by(other, || {
+<span data-nosnippet>193</span>            <span class="kw">let </span>d = <span class="self">self</span>.direction();
+<span data-nosnippet>194</span>            <span class="kw">let </span>a = d.cross(other.p1 - <span class="self">self</span>.p1).abs();
+<span data-nosnippet>195</span>            <span class="kw">let </span>b = d.cross(other.p2 - <span class="self">self</span>.p1).abs();
+<span data-nosnippet>196</span>            other.p1 + other.direction() * (a / (a + b))
+<span data-nosnippet>197</span>        })
+<span data-nosnippet>198</span>    }
+<span data-nosnippet>199</span>
+<span data-nosnippet>200</span>    <span class="kw">pub fn </span>distance_to_point(<span class="kw-2">&amp;</span><span class="self">self</span>, p: Complex&lt;T&gt;) -&gt; T {
+<span data-nosnippet>201</span>        <span class="kw">let </span>d = <span class="self">self</span>.direction();
+<span data-nosnippet>202</span>        <span class="kw">if </span><span class="highlight">dot_sign</span>(p - <span class="self">self</span>.p1, d).is_le() {
+<span data-nosnippet>203</span>            (p - <span class="self">self</span>.p1).abs()
+<span data-nosnippet>204</span>        } <span class="kw">else if </span><span class="highlight">dot_sign</span>(p - <span class="self">self</span>.p2, d).<a href="../tools/mod.rs.html#1-108">is_ge</a>() {
+<span data-nosnippet>205</span>            (p - <span class="self">self</span>.p2).abs()
+<span data-nosnippet>206</span>        } <span class="kw">else </span>{
+<span data-nosnippet>207</span>            Line::new(<span class="self">self</span>.p1, <span class="self">self</span>.p2).distance_to_point(p)
+<span data-nosnippet>208</span>        }
+<span data-nosnippet>209</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../src/competitive/geometry/ccw.rs.html#54&#34;,&#34;line 54&#34;],[[12,12],&#34;../../../src/competitive/geometry/ccw.rs.html#56&#34;,&#34;line 56&#34;],[[31,31],&#34;../../../src/competitive/geometry/ccw.rs.html#75&#34;,&#34;line 75&#34;],[[33,33],&#34;../../../src/competitive/geometry/ccw.rs.html#77&#34;,&#34;line 77&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/ccw.rs (<a href="../../../src/competitive/geometry/ccw.rs.html#54">line 54</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>44</span>    <span class="kw">pub fn </span>new&lt;T&gt;(a: Complex&lt;T&gt;, b: Complex&lt;T&gt;, c: Complex&lt;T&gt;) -&gt; <span class="self">Self
+<span data-nosnippet>45</span>    </span><span class="kw">where
+<span data-nosnippet>46</span>        </span>T: Ccwable,
+<span data-nosnippet>47</span>    {
+<span data-nosnippet>48</span>        <span class="kw">let </span>x = b - a;
+<span data-nosnippet>49</span>        <span class="kw">let </span>y = c - a;
+<span data-nosnippet>50</span>        <span class="kw">match </span>orientation(x, y) {
+<span data-nosnippet>51</span>            Ordering::Less =&gt; <span class="self">Self</span>::Clockwise,
+<span data-nosnippet>52</span>            Ordering::Greater =&gt; <span class="self">Self</span>::CounterClockwise,
+<span data-nosnippet>53</span>            Ordering::Equal =&gt; {
+<span data-nosnippet>54</span>                <span class="kw">if </span><span class="highlight focus">dot_sign</span>(x, y).is_lt() {
+<span data-nosnippet>55</span>                    <span class="self">Self</span>::OnlineBack
+<span data-nosnippet>56</span>                } <span class="kw">else if </span><span class="highlight">dot_sign</span>(a - b, c - b).is_lt() {
+<span data-nosnippet>57</span>                    <span class="self">Self</span>::OnlineFront
+<span data-nosnippet>58</span>                } <span class="kw">else </span>{
+<span data-nosnippet>59</span>                    <span class="self">Self</span>::OnSegment
+<span data-nosnippet>60</span>                }
+<span data-nosnippet>61</span>            }
+<span data-nosnippet>62</span>        }
+<span data-nosnippet>63</span>    }
+<span data-nosnippet>64</span>
+<span data-nosnippet>65</span>    <span class="kw">pub fn </span>new_open&lt;T&gt;(a: Complex&lt;T&gt;, b: Complex&lt;T&gt;, c: Complex&lt;T&gt;) -&gt; <span class="self">Self
+<span data-nosnippet>66</span>    </span><span class="kw">where
+<span data-nosnippet>67</span>        </span>T: Ccwable,
+<span data-nosnippet>68</span>    {
+<span data-nosnippet>69</span>        <span class="kw">let </span>x = b - a;
+<span data-nosnippet>70</span>        <span class="kw">let </span>y = c - a;
+<span data-nosnippet>71</span>        <span class="kw">match </span>orientation(x, y) {
+<span data-nosnippet>72</span>            Ordering::Less =&gt; <span class="self">Self</span>::Clockwise,
+<span data-nosnippet>73</span>            Ordering::Greater =&gt; <span class="self">Self</span>::CounterClockwise,
+<span data-nosnippet>74</span>            Ordering::Equal =&gt; {
+<span data-nosnippet>75</span>                <span class="kw">if </span><span class="highlight">dot_sign</span>(x, y).is_le() {
+<span data-nosnippet>76</span>                    <span class="self">Self</span>::OnlineBack
+<span data-nosnippet>77</span>                } <span class="kw">else if </span><span class="highlight">dot_sign</span>(a - b, c - b).is_le() {
+<span data-nosnippet>78</span>                    <span class="self">Self</span>::OnlineFront
+<span data-nosnippet>79</span>                } <span class="kw">else </span>{
+<span data-nosnippet>80</span>                    <span class="self">Self</span>::OnSegment
+<span data-nosnippet>81</span>                }
+<span data-nosnippet>82</span>            }
+<span data-nosnippet>83</span>        }
+<span data-nosnippet>84</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/competitive/geometry/polygon.rs.html#94&#34;,&#34;line 94&#34;],[[161,161],&#34;../../../src/competitive/geometry/polygon.rs.html#246&#34;,&#34;line 246&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/polygon.rs (<a href="../../../src/competitive/geometry/polygon.rs.html#94">line 94</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>85</span>    <span class="kw">pub fn </span>locate(<span class="kw-2">&amp;</span><span class="self">self</span>, p: Complex&lt;T&gt;) -&gt; Containment
+<span data-nosnippet>86</span>    <span class="kw">where
+<span data-nosnippet>87</span>        </span>T: Ccwable + PartialOrd,
+<span data-nosnippet>88</span>    {
+<span data-nosnippet>89</span>        <span class="kw">let </span>ps = <span class="self">self</span>.<span class="number">0</span>;
+<span data-nosnippet>90</span>        <span class="kw">let </span><span class="kw-2">mut </span>inside = <span class="bool-val">false</span>;
+<span data-nosnippet>91</span>        <span class="kw">for </span>(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b) <span class="kw">in </span>ps.iter().zip(ps.iter().cycle().skip(<span class="number">1</span>)) {
+<span data-nosnippet>92</span>            <span class="kw">let </span>(a, b) = <span class="kw">if </span>a.im &lt;= b.im { (a, b) } <span class="kw">else </span>{ (b, a) };
+<span data-nosnippet>93</span>            <span class="kw">let </span>side = orientation(b - a, p - a);
+<span data-nosnippet>94</span>            <span class="kw">if </span>side.is_eq() &amp;&amp; <span class="highlight focus">dot_sign</span>(p - a, p - b).is_le() {
+<span data-nosnippet>95</span>                <span class="kw">return </span>Containment::Boundary;
+<span data-nosnippet>96</span>            }
+<span data-nosnippet>97</span>            <span class="kw">if </span>a.im &lt;= p.im &amp;&amp; p.im &lt; b.im &amp;&amp; side.is_gt() {
+<span data-nosnippet>98</span>                inside = !inside;
+<span data-nosnippet>99</span>            }
+<span data-nosnippet>100</span>        }
+<span data-nosnippet>101</span>        <span class="kw">if </span>inside {
+<span data-nosnippet>102</span>            Containment::Inside
+<span data-nosnippet>103</span>        } <span class="kw">else </span>{
+<span data-nosnippet>104</span>            Containment::Outside
+<span data-nosnippet>105</span>        }
+<span data-nosnippet>106</span>    }
+<span data-nosnippet>107</span>
+<span data-nosnippet>108</span>    <span class="doccomment">/// Clips a convex polygon to the closed left half-plane.
+<span data-nosnippet>109</span>    </span><span class="kw">pub fn </span>clip_left(<span class="kw-2">&amp;</span><span class="self">self</span>, line: <span class="kw-2">&amp;</span>Line&lt;T&gt;) -&gt; Vec&lt;Complex&lt;T&gt;&gt;
+<span data-nosnippet>110</span>    <span class="kw">where
+<span data-nosnippet>111</span>        </span>T: Ccwable + Float,
+<span data-nosnippet>112</span>    {
+<span data-nosnippet>113</span>        <span class="kw">let </span>ps = <span class="self">self</span>.<span class="number">0</span>;
+<span data-nosnippet>114</span>        <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::new();
+<span data-nosnippet>115</span>        <span class="kw">let </span>d = line.direction();
+<span data-nosnippet>116</span>        <span class="kw">let </span>side = |p: Complex&lt;T&gt;| {
+<span data-nosnippet>117</span>            <span class="kw">let </span>v = p - line.p1;
+<span data-nosnippet>118</span>            <span class="kw">if </span>!orientation(d, v).is_eq() {
+<span data-nosnippet>119</span>                d.cross(v)
+<span data-nosnippet>120</span>            } <span class="kw">else </span>{
+<span data-nosnippet>121</span>                T::zero()
+<span data-nosnippet>122</span>            }
+<span data-nosnippet>123</span>        };
+<span data-nosnippet>124</span>        <span class="kw">for </span>(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b) <span class="kw">in </span>ps.iter().zip(ps.iter().cycle().skip(<span class="number">1</span>)) {
+<span data-nosnippet>125</span>            <span class="kw">let </span>(x, y) = (side(a), side(b));
+<span data-nosnippet>126</span>            <span class="kw">if </span>x &gt;= T::zero() {
+<span data-nosnippet>127</span>                out.push(a);
+<span data-nosnippet>128</span>            }
+<span data-nosnippet>129</span>            <span class="kw">if </span>x.min(y) &lt; T::zero() &amp;&amp; x.max(y) &gt; T::zero() {
+<span data-nosnippet>130</span>                out.push(a + (b - a) * (x / (x - y)));
+<span data-nosnippet>131</span>            }
+<span data-nosnippet>132</span>        }
+<span data-nosnippet>133</span>        out
+<span data-nosnippet>134</span>    }
+<span data-nosnippet>135</span>
+<span data-nosnippet>136</span>    <span class="kw">pub fn </span>intersection_area(<span class="kw-2">&amp;</span><span class="self">self</span>, b: <span class="kw-2">&amp;</span>[Complex&lt;T&gt;]) -&gt; T
+<span data-nosnippet>137</span>    <span class="kw">where
+<span data-nosnippet>138</span>        </span>T: Float + ApproxOrd,
+<span data-nosnippet>139</span>    {
+<span data-nosnippet>140</span>        <span class="kw">let </span>a = <span class="self">self</span>.<span class="number">0</span>;
+<span data-nosnippet>141</span>        polygon_coverage_area(<span class="kw-2">&amp;</span>[a, b], <span class="number">1</span>).max(T::zero())
+<span data-nosnippet>142</span>    }
+<span data-nosnippet>143</span>}
+<span data-nosnippet>144</span>
+<span data-nosnippet>145</span><span class="kw">impl</span>&lt;T&gt; LineSegment&lt;T&gt; {
+<span data-nosnippet>146</span>    <span class="doccomment">/// `(twice_area, six_times_moment)` contribution.
+<span data-nosnippet>147</span>    /// For integers, products of three absolute coordinates and their sums must fit in T.
+<span data-nosnippet>148</span>    </span><span class="kw">pub fn </span>edge_moments(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; (T, Complex&lt;T&gt;)
+<span data-nosnippet>149</span>    <span class="kw">where
+<span data-nosnippet>150</span>        </span>T: Copy + Add&lt;Output = T&gt; + Sub&lt;Output = T&gt; + Mul&lt;Output = T&gt;,
+<span data-nosnippet>151</span>    {
+<span data-nosnippet>152</span>        <span class="kw">let </span>(a, b) = (<span class="self">self</span>.p1, <span class="self">self</span>.p2);
+<span data-nosnippet>153</span>        <span class="kw">let </span>cross = a.cross(b);
+<span data-nosnippet>154</span>        (cross, (a + b) * cross)
+<span data-nosnippet>155</span>    }
+<span data-nosnippet>156</span>}
+<span data-nosnippet>157</span>
+<span data-nosnippet>158</span><span class="doccomment">/// Area of the union of simple polygons in either orientation, in O(E² log E) for E edges.
+<span data-nosnippet>159</span></span><span class="kw">pub fn </span>area_of_union_of_polygons&lt;T&gt;(polygons: <span class="kw-2">&amp;</span>[<span class="kw-2">&amp;</span>[Complex&lt;T&gt;]]) -&gt; T
+<span data-nosnippet>160</span><span class="kw">where
+<span data-nosnippet>161</span>    </span>T: Float + ApproxOrd,
+<span data-nosnippet>162</span>{
+<span data-nosnippet>163</span>    polygon_coverage_area(polygons, <span class="number">0</span>)
+<span data-nosnippet>164</span>}
+<span data-nosnippet>165</span>
+<span data-nosnippet>166</span><span class="doccomment">/// Splits a polygon along non-crossing diagonals given as vertex index pairs.
+<span data-nosnippet>167</span></span><span class="kw">pub fn </span>split_polygon_indices(n: usize, diagonals: <span class="kw-2">&amp;</span>[(usize, usize)]) -&gt; Vec&lt;Vec&lt;usize&gt;&gt; {
+<span data-nosnippet>168</span>    <span class="kw">let </span><span class="kw-2">mut </span>cuts: Vec&lt;<span class="kw">_</span>&gt; = diagonals
+<span data-nosnippet>169</span>        .iter()
+<span data-nosnippet>170</span>        .map(|<span class="kw-2">&amp;</span>(a, b)| (a.min(b), a.max(b)))
+<span data-nosnippet>171</span>        .collect();
+<span data-nosnippet>172</span>    cuts.sort_unstable_by_key(|<span class="kw-2">&amp;</span>(a, b)| b - a);
+<span data-nosnippet>173</span>    cuts.push((<span class="number">0</span>, n - <span class="number">1</span>));
+<span data-nosnippet>174</span>    <span class="kw">let </span><span class="kw-2">mut </span>next: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">1</span>..=n).collect();
+<span data-nosnippet>175</span>    cuts.into_iter()
+<span data-nosnippet>176</span>        .map(|(a, b)| {
+<span data-nosnippet>177</span>            <span class="kw">let </span><span class="kw-2">mut </span>region = <span class="macro">vec!</span>[a];
+<span data-nosnippet>178</span>            <span class="kw">let </span><span class="kw-2">mut </span>i = a;
+<span data-nosnippet>179</span>            <span class="kw">while </span>i != b {
+<span data-nosnippet>180</span>                i = next[i];
+<span data-nosnippet>181</span>                region.push(i);
+<span data-nosnippet>182</span>            }
+<span data-nosnippet>183</span>            next[a] = b;
+<span data-nosnippet>184</span>            region
+<span data-nosnippet>185</span>        })
+<span data-nosnippet>186</span>        .collect()
+<span data-nosnippet>187</span>}
+<span data-nosnippet>188</span>
+<span data-nosnippet>189</span><span class="kw">impl</span>&lt;T&gt; Polygon&lt;<span class="lifetime">'_</span>, T&gt;
+<span data-nosnippet>190</span><span class="kw">where
+<span data-nosnippet>191</span>    </span>T: Float + ApproxOrd,
+<span data-nosnippet>192</span>{
+<span data-nosnippet>193</span>    <span class="kw">fn </span>area_sign(<span class="kw-2">&amp;</span><span class="self">self</span>, area: T) -&gt; std::cmp::Ordering {
+<span data-nosnippet>194</span>        area.approx_cmp_with_terms(<span class="kw-2">&amp;</span>T::zero(), || {
+<span data-nosnippet>195</span>            <span class="self">self</span>.<span class="number">0</span>.windows(<span class="number">2</span>).skip(<span class="number">1</span>).flat_map(|pair| {
+<span data-nosnippet>196</span>                <span class="kw">let </span>a = pair[<span class="number">0</span>] - <span class="self">self</span>.<span class="number">0</span>[<span class="number">0</span>];
+<span data-nosnippet>197</span>                <span class="kw">let </span>b = pair[<span class="number">1</span>] - <span class="self">self</span>.<span class="number">0</span>[<span class="number">0</span>];
+<span data-nosnippet>198</span>                [a.re * b.im, a.im * b.re]
+<span data-nosnippet>199</span>            })
+<span data-nosnippet>200</span>        })
+<span data-nosnippet>201</span>    }
+<span data-nosnippet>202</span>}
+<span data-nosnippet>203</span>
+<span data-nosnippet>204</span><span class="kw">fn </span>polygon_coverage_area&lt;T&gt;(polygons: <span class="kw-2">&amp;</span>[<span class="kw-2">&amp;</span>[Complex&lt;T&gt;]], depth: i32) -&gt; T
+<span data-nosnippet>205</span><span class="kw">where
+<span data-nosnippet>206</span>    </span>T: Float + ApproxOrd,
+<span data-nosnippet>207</span>{
+<span data-nosnippet>208</span>    <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>origin) = polygons.iter().find_map(|ps| ps.first()) <span class="kw">else </span>{
+<span data-nosnippet>209</span>        <span class="kw">return </span>T::zero();
+<span data-nosnippet>210</span>    };
+<span data-nosnippet>211</span>    <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::new();
+<span data-nosnippet>212</span>    <span class="kw">for </span>(id, <span class="kw-2">&amp;</span>ps) <span class="kw">in </span>polygons.iter().enumerate() {
+<span data-nosnippet>213</span>        <span class="kw">let </span>polygon = Polygon(ps);
+<span data-nosnippet>214</span>        <span class="kw">let </span>sign = polygon.area_sign(polygon.twice_signed_area());
+<span data-nosnippet>215</span>        <span class="kw">if </span>sign.is_eq() {
+<span data-nosnippet>216</span>            <span class="kw">continue</span>;
+<span data-nosnippet>217</span>        }
+<span data-nosnippet>218</span>        <span class="kw">for </span>(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b) <span class="kw">in </span>ps.iter().zip(ps.iter().cycle().skip(<span class="number">1</span>)) {
+<span data-nosnippet>219</span>            <span class="kw">if </span>a.map(Approx) != b.map(Approx) {
+<span data-nosnippet>220</span>                <span class="kw">let </span>(a, b) = (a - origin, b - origin);
+<span data-nosnippet>221</span>                edges.push(<span class="kw">if </span>sign.is_gt() { (id, a, b) } <span class="kw">else </span>{ (id, b, a) });
+<span data-nosnippet>222</span>            }
+<span data-nosnippet>223</span>        }
+<span data-nosnippet>224</span>    }
+<span data-nosnippet>225</span>    <span class="kw">let </span><span class="kw-2">mut </span>sum = T::zero();
+<span data-nosnippet>226</span>    <span class="kw">let </span><span class="kw-2">mut </span>events = Vec::new();
+<span data-nosnippet>227</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>(i, a, b) <span class="kw">in </span><span class="kw-2">&amp;</span>edges {
+<span data-nosnippet>228</span>        <span class="kw">let </span>u = b - a;
+<span data-nosnippet>229</span>        events.clear();
+<span data-nosnippet>230</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>(j, c, d) <span class="kw">in </span><span class="kw-2">&amp;</span>edges {
+<span data-nosnippet>231</span>            <span class="kw">if </span>i == j {
+<span data-nosnippet>232</span>                <span class="kw">continue</span>;
+<span data-nosnippet>233</span>            }
+<span data-nosnippet>234</span>            <span class="kw">let </span>v = d - c;
+<span data-nosnippet>235</span>            <span class="kw">let </span>side = |p| {
+<span data-nosnippet>236</span>                <span class="kw">if </span>orientation(u, p - a).is_eq() {
+<span data-nosnippet>237</span>                    T::zero()
+<span data-nosnippet>238</span>                } <span class="kw">else </span>{
+<span data-nosnippet>239</span>                    u.cross_with_error_correction(p - a)
+<span data-nosnippet>240</span>                }
+<span data-nosnippet>241</span>            };
+<span data-nosnippet>242</span>            <span class="kw">let </span>(x, y) = (side(c), side(d));
+<span data-nosnippet>243</span>            <span class="kw">if </span>(x &lt; T::zero()) != (y &lt; T::zero()) {
+<span data-nosnippet>244</span>                <span class="kw">let </span>t = ((c - a).dot(u) * y - (d - a).dot(u) * x) / ((y - x) * u.norm());
+<span data-nosnippet>245</span>                events.push((t, <span class="kw">if </span>x &lt; y { -<span class="number">1 </span>} <span class="kw">else </span>{ <span class="number">1 </span>}));
+<span data-nosnippet>246</span>            } <span class="kw">else if </span>i &gt; j &amp;&amp; x == T::zero() &amp;&amp; y == T::zero() &amp;&amp; <span class="highlight">dot_sign</span>(u, v).is_gt() {
+<span data-nosnippet>247</span>                <span class="comment">// Keep one copy of a shared edge with the same interior side.
+<span data-nosnippet>248</span>                </span>events.push(((c - a).dot(u) / u.norm(), <span class="number">1</span>));
+<span data-nosnippet>249</span>                events.push(((d - a).dot(u) / u.norm(), -<span class="number">1</span>));
+<span data-nosnippet>250</span>            }
+<span data-nosnippet>251</span>        }
+<span data-nosnippet>252</span>        events.sort_unstable_by(|a, b| a.<span class="number">0</span>.total_cmp(<span class="kw-2">&amp;</span>b.<span class="number">0</span>));
+<span data-nosnippet>253</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>last, <span class="kw-2">mut </span>covered, <span class="kw-2">mut </span>visible) = (T::zero(), <span class="number">0</span>, T::zero());
+<span data-nosnippet>254</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>(t, delta) <span class="kw">in </span><span class="kw-2">&amp;</span>events {
+<span data-nosnippet>255</span>            <span class="kw">let </span>t = t.clamp(T::zero(), T::one());
+<span data-nosnippet>256</span>            <span class="kw">if </span>covered == depth {
+<span data-nosnippet>257</span>                visible = visible + (t - last);
+<span data-nosnippet>258</span>            }
+<span data-nosnippet>259</span>            covered += delta;
+<span data-nosnippet>260</span>            last = t;
+<span data-nosnippet>261</span>        }
+<span data-nosnippet>262</span>        <span class="kw">if </span>covered == depth {
+<span data-nosnippet>263</span>            visible = visible + (T::one() - last);
+<span data-nosnippet>264</span>        }
+<span data-nosnippet>265</span>        sum = sum + a.cross(b) * visible;
+<span data-nosnippet>266</span>    }
+<span data-nosnippet>267</span>    sum / (T::one() + T::one())
+<span data-nosnippet>268</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[36,36],&#34;../../../src/competitive/geometry/convex_hull.rs.html#206&#34;,&#34;line 206&#34;],[[139,139],&#34;../../../src/competitive/geometry/convex_hull.rs.html#309&#34;,&#34;line 309&#34;],[[295,295],&#34;../../../src/competitive/geometry/convex_hull.rs.html#465&#34;,&#34;line 465&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/convex_hull.rs (<a href="../../../src/competitive/geometry/convex_hull.rs.html#206">line 206</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>170</span>    <span class="kw">pub fn </span>minkowski_sum(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; <span class="self">Self
+<span data-nosnippet>171</span>    </span><span class="kw">where
+<span data-nosnippet>172</span>        </span>T: Copy
+<span data-nosnippet>173</span>            + PartialOrd
+<span data-nosnippet>174</span>            + ApproxOrd
+<span data-nosnippet>175</span>            + Zero
+<span data-nosnippet>176</span>            + Add&lt;Output = T&gt;
+<span data-nosnippet>177</span>            + Sub&lt;Output = T&gt;
+<span data-nosnippet>178</span>            + Mul&lt;Output = T&gt;
+<span data-nosnippet>179</span>            + Neg&lt;Output = T&gt;,
+<span data-nosnippet>180</span>    {
+<span data-nosnippet>181</span>        <span class="kw">let </span>(ps, qs) = (<span class="kw-2">&amp;</span><span class="self">self</span>.ps, <span class="kw-2">&amp;</span>other.ps);
+<span data-nosnippet>182</span>        <span class="kw">if </span>ps.is_empty() || qs.is_empty() {
+<span data-nosnippet>183</span>            <span class="kw">return </span><span class="self">Self </span>{ ps: Vec::new() };
+<span data-nosnippet>184</span>        }
+<span data-nosnippet>185</span>        <span class="kw">if </span>ps.len() == <span class="number">1 </span>|| qs.len() == <span class="number">1 </span>{
+<span data-nosnippet>186</span>            <span class="kw">let </span>(point, poly) = <span class="kw">if </span>ps.len() == <span class="number">1 </span>{
+<span data-nosnippet>187</span>                (ps[<span class="number">0</span>], other)
+<span data-nosnippet>188</span>            } <span class="kw">else </span>{
+<span data-nosnippet>189</span>                (qs[<span class="number">0</span>], <span class="self">self</span>)
+<span data-nosnippet>190</span>            };
+<span data-nosnippet>191</span>            <span class="kw">let </span><span class="kw-2">mut </span>sum = poly.clone();
+<span data-nosnippet>192</span>            sum.translate(point);
+<span data-nosnippet>193</span>            <span class="kw">return </span>sum;
+<span data-nosnippet>194</span>        }
+<span data-nosnippet>195</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = Vec::with_capacity(ps.len() + qs.len());
+<span data-nosnippet>196</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>i, <span class="kw-2">mut </span>j) = (<span class="number">0</span>, <span class="number">0</span>);
+<span data-nosnippet>197</span>        <span class="kw">while </span>i &lt; ps.len() || j &lt; qs.len() {
+<span data-nosnippet>198</span>            result.push(ps[i % ps.len()] + qs[j % qs.len()]);
+<span data-nosnippet>199</span>            <span class="kw">let </span>ordering = <span class="kw">if </span>i == ps.len() {
+<span data-nosnippet>200</span>                Ordering::Greater
+<span data-nosnippet>201</span>            } <span class="kw">else if </span>j == qs.len() {
+<span data-nosnippet>202</span>                Ordering::Less
+<span data-nosnippet>203</span>            } <span class="kw">else </span>{
+<span data-nosnippet>204</span>                <span class="kw">let </span>a = ps[(i + <span class="number">1</span>) % ps.len()] - ps[i];
+<span data-nosnippet>205</span>                <span class="kw">let </span>b = qs[(j + <span class="number">1</span>) % qs.len()] - qs[j];
+<span data-nosnippet>206</span>                <span class="kw">if </span>orientation(a, b).is_eq() &amp;&amp; <span class="highlight focus">dot_sign</span>(a, b).is_gt() {
+<span data-nosnippet>207</span>                    Ordering::Equal
+<span data-nosnippet>208</span>                } <span class="kw">else </span>{
+<span data-nosnippet>209</span>                    (-a.rotate90()).cmp_by_arg(-b.rotate90())
+<span data-nosnippet>210</span>                }
+<span data-nosnippet>211</span>            };
+<span data-nosnippet>212</span>            <span class="kw">match </span>ordering {
+<span data-nosnippet>213</span>                Ordering::Less =&gt; i += <span class="number">1</span>,
+<span data-nosnippet>214</span>                Ordering::Greater =&gt; j += <span class="number">1</span>,
+<span data-nosnippet>215</span>                Ordering::Equal =&gt; {
+<span data-nosnippet>216</span>                    i += <span class="number">1</span>;
+<span data-nosnippet>217</span>                    j += <span class="number">1</span>;
+<span data-nosnippet>218</span>                }
+<span data-nosnippet>219</span>            }
+<span data-nosnippet>220</span>        }
+<span data-nosnippet>221</span>        <span class="self">Self </span>{ ps: result }
+<span data-nosnippet>222</span>    }
+<span data-nosnippet>223</span>}
+<span data-nosnippet>224</span>
+<span data-nosnippet>225</span><span class="kw">impl</span>&lt;T&gt; ConvexHull&lt;T&gt;
+<span data-nosnippet>226</span><span class="kw">where
+<span data-nosnippet>227</span>    </span>T: Ccwable + PartialOrd,
+<span data-nosnippet>228</span>{
+<span data-nosnippet>229</span>    <span class="kw">pub fn </span>locate(<span class="kw-2">&amp;</span><span class="self">self</span>, p: Complex&lt;T&gt;) -&gt; Containment {
+<span data-nosnippet>230</span>        <span class="kw">use </span>Containment::<span class="kw-2">*</span>;
+<span data-nosnippet>231</span>        <span class="kw">let </span>ps = <span class="kw-2">&amp;</span><span class="self">self</span>.ps;
+<span data-nosnippet>232</span>        <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>o) = ps.first() <span class="kw">else </span>{
+<span data-nosnippet>233</span>            <span class="kw">return </span>Outside;
+<span data-nosnippet>234</span>        };
+<span data-nosnippet>235</span>        <span class="kw">if </span>ps.len() == <span class="number">1 </span>{
+<span data-nosnippet>236</span>            <span class="kw">return if </span>o.map(Approx) == p.map(Approx) {
+<span data-nosnippet>237</span>                Boundary
+<span data-nosnippet>238</span>            } <span class="kw">else </span>{
+<span data-nosnippet>239</span>                Outside
+<span data-nosnippet>240</span>            };
+<span data-nosnippet>241</span>        }
+<span data-nosnippet>242</span>        <span class="kw">let </span>side = |b: Complex&lt;T&gt;| orientation(b - o, p - o);
+<span data-nosnippet>243</span>        <span class="kw">for </span>(i, b) <span class="kw">in </span>[ps[<span class="number">1</span>], ps[ps.len() - <span class="number">1</span>]].into_iter().enumerate() {
+<span data-nosnippet>244</span>            <span class="kw">let </span>d = side(b);
+<span data-nosnippet>245</span>            <span class="kw">if </span>d.is_eq() &amp;&amp; LineSegment::new(o, b).contains(p) {
+<span data-nosnippet>246</span>                <span class="kw">return </span>Boundary;
+<span data-nosnippet>247</span>            }
+<span data-nosnippet>248</span>            <span class="kw">if </span>!d.is_eq() &amp;&amp; d.is_gt() != (i == <span class="number">0</span>) {
+<span data-nosnippet>249</span>                <span class="kw">return </span>Outside;
+<span data-nosnippet>250</span>            }
+<span data-nosnippet>251</span>        }
+<span data-nosnippet>252</span>        <span class="kw">if </span>ps.len() == <span class="number">2 </span>{
+<span data-nosnippet>253</span>            <span class="kw">return </span>Outside;
+<span data-nosnippet>254</span>        }
+<span data-nosnippet>255</span>        <span class="kw">let </span>i = <span class="number">1 </span>+ ps[<span class="number">2</span>..ps.len() - <span class="number">1</span>].partition_point(|<span class="kw-2">&amp;</span>b| side(b).is_ge());
+<span data-nosnippet>256</span>        <span class="kw">let </span>(a, b) = (ps[i], ps[i + <span class="number">1</span>]);
+<span data-nosnippet>257</span>        <span class="kw">match </span>orientation(b - a, p - a) {
+<span data-nosnippet>258</span>            Ordering::Less =&gt; Outside,
+<span data-nosnippet>259</span>            Ordering::Equal <span class="kw">if </span>LineSegment::new(a, b).contains(p) =&gt; Boundary,
+<span data-nosnippet>260</span>            Ordering::Equal =&gt; Outside,
+<span data-nosnippet>261</span>            Ordering::Greater =&gt; Inside,
+<span data-nosnippet>262</span>        }
+<span data-nosnippet>263</span>    }
+<span data-nosnippet>264</span>
+<span data-nosnippet>265</span>    <span class="kw">pub fn </span>min_dot_product_index(<span class="kw-2">&amp;</span><span class="self">self</span>, d: Complex&lt;T&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>266</span>        <span class="self">self</span>.extreme_index(|a, b| (a - b).dot(d) &lt; T::zero())
+<span data-nosnippet>267</span>    }
+<span data-nosnippet>268</span>
+<span data-nosnippet>269</span>    <span class="kw">pub fn </span>max_dot_product_index(<span class="kw-2">&amp;</span><span class="self">self</span>, d: Complex&lt;T&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>270</span>        <span class="self">self</span>.extreme_index(|a, b| (a - b).dot(d) &gt; T::zero())
+<span data-nosnippet>271</span>    }
+<span data-nosnippet>272</span>
+<span data-nosnippet>273</span>    <span class="doccomment">/// Inclusive endpoints of the counterclockwise chain visible from an exterior point.
+<span data-nosnippet>274</span>    </span><span class="kw">pub fn </span>visible_range(<span class="kw-2">&amp;</span><span class="self">self</span>, p: Complex&lt;T&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;(usize, usize)&gt; {
+<span data-nosnippet>275</span>        <span class="kw">if </span><span class="self">self</span>.locate(p) != Containment::Outside {
+<span data-nosnippet>276</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>277</span>        }
+<span data-nosnippet>278</span>        <span class="kw">if let </span><span class="kw-2">&amp;</span>[a, b] = <span class="self">self</span>.ps.as_slice()
+<span data-nosnippet>279</span>            &amp;&amp; orientation(b - a, p - a).is_eq()
+<span data-nosnippet>280</span>        {
+<span data-nosnippet>281</span>            <span class="kw">let </span>i = usize::from(b &lt; p);
+<span data-nosnippet>282</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((i, i));
+<span data-nosnippet>283</span>        }
+<span data-nosnippet>284</span>        <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="self">self</span>.extreme_index(|x, y| orientation(x - p, y - p).is_lt())<span class="question-mark">?</span>;
+<span data-nosnippet>285</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = <span class="self">self</span>.extreme_index(|x, y| orientation(x - p, y - p).is_gt())<span class="question-mark">?</span>;
+<span data-nosnippet>286</span>        <span class="kw">let </span>n = <span class="self">self</span>.ps.len();
+<span data-nosnippet>287</span>        <span class="kw">let </span>prev = (a + n - <span class="number">1</span>) % n;
+<span data-nosnippet>288</span>        <span class="kw">let </span>next = (b + <span class="number">1</span>) % n;
+<span data-nosnippet>289</span>        <span class="kw">if </span>orientation(<span class="self">self</span>.ps[a] - p, <span class="self">self</span>.ps[prev] - p).is_eq() {
+<span data-nosnippet>290</span>            a = prev;
+<span data-nosnippet>291</span>        }
+<span data-nosnippet>292</span>        <span class="kw">if </span>orientation(<span class="self">self</span>.ps[b] - p, <span class="self">self</span>.ps[next] - p).is_eq() {
+<span data-nosnippet>293</span>            b = next;
+<span data-nosnippet>294</span>        }
+<span data-nosnippet>295</span>        <span class="prelude-val">Some</span>((a, b))
+<span data-nosnippet>296</span>    }
+<span data-nosnippet>297</span>
+<span data-nosnippet>298</span>    <span class="doccomment">/// None denotes an entire edge on the line.
+<span data-nosnippet>299</span>    </span><span class="kw">pub fn </span>count_boundary_intersections(<span class="kw-2">&amp;</span><span class="self">self</span>, line: <span class="kw-2">&amp;</span>Line&lt;T&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt;
+<span data-nosnippet>300</span>    <span class="kw">where
+<span data-nosnippet>301</span>        </span>T: Neg&lt;Output = T&gt;,
+<span data-nosnippet>302</span>    {
+<span data-nosnippet>303</span>        <span class="kw">let </span>d = line.direction().rotate90();
+<span data-nosnippet>304</span>        <span class="kw">let </span>ps = <span class="kw-2">&amp;</span><span class="self">self</span>.ps;
+<span data-nosnippet>305</span>        <span class="kw">let </span><span class="prelude-val">Some</span>(i) = <span class="self">self</span>.min_dot_product_index(d) <span class="kw">else </span>{
+<span data-nosnippet>306</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="number">0</span>);
+<span data-nosnippet>307</span>        };
+<span data-nosnippet>308</span>        <span class="kw">let </span>j = <span class="self">self</span>.max_dot_product_index(d).unwrap();
+<span data-nosnippet>309</span>        <span class="kw">let </span>side = |i: usize| <span class="highlight">dot_sign</span>(ps[i] - line.p1, d);
+<span data-nosnippet>310</span>        <span class="kw">if </span>side(i).is_gt() || side(j).is_lt() {
+<span data-nosnippet>311</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="number">0</span>);
+<span data-nosnippet>312</span>        }
+<span data-nosnippet>313</span>        <span class="kw">for </span>k <span class="kw">in </span>[i, j] {
+<span data-nosnippet>314</span>            <span class="kw">if </span>side(k).is_eq() {
+<span data-nosnippet>315</span>                <span class="kw">let </span>n = ps.len();
+<span data-nosnippet>316</span>                <span class="kw">return if </span>n &gt; <span class="number">1 </span>&amp;&amp; (side((k + <span class="number">1</span>) % n).is_eq() || side((k + n - <span class="number">1</span>) % n).is_eq()) {
+<span data-nosnippet>317</span>                    <span class="prelude-val">None
+<span data-nosnippet>318</span>                </span>} <span class="kw">else </span>{
+<span data-nosnippet>319</span>                    <span class="prelude-val">Some</span>(<span class="number">1</span>)
+<span data-nosnippet>320</span>                };
+<span data-nosnippet>321</span>            }
+<span data-nosnippet>322</span>        }
+<span data-nosnippet>323</span>        <span class="prelude-val">Some</span>(usize::from(ps.len() &gt; <span class="number">2</span>) + <span class="number">1</span>)
+<span data-nosnippet>324</span>    }
+<span data-nosnippet>325</span>
+<span data-nosnippet>326</span>    <span class="doccomment">/// The two outer and two crossing tangents, as pairs of vertex indices.
+<span data-nosnippet>327</span>    /// O(log n + log m). Returns None for intersecting hulls or fewer than three
+<span data-nosnippet>328</span>    /// vertices.
+<span data-nosnippet>329</span>    </span><span class="kw">pub fn </span>common_tangents(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;[(usize, usize); <span class="number">4</span>]&gt;
+<span data-nosnippet>330</span>    <span class="kw">where
+<span data-nosnippet>331</span>        </span>T: Signed,
+<span data-nosnippet>332</span>        Saturating&lt;T&gt;: Mul&lt;Output = Saturating&lt;T&gt;&gt;,
+<span data-nosnippet>333</span>    {
+<span data-nosnippet>334</span>        <span class="kw">let </span>(n, m) = (<span class="self">self</span>.ps.len(), other.ps.len());
+<span data-nosnippet>335</span>        <span class="kw">if </span>n &lt; <span class="number">3 </span>|| m &lt; <span class="number">3 </span>{
+<span data-nosnippet>336</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>337</span>        }
+<span data-nosnippet>338</span>        <span class="kw">let </span>origin = <span class="self">self</span>.ps[<span class="number">0</span>];
+<span data-nosnippet>339</span>        <span class="kw">let </span>a = |i: usize| <span class="self">self</span>.ps[i % n] - origin;
+<span data-nosnippet>340</span>        <span class="kw">let </span>b = |j: usize| other.ps[j % m] - origin;
+<span data-nosnippet>341</span>        <span class="kw">let </span>i = <span class="self">self</span>.extreme_index(|p, q| p &gt; q)<span class="question-mark">?</span>;
+<span data-nosnippet>342</span>        <span class="kw">let </span>j = other.extreme_index(|p, q| p &gt; q)<span class="question-mark">?</span>;
+<span data-nosnippet>343</span>        <span class="kw">let </span>axis = <span class="kw">if </span><span class="self">self</span>.ps[i].re &lt; other.ps[<span class="number">0</span>].re {
+<span data-nosnippet>344</span>            Complex::new(T::one(), T::zero())
+<span data-nosnippet>345</span>        } <span class="kw">else if </span>other.ps[j].re &lt; <span class="self">self</span>.ps[<span class="number">0</span>].re {
+<span data-nosnippet>346</span>            Complex::new(-T::one(), T::zero())
+<span data-nosnippet>347</span>        } <span class="kw">else if let </span><span class="prelude-val">Some</span>(d) = separating_normal(n - i, |k| -a(k + i), j, b) {
+<span data-nosnippet>348</span>            d
+<span data-nosnippet>349</span>        } <span class="kw">else </span>{
+<span data-nosnippet>350</span>            -separating_normal(m - j, |k| -b(k + j), i, a)<span class="question-mark">?
+<span data-nosnippet>351</span>        </span>};
+<span data-nosnippet>352</span>        <span class="kw">let </span>extremes = |h: <span class="kw-2">&amp;</span><span class="self">Self</span>| {
+<span data-nosnippet>353</span>            <span class="kw">let </span>key = |v: Complex&lt;T&gt;| (v.dot(axis), axis.cross(v));
+<span data-nosnippet>354</span>            <span class="kw">let </span>zero = (T::zero(), T::zero());
+<span data-nosnippet>355</span>            (
+<span data-nosnippet>356</span>                h.extreme_index(|p, q| key(p - q) &lt; zero).unwrap(),
+<span data-nosnippet>357</span>                h.extreme_index(|p, q| key(p - q) &gt; zero).unwrap(),
+<span data-nosnippet>358</span>            )
+<span data-nosnippet>359</span>        };
+<span data-nosnippet>360</span>        <span class="kw">let </span>((al, ar), (bl, br)) = (extremes(<span class="self">self</span>), extremes(other));
+<span data-nosnippet>361</span>        <span class="kw">let </span>split = other.ps[bl];
+<span data-nosnippet>362</span>        <span class="kw">if </span>(<span class="self">self</span>.ps[ar] - split).dot(axis) &gt;= T::zero() {
+<span data-nosnippet>363</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>364</span>        }
+<span data-nosnippet>365</span>        <span class="kw">let </span><span class="kw-2">mut </span>out = [(<span class="number">0</span>, <span class="number">0</span>); <span class="number">4</span>];
+<span data-nosnippet>366</span>        <span class="kw">for </span>side <span class="kw">in </span><span class="number">0</span>..<span class="number">2 </span>{
+<span data-nosnippet>367</span>            <span class="kw">let </span>upper = side == <span class="number">1</span>;
+<span data-nosnippet>368</span>            <span class="kw">let </span>chain = |n: usize, l: usize, r: usize| {
+<span data-nosnippet>369</span>                <span class="kw">let </span>step = <span class="kw">if </span>upper { n - <span class="number">1 </span>} <span class="kw">else </span>{ <span class="number">1 </span>};
+<span data-nosnippet>370</span>                <span class="kw">let </span>len = <span class="kw">if </span>upper {
+<span data-nosnippet>371</span>                    (l + n - r) % n
+<span data-nosnippet>372</span>                } <span class="kw">else </span>{
+<span data-nosnippet>373</span>                    (r + n - l) % n
+<span data-nosnippet>374</span>                };
+<span data-nosnippet>375</span>                (<span class="kw">move </span>|i: usize| (l + step * i) % n, len)
+<span data-nosnippet>376</span>            };
+<span data-nosnippet>377</span>            <span class="kw">let </span>(f, nx) = chain(n, al, ar);
+<span data-nosnippet>378</span>            <span class="kw">let </span>(g, ny) = chain(m, bl, br);
+<span data-nosnippet>379</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>l, <span class="kw-2">mut </span>r, <span class="kw-2">mut </span>s, <span class="kw-2">mut </span>t) = (<span class="number">0</span>, nx, <span class="number">0</span>, ny);
+<span data-nosnippet>380</span>            <span class="kw">let </span>sign = <span class="kw">if </span>upper { T::one() } <span class="kw">else </span>{ -T::one() };
+<span data-nosnippet>381</span>            <span class="kw">while </span>l &lt; r || s &lt; t {
+<span data-nosnippet>382</span>                <span class="kw">let </span>i = l.midpoint(r);
+<span data-nosnippet>383</span>                <span class="kw">let </span>j = s.midpoint(t);
+<span data-nosnippet>384</span>                <span class="kw">let </span>(p, q) = (<span class="self">self</span>.ps[f(i)], <span class="self">self</span>.ps[f((i + <span class="number">1</span>).min(r))]);
+<span data-nosnippet>385</span>                <span class="kw">let </span>(u, v) = (other.ps[g(j)], other.ps[g((j + <span class="number">1</span>).min(t))]);
+<span data-nosnippet>386</span>                <span class="kw">let </span>d = (p - q).cross(u - p) * sign;
+<span data-nosnippet>387</span>                <span class="kw">if </span>d &lt; T::zero() {
+<span data-nosnippet>388</span>                    r = i;
+<span data-nosnippet>389</span>                } <span class="kw">else if </span>(u - q).cross(v - q) * sign &gt; T::zero() {
+<span data-nosnippet>390</span>                    s = j + <span class="number">1</span>;
+<span data-nosnippet>391</span>                } <span class="kw">else if </span>l == r {
+<span data-nosnippet>392</span>                    t = j;
+<span data-nosnippet>393</span>                } <span class="kw">else if </span>s == t {
+<span data-nosnippet>394</span>                    l = i + <span class="number">1</span>;
+<span data-nosnippet>395</span>                } <span class="kw">else </span>{
+<span data-nosnippet>396</span>                    <span class="kw">let </span>e = (p - q).cross(v - q) * sign;
+<span data-nosnippet>397</span>                    <span class="kw">if </span>d == e || product_gt(d, (v - split).dot(axis), e, (u - split).dot(axis)) {
+<span data-nosnippet>398</span>                        l = i + <span class="number">1</span>;
+<span data-nosnippet>399</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>400</span>                        t = j;
+<span data-nosnippet>401</span>                    }
+<span data-nosnippet>402</span>                }
+<span data-nosnippet>403</span>            }
+<span data-nosnippet>404</span>            out[side] = (f(l), g(s));
+<span data-nosnippet>405</span>            <span class="kw">let </span>(f, nx) = chain(n, ar, al);
+<span data-nosnippet>406</span>            <span class="kw">let </span>(i, j) = slope_pair(nx + <span class="number">1</span>, |i| -a(f(i)), ny + <span class="number">1</span>, |j| b(g(j)), upper);
+<span data-nosnippet>407</span>            out[side + <span class="number">2</span>] = (f(i), g(j));
+<span data-nosnippet>408</span>        }
+<span data-nosnippet>409</span>        <span class="prelude-val">Some</span>(out)
+<span data-nosnippet>410</span>    }
+<span data-nosnippet>411</span>
+<span data-nosnippet>412</span>    <span class="kw">fn </span>extreme_index(<span class="kw-2">&amp;</span><span class="self">self</span>, better: <span class="kw">impl </span>Fn(Complex&lt;T&gt;, Complex&lt;T&gt;) -&gt; bool) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>413</span>        <span class="kw">let </span>n = <span class="self">self</span>.ps.len();
+<span data-nosnippet>414</span>        <span class="kw">if </span>n == <span class="number">0 </span>{
+<span data-nosnippet>415</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>416</span>        }
+<span data-nosnippet>417</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>l, <span class="kw-2">mut </span>m, <span class="kw-2">mut </span>r) = (<span class="number">0</span>, n, <span class="number">2 </span>* n);
+<span data-nosnippet>418</span>        <span class="kw">while </span>r - l &gt; <span class="number">2 </span>{
+<span data-nosnippet>419</span>            <span class="kw">let </span>a = l.midpoint(m);
+<span data-nosnippet>420</span>            <span class="kw">let </span>b = m + (r - m).div_ceil(<span class="number">2</span>);
+<span data-nosnippet>421</span>            <span class="kw">if </span>better(<span class="self">self</span>.ps[a % n], <span class="self">self</span>.ps[m % n]) {
+<span data-nosnippet>422</span>                r = m;
+<span data-nosnippet>423</span>                m = a;
+<span data-nosnippet>424</span>            } <span class="kw">else if </span>better(<span class="self">self</span>.ps[b % n], <span class="self">self</span>.ps[m % n]) {
+<span data-nosnippet>425</span>                l = m;
+<span data-nosnippet>426</span>                m = b;
+<span data-nosnippet>427</span>            } <span class="kw">else </span>{
+<span data-nosnippet>428</span>                l = a;
+<span data-nosnippet>429</span>                r = b;
+<span data-nosnippet>430</span>            }
+<span data-nosnippet>431</span>        }
+<span data-nosnippet>432</span>        <span class="prelude-val">Some</span>(m % n)
+<span data-nosnippet>433</span>    }
+<span data-nosnippet>434</span>}
+<span data-nosnippet>435</span>
+<span data-nosnippet>436</span><span class="kw">impl</span>&lt;T&gt; ConvexHull&lt;T&gt;
+<span data-nosnippet>437</span><span class="kw">where
+<span data-nosnippet>438</span>    </span>T: Float + Ccwable,
+<span data-nosnippet>439</span>{
+<span data-nosnippet>440</span>    <span class="doccomment">/// Minimum and maximum area over all orientations of a bounding rectangle.
+<span data-nosnippet>441</span>    </span><span class="kw">pub fn </span>enclosing_rectangle_areas(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;(T, T)&gt; {
+<span data-nosnippet>442</span>        <span class="kw">let </span>ps = <span class="kw-2">&amp;</span><span class="self">self</span>.ps;
+<span data-nosnippet>443</span>        <span class="kw">let </span>n = ps.len();
+<span data-nosnippet>444</span>        <span class="kw">if </span>n == <span class="number">0 </span>{
+<span data-nosnippet>445</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>446</span>        }
+<span data-nosnippet>447</span>        <span class="kw">let </span>two = T::one() + T::one();
+<span data-nosnippet>448</span>        <span class="kw">if </span>n &lt;= <span class="number">2 </span>{
+<span data-nosnippet>449</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((T::zero(), (ps[n - <span class="number">1</span>] - ps[<span class="number">0</span>]).norm() / two));
+<span data-nosnippet>450</span>        }
+<span data-nosnippet>451</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>min, <span class="kw-2">mut </span>max) = (T::INFINITY, T::zero());
+<span data-nosnippet>452</span>        <span class="kw">let </span><span class="kw-2">mut </span>support = [(<span class="number">0</span>, <span class="number">0</span>); <span class="number">3</span>];
+<span data-nosnippet>453</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
+<span data-nosnippet>454</span>            <span class="kw">let </span>b = ps[(i + <span class="number">1</span>) % n];
+<span data-nosnippet>455</span>            <span class="kw">let </span>edge = b - ps[i];
+<span data-nosnippet>456</span>            <span class="kw">for </span>(k, d) <span class="kw">in </span>[edge, edge.rotate90(), -edge].into_iter().enumerate() {
+<span data-nosnippet>457</span>                <span class="kw">let </span>(j, start) = <span class="kw-2">&amp;mut </span>support[k];
+<span data-nosnippet>458</span>                <span class="kw">if </span>i == <span class="number">0 </span>{
+<span data-nosnippet>459</span>                    <span class="kw-2">*</span>j = (<span class="number">0</span>..n)
+<span data-nosnippet>460</span>                        .max_by_key(|<span class="kw-2">&amp;</span>x| TotalOrd((ps[x] - ps[<span class="number">0</span>]).dot(d)))
+<span data-nosnippet>461</span>                        .unwrap();
+<span data-nosnippet>462</span>                    <span class="kw-2">*</span>start = <span class="kw-2">*</span>j;
+<span data-nosnippet>463</span>                }
+<span data-nosnippet>464</span>                <span class="comment">// Each support makes at most one turn, even if all projections round to a tie.
+<span data-nosnippet>465</span>                </span><span class="kw">while </span><span class="kw-2">*</span>j &lt; <span class="kw-2">*</span>start + n &amp;&amp; <span class="highlight">dot_sign</span>(ps[(<span class="kw-2">*</span>j + <span class="number">1</span>) % n] - ps[<span class="kw-2">*</span>j % n], d).is_ge() {
+<span data-nosnippet>466</span>                    <span class="kw-2">*</span>j += <span class="number">1</span>;
+<span data-nosnippet>467</span>                }
+<span data-nosnippet>468</span>            }
+<span data-nosnippet>469</span>            <span class="kw">let </span>[r, u, l] = support.map(|(j, <span class="kw">_</span>)| j % n);
+<span data-nosnippet>470</span>            <span class="kw">let </span>w = ps[r] - ps[l];
+<span data-nosnippet>471</span>            <span class="kw">let </span>h = ps[u] - b;
+<span data-nosnippet>472</span>            min = min.min((w.dot(edge) * edge.cross(h) / edge.norm()).abs());
+<span data-nosnippet>473</span>            <span class="comment">// Maximize (w · d)(d × h) for a unit vector d between support changes.
+<span data-nosnippet>474</span>            </span>max = max.max(w.norm().max(w.cross(h) + w.abs() * h.abs()) / two);
+<span data-nosnippet>475</span>        }
+<span data-nosnippet>476</span>        <span class="prelude-val">Some</span>((min, max))
+<span data-nosnippet>477</span>    }</code></pre></div></div></div></details></div></section></div></main></body></html>
