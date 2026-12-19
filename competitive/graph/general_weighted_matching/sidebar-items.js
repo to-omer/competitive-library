@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["NEG_INF"],"struct":["BlossomMatching","GeneralWeightedMatching"]};
+window.SIDEBAR_ITEMS = {"constant":["MEDIUM_MAX","NONE","SMALL_MAX"],"enum":["Label","Weights"],"fn":["add_edge","widen"],"struct":["Blossom","GeneralWeightedMatching","Search","Sparse"],"trait":["Cost","Graph"],"type":["Edge"]};

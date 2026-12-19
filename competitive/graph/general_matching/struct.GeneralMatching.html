@@ -104,7 +104,38 @@
 <span data-nosnippet>53</span>            this.status = Status::Dirty;
 <span data-nosnippet>54</span>        }
 <span data-nosnippet>55</span>        this
-<span data-nosnippet>56</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.add_edge" class="method"><a class="src rightside" href="../../../src/competitive/graph/general_matching.rs.html#29-42">Source</a><h4 class="code-header">pub fn <a href="#method.add_edge" class="fn">add_edge</a>(&amp;mut self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[5,5],&#34;../../../src/library_checker/graph/general_matching.rs.html#10&#34;,&#34;line 10&#34;]]"><div class="scraped-example-title">crates/library_checker/src/graph/general_matching.rs (<a href="../../../src/library_checker/graph/general_matching.rs.html#10">line 10</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>general_matching(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>56</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/graph/general_weighted_matching.rs.html#90&#34;,&#34;line 90&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/general_weighted_matching.rs (<a href="../../../src/competitive/graph/general_weighted_matching.rs.html#90">line 90</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>87</span>    <span class="kw">fn </span>sparse(n: usize, edges: <span class="kw-2">&amp;</span>[(u32, u32, i64)]) -&gt; (i64, Vec&lt;Edge&gt;) {
+<span data-nosnippet>88</span>        <span class="kw">let </span>maximum = edges.iter().map(|e| e.<span class="number">2</span>).max().unwrap_or(<span class="number">0</span>);
+<span data-nosnippet>89</span>        <span class="kw">if </span>edges.len() &lt;= u32::MAX <span class="kw">as </span>usize &amp;&amp; edges.iter().all(|e| e.<span class="number">2 </span>== maximum) {
+<span data-nosnippet>90</span>            <span class="kw">let </span><span class="kw-2">mut </span>g = <span class="highlight focus">GeneralMatching::new</span>(n);
+<span data-nosnippet>91</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>(u, v, <span class="kw">_</span>) <span class="kw">in </span>edges {
+<span data-nosnippet>92</span>                g.add_edge(u <span class="kw">as </span>usize, v <span class="kw">as </span>usize);
+<span data-nosnippet>93</span>            }
+<span data-nosnippet>94</span>            <span class="kw">let </span>m = g.maximum_matching();
+<span data-nosnippet>95</span>            <span class="kw">return </span>(
+<span data-nosnippet>96</span>                i64::try_from(m.len() <span class="kw">as </span>i128 * i128::from(maximum)).unwrap(),
+<span data-nosnippet>97</span>                m,
+<span data-nosnippet>98</span>            );
+<span data-nosnippet>99</span>        }
+<span data-nosnippet>100</span>        <span class="kw">if </span>edges.len() &lt;= n
+<span data-nosnippet>101</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(ans) = <span class="self">Self</span>::pseudoforest(n, edges)
+<span data-nosnippet>102</span>        {
+<span data-nosnippet>103</span>            <span class="kw">return </span>ans;
+<span data-nosnippet>104</span>        }
+<span data-nosnippet>105</span>
+<span data-nosnippet>106</span>        <span class="kw">if </span>maximum &lt;= SMALL_MAX {
+<span data-nosnippet>107</span>            Search::&lt;i32&gt;::solve_sparse::&lt;i64&gt;(n, edges, |w| w <span class="kw">as </span>i32)
+<span data-nosnippet>108</span>        } <span class="kw">else if </span>maximum &lt;= MEDIUM_MAX {
+<span data-nosnippet>109</span>            <span class="comment">// The auction scales prices by twice the smallest power of two at least n.
+<span data-nosnippet>110</span>            </span><span class="kw">if </span>maximum &lt;= (i64::MAX / <span class="number">4</span>) &gt;&gt; (n.next_power_of_two().trailing_zeros() + <span class="number">1</span>) {
+<span data-nosnippet>111</span>                Search::solve_sparse::&lt;i64&gt;(n, edges, |w| w)
+<span data-nosnippet>112</span>            } <span class="kw">else </span>{
+<span data-nosnippet>113</span>                Search::solve_sparse::&lt;i128&gt;(n, edges, |w| w)
+<span data-nosnippet>114</span>            }
+<span data-nosnippet>115</span>        } <span class="kw">else </span>{
+<span data-nosnippet>116</span>            Search::solve_sparse::&lt;i128&gt;(n, edges, i128::from)
+<span data-nosnippet>117</span>        }
+<span data-nosnippet>118</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.add_edge" class="method"><a class="src rightside" href="../../../src/competitive/graph/general_matching.rs.html#29-42">Source</a><h4 class="code-header">pub fn <a href="#method.add_edge" class="fn">add_edge</a>(&amp;mut self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[5,5],&#34;../../../src/library_checker/graph/general_matching.rs.html#10&#34;,&#34;line 10&#34;]]"><div class="scraped-example-title">crates/library_checker/src/graph/general_matching.rs (<a href="../../../src/library_checker/graph/general_matching.rs.html#10">line 10</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>general_matching(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>6</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>7</span>    <span class="macro">sc!</span>(n, m, uv: [(BoundedInt&lt;usize, <span class="number">499</span>&gt;, BoundedInt&lt;usize, <span class="number">499</span>&gt;); iter m]);
 <span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>gm = GeneralMatching::new(n);
@@ -113,7 +144,38 @@
 <span data-nosnippet>11</span>    }
 <span data-nosnippet>12</span>    <span class="kw">let </span>matching = gm.maximum_matching();
 <span data-nosnippet>13</span>    <span class="macro">pp!</span>(matching.len(); @ittup matching);
-<span data-nosnippet>14</span>}</code></pre></div></div></div></details><section id="method.from_edges" class="method"><a class="src rightside" href="../../../src/competitive/graph/general_matching.rs.html#43-56">Source</a><h4 class="code-header">pub fn <a href="#method.from_edges" class="fn">from_edges</a>(size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, edges: &amp;[(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)]) -&gt; Self</h4></section><details class="toggle method-toggle" open><summary><section id="method.maximum_matching" class="method"><a class="src rightside" href="../../../src/competitive/graph/general_matching.rs.html#57-85">Source</a><h4 class="code-header">pub fn <a href="#method.maximum_matching" class="fn">maximum_matching</a>(&amp;mut self) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[7,7],&#34;../../../src/library_checker/graph/general_matching.rs.html#12&#34;,&#34;line 12&#34;]]"><div class="scraped-example-title">crates/library_checker/src/graph/general_matching.rs (<a href="../../../src/library_checker/graph/general_matching.rs.html#12">line 12</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>general_matching(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>14</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/graph/general_weighted_matching.rs.html#92&#34;,&#34;line 92&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/general_weighted_matching.rs (<a href="../../../src/competitive/graph/general_weighted_matching.rs.html#92">line 92</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>87</span>    <span class="kw">fn </span>sparse(n: usize, edges: <span class="kw-2">&amp;</span>[(u32, u32, i64)]) -&gt; (i64, Vec&lt;Edge&gt;) {
+<span data-nosnippet>88</span>        <span class="kw">let </span>maximum = edges.iter().map(|e| e.<span class="number">2</span>).max().unwrap_or(<span class="number">0</span>);
+<span data-nosnippet>89</span>        <span class="kw">if </span>edges.len() &lt;= u32::MAX <span class="kw">as </span>usize &amp;&amp; edges.iter().all(|e| e.<span class="number">2 </span>== maximum) {
+<span data-nosnippet>90</span>            <span class="kw">let </span><span class="kw-2">mut </span>g = GeneralMatching::new(n);
+<span data-nosnippet>91</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>(u, v, <span class="kw">_</span>) <span class="kw">in </span>edges {
+<span data-nosnippet>92</span>                g.<span class="highlight focus">add_edge</span>(u <span class="kw">as </span>usize, v <span class="kw">as </span>usize);
+<span data-nosnippet>93</span>            }
+<span data-nosnippet>94</span>            <span class="kw">let </span>m = g.maximum_matching();
+<span data-nosnippet>95</span>            <span class="kw">return </span>(
+<span data-nosnippet>96</span>                i64::try_from(m.len() <span class="kw">as </span>i128 * i128::from(maximum)).unwrap(),
+<span data-nosnippet>97</span>                m,
+<span data-nosnippet>98</span>            );
+<span data-nosnippet>99</span>        }
+<span data-nosnippet>100</span>        <span class="kw">if </span>edges.len() &lt;= n
+<span data-nosnippet>101</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(ans) = <span class="self">Self</span>::pseudoforest(n, edges)
+<span data-nosnippet>102</span>        {
+<span data-nosnippet>103</span>            <span class="kw">return </span>ans;
+<span data-nosnippet>104</span>        }
+<span data-nosnippet>105</span>
+<span data-nosnippet>106</span>        <span class="kw">if </span>maximum &lt;= SMALL_MAX {
+<span data-nosnippet>107</span>            Search::&lt;i32&gt;::solve_sparse::&lt;i64&gt;(n, edges, |w| w <span class="kw">as </span>i32)
+<span data-nosnippet>108</span>        } <span class="kw">else if </span>maximum &lt;= MEDIUM_MAX {
+<span data-nosnippet>109</span>            <span class="comment">// The auction scales prices by twice the smallest power of two at least n.
+<span data-nosnippet>110</span>            </span><span class="kw">if </span>maximum &lt;= (i64::MAX / <span class="number">4</span>) &gt;&gt; (n.next_power_of_two().trailing_zeros() + <span class="number">1</span>) {
+<span data-nosnippet>111</span>                Search::solve_sparse::&lt;i64&gt;(n, edges, |w| w)
+<span data-nosnippet>112</span>            } <span class="kw">else </span>{
+<span data-nosnippet>113</span>                Search::solve_sparse::&lt;i128&gt;(n, edges, |w| w)
+<span data-nosnippet>114</span>            }
+<span data-nosnippet>115</span>        } <span class="kw">else </span>{
+<span data-nosnippet>116</span>            Search::solve_sparse::&lt;i128&gt;(n, edges, i128::from)
+<span data-nosnippet>117</span>        }
+<span data-nosnippet>118</span>    }</code></pre></div></div></div></details></div></details><section id="method.from_edges" class="method"><a class="src rightside" href="../../../src/competitive/graph/general_matching.rs.html#43-56">Source</a><h4 class="code-header">pub fn <a href="#method.from_edges" class="fn">from_edges</a>(size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, edges: &amp;[(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)]) -&gt; Self</h4></section><details class="toggle method-toggle" open><summary><section id="method.maximum_matching" class="method"><a class="src rightside" href="../../../src/competitive/graph/general_matching.rs.html#57-85">Source</a><h4 class="code-header">pub fn <a href="#method.maximum_matching" class="fn">maximum_matching</a>(&amp;mut self) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[7,7],&#34;../../../src/library_checker/graph/general_matching.rs.html#12&#34;,&#34;line 12&#34;]]"><div class="scraped-example-title">crates/library_checker/src/graph/general_matching.rs (<a href="../../../src/library_checker/graph/general_matching.rs.html#12">line 12</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>general_matching(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>6</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>7</span>    <span class="macro">sc!</span>(n, m, uv: [(BoundedInt&lt;usize, <span class="number">499</span>&gt;, BoundedInt&lt;usize, <span class="number">499</span>&gt;); iter m]);
 <span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>gm = GeneralMatching::new(n);
@@ -122,7 +184,38 @@
 <span data-nosnippet>11</span>    }
 <span data-nosnippet>12</span>    <span class="kw">let </span>matching = gm.<span class="highlight focus">maximum_matching</span>();
 <span data-nosnippet>13</span>    <span class="macro">pp!</span>(matching.len(); @ittup matching);
-<span data-nosnippet>14</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.initial_matching" class="method"><a class="src rightside" href="../../../src/competitive/graph/general_matching.rs.html#87-103">Source</a><h4 class="code-header">fn <a href="#method.initial_matching" class="fn">initial_matching</a>&lt;I&gt;(size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, edges: I) -&gt; (<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)<div class="where">where
+<span data-nosnippet>14</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/graph/general_weighted_matching.rs.html#94&#34;,&#34;line 94&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/general_weighted_matching.rs (<a href="../../../src/competitive/graph/general_weighted_matching.rs.html#94">line 94</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>87</span>    <span class="kw">fn </span>sparse(n: usize, edges: <span class="kw-2">&amp;</span>[(u32, u32, i64)]) -&gt; (i64, Vec&lt;Edge&gt;) {
+<span data-nosnippet>88</span>        <span class="kw">let </span>maximum = edges.iter().map(|e| e.<span class="number">2</span>).max().unwrap_or(<span class="number">0</span>);
+<span data-nosnippet>89</span>        <span class="kw">if </span>edges.len() &lt;= u32::MAX <span class="kw">as </span>usize &amp;&amp; edges.iter().all(|e| e.<span class="number">2 </span>== maximum) {
+<span data-nosnippet>90</span>            <span class="kw">let </span><span class="kw-2">mut </span>g = GeneralMatching::new(n);
+<span data-nosnippet>91</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>(u, v, <span class="kw">_</span>) <span class="kw">in </span>edges {
+<span data-nosnippet>92</span>                g.add_edge(u <span class="kw">as </span>usize, v <span class="kw">as </span>usize);
+<span data-nosnippet>93</span>            }
+<span data-nosnippet>94</span>            <span class="kw">let </span>m = g.<span class="highlight focus">maximum_matching</span>();
+<span data-nosnippet>95</span>            <span class="kw">return </span>(
+<span data-nosnippet>96</span>                i64::try_from(m.len() <span class="kw">as </span>i128 * i128::from(maximum)).unwrap(),
+<span data-nosnippet>97</span>                m,
+<span data-nosnippet>98</span>            );
+<span data-nosnippet>99</span>        }
+<span data-nosnippet>100</span>        <span class="kw">if </span>edges.len() &lt;= n
+<span data-nosnippet>101</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(ans) = <span class="self">Self</span>::pseudoforest(n, edges)
+<span data-nosnippet>102</span>        {
+<span data-nosnippet>103</span>            <span class="kw">return </span>ans;
+<span data-nosnippet>104</span>        }
+<span data-nosnippet>105</span>
+<span data-nosnippet>106</span>        <span class="kw">if </span>maximum &lt;= SMALL_MAX {
+<span data-nosnippet>107</span>            Search::&lt;i32&gt;::solve_sparse::&lt;i64&gt;(n, edges, |w| w <span class="kw">as </span>i32)
+<span data-nosnippet>108</span>        } <span class="kw">else if </span>maximum &lt;= MEDIUM_MAX {
+<span data-nosnippet>109</span>            <span class="comment">// The auction scales prices by twice the smallest power of two at least n.
+<span data-nosnippet>110</span>            </span><span class="kw">if </span>maximum &lt;= (i64::MAX / <span class="number">4</span>) &gt;&gt; (n.next_power_of_two().trailing_zeros() + <span class="number">1</span>) {
+<span data-nosnippet>111</span>                Search::solve_sparse::&lt;i64&gt;(n, edges, |w| w)
+<span data-nosnippet>112</span>            } <span class="kw">else </span>{
+<span data-nosnippet>113</span>                Search::solve_sparse::&lt;i128&gt;(n, edges, |w| w)
+<span data-nosnippet>114</span>            }
+<span data-nosnippet>115</span>        } <span class="kw">else </span>{
+<span data-nosnippet>116</span>            Search::solve_sparse::&lt;i128&gt;(n, edges, i128::from)
+<span data-nosnippet>117</span>        }
+<span data-nosnippet>118</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.initial_matching" class="method"><a class="src rightside" href="../../../src/competitive/graph/general_matching.rs.html#87-103">Source</a><h4 class="code-header">fn <a href="#method.initial_matching" class="fn">initial_matching</a>&lt;I&gt;(size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, edges: I) -&gt; (<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)<div class="where">where
     I: <a class="trait" href="https://doc.rust-lang.org/nightly/core/iter/traits/double_ended/trait.DoubleEndedIterator.html" title="trait core::iter::traits::double_ended::DoubleEndedIterator">DoubleEndedIterator</a>&lt;Item = (<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)&gt;,</div></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/competitive/graph/general_matching.rs.html#45&#34;,&#34;line 45&#34;],[[18,18],&#34;../../../src/competitive/graph/general_matching.rs.html#61&#34;,&#34;line 61&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/general_matching.rs (<a href="../../../src/competitive/graph/general_matching.rs.html#45">line 45</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>43</span>    <span class="kw">pub fn </span>from_edges(size: usize, edges: <span class="kw-2">&amp;</span>[(usize, usize)]) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>44</span>        <span class="kw">let </span><span class="kw-2">mut </span>this = <span class="self">Self</span>::new(size);
 <span data-nosnippet>45</span>        (this.mate, this.matching_size) = <span class="highlight focus"><span class="self">Self</span>::initial_matching</span>(size, edges.iter().copied());
