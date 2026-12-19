@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["BipartiteMatching"]};
+window.SIDEBAR_ITEMS = {"struct":["Adjacency","BipartiteMatching"]};
