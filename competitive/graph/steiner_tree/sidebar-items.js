@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["SteinerTreeParent"],"struct":["SteinerTreeBuilder","SteinerTreeOutput"],"trait":["SteinerTreeExt","SteinerTreeParentPolicy"]};
+window.SIDEBAR_ITEMS = {"fn":["fill","splits"],"struct":["SteinerTreeBuilder","SteinerTreeOutput"],"trait":["SteinerTreeExt"]};

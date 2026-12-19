@@ -96,7 +96,259 @@
     &amp;self,
     map: &amp;'a mut Self::<a class="associatedtype" href="../trait.VertexMap.html#associatedtype.Vmap" title="type competitive::graph::VertexMap::Vmap">Vmap</a>,
     vertex: Self::<a class="associatedtype" href="../trait.Graph.html#associatedtype.Vertex" title="type competitive::graph::Graph::Vertex">Vertex</a>,
-) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;'a mut T</a></h4></section></div><h2 id="provided-methods" class="section-header">Provided Methods<a href="#provided-methods" class="anchor">§</a></h2><div class="methods"><details class="toggle method-toggle" open><summary><section id="method.vmap_set" class="method"><a class="src rightside" href="../../../src/competitive/graph/graph_base.rs.html#52-54">Source</a><h4 class="code-header">fn <a href="#method.vmap_set" class="fn">vmap_set</a>(&amp;self, map: &amp;mut Self::<a class="associatedtype" href="../trait.VertexMap.html#associatedtype.Vmap" title="type competitive::graph::VertexMap::Vmap">Vmap</a>, vertex: Self::<a class="associatedtype" href="../trait.Graph.html#associatedtype.Vertex" title="type competitive::graph::Graph::Vertex">Vertex</a>, value: T)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/algorithm/game_analyzer/graph.rs.html#555&#34;,&#34;line 555&#34;]]"><div class="scraped-example-title">crates/competitive/src/algorithm/game_analyzer/graph.rs (<a href="../../../src/competitive/algorithm/game_analyzer/graph.rs.html#555">line 555</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>548</span>    <span class="kw">fn </span>prepare(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;'a mut T</a></h4></section></div><h2 id="provided-methods" class="section-header">Provided Methods<a href="#provided-methods" class="anchor">§</a></h2><div class="methods"><details class="toggle method-toggle" open><summary><section id="method.vmap_set" class="method"><a class="src rightside" href="../../../src/competitive/graph/graph_base.rs.html#52-54">Source</a><h4 class="code-header">fn <a href="#method.vmap_set" class="fn">vmap_set</a>(&amp;self, map: &amp;mut Self::<a class="associatedtype" href="../trait.VertexMap.html#associatedtype.Vmap" title="type competitive::graph::VertexMap::Vmap">Vmap</a>, vertex: Self::<a class="associatedtype" href="../trait.Graph.html#associatedtype.Vertex" title="type competitive::graph::Graph::Vertex">Vertex</a>, value: T)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/graph/shortest_path.rs.html#575&#34;,&#34;line 575&#34;],[[35,35],&#34;../../../src/competitive/graph/shortest_path.rs.html#594&#34;,&#34;line 594&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/shortest_path.rs (<a href="../../../src/competitive/graph/shortest_path.rs.html#575">line 575</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>559</span>    <span class="kw">pub fn </span>warshall_floyd_ap&lt;M&gt;(
+<span data-nosnippet>560</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>561</span>        weight: M,
+<span data-nosnippet>562</span>    ) -&gt; &lt;G <span class="kw">as </span>VertexMap&lt;&lt;G <span class="kw">as </span>VertexMap&lt;S::T&gt;&gt;::Vmap&gt;&gt;::Vmap
+<span data-nosnippet>563</span>    <span class="kw">where
+<span data-nosnippet>564</span>        </span>G: VertexMap&lt;S::T, Vmap: Clone&gt;
+<span data-nosnippet>565</span>            + VertexMap&lt;&lt;G <span class="kw">as </span>VertexMap&lt;S::T&gt;&gt;::Vmap&gt;
+<span data-nosnippet>566</span>            + VertexMap&lt;usize&gt;,
+<span data-nosnippet>567</span>        M: Fn(G::Label) -&gt; S::T,
+<span data-nosnippet>568</span>    {
+<span data-nosnippet>569</span>        <span class="kw">let </span>graph = <span class="self">self</span>.graph;
+<span data-nosnippet>570</span>        <span class="kw">let </span><span class="kw-2">mut </span>values = <span class="self">self</span>.warshall_floyd_matrix(weight).into_iter();
+<span data-nosnippet>571</span>        <span class="kw">let </span><span class="kw-2">mut </span>dist = graph.construct_vmap(|| graph.construct_vmap(S::inf));
+<span data-nosnippet>572</span>        <span class="kw">for </span>u <span class="kw">in </span>graph.vertices() {
+<span data-nosnippet>573</span>            <span class="kw">let </span>row = graph.vmap_get_mut(<span class="kw-2">&amp;mut </span>dist, u);
+<span data-nosnippet>574</span>            <span class="kw">for </span>v <span class="kw">in </span>graph.vertices() {
+<span data-nosnippet>575</span>                graph.<span class="highlight focus">vmap_set</span>(row, v, values.next().unwrap());
+<span data-nosnippet>576</span>            }
+<span data-nosnippet>577</span>        }
+<span data-nosnippet>578</span>        dist
+<span data-nosnippet>579</span>    }
+<span data-nosnippet>580</span>
+<span data-nosnippet>581</span>    <span class="doccomment">/// Row-major all-pairs distances in `vertices()` order.
+<span data-nosnippet>582</span>    </span><span class="attr">#[inline(always)]
+<span data-nosnippet>583</span>    </span><span class="kw">pub fn </span>warshall_floyd_matrix&lt;M&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, weight: M) -&gt; Vec&lt;S::T&gt;
+<span data-nosnippet>584</span>    <span class="kw">where
+<span data-nosnippet>585</span>        </span>G: VertexMap&lt;usize&gt;,
+<span data-nosnippet>586</span>        M: Fn(G::Label) -&gt; S::T,
+<span data-nosnippet>587</span>    {
+<span data-nosnippet>588</span>        <span class="kw">let </span>graph = <span class="self">self</span>.graph;
+<span data-nosnippet>589</span>        <span class="kw">let </span>n = graph.vsize();
+<span data-nosnippet>590</span>        <span class="kw">let </span>inf = S::inf();
+<span data-nosnippet>591</span>        <span class="kw">let </span><span class="kw-2">mut </span>dist = <span class="macro">vec!</span>[inf.clone(); n * n];
+<span data-nosnippet>592</span>        <span class="kw">let </span><span class="kw-2">mut </span>index = graph.construct_vmap(|| <span class="number">0usize</span>);
+<span data-nosnippet>593</span>        <span class="kw">for </span>(i, u) <span class="kw">in </span>graph.vertices().enumerate() {
+<span data-nosnippet>594</span>            graph.<span class="highlight">vmap_set</span>(<span class="kw-2">&amp;mut </span>index, u, i);
+<span data-nosnippet>595</span>        }
+<span data-nosnippet>596</span>        <span class="kw">for </span>(i, u) <span class="kw">in </span>graph.vertices().enumerate() {
+<span data-nosnippet>597</span>            <span class="kw">let </span>row = <span class="kw-2">&amp;mut </span>dist[i * n..][..n];
+<span data-nosnippet>598</span>            row[i] = S::source();
+<span data-nosnippet>599</span>            <span class="kw">for </span>edge <span class="kw">in </span>graph.neighbors(u) {
+<span data-nosnippet>600</span>                <span class="kw">let </span>j = <span class="kw-2">*</span>graph.vmap_get(<span class="kw-2">&amp;</span>index, edge.to);
+<span data-nosnippet>601</span>                S::add_assign(<span class="kw-2">&amp;mut </span>row[j], <span class="kw-2">&amp;</span>weight(edge.label));
+<span data-nosnippet>602</span>            }
+<span data-nosnippet>603</span>        }
+<span data-nosnippet>604</span>        <span class="kw">let </span><span class="kw-2">mut </span>pivot = <span class="macro">vec!</span>[inf.clone(); n];
+<span data-nosnippet>605</span>        <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..n {
+<span data-nosnippet>606</span>            pivot.clone_from_slice(<span class="kw-2">&amp;</span>dist[k * n..][..n]);
+<span data-nosnippet>607</span>            <span class="kw">for </span>row <span class="kw">in </span>dist.chunks_exact_mut(n) {
+<span data-nosnippet>608</span>                <span class="kw">let </span>a = row[k].clone();
+<span data-nosnippet>609</span>                <span class="kw">if </span>a == inf {
+<span data-nosnippet>610</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>611</span>                }
+<span data-nosnippet>612</span>                <span class="kw">for </span>(d, b) <span class="kw">in </span>row.iter_mut().zip(<span class="kw-2">&amp;</span>pivot) {
+<span data-nosnippet>613</span>                    <span class="kw">let </span><span class="kw-2">mut </span>best = d.clone();
+<span data-nosnippet>614</span>                    <span class="kw">if </span><span class="kw-2">*</span>b != inf {
+<span data-nosnippet>615</span>                        S::add_assign(<span class="kw-2">&amp;mut </span>best, <span class="kw-2">&amp;</span>S::mul(<span class="kw-2">&amp;</span>a, b));
+<span data-nosnippet>616</span>                    }
+<span data-nosnippet>617</span>                    <span class="kw-2">*</span>d = best;
+<span data-nosnippet>618</span>                }
+<span data-nosnippet>619</span>            }
+<span data-nosnippet>620</span>        }
+<span data-nosnippet>621</span>        dist
+<span data-nosnippet>622</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../src/competitive/graph/steiner_tree.rs.html#111&#34;,&#34;line 111&#34;],[[135,135],&#34;../../../src/competitive/graph/steiner_tree.rs.html#236&#34;,&#34;line 236&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/steiner_tree.rs (<a href="../../../src/competitive/graph/steiner_tree.rs.html#111">line 111</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>101</span>    <span class="kw">pub fn </span>solve&lt;M, I&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, terminals: I, weight: M) -&gt; SteinerTreeOutput&lt;<span class="lifetime">'g</span>, S, G, M&gt;
+<span data-nosnippet>102</span>    <span class="kw">where
+<span data-nosnippet>103</span>        </span>M: Fn(G::Label) -&gt; S::T,
+<span data-nosnippet>104</span>        I: IntoIterator&lt;Item = G::Vertex&gt;,
+<span data-nosnippet>105</span>        G: VertexMap&lt;usize&gt; + VertexMap&lt;S::T&gt;,
+<span data-nosnippet>106</span>        Q: DijkstraQueue&lt;S::T, G::Vertex&gt;,
+<span data-nosnippet>107</span>    {
+<span data-nosnippet>108</span>        <span class="kw">let </span>graph = <span class="self">self</span>.graph;
+<span data-nosnippet>109</span>        <span class="kw">let </span><span class="kw-2">mut </span>index = graph.construct_vmap(|| <span class="number">0</span>);
+<span data-nosnippet>110</span>        <span class="kw">for </span>(i, u) <span class="kw">in </span>graph.vertices().enumerate() {
+<span data-nosnippet>111</span>            graph.<span class="highlight focus">vmap_set</span>(<span class="kw-2">&amp;mut </span>index, u, i);
+<span data-nosnippet>112</span>        }
+<span data-nosnippet>113</span>        <span class="kw">let </span>terminals: Vec&lt;<span class="kw">_</span>&gt; = terminals.into_iter().collect();
+<span data-nosnippet>114</span>        <span class="kw">let </span>states = <span class="kw">if </span>terminals.is_empty() {
+<span data-nosnippet>115</span>            <span class="number">0
+<span data-nosnippet>116</span>        </span>} <span class="kw">else </span>{
+<span data-nosnippet>117</span>            <span class="number">1 </span>&lt;&lt; terminals.len()
+<span data-nosnippet>118</span>        };
+<span data-nosnippet>119</span>        <span class="kw">let </span><span class="kw-2">mut </span>tree = SteinerTreeOutput {
+<span data-nosnippet>120</span>            graph,
+<span data-nosnippet>121</span>            weight,
+<span data-nosnippet>122</span>            index,
+<span data-nosnippet>123</span>            terminals,
+<span data-nosnippet>124</span>            dp: <span class="macro">vec!</span>[S::inf(); states * graph.vsize()],
+<span data-nosnippet>125</span>        };
+<span data-nosnippet>126</span>        <span class="kw">if </span>states &gt; <span class="number">0 </span>{
+<span data-nosnippet>127</span>            tree.compute::&lt;Q&gt;();
+<span data-nosnippet>128</span>        }
+<span data-nosnippet>129</span>        tree
+<span data-nosnippet>130</span>    }
+<span data-nosnippet>131</span>}
+<span data-nosnippet>132</span>
+<span data-nosnippet>133</span><span class="kw">pub struct </span>SteinerTreeOutput&lt;<span class="lifetime">'g</span>, S, G, M&gt;
+<span data-nosnippet>134</span><span class="kw">where
+<span data-nosnippet>135</span>    </span>G: Graph + VertexMap&lt;usize&gt;,
+<span data-nosnippet>136</span>    S: ShortestPathSemiRing,
+<span data-nosnippet>137</span>{
+<span data-nosnippet>138</span>    graph: <span class="kw-2">&amp;</span><span class="lifetime">'g </span>G,
+<span data-nosnippet>139</span>    weight: M,
+<span data-nosnippet>140</span>    index: G::Vmap,
+<span data-nosnippet>141</span>    terminals: Vec&lt;G::Vertex&gt;,
+<span data-nosnippet>142</span>    dp: Vec&lt;S::T&gt;,
+<span data-nosnippet>143</span>}
+<span data-nosnippet>144</span>
+<span data-nosnippet>145</span><span class="kw">impl</span>&lt;S, G, M&gt; SteinerTreeOutput&lt;<span class="lifetime">'_</span>, S, G, M&gt;
+<span data-nosnippet>146</span><span class="kw">where
+<span data-nosnippet>147</span>    </span>G: Graph + VertexMap&lt;usize&gt;,
+<span data-nosnippet>148</span>    S: ShortestPathSemiRing,
+<span data-nosnippet>149</span>    M: Fn(G::Label) -&gt; S::T,
+<span data-nosnippet>150</span>{
+<span data-nosnippet>151</span>    <span class="kw">pub fn </span>minimum_from_source(<span class="kw-2">&amp;</span><span class="self">self</span>, source: G::Vertex) -&gt; S::T {
+<span data-nosnippet>152</span>        <span class="kw">if </span><span class="self">self</span>.dp.is_empty() {
+<span data-nosnippet>153</span>            S::source()
+<span data-nosnippet>154</span>        } <span class="kw">else </span>{
+<span data-nosnippet>155</span>            <span class="self">self</span>.dp[<span class="self">self</span>.dp.len() - <span class="self">self</span>.graph.vsize() + <span class="self">self</span>.id(source)].clone()
+<span data-nosnippet>156</span>        }
+<span data-nosnippet>157</span>    }
+<span data-nosnippet>158</span>
+<span data-nosnippet>159</span>    <span class="doccomment">/// For undirected graphs with nonnegative additive weights.
+<span data-nosnippet>160</span>    /// Returns `None` when the terminals cannot be connected to `source`.
+<span data-nosnippet>161</span>    </span><span class="kw">pub fn </span>edges_from_source(<span class="kw-2">&amp;</span><span class="self">self</span>, source: G::Vertex) -&gt; <span class="prelude-ty">Option</span>&lt;Vec&lt;G::Label&gt;&gt;
+<span data-nosnippet>162</span>    <span class="kw">where
+<span data-nosnippet>163</span>        </span>G::Label: Clone,
+<span data-nosnippet>164</span>    {
+<span data-nosnippet>165</span>        <span class="kw">if </span><span class="self">self</span>.dp.is_empty() {
+<span data-nosnippet>166</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="macro">vec!</span>[]);
+<span data-nosnippet>167</span>        }
+<span data-nosnippet>168</span>        <span class="kw">if </span><span class="self">self</span>.minimum_from_source(source) == S::inf() {
+<span data-nosnippet>169</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>170</span>        }
+<span data-nosnippet>171</span>        <span class="kw">let </span>n = <span class="self">self</span>.graph.vsize();
+<span data-nosnippet>172</span>        <span class="kw">let </span><span class="kw-2">mut </span>uf = UnionFind::new(n);
+<span data-nosnippet>173</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges = <span class="macro">vec!</span>[];
+<span data-nosnippet>174</span>        <span class="kw">let </span><span class="kw-2">mut </span>stack = <span class="macro">vec!</span>[(<span class="self">self</span>.dp.len() / n - <span class="number">1</span>, source)];
+<span data-nosnippet>175</span>        <span class="kw">let </span><span class="kw-2">mut </span>prev = <span class="macro">vec!</span>[<span class="prelude-val">None</span>; n];
+<span data-nosnippet>176</span>        <span class="kw">let </span><span class="kw-2">mut </span>queue = <span class="macro">vec!</span>[];
+<span data-nosnippet>177</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((bit, start)) = stack.pop() {
+<span data-nosnippet>178</span>            <span class="kw">let </span>row = <span class="kw-2">&amp;</span><span class="self">self</span>.dp[bit * n..][..n];
+<span data-nosnippet>179</span>            queue.push(start);
+<span data-nosnippet>180</span>            <span class="kw">let </span><span class="kw-2">mut </span>head = <span class="number">0</span>;
+<span data-nosnippet>181</span>            <span class="kw">let </span><span class="kw-2">mut </span>u = <span class="kw">loop </span>{
+<span data-nosnippet>182</span>                <span class="kw">let </span>u = queue[head];
+<span data-nosnippet>183</span>                head += <span class="number">1</span>;
+<span data-nosnippet>184</span>                <span class="kw">let </span>i = <span class="self">self</span>.id(u);
+<span data-nosnippet>185</span>                <span class="kw">if </span>bit.is_power_of_two() {
+<span data-nosnippet>186</span>                    <span class="kw">if </span>u == <span class="self">self</span>.terminals[bit.trailing_zeros() <span class="kw">as </span>usize] {
+<span data-nosnippet>187</span>                        <span class="kw">break </span>u;
+<span data-nosnippet>188</span>                    }
+<span data-nosnippet>189</span>                } <span class="kw">else if let </span><span class="prelude-val">Some</span>(sub) = splits(bit).find(|<span class="kw-2">&amp;</span>sub| {
+<span data-nosnippet>190</span>                    S::mul(<span class="kw-2">&amp;</span><span class="self">self</span>.dp[sub * n + i], <span class="kw-2">&amp;</span><span class="self">self</span>.dp[(bit ^ sub) * n + i]) == row[i]
+<span data-nosnippet>191</span>                }) {
+<span data-nosnippet>192</span>                    stack.push((sub, u));
+<span data-nosnippet>193</span>                    stack.push((bit ^ sub, u));
+<span data-nosnippet>194</span>                    <span class="kw">break </span>u;
+<span data-nosnippet>195</span>                }
+<span data-nosnippet>196</span>                <span class="kw">for </span>edge <span class="kw">in </span><span class="self">self</span>.graph.neighbors(u) {
+<span data-nosnippet>197</span>                    <span class="kw">let </span>v = edge.to;
+<span data-nosnippet>198</span>                    <span class="kw">let </span>j = <span class="self">self</span>.id(v);
+<span data-nosnippet>199</span>                    <span class="kw">if </span>v != start
+<span data-nosnippet>200</span>                        &amp;&amp; prev[j].is_none()
+<span data-nosnippet>201</span>                        &amp;&amp; S::mul(<span class="kw-2">&amp;</span>row[j], <span class="kw-2">&amp;</span>(<span class="self">self</span>.weight)(edge.label.clone())) == row[i]
+<span data-nosnippet>202</span>                    {
+<span data-nosnippet>203</span>                        prev[j] = <span class="prelude-val">Some</span>((u, edge.label));
+<span data-nosnippet>204</span>                        queue.push(v);
+<span data-nosnippet>205</span>                    }
+<span data-nosnippet>206</span>                }
+<span data-nosnippet>207</span>            };
+<span data-nosnippet>208</span>            <span class="kw">while let </span><span class="prelude-val">Some</span>((v, label)) = prev[<span class="self">self</span>.id(u)].take() {
+<span data-nosnippet>209</span>                <span class="kw">if </span>uf.unite(<span class="self">self</span>.id(u), <span class="self">self</span>.id(v)) {
+<span data-nosnippet>210</span>                    edges.push(label);
+<span data-nosnippet>211</span>                }
+<span data-nosnippet>212</span>                u = v;
+<span data-nosnippet>213</span>            }
+<span data-nosnippet>214</span>            <span class="kw">for </span>v <span class="kw">in </span>queue.drain(..) {
+<span data-nosnippet>215</span>                prev[<span class="self">self</span>.id(v)] = <span class="prelude-val">None</span>;
+<span data-nosnippet>216</span>            }
+<span data-nosnippet>217</span>        }
+<span data-nosnippet>218</span>        <span class="prelude-val">Some</span>(edges)
+<span data-nosnippet>219</span>    }
+<span data-nosnippet>220</span>
+<span data-nosnippet>221</span>    <span class="kw">fn </span>id(<span class="kw-2">&amp;</span><span class="self">self</span>, u: G::Vertex) -&gt; usize {
+<span data-nosnippet>222</span>        <span class="kw-2">*</span><span class="self">self</span>.graph.vmap_get(<span class="kw-2">&amp;</span><span class="self">self</span>.index, u)
+<span data-nosnippet>223</span>    }
+<span data-nosnippet>224</span>
+<span data-nosnippet>225</span>    <span class="kw">fn </span>compute&lt;Q&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>)
+<span data-nosnippet>226</span>    <span class="kw">where
+<span data-nosnippet>227</span>        </span>G: VertexMap&lt;S::T&gt;,
+<span data-nosnippet>228</span>        Q: DijkstraQueue&lt;S::T, G::Vertex&gt;,
+<span data-nosnippet>229</span>    {
+<span data-nosnippet>230</span>        <span class="kw">let </span>n = <span class="self">self</span>.graph.vsize();
+<span data-nosnippet>231</span>        <span class="kw">let </span>graph = <span class="self">self</span>.graph;
+<span data-nosnippet>232</span>        <span class="kw">let </span>relax = |bit: usize, row: <span class="kw-2">&amp;mut </span>[S::T]| {
+<span data-nosnippet>233</span>            <span class="kw">let </span><span class="kw-2">mut </span>heap = Q::default();
+<span data-nosnippet>234</span>            <span class="kw">let </span><span class="kw-2">mut </span>dist = graph.construct_vmap(S::inf);
+<span data-nosnippet>235</span>            <span class="kw">for </span>(u, d) <span class="kw">in </span>graph.vertices().zip(<span class="kw-2">&amp;*</span>row) {
+<span data-nosnippet>236</span>                graph.<span class="highlight">vmap_set</span>(<span class="kw-2">&amp;mut </span>dist, u, d.clone());
+<span data-nosnippet>237</span>            }
+<span data-nosnippet>238</span>            <span class="kw">if </span>bit.is_power_of_two() {
+<span data-nosnippet>239</span>                heap.push(S::source(), <span class="self">self</span>.terminals[bit.trailing_zeros() <span class="kw">as </span>usize]);
+<span data-nosnippet>240</span>            } <span class="kw">else </span>{
+<span data-nosnippet>241</span>                <span class="comment">// Only improvements to vertices already scanned need propagating.
+<span data-nosnippet>242</span>                </span><span class="kw">for </span>(i, u) <span class="kw">in </span>graph.vertices().enumerate() {
+<span data-nosnippet>243</span>                    <span class="kw">let </span>d: <span class="kw-2">&amp;</span>S::T = graph.vmap_get(<span class="kw-2">&amp;</span>dist, u);
+<span data-nosnippet>244</span>                    <span class="kw">if </span>d == <span class="kw-2">&amp;</span>S::inf() {
+<span data-nosnippet>245</span>                        <span class="kw">continue</span>;
+<span data-nosnippet>246</span>                    }
+<span data-nosnippet>247</span>                    <span class="kw">let </span>d = d.clone();
+<span data-nosnippet>248</span>                    <span class="kw">for </span>edge <span class="kw">in </span>graph.neighbors(u) {
+<span data-nosnippet>249</span>                        <span class="kw">let </span>nd = S::mul(<span class="kw-2">&amp;</span>d, <span class="kw-2">&amp;</span>(<span class="self">self</span>.weight)(edge.label));
+<span data-nosnippet>250</span>                        <span class="kw">if </span>S::add_assign(graph.vmap_get_mut(<span class="kw-2">&amp;mut </span>dist, edge.to), <span class="kw-2">&amp;</span>nd)
+<span data-nosnippet>251</span>                            &amp;&amp; <span class="kw-2">*</span>&lt;G <span class="kw">as </span>VertexMap&lt;usize&gt;&gt;::vmap_get(graph, <span class="kw-2">&amp;</span><span class="self">self</span>.index, edge.to) &lt; i
+<span data-nosnippet>252</span>                        {
+<span data-nosnippet>253</span>                            heap.push(nd, edge.to);
+<span data-nosnippet>254</span>                        }
+<span data-nosnippet>255</span>                    }
+<span data-nosnippet>256</span>                }
+<span data-nosnippet>257</span>            }
+<span data-nosnippet>258</span>            <span class="kw">while let </span><span class="prelude-val">Some</span>((d, u)) = heap.pop() {
+<span data-nosnippet>259</span>                <span class="kw">let </span>current: <span class="kw-2">&amp;</span>S::T = graph.vmap_get(<span class="kw-2">&amp;</span>dist, u);
+<span data-nosnippet>260</span>                <span class="kw">if </span>current != <span class="kw-2">&amp;</span>d {
+<span data-nosnippet>261</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>262</span>                }
+<span data-nosnippet>263</span>                <span class="kw">for </span>edge <span class="kw">in </span>graph.neighbors(u) {
+<span data-nosnippet>264</span>                    <span class="kw">let </span>nd = S::mul(<span class="kw-2">&amp;</span>d, <span class="kw-2">&amp;</span>(<span class="self">self</span>.weight)(edge.label));
+<span data-nosnippet>265</span>                    <span class="kw">if </span>S::add_assign(graph.vmap_get_mut(<span class="kw-2">&amp;mut </span>dist, edge.to), <span class="kw-2">&amp;</span>nd) {
+<span data-nosnippet>266</span>                        heap.push(nd, edge.to);
+<span data-nosnippet>267</span>                    }
+<span data-nosnippet>268</span>                }
+<span data-nosnippet>269</span>            }
+<span data-nosnippet>270</span>            <span class="kw">for </span>(u, d) <span class="kw">in </span>graph.vertices().zip(row) {
+<span data-nosnippet>271</span>                d.clone_from(graph.vmap_get(<span class="kw-2">&amp;</span>dist, u));
+<span data-nosnippet>272</span>            }
+<span data-nosnippet>273</span>        };
+<span data-nosnippet>274</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>u) <span class="kw">in </span><span class="self">self</span>.terminals.iter().enumerate() {
+<span data-nosnippet>275</span>            <span class="kw">let </span>j = <span class="self">self</span>.id(u);
+<span data-nosnippet>276</span>            <span class="self">self</span>.dp[(n &lt;&lt; i) + j] = S::source();
+<span data-nosnippet>277</span>        }
+<span data-nosnippet>278</span>        <span class="macro">crate::avx_helper!</span>(@versions avx512, avx2; &lt;S, G&gt;(
+<span data-nosnippet>279</span>            dp: <span class="kw-2">&amp;mut </span>[S::T], graph: <span class="kw-2">&amp;</span>G, weight: <span class="kw">impl </span>Fn(G::Label) -&gt; S::T,
+<span data-nosnippet>280</span>            relax: <span class="kw">impl </span>FnMut(usize, <span class="kw-2">&amp;mut </span>[S::T]),
+<span data-nosnippet>281</span>        ) <span class="kw">where </span>S: ShortestPathSemiRing, G: Graph + VertexMap&lt;usize&gt; {
+<span data-nosnippet>282</span>            fill::&lt;S, G&gt;(dp, <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">graph</a>, weight, relax);
+<span data-nosnippet>283</span>        });
+<span data-nosnippet>284</span>        <span class="comment">// SAFETY: the dispatcher checks the features used by each kernel.
+<span data-nosnippet>285</span>        </span><span class="macro">crate::avx_helper!</span>(@dispatch simd_backend, SimdBackend;
+<span data-nosnippet>286</span>            <span class="kw">unsafe </span>{ avx512::&lt;S, G&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>.dp, graph, <span class="kw-2">&amp;</span><span class="self">self</span>.weight, relax) },
+<span data-nosnippet>287</span>            <span class="kw">unsafe </span>{ avx2::&lt;S, G&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>.dp, graph, <span class="kw-2">&amp;</span><span class="self">self</span>.weight, relax) },
+<span data-nosnippet>288</span>            fill::&lt;S, G&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>.dp, graph, <span class="kw-2">&amp;</span><span class="self">self</span>.weight, relax)
+<span data-nosnippet>289</span>        );
+<span data-nosnippet>290</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/algorithm/game_analyzer/graph.rs.html#555&#34;,&#34;line 555&#34;]]"><div class="scraped-example-title">crates/competitive/src/algorithm/game_analyzer/graph.rs (<a href="../../../src/competitive/algorithm/game_analyzer/graph.rs.html#555">line 555</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>548</span>    <span class="kw">fn </span>prepare(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
 <span data-nosnippet>549</span>        <span class="kw">if </span><span class="self">self</span>.index.is_some() {
 <span data-nosnippet>550</span>            <span class="kw">return</span>;
 <span data-nosnippet>551</span>        }
@@ -126,7 +378,7 @@
 <span data-nosnippet>575</span>            edges,
 <span data-nosnippet>576</span>            reverse,
 <span data-nosnippet>577</span>        });
-<span data-nosnippet>578</span>    }</code></pre></div></div></div></details></div><h2 id="dyn-compatibility" class="section-header">Dyn Compatibility<a href="#dyn-compatibility" class="anchor">§</a></h2><div class="dyn-compatibility-info"><p>This trait is <b>not</b> <a href="https://doc.rust-lang.org/nightly/reference/items/traits.html#dyn-compatibility">dyn compatible</a>.</p><p><i>In older versions of Rust, dyn compatibility was called "object safety".</i></p></div><h2 id="implementors" class="section-header">Implementors<a href="#implementors" class="anchor">§</a></h2><div id="implementors-list"><div class="negative-marker"></div><details class="toggle implementors-toggle"><summary><section id="impl-VertexMap%3CT%3E-for-GridGraph%3CA%3E" class="impl"><a class="src rightside" href="../../../src/competitive/graph/grid.rs.html#292-321">Source</a><a href="#impl-VertexMap%3CT%3E-for-GridGraph%3CA%3E" class="anchor">§</a><h3 class="code-header">impl&lt;A, T&gt; <a class="trait" href="../trait.VertexMap.html" title="trait competitive::graph::VertexMap">VertexMap</a>&lt;T&gt; for <a class="struct" href="../grid/struct.GridGraph.html" title="struct competitive::graph::grid::GridGraph">GridGraph</a>&lt;A&gt;<div class="where">where
+<span data-nosnippet>578</span>    }</code></pre></div></div></div></details></div></details></div><h2 id="dyn-compatibility" class="section-header">Dyn Compatibility<a href="#dyn-compatibility" class="anchor">§</a></h2><div class="dyn-compatibility-info"><p>This trait is <b>not</b> <a href="https://doc.rust-lang.org/nightly/reference/items/traits.html#dyn-compatibility">dyn compatible</a>.</p><p><i>In older versions of Rust, dyn compatibility was called "object safety".</i></p></div><h2 id="implementors" class="section-header">Implementors<a href="#implementors" class="anchor">§</a></h2><div id="implementors-list"><div class="negative-marker"></div><details class="toggle implementors-toggle"><summary><section id="impl-VertexMap%3CT%3E-for-GridGraph%3CA%3E" class="impl"><a class="src rightside" href="../../../src/competitive/graph/grid.rs.html#292-321">Source</a><a href="#impl-VertexMap%3CT%3E-for-GridGraph%3CA%3E" class="anchor">§</a><h3 class="code-header">impl&lt;A, T&gt; <a class="trait" href="../trait.VertexMap.html" title="trait competitive::graph::VertexMap">VertexMap</a>&lt;T&gt; for <a class="struct" href="../grid/struct.GridGraph.html" title="struct competitive::graph::grid::GridGraph">GridGraph</a>&lt;A&gt;<div class="where">where
     Self: <a class="trait" href="../trait.Graph.html" title="trait competitive::graph::Graph">Graph</a>&lt;Vertex = (<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)&gt;,</div></h3></section></summary><div class="impl-items"><section id="associatedtype.Vmap-1" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/competitive/graph/grid.rs.html#296">Source</a><a href="#associatedtype.Vmap-1" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Vmap" class="associatedtype">Vmap</a> = <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;T&gt;</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-VertexMap%3CT%3E-for-SparseGraph%3CD%3E" class="impl"><a class="src rightside" href="../../../src/competitive/graph/sparse_graph.rs.html#286-308">Source</a><a href="#impl-VertexMap%3CT%3E-for-SparseGraph%3CD%3E" class="anchor">§</a><h3 class="code-header">impl&lt;D, T&gt; <a class="trait" href="../trait.VertexMap.html" title="trait competitive::graph::VertexMap">VertexMap</a>&lt;T&gt; for <a class="struct" href="../struct.SparseGraph.html" title="struct competitive::graph::SparseGraph">SparseGraph</a>&lt;D&gt;<div class="where">where
     D: <a class="trait" href="../trait.SparseGraphConstruction.html" title="trait competitive::graph::SparseGraphConstruction">SparseGraphConstruction</a>,</div></h3></section></summary><div class="impl-items"><section id="associatedtype.Vmap-2" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/competitive/graph/sparse_graph.rs.html#290">Source</a><a href="#associatedtype.Vmap-2" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Vmap" class="associatedtype">Vmap</a> = <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;T&gt;</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-VertexMap%3CT%3E-for-UsizeGraph%3CFa%3E" class="impl"><a class="src rightside" href="../../../src/competitive/graph/closure.rs.html#48-70">Source</a><a href="#impl-VertexMap%3CT%3E-for-UsizeGraph%3CFa%3E" class="anchor">§</a><h3 class="code-header">impl&lt;Fa, T&gt; <a class="trait" href="../trait.VertexMap.html" title="trait competitive::graph::VertexMap">VertexMap</a>&lt;T&gt; for <a class="struct" href="../closure/struct.UsizeGraph.html" title="struct competitive::graph::closure::UsizeGraph">UsizeGraph</a>&lt;Fa&gt;<div class="where">where
     Self: <a class="trait" href="../trait.Graph.html" title="trait competitive::graph::Graph">Graph</a>&lt;Vertex = <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,</div></h3></section></summary><div class="impl-items"><section id="associatedtype.Vmap-3" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/competitive/graph/closure.rs.html#52">Source</a><a href="#associatedtype.Vmap-3" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Vmap" class="associatedtype">Vmap</a> = <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;T&gt;</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-VertexMap%3CT%3E-for-AdjacencyListGraph" class="impl"><a class="src rightside" href="../../../src/competitive/graph/adjacency_list.rs.html#78-100">Source</a><a href="#impl-VertexMap%3CT%3E-for-AdjacencyListGraph" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="../trait.VertexMap.html" title="trait competitive::graph::VertexMap">VertexMap</a>&lt;T&gt; for <a class="struct" href="../adjacency_list/struct.AdjacencyListGraph.html" title="struct competitive::graph::adjacency_list::AdjacencyListGraph">AdjacencyListGraph</a></h3></section></summary><div class="impl-items"><section id="associatedtype.Vmap-4" class="associatedtype trait-impl"><a class="src rightside" href="../../../src/competitive/graph/adjacency_list.rs.html#79">Source</a><a href="#associatedtype.Vmap-4" class="anchor">§</a><h4 class="code-header">type <a href="#associatedtype.Vmap" class="associatedtype">Vmap</a> = <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;T&gt;</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-VertexMap%3CT%3E-for-ClosureGraph%3CV,+Fv,+Fa%3E" class="impl"><a class="src rightside" href="../../../src/competitive/graph/closure.rs.html#129-151">Source</a><a href="#impl-VertexMap%3CT%3E-for-ClosureGraph%3CV,+Fv,+Fa%3E" class="anchor">§</a><h3 class="code-header">impl&lt;V, Fv, Fa, T&gt; <a class="trait" href="../trait.VertexMap.html" title="trait competitive::graph::VertexMap">VertexMap</a>&lt;T&gt; for <a class="struct" href="../closure/struct.ClosureGraph.html" title="struct competitive::graph::closure::ClosureGraph">ClosureGraph</a>&lt;V, Fv, Fa&gt;<div class="where">where
