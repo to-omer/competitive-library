@@ -280,10 +280,7 @@ pub trait ShortestPathExt: Graph {
         Self: Sized,
         M: Monoid<T: Bounded + Ord>,
     {
-        ShortestPathBuilder {
-            graph: self,
-            _marker: PhantomData,
-        }
+        self.sp()
     }
 
     fn standard_sp_additive<'a, T>(
@@ -293,10 +290,7 @@ pub trait ShortestPathExt: Graph {
         Self: Sized,
         T: Clone + Zero + Add<Output = T> + Bounded + Ord,
     {
-        ShortestPathBuilder {
-            graph: self,
-            _marker: PhantomData,
-        }
+        self.sp()
     }
 
     fn option_sp<'a, M>(&'a self) -> ShortestPathBuilder<'a, Self, OptionSp<M>>
@@ -304,10 +298,7 @@ pub trait ShortestPathExt: Graph {
         Self: Sized,
         M: Monoid<T: Ord>,
     {
-        ShortestPathBuilder {
-            graph: self,
-            _marker: PhantomData,
-        }
+        self.sp()
     }
 
     fn option_sp_additive<'a, T>(
@@ -317,10 +308,7 @@ pub trait ShortestPathExt: Graph {
         Self: Sized,
         T: Clone + Zero + Add<Output = T> + Ord,
     {
-        ShortestPathBuilder {
-            graph: self,
-            _marker: PhantomData,
-        }
+        self.sp()
     }
 
     fn path_folding_sp<'a, M, S>(&'a self) -> ShortestPathBuilder<'a, Self, PathFoldingSp<M, S>>
@@ -329,10 +317,7 @@ pub trait ShortestPathExt: Graph {
         M: Monoid<T: Bounded + Ord>,
         S: SemiRing,
     {
-        ShortestPathBuilder {
-            graph: self,
-            _marker: PhantomData,
-        }
+        self.sp()
     }
 
     fn path_folding_sp_additive_addmul<'a, T, U>(
@@ -342,6 +327,14 @@ pub trait ShortestPathExt: Graph {
         Self: Sized,
         T: Clone + Zero + Add<Output = T> + Bounded + Ord,
         U: DotProduct + One,
+    {
+        self.sp()
+    }
+
+    fn sp<'a, S>(&'a self) -> ShortestPathBuilder<'a, Self, S>
+    where
+        Self: Sized,
+        S: ShortestPathSemiRing,
     {
         ShortestPathBuilder {
             graph: self,
@@ -568,30 +561,60 @@ where
         weight: M,
     ) -> <G as VertexMap<<G as VertexMap<S::T>>::Vmap>>::Vmap
     where
-        G: VertexMap<S::T, Vmap: Clone> + VertexMap<<G as VertexMap<S::T>>::Vmap>,
+        G: VertexMap<S::T, Vmap: Clone>
+            + VertexMap<<G as VertexMap<S::T>>::Vmap>
+            + VertexMap<usize>,
         M: Fn(G::Label) -> S::T,
     {
         let graph = self.graph;
+        let mut values = self.warshall_floyd_matrix(weight).into_iter();
         let mut dist = graph.construct_vmap(|| graph.construct_vmap(S::inf));
         for u in graph.vertices() {
-            *graph.vmap_get_mut(graph.vmap_get_mut(&mut dist, u), u) = S::source();
-        }
-        for u in graph.vertices() {
-            for neighbor in graph.neighbors(u) {
-                let weight = weight(neighbor.label);
-                S::add_assign(
-                    graph.vmap_get_mut(graph.vmap_get_mut(&mut dist, u), neighbor.to),
-                    &weight,
-                );
+            let row = graph.vmap_get_mut(&mut dist, u);
+            for v in graph.vertices() {
+                graph.vmap_set(row, v, values.next().unwrap());
             }
         }
-        for k in graph.vertices() {
-            for i in graph.vertices() {
-                for j in graph.vertices() {
-                    let d1 = graph.vmap_get(graph.vmap_get(&dist, i), k);
-                    let d2 = graph.vmap_get(graph.vmap_get(&dist, k), j);
-                    let nd = S::mul(d1, d2);
-                    S::add_assign(graph.vmap_get_mut(graph.vmap_get_mut(&mut dist, i), j), &nd);
+        dist
+    }
+
+    /// Row-major all-pairs distances in `vertices()` order.
+    #[inline(always)]
+    pub fn warshall_floyd_matrix<M>(&self, weight: M) -> Vec<S::T>
+    where
+        G: VertexMap<usize>,
+        M: Fn(G::Label) -> S::T,
+    {
+        let graph = self.graph;
+        let n = graph.vsize();
+        let inf = S::inf();
+        let mut dist = vec![inf.clone(); n * n];
+        let mut index = graph.construct_vmap(|| 0usize);
+        for (i, u) in graph.vertices().enumerate() {
+            graph.vmap_set(&mut index, u, i);
+        }
+        for (i, u) in graph.vertices().enumerate() {
+            let row = &mut dist[i * n..][..n];
+            row[i] = S::source();
+            for edge in graph.neighbors(u) {
+                let j = *graph.vmap_get(&index, edge.to);
+                S::add_assign(&mut row[j], &weight(edge.label));
+            }
+        }
+        let mut pivot = vec![inf.clone(); n];
+        for k in 0..n {
+            pivot.clone_from_slice(&dist[k * n..][..n]);
+            for row in dist.chunks_exact_mut(n) {
+                let a = row[k].clone();
+                if a == inf {
+                    continue;
+                }
+                for (d, b) in row.iter_mut().zip(&pivot) {
+                    let mut best = d.clone();
+                    if *b != inf {
+                        S::add_assign(&mut best, &S::mul(&a, b));
+                    }
+                    *d = best;
                 }
             }
         }
