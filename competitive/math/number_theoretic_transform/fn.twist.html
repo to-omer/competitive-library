@@ -76,47 +76,19 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">twist</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">number_theoretic_transform</a></div><h1>Function <span class="fn">twist</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/number_theoretic_transform.rs.html#1119-1150">Source</a> </span></div><pre class="rust item-decl"><code>fn twist&lt;M, const INVERSE: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;(a: &amp;mut [<a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;], monic: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>)<div class="where">where
-    M: <a class="trait" href="trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#922&#34;,&#34;line 922&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#922">line 922</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>916</span><span class="kw">pub unsafe fn </span>double_blocks_avx2&lt;M&gt;(a: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;], monic: bool)
-<span data-nosnippet>917</span><span class="kw">where
-<span data-nosnippet>918</span>    </span>M: Montgomery32NttModulus,
-<span data-nosnippet>919</span>{
-<span data-nosnippet>920</span>    <span class="kw">super</span>::finish_blocks::&lt;M, <span class="bool-val">true</span>&gt;(a);
-<span data-nosnippet>921</span>    inverse_transform_blocks_avx2(a, M::N1);
-<span data-nosnippet>922</span>    <span class="highlight focus"><span class="kw">super</span>::<span class="kw">super</span>::twist::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>&gt;</span>(a, monic);
-<span data-nosnippet>923</span>    ntt_blocks_avx2::&lt;M, <span class="bool-val">false</span>&gt;(
-<span data-nosnippet>924</span>        a.as_mut_ptr().cast(),
-<span data-nosnippet>925</span>        a.len() / <span class="number">8</span>,
-<span data-nosnippet>926</span>        <span class="prelude-val">Some</span>(a.len()),
-<span data-nosnippet>927</span>        std::ptr::null_mut(),
-<span data-nosnippet>928</span>        <span class="number">0</span>,
-<span data-nosnippet>929</span>    );
-<span data-nosnippet>930</span>    <span class="kw">super</span>::finish_blocks::&lt;M, <span class="bool-val">false</span>&gt;(a);
-<span data-nosnippet>931</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#1198&#34;,&#34;line 1198&#34;],[[18,18],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#1206&#34;,&#34;line 1206&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../src/competitive/math/number_theoretic_transform.rs.html#1198">line 1198</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1188</span>    <span class="kw">fn </span>ntt_doubling(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F, monic: bool) -&gt; <span class="self">Self</span>::F {
-<span data-nosnippet>1189</span>        <span class="kw">let </span>n = f.len();
-<span data-nosnippet>1190</span>        f.extend_from_within(..);
-<span data-nosnippet>1191</span>        <span class="kw">let </span>a = <span class="kw-2">&amp;mut </span>f[n..];
-<span data-nosnippet>1192</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1193</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(n) {
-<span data-nosnippet>1194</span>            <span class="kw">unsafe </span>{ ntt_simd::double_blocks_avx2(a, monic) };
-<span data-nosnippet>1195</span>            <span class="kw">return </span>f;
-<span data-nosnippet>1196</span>        }
-<span data-nosnippet>1197</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(a, <span class="number">1</span>);
-<span data-nosnippet>1198</span>        <span class="highlight focus">twist::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>&gt;</span>(a, monic);
-<span data-nosnippet>1199</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(a, <span class="number">1</span>);
-<span data-nosnippet>1200</span>        f
-<span data-nosnippet>1201</span>    }
-<span data-nosnippet>1202</span>
-<span data-nosnippet>1203</span>    <span class="kw">fn </span>ntt_high_half(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F, len: usize) -&gt; <span class="self">Self</span>::F {
-<span data-nosnippet>1204</span>        <span class="kw">let </span>(cyclic, negacyclic) = f.split_at_mut(len);
-<span data-nosnippet>1205</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(negacyclic, <span class="number">1</span>);
-<span data-nosnippet>1206</span>        <span class="highlight">twist::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>&gt;</span>(negacyclic, <span class="bool-val">false</span>);
-<span data-nosnippet>1207</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(negacyclic, <span class="number">1</span>);
-<span data-nosnippet>1208</span>        <span class="comment">// The cyclic transform contains low + high, the negacyclic one low − high.
-<span data-nosnippet>1209</span>        </span><span class="kw">let </span>half = MInt::&lt;M&gt;::from(<span class="number">2</span>).inv();
-<span data-nosnippet>1210</span>        <span class="kw">for </span>(a, b) <span class="kw">in </span>cyclic.iter_mut().zip(negacyclic) {
-<span data-nosnippet>1211</span>            <span class="kw-2">*</span>a = (<span class="kw-2">*</span>a - <span class="kw-2">*</span>b) * half;
-<span data-nosnippet>1212</span>        }
-<span data-nosnippet>1213</span>        f.truncate(len);
-<span data-nosnippet>1214</span>        f
-<span data-nosnippet>1215</span>    }</code></pre></div></div></div></details></div></section></div></main></body></html>
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">twist</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">number_theoretic_transform</a></div><h1>Function <span class="fn">twist</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/number_theoretic_transform.rs.html#1212-1238">Source</a> </span></div><pre class="rust item-decl"><code>fn twist&lt;M&gt;(a: &amp;mut [<a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;], monic: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>)<div class="where">where
+    M: <a class="trait" href="trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#1299&#34;,&#34;line 1299&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../src/competitive/math/number_theoretic_transform.rs.html#1299">line 1299</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1288</span>    <span class="kw">fn </span>ntt_doubling(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F, monic: bool) -&gt; <span class="self">Self</span>::F {
+<span data-nosnippet>1289</span>        <span class="kw">let </span>n = f.len();
+<span data-nosnippet>1290</span>        f.extend_from_within(..);
+<span data-nosnippet>1291</span>        <span class="kw">let </span>upper = <span class="kw-2">&amp;mut </span>f[n..];
+<span data-nosnippet>1292</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1293</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(n) {
+<span data-nosnippet>1294</span>            <span class="comment">// SAFETY: use_block_ntt checks the length, modulus and AVX2.
+<span data-nosnippet>1295</span>            </span><span class="kw">unsafe </span>{ ntt_simd::double_blocks_avx2(upper, monic) };
+<span data-nosnippet>1296</span>            <span class="kw">return </span>f;
+<span data-nosnippet>1297</span>        }
+<span data-nosnippet>1298</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(upper, <span class="number">1</span>);
+<span data-nosnippet>1299</span>        <span class="highlight focus">twist</span>(upper, monic);
+<span data-nosnippet>1300</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(upper, <span class="number">1</span>);
+<span data-nosnippet>1301</span>        f
+<span data-nosnippet>1302</span>    }</code></pre></div></div></div></section></div></main></body></html>

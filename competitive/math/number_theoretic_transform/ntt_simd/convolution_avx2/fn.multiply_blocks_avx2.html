@@ -76,25 +76,41 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">multiply_blocks_avx2</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform::<wbr>ntt_<wbr>simd::<wbr>convolution_<wbr>avx2</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../../index.html">competitive</a>::<wbr><a href="../../../index.html">math</a>::<wbr><a href="../../index.html">number_theoretic_transform</a>::<wbr><a href="../index.html">ntt_simd</a>::<wbr><a href="index.html">convolution_avx2</a></div><h1>Function <span class="fn">multiply_<wbr>blocks_<wbr>avx2</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#808-816">Source</a> </span></div><pre class="rust item-decl"><code>pub unsafe fn multiply_blocks_avx2&lt;M&gt;(f: &amp;mut [<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;], g: <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;&amp;[<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;]&gt;)<div class="where">where
-    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[4,4],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#392&#34;,&#34;line 392&#34;],[[13,13],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#401&#34;,&#34;line 401&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#392">line 392</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>388</span>    <span class="kw">fn </span>multiply(f: <span class="kw-2">&amp;mut </span><span class="self">Self</span>::F, g: <span class="kw-2">&amp;</span><span class="self">Self</span>::F) {
-<span data-nosnippet>389</span>        <span class="macro">assert_eq!</span>(f.len(), g.len());
-<span data-nosnippet>390</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>391</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
-<span data-nosnippet>392</span>            <span class="kw">unsafe </span>{ <span class="highlight focus">ntt_simd::multiply_blocks_avx2</span>(f, <span class="prelude-val">Some</span>(g)) };
-<span data-nosnippet>393</span>            <span class="kw">return</span>;
-<span data-nosnippet>394</span>        }
-<span data-nosnippet>395</span>        pointwise_multiply(f, g);
-<span data-nosnippet>396</span>    }
-<span data-nosnippet>397</span>    <span class="kw">fn </span>square(t: <span class="self">Self</span>::T, len: usize) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>398</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::transform(t, len);
-<span data-nosnippet>399</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>400</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
-<span data-nosnippet>401</span>            <span class="kw">unsafe </span>{ <span class="highlight">ntt_simd::multiply_blocks_avx2</span>(<span class="kw-2">&amp;mut </span>f, <span class="prelude-val">None</span>) };
-<span data-nosnippet>402</span>            <span class="kw">return </span><span class="self">Self</span>::inverse_transform(f, len);
-<span data-nosnippet>403</span>        }
-<span data-nosnippet>404</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>f {
-<span data-nosnippet>405</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= <span class="kw-2">*</span>x;
-<span data-nosnippet>406</span>        }
-<span data-nosnippet>407</span>        <span class="self">Self</span>::inverse_transform(f, len)
-<span data-nosnippet>408</span>    }</code></pre></div></div></div></section></div></main></body></html>
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">multiply_blocks_avx2</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform::<wbr>ntt_<wbr>simd::<wbr>convolution_<wbr>avx2</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../../index.html">competitive</a>::<wbr><a href="../../../index.html">math</a>::<wbr><a href="../../index.html">number_theoretic_transform</a>::<wbr><a href="../index.html">ntt_simd</a>::<wbr><a href="index.html">convolution_avx2</a></div><h1>Function <span class="fn">multiply_<wbr>blocks_<wbr>avx2</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#899-907">Source</a> </span></div><pre class="rust item-decl"><code>pub unsafe fn multiply_blocks_avx2&lt;M&gt;(f: &amp;mut [<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;], g: <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;&amp;[<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;]&gt;)<div class="where">where
+    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[9,9],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#430&#34;,&#34;line 430&#34;],[[29,29],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#450&#34;,&#34;line 450&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#430">line 430</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>421</span>    <span class="kw">fn </span>multiply_interleaved(
+<span data-nosnippet>422</span>        f: <span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item],
+<span data-nosnippet>423</span>        g: <span class="kw-2">&amp;</span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item],
+<span data-nosnippet>424</span>        width: usize,
+<span data-nosnippet>425</span>    ) {
+<span data-nosnippet>426</span>        <span class="macro">assert_eq!</span>(f.len(), g.len());
+<span data-nosnippet>427</span>        <span class="kw">if </span>width == <span class="number">1 </span>{
+<span data-nosnippet>428</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>429</span>            </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
+<span data-nosnippet>430</span>                <span class="kw">return unsafe </span>{ <span class="highlight focus">ntt_simd::multiply_blocks_avx2</span>(f, <span class="prelude-val">Some</span>(g)) };
+<span data-nosnippet>431</span>            }
+<span data-nosnippet>432</span>        }
+<span data-nosnippet>433</span>        pointwise_multiply(f, g);
+<span data-nosnippet>434</span>    }
+<span data-nosnippet>435</span>
+<span data-nosnippet>436</span>    <span class="kw">fn </span>recycle(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>437</span>        f.clear();
+<span data-nosnippet>438</span>        f
+<span data-nosnippet>439</span>    }
+<span data-nosnippet>440</span>    <span class="kw">fn </span>transform_and_square(t: <span class="self">Self</span>::T, len: usize, <span class="kw-2">mut </span>product: <span class="self">Self</span>::T) -&gt; (<span class="self">Self</span>::F, <span class="self">Self</span>::T) {
+<span data-nosnippet>441</span>        <span class="kw">let </span>f = <span class="self">Self</span>::transform(t, len);
+<span data-nosnippet>442</span>        product.clone_from(<span class="kw-2">&amp;</span>f);
+<span data-nosnippet>443</span>        <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>product, <span class="kw-2">&amp;</span>f);
+<span data-nosnippet>444</span>        (f, <span class="self">Self</span>::inverse_transform(product, len))
+<span data-nosnippet>445</span>    }
+<span data-nosnippet>446</span>    <span class="kw">fn </span>square(t: <span class="self">Self</span>::T, len: usize) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>447</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::transform(t, len);
+<span data-nosnippet>448</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>449</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
+<span data-nosnippet>450</span>            <span class="kw">unsafe </span>{ <span class="highlight">ntt_simd::multiply_blocks_avx2</span>(<span class="kw-2">&amp;mut </span>f, <span class="prelude-val">None</span>) };
+<span data-nosnippet>451</span>            <span class="kw">return </span><span class="self">Self</span>::inverse_transform(f, len);
+<span data-nosnippet>452</span>        }
+<span data-nosnippet>453</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>f {
+<span data-nosnippet>454</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= <span class="kw-2">*</span>x;
+<span data-nosnippet>455</span>        }
+<span data-nosnippet>456</span>        <span class="self">Self</span>::inverse_transform(f, len)
+<span data-nosnippet>457</span>    }</code></pre></div></div></div></section></div></main></body></html>

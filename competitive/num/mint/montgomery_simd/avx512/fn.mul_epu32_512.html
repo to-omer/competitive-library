@@ -94,31 +94,31 @@
 <span data-nosnippet>368</span>            <span class="kw">let </span>u02 = _mm512_add_epi64(t02, _mm512_mul_epu32(m02, p));
 <span data-nosnippet>369</span>            <span class="kw">let </span>u13 = _mm512_add_epi64(t13, _mm512_mul_epu32(m13, p));
 <span data-nosnippet>370</span>            _mm512_or_si512(_mm512_srli_epi64::&lt;<span class="number">32</span>&gt;(u02), u13)
-<span data-nosnippet>371</span>        }</code></pre></div></div><div class="scraped-example" data-locs="[[[20,20],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#759&#34;,&#34;line 759&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#759">line 759</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>739</span><span class="kw">unsafe fn </span>convolve_8_tile_avx512&lt;M&gt;(f: <span class="kw-2">*mut </span>u32, g: <span class="kw-2">*const </span>u32, work: <span class="kw-2">*const </span>u32, count: usize)
-<span data-nosnippet>740</span><span class="kw">where
-<span data-nosnippet>741</span>    </span>M: Montgomery32NttModulus,
-<span data-nosnippet>742</span>{
-<span data-nosnippet>743</span>    <span class="kw">let </span>modulus = _mm512_set1_epi32(M::MOD <span class="kw">as </span>i32);
-<span data-nosnippet>744</span>    <span class="kw">let </span>modulus2 = _mm256_set1_epi32((<span class="number">2 </span>* M::MOD) <span class="kw">as </span>i32);
-<span data-nosnippet>745</span>    <span class="kw">let </span>r = _mm512_set1_epi32(M::R <span class="kw">as </span>i32);
-<span data-nosnippet>746</span>    <span class="kw">for </span>group <span class="kw">in </span>(<span class="number">0</span>..count).step_by(<span class="number">4</span>) {
-<span data-nosnippet>747</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = [_mm512_setzero_si512(); <span class="number">4</span>];
-<span data-nosnippet>748</span>        <span class="kw">for </span>l <span class="kw">in </span><span class="number">0</span>..<span class="number">8 </span>{
-<span data-nosnippet>749</span>            <span class="kw">for </span>(j, sum) <span class="kw">in </span>sum.iter_mut().enumerate() {
-<span data-nosnippet>750</span>                <span class="kw">let </span>block = group + j;
-<span data-nosnippet>751</span>                <span class="kw">let </span>x = _mm256_loadu_si256(work.add((block &lt;&lt; <span class="number">4</span>) + <span class="number">8 </span>- l).cast());
-<span data-nosnippet>752</span>                <span class="kw">let </span>x = _mm512_cvtepu32_epi64(x);
-<span data-nosnippet>753</span>                <span class="kw">let </span>y = _mm512_set1_epi32(<span class="kw-2">*</span>g.add((block &lt;&lt; <span class="number">3</span>) + l) <span class="kw">as </span>i32);
-<span data-nosnippet>754</span>                <span class="kw-2">*</span>sum = _mm512_add_epi64(<span class="kw-2">*</span>sum, _mm512_mul_epu32(x, y));
-<span data-nosnippet>755</span>            }
-<span data-nosnippet>756</span>        }
-<span data-nosnippet>757</span>        <span class="comment">// Read all of g in the group before writing f because they may alias in a square.
-<span data-nosnippet>758</span>        </span><span class="kw">for </span>(j, sum) <span class="kw">in </span>sum.into_iter().enumerate() {
-<span data-nosnippet>759</span>            <span class="kw">let </span>m = <span class="highlight focus">montgomery_simd::mul_epu32_512</span>(sum, r);
-<span data-nosnippet>760</span>            <span class="kw">let </span>reduced = _mm512_add_epi64(sum, _mm512_mul_epu32(m, modulus));
-<span data-nosnippet>761</span>            <span class="kw">let </span>reduced = _mm512_cvtepi64_epi32(_mm512_srli_epi64::&lt;<span class="number">32</span>&gt;(reduced));
-<span data-nosnippet>762</span>            <span class="kw">let </span>reduced = normalize_avx2(reduced, _mm512_castsi512_si256(modulus), modulus2);
-<span data-nosnippet>763</span>            store_block_avx2(f, group + j, reduced);
-<span data-nosnippet>764</span>        }
-<span data-nosnippet>765</span>    }
-<span data-nosnippet>766</span>}</code></pre></div></div></div></details></div></section></div></main></body></html>
+<span data-nosnippet>371</span>        }</code></pre></div></div><div class="scraped-example" data-locs="[[[20,20],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#850&#34;,&#34;line 850&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#850">line 850</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>830</span><span class="kw">unsafe fn </span>convolve_8_tile_avx512&lt;M&gt;(f: <span class="kw-2">*mut </span>u32, g: <span class="kw-2">*const </span>u32, work: <span class="kw-2">*const </span>u32, count: usize)
+<span data-nosnippet>831</span><span class="kw">where
+<span data-nosnippet>832</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>833</span>{
+<span data-nosnippet>834</span>    <span class="kw">let </span>modulus = _mm512_set1_epi32(M::MOD <span class="kw">as </span>i32);
+<span data-nosnippet>835</span>    <span class="kw">let </span>modulus2 = _mm256_set1_epi32((<span class="number">2 </span>* M::MOD) <span class="kw">as </span>i32);
+<span data-nosnippet>836</span>    <span class="kw">let </span>r = _mm512_set1_epi32(M::R <span class="kw">as </span>i32);
+<span data-nosnippet>837</span>    <span class="kw">for </span>group <span class="kw">in </span>(<span class="number">0</span>..count).step_by(<span class="number">4</span>) {
+<span data-nosnippet>838</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = [_mm512_setzero_si512(); <span class="number">4</span>];
+<span data-nosnippet>839</span>        <span class="kw">for </span>l <span class="kw">in </span><span class="number">0</span>..<span class="number">8 </span>{
+<span data-nosnippet>840</span>            <span class="kw">for </span>(j, sum) <span class="kw">in </span>sum.iter_mut().enumerate() {
+<span data-nosnippet>841</span>                <span class="kw">let </span>block = group + j;
+<span data-nosnippet>842</span>                <span class="kw">let </span>x = _mm256_loadu_si256(work.add((block &lt;&lt; <span class="number">4</span>) + <span class="number">8 </span>- l).cast());
+<span data-nosnippet>843</span>                <span class="kw">let </span>x = _mm512_cvtepu32_epi64(x);
+<span data-nosnippet>844</span>                <span class="kw">let </span>y = _mm512_set1_epi32(<span class="kw-2">*</span>g.add((block &lt;&lt; <span class="number">3</span>) + l) <span class="kw">as </span>i32);
+<span data-nosnippet>845</span>                <span class="kw-2">*</span>sum = _mm512_add_epi64(<span class="kw-2">*</span>sum, _mm512_mul_epu32(x, y));
+<span data-nosnippet>846</span>            }
+<span data-nosnippet>847</span>        }
+<span data-nosnippet>848</span>        <span class="comment">// Read all of g in the group before writing f because they may alias in a square.
+<span data-nosnippet>849</span>        </span><span class="kw">for </span>(j, sum) <span class="kw">in </span>sum.into_iter().enumerate() {
+<span data-nosnippet>850</span>            <span class="kw">let </span>m = <span class="highlight focus">montgomery_simd::mul_epu32_512</span>(sum, r);
+<span data-nosnippet>851</span>            <span class="kw">let </span>reduced = _mm512_add_epi64(sum, _mm512_mul_epu32(m, modulus));
+<span data-nosnippet>852</span>            <span class="kw">let </span>reduced = _mm512_cvtepi64_epi32(_mm512_srli_epi64::&lt;<span class="number">32</span>&gt;(reduced));
+<span data-nosnippet>853</span>            <span class="kw">let </span>reduced = normalize_avx2(reduced, _mm512_castsi512_si256(modulus), modulus2);
+<span data-nosnippet>854</span>            store_block_avx2(f, group + j, reduced);
+<span data-nosnippet>855</span>        }
+<span data-nosnippet>856</span>    }
+<span data-nosnippet>857</span>}</code></pre></div></div></div></details></div></section></div></main></body></html>

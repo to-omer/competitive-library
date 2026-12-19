@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["MemorizedFactorial"]};
+window.SIDEBAR_ITEMS = {"fn":["fill_factorials"],"struct":["MemorizedFactorial"]};

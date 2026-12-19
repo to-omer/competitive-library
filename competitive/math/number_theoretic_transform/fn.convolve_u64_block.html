@@ -76,41 +76,41 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">convolve_u64_block</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">number_theoretic_transform</a></div><h1>Function <span class="fn">convolve_<wbr>u64_<wbr>block</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/number_theoretic_transform.rs.html#900-909">Source</a> </span></div><pre class="rust item-decl"><code>unsafe fn convolve_u64_block(a: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>], b: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>]) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;</code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#875&#34;,&#34;line 875&#34;],[[30,30],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#889&#34;,&#34;line 889&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../src/competitive/math/number_theoretic_transform.rs.html#875">line 875</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>859</span>    <span class="kw">fn </span>convolve(a: <span class="self">Self</span>::T, b: <span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>860</span>        <span class="kw">const </span>DIRECT_LIMIT: usize = <span class="number">64</span>;
-<span data-nosnippet>861</span>        <span class="kw">let </span>max_len = <span class="self">Self</span>::length(<span class="kw-2">&amp;</span>a).max(<span class="self">Self</span>::length(<span class="kw-2">&amp;</span>b));
-<span data-nosnippet>862</span>        <span class="kw">let </span>min_len = <span class="self">Self</span>::length(<span class="kw-2">&amp;</span>a).min(<span class="self">Self</span>::length(<span class="kw-2">&amp;</span>b));
-<span data-nosnippet>863</span>        <span class="kw">if </span>min_len &lt;= DIRECT_LIMIT {
-<span data-nosnippet>864</span>            <span class="kw">let </span>a: Vec&lt;<span class="kw">_</span>&gt; = a.into_iter().map(Wrapping).collect();
-<span data-nosnippet>865</span>            <span class="kw">let </span>b: Vec&lt;<span class="kw">_</span>&gt; = b.into_iter().map(Wrapping).collect();
-<span data-nosnippet>866</span>            <span class="kw">return </span>convolve_naive(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b).into_iter().map(|x| x.<span class="number">0</span>).collect();
-<span data-nosnippet>867</span>        }
-<span data-nosnippet>868</span>        <span class="kw">let </span>len = (<span class="self">Self</span>::length(<span class="kw-2">&amp;</span>a) + <span class="self">Self</span>::length(<span class="kw-2">&amp;</span>b)).saturating_sub(<span class="number">1</span>);
-<span data-nosnippet>869</span>        <span class="kw">let </span>block_len = <span class="kw">if </span>min_len &gt;= <span class="number">1 </span>&lt;&lt; <span class="number">20 </span>{
-<span data-nosnippet>870</span>            <span class="number">1 </span>&lt;&lt; <span class="number">20
-<span data-nosnippet>871</span>        </span>} <span class="kw">else </span>{
-<span data-nosnippet>872</span>            (min_len.next_power_of_two() * <span class="number">8</span>).min(<span class="number">1 </span>&lt;&lt; <span class="number">21</span>) - min_len + <span class="number">1
-<span data-nosnippet>873</span>        </span>};
-<span data-nosnippet>874</span>        <span class="kw">if </span>max_len &lt;= block_len {
-<span data-nosnippet>875</span>            <span class="kw">return unsafe </span>{ <span class="highlight focus">convolve_u64_block</span>(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b) };
-<span data-nosnippet>876</span>        }
-<span data-nosnippet>877</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[<span class="number">0u64</span>; len];
-<span data-nosnippet>878</span>        <span class="kw">for </span>(i, a) <span class="kw">in </span>a.chunks(block_len).enumerate() {
-<span data-nosnippet>879</span>            <span class="kw">for </span>(j, b) <span class="kw">in </span>b.chunks(block_len).enumerate() {
-<span data-nosnippet>880</span>                <span class="kw">if </span>a.len().min(b.len()) &lt;= DIRECT_LIMIT {
-<span data-nosnippet>881</span>                    <span class="kw">for </span>(x, <span class="kw-2">&amp;</span>a) <span class="kw">in </span>a.iter().enumerate() {
-<span data-nosnippet>882</span>                        <span class="kw">for </span>(y, <span class="kw-2">&amp;</span>b) <span class="kw">in </span>b.iter().enumerate() {
-<span data-nosnippet>883</span>                            <span class="kw">let </span>value = <span class="kw-2">&amp;mut </span>result[(i + j) * block_len + x + y];
-<span data-nosnippet>884</span>                            <span class="kw-2">*</span>value = value.wrapping_add(a.wrapping_mul(b));
-<span data-nosnippet>885</span>                        }
-<span data-nosnippet>886</span>                    }
-<span data-nosnippet>887</span>                    <span class="kw">continue</span>;
-<span data-nosnippet>888</span>                }
-<span data-nosnippet>889</span>                <span class="kw">let </span>product = <span class="kw">unsafe </span>{ <span class="highlight">convolve_u64_block</span>(a, b) };
-<span data-nosnippet>890</span>                <span class="kw">for </span>(value, product) <span class="kw">in </span>result[(i + j) * block_len..].iter_mut().zip(product) {
-<span data-nosnippet>891</span>                    <span class="kw-2">*</span>value = value.wrapping_add(product);
-<span data-nosnippet>892</span>                }
-<span data-nosnippet>893</span>            }
-<span data-nosnippet>894</span>        }
-<span data-nosnippet>895</span>        result
-<span data-nosnippet>896</span>    }</code></pre></div></div></div></section></div></main></body></html>
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">convolve_u64_block</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">number_theoretic_transform</a></div><h1>Function <span class="fn">convolve_<wbr>u64_<wbr>block</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/number_theoretic_transform.rs.html#1002-1011">Source</a> </span></div><pre class="rust item-decl"><code>unsafe fn convolve_u64_block(a: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>], b: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>]) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;</code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#977&#34;,&#34;line 977&#34;],[[30,30],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#991&#34;,&#34;line 991&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../src/competitive/math/number_theoretic_transform.rs.html#977">line 977</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>961</span>    <span class="kw">fn </span>convolve(a: <span class="self">Self</span>::T, b: <span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>962</span>        <span class="kw">const </span>DIRECT_LIMIT: usize = <span class="number">64</span>;
+<span data-nosnippet>963</span>        <span class="kw">let </span>max_len = <span class="self">Self</span>::length(<span class="kw-2">&amp;</span>a).max(<span class="self">Self</span>::length(<span class="kw-2">&amp;</span>b));
+<span data-nosnippet>964</span>        <span class="kw">let </span>min_len = <span class="self">Self</span>::length(<span class="kw-2">&amp;</span>a).min(<span class="self">Self</span>::length(<span class="kw-2">&amp;</span>b));
+<span data-nosnippet>965</span>        <span class="kw">if </span>min_len &lt;= DIRECT_LIMIT {
+<span data-nosnippet>966</span>            <span class="kw">let </span>a: Vec&lt;<span class="kw">_</span>&gt; = a.into_iter().map(Wrapping).collect();
+<span data-nosnippet>967</span>            <span class="kw">let </span>b: Vec&lt;<span class="kw">_</span>&gt; = b.into_iter().map(Wrapping).collect();
+<span data-nosnippet>968</span>            <span class="kw">return </span>convolve_naive(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b).into_iter().map(|x| x.<span class="number">0</span>).collect();
+<span data-nosnippet>969</span>        }
+<span data-nosnippet>970</span>        <span class="kw">let </span>len = (<span class="self">Self</span>::length(<span class="kw-2">&amp;</span>a) + <span class="self">Self</span>::length(<span class="kw-2">&amp;</span>b)).saturating_sub(<span class="number">1</span>);
+<span data-nosnippet>971</span>        <span class="kw">let </span>block_len = <span class="kw">if </span>min_len &gt;= <span class="number">1 </span>&lt;&lt; <span class="number">20 </span>{
+<span data-nosnippet>972</span>            <span class="number">1 </span>&lt;&lt; <span class="number">20
+<span data-nosnippet>973</span>        </span>} <span class="kw">else </span>{
+<span data-nosnippet>974</span>            (min_len.next_power_of_two() * <span class="number">8</span>).min(<span class="number">1 </span>&lt;&lt; <span class="number">21</span>) - min_len + <span class="number">1
+<span data-nosnippet>975</span>        </span>};
+<span data-nosnippet>976</span>        <span class="kw">if </span>max_len &lt;= block_len {
+<span data-nosnippet>977</span>            <span class="kw">return unsafe </span>{ <span class="highlight focus">convolve_u64_block</span>(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b) };
+<span data-nosnippet>978</span>        }
+<span data-nosnippet>979</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[<span class="number">0u64</span>; len];
+<span data-nosnippet>980</span>        <span class="kw">for </span>(i, a) <span class="kw">in </span>a.chunks(block_len).enumerate() {
+<span data-nosnippet>981</span>            <span class="kw">for </span>(j, b) <span class="kw">in </span>b.chunks(block_len).enumerate() {
+<span data-nosnippet>982</span>                <span class="kw">if </span>a.len().min(b.len()) &lt;= DIRECT_LIMIT {
+<span data-nosnippet>983</span>                    <span class="kw">for </span>(x, <span class="kw-2">&amp;</span>a) <span class="kw">in </span>a.iter().enumerate() {
+<span data-nosnippet>984</span>                        <span class="kw">for </span>(y, <span class="kw-2">&amp;</span>b) <span class="kw">in </span>b.iter().enumerate() {
+<span data-nosnippet>985</span>                            <span class="kw">let </span>value = <span class="kw-2">&amp;mut </span>result[(i + j) * block_len + x + y];
+<span data-nosnippet>986</span>                            <span class="kw-2">*</span>value = value.wrapping_add(a.wrapping_mul(b));
+<span data-nosnippet>987</span>                        }
+<span data-nosnippet>988</span>                    }
+<span data-nosnippet>989</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>990</span>                }
+<span data-nosnippet>991</span>                <span class="kw">let </span>product = <span class="kw">unsafe </span>{ <span class="highlight">convolve_u64_block</span>(a, b) };
+<span data-nosnippet>992</span>                <span class="kw">for </span>(value, product) <span class="kw">in </span>result[(i + j) * block_len..].iter_mut().zip(product) {
+<span data-nosnippet>993</span>                    <span class="kw-2">*</span>value = value.wrapping_add(product);
+<span data-nosnippet>994</span>                }
+<span data-nosnippet>995</span>            }
+<span data-nosnippet>996</span>        }
+<span data-nosnippet>997</span>        result
+<span data-nosnippet>998</span>    }</code></pre></div></div></div></section></div></main></body></html>

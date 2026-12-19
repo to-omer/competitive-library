@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["product_of_polynomial_sequence","test_product_of_polynomial_sequence"]};

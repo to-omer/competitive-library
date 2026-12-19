@@ -76,48 +76,50 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">berlekamp_massey_naive</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>formal_<wbr>power_<wbr>series::<wbr>berlekamp_<wbr>massey</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">competitive</a>::<wbr><a href="../../index.html">math</a>::<wbr><a href="../index.html">formal_power_series</a>::<wbr><a href="index.html">berlekamp_massey</a></div><h1>Function <span class="fn">berlekamp_<wbr>massey_<wbr>naive</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/competitive/math/formal_power_series/berlekamp_massey.rs.html#167-213">Source</a> </span></div><pre class="rust item-decl"><code>fn berlekamp_massey_naive&lt;T&gt;(a: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.slice.html">[T]</a>, max_work: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;T&gt;&gt;<div class="where">where
-    T: <a class="trait" href="../trait.FormalPowerSeriesCoefficient.html" title="trait competitive::math::formal_power_series::FormalPowerSeriesCoefficient">FormalPowerSeriesCoefficient</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[11,11],&#34;../../../../src/competitive/math/formal_power_series/berlekamp_massey.rs.html#232&#34;,&#34;line 232&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/berlekamp_massey.rs (<a href="../../../../src/competitive/math/formal_power_series/berlekamp_massey.rs.html#232">line 232</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>221</span>    <span class="kw">pub fn </span>berlekamp_massey(input: <span class="kw-2">&amp;</span>[T]) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>222</span>        <span class="kw">if </span>input.last().is_none_or(|value| value.is_zero())
-<span data-nosnippet>223</span>            &amp;&amp; input.iter().all(|value| value.is_zero())
-<span data-nosnippet>224</span>        {
-<span data-nosnippet>225</span>            <span class="kw">return </span><span class="self">Self</span>::one();
-<span data-nosnippet>226</span>        }
-<span data-nosnippet>227</span>        <span class="kw">let </span>max_work = <span class="kw">if </span>input.len() &lt;= <span class="number">1536 </span>{
-<span data-nosnippet>228</span>            usize::MAX
-<span data-nosnippet>229</span>        } <span class="kw">else </span>{
-<span data-nosnippet>230</span>            input.len().saturating_mul(<span class="number">2</span>)
-<span data-nosnippet>231</span>        };
-<span data-nosnippet>232</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(recurrence) = <span class="highlight focus">berlekamp_massey_naive</span>(input, max_work) {
-<span data-nosnippet>233</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(recurrence);
-<span data-nosnippet>234</span>        }
-<span data-nosnippet>235</span>        <span class="kw">let </span>n = input.len();
-<span data-nosnippet>236</span>        <span class="kw">let </span>leading_zeros = input.iter().take_while(|value| value.is_zero()).count();
-<span data-nosnippet>237</span>        <span class="kw">let </span>sequence = <span class="self">Self</span>::from_vec(input.to_vec()).trimed();
-<span data-nosnippet>238</span>        <span class="kw">let </span><span class="kw-2">mut </span>modulus = <span class="self">Self</span>::zeros(n + <span class="number">1</span>);
-<span data-nosnippet>239</span>        modulus[n] = T::one();
-<span data-nosnippet>240</span>        <span class="kw">let </span>(matrix, <span class="kw">_</span>) = half_gcd(<span class="kw-2">&amp;</span>modulus, <span class="kw-2">&amp;</span>sequence, n / <span class="number">2</span>, n.max(<span class="number">1</span>).next_power_of_two());
-<span data-nosnippet>241</span>        <span class="kw">let </span>(x, y) = matrix.multiply_vector(<span class="kw-2">&amp;</span>modulus, <span class="kw-2">&amp;</span>sequence);
-<span data-nosnippet>242</span>        <span class="kw">let </span><span class="kw-2">mut </span>recurrence = <span class="kw">if </span>y.length() == <span class="number">0 </span>{
-<span data-nosnippet>243</span>            matrix.a01.clone()
-<span data-nosnippet>244</span>        } <span class="kw">else </span>{
-<span data-nosnippet>245</span>            matrix.a11.clone()
-<span data-nosnippet>246</span>        };
-<span data-nosnippet>247</span>        <span class="kw">let </span>recurrence_leading_zeros = recurrence
-<span data-nosnippet>248</span>            .iter()
-<span data-nosnippet>249</span>            .take_while(|value| value.is_zero())
-<span data-nosnippet>250</span>            .count();
-<span data-nosnippet>251</span>        <span class="kw">if </span>recurrence_leading_zeros &gt; <span class="number">0 </span>{
-<span data-nosnippet>252</span>            <span class="kw">let </span>(division, <span class="kw">_</span>) = x.div_rem(y.clone());
-<span data-nosnippet>253</span>            recurrence = add(recurrence * division, matrix.a01);
-<span data-nosnippet>254</span>        }
-<span data-nosnippet>255</span>        <span class="kw">let </span>inverse = T::one() / <span class="kw-2">&amp;</span>recurrence[<span class="number">0</span>];
-<span data-nosnippet>256</span>        <span class="kw">for </span>value <span class="kw">in </span>recurrence.iter_mut() {
-<span data-nosnippet>257</span>            <span class="kw-2">*</span>value <span class="kw-2">*</span>= <span class="kw-2">&amp;</span>inverse;
-<span data-nosnippet>258</span>        }
-<span data-nosnippet>259</span>        <span class="kw">let </span>minimum_length = (leading_zeros + <span class="number">2</span>).max(y.length() + <span class="number">1</span>);
-<span data-nosnippet>260</span>        <span class="kw">if </span>recurrence.length() &lt; minimum_length {
-<span data-nosnippet>261</span>            recurrence.resize(minimum_length);
-<span data-nosnippet>262</span>        }
-<span data-nosnippet>263</span>        recurrence
-<span data-nosnippet>264</span>    }</code></pre></div></div></div></section></div></main></body></html>
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">berlekamp_massey_naive</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>formal_<wbr>power_<wbr>series::<wbr>berlekamp_<wbr>massey</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">competitive</a>::<wbr><a href="../../index.html">math</a>::<wbr><a href="../index.html">formal_power_series</a>::<wbr><a href="index.html">berlekamp_massey</a></div><h1>Function <span class="fn">berlekamp_<wbr>massey_<wbr>naive</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/competitive/math/formal_power_series/berlekamp_massey.rs.html#164-210">Source</a> </span></div><pre class="rust item-decl"><code>fn berlekamp_massey_naive&lt;T&gt;(a: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.slice.html">[T]</a>, max_work: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;T&gt;&gt;<div class="where">where
+    T: <a class="trait" href="../trait.FormalPowerSeriesCoefficient.html" title="trait competitive::math::formal_power_series::FormalPowerSeriesCoefficient">FormalPowerSeriesCoefficient</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[11,11],&#34;../../../../src/competitive/math/formal_power_series/berlekamp_massey.rs.html#229&#34;,&#34;line 229&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/berlekamp_massey.rs (<a href="../../../../src/competitive/math/formal_power_series/berlekamp_massey.rs.html#229">line 229</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>218</span>    <span class="kw">pub fn </span>berlekamp_massey(input: <span class="kw-2">&amp;</span>[T]) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>219</span>        <span class="kw">if </span>input.last().is_none_or(|value| value.is_zero())
+<span data-nosnippet>220</span>            &amp;&amp; input.iter().all(|value| value.is_zero())
+<span data-nosnippet>221</span>        {
+<span data-nosnippet>222</span>            <span class="kw">return </span><span class="self">Self</span>::one();
+<span data-nosnippet>223</span>        }
+<span data-nosnippet>224</span>        <span class="kw">let </span>max_work = <span class="kw">if </span>input.len() &lt;= <span class="number">1536 </span>{
+<span data-nosnippet>225</span>            usize::MAX
+<span data-nosnippet>226</span>        } <span class="kw">else </span>{
+<span data-nosnippet>227</span>            input.len().saturating_mul(<span class="number">2</span>)
+<span data-nosnippet>228</span>        };
+<span data-nosnippet>229</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(recurrence) = <span class="highlight focus">berlekamp_massey_naive</span>(input, max_work) {
+<span data-nosnippet>230</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(recurrence);
+<span data-nosnippet>231</span>        }
+<span data-nosnippet>232</span>        <span class="kw">let </span>n = input.len();
+<span data-nosnippet>233</span>        <span class="kw">let </span>leading_zeros = input.iter().take_while(|value| value.is_zero()).count();
+<span data-nosnippet>234</span>        <span class="kw">let </span>sequence = <span class="self">Self</span>::from_vec(input.to_vec()).trimed();
+<span data-nosnippet>235</span>        <span class="kw">let </span><span class="kw-2">mut </span>modulus = <span class="self">Self</span>::zeros(n + <span class="number">1</span>);
+<span data-nosnippet>236</span>        modulus[n] = T::one();
+<span data-nosnippet>237</span>        <span class="kw">let </span>(matrix, <span class="kw">_</span>) = half_gcd(<span class="kw-2">&amp;</span>modulus, <span class="kw-2">&amp;</span>sequence, n / <span class="number">2</span>, (n / <span class="number">2</span>).next_power_of_two());
+<span data-nosnippet>238</span>        <span class="comment">// The second remainder has degree below n, so the term a10 * x^n vanishes.
+<span data-nosnippet>239</span>        </span><span class="kw">let </span>y = (<span class="kw-2">&amp;</span>matrix.a11 * <span class="kw-2">&amp;</span>sequence).prefix(n).trimed();
+<span data-nosnippet>240</span>        <span class="kw">let </span><span class="kw-2">mut </span>recurrence = <span class="kw">if </span>y.length() == <span class="number">0 </span>{
+<span data-nosnippet>241</span>            matrix.a01.clone()
+<span data-nosnippet>242</span>        } <span class="kw">else </span>{
+<span data-nosnippet>243</span>            matrix.a11
+<span data-nosnippet>244</span>        };
+<span data-nosnippet>245</span>        <span class="kw">let </span>recurrence_leading_zeros = recurrence
+<span data-nosnippet>246</span>            .iter()
+<span data-nosnippet>247</span>            .take_while(|value| value.is_zero())
+<span data-nosnippet>248</span>            .count();
+<span data-nosnippet>249</span>        <span class="kw">if </span>recurrence_leading_zeros &gt; <span class="number">0 </span>{
+<span data-nosnippet>250</span>            <span class="kw">let </span>x = add(<span class="kw-2">&amp;</span>matrix.a00 * <span class="kw-2">&amp;</span>modulus, <span class="kw-2">&amp;</span>matrix.a01 * <span class="kw-2">&amp;</span>sequence);
+<span data-nosnippet>251</span>            <span class="kw">let </span>(division, <span class="kw">_</span>) = x.div_rem(y.clone());
+<span data-nosnippet>252</span>            recurrence = add(recurrence * division, matrix.a01);
+<span data-nosnippet>253</span>        }
+<span data-nosnippet>254</span>        <span class="kw">let </span>inverse = T::one() / <span class="kw-2">&amp;</span>recurrence[<span class="number">0</span>];
+<span data-nosnippet>255</span>        <span class="kw">for </span>value <span class="kw">in </span>recurrence.iter_mut() {
+<span data-nosnippet>256</span>            <span class="kw-2">*</span>value <span class="kw-2">*</span>= <span class="kw-2">&amp;</span>inverse;
+<span data-nosnippet>257</span>        }
+<span data-nosnippet>258</span>        <span class="kw">let </span>minimum_length = (leading_zeros + <span class="number">2</span>).max(y.length() + <span class="number">1</span>);
+<span data-nosnippet>259</span>        <span class="kw">if </span>recurrence.length() &lt; minimum_length {
+<span data-nosnippet>260</span>            recurrence.resize(minimum_length);
+<span data-nosnippet>261</span>        }
+<span data-nosnippet>262</span>        recurrence
+<span data-nosnippet>263</span>    }</code></pre></div></div></div></section></div></main></body></html>

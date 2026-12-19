@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["stirling_number_of_the_first_kind","test_stirling_number_of_the_first_kind"]};

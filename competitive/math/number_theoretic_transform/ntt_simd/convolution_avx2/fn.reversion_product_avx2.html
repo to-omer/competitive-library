@@ -76,84 +76,84 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">reversion_product_avx2</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform::<wbr>ntt_<wbr>simd::<wbr>convolution_<wbr>avx2</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../../index.html">competitive</a>::<wbr><a href="../../../index.html">math</a>::<wbr><a href="../../index.html">number_theoretic_transform</a>::<wbr><a href="../index.html">ntt_simd</a>::<wbr><a href="index.html">convolution_avx2</a></div><h1>Function <span class="fn">reversion_<wbr>product_<wbr>avx2</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#934-970">Source</a> </span></div><pre class="rust item-decl"><code>pub unsafe fn reversion_product_avx2&lt;M&gt;(
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">reversion_product_avx2</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform::<wbr>ntt_<wbr>simd::<wbr>convolution_<wbr>avx2</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../../index.html">competitive</a>::<wbr><a href="../../../index.html">math</a>::<wbr><a href="../../index.html">number_theoretic_transform</a>::<wbr><a href="../index.html">ntt_simd</a>::<wbr><a href="index.html">convolution_avx2</a></div><h1>Function <span class="fn">reversion_<wbr>product_<wbr>avx2</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1163-1199">Source</a> </span></div><pre class="rust item-decl"><code>pub unsafe fn reversion_product_avx2&lt;M&gt;(
     p: &amp;mut [<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;],
     q: &amp;mut [<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;],
     used: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     width: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
 )<div class="where">where
-    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[24,24],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1320&#34;,&#34;line 1320&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1320">line 1320</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1296</span>    <span class="kw">fn </span>reversion_norms(<span class="kw-2">mut </span>p: <span class="self">Self</span>::T, precision: usize) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>1297</span>        <span class="kw">if </span>precision.next_power_of_two() &gt; <span class="number">1usize </span>&lt;&lt; M::RANK {
-<span data-nosnippet>1298</span>            <span class="kw">return </span>reversion_norms::&lt;<span class="self">Self</span>, <span class="kw">_</span>&gt;(p, precision);
-<span data-nosnippet>1299</span>        }
-<span data-nosnippet>1300</span>        <span class="kw">let </span><span class="kw-2">mut </span>width = <span class="number">1</span>;
-<span data-nosnippet>1301</span>        <span class="kw">let </span>direct = precision.div_ceil(<span class="number">16</span>);
-<span data-nosnippet>1302</span>        <span class="kw">while </span>width &lt; direct {
-<span data-nosnippet>1303</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1304</span>            </span><span class="kw">if </span>p.len() == precision &amp;&amp; use_block_ntt::&lt;M&gt;(<span class="number">2 </span>* (precision - <span class="number">1</span>).next_power_of_two()) {
-<span data-nosnippet>1305</span>                <span class="kw">let </span>half = (precision - <span class="number">1</span>).next_power_of_two();
-<span data-nosnippet>1306</span>                <span class="kw">let </span>used = precision.min(half);
-<span data-nosnippet>1307</span>                p.resize(<span class="number">2 </span>* half, MInt::zero());
-<span data-nosnippet>1308</span>                <span class="kw">let </span><span class="kw-2">mut </span>q = <span class="macro">vec!</span>[MInt::zero(); p.len()];
-<span data-nosnippet>1309</span>                <span class="kw">while </span>width &lt; direct {
-<span data-nosnippet>1310</span>                    p[used..half].fill(MInt::zero());
-<span data-nosnippet>1311</span>                    <span class="comment">// At precision 2^k+1 only the last coefficient sees the extra input.
-<span data-nosnippet>1312</span>                    </span><span class="kw">let </span>extra = <span class="kw">if </span>precision &gt; half {
-<span data-nosnippet>1313</span>                        <span class="kw">let </span>cross = (MInt::one() - p[<span class="number">0</span>]) * p[half];
-<span data-nosnippet>1314</span>                        cross + cross
-<span data-nosnippet>1315</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>1316</span>                        MInt::zero()
-<span data-nosnippet>1317</span>                    };
-<span data-nosnippet>1318</span>                    <span class="comment">// Both buffers have 2*half elements. For width &gt; 8 the
-<span data-nosnippet>1319</span>                    // reflected transform forks below the zero-padded first stages.
-<span data-nosnippet>1320</span>                    </span><span class="kw">unsafe </span>{ <span class="highlight focus">ntt_simd::reversion_product_avx2</span>(<span class="kw-2">&amp;mut </span>p, <span class="kw-2">&amp;mut </span>q, used, width) };
-<span data-nosnippet>1321</span>                    <span class="kw">if </span>precision &gt; half {
-<span data-nosnippet>1322</span>                        p[half] += extra;
-<span data-nosnippet>1323</span>                    }
-<span data-nosnippet>1324</span>                    width <span class="kw-2">*</span>= <span class="number">2</span>;
-<span data-nosnippet>1325</span>                }
-<span data-nosnippet>1326</span>                p.truncate(precision);
-<span data-nosnippet>1327</span>                <span class="kw">break</span>;
-<span data-nosnippet>1328</span>            }
-<span data-nosnippet>1329</span>            p = reversion_product::&lt;<span class="self">Self</span>, <span class="kw">_</span>&gt;(p, width, precision);
-<span data-nosnippet>1330</span>            width <span class="kw-2">*</span>= <span class="number">2</span>;
-<span data-nosnippet>1331</span>        }
-<span data-nosnippet>1332</span>        p.resize(precision, MInt::zero());
-<span data-nosnippet>1333</span>        <span class="kw">while </span>width &lt; precision {
-<span data-nosnippet>1334</span>            <span class="kw">let </span>blocks = (precision - <span class="number">1</span>) / (<span class="number">2 </span>* width) * <span class="number">2 </span>+ <span class="number">1</span>;
-<span data-nosnippet>1335</span>            <span class="kw">let </span>spectra: Vec&lt;<span class="kw">_</span>&gt; = p
-<span data-nosnippet>1336</span>                .chunks(width)
-<span data-nosnippet>1337</span>                .take(blocks)
-<span data-nosnippet>1338</span>                .map(|v| <span class="self">Self</span>::transform(v.to_vec(), <span class="number">2 </span>* width))
-<span data-nosnippet>1339</span>                .collect();
-<span data-nosnippet>1340</span>            <span class="kw">for </span>v <span class="kw">in </span><span class="kw-2">&amp;mut </span>p {
-<span data-nosnippet>1341</span>                <span class="kw-2">*</span>v += <span class="kw-2">*</span>v;
-<span data-nosnippet>1342</span>            }
-<span data-nosnippet>1343</span>            <span class="kw">for </span>(j, out) <span class="kw">in </span>p.chunks_mut(<span class="number">2 </span>* width).enumerate() {
-<span data-nosnippet>1344</span>                <span class="kw">let </span><span class="kw-2">mut </span>sum = spectra[j].clone();
-<span data-nosnippet>1345</span>                <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>sum, <span class="kw-2">&amp;</span>spectra[j]);
-<span data-nosnippet>1346</span>                <span class="comment">// Only pairs of block indices adding to 2*j survive reflection.
-<span data-nosnippet>1347</span>                </span><span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..j {
-<span data-nosnippet>1348</span>                    <span class="kw">let </span><span class="kw-2">mut </span>product = spectra[i].clone();
-<span data-nosnippet>1349</span>                    <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>product, <span class="kw-2">&amp;</span>spectra[<span class="number">2 </span>* j - i]);
-<span data-nosnippet>1350</span>                    <span class="kw">for </span>(v, t) <span class="kw">in </span>sum.iter_mut().zip(product) {
-<span data-nosnippet>1351</span>                        <span class="kw">if </span>(i ^ j) &amp; <span class="number">1 </span>== <span class="number">0 </span>{
-<span data-nosnippet>1352</span>                            <span class="kw-2">*</span>v += t + t;
-<span data-nosnippet>1353</span>                        } <span class="kw">else </span>{
-<span data-nosnippet>1354</span>                            <span class="kw-2">*</span>v -= t + t;
-<span data-nosnippet>1355</span>                        }
-<span data-nosnippet>1356</span>                    }
-<span data-nosnippet>1357</span>                }
-<span data-nosnippet>1358</span>                <span class="kw">let </span>sum = <span class="self">Self</span>::inverse_transform(sum, <span class="number">2 </span>* width);
-<span data-nosnippet>1359</span>                <span class="kw">for </span>(v, t) <span class="kw">in </span>out.iter_mut().zip(sum) {
-<span data-nosnippet>1360</span>                    <span class="kw">if </span>j &amp; <span class="number">1 </span>== <span class="number">0 </span>{
-<span data-nosnippet>1361</span>                        <span class="kw-2">*</span>v -= t;
-<span data-nosnippet>1362</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>1363</span>                        <span class="kw-2">*</span>v += t;
-<span data-nosnippet>1364</span>                    }
-<span data-nosnippet>1365</span>                }
-<span data-nosnippet>1366</span>            }
-<span data-nosnippet>1367</span>            width <span class="kw-2">*</span>= <span class="number">2</span>;
-<span data-nosnippet>1368</span>        }
-<span data-nosnippet>1369</span>        p
-<span data-nosnippet>1370</span>    }</code></pre></div></div></div></section></div></main></body></html>
+    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[24,24],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1443&#34;,&#34;line 1443&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1443">line 1443</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1419</span>    <span class="kw">fn </span>reversion_norms(<span class="kw-2">mut </span>p: <span class="self">Self</span>::T, precision: usize) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>1420</span>        <span class="kw">if </span>precision.next_power_of_two() &gt; <span class="number">1usize </span>&lt;&lt; M::RANK {
+<span data-nosnippet>1421</span>            <span class="kw">return </span>reversion_norms::&lt;<span class="self">Self</span>, <span class="kw">_</span>&gt;(p, precision);
+<span data-nosnippet>1422</span>        }
+<span data-nosnippet>1423</span>        <span class="kw">let </span><span class="kw-2">mut </span>width = <span class="number">1</span>;
+<span data-nosnippet>1424</span>        <span class="kw">let </span>direct = precision.div_ceil(<span class="number">16</span>);
+<span data-nosnippet>1425</span>        <span class="kw">while </span>width &lt; direct {
+<span data-nosnippet>1426</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1427</span>            </span><span class="kw">if </span>p.len() == precision &amp;&amp; use_block_ntt::&lt;M&gt;(<span class="number">2 </span>* (precision - <span class="number">1</span>).next_power_of_two()) {
+<span data-nosnippet>1428</span>                <span class="kw">let </span>half = (precision - <span class="number">1</span>).next_power_of_two();
+<span data-nosnippet>1429</span>                <span class="kw">let </span>used = precision.min(half);
+<span data-nosnippet>1430</span>                p.resize(<span class="number">2 </span>* half, MInt::zero());
+<span data-nosnippet>1431</span>                <span class="kw">let </span><span class="kw-2">mut </span>q = <span class="macro">vec!</span>[MInt::zero(); p.len()];
+<span data-nosnippet>1432</span>                <span class="kw">while </span>width &lt; direct {
+<span data-nosnippet>1433</span>                    p[used..half].fill(MInt::zero());
+<span data-nosnippet>1434</span>                    <span class="comment">// At precision 2^k+1 only the last coefficient sees the extra input.
+<span data-nosnippet>1435</span>                    </span><span class="kw">let </span>extra = <span class="kw">if </span>precision &gt; half {
+<span data-nosnippet>1436</span>                        <span class="kw">let </span>cross = (MInt::one() - p[<span class="number">0</span>]) * p[half];
+<span data-nosnippet>1437</span>                        cross + cross
+<span data-nosnippet>1438</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>1439</span>                        MInt::zero()
+<span data-nosnippet>1440</span>                    };
+<span data-nosnippet>1441</span>                    <span class="comment">// Both buffers have 2*half elements. For width &gt; 8 the
+<span data-nosnippet>1442</span>                    // reflected transform forks below the zero-padded first stages.
+<span data-nosnippet>1443</span>                    </span><span class="kw">unsafe </span>{ <span class="highlight focus">ntt_simd::reversion_product_avx2</span>(<span class="kw-2">&amp;mut </span>p, <span class="kw-2">&amp;mut </span>q, used, width) };
+<span data-nosnippet>1444</span>                    <span class="kw">if </span>precision &gt; half {
+<span data-nosnippet>1445</span>                        p[half] += extra;
+<span data-nosnippet>1446</span>                    }
+<span data-nosnippet>1447</span>                    width <span class="kw-2">*</span>= <span class="number">2</span>;
+<span data-nosnippet>1448</span>                }
+<span data-nosnippet>1449</span>                p.truncate(precision);
+<span data-nosnippet>1450</span>                <span class="kw">break</span>;
+<span data-nosnippet>1451</span>            }
+<span data-nosnippet>1452</span>            p = reversion_product::&lt;<span class="self">Self</span>, <span class="kw">_</span>&gt;(p, width, precision);
+<span data-nosnippet>1453</span>            width <span class="kw-2">*</span>= <span class="number">2</span>;
+<span data-nosnippet>1454</span>        }
+<span data-nosnippet>1455</span>        p.resize(precision, MInt::zero());
+<span data-nosnippet>1456</span>        <span class="kw">while </span>width &lt; precision {
+<span data-nosnippet>1457</span>            <span class="kw">let </span>blocks = (precision - <span class="number">1</span>) / (<span class="number">2 </span>* width) * <span class="number">2 </span>+ <span class="number">1</span>;
+<span data-nosnippet>1458</span>            <span class="kw">let </span>spectra: Vec&lt;<span class="kw">_</span>&gt; = p
+<span data-nosnippet>1459</span>                .chunks(width)
+<span data-nosnippet>1460</span>                .take(blocks)
+<span data-nosnippet>1461</span>                .map(|v| <span class="self">Self</span>::transform(v.to_vec(), <span class="number">2 </span>* width))
+<span data-nosnippet>1462</span>                .collect();
+<span data-nosnippet>1463</span>            <span class="kw">for </span>v <span class="kw">in </span><span class="kw-2">&amp;mut </span>p {
+<span data-nosnippet>1464</span>                <span class="kw-2">*</span>v += <span class="kw-2">*</span>v;
+<span data-nosnippet>1465</span>            }
+<span data-nosnippet>1466</span>            <span class="kw">for </span>(j, out) <span class="kw">in </span>p.chunks_mut(<span class="number">2 </span>* width).enumerate() {
+<span data-nosnippet>1467</span>                <span class="kw">let </span><span class="kw-2">mut </span>sum = spectra[j].clone();
+<span data-nosnippet>1468</span>                <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>sum, <span class="kw-2">&amp;</span>spectra[j]);
+<span data-nosnippet>1469</span>                <span class="comment">// Only pairs of block indices adding to 2*j survive reflection.
+<span data-nosnippet>1470</span>                </span><span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..j {
+<span data-nosnippet>1471</span>                    <span class="kw">let </span><span class="kw-2">mut </span>product = spectra[i].clone();
+<span data-nosnippet>1472</span>                    <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>product, <span class="kw-2">&amp;</span>spectra[<span class="number">2 </span>* j - i]);
+<span data-nosnippet>1473</span>                    <span class="kw">for </span>(v, t) <span class="kw">in </span>sum.iter_mut().zip(product) {
+<span data-nosnippet>1474</span>                        <span class="kw">if </span>(i ^ j) &amp; <span class="number">1 </span>== <span class="number">0 </span>{
+<span data-nosnippet>1475</span>                            <span class="kw-2">*</span>v += t + t;
+<span data-nosnippet>1476</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>1477</span>                            <span class="kw-2">*</span>v -= t + t;
+<span data-nosnippet>1478</span>                        }
+<span data-nosnippet>1479</span>                    }
+<span data-nosnippet>1480</span>                }
+<span data-nosnippet>1481</span>                <span class="kw">let </span>sum = <span class="self">Self</span>::inverse_transform(sum, <span class="number">2 </span>* width);
+<span data-nosnippet>1482</span>                <span class="kw">for </span>(v, t) <span class="kw">in </span>out.iter_mut().zip(sum) {
+<span data-nosnippet>1483</span>                    <span class="kw">if </span>j &amp; <span class="number">1 </span>== <span class="number">0 </span>{
+<span data-nosnippet>1484</span>                        <span class="kw-2">*</span>v -= t;
+<span data-nosnippet>1485</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>1486</span>                        <span class="kw-2">*</span>v += t;
+<span data-nosnippet>1487</span>                    }
+<span data-nosnippet>1488</span>                }
+<span data-nosnippet>1489</span>            }
+<span data-nosnippet>1490</span>            width <span class="kw-2">*</span>= <span class="number">2</span>;
+<span data-nosnippet>1491</span>        }
+<span data-nosnippet>1492</span>        p
+<span data-nosnippet>1493</span>    }</code></pre></div></div></div></section></div></main></body></html>

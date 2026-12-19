@@ -76,90 +76,110 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">intt_butterfly_avx512</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform::<wbr>ntt_<wbr>simd::<wbr>convolution_<wbr>avx2</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../../index.html">competitive</a>::<wbr><a href="../../../index.html">math</a>::<wbr><a href="../../index.html">number_theoretic_transform</a>::<wbr><a href="../index.html">ntt_simd</a>::<wbr><a href="index.html">convolution_avx2</a></div><h1>Function <span class="fn">intt_<wbr>butterfly_<wbr>avx512</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#273-287">Source</a> </span></div><pre class="rust item-decl"><code>unsafe fn intt_butterfly_avx512&lt;M&gt;(
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">intt_butterfly_avx512</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform::<wbr>ntt_<wbr>simd::<wbr>convolution_<wbr>avx2</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../../index.html">competitive</a>::<wbr><a href="../../../index.html">math</a>::<wbr><a href="../../index.html">number_theoretic_transform</a>::<wbr><a href="../index.html">ntt_simd</a>::<wbr><a href="index.html">convolution_avx2</a></div><h1>Function <span class="fn">intt_<wbr>butterfly_<wbr>avx512</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#273-287">Source</a> </span></div><pre class="rust item-decl"><code>unsafe fn intt_butterfly_avx512&lt;M, const STRIDE: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;(
     base: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*mut </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
     quarter: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     root: <a class="struct" href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html" title="struct core::core_arch::x86::__m256i">__m256i</a>,
     inv: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
-    group: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    first: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>,
     last: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>,
 )<div class="where">where
-    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[44,44],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#618&#34;,&#34;line 618&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#618">line 618</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>574</span><span class="kw">pub unsafe fn </span>inverse_transform_blocks_avx2&lt;M&gt;(f: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;], scale: u32)
-<span data-nosnippet>575</span><span class="kw">where
-<span data-nosnippet>576</span>    </span>M: Montgomery32NttModulus,
-<span data-nosnippet>577</span>{
-<span data-nosnippet>578</span>    <span class="kw">let </span>n = f.len() / <span class="number">8</span>;
-<span data-nosnippet>579</span>    <span class="kw">let </span>a = f.as_mut_ptr().cast::&lt;u32&gt;();
-<span data-nosnippet>580</span>    <span class="kw">let </span>inv = M::mod_mul(M::mod_inv(&lt;M <span class="kw">as </span>MIntConvert&lt;u32&gt;&gt;::from(n <span class="kw">as </span>u32)), scale);
-<span data-nosnippet>581</span>    <span class="kw">let </span>modulus = _mm256_set1_epi32(M::MOD <span class="kw">as </span>i32);
-<span data-nosnippet>582</span>    <span class="kw">let </span>modulus2 = _mm256_set1_epi32(M::MOD.wrapping_mul(<span class="number">2</span>) <span class="kw">as </span>i32);
-<span data-nosnippet>583</span>    <span class="kw">let </span>wide = <span class="macro">matches!</span>(simd_backend(), SimdBackend::Avx512);
-<span data-nosnippet>584</span>
-<span data-nosnippet>585</span>    <span class="kw">let </span>initial_root = _mm256_setr_epi32(M::N1 <span class="kw">as </span>i32, <span class="number">0</span>, M::N1 <span class="kw">as </span>i32, <span class="number">0</span>, M::N1 <span class="kw">as </span>i32, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>);
-<span data-nosnippet>586</span>    <span class="kw">let </span>log_n = n.trailing_zeros() <span class="kw">as </span>usize;
-<span data-nosnippet>587</span>    <span class="kw">let </span><span class="kw-2">mut </span>roots = [initial_root; <span class="number">16</span>];
-<span data-nosnippet>588</span>    <span class="kw">let </span>nn = n &gt;&gt; (log_n &amp; <span class="number">1</span>);
-<span data-nosnippet>589</span>    <span class="kw">let </span>tile_len = n.min(<span class="number">64</span>);
-<span data-nosnippet>590</span>    <span class="kw">let </span>inv_vec = _mm256_set1_epi32(inv <span class="kw">as </span>i32);
-<span data-nosnippet>591</span>
-<span data-nosnippet>592</span>    roots[<span class="number">0</span>] = inv_vec;
-<span data-nosnippet>593</span>    <span class="kw">let </span><span class="kw-2">mut </span>tile = <span class="number">0</span>;
-<span data-nosnippet>594</span>    <span class="kw">while </span>tile &lt; n {
-<span data-nosnippet>595</span>        <span class="kw">let </span>max_stage_log = (tile + tile_len).trailing_zeros() <span class="kw">as </span>usize;
-<span data-nosnippet>596</span>        <span class="kw">let </span><span class="kw-2">mut </span>stage_log = <span class="number">2usize</span>;
-<span data-nosnippet>597</span>        <span class="kw">let </span><span class="kw-2">mut </span>group_len = <span class="number">4usize</span>;
-<span data-nosnippet>598</span>        <span class="kw">let </span><span class="kw-2">mut </span>quarter = <span class="number">1usize</span>;
-<span data-nosnippet>599</span>        <span class="kw">while </span>stage_log &lt;= max_stage_log {
-<span data-nosnippet>600</span>            <span class="kw">let </span>offset = tile + tile_len - group_len.max(tile_len);
-<span data-nosnippet>601</span>            <span class="kw">let </span>base = a.add(offset &lt;&lt; <span class="number">3</span>);
-<span data-nosnippet>602</span>            <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>603</span>            <span class="kw">let </span>root_slot = (stage_log - <span class="number">2</span>) &gt;&gt; <span class="number">1</span>;
-<span data-nosnippet>604</span>            <span class="kw">let </span><span class="kw-2">mut </span>root = roots[root_slot];
-<span data-nosnippet>605</span>            <span class="kw">let </span><span class="kw-2">mut </span>group = (tile + i) &gt;&gt; stage_log;
-<span data-nosnippet>606</span>            <span class="kw">while </span>i &lt; tile_len {
-<span data-nosnippet>607</span>                <span class="kw">let </span>current = root;
-<span data-nosnippet>608</span>                root = update_root_avx2(
-<span data-nosnippet>609</span>                    root,
-<span data-nosnippet>610</span>                    packed_rate_avx2::&lt;M&gt;((!group).trailing_zeros() <span class="kw">as </span>usize, <span class="bool-val">true</span>),
-<span data-nosnippet>611</span>                    modulus,
-<span data-nosnippet>612</span>                );
-<span data-nosnippet>613</span>                <span class="kw">let </span>base = base.add(i &lt;&lt; <span class="number">3</span>);
-<span data-nosnippet>614</span>                <span class="kw">let </span>last = group_len == n;
-<span data-nosnippet>615</span>                <span class="kw">if </span>quarter == <span class="number">1 </span>{
-<span data-nosnippet>616</span>                    intt_butterfly_avx2::&lt;M&gt;(base, <span class="number">1</span>, current, inv, group, <span class="bool-val">false</span>);
-<span data-nosnippet>617</span>                } <span class="kw">else if </span>wide {
-<span data-nosnippet>618</span>                    <span class="highlight focus">intt_butterfly_avx512::&lt;M&gt;</span>(base, quarter, current, inv, group, last);
-<span data-nosnippet>619</span>                } <span class="kw">else if </span>group == <span class="number">0 </span>{
-<span data-nosnippet>620</span>                    intt_butterfly_avx2::&lt;M&gt;(base, quarter, current, inv, <span class="number">0</span>, last);
-<span data-nosnippet>621</span>                } <span class="kw">else </span>{
-<span data-nosnippet>622</span>                    intt_butterfly_avx2::&lt;M&gt;(base, quarter, current, inv, group, <span class="bool-val">false</span>);
-<span data-nosnippet>623</span>                }
-<span data-nosnippet>624</span>                i += group_len;
-<span data-nosnippet>625</span>                group += <span class="number">1</span>;
-<span data-nosnippet>626</span>            }
-<span data-nosnippet>627</span>            roots[root_slot] = root;
-<span data-nosnippet>628</span>            quarter = group_len;
-<span data-nosnippet>629</span>            group_len &lt;&lt;= <span class="number">2</span>;
-<span data-nosnippet>630</span>            stage_log += <span class="number">2</span>;
-<span data-nosnippet>631</span>        }
-<span data-nosnippet>632</span>        tile += tile_len;
-<span data-nosnippet>633</span>    }
-<span data-nosnippet>634</span>    <span class="kw">if </span>nn != n {
-<span data-nosnippet>635</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>636</span>        <span class="kw">while </span>i &lt; nn {
-<span data-nosnippet>637</span>            <span class="kw">let </span>x0 = load_block_avx2(a, i);
-<span data-nosnippet>638</span>            <span class="kw">let </span>x1 = load_block_avx2(a, nn + i);
-<span data-nosnippet>639</span>            store_block_avx2(
-<span data-nosnippet>640</span>                a,
-<span data-nosnippet>641</span>                i,
-<span data-nosnippet>642</span>                shrink_avx2(montgomery_simd::add_mod_256(x0, x1, modulus2), modulus),
-<span data-nosnippet>643</span>            );
-<span data-nosnippet>644</span>            store_block_avx2(
-<span data-nosnippet>645</span>                a,
-<span data-nosnippet>646</span>                nn + i,
-<span data-nosnippet>647</span>                shrink_avx2(montgomery_simd::sub_mod_256(x0, x1, modulus2), modulus),
-<span data-nosnippet>648</span>            );
-<span data-nosnippet>649</span>            i += <span class="number">1</span>;
-<span data-nosnippet>650</span>        }
-<span data-nosnippet>651</span>    }
-<span data-nosnippet>652</span>}</code></pre></div></div></div></section></div></main></body></html>
+    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[51,51],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#693&#34;,&#34;line 693&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#693">line 693</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>642</span><span class="kw">pub unsafe fn </span>inverse_transform_blocks_avx2&lt;M, <span class="kw">const </span>NEGACYCLIC: bool, <span class="kw">const </span>STRIDE: usize&gt;(
+<span data-nosnippet>643</span>    f: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;],
+<span data-nosnippet>644</span>    scale: u32,
+<span data-nosnippet>645</span>) <span class="kw">where
+<span data-nosnippet>646</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>647</span>{
+<span data-nosnippet>648</span>    <span class="kw">let </span>n = f.len() / <span class="number">8</span>;
+<span data-nosnippet>649</span>    <span class="kw">let </span>a = f.as_mut_ptr().cast::&lt;u32&gt;();
+<span data-nosnippet>650</span>    <span class="comment">// Montgomery reduction divides by 2^32, so a shift supplies the inverse length.
+<span data-nosnippet>651</span>    </span><span class="kw">let </span>inv = M::reduce((scale <span class="kw">as </span>u64) &lt;&lt; (<span class="number">32 </span>- (n / STRIDE).trailing_zeros()));
+<span data-nosnippet>652</span>    <span class="kw">let </span>modulus = _mm256_set1_epi32(M::MOD <span class="kw">as </span>i32);
+<span data-nosnippet>653</span>    <span class="kw">let </span>modulus2 = _mm256_set1_epi32(M::MOD.wrapping_mul(<span class="number">2</span>) <span class="kw">as </span>i32);
+<span data-nosnippet>654</span>    <span class="kw">let </span>wide = <span class="macro">matches!</span>(simd_backend(), SimdBackend::Avx512);
+<span data-nosnippet>655</span>
+<span data-nosnippet>656</span>    <span class="kw">let </span>initial_root = _mm256_setr_epi32(M::N1 <span class="kw">as </span>i32, <span class="number">0</span>, M::N1 <span class="kw">as </span>i32, <span class="number">0</span>, M::N1 <span class="kw">as </span>i32, <span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>);
+<span data-nosnippet>657</span>    <span class="kw">let </span>log_n = n.trailing_zeros() <span class="kw">as </span>usize;
+<span data-nosnippet>658</span>    <span class="kw">let </span><span class="kw-2">mut </span>roots = [initial_root; <span class="number">16</span>];
+<span data-nosnippet>659</span>    <span class="kw">let </span>nn = n &gt;&gt; (log_n &amp; <span class="number">1</span>);
+<span data-nosnippet>660</span>    <span class="kw">let </span>tile_len = n.min(<span class="number">64</span>);
+<span data-nosnippet>661</span>    <span class="kw">let </span>inv_vec = _mm256_set1_epi32(inv <span class="kw">as </span>i32);
+<span data-nosnippet>662</span>
+<span data-nosnippet>663</span>    roots[STRIDE.trailing_zeros() <span class="kw">as </span>usize / <span class="number">2</span>] = inv_vec;
+<span data-nosnippet>664</span>    <span class="kw">if </span>NEGACYCLIC {
+<span data-nosnippet>665</span>        upper_roots::&lt;M, STRIDE&gt;(<span class="kw-2">&amp;mut </span>roots, log_n, <span class="prelude-val">Some</span>(inv));
+<span data-nosnippet>666</span>    }
+<span data-nosnippet>667</span>    <span class="kw">let </span><span class="kw-2">mut </span>tile = <span class="number">0</span>;
+<span data-nosnippet>668</span>    <span class="kw">while </span>tile &lt; n {
+<span data-nosnippet>669</span>        <span class="kw">let </span>max_stage_log = (tile + tile_len).trailing_zeros() <span class="kw">as </span>usize;
+<span data-nosnippet>670</span>        <span class="kw">let </span><span class="kw-2">mut </span>stage_log = <span class="number">2 </span>+ STRIDE.trailing_zeros() <span class="kw">as </span>usize;
+<span data-nosnippet>671</span>        <span class="kw">let </span><span class="kw-2">mut </span>group_len = <span class="number">4 </span>* STRIDE;
+<span data-nosnippet>672</span>        <span class="kw">let </span><span class="kw-2">mut </span>quarter = STRIDE;
+<span data-nosnippet>673</span>        <span class="kw">while </span>stage_log &lt;= max_stage_log {
+<span data-nosnippet>674</span>            <span class="kw">let </span>offset = tile + tile_len - group_len.max(tile_len);
+<span data-nosnippet>675</span>            <span class="kw">let </span>base = a.add(offset &lt;&lt; <span class="number">3</span>);
+<span data-nosnippet>676</span>            <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<span data-nosnippet>677</span>            <span class="kw">let </span>root_slot = (stage_log - <span class="number">2</span>) &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>678</span>            <span class="kw">let </span><span class="kw-2">mut </span>root = roots[root_slot];
+<span data-nosnippet>679</span>            <span class="kw">let </span><span class="kw-2">mut </span>group = (tile + i) &gt;&gt; stage_log;
+<span data-nosnippet>680</span>            <span class="kw">while </span>i &lt; tile_len {
+<span data-nosnippet>681</span>                <span class="kw">let </span>current = root;
+<span data-nosnippet>682</span>                root = update_root_avx2(
+<span data-nosnippet>683</span>                    root,
+<span data-nosnippet>684</span>                    packed_rate_avx2::&lt;M&gt;((!group).trailing_zeros() <span class="kw">as </span>usize, <span class="bool-val">true</span>),
+<span data-nosnippet>685</span>                    modulus,
+<span data-nosnippet>686</span>                );
+<span data-nosnippet>687</span>                <span class="kw">let </span>base = base.add(i &lt;&lt; <span class="number">3</span>);
+<span data-nosnippet>688</span>                <span class="kw">let </span>last = group_len == n;
+<span data-nosnippet>689</span>                <span class="kw">let </span>first = group == <span class="number">0 </span>&amp;&amp; !NEGACYCLIC &amp;&amp; quarter &gt; STRIDE;
+<span data-nosnippet>690</span>                <span class="kw">if </span>quarter == <span class="number">1 </span>{
+<span data-nosnippet>691</span>                    intt_butterfly_avx2::&lt;M, STRIDE&gt;(base, <span class="number">1</span>, current, inv, <span class="bool-val">false</span>, <span class="bool-val">false</span>);
+<span data-nosnippet>692</span>                } <span class="kw">else if </span>wide {
+<span data-nosnippet>693</span>                    <span class="highlight focus">intt_butterfly_avx512::&lt;M, STRIDE&gt;</span>(base, quarter, current, inv, first, last);
+<span data-nosnippet>694</span>                } <span class="kw">else if </span>first {
+<span data-nosnippet>695</span>                    intt_butterfly_avx2::&lt;M, STRIDE&gt;(base, quarter, current, inv, <span class="bool-val">true</span>, last);
+<span data-nosnippet>696</span>                } <span class="kw">else </span>{
+<span data-nosnippet>697</span>                    intt_butterfly_avx2::&lt;M, STRIDE&gt;(
+<span data-nosnippet>698</span>                        base,
+<span data-nosnippet>699</span>                        quarter,
+<span data-nosnippet>700</span>                        current,
+<span data-nosnippet>701</span>                        inv,
+<span data-nosnippet>702</span>                        <span class="bool-val">false</span>,
+<span data-nosnippet>703</span>                        NEGACYCLIC &amp;&amp; last,
+<span data-nosnippet>704</span>                    );
+<span data-nosnippet>705</span>                }
+<span data-nosnippet>706</span>                i += group_len;
+<span data-nosnippet>707</span>                group += <span class="number">1</span>;
+<span data-nosnippet>708</span>            }
+<span data-nosnippet>709</span>            roots[root_slot] = root;
+<span data-nosnippet>710</span>            quarter = group_len;
+<span data-nosnippet>711</span>            group_len &lt;&lt;= <span class="number">2</span>;
+<span data-nosnippet>712</span>            stage_log += <span class="number">2</span>;
+<span data-nosnippet>713</span>        }
+<span data-nosnippet>714</span>        tile += tile_len;
+<span data-nosnippet>715</span>    }
+<span data-nosnippet>716</span>    <span class="kw">if </span>nn != n {
+<span data-nosnippet>717</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<span data-nosnippet>718</span>        <span class="kw">while </span>i &lt; nn {
+<span data-nosnippet>719</span>            <span class="kw">let </span>x0 = load_block_avx2(a, i);
+<span data-nosnippet>720</span>            <span class="kw">let </span>x1 = load_block_avx2(a, nn + i);
+<span data-nosnippet>721</span>            store_block_avx2(
+<span data-nosnippet>722</span>                a,
+<span data-nosnippet>723</span>                i,
+<span data-nosnippet>724</span>                shrink_avx2(montgomery_simd::add_mod_256(x0, x1, modulus2), modulus),
+<span data-nosnippet>725</span>            );
+<span data-nosnippet>726</span>            <span class="kw">let </span><span class="kw-2">mut </span>y = montgomery_simd::sub_mod_256(x0, x1, modulus2);
+<span data-nosnippet>727</span>            <span class="kw">if </span>NEGACYCLIC {
+<span data-nosnippet>728</span>                <span class="kw">let </span>w = M::INFO.inv_root[<span class="number">2</span>];
+<span data-nosnippet>729</span>                y = montgomery_simd::montgomery_mul_256_fixed(
+<span data-nosnippet>730</span>                    y,
+<span data-nosnippet>731</span>                    _mm256_set1_epi32(w <span class="kw">as </span>i32),
+<span data-nosnippet>732</span>                    _mm256_set1_epi32(w.wrapping_mul(M::R) <span class="kw">as </span>i32),
+<span data-nosnippet>733</span>                    modulus,
+<span data-nosnippet>734</span>                );
+<span data-nosnippet>735</span>            }
+<span data-nosnippet>736</span>            store_block_avx2(a, nn + i, shrink_avx2(y, modulus));
+<span data-nosnippet>737</span>            i += <span class="number">1</span>;
+<span data-nosnippet>738</span>        }
+<span data-nosnippet>739</span>    }
+<span data-nosnippet>740</span>}</code></pre></div></div></div></section></div></main></body></html>

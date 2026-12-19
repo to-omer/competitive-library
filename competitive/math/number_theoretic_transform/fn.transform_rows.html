@@ -77,54 +77,54 @@
 </script>
 
 </head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">transform_rows</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">number_theoretic_transform</a></div><h1>Function <span class="fn">transform_<wbr>rows</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/number_theoretic_transform.rs.html#210-215">Source</a> </span></div><pre class="rust item-decl"><code>fn transform_rows&lt;M, const INVERSE: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;(a: &amp;mut [<a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;], width: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)<div class="where">where
-    M: <a class="trait" href="trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[14,14],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#1258&#34;,&#34;line 1258&#34;],[[19,19],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#1263&#34;,&#34;line 1263&#34;],[[34,34],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#1278&#34;,&#34;line 1278&#34;],[[36,36],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#1280&#34;,&#34;line 1280&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../src/competitive/math/number_theoretic_transform.rs.html#1258">line 1258</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1244</span>    <span class="kw">fn </span>power_projection_step(
-<span data-nosnippet>1245</span>        p_flat: Vec&lt;MInt&lt;M&gt;&gt;,
-<span data-nosnippet>1246</span>        q_flat: Vec&lt;MInt&lt;M&gt;&gt;,
-<span data-nosnippet>1247</span>        n: usize,
-<span data-nosnippet>1248</span>        py: usize,
-<span data-nosnippet>1249</span>        qy: usize,
-<span data-nosnippet>1250</span>    ) -&gt; (Vec&lt;MInt&lt;M&gt;&gt;, Vec&lt;MInt&lt;M&gt;&gt;) {
-<span data-nosnippet>1251</span>        <span class="macro">assert!</span>(n.is_power_of_two());
-<span data-nosnippet>1252</span>        <span class="kw">let </span>high_degree = (qy - <span class="number">1</span>) * <span class="number">2</span>;
-<span data-nosnippet>1253</span>        <span class="kw">let </span>rows = (py + qy - <span class="number">1</span>).max(high_degree).next_power_of_two();
-<span data-nosnippet>1254</span>        <span class="kw">let </span>cols = n * <span class="number">2</span>;
-<span data-nosnippet>1255</span>        <span class="kw">let </span>size = rows * cols;
-<span data-nosnippet>1256</span>        <span class="kw">let </span><span class="kw-2">mut </span>p = p_flat;
-<span data-nosnippet>1257</span>        p.resize_with(size, MInt::&lt;M&gt;::zero);
-<span data-nosnippet>1258</span>        <span class="highlight focus">transform_rows::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>&gt;</span>(<span class="kw-2">&amp;mut </span>p, cols);
-<span data-nosnippet>1259</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>p, cols);
-<span data-nosnippet>1260</span>
-<span data-nosnippet>1261</span>        <span class="kw">let </span><span class="kw-2">mut </span>q = q_flat;
-<span data-nosnippet>1262</span>        q.resize_with(size, MInt::&lt;M&gt;::zero);
-<span data-nosnippet>1263</span>        <span class="highlight">transform_rows::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>&gt;</span>(<span class="kw-2">&amp;mut </span>q, cols);
-<span data-nosnippet>1264</span>        <span class="kw">let </span>q_high = (rows == high_degree).then(|| q[(qy - <span class="number">1</span>) * cols..qy * cols].to_vec());
-<span data-nosnippet>1265</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>q, cols);
-<span data-nosnippet>1266</span>
-<span data-nosnippet>1267</span>        <span class="kw">let </span>half = cols / <span class="number">2</span>;
-<span data-nosnippet>1268</span>        <span class="kw">let </span>odd_factor = odd_factors::&lt;M&gt;(half);
-<span data-nosnippet>1269</span>
-<span data-nosnippet>1270</span>        <span class="kw">let </span><span class="kw-2">mut </span>pr = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); rows * half];
-<span data-nosnippet>1271</span>        <span class="kw">let </span><span class="kw-2">mut </span>qr = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); rows * half];
-<span data-nosnippet>1272</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..pr.len() {
-<span data-nosnippet>1273</span>            pr[i] = (p[i &lt;&lt; <span class="number">1</span>] * q[i &lt;&lt; <span class="number">1 </span>| <span class="number">1</span>] - p[i &lt;&lt; <span class="number">1 </span>| <span class="number">1</span>] * q[i &lt;&lt; <span class="number">1</span>])
-<span data-nosnippet>1274</span>                * odd_factor[i &amp; (half - <span class="number">1</span>)];
-<span data-nosnippet>1275</span>            qr[i] = q[i &lt;&lt; <span class="number">1</span>] * q[i &lt;&lt; <span class="number">1 </span>| <span class="number">1</span>];
-<span data-nosnippet>1276</span>        }
-<span data-nosnippet>1277</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>pr, half);
-<span data-nosnippet>1278</span>        <span class="highlight">transform_rows::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>&gt;</span>(<span class="kw-2">&amp;mut </span>pr, half);
-<span data-nosnippet>1279</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>qr, half);
-<span data-nosnippet>1280</span>        <span class="highlight">transform_rows::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>&gt;</span>(<span class="kw-2">&amp;mut </span>qr, half);
-<span data-nosnippet>1281</span>
-<span data-nosnippet>1282</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(q_high) = q_high {
-<span data-nosnippet>1283</span>            <span class="kw">let </span><span class="kw-2">mut </span>q_high_even = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); half];
-<span data-nosnippet>1284</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..half {
-<span data-nosnippet>1285</span>                q_high_even[i] = q_high[i &lt;&lt; <span class="number">1</span>] * q_high[i &lt;&lt; <span class="number">1 </span>| <span class="number">1</span>];
-<span data-nosnippet>1286</span>            }
-<span data-nosnippet>1287</span>            transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>q_high_even, <span class="number">1</span>);
-<span data-nosnippet>1288</span>            <span class="kw">for </span>(value, high) <span class="kw">in </span>qr.iter_mut().zip(<span class="kw-2">&amp;</span>q_high_even) {
-<span data-nosnippet>1289</span>                <span class="kw-2">*</span>value -= <span class="kw-2">*</span>high;
-<span data-nosnippet>1290</span>            }
-<span data-nosnippet>1291</span>            qr.extend_from_slice(<span class="kw-2">&amp;</span>q_high_even);
-<span data-nosnippet>1292</span>        }
-<span data-nosnippet>1293</span>        (pr, qr)
-<span data-nosnippet>1294</span>    }</code></pre></div></div></div></section></div></main></body></html>
+    M: <a class="trait" href="trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[14,14],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#1381&#34;,&#34;line 1381&#34;],[[19,19],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#1386&#34;,&#34;line 1386&#34;],[[34,34],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#1401&#34;,&#34;line 1401&#34;],[[36,36],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#1403&#34;,&#34;line 1403&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../src/competitive/math/number_theoretic_transform.rs.html#1381">line 1381</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1367</span>    <span class="kw">fn </span>power_projection_step(
+<span data-nosnippet>1368</span>        p_flat: Vec&lt;MInt&lt;M&gt;&gt;,
+<span data-nosnippet>1369</span>        q_flat: Vec&lt;MInt&lt;M&gt;&gt;,
+<span data-nosnippet>1370</span>        n: usize,
+<span data-nosnippet>1371</span>        py: usize,
+<span data-nosnippet>1372</span>        qy: usize,
+<span data-nosnippet>1373</span>    ) -&gt; (Vec&lt;MInt&lt;M&gt;&gt;, Vec&lt;MInt&lt;M&gt;&gt;) {
+<span data-nosnippet>1374</span>        <span class="macro">assert!</span>(n.is_power_of_two());
+<span data-nosnippet>1375</span>        <span class="kw">let </span>high_degree = (qy - <span class="number">1</span>) * <span class="number">2</span>;
+<span data-nosnippet>1376</span>        <span class="kw">let </span>rows = (py + qy - <span class="number">1</span>).max(high_degree).next_power_of_two();
+<span data-nosnippet>1377</span>        <span class="kw">let </span>cols = n * <span class="number">2</span>;
+<span data-nosnippet>1378</span>        <span class="kw">let </span>size = rows * cols;
+<span data-nosnippet>1379</span>        <span class="kw">let </span><span class="kw-2">mut </span>p = p_flat;
+<span data-nosnippet>1380</span>        p.resize_with(size, MInt::&lt;M&gt;::zero);
+<span data-nosnippet>1381</span>        <span class="highlight focus">transform_rows::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>&gt;</span>(<span class="kw-2">&amp;mut </span>p, cols);
+<span data-nosnippet>1382</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>p, cols);
+<span data-nosnippet>1383</span>
+<span data-nosnippet>1384</span>        <span class="kw">let </span><span class="kw-2">mut </span>q = q_flat;
+<span data-nosnippet>1385</span>        q.resize_with(size, MInt::&lt;M&gt;::zero);
+<span data-nosnippet>1386</span>        <span class="highlight">transform_rows::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>&gt;</span>(<span class="kw-2">&amp;mut </span>q, cols);
+<span data-nosnippet>1387</span>        <span class="kw">let </span>q_high = (rows == high_degree).then(|| q[(qy - <span class="number">1</span>) * cols..qy * cols].to_vec());
+<span data-nosnippet>1388</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>q, cols);
+<span data-nosnippet>1389</span>
+<span data-nosnippet>1390</span>        <span class="kw">let </span>half = cols / <span class="number">2</span>;
+<span data-nosnippet>1391</span>        <span class="kw">let </span>odd_factor = odd_factors::&lt;M&gt;(half);
+<span data-nosnippet>1392</span>
+<span data-nosnippet>1393</span>        <span class="kw">let </span><span class="kw-2">mut </span>pr = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); rows * half];
+<span data-nosnippet>1394</span>        <span class="kw">let </span><span class="kw-2">mut </span>qr = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); rows * half];
+<span data-nosnippet>1395</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..pr.len() {
+<span data-nosnippet>1396</span>            pr[i] = (p[i &lt;&lt; <span class="number">1</span>] * q[i &lt;&lt; <span class="number">1 </span>| <span class="number">1</span>] - p[i &lt;&lt; <span class="number">1 </span>| <span class="number">1</span>] * q[i &lt;&lt; <span class="number">1</span>])
+<span data-nosnippet>1397</span>                * odd_factor[i &amp; (half - <span class="number">1</span>)];
+<span data-nosnippet>1398</span>            qr[i] = q[i &lt;&lt; <span class="number">1</span>] * q[i &lt;&lt; <span class="number">1 </span>| <span class="number">1</span>];
+<span data-nosnippet>1399</span>        }
+<span data-nosnippet>1400</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>pr, half);
+<span data-nosnippet>1401</span>        <span class="highlight">transform_rows::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>&gt;</span>(<span class="kw-2">&amp;mut </span>pr, half);
+<span data-nosnippet>1402</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>qr, half);
+<span data-nosnippet>1403</span>        <span class="highlight">transform_rows::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>&gt;</span>(<span class="kw-2">&amp;mut </span>qr, half);
+<span data-nosnippet>1404</span>
+<span data-nosnippet>1405</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(q_high) = q_high {
+<span data-nosnippet>1406</span>            <span class="kw">let </span><span class="kw-2">mut </span>q_high_even = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); half];
+<span data-nosnippet>1407</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..half {
+<span data-nosnippet>1408</span>                q_high_even[i] = q_high[i &lt;&lt; <span class="number">1</span>] * q_high[i &lt;&lt; <span class="number">1 </span>| <span class="number">1</span>];
+<span data-nosnippet>1409</span>            }
+<span data-nosnippet>1410</span>            transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>q_high_even, <span class="number">1</span>);
+<span data-nosnippet>1411</span>            <span class="kw">for </span>(value, high) <span class="kw">in </span>qr.iter_mut().zip(<span class="kw-2">&amp;</span>q_high_even) {
+<span data-nosnippet>1412</span>                <span class="kw-2">*</span>value -= <span class="kw-2">*</span>high;
+<span data-nosnippet>1413</span>            }
+<span data-nosnippet>1414</span>            qr.extend_from_slice(<span class="kw-2">&amp;</span>q_high_even);
+<span data-nosnippet>1415</span>        }
+<span data-nosnippet>1416</span>        (pr, qr)
+<span data-nosnippet>1417</span>    }</code></pre></div></div></div></section></div></main></body></html>
