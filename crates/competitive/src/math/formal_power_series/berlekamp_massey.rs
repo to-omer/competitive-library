@@ -1,5 +1,5 @@
 use super::{FormalPowerSeries, FormalPowerSeriesCoefficient, NttReuse, One, Zero};
-use std::mem::{replace, swap};
+use std::mem::swap;
 
 #[derive(Clone)]
 struct FpsMatrix<T, C> {
@@ -49,29 +49,26 @@ where
         }
     }
 
-    fn multiply_vector(
-        &self,
-        p: &FormalPowerSeries<T, C>,
-        q: &FormalPowerSeries<T, C>,
-    ) -> (FormalPowerSeries<T, C>, FormalPowerSeries<T, C>) {
-        (
-            add(&self.a00 * p, &self.a01 * q),
-            add(&self.a10 * p, &self.a11 * q),
-        )
-    }
-
     fn left_multiply_step(&mut self, quotient: &[T]) {
         swap(&mut self.a00, &mut self.a10);
         swap(&mut self.a01, &mut self.a11);
-        let quotient: FormalPowerSeries<T, C> = FormalPowerSeries::from_vec(quotient.to_vec());
-        self.a10 = add(
-            replace(&mut self.a10, FormalPowerSeries::zero()),
-            quotient.clone() * &self.a00,
-        );
-        self.a11 = add(
-            replace(&mut self.a11, FormalPowerSeries::zero()),
-            quotient * &self.a01,
-        );
+        let add_product = |dst: &mut FormalPowerSeries<T, C>, src: &FormalPowerSeries<T, C>| {
+            if src.length() == 0 {
+                return;
+            }
+            let len = src.length() + quotient.len() - 1;
+            if dst.length() < len {
+                dst.resize(len);
+            }
+            for (i, c) in quotient.iter().enumerate() {
+                for (x, y) in dst.data[i..].iter_mut().zip(src) {
+                    *x += c.clone() * y;
+                }
+            }
+            dst.trim_tail_zeros();
+        };
+        add_product(&mut self.a10, &self.a00);
+        add_product(&mut self.a11, &self.a01);
     }
 
     fn transform(&self, length: usize) -> FrequencyMatrix<C> {
@@ -237,18 +234,20 @@ where
         let sequence = Self::from_vec(input.to_vec()).trimed();
         let mut modulus = Self::zeros(n + 1);
         modulus[n] = T::one();
-        let (matrix, _) = half_gcd(&modulus, &sequence, n / 2, n.max(1).next_power_of_two());
-        let (x, y) = matrix.multiply_vector(&modulus, &sequence);
+        let (matrix, _) = half_gcd(&modulus, &sequence, n / 2, (n / 2).next_power_of_two());
+        // The second remainder has degree below n, so the term a10 * x^n vanishes.
+        let y = (&matrix.a11 * &sequence).prefix(n).trimed();
         let mut recurrence = if y.length() == 0 {
             matrix.a01.clone()
         } else {
-            matrix.a11.clone()
+            matrix.a11
         };
         let recurrence_leading_zeros = recurrence
             .iter()
             .take_while(|value| value.is_zero())
             .count();
         if recurrence_leading_zeros > 0 {
+            let x = add(&matrix.a00 * &modulus, &matrix.a01 * &sequence);
             let (division, _) = x.div_rem(y.clone());
             recurrence = add(recurrence * division, matrix.a01);
         }
@@ -382,7 +381,7 @@ where
         let frequency = matrix.transform(length);
         return (matrix, frequency);
     }
-    if p.length().min(q.length()) <= 32 {
+    if p.length().min(q.length()) <= 64 {
         let matrix = brute_force(p.clone(), q.clone(), k);
         let frequency = matrix.transform(length);
         return (matrix, frequency);

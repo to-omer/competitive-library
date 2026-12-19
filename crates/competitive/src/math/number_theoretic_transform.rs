@@ -357,6 +357,7 @@ where
     M: Montgomery32NttModulus,
 {
     const CYCLIC: bool = true;
+    const MAX_CYCLIC_LEN: usize = 1 << M::RANK;
 
     type T = Vec<MInt<M>>;
     type F = Vec<MInt<M>>;
@@ -377,7 +378,7 @@ where
     fn inverse_transform(mut f: Self::F, len: usize) -> Self::T {
         #[cfg(target_arch = "x86_64")]
         if use_block_ntt::<M>(f.len()) {
-            unsafe { ntt_simd::inverse_transform_blocks_avx2(&mut f, M::N1) };
+            unsafe { ntt_simd::inverse_transform_blocks_avx2::<_, false, 1>(&mut f, M::N1) };
             f.truncate(len);
             return f;
         }
@@ -385,14 +386,62 @@ where
         f.truncate(len);
         f
     }
+    fn inverse_transform_high(f: Self::F, half: usize, end: usize) -> Self::T {
+        let mut f = Self::inverse_transform(f, end);
+        f.drain(..half);
+        f
+    }
     fn multiply(f: &mut Self::F, g: &Self::F) {
-        assert_eq!(f.len(), g.len());
+        Self::multiply_interleaved(f, g, 1);
+    }
+    fn max_interleaved_width() -> usize {
         #[cfg(target_arch = "x86_64")]
-        if use_block_ntt::<M>(f.len()) {
-            unsafe { ntt_simd::multiply_blocks_avx2(f, Some(g)) };
-            return;
+        if is_x86_feature_detected!("avx2") {
+            return 32;
+        }
+        1
+    }
+
+    fn transform_interleaved(
+        a: &mut [<Self::T as IntoIterator>::Item],
+        width: usize,
+        inverse: bool,
+    ) {
+        Self::transform_lanes::<false>(a, width, inverse);
+    }
+
+    fn transform_interleaved_negacyclic(
+        a: &mut [<Self::T as IntoIterator>::Item],
+        width: usize,
+        inverse: bool,
+    ) {
+        Self::transform_lanes::<true>(a, width, inverse);
+    }
+
+    fn multiply_interleaved(
+        f: &mut [<Self::T as IntoIterator>::Item],
+        g: &[<Self::T as IntoIterator>::Item],
+        width: usize,
+    ) {
+        assert_eq!(f.len(), g.len());
+        if width == 1 {
+            #[cfg(target_arch = "x86_64")]
+            if use_block_ntt::<M>(f.len()) {
+                return unsafe { ntt_simd::multiply_blocks_avx2(f, Some(g)) };
+            }
         }
         pointwise_multiply(f, g);
+    }
+
+    fn recycle(mut f: Self::F) -> Self::T {
+        f.clear();
+        f
+    }
+    fn transform_and_square(t: Self::T, len: usize, mut product: Self::T) -> (Self::F, Self::T) {
+        let f = Self::transform(t, len);
+        product.clone_from(&f);
+        Self::multiply(&mut product, &f);
+        (f, Self::inverse_transform(product, len))
     }
     fn square(t: Self::T, len: usize) -> Self::T {
         let mut f = Self::transform(t, len);
@@ -427,9 +476,45 @@ where
             .collect()
     }
 
+    fn transform_lanes<const NEGACYCLIC: bool>(a: &mut [MInt<M>], width: usize, inverse: bool) {
+        #[cfg(target_arch = "x86_64")]
+        if use_block_ntt::<M>(a.len()) {
+            // A residue modulo x^8 - w also represents eight independent evaluations at w.
+            if matches!(width, 1 | 8) {
+                return unsafe { ntt_simd::transform_lanes_avx2::<_, NEGACYCLIC, 1>(a, inverse) };
+            }
+            if width == 32 && a.len() >= 256 {
+                return unsafe { ntt_simd::transform_lanes_avx2::<_, NEGACYCLIC, 4>(a, inverse) };
+            }
+        }
+        if inverse {
+            transform_batch::<_, true, false>(a, width);
+        }
+        if NEGACYCLIC {
+            let level = (a.len() / width).trailing_zeros() as usize + 1;
+            let roots = if inverse {
+                &M::INFO.inv_root
+            } else {
+                &M::INFO.root
+            };
+            let root = MInt::<M>::new_unchecked(roots[level]);
+            let mut phase = MInt::<M>::one();
+            for row in a.chunks_exact_mut(width) {
+                for a in row {
+                    *a *= phase;
+                }
+                phase *= root;
+            }
+        }
+        if !inverse {
+            transform_batch::<_, false, false>(a, width);
+        }
+    }
+
     fn convolve_scaled(a: MVec<M>, b: MVec<M>, scale: u32) -> MVec<M> {
         let len = (a.len() + b.len()).saturating_sub(1);
-        let size = len.max(1).next_power_of_two();
+        let degree = len.saturating_sub(1);
+        let size = degree.max(1).next_power_of_two();
         let max_size = 1usize << M::RANK;
         #[cfg(target_arch = "x86_64")]
         let max_size = if use_block_ntt::<M>(size) {
@@ -437,21 +522,28 @@ where
         } else {
             max_size
         };
-        let mut result = if a.len().min(b.len()) <= 8 {
+        let mut result = if a.len().min(b.len()) <= 8 || len <= 64 {
             convolve_naive(&a, &b)
         } else if size > max_size {
             convolve_large_ntt(a, b)
         } else {
-            let mut f = Self::transform(a, len);
-            let g = Self::transform(b, len);
+            // At degree 2^k only the leading term wraps into the constant term.
+            let top = (degree == size).then(|| a[a.len() - 1] * b[b.len() - 1]);
+            let mut f = Self::transform(a, size);
+            let g = Self::transform(b, size);
             Self::multiply(&mut f, &g);
             #[cfg(target_arch = "x86_64")]
-            if use_block_ntt::<M>(size) {
-                unsafe { ntt_simd::inverse_transform_blocks_avx2(&mut f, scale) };
+            if top.is_none() && use_block_ntt::<M>(size) {
+                unsafe { ntt_simd::inverse_transform_blocks_avx2::<_, false, 1>(&mut f, scale) };
                 f.truncate(len);
                 return f;
             }
-            Self::inverse_transform(f, len)
+            let mut f = Self::inverse_transform(f, len);
+            if let Some(top) = top {
+                f[0] -= top;
+                f.push(top);
+            }
+            f
         };
         if scale != M::N1 {
             let scale = MInt::new_unchecked(scale);
@@ -480,12 +572,10 @@ where
     advise_huge_pages(&mut f.0);
     advise_huge_pages(&mut f.1);
     advise_huge_pages(&mut f.2);
-    for t in t {
-        let t: u32 = t.into();
-        f.0.push(t.into());
-        f.1.push(t.into());
-        f.2.push(t.into());
-    }
+    let residues = t.iter().map(|&x| -> u32 { x.into() });
+    f.0.extend(residues.clone().map(MInt::from));
+    f.1.extend(residues.clone().map(MInt::from));
+    f.2.extend(residues.map(MInt::from));
     f
 }
 
@@ -499,6 +589,11 @@ where
     let t1 = MInt::<N2>::new(N1::get_mod()).inv();
     let m1_3 = MInt::<N3>::new(N1::get_mod());
     let t2 = (m1_3 * MInt::<N3>::new(N2::get_mod())).inv();
+    let t3 = m1_3 * t2;
+    // Each product has one Montgomery factor and one ordinary residue, so the
+    // mixed-radix digits are already unscaled after Montgomery multiplication.
+    let t1_raw = MInt::new_unchecked(t1.inner());
+    let t2_raw = MInt::new_unchecked(t2.inner());
     let modulus = <M as MIntConvert<u32>>::mod_into() as u64;
     let m1 = N1::get_mod() as u64;
     let m2 = m1 * N2::get_mod() as u64 % modulus;
@@ -511,9 +606,9 @@ where
         .zip(f.2)
         .map(|((c1, c2), c3)| {
             let d1 = c1.inner();
-            let d2 = ((c2 - MInt::<N2>::from(d1)) * t1).inner();
-            let x = MInt::<N3>::new(d1) + MInt::<N3>::new(d2) * m1_3;
-            let d3 = ((c3 - x) * t2).inner();
+            let d2 = (c2 * t1_raw - t1 * MInt::new_unchecked(d1 % N2::MOD)).into_raw();
+            let x = c3 * t2_raw - t2 * MInt::new_unchecked(d1 % N3::MOD);
+            let d3 = (x - t3 * MInt::new_unchecked(d2 % N3::MOD)).into_raw();
             let value = if fits_u64 {
                 (d1 as u64 + d2 as u64 * m1 + d3 as u64 * m2) % modulus
             } else {
@@ -551,6 +646,13 @@ where
             Convolve::<N1>::inverse_transform(f.0, len),
             Convolve::<N2>::inverse_transform(f.1, len),
             Convolve::<N3>::inverse_transform(f.2, len),
+        ))
+    }
+    fn inverse_transform_high(f: Self::F, half: usize, end: usize) -> Self::T {
+        reconstruct_mint_crt((
+            Convolve::<N1>::inverse_transform_high(f.0, half, end),
+            Convolve::<N2>::inverse_transform_high(f.1, half, end),
+            Convolve::<N3>::inverse_transform_high(f.2, half, end),
         ))
     }
     fn multiply(f: &mut Self::F, g: &Self::F) {
@@ -911,6 +1013,14 @@ unsafe fn convolve_u64_block(a: &[u64], b: &[u64]) -> Vec<u64> {
 pub trait NttReuse: ConvolveSteps {
     const MULTIPLE: bool = true;
 
+    /// Transform at both n and 2n for a power of two n and at most n input coefficients.
+    fn transform_pair(t: Self::T, n: usize, _scratch: Self::T) -> (Self::F, Self::F)
+    where
+        Self::T: Clone,
+    {
+        (Self::transform(t.clone(), n), Self::transform(t, n * 2))
+    }
+
     /// Transforms coefficients into the usual NTT frequency order.
     fn transform_ntt(t: Self::T, len: usize) -> Self::F {
         Self::transform(t, len)
@@ -926,16 +1036,33 @@ pub trait NttReuse: ConvolveSteps {
     /// `x^n - 1`, where `n` is the transform length.
     fn ntt_doubling(f: Self::F, monic: bool) -> Self::F;
 
-    /// Transforms the upper half of the coefficients at half the original length.
-    fn ntt_high_half(_f: Self::F, _len: usize) -> Self::F {
-        unreachable!()
-    }
-
     /// Extracts the even coefficients of `a(x) * b(-x)` in the usual NTT frequency order.
     fn even_mul_normal_neg(f: &Self::F, g: &Self::F) -> Self::F;
 
     /// Extracts the odd coefficients of `a(x) * b(-x)` in the usual NTT frequency order.
     fn odd_mul_normal_neg(f: &Self::F, g: &Self::F) -> Self::F;
+
+    /// Whether halving a length-2n pair uses the convolution representation.
+    fn use_block_halving(_n: usize) -> bool {
+        false
+    }
+
+    /// Double a spectrum in the representation selected by `use_block_halving`.
+    fn double_halved(f: Self::F) -> Self::F {
+        Self::ntt_doubling(f, false)
+    }
+
+    /// Extract the even or odd part of a quotient, reusing roots across steps.
+    fn rational_halver() -> impl FnMut(Self::F, Self::F, bool) -> (Self::F, Self::F) {
+        |p, q, odd| {
+            let numerator = if odd {
+                Self::odd_mul_normal_neg(&p, &q)
+            } else {
+                Self::even_mul_normal_neg(&p, &q)
+            };
+            (numerator, Self::even_mul_normal_neg(&q, &q))
+        }
+    }
 
     /// Multiplies a usual NTT transform by the corresponding prefix of another one.
     fn multiply_prefix(f: &mut Self::F, g: &Self::F);
@@ -977,41 +1104,6 @@ pub trait NttReuse: ConvolveSteps {
     /// until `1 - p = (y / f_inv(y))^r` modulo `y^precision`, where `r` is the
     /// next power of two. The input has between one and `precision` coefficients.
     fn reversion_norms(p: Self::T, precision: usize) -> Self::T;
-
-    /// Preferred interleaving width. A width of one uses the ordinary transform methods.
-    /// The interleaved methods and `ntt_high_half` are called only when this is greater than one.
-    fn ntt_batch_width() -> usize {
-        1
-    }
-
-    /// Transforms coefficient-major lanes at the supported interleaving width.
-    fn transform_interleaved(
-        _a: &mut [<Self::T as IntoIterator>::Item],
-        _width: usize,
-        _inverse: bool,
-    ) where
-        Self::T: IntoIterator,
-    {
-        unreachable!()
-    }
-
-    /// Multiplies each coefficient by the corresponding power of a negacyclic root.
-    fn twist_interleaved(_a: &mut [<Self::T as IntoIterator>::Item], _width: usize, _inverse: bool)
-    where
-        Self::T: IntoIterator,
-    {
-        unreachable!()
-    }
-
-    /// Multiplies spectra at the supported interleaving width.
-    fn multiply_interleaved(
-        _f: &mut [<Self::T as IntoIterator>::Item],
-        _g: &[<Self::T as IntoIterator>::Item],
-    ) where
-        Self::T: IntoIterator,
-    {
-        unreachable!()
-    }
 }
 
 fn reversion_norms<C, A>(mut p: Vec<A>, precision: usize) -> Vec<A>
@@ -1063,12 +1155,13 @@ where
     M: Montgomery32NttModulus,
 {
     // The right half multiplies the left by one inverse root, giving 1/(2w) in transform order.
-    let mut factors = Vec::with_capacity(n);
-    factors.push(MInt::from(2).inv());
+    let mut factors = vec![MInt::zero(); n];
+    factors[0] = MInt::from(2).inv();
     for k in 0..n.trailing_zeros() {
         let root = MInt::<M>::new_unchecked(M::INFO.inv_root[k as usize + 2]);
-        for i in 0..1 << k {
-            factors.push(factors[i] * root);
+        let (left, right) = factors.split_at_mut(1 << k);
+        for (x, y) in left.iter().zip(right) {
+            *y = *x * root;
         }
     }
     factors
@@ -1116,7 +1209,7 @@ where
     product
 }
 
-fn twist<M, const INVERSE: bool>(a: &mut [MInt<M>], monic: bool)
+fn twist<M>(a: &mut [MInt<M>], monic: bool)
 where
     M: Montgomery32NttModulus,
 {
@@ -1128,20 +1221,15 @@ where
     if a.len() >= 16 && M::MOD <= i32::MAX as u32 {
         match simd_backend() {
             SimdBackend::Avx512 => {
-                return unsafe { ntt_simd::ntt_avx512::twist::<_, INVERSE>(a, level) };
+                return unsafe { ntt_simd::ntt_avx512::twist(a, level) };
             }
             SimdBackend::Avx2 => {
-                return unsafe { ntt_simd::ntt_avx2::twist::<_, INVERSE>(a, level) };
+                return unsafe { ntt_simd::ntt_avx2::twist(a, level) };
             }
             SimdBackend::Scalar => {}
         }
     }
-    let roots = if INVERSE {
-        &M::INFO.inv_root
-    } else {
-        &M::INFO.root
-    };
-    let root = MInt::<M>::new_unchecked(roots[level]);
+    let root = MInt::<M>::new_unchecked(M::INFO.root[level]);
     let mut phase = MInt::one();
     for x in a {
         *x *= phase;
@@ -1155,13 +1243,25 @@ where
 {
     const MULTIPLE: bool = false;
 
+    fn transform_pair(t: Self::T, n: usize, mut scratch: Self::T) -> (Self::F, Self::F) {
+        assert!(n.is_power_of_two() && t.len() <= n);
+        scratch.clear();
+        if n < 64 {
+            scratch.extend_from_slice(&t);
+            return (Self::transform(scratch, n), Self::transform(t, n * 2));
+        }
+        let full = Self::transform(t, n * 2);
+        scratch.extend_from_slice(&full[..n]);
+        (scratch, full)
+    }
+
     fn transform_ntt(mut t: Self::T, len: usize) -> Self::F {
         let size = len.max(1).next_power_of_two();
         #[cfg(target_arch = "x86_64")]
         if use_block_ntt::<M>(size) {
             unsafe {
                 ntt_simd::transform_blocks_avx2(&mut t, size);
-                ntt_simd::finish_blocks::<M, false>(&mut t);
+                ntt_simd::finish_blocks::<M, false, false>(&mut t);
             }
             return t;
         }
@@ -1174,8 +1274,8 @@ where
         #[cfg(target_arch = "x86_64")]
         if use_block_ntt::<M>(f.len()) {
             unsafe {
-                ntt_simd::finish_blocks::<M, true>(&mut f);
-                ntt_simd::inverse_transform_blocks_avx2(&mut f, M::N1);
+                ntt_simd::finish_blocks::<M, true, false>(&mut f);
+                ntt_simd::inverse_transform_blocks_avx2::<_, false, 1>(&mut f, M::N1);
             }
             f.truncate(len);
             return f;
@@ -1188,29 +1288,16 @@ where
     fn ntt_doubling(mut f: Self::F, monic: bool) -> Self::F {
         let n = f.len();
         f.extend_from_within(..);
-        let a = &mut f[n..];
+        let upper = &mut f[n..];
         #[cfg(target_arch = "x86_64")]
         if use_block_ntt::<M>(n) {
-            unsafe { ntt_simd::double_blocks_avx2(a, monic) };
+            // SAFETY: use_block_ntt checks the length, modulus and AVX2.
+            unsafe { ntt_simd::double_blocks_avx2(upper, monic) };
             return f;
         }
-        transform_batch::<_, true, true>(a, 1);
-        twist::<_, false>(a, monic);
-        transform_batch::<_, false, true>(a, 1);
-        f
-    }
-
-    fn ntt_high_half(mut f: Self::F, len: usize) -> Self::F {
-        let (cyclic, negacyclic) = f.split_at_mut(len);
-        transform_batch::<_, true, true>(negacyclic, 1);
-        twist::<_, true>(negacyclic, false);
-        transform_batch::<_, false, true>(negacyclic, 1);
-        // The cyclic transform contains low + high, the negacyclic one low − high.
-        let half = MInt::<M>::from(2).inv();
-        for (a, b) in cyclic.iter_mut().zip(negacyclic) {
-            *a = (*a - *b) * half;
-        }
-        f.truncate(len);
+        transform_batch::<_, true, true>(upper, 1);
+        twist(upper, monic);
+        transform_batch::<_, false, true>(upper, 1);
         f
     }
 
@@ -1231,6 +1318,42 @@ where
 
     fn odd_mul_normal_neg(f: &Self::F, g: &Self::F) -> Self::F {
         odd_product(f, g)
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    fn use_block_halving(n: usize) -> bool {
+        use_block_ntt::<M>(n)
+    }
+
+    fn double_halved(mut f: Self::F) -> Self::F {
+        let n = f.len();
+        if !Self::use_block_halving(n) {
+            return Self::ntt_doubling(f, false);
+        }
+        f.extend_from_within(..);
+        Self::transform_interleaved(&mut f[n..], 1, true);
+        Self::transform_interleaved_negacyclic(&mut f[n..], 1, false);
+        f
+    }
+
+    fn rational_halver() -> impl FnMut(Self::F, Self::F, bool) -> (Self::F, Self::F) {
+        #[cfg(target_arch = "x86_64")]
+        let mut roots = Vec::new();
+        move |p, q, odd| {
+            assert!(p.len() == q.len() && p.len() >= 2 && p.len().is_power_of_two());
+            #[cfg(target_arch = "x86_64")]
+            if Self::use_block_halving(p.len() / 2) {
+                // SAFETY: both blocks are equally sized and the half length, modulus
+                // and AVX2 feature were checked by use_block_halving.
+                return unsafe { ntt_simd::halve_blocks_avx2(p, q, odd, &mut roots) };
+            }
+            let numerator = if odd {
+                Self::odd_mul_normal_neg(&p, &q)
+            } else {
+                Self::even_mul_normal_neg(&p, &q)
+            };
+            (numerator, Self::even_mul_normal_neg(&q, &q))
+        }
     }
 
     fn multiply_prefix(f: &mut Self::F, g: &Self::F) {
@@ -1367,50 +1490,6 @@ where
             width *= 2;
         }
         p
-    }
-
-    fn ntt_batch_width() -> usize {
-        #[cfg(target_arch = "x86_64")]
-        if is_x86_feature_detected!("avx2") {
-            return 16;
-        }
-        1
-    }
-
-    fn transform_interleaved(
-        a: &mut [<Self::T as IntoIterator>::Item],
-        width: usize,
-        inverse: bool,
-    ) {
-        if inverse {
-            transform_batch::<_, true, false>(a, width);
-        } else {
-            transform_batch::<_, false, false>(a, width);
-        }
-    }
-
-    fn twist_interleaved(a: &mut [<Self::T as IntoIterator>::Item], width: usize, inverse: bool) {
-        let level = (a.len() / width).trailing_zeros() as usize + 1;
-        let roots = if inverse {
-            &M::INFO.inv_root
-        } else {
-            &M::INFO.root
-        };
-        let root = MInt::<M>::new_unchecked(roots[level]);
-        let mut phase = MInt::<M>::one();
-        for row in a.chunks_exact_mut(width) {
-            for a in row {
-                *a *= phase;
-            }
-            phase *= root;
-        }
-    }
-
-    fn multiply_interleaved(
-        f: &mut [<Self::T as IntoIterator>::Item],
-        g: &[<Self::T as IntoIterator>::Item],
-    ) {
-        pointwise_multiply(f, g);
     }
 }
 

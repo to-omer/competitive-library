@@ -1,5 +1,11 @@
+pub mod bell_number;
 pub mod binomial_coefficient;
 pub mod binomial_coefficient_prime_mod;
 pub mod number_of_increasing_sequences_between_two_sequences;
+pub mod partition_function;
 pub mod prefix_sum_of_binomial_coefficient;
 pub mod sharp_p_subset_sum;
+pub mod stirling_number_of_the_first_kind;
+pub mod stirling_number_of_the_first_kind_fixed_k;
+pub mod stirling_number_of_the_second_kind;
+pub mod stirling_number_of_the_second_kind_fixed_k;

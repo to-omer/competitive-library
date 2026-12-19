@@ -7,7 +7,31 @@ pub trait ConvolveSteps {
     fn length(t: &Self::T) -> usize;
     fn transform(t: Self::T, len: usize) -> Self::F;
     fn inverse_transform(f: Self::F, len: usize) -> Self::T;
+    /// Recover coefficients in `half..end` from a transform of length `2 * half`.
+    fn inverse_transform_high(f: Self::F, half: usize, end: usize) -> Self::T
+    where
+        Self::T: IntoIterator + FromIterator<<Self::T as IntoIterator>::Item>,
+    {
+        Self::inverse_transform(f, end)
+            .into_iter()
+            .skip(half)
+            .collect()
+    }
     fn multiply(f: &mut Self::F, g: &Self::F);
+    /// Recover an empty coefficient buffer from a discarded transform.
+    fn recycle(_f: Self::F) -> Self::T
+    where
+        Self::T: Default,
+    {
+        Self::T::default()
+    }
+    /// Return both the transform and the coefficients of the square at this length.
+    fn transform_and_square(t: Self::T, len: usize, _scratch: Self::T) -> (Self::F, Self::T)
+    where
+        Self::T: Clone,
+    {
+        (Self::transform(t.clone(), len), Self::square(t, len))
+    }
     fn square(t: Self::T, len: usize) -> Self::T
     where
         Self::T: Clone,
@@ -23,5 +47,48 @@ pub trait ConvolveSteps {
         let b = Self::transform(b, len);
         Self::multiply(&mut a, &b);
         Self::inverse_transform(a, len)
+    }
+
+    /// Maximum length for a cyclic product without splitting the inputs.
+    const MAX_CYCLIC_LEN: usize = usize::MAX;
+
+    /// Zero disables the interleaved operations below. Otherwise implement all
+    /// three for every power-of-two width from one through this limit.
+    fn max_interleaved_width() -> usize {
+        0
+    }
+
+    /// Transform coefficient-major lanes of power-of-two length in place.
+    /// At width one, the spectrum may consist of polynomial residues.
+    fn transform_interleaved(
+        _a: &mut [<Self::T as IntoIterator>::Item],
+        _width: usize,
+        _inverse: bool,
+    ) where
+        Self::T: IntoIterator,
+    {
+        unreachable!()
+    }
+
+    /// Like `transform_interleaved`, with x^n = -1 and 2n within `MAX_CYCLIC_LEN`.
+    fn transform_interleaved_negacyclic(
+        _a: &mut [<Self::T as IntoIterator>::Item],
+        _width: usize,
+        _inverse: bool,
+    ) where
+        Self::T: IntoIterator,
+    {
+        unreachable!()
+    }
+
+    /// Multiplies spectra at the supported interleaving width.
+    fn multiply_interleaved(
+        _f: &mut [<Self::T as IntoIterator>::Item],
+        _g: &[<Self::T as IntoIterator>::Item],
+        _width: usize,
+    ) where
+        Self::T: IntoIterator,
+    {
+        unreachable!()
     }
 }

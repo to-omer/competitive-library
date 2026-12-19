@@ -1,3 +1,4 @@
+pub mod bernoulli_number;
 pub mod counting_primes;
 pub mod dirichlet_convolution_and_prefix_sums;
 pub mod dirichlet_inverse_and_prefix_sums;

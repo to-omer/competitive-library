@@ -4,7 +4,7 @@ use competitive::{
     num::{One, Zero, montgomery::MInt998244353 as M},
 };
 
-#[verify::library_checker("sharp_p_subset_sum", include("FormalPowerSeries"))]
+#[verify::library_checker("sharp_p_subset_sum", include("FormalPowerSeries"), huge_pages)]
 pub fn sharp_p_subset_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, t, s: [BoundedInt<usize, 500_000>; iter n]);

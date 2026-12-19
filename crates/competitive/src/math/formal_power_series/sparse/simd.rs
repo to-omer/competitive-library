@@ -11,20 +11,13 @@ where
     #[target_feature(enable = "avx2")]
     // The recurrence needs a complete initial block and positive, sorted lags below len.
     pub unsafe fn packed_recurrence(&self, len: usize, initial: &T) -> Vec<T> {
-        let modulus = <T::Base as MIntConvert<usize>>::mod_into() as u32;
-        let mut inverse = modulus;
-        for _ in 0..5 {
-            inverse = inverse.wrapping_mul(2u32.wrapping_sub(inverse.wrapping_mul(modulus)));
-        }
-        let ring = Montgomery {
-            modulus,
-            neg_inverse: inverse.wrapping_neg(),
-        };
+        let ring = Montgomery::new(<T::Base as MIntConvert<usize>>::mod_into() as u32);
         let mont = |x: &T| ring.encode(x.clone().into());
         let wide = simd_backend() == SimdBackend::Avx512;
         let mut reciprocals = if DIVIDE || INTEGRATE {
             let invert = |i: u32| mont(&(T::one() / T::from(i as usize)));
             if wide {
+                // SAFETY: simd_backend checked the AVX-512 features.
                 unsafe { avx512::batch_reciprocals(len, ring, invert) }
             } else {
                 avx2::batch_reciprocals(len, ring, invert)
@@ -263,6 +256,17 @@ struct Montgomery {
 }
 
 impl Montgomery {
+    fn new(modulus: u32) -> Self {
+        let mut inverse = modulus;
+        for _ in 0..5 {
+            inverse = inverse.wrapping_mul(2u32.wrapping_sub(inverse.wrapping_mul(modulus)));
+        }
+        Self {
+            modulus,
+            neg_inverse: inverse.wrapping_neg(),
+        }
+    }
+
     fn encode(self, residue: usize) -> u32 {
         (((residue as u64) << 32) % u64::from(self.modulus)) as u32
     }

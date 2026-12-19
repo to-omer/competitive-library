@@ -51,16 +51,16 @@ where
 }
 
 #[target_feature(enable = "avx2")]
-pub fn finish_blocks<M, const INVERSE: bool>(values: &mut [MInt<M>])
+pub fn finish_blocks<M, const INVERSE: bool, const NEGACYCLIC: bool>(values: &mut [MInt<M>])
 where
     M: Montgomery32NttModulus,
 {
     if simd_backend() == SimdBackend::Avx512 {
         unsafe {
-            super::ntt_avx512::finish_blocks::<M, INVERSE>(values);
+            super::ntt_avx512::finish_blocks::<M, INVERSE, NEGACYCLIC>(values);
         }
     } else {
-        super::ntt_avx2::finish_blocks::<M, INVERSE>(values);
+        super::ntt_avx2::finish_blocks::<M, INVERSE, NEGACYCLIC>(values);
     }
 }
 
@@ -121,7 +121,7 @@ macro_rules! ntt_kernel {
         }
 
         #[target_feature(enable = $feature)]
-        pub fn finish_blocks<M, const INVERSE: bool>(values: &mut [MInt<M>])
+        pub fn finish_blocks<M, const INVERSE: bool, const NEGACYCLIC: bool>(values: &mut [MInt<M>])
         where
             M: Montgomery32NttModulus,
         {
@@ -185,6 +185,19 @@ macro_rules! ntt_kernel {
                 let phase = unsafe { load(start.as_ptr().cast::<Vector>().add(j)) };
                 mul(scale, phase, r, modulus)
             });
+            if NEGACYCLIC {
+                // The block transform applies the twist to powers of x^8.
+                let root = M::INFO.root[values.len().trailing_zeros() as usize + 1];
+                let mut powers = [M::N1; 8];
+                for j in 1..8 {
+                    powers[j] = M::mod_mul(powers[j - 1], root);
+                }
+                // SAFETY: powers contains a full vector of eight residues.
+                let offset = expand_eight(unsafe { _mm256_loadu_si256(powers.as_ptr().cast()) });
+                for phase in &mut phases {
+                    *phase = mul(*phase, offset, r, modulus);
+                }
+            }
             for (i, group) in values.chunks_exact_mut(8 * $groups).enumerate() {
                 let rate = &rates[i.trailing_ones() as usize];
                 // SAFETY: each rate contains eight u32 lanes.
@@ -206,35 +219,38 @@ macro_rules! ntt_kernel {
         }
 
         #[target_feature(enable = $feature)]
-        pub fn twist<M, const INVERSE: bool>(a: &mut [MInt<M>], level: usize)
+        pub fn twist<M>(a: &mut [MInt<M>], level: usize)
         where
             M: Montgomery32NttModulus,
         {
-            let roots = if INVERSE {
-                &M::INFO.inv_root
-            } else {
-                &M::INFO.root
-            };
+            let roots = &M::INFO.root;
             let root = roots[level];
             let mut phases = [M::N1; $lanes];
             for i in 1..$lanes {
                 phases[i] = M::mod_mul(phases[i - 1], root);
             }
-            let stride = roots[level - ($lanes as usize).trailing_zeros() as usize];
-            let stride = splat(stride as i32);
+            let step = roots[level - ($lanes as usize).trailing_zeros() as usize];
+            let step2 = M::mod_mul(step, step);
+            let stride = splat(M::mod_mul(step2, step2) as i32);
             let modulus = splat(M::MOD as i32);
             let inverse = splat(M::R as i32);
             // SAFETY: each array holds exactly one vector of 32-bit Montgomery residues.
-            let mut phase = unsafe { load(phases.as_ptr().cast()) };
-            for row in a.as_chunks_mut::<$lanes>().0 {
-                unsafe {
-                    let x = load(row.as_ptr().cast());
-                    store(
-                        row.as_mut_ptr().cast(),
-                        mul_canon(x, phase, inverse, modulus),
-                    );
+            let phase = unsafe { load(phases.as_ptr().cast()) };
+            let advance = |x, w: u32| mul_canon(x, splat(w as i32), inverse, modulus);
+            let second = advance(phase, step);
+            let mut phases = [phase, second, advance(phase, step2), advance(second, step2)];
+            for group in a.as_chunks_mut::<$lanes>().0.chunks_mut(4) {
+                for (row, phase) in group.iter_mut().zip(&mut phases) {
+                    // SAFETY: each row contains one full vector.
+                    unsafe {
+                        let x = load(row.as_ptr().cast());
+                        store(
+                            row.as_mut_ptr().cast(),
+                            mul_canon(x, *phase, inverse, modulus),
+                        );
+                    }
+                    *phase = mul_canon(*phase, stride, inverse, modulus);
                 }
-                phase = mul_canon(phase, stride, inverse, modulus);
             }
         }
 

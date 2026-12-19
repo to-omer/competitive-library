@@ -230,23 +230,6 @@ where
     }
 }
 
-impl<T, C> FormalPowerSeries<T, C>
-where
-    T: FormalPowerSeriesCoefficient,
-    C: ConvolveSteps<T = Vec<T>>,
-{
-    pub fn div_rem(mut self, mut rhs: Self) -> (Self, Self) {
-        let div = self.clone() / rhs.clone();
-        // The remainder has degree below that of the divisor.
-        let len = rhs.length().saturating_sub(1);
-        self.truncate(len);
-        rhs.truncate(len);
-        self -= (div.prefix_ref(len) * rhs).prefix(len);
-        self.trim_tail_zeros();
-        (div, self)
-    }
-}
-
 macro_rules! impl_fps_binop_conv {
     ($imp:ident, $method:ident, $imp_assign:ident, $method_assign:ident) => {
         impl<T, C> $imp_assign for FormalPowerSeries<T, C>
@@ -345,14 +328,8 @@ where
     T: FormalPowerSeriesCoefficient,
 {
     fn shl_assign(&mut self, rhs: usize) {
-        let n = self.length();
-        self.resize(n + rhs);
-        for i in (0..n).rev() {
-            self[i + rhs] = self[i].clone();
-        }
-        for i in 0..rhs {
-            self[i] = T::zero();
-        }
+        self.data.extend(std::iter::repeat_n(T::zero(), rhs));
+        self.data.rotate_right(rhs);
     }
 }
 

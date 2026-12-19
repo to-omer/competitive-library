@@ -13,7 +13,7 @@ use crate::num::{
     BarrettReduction, Complex, ExtendedGcd, IntBase, MInt, MIntBase, MIntConvert, MIntDotProduct,
     One, RangeBoundsExt, Signed, Unsigned, Wrapping, Zero, montgomery,
 };
-use crate::tools::{PartialIgnoredOrd, SerdeByteStr, Xorshift, advise_huge_pages};
+use crate::tools::{SerdeByteStr, Xorshift, advise_huge_pages};
 #[cfg(target_arch = "x86_64")]
 use crate::tools::{SimdBackend, avx512_supported, simd_backend};
 
@@ -158,7 +158,7 @@ mod dirichlet_prefix_sums;
 mod discrete_logarithm;
 #[codesnip::entry("euler_phi_sum", include("PrimeList"))]
 mod euler_phi_sum;
-#[codesnip::entry("factorial", include("MIntBase"))]
+#[codesnip::entry("factorial", include("MIntBase", "avx_helper"))]
 mod factorial;
 #[codesnip::entry(
     "fast_fourier_transform",
@@ -182,7 +182,6 @@ mod floor_sum;
         "montgomery",
         "mod_sqrt",
         "factorial",
-        "PartialIgnoredOrd",
         "gcd"
     )
 )]

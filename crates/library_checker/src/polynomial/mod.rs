@@ -11,5 +11,6 @@ pub mod multipoint_evaluation;
 pub mod polynomial_taylor_shift;
 pub mod pow_of_formal_power_series;
 pub mod pow_of_formal_power_series_sparse;
+pub mod product_of_polynomial_sequence;
 pub mod sqrt_of_formal_power_series;
 pub mod sqrt_of_formal_power_series_sparse;
