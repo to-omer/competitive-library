@@ -99,7 +99,7 @@ mod edge_list;
 mod extreme_set_tree;
 #[codesnip::entry("GeneralMatching")]
 mod general_matching;
-#[codesnip::entry("GeneralWeightedMatching")]
+#[codesnip::entry("GeneralWeightedMatching", include("GeneralMatching"))]
 mod general_weighted_matching;
 #[codesnip::entry("Graph")]
 mod graph_base;
