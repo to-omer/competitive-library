@@ -1,352 +1,332 @@
-use std::{collections::VecDeque, mem::swap};
+use std::{collections::VecDeque, ops::Range};
 
 #[derive(Debug, Clone)]
 pub struct BipartiteMatching {
     left_size: usize,
-    right_size: usize,
-    left_graph: Vec<Vec<usize>>,
-    right_graph: Vec<Vec<usize>>,
-    left_match: Vec<Option<usize>>,
-    right_match: Vec<Option<usize>>,
-    matching_size: usize,
+    edges: Vec<(u32, u32)>,
+    mate: Vec<u32>,
+    graph: Option<Adjacency>,
 }
 
 impl BipartiteMatching {
     pub fn new(left_size: usize, right_size: usize) -> Self {
         Self {
             left_size,
-            right_size,
-            left_graph: vec![vec![]; left_size],
-            right_graph: vec![vec![]; right_size],
-            left_match: vec![None; left_size],
-            right_match: vec![None; right_size],
-            matching_size: 0,
+            edges: Vec::new(),
+            mate: vec![!0; left_size + right_size],
+            graph: None,
         }
     }
     pub fn add_edge(&mut self, l: usize, r: usize) {
-        assert!(l < self.left_size);
-        assert!(r < self.right_size);
-        self.left_graph[l].push(r);
-        self.right_graph[r].push(l);
-        self.matching_size = !0;
+        assert!(l < self.left_size && r < self.mate.len() - self.left_size);
+        self.edges.push((l as u32, (self.left_size + r) as u32));
+        self.graph = None;
     }
     pub fn from_edges(left_size: usize, right_size: usize, lr: &[(usize, usize)]) -> Self {
-        let mut left_deg = vec![0usize; left_size];
-        let mut right_deg = vec![0usize; right_size];
+        let mut bm = Self::new(left_size, right_size);
+        bm.edges.reserve(lr.len());
         for &(l, r) in lr {
-            left_deg[l] += 1;
-            right_deg[r] += 1;
+            bm.add_edge(l, r);
         }
-        let mut left_graph: Vec<_> = left_deg.into_iter().map(Vec::with_capacity).collect();
-        let mut right_graph: Vec<_> = right_deg.into_iter().map(Vec::with_capacity).collect();
-        for &(l, r) in lr {
-            assert!(l < left_size);
-            assert!(r < right_size);
-            left_graph[l].push(r);
-            right_graph[r].push(l);
-        }
-        Self {
-            left_size,
-            right_size,
-            left_graph,
-            right_graph,
-            left_match: vec![None; left_size],
-            right_match: vec![None; right_size],
-            matching_size: !0,
-        }
-    }
-    pub fn hopcroft_karp(&mut self) {
-        fn bfs(bm: &BipartiteMatching, deq: &mut VecDeque<usize>, level: &mut [usize]) {
-            deq.clear();
-            for (i, r) in bm.left_match.iter().enumerate() {
-                if r.is_none() {
-                    deq.push_back(i);
-                    level[i] = 0;
-                }
-            }
-            while let Some(l) = deq.pop_front() {
-                for &r in &bm.left_graph[l] {
-                    if let Some(nl) = bm.right_match[r]
-                        && level[nl] == !0
-                    {
-                        deq.push_back(nl);
-                        level[nl] = level[l] + 1;
-                    }
-                }
-            }
-        }
-        fn dfs(
-            bm: &mut BipartiteMatching,
-            l: usize,
-            level: &mut [usize],
-            used: &mut [bool],
-        ) -> bool {
-            used[l] = true;
-            for i in 0..bm.left_graph[l].len() {
-                let r = bm.left_graph[l][i];
-                if let Some(nl) = bm.right_match[r]
-                    && (used[nl] || level[l] + 1 != level[nl] || !dfs(bm, nl, level, used))
-                {
-                    continue;
-                }
-                bm.right_match[r] = Some(l);
-                bm.left_match[l] = Some(r);
-                return true;
-            }
-            false
-        }
-        if self.matching_size != !0 {
-            return;
-        }
-        self.matching_size = self.left_match.iter().filter(|r| r.is_some()).count();
-        let mut used = vec![false; self.left_size];
-        let mut level = vec![!0; self.left_size];
-        let mut deq = VecDeque::with_capacity(self.left_size);
-        loop {
-            bfs(self, &mut deq, &mut level);
-            let prev_size = self.matching_size;
-            for l in 0..self.left_size {
-                if self.left_match[l].is_none() {
-                    self.matching_size += dfs(self, l, &mut level, &mut used) as usize;
-                }
-            }
-            if self.matching_size == prev_size {
-                break;
-            }
-            for item in level.iter_mut() {
-                *item = !0;
-            }
-            for item in used.iter_mut() {
-                *item = false;
-            }
-        }
-    }
-    pub fn kuhn_multi_start_bfs(&mut self) {
-        if self.matching_size != !0 {
-            return;
-        }
-        self.matching_size = self.left_match.iter().filter(|r| r.is_some()).count();
-        let mut deq = VecDeque::with_capacity(self.left_size);
-        let mut prev = vec![!0usize; self.left_size];
-        let mut root = vec![!0usize; self.left_size];
-        loop {
-            let mut changed = false;
-            for (l, r) in self.left_match.iter().enumerate() {
-                if r.is_none() {
-                    root[l] = l;
-                    deq.push_back(l);
-                }
-            }
-            while let Some(mut l) = deq.pop_front() {
-                if self.left_match[root[l]].is_some() {
-                    continue;
-                }
-                for mut r in self.left_graph[l].iter().cloned() {
-                    if let Some(nl) = self.right_match[r] {
-                        if prev[nl] == !0 {
-                            prev[nl] = l;
-                            root[nl] = root[l];
-                            deq.push_back(nl);
-                        }
-                    } else {
-                        loop {
-                            self.right_match[r] = Some(l);
-                            if let Some(nr) = &mut self.left_match[l] {
-                                swap(nr, &mut r);
-                                l = prev[l];
-                            } else {
-                                self.left_match[l] = Some(r);
-                                break;
-                            }
-                        }
-                        changed = true;
-                        self.matching_size += 1;
-                        break;
-                    }
-                }
-            }
-            if !changed {
-                break;
-            }
-            for item in prev.iter_mut() {
-                *item = !0;
-            }
-            for item in root.iter_mut() {
-                *item = !0;
-            }
-        }
-    }
-    pub fn push_relabel(&mut self) {
-        if self.matching_size != !0 {
-            return;
-        }
-        let size = self.left_size + self.right_size;
-        let mut level_left = vec![size; self.left_size];
-        let mut level_right = vec![size; self.right_size];
-        let mut bfs = VecDeque::with_capacity(self.left_size);
-        let mut queue: VecDeque<_> = self
-            .right_match
-            .iter()
-            .enumerate()
-            .filter_map(|(right, left)| left.is_none().then_some(right))
-            .collect();
-        let mut iteration = 0;
-        while let Some(right) = queue.pop_front() {
-            if iteration == 0 {
-                level_left.fill(size);
-                level_right.fill(size);
-                bfs.clear();
-                for (left, right) in self.left_match.iter().enumerate() {
-                    if right.is_none() {
-                        level_left[left] = 0;
-                        bfs.push_back(left);
-                    }
-                }
-                while let Some(left) = bfs.pop_front() {
-                    for &right in &self.left_graph[left] {
-                        if level_right[right] > level_left[left] + 1 {
-                            level_right[right] = level_left[left] + 1;
-                            if let Some(next_left) = self.right_match[right] {
-                                level_left[next_left] = level_right[right] + 1;
-                                bfs.push_back(next_left);
-                            }
-                        }
-                    }
-                }
-            }
-
-            let mut selected = !0;
-            let mut selected_level = size;
-            for &left in &self.right_graph[right] {
-                if level_left[left] < selected_level {
-                    selected = left;
-                    selected_level = level_left[left];
-                }
-            }
-            if selected != !0 {
-                level_right[right] = selected_level + 1;
-                if let Some(previous_right) = self.left_match[selected].take() {
-                    self.right_match[previous_right] = None;
-                    queue.push_back(previous_right);
-                }
-                self.left_match[selected] = Some(right);
-                self.right_match[right] = Some(selected);
-                level_left[selected] += 2;
-            }
-
-            iteration += 1;
-            if iteration == size {
-                iteration = 0;
-            }
-        }
-        self.matching_size = self
-            .left_match
-            .iter()
-            .filter(|right| right.is_some())
-            .count();
+        bm
     }
     pub fn maximum_matching(&mut self) -> Vec<(usize, usize)> {
-        self.push_relabel();
-        self.left_match
-            .iter()
-            .enumerate()
-            .filter_map(|(l, r)| r.map(|r| (l, r)))
-            .collect()
-    }
-    pub fn minimum_edge_cover(&mut self) -> Vec<(usize, usize)> {
-        self.push_relabel();
-        let mut res = Vec::with_capacity(self.left_size + self.right_size - self.matching_size);
-        let mut left_used: Vec<_> = self.left_match.iter().map(Option::is_some).collect();
-        let mut right_used: Vec<_> = self.right_match.iter().map(Option::is_some).collect();
-        for (l, lg) in self.left_graph.iter().enumerate() {
-            if let Some(r) = self.left_match[l] {
-                res.push((l, r));
-            }
-            for &r in lg {
-                if !left_used[l] || !right_used[r] {
-                    left_used[l] = true;
-                    right_used[r] = true;
-                    res.push((l, r));
-                }
+        self.solve();
+        let mut res = Vec::with_capacity(self.left_size.min(self.mate.len() - self.left_size));
+        for (l, &r) in self.mate[..self.left_size].iter().enumerate() {
+            if r != !0 {
+                res.push((l, r as usize - self.left_size));
             }
         }
         res
     }
-    fn reachable(&mut self) -> (Vec<bool>, Vec<bool>) {
-        #[derive(Clone, Copy)]
-        enum Either {
-            Left(usize),
-            Right(usize),
-        }
-        self.push_relabel();
-        let mut left_used = vec![false; self.left_size];
-        let mut right_used = vec![false; self.right_size];
-        let mut deq = VecDeque::new();
-        for (l, r) in self.left_match.iter().enumerate() {
-            if r.is_none() {
-                left_used[l] = true;
-                deq.push_back(Either::Left(l));
+    pub fn minimum_edge_cover(&mut self) -> Vec<(usize, usize)> {
+        let mut cover = self.maximum_matching();
+        let graph = self.graph.as_ref().unwrap();
+        for (v, &partner) in self.mate.iter().enumerate() {
+            if partner == !0
+                && let Some(&u) = graph.row(v).first()
+            {
+                let u = u as usize;
+                cover.push((v.min(u), v.max(u) - self.left_size));
             }
         }
-        loop {
-            match deq.pop_front() {
-                Some(Either::Left(l)) => {
-                    for &r in &self.left_graph[l] {
-                        if self.left_match[l] != Some(r) && !right_used[r] {
-                            right_used[r] = true;
-                            deq.push_back(Either::Right(r));
+        cover
+    }
+    pub fn minimum_vertex_cover(&mut self) -> (Vec<usize>, Vec<usize>) {
+        self.vertex_set(false)
+    }
+    pub fn maximum_independent_set(&mut self) -> (Vec<usize>, Vec<usize>) {
+        self.vertex_set(true)
+    }
+    fn vertex_set(&mut self, independent: bool) -> (Vec<usize>, Vec<usize>) {
+        self.solve();
+        let mut seen = vec![false; self.mate.len()];
+        let mut queue = Vec::new();
+        for (l, &r) in self.mate[..self.left_size].iter().enumerate() {
+            if r == !0 {
+                seen[l] = true;
+                queue.push(l);
+            }
+        }
+        let mut i = 0;
+        let graph = self.graph.as_ref().unwrap();
+        while i < queue.len() {
+            let l = queue[i];
+            i += 1;
+            for &r in graph.row(l) {
+                let r = r as usize;
+                if !seen[r] {
+                    seen[r] = true;
+                    let next = self.mate[r] as usize;
+                    seen[next] = true;
+                    queue.push(next);
+                }
+            }
+        }
+        let select = |used: &[bool], value| {
+            used.iter()
+                .enumerate()
+                .filter_map(|(v, &b)| (b == value).then_some(v))
+                .collect()
+        };
+        let (left, right) = seen.split_at(self.left_size);
+        (select(left, independent), select(right, !independent))
+    }
+    fn solve(&mut self) {
+        if self.graph.is_some() {
+            return;
+        }
+        let graph = Adjacency::new(self.mate.len(), &self.edges);
+        let n = self.left_size;
+        let twos = |offsets: &[u32]| offsets.windows(2).filter(|w| w[1] - w[0] == 2).count();
+        let left_twos = twos(&graph.start[..=n]);
+        let right_twos = twos(&graph.start[n..]);
+        let mut left = 0..n;
+        let mut right = n..self.mate.len();
+        if left_twos > right_twos {
+            std::mem::swap(&mut left, &mut right);
+        }
+        if left_twos.max(right_twos) * 9 < self.edges.len() || self.mate.iter().any(|&v| v != !0) {
+            graph.complete(left, right, &mut self.mate);
+        } else {
+            graph.contract(left, right, &mut self.mate);
+        }
+        self.graph = Some(graph);
+    }
+}
+
+#[derive(Debug, Clone)]
+struct Adjacency {
+    start: Vec<u32>,
+    to: Vec<u32>,
+}
+impl Adjacency {
+    fn new(size: usize, edges: &[(u32, u32)]) -> Self {
+        let mut start = vec![0; size + 1];
+        for &(l, r) in edges {
+            start[l as usize] += 1;
+            start[r as usize] += 1;
+        }
+        for i in 0..size {
+            start[i + 1] += start[i];
+        }
+        let mut to = vec![0; 2 * edges.len()];
+        for &(l, r) in edges {
+            start[l as usize] -= 1;
+            to[start[l as usize] as usize] = r;
+            start[r as usize] -= 1;
+            to[start[r as usize] as usize] = l;
+        }
+        Self { start, to }
+    }
+    fn row(&self, v: usize) -> &[u32] {
+        &self.to[self.start[v] as usize..self.start[v + 1] as usize]
+    }
+    fn contract(&self, vertices: Range<usize>, edges: Range<usize>, mate: &mut [u32]) {
+        // A degree-two vertex joins its two neighbors. Each tree can match
+        // all its edges internally, leaving one vertex for an external match.
+        let mut component = vec![!0; mate.len()];
+        let mut queue = Vec::with_capacity(vertices.len());
+        let mut count = 0u32;
+        for root in vertices {
+            if component[root] != !0 || self.row(root).is_empty() {
+                continue;
+            }
+            component[root] = count;
+            queue.clear();
+            queue.push(root);
+            let mut i = 0;
+            while i < queue.len() {
+                let u = queue[i];
+                i += 1;
+                for &v in self.row(u) {
+                    if let &[a, b] = self.row(v as usize) {
+                        let w = (a ^ b ^ u as u32) as usize;
+                        if component[w] == !0 {
+                            component[w] = count;
+                            mate[w] = v;
+                            mate[v as usize] = w as u32;
+                            queue.push(w);
                         }
                     }
                 }
-                Some(Either::Right(r)) => {
-                    if let Some(l) = self.right_match[r]
-                        && !left_used[l]
-                    {
-                        left_used[l] = true;
-                        deq.push_back(Either::Left(l));
-                    }
+            }
+            count += 1;
+        }
+        let mut kept = Vec::with_capacity(edges.len());
+        let mut reduced = Vec::with_capacity(self.to.len() / 2);
+        for v in edges {
+            if mate[v] != !0 || self.row(v).is_empty() {
+                continue;
+            }
+            let id = count + kept.len() as u32;
+            for &u in self.row(v) {
+                reduced.push((component[u as usize], id));
+            }
+            kept.push(v);
+        }
+        let n = count as usize;
+        let mut matched = vec![!0; n + kept.len()];
+        Self::new(matched.len(), &reduced).complete(0..n, n..matched.len(), &mut matched);
+        for (v, &id) in kept.into_iter().zip(&matched[n..]) {
+            if id == !0 {
+                continue;
+            }
+            let mut u = *self
+                .row(v)
+                .iter()
+                .find(|&&u| component[u as usize] == id)
+                .unwrap();
+            let mut w = v as u32;
+            loop {
+                mate[w as usize] = u;
+                std::mem::swap(&mut mate[u as usize], &mut w);
+                if w == !0 {
+                    break;
                 }
-                None => break,
+                let row = self.row(w as usize);
+                u ^= row[0] ^ row[1];
             }
         }
-        (left_used, right_used)
     }
-    pub fn minimum_vertex_cover(&mut self) -> (Vec<usize>, Vec<usize>) {
-        let (left_used, right_used) = self.reachable();
-        (
-            left_used
-                .into_iter()
-                .enumerate()
-                .filter_map(|(l, b)| if !b { Some(l) } else { None })
-                .collect(),
-            right_used
-                .into_iter()
-                .enumerate()
-                .filter_map(|(r, b)| if b { Some(r) } else { None })
-                .collect(),
-        )
-    }
-    pub fn maximum_independent_set(&mut self) -> (Vec<usize>, Vec<usize>) {
-        let (left_used, right_used) = self.reachable();
-        (
-            left_used
-                .into_iter()
-                .enumerate()
-                .filter_map(|(l, b)| if b { Some(l) } else { None })
-                .collect(),
-            right_used
-                .into_iter()
-                .enumerate()
-                .filter_map(|(r, b)| if !b { Some(r) } else { None })
-                .collect(),
-        )
+    fn complete(&self, left: Range<usize>, right: Range<usize>, mate: &mut [u32]) {
+        let mut degree: Vec<_> = self.start.windows(2).map(|w| w[1] - w[0]).collect();
+        for (v, &u) in mate.iter().enumerate() {
+            if u != !0 {
+                for &w in self.row(v) {
+                    degree[w as usize] -= 1;
+                }
+            }
+        }
+        let mut queue = Vec::with_capacity(left.len());
+        for (v, &d) in degree.iter().enumerate() {
+            if d == 1 {
+                queue.push(v);
+            }
+        }
+        while let Some(v) = queue.pop() {
+            if mate[v] != !0 {
+                continue;
+            }
+            let Some(&u) = self.row(v).iter().find(|&&w| mate[w as usize] == !0) else {
+                continue;
+            };
+            let u = u as usize;
+            mate[v] = u as u32;
+            mate[u] = v as u32;
+            // Only u can have other free neighbors, since v was a leaf.
+            for &w in self.row(u) {
+                let w = w as usize;
+                degree[w] -= 1;
+                if degree[w] == 1 {
+                    queue.push(w);
+                }
+            }
+        }
+        for l in left.clone() {
+            if mate[l] == !0
+                && let Some(&r) = self.row(l).iter().find(|&&r| mate[r as usize] == !0)
+            {
+                mate[l] = r;
+                mate[r as usize] = l as u32;
+            }
+        }
+        // Lower bounds on alternating distances from free left vertices, in pairs of edges.
+        let mut dist = degree;
+        let mut free: VecDeque<_> = right
+            .filter(|&v| mate[v] == !0 && !self.row(v).is_empty())
+            .collect();
+        queue.extend(left.filter(|&v| mate[v] == !0 && !self.row(v).is_empty()));
+        let mut roots = queue.len();
+        let budget = self.to.len() / 4;
+        let mut work = budget;
+        while let Some(v) = free.pop_front() {
+            if work >= budget {
+                work = 0;
+                // A matched left vertex never becomes free during reassignment.
+                queue.truncate(roots);
+                queue.retain(|&u| mate[u] == !0);
+                roots = queue.len();
+                if queue.is_empty() {
+                    break;
+                }
+                dist.fill(!0);
+                for &u in &queue {
+                    dist[u] = 0;
+                }
+                let mut i = 0;
+                while i < queue.len() {
+                    let u = queue[i];
+                    i += 1;
+                    for &w in self.row(u) {
+                        let z = mate[w as usize];
+                        if z != !0 && dist[z as usize] == !0 {
+                            dist[z as usize] = dist[u] + 1;
+                            queue.push(z as usize);
+                        }
+                    }
+                }
+            }
+            work += self.row(v).len();
+            let mut best = u32::MAX;
+            let mut next = u32::MAX;
+            let mut selected = None;
+            for &w in self.row(v) {
+                let d = dist[w as usize];
+                if d < best {
+                    next = best;
+                    best = d;
+                    selected = Some(w as usize);
+                } else {
+                    next = next.min(d);
+                }
+            }
+            let Some(u) = selected else {
+                continue;
+            };
+            let old = mate[u];
+            if old != !0 {
+                mate[old as usize] = !0;
+                free.push_back(old as usize);
+            }
+            mate[u] = v as u32;
+            mate[v] = u as u32;
+            // A path to the new mate must enter v via a different neighbor.
+            dist[u] = next.saturating_add(1);
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{chmax, chmin, data_structure::UnionFind, rand, tools::Xorshift};
+    use crate::{
+        chmax, chmin,
+        data_structure::UnionFind,
+        rand,
+        tools::{Xorshift, testutil::exhaustive_sequences},
+    };
 
     fn gen_graph(n: usize, m: usize, rng: &mut Xorshift) -> Vec<(usize, usize)> {
         let mut uf = UnionFind::new(n + m);
@@ -361,25 +341,26 @@ mod tests {
         lr
     }
 
+    fn matchers(n: usize, m: usize, lr: &[(usize, usize)]) -> [BipartiteMatching; 2] {
+        let mut incremental = BipartiteMatching::new(n, m);
+        let (before, after) = lr.split_at(lr.len() / 2);
+        for &(l, r) in before {
+            incremental.add_edge(l, r);
+        }
+        incremental.maximum_matching();
+        for &(l, r) in after {
+            incremental.add_edge(l, r);
+        }
+        [BipartiteMatching::from_edges(n, m, lr), incremental]
+    }
+
     const Q: usize = 100;
     const N: usize = 8;
     const M: usize = 8;
 
     #[test]
     fn test_maximum_matching() {
-        let mut rng = Xorshift::default();
-        for _ in 0..Q {
-            let n = rng.rand((N + 1) as u64) as usize;
-            let m = rng.rand((M + 1) as u64) as usize;
-            let mut lr = vec![];
-            for l in 0..n {
-                for r in 0..m {
-                    if rng.rand(3) == 0 {
-                        lr.push((l, r));
-                    }
-                }
-            }
-
+        let check = |n: usize, m: usize, lr: &[(usize, usize)]| {
             let mut reachable = vec![false; 1 << m];
             reachable[0] = true;
             for l in 0..n {
@@ -399,21 +380,7 @@ mod tests {
                 .filter_map(|(bits, &reachable)| reachable.then_some(bits.count_ones() as usize))
                 .max()
                 .unwrap();
-
-            for incremental in [false, true] {
-                let mut bm = if incremental {
-                    let mut bm = BipartiteMatching::new(n, m);
-                    for &(l, r) in &lr[..lr.len() / 2] {
-                        bm.add_edge(l, r);
-                    }
-                    bm.maximum_matching();
-                    for &(l, r) in &lr[lr.len() / 2..] {
-                        bm.add_edge(l, r);
-                    }
-                    bm
-                } else {
-                    BipartiteMatching::from_edges(n, m, &lr)
-                };
+            for mut bm in matchers(n, m, lr) {
                 let matching = bm.maximum_matching();
                 assert_eq!(matching.len(), expected);
                 let mut left_used = vec![false; n];
@@ -426,6 +393,34 @@ mod tests {
                     right_used[r] = true;
                 }
             }
+        };
+        for n in 0..=4 {
+            for m in 0..=4 {
+                for mask in exhaustive_sequences([false, true], n * m..=n * m) {
+                    let edges: Vec<_> = mask
+                        .iter()
+                        .enumerate()
+                        .filter(|&(_, &b)| b)
+                        .map(|(i, _)| (i / m, i % m))
+                        .collect();
+                    check(n, m, &edges);
+                }
+            }
+        }
+        let mut rng = Xorshift::default();
+        for _ in 0..Q {
+            rand!(rng, n: 0..=N, m: 0..=M);
+            let mut lr = vec![];
+            for l in 0..n {
+                for r in 0..m {
+                    if rng.rand(3) == 0 {
+                        lr.push((l, r));
+                    }
+                }
+            }
+            lr.extend_from_within(..lr.len() / 2);
+            rng.shuffle(&mut lr);
+            check(n, m, &lr);
         }
     }
 
@@ -447,32 +442,19 @@ mod tests {
                     }
                 }
             }
-            let cover = BipartiteMatching::from_edges(n, m, &lr).minimum_edge_cover();
-            assert_eq!(*dp.last().unwrap().last().unwrap(), cover.len());
-            let mut left_used = vec![false; n];
-            let mut right_used = vec![false; m];
-            for (l, r) in cover {
-                left_used[l] = true;
-                right_used[r] = true;
+            for mut bm in matchers(n, m, &lr) {
+                let cover = bm.minimum_edge_cover();
+                assert_eq!(*dp.last().unwrap().last().unwrap(), cover.len());
+                let mut left_used = vec![false; n];
+                let mut right_used = vec![false; m];
+                for (l, r) in cover {
+                    assert!(lr.contains(&(l, r)));
+                    left_used[l] = true;
+                    right_used[r] = true;
+                }
+                assert!(left_used.iter().all(|&b| b));
+                assert!(right_used.iter().all(|&b| b));
             }
-            assert!(left_used.iter().all(|&b| b));
-            assert!(right_used.iter().all(|&b| b));
-
-            let mut bm = BipartiteMatching::new(n, m);
-            for &(l, r) in &lr {
-                bm.add_edge(l, r);
-            }
-            bm.hopcroft_karp();
-            let cover = bm.minimum_edge_cover();
-            assert_eq!(*dp.last().unwrap().last().unwrap(), cover.len());
-            let mut left_used = vec![false; n];
-            let mut right_used = vec![false; m];
-            for (l, r) in cover {
-                left_used[l] = true;
-                right_used[r] = true;
-            }
-            assert!(left_used.iter().all(|&b| b));
-            assert!(right_used.iter().all(|&b| b));
         }
     }
 
@@ -493,21 +475,12 @@ mod tests {
                     }
                 }
             }
-            let set = BipartiteMatching::from_edges(n, m, &lr).minimum_vertex_cover();
-            assert_eq!(ans, set.0.len() + set.1.len());
-            for &(l, r) in &lr {
-                assert!(set.0.contains(&l) || set.1.contains(&r));
-            }
-
-            let mut bm = BipartiteMatching::new(n, m);
-            for &(l, r) in &lr {
-                bm.add_edge(l, r);
-            }
-            bm.hopcroft_karp();
-            let set = bm.minimum_vertex_cover();
-            assert_eq!(ans, set.0.len() + set.1.len());
-            for &(l, r) in &lr {
-                assert!(set.0.contains(&l) || set.1.contains(&r));
+            for mut bm in matchers(n, m, &lr) {
+                let set = bm.minimum_vertex_cover();
+                assert_eq!(ans, set.0.len() + set.1.len());
+                for &(l, r) in &lr {
+                    assert!(set.0.contains(&l) || set.1.contains(&r));
+                }
             }
         }
     }
@@ -529,21 +502,12 @@ mod tests {
                     }
                 }
             }
-            let set = BipartiteMatching::from_edges(n, m, &lr).maximum_independent_set();
-            assert_eq!(ans, set.0.len() + set.1.len());
-            for &(l, r) in &lr {
-                assert!(!set.0.contains(&l) || !set.1.contains(&r));
-            }
-
-            let mut bm = BipartiteMatching::new(n, m);
-            for &(l, r) in &lr {
-                bm.add_edge(l, r);
-            }
-            bm.hopcroft_karp();
-            let set = bm.maximum_independent_set();
-            assert_eq!(ans, set.0.len() + set.1.len());
-            for &(l, r) in &lr {
-                assert!(!set.0.contains(&l) || !set.1.contains(&r));
+            for mut bm in matchers(n, m, &lr) {
+                let set = bm.maximum_independent_set();
+                assert_eq!(ans, set.0.len() + set.1.len());
+                for &(l, r) in &lr {
+                    assert!(!set.0.contains(&l) || !set.1.contains(&r));
+                }
             }
         }
     }
