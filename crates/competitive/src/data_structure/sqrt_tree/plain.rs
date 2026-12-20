@@ -1,107 +1,121 @@
-use super::{Bucket, BucketState, Buckets, RangeBoundsExt, sort_dedup_map};
+use super::{BucketState, Buckets, RangeBoundsExt, sort_dedup_map};
 use std::{
     borrow::Borrow,
     fmt::{self, Debug},
     iter::FusedIterator,
     mem,
-    ops::RangeBounds,
+    ops::{Bound, RangeBounds},
 };
 
-impl<T> Buckets<T, ()> {
-    fn range<Q, R>(&self, range: R, key: impl Fn(&T) -> &Q) -> SqrtIter<'_, T>
-    where
-        Q: Ord + ?Sized,
-        R: RangeBounds<Q>,
-    {
-        let (front, back) = self.bounds(range, key);
-        SqrtIter {
-            buckets: &self.buckets,
-            front,
-            back,
-        }
-    }
-}
-
-/// A sequence with amortized O(sqrt(N)) insertion/removal and O(sqrt(N)) indexing.
-/// An individual insertion or removal can take O(N) when rebuilding.
+/// A sequence with amortized O(sqrt(N)) insertion/removal and O(log N) indexing.
+/// A removal can take O(N) when rebuilding.
 #[derive(Clone)]
 pub struct SqrtVec<T> {
-    inner: Buckets<T, ()>,
+    // Each last element lives here so ordered searches touch a contiguous
+    // slice without requiring T: Clone.
+    ends: Vec<T>,
+    buckets: Vec<Vec<T>>,
+    sizes: Vec<usize>,
+    len: usize,
+    width: usize,
+    shrink_at: usize,
 }
 
 impl<T> SqrtVec<T> {
     pub fn new() -> Self {
         Self {
-            inner: Buckets::new(),
+            ends: Vec::new(),
+            buckets: Vec::new(),
+            sizes: Vec::new(),
+            len: 0,
+            width: if size_of::<T>() > 8 { 64 } else { 256 },
+            shrink_at: 0,
         }
     }
     pub fn len(&self) -> usize {
-        self.inner.len
+        self.len
     }
     pub fn is_empty(&self) -> bool {
-        self.len() == 0
+        self.len == 0
     }
     pub fn clear(&mut self) {
         *self = Self::new();
     }
 
     pub fn get(&self, index: usize) -> Option<&T> {
-        if index >= self.len() {
+        if index >= self.len {
             return None;
         }
-        self.inner.at(self.inner.locate(index))
+        self.at(self.locate(index))
     }
 
     pub fn get_mut(&mut self, index: usize) -> Option<&mut T> {
-        if index >= self.len() {
+        if index >= self.len {
             return None;
         }
-        let (i, j) = self.inner.locate(index);
-        Some(&mut self.inner.buckets[i].values[j])
+        self.at_mut(self.locate(index))
     }
 
     pub fn first(&self) -> Option<&T> {
-        self.inner.buckets.first()?.values.first()
+        self.buckets.first()?.first().or(self.ends.first())
     }
     pub fn last(&self) -> Option<&T> {
-        self.inner.buckets.last()?.values.last()
+        self.ends.last()
     }
 
     pub fn insert(&mut self, index: usize, value: T) {
-        assert!(index <= self.len());
-        self.inner.insert(self.inner.locate(index), value);
+        assert!(index <= self.len);
+        if index == self.len {
+            self.push(value);
+        } else {
+            let p = self.locate_and_update(index, 1);
+            self.insert_in_bucket(p, value);
+        }
     }
 
     pub fn remove(&mut self, index: usize) -> T {
-        assert!(index < self.len());
-        self.inner.remove(self.inner.locate(index))
+        assert!(index < self.len);
+        let p = self.locate_and_update(index, usize::MAX);
+        self.remove_from_bucket(p)
     }
 
     pub fn push(&mut self, value: T) {
-        self.inner.insert((self.inner.buckets.len(), 0), value);
+        if let Some(bucket) = self.buckets.last_mut()
+            && bucket.len() < 2 * self.width - 1
+        {
+            bucket.push(mem::replace(self.ends.last_mut().unwrap(), value));
+        } else {
+            let i = self.buckets.len();
+            if i != 0 {
+                let start = i & (i - 1);
+                self.sizes.push(self.len - self.position((start, 0)));
+            }
+            self.buckets.push(Vec::with_capacity(2 * self.width));
+            self.ends.push(value);
+            self.update_width();
+        }
+        self.len += 1;
     }
 
     pub fn pop(&mut self) -> Option<T> {
-        let i = self.inner.buckets.len().checked_sub(1)?;
-        Some(
-            self.inner
-                .remove((i, self.inner.buckets[i].values.len() - 1)),
-        )
+        let i = self.buckets.len().checked_sub(1)?;
+        Some(self.remove_from_bucket((i, self.buckets[i].len())))
     }
 
     pub fn iter(&self) -> SqrtIter<'_, T> {
         SqrtIter {
-            buckets: &self.inner.buckets,
+            buckets: &self.buckets,
+            ends: &self.ends,
             front: (0, 0),
-            back: (self.inner.buckets.len(), 0),
+            back: (self.buckets.len(), 0),
         }
     }
 
     pub fn iter_mut(&mut self) -> impl DoubleEndedIterator<Item = &mut T> {
-        self.inner
-            .buckets
+        self.buckets
             .iter_mut()
-            .flat_map(|b| b.values.iter_mut())
+            .zip(&mut self.ends)
+            .flat_map(|(b, end)| b.iter_mut().chain(std::iter::once(end)))
     }
 }
 
@@ -116,10 +130,9 @@ impl<T> FromIterator<T> for SqrtVec<T> {
     where
         I: IntoIterator<Item = T>,
     {
-        let values: Vec<_> = iter.into_iter().collect();
-        Self {
-            inner: Buckets::build(values.len(), values.into_iter()),
-        }
+        let mut seq = Self::new();
+        seq.extend(iter);
+        seq
     }
 }
 
@@ -128,6 +141,28 @@ impl<T> Extend<T> for SqrtVec<T> {
     where
         I: IntoIterator<Item = T>,
     {
+        let mut iter = iter.into_iter();
+        let n = iter.size_hint().0;
+        if n >= self.width {
+            let root = (self.len + n).isqrt();
+            self.width = self.width.max(if size_of::<T>() > 8 {
+                96.max(root / 3)
+            } else {
+                512.max(root * 3 / 4)
+            });
+            let count = n.div_ceil(self.width);
+            self.ends.reserve(count);
+            self.buckets.reserve(count);
+            for start in (0..n).step_by(self.width) {
+                let mut bucket: Vec<_> = iter.by_ref().take(self.width.min(n - start)).collect();
+                self.ends.push(bucket.pop().unwrap());
+                self.len += bucket.len() + 1;
+                self.buckets.push(bucket);
+            }
+            self.shrink_at = self.shrink_at.max(self.len / 8);
+            self.update_width();
+            self.reindex();
+        }
         for value in iter {
             self.push(value);
         }
@@ -139,7 +174,11 @@ where
     T: Debug,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_list().entries(self.iter()).finish()
+        let mut list = f.debug_list();
+        for (bucket, end) in self.buckets.iter().zip(&self.ends) {
+            list.entries(bucket).entry(end);
+        }
+        list.finish()
     }
 }
 
@@ -158,10 +197,10 @@ impl<T> IntoIterator for SqrtVec<T> {
     type IntoIter = SqrtIntoIter<T>;
     fn into_iter(self) -> Self::IntoIter {
         SqrtIntoIter {
-            buckets: self.inner.buckets.into_iter(),
+            buckets: self.buckets.into_iter().zip(self.ends),
             front: Vec::new().into_iter(),
             back: Vec::new().into_iter(),
-            remaining: self.inner.len,
+            remaining: self.len,
         }
     }
 }
@@ -170,6 +209,191 @@ impl<'a, T> IntoIterator for &'a SqrtVec<T> {
     type IntoIter = SqrtIter<'a, T>;
     fn into_iter(self) -> Self::IntoIter {
         self.iter()
+    }
+}
+
+impl<T> SqrtVec<T> {
+    // The last bucket needs no prefix boundary, so push/pop within it
+    // leave the Fenwick tree unchanged.
+    fn reindex(&mut self) {
+        self.sizes.clear();
+        self.sizes.resize(self.buckets.len().saturating_sub(1), 0);
+        for i in 0..self.sizes.len() {
+            self.sizes[i] += self.buckets[i].len() + 1;
+            let size = self.sizes[i];
+            if let Some(parent) = self.sizes.get_mut(i | (i + 1)) {
+                *parent += size;
+            }
+        }
+    }
+
+    fn update_width(&mut self) {
+        // As buckets split, allow finer partitions than at construction.
+        // The high water mark bounds sparse buckets under constant-length churn.
+        let count = self.buckets.len();
+        self.width = self.width.max(count / 9);
+        self.shrink_at = self.shrink_at.max(count.saturating_mul(count) / 72);
+    }
+
+    fn change_size(&mut self, mut i: usize, delta: usize) {
+        while i < self.sizes.len() {
+            self.sizes[i] = self.sizes[i].wrapping_add(delta);
+            i |= i + 1;
+        }
+    }
+
+    fn locate(&self, index: usize) -> (usize, usize) {
+        Self::search(index, self.sizes.len(), |i, _| self.sizes[i])
+    }
+
+    fn locate_and_update(&mut self, index: usize, delta: usize) -> (usize, usize) {
+        Self::search(index, self.sizes.len(), |i, offset| {
+            // The nodes we do not skip are exactly those containing the edited bucket.
+            let size = self.sizes[i];
+            self.sizes[i] = size.wrapping_add(if offset < size { delta } else { 0 });
+            size
+        })
+    }
+
+    fn search(
+        mut index: usize,
+        n: usize,
+        mut visit: impl FnMut(usize, usize) -> usize,
+    ) -> (usize, usize) {
+        let mut i = 0;
+        let mut step = (n + 1).next_power_of_two() / 2;
+        while step != 0 {
+            let next = i + step;
+            if next <= n {
+                let size = visit(next - 1, index);
+                if size <= index {
+                    index -= size;
+                    i = next;
+                }
+            }
+            step >>= 1;
+        }
+        (i, index)
+    }
+
+    fn position(&self, (mut i, mut j): (usize, usize)) -> usize {
+        if i == self.buckets.len() {
+            return self.len;
+        }
+        while i != 0 {
+            j += self.sizes[i - 1];
+            i &= i - 1;
+        }
+        j
+    }
+
+    fn partition_point(&self, mut before: impl FnMut(&T) -> bool) -> (usize, usize) {
+        let i = self.ends.partition_point(&mut before);
+        let j = self.buckets.get(i).map_or(0, |b| b.partition_point(before));
+        (i, j)
+    }
+
+    fn at(&self, (i, j): (usize, usize)) -> Option<&T> {
+        self.buckets.get(i)?.get(j).or_else(|| self.ends.get(i))
+    }
+
+    fn at_mut(&mut self, (i, j): (usize, usize)) -> Option<&mut T> {
+        self.buckets
+            .get_mut(i)?
+            .get_mut(j)
+            .or_else(|| self.ends.get_mut(i))
+    }
+
+    fn insert_at(&mut self, p: (usize, usize), value: T) {
+        self.change_size(p.0, 1);
+        self.insert_in_bucket(p, value);
+    }
+
+    fn insert_in_bucket(&mut self, (i, j): (usize, usize), value: T) {
+        if i == self.buckets.len() {
+            self.push(value);
+            return;
+        }
+        let bucket = &mut self.buckets[i];
+        bucket.insert(j, value);
+        self.len += 1;
+        if bucket.len() >= 2 * self.width {
+            let right = bucket.split_off(self.width);
+            self.ends.insert(i, bucket.pop().unwrap());
+            self.buckets.insert(i + 1, right);
+            self.update_width();
+            self.reindex();
+        }
+    }
+
+    fn remove_at(&mut self, p: (usize, usize)) -> T {
+        self.change_size(p.0, usize::MAX);
+        self.remove_from_bucket(p)
+    }
+
+    fn remove_from_bucket(&mut self, (i, j): (usize, usize)) -> T {
+        let bucket = &mut self.buckets[i];
+        let value = if bucket.is_empty() {
+            self.buckets.remove(i);
+            if i == self.buckets.len() {
+                self.sizes.pop();
+            } else {
+                self.reindex();
+            }
+            self.ends.remove(i)
+        } else if j == bucket.len() {
+            mem::replace(&mut self.ends[i], bucket.pop().unwrap())
+        } else {
+            bucket.remove(j)
+        };
+        self.len -= 1;
+        if self.len < self.shrink_at {
+            *self = mem::take(self).into_iter().collect();
+        }
+        value
+    }
+
+    fn range<Q, R>(&self, range: R, key: impl Fn(&T) -> &Q) -> SqrtIter<'_, T>
+    where
+        Q: Ord + ?Sized,
+        R: RangeBounds<Q>,
+    {
+        let (front, back) = match (range.start_bound(), range.end_bound()) {
+            (Bound::Included(a), Bound::Included(b)) if a == b => self.equal_range(a, key),
+            _ => super::bounds(range, self.buckets.len(), |x, inclusive| {
+                if inclusive {
+                    self.partition_point(|v| key(v) <= x)
+                } else {
+                    self.partition_point(|v| key(v) < x)
+                }
+            }),
+        };
+        SqrtIter {
+            buckets: &self.buckets,
+            ends: &self.ends,
+            front,
+            back,
+        }
+    }
+
+    fn equal_range<Q>(&self, x: &Q, key: impl Fn(&T) -> &Q) -> ((usize, usize), (usize, usize))
+    where
+        Q: Ord + ?Sized,
+    {
+        let (i, j) = self.partition_point(|v| key(v) < x);
+        let Some(bucket) = self.buckets.get(i) else {
+            return ((i, j), (i, j));
+        };
+        if key(&self.ends[i]) == x {
+            return ((i, j), self.partition_point(|v| key(v) <= x));
+        }
+        let rest = &bucket[j..];
+        let count = if rest.get(1).is_some_and(|v| key(v) == x) {
+            rest.partition_point(|v| key(v) == x)
+        } else {
+            usize::from(rest.first().is_some_and(|v| key(v) == x))
+        };
+        ((i, j), (i, j + count))
     }
 }
 
@@ -301,7 +525,8 @@ impl<T> Extend<T> for SqrtReversibleVec<T> {
 
 #[derive(Debug)]
 pub struct SqrtIter<'a, T> {
-    buckets: &'a [Bucket<T, ()>],
+    buckets: &'a [Vec<T>],
+    ends: &'a [T],
     front: (usize, usize),
     back: (usize, usize),
 }
@@ -309,6 +534,7 @@ impl<T> Clone for SqrtIter<'_, T> {
     fn clone(&self) -> Self {
         Self {
             buckets: self.buckets,
+            ends: self.ends,
             front: self.front,
             back: self.back,
         }
@@ -321,13 +547,14 @@ impl<'a, T> Iterator for SqrtIter<'a, T> {
             return None;
         }
         let (i, j) = self.front;
-        let values = &self.buckets[i].values;
-        self.front = if j + 1 == values.len() {
-            (i + 1, 0)
+        let values = &self.buckets[i];
+        if j == values.len() {
+            self.front = (i + 1, 0);
+            Some(&self.ends[i])
         } else {
-            (i, j + 1)
-        };
-        Some(&values[j])
+            self.front.1 += 1;
+            Some(&values[j])
+        }
     }
 
     fn fold<B, F>(mut self, mut init: B, mut f: F) -> B
@@ -336,13 +563,11 @@ impl<'a, T> Iterator for SqrtIter<'a, T> {
     {
         while self.front < self.back {
             let (i, j) = self.front;
-            let values = &self.buckets[i].values;
-            let end = if i == self.back.0 {
-                self.back.1
-            } else {
-                values.len()
-            };
-            init = values[j..end].iter().fold(init, &mut f);
+            if i == self.back.0 {
+                return self.buckets[i][j..self.back.1].iter().fold(init, f);
+            }
+            init = self.buckets[i][j..].iter().fold(init, &mut f);
+            init = f(init, &self.ends[i]);
             self.front = (i + 1, 0);
         }
         init
@@ -355,10 +580,11 @@ impl<T> DoubleEndedIterator for SqrtIter<'_, T> {
         }
         if self.back.1 == 0 {
             self.back.0 -= 1;
-            self.back.1 = self.buckets[self.back.0].values.len();
+            self.back.1 = self.buckets[self.back.0].len();
+            return Some(&self.ends[self.back.0]);
         }
         self.back.1 -= 1;
-        Some(&self.buckets[self.back.0].values[self.back.1])
+        Some(&self.buckets[self.back.0][self.back.1])
     }
 
     fn rfold<B, F>(mut self, mut init: B, mut f: F) -> B
@@ -368,11 +594,12 @@ impl<T> DoubleEndedIterator for SqrtIter<'_, T> {
         while self.front < self.back {
             if self.back.1 == 0 {
                 self.back.0 -= 1;
-                self.back.1 = self.buckets[self.back.0].values.len();
+                self.back.1 = self.buckets[self.back.0].len();
+                init = f(init, &self.ends[self.back.0]);
             }
             let (i, j) = self.back;
             let start = if i == self.front.0 { self.front.1 } else { 0 };
-            init = self.buckets[i].values[start..j].iter().rfold(init, &mut f);
+            init = self.buckets[i][start..j].iter().rfold(init, &mut f);
             self.back = (i, 0);
         }
         init
@@ -382,7 +609,7 @@ impl<T> FusedIterator for SqrtIter<'_, T> {}
 
 #[derive(Clone, Debug)]
 pub struct SqrtIntoIter<T> {
-    buckets: std::vec::IntoIter<Bucket<T, ()>>,
+    buckets: std::iter::Zip<std::vec::IntoIter<Vec<T>>, std::vec::IntoIter<T>>,
     front: std::vec::IntoIter<T>,
     back: std::vec::IntoIter<T>,
     remaining: usize,
@@ -394,8 +621,9 @@ impl<T> Iterator for SqrtIntoIter<T> {
             if let Some(value) = self.front.next() {
                 break Some(value);
             }
-            if let Some(bucket) = self.buckets.next() {
-                self.front = bucket.values.into_iter();
+            if let Some((mut bucket, end)) = self.buckets.next() {
+                bucket.push(end);
+                self.front = bucket.into_iter();
             } else {
                 break self.back.next();
             }
@@ -406,6 +634,17 @@ impl<T> Iterator for SqrtIntoIter<T> {
     fn size_hint(&self) -> (usize, Option<usize>) {
         (self.remaining, Some(self.remaining))
     }
+    fn fold<B, F>(self, init: B, mut f: F) -> B
+    where
+        F: FnMut(B, Self::Item) -> B,
+    {
+        let mut acc = self.front.fold(init, &mut f);
+        for (bucket, end) in self.buckets {
+            acc = bucket.into_iter().fold(acc, &mut f);
+            acc = f(acc, end);
+        }
+        self.back.fold(acc, f)
+    }
 }
 impl<T> DoubleEndedIterator for SqrtIntoIter<T> {
     fn next_back(&mut self) -> Option<T> {
@@ -413,8 +652,9 @@ impl<T> DoubleEndedIterator for SqrtIntoIter<T> {
             if let Some(value) = self.back.next_back() {
                 break Some(value);
             }
-            if let Some(bucket) = self.buckets.next_back() {
-                self.back = bucket.values.into_iter();
+            if let Some((mut bucket, end)) = self.buckets.next_back() {
+                bucket.push(end);
+                self.back = bucket.into_iter();
             } else {
                 break self.front.next_back();
             }
@@ -468,9 +708,8 @@ macro_rules! sqrt_set {
                 T: Borrow<Q>,
                 Q: Ord + ?Sized,
             {
-                let p = self.inner.inner.partition_point(|v| v.borrow() < key);
+                let p = self.inner.partition_point(|v| v.borrow() < key);
                 self.inner
-                    .inner
                     .at(p)
                     .filter(|v| <T as Borrow<Q>>::borrow(v) == key)
             }
@@ -487,9 +726,9 @@ macro_rules! sqrt_set {
                 T: Borrow<Q>,
                 Q: Ord + ?Sized,
             {
-                let p = self.inner.inner.partition_point(|v| v.borrow() < key);
-                if self.inner.inner.at(p).is_some_and(|v| v.borrow() == key) {
-                    self.inner.inner.remove(p);
+                let p = self.inner.partition_point(|v| v.borrow() < key);
+                if self.inner.at(p).is_some_and(|v| v.borrow() == key) {
+                    self.inner.remove_at(p);
                     true
                 } else {
                     false
@@ -502,8 +741,7 @@ macro_rules! sqrt_set {
                 Q: Ord + ?Sized,
             {
                 self.inner
-                    .inner
-                    .position(self.inner.inner.partition_point(|v| v.borrow() < key))
+                    .position(self.inner.partition_point(|v| v.borrow() < key))
             }
             /// Counts elements less than or equal to `key`.
             pub fn rank_le<Q>(&self, key: &Q) -> usize
@@ -512,8 +750,7 @@ macro_rules! sqrt_set {
                 Q: Ord + ?Sized,
             {
                 self.inner
-                    .inner
-                    .position(self.inner.inner.partition_point(|v| v.borrow() <= key))
+                    .position(self.inner.partition_point(|v| v.borrow() <= key))
             }
             pub fn range<Q, R>(&self, range: R) -> SqrtIter<'_, T>
             where
@@ -521,7 +758,7 @@ macro_rules! sqrt_set {
                 Q: Ord + ?Sized,
                 R: RangeBounds<Q>,
             {
-                self.inner.inner.range(range, |v| v.borrow())
+                self.inner.range(range, |v| v.borrow())
             }
         }
         impl<T> Default for $name<T> {
@@ -561,7 +798,7 @@ macro_rules! sqrt_set {
 
 sqrt_set!(
     SqrtSet,
-    "An ordered set with O(log N) key lookup and amortized O(sqrt(N)) updates. Rank and indexing take O(sqrt(N))."
+    "An ordered set with O(log N) key lookup, rank and indexing and amortized O(sqrt(N)) updates."
 );
 sqrt_set!(
     SqrtMultiset,
@@ -573,11 +810,11 @@ impl<T> SqrtSet<T> {
     where
         T: Ord,
     {
-        let p = self.inner.inner.partition_point(|v| v < &value);
-        if self.inner.inner.at(p) == Some(&value) {
+        let p = self.inner.partition_point(|v| v < &value);
+        if self.inner.at(p) == Some(&value) {
             return false;
         }
-        self.inner.inner.insert(p, value);
+        self.inner.insert_at(p, value);
         true
     }
 }
@@ -593,9 +830,7 @@ where
         values.sort_unstable();
         values.dedup();
         Self {
-            inner: SqrtVec {
-                inner: Buckets::build(values.len(), values.into_iter()),
-            },
+            inner: values.into_iter().collect(),
         }
     }
 }
@@ -604,15 +839,20 @@ impl<T> SqrtMultiset<T> {
     where
         T: Ord,
     {
-        let p = self.inner.inner.partition_point(|v| v <= &value);
-        self.inner.inner.insert(p, value);
+        let p = self.inner.partition_point(|v| v <= &value);
+        self.inner.insert_at(p, value);
     }
     pub fn count<Q>(&self, key: &Q) -> usize
     where
         T: Borrow<Q>,
         Q: Ord + ?Sized,
     {
-        self.rank_le(key) - self.rank(key)
+        let (front, back) = self.inner.equal_range(key, T::borrow);
+        if front.0 == back.0 {
+            back.1 - front.1
+        } else {
+            self.inner.position(back) - self.inner.position(front)
+        }
     }
 }
 impl<T> FromIterator<T> for SqrtMultiset<T>
@@ -626,15 +866,13 @@ where
         let mut values: Vec<_> = iter.into_iter().collect();
         values.sort_unstable();
         Self {
-            inner: SqrtVec {
-                inner: Buckets::build(values.len(), values.into_iter()),
-            },
+            inner: values.into_iter().collect(),
         }
     }
 }
 
 /// An ordered map with O(log N) key lookup and amortized O(sqrt(N)) updates.
-/// Rank and indexing take O(sqrt(N)).
+/// Rank and indexing take O(log N).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SqrtMap<K, V> {
     inner: SqrtVec<(K, V)>,
@@ -687,9 +925,8 @@ impl<K, V> SqrtMap<K, V> {
         K: Borrow<Q>,
         Q: Ord + ?Sized,
     {
-        let p = self.inner.inner.partition_point(|(k, _)| k.borrow() < key);
+        let p = self.inner.partition_point(|(k, _)| k.borrow() < key);
         self.inner
-            .inner
             .at(p)
             .filter(|(k, _)| k.borrow() == key)
             .map(|(k, v)| (k, v))
@@ -700,8 +937,8 @@ impl<K, V> SqrtMap<K, V> {
         K: Borrow<Q>,
         Q: Ord + ?Sized,
     {
-        let (i, j) = self.inner.inner.partition_point(|(k, _)| k.borrow() < key);
-        let (k, v) = self.inner.inner.buckets.get_mut(i)?.values.get_mut(j)?;
+        let p = self.inner.partition_point(|(k, _)| k.borrow() < key);
+        let (k, v) = self.inner.at_mut(p)?;
         (<K as Borrow<Q>>::borrow(k) == key).then_some(v)
     }
 
@@ -717,14 +954,13 @@ impl<K, V> SqrtMap<K, V> {
     where
         K: Ord,
     {
-        let (i, j) = self.inner.inner.partition_point(|(k, _)| k < &key);
-        if self.inner.inner.at((i, j)).is_some_and(|(k, _)| k == &key) {
-            return Some(mem::replace(
-                &mut self.inner.inner.buckets[i].values[j].1,
-                value,
-            ));
+        let p = self.inner.partition_point(|(k, _)| k < &key);
+        if let Some((k, v)) = self.inner.at_mut(p)
+            && *k == key
+        {
+            return Some(mem::replace(v, value));
         }
-        self.inner.inner.insert((i, j), (key, value));
+        self.inner.insert_at(p, (key, value));
         None
     }
 
@@ -741,9 +977,9 @@ impl<K, V> SqrtMap<K, V> {
         K: Borrow<Q>,
         Q: Ord + ?Sized,
     {
-        let p = self.inner.inner.partition_point(|(k, _)| k.borrow() < key);
-        self.inner.inner.at(p).filter(|(k, _)| k.borrow() == key)?;
-        Some(self.inner.inner.remove(p))
+        let p = self.inner.partition_point(|(k, _)| k.borrow() < key);
+        self.inner.at(p).filter(|(k, _)| k.borrow() == key)?;
+        Some(self.inner.remove_at(p))
     }
 
     /// Counts keys strictly less than `key`.
@@ -753,8 +989,7 @@ impl<K, V> SqrtMap<K, V> {
         Q: Ord + ?Sized,
     {
         self.inner
-            .inner
-            .position(self.inner.inner.partition_point(|(k, _)| k.borrow() < key))
+            .position(self.inner.partition_point(|(k, _)| k.borrow() < key))
     }
 
     /// Counts keys less than or equal to `key`.
@@ -764,8 +999,7 @@ impl<K, V> SqrtMap<K, V> {
         Q: Ord + ?Sized,
     {
         self.inner
-            .inner
-            .position(self.inner.inner.partition_point(|(k, _)| k.borrow() <= key))
+            .position(self.inner.partition_point(|(k, _)| k.borrow() <= key))
     }
 
     pub fn range<Q, R>(&self, range: R) -> impl DoubleEndedIterator<Item = (&K, &V)>
@@ -775,7 +1009,6 @@ impl<K, V> SqrtMap<K, V> {
         R: RangeBounds<Q>,
     {
         self.inner
-            .inner
             .range(range, |(k, _)| k.borrow())
             .map(|(k, v)| (k, v))
     }
@@ -796,9 +1029,7 @@ where
         let mut values: Vec<_> = iter.into_iter().collect();
         sort_dedup_map(&mut values);
         Self {
-            inner: SqrtVec {
-                inner: Buckets::build(values.len(), values.into_iter()),
-            },
+            inner: values.into_iter().collect(),
         }
     }
 }
@@ -825,7 +1056,7 @@ impl<K, V> IntoIterator for SqrtMap<K, V> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{SqrtFoldMap, SqrtFoldVec, tests::check_buckets};
+    use super::super::{SqrtFoldMap, SqrtFoldVec};
     use super::*;
     use crate::{
         algebra::ConcatenateOperation,
@@ -835,6 +1066,21 @@ mod tests {
         collections::{BTreeMap, BTreeSet, VecDeque},
         ops::Bound,
     };
+
+    fn check_buckets<T>(tree: &SqrtVec<T>) {
+        assert!(tree.shrink_at <= tree.len().max(tree.buckets.len().pow(2) / 72));
+        assert_eq!(tree.ends.len(), tree.buckets.len());
+        assert_eq!(tree.sizes.len(), tree.buckets.len().saturating_sub(1));
+        let mut prefix = 0;
+        for (i, b) in tree.buckets.iter().enumerate() {
+            assert!(b.len() < 2 * tree.width);
+            assert_eq!(tree.position((i, 0)), prefix);
+            assert_eq!(tree.locate(prefix), (i, 0));
+            assert_eq!(tree.locate(prefix + b.len()), (i, b.len()));
+            prefix += b.len() + 1;
+        }
+        assert_eq!(tree.len(), prefix);
+    }
 
     #[test]
     fn sets() {
@@ -953,8 +1199,8 @@ mod tests {
                 }
                 assert_eq!(iter.next(), None);
                 assert_eq!(iter.next_back(), None);
-                check_buckets(&set.inner.inner);
-                check_buckets(&multi.inner.inner);
+                check_buckets(&set.inner);
+                check_buckets(&multi.inner);
             }
             assert_eq!(set.first(), expected.first());
             assert_eq!(set.last(), expected.last());
@@ -1048,7 +1294,9 @@ mod tests {
                     expected.iter().nth(i)
                 );
                 assert!(map.range(..=key).rev().eq(expected.range(..=key).rev()));
-                check_buckets(&map.inner.inner);
+                assert!(map.range(key..).eq(expected.range(key..)));
+                assert!(map.range(key..=key).eq(expected.range(key..=key)));
+                check_buckets(&map.inner);
             }
             assert!(folded.iter().map(|(k, v)| (k, &v[0])).eq(expected.iter()));
             for (_, v) in map.iter_mut() {
@@ -1072,7 +1320,7 @@ mod tests {
     #[test]
     fn sequence() {
         let mut rng = Xorshift::default();
-        let cases: Vec<_> = sequence_cases(&mut rng, -256i64..=256, 0..=256).collect();
+        let cases: Vec<_> = sequence_cases(&mut rng, -256i64..=256, 0..=1025).collect();
         for mut values in cases {
             let mut seq: SqrtVec<_> = values.iter().copied().collect();
             let mut folded: SqrtFoldVec<ConcatenateOperation<i64>> =
@@ -1118,7 +1366,7 @@ mod tests {
                 let l = i.min(values.len());
                 let r = rng.random(l..=values.len());
                 assert_eq!(folded.fold(l..r), values[l..r]);
-                check_buckets(&seq.inner);
+                check_buckets(&seq);
             }
             assert!(folded.iter().map(|v| &v[0]).eq(values.iter()));
             for x in seq.iter_mut() {
@@ -1127,9 +1375,36 @@ mod tests {
             for x in &mut values {
                 *x += 1;
             }
-            assert_eq!(seq, values.iter().copied().collect());
+            let k = rng.random(0..=values.len());
+            let j = rng.random(k..=values.len());
+            let mut other: SqrtVec<_> = values[..k].iter().copied().collect();
+            other.extend(
+                values[k..j]
+                    .iter()
+                    .chain(values[j..].iter().filter(|_| true))
+                    .copied(),
+            );
+            check_buckets(&other);
+            assert_eq!(seq, other);
+            assert_eq!(format!("{seq:?}"), format!("{values:?}"));
             let mut iter = seq.into_iter();
             let mut expected = VecDeque::from(values);
+            for _ in 0..rng.random(0..=expected.len()) {
+                if rng.random(0..2) == 0 {
+                    assert_eq!(iter.next(), expected.pop_front());
+                } else {
+                    assert_eq!(iter.next_back(), expected.pop_back());
+                }
+            }
+            assert!(
+                iter.clone()
+                    .fold(Vec::new(), |mut rest, x| {
+                        rest.push(x);
+                        rest
+                    })
+                    .iter()
+                    .eq(&expected)
+            );
             while !expected.is_empty() {
                 assert_eq!(iter.len(), expected.len());
                 if rng.random(0..2) == 0 {
@@ -1142,25 +1417,26 @@ mod tests {
             assert_eq!(iter.next_back(), None);
         }
         // Retain sparse buckets while transferring elements to the tail at constant length.
-        let mut seq: SqrtVec<_> = (0..256).collect();
-        let mut expected: Vec<_> = (0..256).collect();
+        let mut seq: SqrtVec<_> = (0..2048).collect();
+        let mut expected: Vec<_> = (0..2048).collect();
         for x in 0..4096 {
             let mut index = 0;
-            for bucket in &seq.inner.buckets {
-                if bucket.values.len() > 1 {
+            for bucket in &seq.buckets {
+                if !bucket.is_empty() {
                     break;
                 }
-                index += bucket.values.len();
+                index += 1;
             }
             assert_eq!(seq.remove(index), expected.remove(index));
             seq.push(x);
             expected.push(x);
+            assert_eq!(seq.first(), expected.first());
             assert!(seq.iter().eq(expected.iter()));
-            check_buckets(&seq.inner);
+            check_buckets(&seq);
         }
         while let Some(x) = expected.pop() {
             assert_eq!(seq.pop(), Some(x));
-            check_buckets(&seq.inner);
+            check_buckets(&seq);
         }
         struct Value;
         let mut seq = SqrtVec::new();
@@ -1169,5 +1445,50 @@ mod tests {
         seq.remove(1);
         assert!(seq.get_mut(0).is_some());
         assert_eq!(seq.iter().clone().count(), 1);
+    }
+
+    #[test]
+    fn ordered_bucket_edits() {
+        let mut rng = Xorshift::default();
+        for n in [255 * 512, 256 * 512, 256 * 512 + 1] {
+            let mut set: SqrtSet<_> = (0..n).collect();
+            check_buckets(&set.inner);
+            let width = set.inner.width;
+            for x in (1..=2 * width + 1).rev() {
+                assert!(set.insert(-(x as i32)));
+                check_buckets(&set.inner);
+            }
+            let first = set.first().copied().unwrap();
+            for i in 0..set.len() {
+                let x = first + i as i32;
+                assert_eq!(set.get_at(i), Some(&x));
+                assert_eq!(set.rank(&x), i);
+            }
+            for i in (0..n).rev() {
+                if i % 16 != 0 {
+                    assert!(set.remove(&i));
+                }
+            }
+            check_buckets(&set.inner);
+            assert!(set.iter().copied().eq((first..0).chain((0..n).step_by(16))));
+            let mut range = set.range(16..n - 1);
+            let mut expected = (16..n - 1).step_by(16).rev();
+            for _ in 0..width {
+                assert_eq!(range.next_back().copied(), expected.next());
+            }
+            range.rfold((), |(), &x| assert_eq!(expected.next(), Some(x)));
+            assert_eq!(expected.next(), None);
+            let mut multi: SqrtMultiset<_> = (0..n).map(|i| i / 1024).collect();
+            for key in 0..n / 1024 {
+                assert_eq!(multi.count(&key), 1024);
+                let count = rng.random(0..=1024);
+                for _ in 0..count {
+                    assert!(multi.remove(&key));
+                }
+                assert_eq!(multi.count(&key), 1024 - count);
+                assert_eq!(multi.range(key..=key).count(), 1024 - count);
+            }
+            check_buckets(&multi.inner);
+        }
     }
 }

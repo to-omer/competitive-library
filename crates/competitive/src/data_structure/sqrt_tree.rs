@@ -25,11 +25,6 @@ trait BucketState<T>: Sized {
     }
 }
 
-impl<T> BucketState<T> for () {
-    fn new(_: &[T]) -> Self {}
-    fn push(&mut self, _: &mut [T]) {}
-}
-
 trait BucketOrder: Default {
     fn is_reversed(&self) -> bool;
     fn push<T>(&mut self, values: &mut [T]) {
@@ -268,30 +263,46 @@ where
         Q: Ord + ?Sized,
         R: RangeBounds<Q>,
     {
-        let start = range.start_bound();
-        let end = range.end_bound();
-        if let (Bound::Included(a) | Bound::Excluded(a), Bound::Included(b) | Bound::Excluded(b)) =
-            (start, end)
-        {
-            assert!(
-                a <= b
-                    && !(a == b
-                        && matches!((start, end), (Bound::Excluded(_), Bound::Excluded(_)))),
-                "invalid range"
-            );
-        }
-        let front = match start {
-            Bound::Unbounded => (0, 0),
-            Bound::Included(x) => self.partition_point(|v| key(v) < x),
-            Bound::Excluded(x) => self.partition_point(|v| key(v) <= x),
-        };
-        let back = match end {
-            Bound::Unbounded => (self.buckets.len(), 0),
-            Bound::Included(x) => self.partition_point(|v| key(v) <= x),
-            Bound::Excluded(x) => self.partition_point(|v| key(v) < x),
-        };
-        (front, back)
+        bounds(range, self.buckets.len(), |x, inclusive| {
+            if inclusive {
+                self.partition_point(|v| key(v) <= x)
+            } else {
+                self.partition_point(|v| key(v) < x)
+            }
+        })
     }
+}
+
+fn bounds<Q, R>(
+    range: R,
+    count: usize,
+    partition: impl Fn(&Q, bool) -> (usize, usize),
+) -> ((usize, usize), (usize, usize))
+where
+    Q: Ord + ?Sized,
+    R: RangeBounds<Q>,
+{
+    let start = range.start_bound();
+    let end = range.end_bound();
+    if let (Bound::Included(a) | Bound::Excluded(a), Bound::Included(b) | Bound::Excluded(b)) =
+        (start, end)
+    {
+        assert!(
+            a <= b && !(a == b && matches!((start, end), (Bound::Excluded(_), Bound::Excluded(_)))),
+            "invalid range"
+        );
+    }
+    let front = match start {
+        Bound::Unbounded => (0, 0),
+        Bound::Included(x) => partition(x, false),
+        Bound::Excluded(x) => partition(x, true),
+    };
+    let back = match end {
+        Bound::Unbounded => (count, 0),
+        Bound::Included(x) => partition(x, true),
+        Bound::Excluded(x) => partition(x, false),
+    };
+    (front, back)
 }
 
 impl<T, S> Buckets<T, S>
