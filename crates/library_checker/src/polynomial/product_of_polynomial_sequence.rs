@@ -8,16 +8,28 @@ use competitive::{math::Fps998244353, num::montgomery::MInt998244353 as M};
 )]
 pub fn product_of_polynomial_sequence(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n);
-    let mut data = Vec::with_capacity(n);
-    let mut offsets = Vec::with_capacity(n + 1);
-    offsets.push(0);
-    for _ in 0..n {
-        sc!(d, a: [M; iter d + 1]);
-        data.extend(a);
-        offsets.push(data.len());
+    sc!(n, mut data: [u32; 2 * n]);
+    let (mut rows, mut end) = (n, 0);
+    loop {
+        while end < data.len() {
+            end += data[end] as usize + 2;
+            rows -= 1;
+        }
+        // Each unread row has at least a degree and a coefficient, so these tokens always exist.
+        let count = end - data.len() + 2 * rows;
+        if count == 0 {
+            break;
+        }
+        sc!(tail: [u32; count]);
+        data.extend(tail);
     }
-    let polys = offsets.windows(2).map(|w| data[w[0]..w[1]].iter().copied());
+    let mut rest = data.as_slice();
+    let polys = std::iter::from_fn(|| {
+        let (&d, tail) = rest.split_first()?;
+        let (row, tail) = tail.split_at(d as usize + 1);
+        rest = tail;
+        Some(row.iter().map(|&a| M::from(a)))
+    });
     let f = Fps998244353::product_all(polys, usize::MAX);
     pp!(@words f.data);
 }

@@ -423,7 +423,6 @@ where
     fn exp_newton(self, deg: usize, initial: T) -> Self
     where
         C: NttReuse<T = Vec<T>>,
-        C::F: Clone,
     {
         let mut derivative = self.data;
         derivative.resize_with(deg, T::zero);
@@ -513,7 +512,7 @@ where
                 (C::inverse_transform(product, len), Vec::new())
             } else {
                 let error = C::inverse_transform(error, len);
-                Self::divide_blocks(error, size, full.as_ref(), &h_fft, &h)
+                Self::divide_blocks(error, size, full.as_ref(), &h_fft, &mut h)
             };
             // After division by g, the wrapped x g' is just the known prefix of x g'/g.
             for (start, part) in [(0, &mut delta), (block, &mut high)] {
@@ -528,9 +527,8 @@ where
                 Self::divide_degrees(part, m + start);
             }
             let mut delta = C::transform(delta, size);
-            if let Some(factor) = full {
-                let mut cyclic = delta.clone();
-                C::multiply(&mut cyclic, &factor);
+            if let Some(mut cyclic) = full {
+                C::multiply(&mut cyclic, &delta);
                 let cyclic = C::inverse_transform_high(cyclic, block, len);
                 high = Self::multiply_block(high, size, &product, &g);
                 for (x, y) in high.iter_mut().zip(&cyclic) {
@@ -548,19 +546,26 @@ where
     }
 
     // Solve g * delta = error in at most two blocks using the transform of
-    // 1/g modulo x^(size/2). Only the second block needs the full transform of g.
+    // 1/g modulo x^(size/2). A two-block solve can consume the coefficients of 1/g.
     fn divide_blocks(
         mut error: Vec<T>,
         size: usize,
         full: Option<&C::F>,
         inverse: &C::F,
-        h: &[T],
+        h: &mut Vec<T>,
     ) -> (Vec<T>, Vec<T>) {
         let block = size / 2;
         let Some(factor) = full else {
             return (Self::multiply_block(error, size, inverse, h), Vec::new());
         };
-        let mut work = Vec::with_capacity(size);
+        // Only a short tail needs a new transform of the inverse.
+        let mut work = if error.len() - block > block / 2 {
+            std::mem::take(h)
+        } else {
+            Vec::new()
+        };
+        work.clear();
+        work.reserve(size);
         work.extend_from_slice(&error[..block]);
         let low = Self::multiply_block(work, size, inverse, h);
         error[..block].clone_from_slice(&low);
@@ -810,7 +815,7 @@ where
             }
             let error = Self::high_residual(quotient, &result[i..end], i);
             let full = if tail > block { factor.as_ref() } else { None };
-            let (low, high) = Self::divide_blocks(error, 2 * block, full, &inverse, &h);
+            let (low, high) = Self::divide_blocks(error, 2 * block, full, &inverse, &mut h);
             let mid = i + low.len();
             result[i..mid].clone_from_slice(&low);
             result[mid..end].clone_from_slice(&high);
@@ -1430,7 +1435,7 @@ where
                     if deg <= 4 * i {
                         let full = (product.len() > i).then_some(&transform);
                         let (low, high) =
-                            Self::divide_blocks(product, 2 * i, full, &factor, &inverse.data);
+                            Self::divide_blocks(product, 2 * i, full, &factor, &mut inverse.data);
                         for part in [low, high] {
                             f.data.extend(part.into_iter().map(|x| x * &inv2));
                         }
