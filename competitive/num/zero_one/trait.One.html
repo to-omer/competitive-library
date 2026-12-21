@@ -168,7 +168,360 @@
 <span data-nosnippet>126</span>            <span class="kw-2">*</span>p <span class="kw-2">*</span>= f;
 <span data-nosnippet>127</span>        }
 <span data-nosnippet>128</span>        <span class="prelude-val">Some</span>(p)
-<span data-nosnippet>129</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[18,18],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1209&#34;,&#34;line 1209&#34;],[[19,19],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1210&#34;,&#34;line 1210&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/formal_power_series_impls.rs (<a href="../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1209">line 1209</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1191</span>    <span class="kw">pub fn </span>solve_sparse_differential2(
+<span data-nosnippet>129</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/competitive/math/floor_moments.rs.html#55&#34;,&#34;line 55&#34;],[[9,9],&#34;../../../src/competitive/math/floor_moments.rs.html#55&#34;,&#34;line 55&#34;],[[237,237],&#34;../../../src/competitive/math/floor_moments.rs.html#283&#34;,&#34;line 283&#34;],[[255,255],&#34;../../../src/competitive/math/floor_moments.rs.html#301&#34;,&#34;line 301&#34;],[[255,255],&#34;../../../src/competitive/math/floor_moments.rs.html#301&#34;,&#34;line 301&#34;],[[279,279],&#34;../../../src/competitive/math/floor_moments.rs.html#325&#34;,&#34;line 325&#34;],[[341,341],&#34;../../../src/competitive/math/floor_moments.rs.html#387&#34;,&#34;line 387&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_moments.rs (<a href="../../../src/competitive/math/floor_moments.rs.html#55">line 55</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>46</span>    <span class="kw">pub fn </span>floor_sum_polynomial(
+<span data-nosnippet>47</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>48</span>        n: u64,
+<span data-nosnippet>49</span>        a: i64,
+<span data-nosnippet>50</span>        b: i64,
+<span data-nosnippet>51</span>        m: u64,
+<span data-nosnippet>52</span>        [u, v]: [MInt&lt;M&gt;; <span class="number">2</span>],
+<span data-nosnippet>53</span>        [p, q]: [MInt&lt;M&gt;; <span class="number">2</span>],
+<span data-nosnippet>54</span>    ) -&gt; Vec&lt;MInt&lt;M&gt;&gt; {
+<span data-nosnippet>55</span>        <span class="kw">let </span>unweighted = p.<span class="highlight focus">is_one</span>() &amp;&amp; q.<span class="highlight">is_one</span>();
+<span data-nosnippet>56</span>        <span class="kw">if </span><span class="self">self</span>.degree &lt;= <span class="kw">if </span>unweighted { <span class="number">2 </span>} <span class="kw">else </span>{ <span class="number">4 </span>} {
+<span data-nosnippet>57</span>            <span class="macro">assert!</span>(m &gt; <span class="number">0 </span>&amp;&amp; !p.is_zero() &amp;&amp; !q.is_zero());
+<span data-nosnippet>58</span>            <span class="kw">let </span>t = (b <span class="kw">as </span>i128).div_euclid(m <span class="kw">as </span>i128);
+<span data-nosnippet>59</span>            <span class="kw">let </span>r = (b <span class="kw">as </span>i128).rem_euclid(m <span class="kw">as </span>i128) <span class="kw">as </span>u64;
+<span data-nosnippet>60</span>            <span class="kw">let </span>scale = <span class="self">Self</span>::power(q, t);
+<span data-nosnippet>61</span>            <span class="kw">let </span>shift = v + <span class="self">Self</span>::from_i128(t);
+<span data-nosnippet>62</span>            <span class="kw">let </span>(r, shift, q) = <span class="kw">if </span>a &lt; <span class="number">0 </span>{
+<span data-nosnippet>63</span>                (m - <span class="number">1 </span>- r, -shift, q.inv())
+<span data-nosnippet>64</span>            } <span class="kw">else </span>{
+<span data-nosnippet>65</span>                (r, shift, q)
+<span data-nosnippet>66</span>            };
+<span data-nosnippet>67</span>            <span class="macro">macro_rules!</span> diagonal {
+<span data-nosnippet>68</span>                (<span class="macro-nonterminal">$len</span>:literal) =&gt; {{
+<span data-nosnippet>69</span>                    <span class="kw">let </span>table = floor_sum_polynomial_weighted::&lt;<span class="kw">_</span>, <span class="macro-nonterminal">$len</span>, <span class="macro-nonterminal">$len</span>, <span class="kw">_</span>&gt;(
+<span data-nosnippet>70</span>                        n <span class="kw">as </span>u128,
+<span data-nosnippet>71</span>                        a.unsigned_abs() <span class="kw">as </span>u128,
+<span data-nosnippet>72</span>                        r <span class="kw">as </span>u128,
+<span data-nosnippet>73</span>                        m <span class="kw">as </span>u128,
+<span data-nosnippet>74</span>                        [u, shift],
+<span data-nosnippet>75</span>                        [p, q],
+<span data-nosnippet>76</span>                    );
+<span data-nosnippet>77</span>                    (<span class="number">0</span>..<span class="macro-nonterminal">$len</span>)
+<span data-nosnippet>78</span>                        .map(|k| {
+<span data-nosnippet>79</span>                            <span class="kw">let </span>j = <span class="macro-nonterminal">$len </span>- <span class="number">1 </span>- k;
+<span data-nosnippet>80</span>                            <span class="kw">let </span>x = scale * table[k][j];
+<span data-nosnippet>81</span>                            <span class="kw">if </span>a &lt; <span class="number">0 </span>&amp;&amp; j % <span class="number">2 </span>== <span class="number">1 </span>{ -x } <span class="kw">else </span>{ x }
+<span data-nosnippet>82</span>                        })
+<span data-nosnippet>83</span>                        .collect()
+<span data-nosnippet>84</span>                }};
+<span data-nosnippet>85</span>            }
+<span data-nosnippet>86</span>            <span class="kw">return match </span><span class="self">self</span>.degree {
+<span data-nosnippet>87</span>                <span class="number">0 </span>=&gt; <span class="macro">diagonal!</span>(<span class="number">1</span>),
+<span data-nosnippet>88</span>                <span class="number">1 </span>=&gt; <span class="macro">diagonal!</span>(<span class="number">2</span>),
+<span data-nosnippet>89</span>                <span class="number">2 </span>=&gt; <span class="macro">diagonal!</span>(<span class="number">3</span>),
+<span data-nosnippet>90</span>                <span class="number">3 </span>=&gt; <span class="macro">diagonal!</span>(<span class="number">4</span>),
+<span data-nosnippet>91</span>                <span class="kw">_ </span>=&gt; <span class="macro">diagonal!</span>(<span class="number">5</span>),
+<span data-nosnippet>92</span>            };
+<span data-nosnippet>93</span>        }
+<span data-nosnippet>94</span>        <span class="self">self</span>.solve(
+<span data-nosnippet>95</span>            n <span class="kw">as </span>i128,
+<span data-nosnippet>96</span>            [a <span class="kw">as </span>i128, b <span class="kw">as </span>i128, m <span class="kw">as </span>i128],
+<span data-nosnippet>97</span>            [u, u],
+<span data-nosnippet>98</span>            [v, v + MInt::one()],
+<span data-nosnippet>99</span>            [p, q],
+<span data-nosnippet>100</span>        )
+<span data-nosnippet>101</span>    }
+<span data-nosnippet>102</span>
+<span data-nosnippet>103</span>    <span class="doccomment">/// Converts a degree-d row for (X,Y) to one for (aX+bY,cX+dY).
+<span data-nosnippet>104</span>    </span><span class="kw">pub fn </span>linear_map(
+<span data-nosnippet>105</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>106</span>        <span class="kw-2">mut </span>row: Vec&lt;MInt&lt;M&gt;&gt;,
+<span data-nosnippet>107</span>        [[<span class="kw-2">mut </span>a, <span class="kw-2">mut </span>b], [<span class="kw-2">mut </span>c, <span class="kw-2">mut </span>d]]: [[MInt&lt;M&gt;; <span class="number">2</span>]; <span class="number">2</span>],
+<span data-nosnippet>108</span>    ) -&gt; Vec&lt;MInt&lt;M&gt;&gt; {
+<span data-nosnippet>109</span>        <span class="macro">assert_eq!</span>(row.len(), <span class="self">self</span>.degree + <span class="number">1</span>);
+<span data-nosnippet>110</span>        <span class="kw">let </span>swap = a.is_zero() &amp;&amp; b.is_zero();
+<span data-nosnippet>111</span>        <span class="kw">if </span>swap {
+<span data-nosnippet>112</span>            (a, b, c, d) = (c, d, a, b);
+<span data-nosnippet>113</span>        }
+<span data-nosnippet>114</span>        <span class="kw">if </span>a.is_zero() {
+<span data-nosnippet>115</span>            <span class="kw">if </span>b.is_zero() {
+<span data-nosnippet>116</span>                <span class="kw">if </span><span class="self">self</span>.degree != <span class="number">0 </span>{
+<span data-nosnippet>117</span>                    row.fill(MInt::zero());
+<span data-nosnippet>118</span>                }
+<span data-nosnippet>119</span>                <span class="kw">return </span>row;
+<span data-nosnippet>120</span>            }
+<span data-nosnippet>121</span>            (a, b, c, d) = (b, a, d, c);
+<span data-nosnippet>122</span>            row.reverse();
+<span data-nosnippet>123</span>        }
+<span data-nosnippet>124</span>        <span class="kw">let </span>shear = |<span class="kw-2">mut </span>row: Vec&lt;<span class="kw">_</span>&gt;, q: MInt&lt;M&gt;| {
+<span data-nosnippet>125</span>            <span class="kw">if </span>!q.is_zero() {
+<span data-nosnippet>126</span>                <span class="kw">for </span>(x, <span class="kw-2">&amp;</span>f) <span class="kw">in </span>row.iter_mut().zip(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial.inv_fact) {
+<span data-nosnippet>127</span>                    <span class="kw-2">*</span>x <span class="kw-2">*</span>= f;
+<span data-nosnippet>128</span>                }
+<span data-nosnippet>129</span>                row = <span class="self">self</span>.shear(row, q);
+<span data-nosnippet>130</span>                <span class="kw">for </span>(x, <span class="kw-2">&amp;</span>f) <span class="kw">in </span>row.iter_mut().zip(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial.fact) {
+<span data-nosnippet>131</span>                    <span class="kw-2">*</span>x <span class="kw-2">*</span>= f;
+<span data-nosnippet>132</span>                }
+<span data-nosnippet>133</span>            }
+<span data-nosnippet>134</span>            row
+<span data-nosnippet>135</span>        };
+<span data-nosnippet>136</span>        <span class="kw">let </span>inv = a.inv();
+<span data-nosnippet>137</span>        row = shear(row, b * inv);
+<span data-nosnippet>138</span>        <span class="kw">let </span><span class="kw-2">mut </span>scale = MInt::one();
+<span data-nosnippet>139</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>row {
+<span data-nosnippet>140</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= scale;
+<span data-nosnippet>141</span>            scale <span class="kw-2">*</span>= a;
+<span data-nosnippet>142</span>        }
+<span data-nosnippet>143</span>        row.reverse();
+<span data-nosnippet>144</span>        scale = MInt::one();
+<span data-nosnippet>145</span>        <span class="kw">let </span>det = d - c * b * inv;
+<span data-nosnippet>146</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>row {
+<span data-nosnippet>147</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= scale;
+<span data-nosnippet>148</span>            scale <span class="kw-2">*</span>= det;
+<span data-nosnippet>149</span>        }
+<span data-nosnippet>150</span>        row = shear(row, c * inv);
+<span data-nosnippet>151</span>        <span class="kw">if </span>!swap {
+<span data-nosnippet>152</span>            row.reverse();
+<span data-nosnippet>153</span>        }
+<span data-nosnippet>154</span>        row
+<span data-nosnippet>155</span>    }
+<span data-nosnippet>156</span>
+<span data-nosnippet>157</span>    <span class="doccomment">/// The same weighted sums over lattice points of a simple polygon.
+<span data-nosnippet>158</span>    /// Vertices (X/c,Y/c) are in cyclic order, without repeating the first.
+<span data-nosnippet>159</span>    /// Requires |X|, |Y|, c &lt;= 2^60, c &gt; 0 and nonzero weights.
+<span data-nosnippet>160</span>    </span><span class="kw">pub fn </span>lattice_point_sums(
+<span data-nosnippet>161</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>162</span>        vertices: <span class="kw-2">&amp;</span>[(i64, i64)],
+<span data-nosnippet>163</span>        c: i64,
+<span data-nosnippet>164</span>        boundary: PolygonBoundary,
+<span data-nosnippet>165</span>        [u, v]: [MInt&lt;M&gt;; <span class="number">2</span>],
+<span data-nosnippet>166</span>        [p, q]: [MInt&lt;M&gt;; <span class="number">2</span>],
+<span data-nosnippet>167</span>    ) -&gt; Vec&lt;MInt&lt;M&gt;&gt; {
+<span data-nosnippet>168</span>        <span class="macro">assert!</span>(c &gt; <span class="number">0 </span>&amp;&amp; !p.is_zero() &amp;&amp; !q.is_zero());
+<span data-nosnippet>169</span>        <span class="kw">let </span>c = c <span class="kw">as </span>i128;
+<span data-nosnippet>170</span>        <span class="kw">let </span>n = vertices.len();
+<span data-nosnippet>171</span>        <span class="kw">let </span>point = |i: usize| {
+<span data-nosnippet>172</span>            <span class="kw">let </span>(x, y) = vertices[i % n];
+<span data-nosnippet>173</span>            (x <span class="kw">as </span>i128, y <span class="kw">as </span>i128)
+<span data-nosnippet>174</span>        };
+<span data-nosnippet>175</span>        <span class="kw">let </span>delta = |(x, y): (i128, i128), (a, b): (i128, i128)| (a - x, b - y);
+<span data-nosnippet>176</span>        <span class="kw">let </span>turn = |(a, b): (i128, i128), (x, y): (i128, i128)| a * y - b * x;
+<span data-nosnippet>177</span>        <span class="kw">let </span>left = |(x, y)| y &lt; <span class="number">0 </span>|| y == <span class="number">0 </span>&amp;&amp; x &gt; <span class="number">0</span>;
+<span data-nosnippet>178</span>        <span class="kw">let </span>lowest = (<span class="number">0</span>..n).min_by_key(|<span class="kw-2">&amp;</span>i| vertices[i]).unwrap();
+<span data-nosnippet>179</span>        <span class="kw">let </span>ccw = turn(
+<span data-nosnippet>180</span>            delta(point(lowest + n - <span class="number">1</span>), point(lowest)),
+<span data-nosnippet>181</span>            delta(point(lowest), point(lowest + <span class="number">1</span>)),
+<span data-nosnippet>182</span>        ) &gt; <span class="number">0</span>;
+<span data-nosnippet>183</span>        <span class="kw">let </span>vertex = |i| point(<span class="kw">if </span>ccw { i } <span class="kw">else </span>{ n - i % n });
+<span data-nosnippet>184</span>        <span class="kw">let </span><span class="kw-2">mut </span>ans = <span class="macro">vec!</span>[MInt::zero(); <span class="self">self</span>.degree + <span class="number">1</span>];
+<span data-nosnippet>185</span>        <span class="kw">let </span><span class="kw-2">mut </span>add = |row: Vec&lt;<span class="kw">_</span>&gt;, scale: MInt&lt;M&gt;| {
+<span data-nosnippet>186</span>            <span class="kw">for </span>(dst, x) <span class="kw">in </span>ans.iter_mut().zip(row) {
+<span data-nosnippet>187</span>                <span class="kw-2">*</span>dst += x * scale;
+<span data-nosnippet>188</span>            }
+<span data-nosnippet>189</span>        };
+<span data-nosnippet>190</span>        <span class="kw">let </span>one = MInt::one();
+<span data-nosnippet>191</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
+<span data-nosnippet>192</span>            <span class="kw">let </span>(start, end) = (vertex(i), vertex(i + <span class="number">1</span>));
+<span data-nosnippet>193</span>            <span class="kw">let </span>edge = delta(start, end);
+<span data-nosnippet>194</span>            <span class="kw">if </span>edge.<span class="number">0 </span>!= <span class="number">0 </span>{
+<span data-nosnippet>195</span>                <span class="kw">let </span>(l, r, sign) = <span class="kw">if </span>start.<span class="number">0 </span>&lt; end.<span class="number">0 </span>{
+<span data-nosnippet>196</span>                    (start, end, -one)
+<span data-nosnippet>197</span>                } <span class="kw">else </span>{
+<span data-nosnippet>198</span>                    (end, start, one)
+<span data-nosnippet>199</span>                };
+<span data-nosnippet>200</span>                <span class="kw">let </span>(dx, dy) = delta(l, r);
+<span data-nosnippet>201</span>                <span class="kw">let </span>x = -(-l.<span class="number">0</span>).div_euclid(c);
+<span data-nosnippet>202</span>                <span class="kw">let </span>len = -(-r.<span class="number">0</span>).div_euclid(c) - x;
+<span data-nosnippet>203</span>                <span class="kw">if </span>len &gt; <span class="number">0 </span>{
+<span data-nosnippet>204</span>                    <span class="comment">// Signed vertical antiderivative at x+epsilon, y+epsilon^2.
+<span data-nosnippet>205</span>                    </span><span class="kw">let </span>m = c * dx;
+<span data-nosnippet>206</span>                    <span class="kw">let </span>b = l.<span class="number">1 </span>* dx + (c * x - l.<span class="number">0</span>) * dy + m - <span class="number">1 </span>+ i128::from(dy &gt; <span class="number">0</span>);
+<span data-nosnippet>207</span>                    <span class="kw">let </span>row =
+<span data-nosnippet>208</span>                        <span class="self">self</span>.solve(len, [c * dy, b, m], [u + <span class="self">Self</span>::from_i128(x)], [v], [p, q]);
+<span data-nosnippet>209</span>                    add(row, sign * <span class="self">Self</span>::power(p, x));
+<span data-nosnippet>210</span>                }
+<span data-nosnippet>211</span>            }
+<span data-nosnippet>212</span>            <span class="kw">if </span>boundary == PolygonBoundary::HalfOpen {
+<span data-nosnippet>213</span>                <span class="kw">continue</span>;
+<span data-nosnippet>214</span>            }
+<span data-nosnippet>215</span>            <span class="kw">let </span>closed = boundary == PolygonBoundary::Closed;
+<span data-nosnippet>216</span>            <span class="kw">let </span>sign = <span class="kw">if </span>closed { one } <span class="kw">else </span>{ -one };
+<span data-nosnippet>217</span>            <span class="kw">if </span>left(edge) != closed {
+<span data-nosnippet>218</span>                <span class="kw">let </span>(dx, dy) = edge;
+<span data-nosnippet>219</span>                <span class="kw">let </span>bezout = dx.extgcd(dy);
+<span data-nosnippet>220</span>                <span class="kw">let </span>g = bezout.g <span class="kw">as </span>i128;
+<span data-nosnippet>221</span>                <span class="kw">let </span>(a, b) = (dx / g, dy / g);
+<span data-nosnippet>222</span>                <span class="comment">// On the primitive edge, at most one residue class mod c is integral.
+<span data-nosnippet>223</span>                </span><span class="kw">let </span>k = (-start.<span class="number">0 </span>* bezout.x - start.<span class="number">1 </span>* bezout.y - <span class="number">1</span>).rem_euclid(c) + <span class="number">1</span>;
+<span data-nosnippet>224</span>                <span class="kw">let </span>(x, y) = (start.<span class="number">0 </span>+ k * a, start.<span class="number">1 </span>+ k * b);
+<span data-nosnippet>225</span>                <span class="kw">if </span>k &lt; g &amp;&amp; x % c == <span class="number">0 </span>&amp;&amp; y % c == <span class="number">0 </span>{
+<span data-nosnippet>226</span>                    <span class="kw">let </span>len = (g - <span class="number">1 </span>- k) / c + <span class="number">1</span>;
+<span data-nosnippet>227</span>                    <span class="kw">let </span>z = <span class="self">Self</span>::power(p, a) * <span class="self">Self</span>::power(q, b);
+<span data-nosnippet>228</span>                    <span class="kw">let </span>bern = <span class="self">self</span>.weighted_bernoulli(z);
+<span data-nosnippet>229</span>                    <span class="kw">let </span>ends = <span class="self">self</span>.ends(
+<span data-nosnippet>230</span>                        [MInt::zero()],
+<span data-nosnippet>231</span>                        len,
+<span data-nosnippet>232</span>                        bern.as_ref().unwrap_or(<span class="kw-2">&amp;</span><span class="self">self</span>.bernoulli),
+<span data-nosnippet>233</span>                    );
+<span data-nosnippet>234</span>                    <span class="kw">let </span>factor = <span class="self">Self</span>::power(z, len);
+<span data-nosnippet>235</span>                    <span class="kw">let </span>row = (<span class="number">0</span>..=<span class="self">self</span>.degree)
+<span data-nosnippet>236</span>                        .map(|j| {
+<span data-nosnippet>237</span>                            <span class="self">self</span>.factorial.fact[j]
+<span data-nosnippet>238</span>                                * (factor * ends[<span class="number">0</span>][<span class="number">1</span>][j + <span class="number">1</span>] - ends[<span class="number">0</span>][<span class="number">0</span>][j + <span class="number">1</span>])
+<span data-nosnippet>239</span>                        })
+<span data-nosnippet>240</span>                        .collect();
+<span data-nosnippet>241</span>                    <span class="kw">let </span>matrix = [
+<span data-nosnippet>242</span>                        [<span class="self">Self</span>::from_i128(a), u + <span class="self">Self</span>::from_i128(x / c)],
+<span data-nosnippet>243</span>                        [<span class="self">Self</span>::from_i128(b), v + <span class="self">Self</span>::from_i128(y / c)],
+<span data-nosnippet>244</span>                    ];
+<span data-nosnippet>245</span>                    add(
+<span data-nosnippet>246</span>                        <span class="self">self</span>.linear_map(row, matrix),
+<span data-nosnippet>247</span>                        sign * <span class="self">Self</span>::power(p, x / c) * <span class="self">Self</span>::power(q, y / c),
+<span data-nosnippet>248</span>                    );
+<span data-nosnippet>249</span>                }
+<span data-nosnippet>250</span>            }
+<span data-nosnippet>251</span>            <span class="kw">if </span>start.<span class="number">0 </span>% c == <span class="number">0 </span>&amp;&amp; start.<span class="number">1 </span>% c == <span class="number">0 </span>{
+<span data-nosnippet>252</span>                <span class="kw">let </span>incoming = delta(vertex(i + n - <span class="number">1</span>), start);
+<span data-nosnippet>253</span>                <span class="kw">let </span>included = <span class="kw">if </span>turn(incoming, edge) &gt;= <span class="number">0 </span>{
+<span data-nosnippet>254</span>                    left(incoming) &amp;&amp; left(edge)
+<span data-nosnippet>255</span>                } <span class="kw">else </span>{
+<span data-nosnippet>256</span>                    left(incoming) || left(edge)
+<span data-nosnippet>257</span>                };
+<span data-nosnippet>258</span>                <span class="kw">if </span>included != closed {
+<span data-nosnippet>259</span>                    <span class="kw">let </span>(x, y) = (start.<span class="number">0 </span>/ c, start.<span class="number">1 </span>/ c);
+<span data-nosnippet>260</span>                    <span class="kw">let </span><span class="kw-2">mut </span>row = <span class="macro">vec!</span>[one; <span class="self">self</span>.degree + <span class="number">1</span>];
+<span data-nosnippet>261</span>                    <span class="kw">let </span><span class="kw-2">mut </span>power = sign * <span class="self">Self</span>::power(p, x) * <span class="self">Self</span>::power(q, y);
+<span data-nosnippet>262</span>                    <span class="kw">for </span>t <span class="kw">in </span><span class="kw-2">&amp;mut </span>row {
+<span data-nosnippet>263</span>                        <span class="kw-2">*</span>t = power;
+<span data-nosnippet>264</span>                        power <span class="kw-2">*</span>= u + <span class="self">Self</span>::from_i128(x);
+<span data-nosnippet>265</span>                    }
+<span data-nosnippet>266</span>                    power = one;
+<span data-nosnippet>267</span>                    <span class="kw">for </span>t <span class="kw">in </span>row.iter_mut().rev() {
+<span data-nosnippet>268</span>                        <span class="kw-2">*</span>t <span class="kw-2">*</span>= power;
+<span data-nosnippet>269</span>                        power <span class="kw-2">*</span>= v + <span class="self">Self</span>::from_i128(y);
+<span data-nosnippet>270</span>                    }
+<span data-nosnippet>271</span>                    add(row, one);
+<span data-nosnippet>272</span>                }
+<span data-nosnippet>273</span>            }
+<span data-nosnippet>274</span>        }
+<span data-nosnippet>275</span>        ans
+<span data-nosnippet>276</span>    }
+<span data-nosnippet>277</span>
+<span data-nosnippet>278</span>    <span class="kw">fn </span>from_i128(x: i128) -&gt; MInt&lt;M&gt; {
+<span data-nosnippet>279</span>        MInt::from(x.rem_euclid(&lt;M <span class="kw">as </span>MIntConvert&lt;usize&gt;&gt;::mod_into() <span class="kw">as </span>i128) <span class="kw">as </span>usize)
+<span data-nosnippet>280</span>    }
+<span data-nosnippet>281</span>
+<span data-nosnippet>282</span>    <span class="kw">fn </span>power(base: MInt&lt;M&gt;, exp: i128) -&gt; MInt&lt;M&gt; {
+<span data-nosnippet>283</span>        <span class="kw">if </span>base.<span class="highlight">is_one</span>() {
+<span data-nosnippet>284</span>            <span class="kw">return </span>base;
+<span data-nosnippet>285</span>        }
+<span data-nosnippet>286</span>        <span class="kw">let </span>order = &lt;M <span class="kw">as </span>MIntConvert&lt;usize&gt;&gt;::mod_into() - <span class="number">1</span>;
+<span data-nosnippet>287</span>        base.pow(exp.rem_euclid(order <span class="kw">as </span>i128) <span class="kw">as </span>usize)
+<span data-nosnippet>288</span>    }
+<span data-nosnippet>289</span>
+<span data-nosnippet>290</span>    <span class="comment">// N=1 integrates a column. N=2 takes the weighted difference at v+1 and v.
+<span data-nosnippet>291</span>    </span><span class="kw">fn </span>solve&lt;<span class="kw">const </span>N: usize&gt;(
+<span data-nosnippet>292</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>293</span>        <span class="kw-2">mut </span>n: i128,
+<span data-nosnippet>294</span>        [<span class="kw-2">mut </span>a, <span class="kw-2">mut </span>b, <span class="kw-2">mut </span>m]: [i128; <span class="number">3</span>],
+<span data-nosnippet>295</span>        <span class="kw-2">mut </span>u: [MInt&lt;M&gt;; N],
+<span data-nosnippet>296</span>        <span class="kw-2">mut </span>v: [MInt&lt;M&gt;; N],
+<span data-nosnippet>297</span>        [<span class="kw-2">mut </span>p, <span class="kw-2">mut </span>q]: [MInt&lt;M&gt;; <span class="number">2</span>],
+<span data-nosnippet>298</span>    ) -&gt; Vec&lt;MInt&lt;M&gt;&gt; {
+<span data-nosnippet>299</span>        <span class="macro">assert!</span>(m &gt; <span class="number">0 </span>&amp;&amp; !p.is_zero() &amp;&amp; !q.is_zero());
+<span data-nosnippet>300</span>        <span class="kw">let </span>q0 = q;
+<span data-nosnippet>301</span>        <span class="kw">let </span>unweighted = p.<span class="highlight">is_one</span>() &amp;&amp; q.<span class="highlight">is_one</span>();
+<span data-nosnippet>302</span>        <span class="kw">let </span><span class="kw-2">mut </span>frames = Vec::new();
+<span data-nosnippet>303</span>        <span class="kw">while </span>n &gt; <span class="number">0 </span>{
+<span data-nosnippet>304</span>            <span class="kw">let </span><span class="kw-2">mut </span>quot = a.div_euclid(m);
+<span data-nosnippet>305</span>            <span class="kw">let </span><span class="kw-2">mut </span>r = a.rem_euclid(m);
+<span data-nosnippet>306</span>            <span class="kw">let </span>t = b.div_euclid(m);
+<span data-nosnippet>307</span>            <span class="kw">let </span><span class="kw-2">mut </span>s = b.rem_euclid(m);
+<span data-nosnippet>308</span>            <span class="comment">// Round to the nearest quotient. For a negative remainder reflect
+<span data-nosnippet>309</span>            // the y axis using B_j^z(-x) = (-1)^j B_j^(1/z)(x+1)/z.
+<span data-nosnippet>310</span>            </span><span class="kw">let </span>reflect = r &gt; m - r;
+<span data-nosnippet>311</span>            <span class="kw">if </span>reflect {
+<span data-nosnippet>312</span>                quot += <span class="number">1</span>;
+<span data-nosnippet>313</span>                r = m - r;
+<span data-nosnippet>314</span>                s = m - <span class="number">1 </span>- s;
+<span data-nosnippet>315</span>            }
+<span data-nosnippet>316</span>            <span class="kw">let </span>h = ((r <span class="kw">as </span>u128 * (n - <span class="number">1</span>) <span class="kw">as </span>u128 + s <span class="kw">as </span>u128) / m <span class="kw">as </span>u128) <span class="kw">as </span>i128;
+<span data-nosnippet>317</span>            <span class="kw">let </span>slope = <span class="self">Self</span>::from_i128(quot);
+<span data-nosnippet>318</span>            <span class="kw">let </span>shift = <span class="self">Self</span>::from_i128(t);
+<span data-nosnippet>319</span>            <span class="kw">let </span>pos = std::array::from_fn(|i| {
+<span data-nosnippet>320</span>                <span class="kw">let </span>y = v[i] + shift - slope * u[i];
+<span data-nosnippet>321</span>                <span class="kw">if </span>reflect { MInt::one() - y } <span class="kw">else </span>{ y }
+<span data-nosnippet>322</span>            });
+<span data-nosnippet>323</span>            <span class="kw">let </span><a href="../algebra/magma.rs.html#151">base</a> = p * <span class="self">Self</span>::power(q, quot);
+<span data-nosnippet>324</span>            <span class="kw">let </span>factor = <span class="self">Self</span>::power(q, t - i128::from(reflect));
+<span data-nosnippet>325</span>            <span class="kw">if </span>reflect &amp;&amp; !q.<span class="highlight">is_one</span>() {
+<span data-nosnippet>326</span>                q = q.inv();
+<span data-nosnippet>327</span>            }
+<span data-nosnippet>328</span>            <span class="kw">let </span>corner = <span class="self">Self</span>::power(base, n) * <span class="self">Self</span>::power(q, h);
+<span data-nosnippet>329</span>            frames.push((n, h, u, pos, q, slope, factor, corner, reflect));
+<span data-nosnippet>330</span>            (n, a, b, m) = (h, m, m - s + r - <span class="number">1</span>, r);
+<span data-nosnippet>331</span>            (u, v) = (pos, u);
+<span data-nosnippet>332</span>            (p, q) = (q, base);
+<span data-nosnippet>333</span>        }
+<span data-nosnippet>334</span>        <span class="kw">let </span>d = <span class="self">self</span>.degree;
+<span data-nosnippet>335</span>        <span class="kw">let </span><span class="kw-2">mut </span>row = <span class="macro">vec!</span>[MInt::zero(); d + <span class="number">2</span>];
+<span data-nosnippet>336</span>        <span class="kw">let </span><span class="kw-2">mut </span>next = <span class="prelude-val">None</span>;
+<span data-nosnippet>337</span>        <span class="kw">let </span><span class="kw-2">mut </span>kernel = <span class="self">self</span>.weighted_bernoulli(q);
+<span data-nosnippet>338</span>        <span class="kw">for </span>(n, h, u, pos, q, slope, factor, corner, reflect) <span class="kw">in </span>frames.into_iter().rev() {
+<span data-nosnippet>339</span>            <span class="kw">let </span>x = <span class="self">self</span>.ends(u, n, kernel.as_ref().unwrap_or(<span class="kw-2">&amp;</span><span class="self">self</span>.bernoulli));
+<span data-nosnippet>340</span>            kernel = <span class="self">self</span>.weighted_bernoulli(q);
+<span data-nosnippet>341</span>            <span class="kw">let </span>y = next
+<span data-nosnippet>342</span>                .take()
+<span data-nosnippet>343</span>                .unwrap_or_else(|| <span class="self">self</span>.ends(pos, h, kernel.as_ref().unwrap_or(<span class="kw-2">&amp;</span><span class="self">self</span>.bernoulli)));
+<span data-nosnippet>344</span>            <span class="comment">// The parent's x base is q or 1/q. B^(1/q)(z) = B^q(-z) - z.
+<span data-nosnippet>345</span>            </span><span class="kw">if </span>reflect &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>bern) = kernel.take() {
+<span data-nosnippet>346</span>                <span class="kw">for </span>x <span class="kw">in </span>bern.poly.iter_mut().skip(<span class="number">1</span>).step_by(<span class="number">2</span>) {
+<span data-nosnippet>347</span>                    <span class="kw-2">*</span>x = -<span class="kw-2">*</span>x;
+<span data-nosnippet>348</span>                }
+<span data-nosnippet>349</span>                bern.poly[<span class="number">1</span>] -= MInt::one();
+<span data-nosnippet>350</span>                kernel = <span class="prelude-val">Some</span>(<span class="self">Self</span>::multiplier(bern.poly));
+<span data-nosnippet>351</span>            }
+<span data-nosnippet>352</span>            <span class="comment">// Store k! Q[k,d+1-k], using z exp(vz)/(q exp(z)-1) on the y axis.
+<span data-nosnippet>353</span>            // Reflecting the missing staircase subtracts the child's transposed row.
+<span data-nosnippet>354</span>            </span><span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..=d + <span class="number">1 </span>{
+<span data-nosnippet>355</span>                <span class="kw">let </span>l = d + <span class="number">1 </span>- k;
+<span data-nosnippet>356</span>                <span class="kw">let </span>boundary =
+<span data-nosnippet>357</span>                    |i: usize| corner * x[i][<span class="number">1</span>][k + <span class="number">1</span>] * y[i][<span class="number">1</span>][l] - x[i][<span class="number">0</span>][k + <span class="number">1</span>] * y[i][<span class="number">0</span>][l];
+<span data-nosnippet>358</span>                <span class="kw">let </span><span class="kw-2">mut </span>val = <span class="kw">if </span>N == <span class="number">1 </span>{
+<span data-nosnippet>359</span>                    boundary(<span class="number">0</span>)
+<span data-nosnippet>360</span>                } <span class="kw">else </span>{
+<span data-nosnippet>361</span>                    q0 * boundary(<span class="number">1</span>) - boundary(<span class="number">0</span>)
+<span data-nosnippet>362</span>                };
+<span data-nosnippet>363</span>                <span class="kw">if </span>l &gt; <span class="number">0 </span>{
+<span data-nosnippet>364</span>                    val -= row[l - <span class="number">1</span>] * <span class="self">self</span>.factorial.inv_fact[l - <span class="number">1</span>];
+<span data-nosnippet>365</span>                }
+<span data-nosnippet>366</span>                <span class="kw">let </span>f = <span class="kw">if </span>reflect &amp;&amp; l % <span class="number">2 </span>== <span class="number">1 </span>{
+<span data-nosnippet>367</span>                    -factor
+<span data-nosnippet>368</span>                } <span class="kw">else </span>{
+<span data-nosnippet>369</span>                    factor
+<span data-nosnippet>370</span>                };
+<span data-nosnippet>371</span>                row[l] = val * <span class="self">self</span>.factorial.fact[k] * f;
+<span data-nosnippet>372</span>            }
+<span data-nosnippet>373</span>            row = <span class="self">self</span>.shear(row, slope);
+<span data-nosnippet>374</span>            row.reverse();
+<span data-nosnippet>375</span>            <span class="kw">if </span>unweighted {
+<span data-nosnippet>376</span>                next = <span class="prelude-val">Some</span>(x);
+<span data-nosnippet>377</span>            }
+<span data-nosnippet>378</span>        }
+<span data-nosnippet>379</span>        row.truncate(d + <span class="number">1</span>);
+<span data-nosnippet>380</span>        <span class="kw">for </span>(x, <span class="kw-2">&amp;</span>f) <span class="kw">in </span>row.iter_mut().rev().zip(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial.fact) {
+<span data-nosnippet>381</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= f;
+<span data-nosnippet>382</span>        }
+<span data-nosnippet>383</span>        row
+<span data-nosnippet>384</span>    }
+<span data-nosnippet>385</span>
+<span data-nosnippet>386</span>    <span class="kw">fn </span>weighted_bernoulli(<span class="kw-2">&amp;</span><span class="self">self</span>, base: MInt&lt;M&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;Multiplier&lt;MInt&lt;M&gt;, C::F&gt;&gt; {
+<span data-nosnippet>387</span>        (!base.<span class="highlight">is_one</span>()).then(|| {
+<span data-nosnippet>388</span>            <span class="kw">let </span><span class="kw-2">mut </span>den = <span class="self">self</span>.factorial.inv_fact[..<span class="self">self</span>.degree + <span class="number">2</span>].to_vec();
+<span data-nosnippet>389</span>            <span class="kw">for </span>t <span class="kw">in </span><span class="kw-2">&amp;mut </span>den {
+<span data-nosnippet>390</span>                <span class="kw-2">*</span>t <span class="kw-2">*</span>= base;
+<span data-nosnippet>391</span>            }
+<span data-nosnippet>392</span>            den[<span class="number">0</span>] -= MInt::one();
+<span data-nosnippet>393</span>            <span class="kw">let </span><span class="kw-2">mut </span>inv = FormalPowerSeries::&lt;<span class="kw">_</span>, C&gt;::from_vec(den)
+<span data-nosnippet>394</span>                .inv(<span class="self">self</span>.degree + <span class="number">2</span>)
+<span data-nosnippet>395</span>                .data;
+<span data-nosnippet>396</span>            inv.insert(<span class="number">0</span>, MInt::zero());
+<span data-nosnippet>397</span>            <span class="self">Self</span>::multiplier(inv)
+<span data-nosnippet>398</span>        })
+<span data-nosnippet>399</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[18,18],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1209&#34;,&#34;line 1209&#34;],[[19,19],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1210&#34;,&#34;line 1210&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/formal_power_series_impls.rs (<a href="../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1209">line 1209</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1191</span>    <span class="kw">pub fn </span>solve_sparse_differential2(
 <span data-nosnippet>1192</span>        p: <span class="kw-2">&amp;</span><span class="self">Self</span>,
 <span data-nosnippet>1193</span>        q: <span class="kw-2">&amp;</span><span class="self">Self</span>,
 <span data-nosnippet>1194</span>        x: <span class="kw-2">&amp;</span><span class="self">Self</span>,

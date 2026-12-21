@@ -948,293 +948,368 @@
 <span data-nosnippet>864</span>            data.clone_from_slice(<span class="kw-2">&amp;</span>c[..p]);
 <span data-nosnippet>865</span>        }
 <span data-nosnippet>866</span>        res
-<span data-nosnippet>867</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../src/competitive/math/floor_sum.rs.html#173&#34;,&#34;line 173&#34;],[[6,6],&#34;../../src/competitive/math/floor_sum.rs.html#178&#34;,&#34;line 178&#34;],[[12,12],&#34;../../src/competitive/math/floor_sum.rs.html#184&#34;,&#34;line 184&#34;],[[13,13],&#34;../../src/competitive/math/floor_sum.rs.html#185&#34;,&#34;line 185&#34;],[[26,26],&#34;../../src/competitive/math/floor_sum.rs.html#198&#34;,&#34;line 198&#34;],[[43,43],&#34;../../src/competitive/math/floor_sum.rs.html#215&#34;,&#34;line 215&#34;],[[44,44],&#34;../../src/competitive/math/floor_sum.rs.html#216&#34;,&#34;line 216&#34;],[[107,107],&#34;../../src/competitive/math/floor_sum.rs.html#279&#34;,&#34;line 279&#34;],[[108,108],&#34;../../src/competitive/math/floor_sum.rs.html#280&#34;,&#34;line 280&#34;],[[109,109],&#34;../../src/competitive/math/floor_sum.rs.html#281&#34;,&#34;line 281&#34;],[[258,258],&#34;../../src/competitive/math/floor_sum.rs.html#430&#34;,&#34;line 430&#34;],[[284,284],&#34;../../src/competitive/math/floor_sum.rs.html#456&#34;,&#34;line 456&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_sum.rs (<a href="../../src/competitive/math/floor_sum.rs.html#173">line 173</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>172</span>    <span class="kw">fn </span>to_x() -&gt; FloorSumData&lt;R, X, Y&gt; {
-<span data-nosnippet>173</span>        <span class="kw">let </span><span class="kw-2">mut </span>dp = <span class="macro">array!</span>[<span class="macro">array!</span>[<span class="highlight focus">R::zero</span>(); Y]; X];
-<span data-nosnippet>174</span>        dp[<span class="number">0</span>][<span class="number">0</span>] = R::one();
-<span data-nosnippet>175</span>        FloorSumData {
-<span data-nosnippet>176</span>            dp,
-<span data-nosnippet>177</span>            dx: R::one(),
-<span data-nosnippet>178</span>            dy: <span class="highlight">R::zero</span>(),
-<span data-nosnippet>179</span>            _marker: PhantomData,
-<span data-nosnippet>180</span>        }
-<span data-nosnippet>181</span>    }
-<span data-nosnippet>182</span>    <span class="kw">fn </span>to_y() -&gt; FloorSumData&lt;R, X, Y&gt; {
-<span data-nosnippet>183</span>        FloorSumData {
-<span data-nosnippet>184</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[<span class="highlight">R::zero</span>(); Y]; X],
-<span data-nosnippet>185</span>            dx: <span class="highlight">R::zero</span>(),
-<span data-nosnippet>186</span>            dy: R::one(),
-<span data-nosnippet>187</span>            _marker: PhantomData,
-<span data-nosnippet>188</span>        }
-<span data-nosnippet>189</span>    }
-<span data-nosnippet>190</span>}
-<span data-nosnippet>191</span>
-<span data-nosnippet>192</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; FloorSum&lt;R, X, Y&gt;
-<span data-nosnippet>193</span><span class="kw">where
-<span data-nosnippet>194</span>    </span>R: Ring&lt;Additive: Invertible&gt;,
-<span data-nosnippet>195</span>{
-<span data-nosnippet>196</span>    <span class="kw">fn </span>offset(x: i64, y: i64) -&gt; FloorSumData&lt;R, X, Y&gt; {
-<span data-nosnippet>197</span>        FloorSumData {
-<span data-nosnippet>198</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[<span class="highlight">R::zero</span>(); Y]; X],
-<span data-nosnippet>199</span>            dx: R::Additive::signed_pow(R::one(), x),
-<span data-nosnippet>200</span>            dy: R::Additive::signed_pow(R::one(), y),
-<span data-nosnippet>201</span>            _marker: PhantomData,
-<span data-nosnippet>202</span>        }
-<span data-nosnippet>203</span>    }
-<span data-nosnippet>204</span>}
-<span data-nosnippet>205</span>
-<span data-nosnippet>206</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Magma <span class="kw">for </span>FloorSum&lt;R, X, Y&gt;
-<span data-nosnippet>207</span><span class="kw">where
-<span data-nosnippet>208</span>    </span>R: SemiRing,
-<span data-nosnippet>209</span>{
-<span data-nosnippet>210</span>    <span class="kw">type </span>T = FloorSumData&lt;R, X, Y&gt;;
+<span data-nosnippet>867</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../src/competitive/math/floor_sum.rs.html#120&#34;,&#34;line 120&#34;],[[6,6],&#34;../../src/competitive/math/floor_sum.rs.html#125&#34;,&#34;line 125&#34;],[[12,12],&#34;../../src/competitive/math/floor_sum.rs.html#131&#34;,&#34;line 131&#34;],[[13,13],&#34;../../src/competitive/math/floor_sum.rs.html#132&#34;,&#34;line 132&#34;],[[26,26],&#34;../../src/competitive/math/floor_sum.rs.html#145&#34;,&#34;line 145&#34;],[[99,99],&#34;../../src/competitive/math/floor_sum.rs.html#218&#34;,&#34;line 218&#34;],[[100,100],&#34;../../src/competitive/math/floor_sum.rs.html#219&#34;,&#34;line 219&#34;],[[101,101],&#34;../../src/competitive/math/floor_sum.rs.html#220&#34;,&#34;line 220&#34;],[[326,326],&#34;../../src/competitive/math/floor_sum.rs.html#445&#34;,&#34;line 445&#34;],[[359,359],&#34;../../src/competitive/math/floor_sum.rs.html#478&#34;,&#34;line 478&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_sum.rs (<a href="../../src/competitive/math/floor_sum.rs.html#120">line 120</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>119</span>    <span class="kw">fn </span>to_x() -&gt; FloorSumData&lt;R, X, Y&gt; {
+<span data-nosnippet>120</span>        <span class="kw">let </span><span class="kw-2">mut </span>dp = <span class="macro">array!</span>[<span class="macro">array!</span>[<span class="highlight focus">R::zero</span>(); Y]; X];
+<span data-nosnippet>121</span>        dp[<span class="number">0</span>][<span class="number">0</span>] = R::one();
+<span data-nosnippet>122</span>        FloorSumData {
+<span data-nosnippet>123</span>            dp,
+<span data-nosnippet>124</span>            dx: R::one(),
+<span data-nosnippet>125</span>            dy: <span class="highlight">R::zero</span>(),
+<span data-nosnippet>126</span>            _marker: PhantomData,
+<span data-nosnippet>127</span>        }
+<span data-nosnippet>128</span>    }
+<span data-nosnippet>129</span>    <span class="kw">fn </span>to_y() -&gt; FloorSumData&lt;R, X, Y&gt; {
+<span data-nosnippet>130</span>        FloorSumData {
+<span data-nosnippet>131</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[<span class="highlight">R::zero</span>(); Y]; X],
+<span data-nosnippet>132</span>            dx: <span class="highlight">R::zero</span>(),
+<span data-nosnippet>133</span>            dy: R::one(),
+<span data-nosnippet>134</span>            _marker: PhantomData,
+<span data-nosnippet>135</span>        }
+<span data-nosnippet>136</span>    }
+<span data-nosnippet>137</span>}
+<span data-nosnippet>138</span>
+<span data-nosnippet>139</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; FloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>140</span><span class="kw">where
+<span data-nosnippet>141</span>    </span>R: Ring&lt;Additive: Invertible&gt;,
+<span data-nosnippet>142</span>{
+<span data-nosnippet>143</span>    <span class="kw">fn </span>offset(x: i64, y: i64) -&gt; FloorSumData&lt;R, X, Y&gt; {
+<span data-nosnippet>144</span>        FloorSumData {
+<span data-nosnippet>145</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[<span class="highlight">R::zero</span>(); Y]; X],
+<span data-nosnippet>146</span>            dx: R::Additive::signed_pow(R::one(), x),
+<span data-nosnippet>147</span>            dy: R::Additive::signed_pow(R::one(), y),
+<span data-nosnippet>148</span>            _marker: PhantomData,
+<span data-nosnippet>149</span>        }
+<span data-nosnippet>150</span>    }
+<span data-nosnippet>151</span>}
+<span data-nosnippet>152</span>
+<span data-nosnippet>153</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; FloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>154</span><span class="kw">where
+<span data-nosnippet>155</span>    </span>R: SemiRing,
+<span data-nosnippet>156</span>{
+<span data-nosnippet>157</span>    <span class="kw">fn </span>append(
+<span data-nosnippet>158</span>        a: <span class="kw-2">&amp;</span>FloorSumData&lt;R, X, Y&gt;,
+<span data-nosnippet>159</span>        b: <span class="kw-2">&amp;</span>FloorSumData&lt;R, X, Y&gt;,
+<span data-nosnippet>160</span>        weight: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>R::T&gt;,
+<span data-nosnippet>161</span>    ) -&gt; FloorSumData&lt;R, X, Y&gt; {
+<span data-nosnippet>162</span>        <span class="kw">let </span><span class="kw-2">mut </span>dp = b.dp.clone();
+<span data-nosnippet>163</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(p) = weight {
+<span data-nosnippet>164</span>            <span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>dp {
+<span data-nosnippet>165</span>                <span class="kw">for </span>x <span class="kw">in </span>row {
+<span data-nosnippet>166</span>                    R::mul_assign(x, p);
+<span data-nosnippet>167</span>                }
+<span data-nosnippet>168</span>            }
+<span data-nosnippet>169</span>        }
+<span data-nosnippet>170</span>        <span class="comment">// Pascal's recurrence applies the binomial shifts by dy and dx in place.
+<span data-nosnippet>171</span>        </span><span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>dp {
+<span data-nosnippet>172</span>            <span class="kw">for </span>start <span class="kw">in </span><span class="number">1</span>..Y {
+<span data-nosnippet>173</span>                <span class="kw">for </span>j <span class="kw">in </span>(start..Y).rev() {
+<span data-nosnippet>174</span>                    <span class="kw">let </span>term = R::mul(<span class="kw-2">&amp;</span>row[j - <span class="number">1</span>], <span class="kw-2">&amp;</span>a.dy);
+<span data-nosnippet>175</span>                    R::add_assign(<span class="kw-2">&amp;mut </span>row[j], <span class="kw-2">&amp;</span>term);
+<span data-nosnippet>176</span>                }
+<span data-nosnippet>177</span>            }
+<span data-nosnippet>178</span>        }
+<span data-nosnippet>179</span>        <span class="kw">for </span>start <span class="kw">in </span><span class="number">1</span>..X {
+<span data-nosnippet>180</span>            <span class="kw">for </span>i <span class="kw">in </span>(start..X).rev() {
+<span data-nosnippet>181</span>                <span class="kw">let </span>(lo, hi) = dp.split_at_mut(i);
+<span data-nosnippet>182</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>hi[<span class="number">0</span>].iter_mut().zip(<span class="kw-2">&amp;</span>lo[i - <span class="number">1</span>]) {
+<span data-nosnippet>183</span>                    R::add_assign(x, <span class="kw-2">&amp;</span>R::mul(y, <span class="kw-2">&amp;</span>a.dx));
+<span data-nosnippet>184</span>                }
+<span data-nosnippet>185</span>            }
+<span data-nosnippet>186</span>        }
+<span data-nosnippet>187</span>        <span class="kw">for </span>(row, other) <span class="kw">in </span>dp.iter_mut().zip(<span class="kw-2">&amp;</span>a.dp) {
+<span data-nosnippet>188</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>row.iter_mut().zip(other) {
+<span data-nosnippet>189</span>                R::add_assign(x, y);
+<span data-nosnippet>190</span>            }
+<span data-nosnippet>191</span>        }
+<span data-nosnippet>192</span>        FloorSumData {
+<span data-nosnippet>193</span>            dp,
+<span data-nosnippet>194</span>            dx: R::add(<span class="kw-2">&amp;</span>a.dx, <span class="kw-2">&amp;</span>b.dx),
+<span data-nosnippet>195</span>            dy: R::add(<span class="kw-2">&amp;</span>a.dy, <span class="kw-2">&amp;</span>b.dy),
+<span data-nosnippet>196</span>            _marker: PhantomData,
+<span data-nosnippet>197</span>        }
+<span data-nosnippet>198</span>    }
+<span data-nosnippet>199</span>}
+<span data-nosnippet>200</span>
+<span data-nosnippet>201</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Magma <span class="kw">for </span>FloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>202</span><span class="kw">where
+<span data-nosnippet>203</span>    </span>R: SemiRing,
+<span data-nosnippet>204</span>{
+<span data-nosnippet>205</span>    <span class="kw">type </span>T = FloorSumData&lt;R, X, Y&gt;;
+<span data-nosnippet>206</span>
+<span data-nosnippet>207</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>208</span>        <span class="self">Self</span>::append(a, b, <span class="prelude-val">None</span>)
+<span data-nosnippet>209</span>    }
+<span data-nosnippet>210</span>}
 <span data-nosnippet>211</span>
-<span data-nosnippet>212</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>213</span>        <span class="kw">let </span><span class="kw-2">mut </span>a = a.clone();
-<span data-nosnippet>214</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = b.clone();
-<span data-nosnippet>215</span>        <span class="kw">let </span><span class="kw-2">mut </span>pow_x = <span class="macro">array!</span>[<span class="highlight">R::zero</span>(); X];
-<span data-nosnippet>216</span>        <span class="kw">let </span><span class="kw-2">mut </span>pow_y = <span class="macro">array!</span>[<span class="highlight">R::zero</span>(); Y];
-<span data-nosnippet>217</span>        pow_x[<span class="number">0</span>] = R::one();
-<span data-nosnippet>218</span>        pow_y[<span class="number">0</span>] = R::one();
-<span data-nosnippet>219</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..X {
-<span data-nosnippet>220</span>            pow_x[i] = R::mul(<span class="kw-2">&amp;</span>pow_x[i - <span class="number">1</span>], <span class="kw-2">&amp;</span>a.dx);
-<span data-nosnippet>221</span>        }
-<span data-nosnippet>222</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">1</span>..Y {
-<span data-nosnippet>223</span>            pow_y[j] = R::mul(<span class="kw-2">&amp;</span>pow_y[j - <span class="number">1</span>], <span class="kw-2">&amp;</span>a.dy);
-<span data-nosnippet>224</span>        }
-<span data-nosnippet>225</span>        <span class="macro">macro_rules!</span> go {
-<span data-nosnippet>226</span>            (<span class="macro-nonterminal">$N</span>:ident) =&gt; {
-<span data-nosnippet>227</span>                <span class="kw">let </span><span class="kw-2">mut </span>comb = <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); <span class="macro-nonterminal">$N</span>]; <span class="macro-nonterminal">$N</span>];
-<span data-nosnippet>228</span>                comb[<span class="number">0</span>][<span class="number">0</span>] = R::one();
-<span data-nosnippet>229</span>                <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>230</span>                <span class="kw">while </span>i + <span class="number">1 </span>&lt; <span class="macro-nonterminal">$N </span>{
-<span data-nosnippet>231</span>                    <span class="kw">let </span><span class="kw-2">mut </span>j = <span class="number">0</span>;
-<span data-nosnippet>232</span>                    <span class="kw">while </span>j &lt;= i {
-<span data-nosnippet>233</span>                        <span class="kw">let </span>x = comb[i][j].clone();
-<span data-nosnippet>234</span>                        R::add_assign(<span class="kw-2">&amp;mut </span>comb[i + <span class="number">1</span>][j], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>235</span>                        R::add_assign(<span class="kw-2">&amp;mut </span>comb[i + <span class="number">1</span>][j + <span class="number">1</span>], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>236</span>                        j += <span class="number">1</span>;
-<span data-nosnippet>237</span>                    }
-<span data-nosnippet>238</span>                    i += <span class="number">1</span>;
-<span data-nosnippet>239</span>                }
-<span data-nosnippet>240</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..X {
-<span data-nosnippet>241</span>                    <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..Y).rev() {
-<span data-nosnippet>242</span>                        <span class="kw">for </span>k <span class="kw">in </span>j + <span class="number">1</span>..Y {
-<span data-nosnippet>243</span>                            <span class="kw">let </span><span class="kw-2">mut </span>x = b.dp[i][j].clone();
-<span data-nosnippet>244</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>comb[k][j]);
-<span data-nosnippet>245</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>pow_y[k - j]);
-<span data-nosnippet>246</span>                            R::add_assign(<span class="kw-2">&amp;mut </span>b.dp[i][k], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>247</span>                        }
-<span data-nosnippet>248</span>                    }
-<span data-nosnippet>249</span>                }
-<span data-nosnippet>250</span>                <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..Y {
-<span data-nosnippet>251</span>                    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..X).rev() {
-<span data-nosnippet>252</span>                        <span class="kw">for </span>k <span class="kw">in </span>i..X {
-<span data-nosnippet>253</span>                            <span class="kw">let </span><span class="kw-2">mut </span>x = b.dp[i][j].clone();
-<span data-nosnippet>254</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>comb[k][i]);
-<span data-nosnippet>255</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>pow_x[k - i]);
-<span data-nosnippet>256</span>                            R::add_assign(<span class="kw-2">&amp;mut </span>a.dp[k][j], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>257</span>                        }
-<span data-nosnippet>258</span>                    }
-<span data-nosnippet>259</span>                }
-<span data-nosnippet>260</span>            };
+<span data-nosnippet>212</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Unital <span class="kw">for </span>FloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>213</span><span class="kw">where
+<span data-nosnippet>214</span>    </span>R: SemiRing,
+<span data-nosnippet>215</span>{
+<span data-nosnippet>216</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>217</span>        FloorSumData {
+<span data-nosnippet>218</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[<span class="highlight">R::zero</span>(); Y]; X],
+<span data-nosnippet>219</span>            dx: <span class="highlight">R::zero</span>(),
+<span data-nosnippet>220</span>            dy: <span class="highlight">R::zero</span>(),
+<span data-nosnippet>221</span>            _marker: PhantomData,
+<span data-nosnippet>222</span>        }
+<span data-nosnippet>223</span>    }
+<span data-nosnippet>224</span>}
+<span data-nosnippet>225</span>
+<span data-nosnippet>226</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Associative <span class="kw">for </span>FloorSum&lt;R, X, Y&gt; <span class="kw">where </span>R: SemiRing {}
+<span data-nosnippet>227</span>
+<span data-nosnippet>228</span><span class="doccomment">/// Path of n horizontal x steps. At column i the height is floor((a*i+b)/m),
+<span data-nosnippet>229</span>/// reached by y steps before the next x (also at i=n). Requires m&gt;0 and a*n+b to fit in U.
+<span data-nosnippet>230</span></span><span class="kw">pub fn </span>floor_monoid_product&lt;M, U&gt;(
+<span data-nosnippet>231</span>    <span class="kw-2">mut </span>x: M::T,
+<span data-nosnippet>232</span>    <span class="kw-2">mut </span>y: M::T,
+<span data-nosnippet>233</span>    <span class="kw-2">mut </span>n: U,
+<span data-nosnippet>234</span>    <span class="kw-2">mut </span>a: U,
+<span data-nosnippet>235</span>    <span class="kw-2">mut </span>b: U,
+<span data-nosnippet>236</span>    <span class="kw-2">mut </span>m: U,
+<span data-nosnippet>237</span>) -&gt; M::T
+<span data-nosnippet>238</span><span class="kw">where
+<span data-nosnippet>239</span>    </span>M: Monoid,
+<span data-nosnippet>240</span>    U: Unsigned + ExpBits,
+<span data-nosnippet>241</span>{
+<span data-nosnippet>242</span>    <span class="kw">let </span><span class="kw-2">mut </span>c = (a * n + b) / m;
+<span data-nosnippet>243</span>    <span class="kw">let </span><span class="kw-2">mut </span>pre = M::unit();
+<span data-nosnippet>244</span>    <span class="kw">let </span><span class="kw-2">mut </span>suf = M::unit();
+<span data-nosnippet>245</span>    <span class="kw">loop </span>{
+<span data-nosnippet>246</span>        <span class="kw">let </span>(p, q) = (a / m, b / m);
+<span data-nosnippet>247</span>        a %= m;
+<span data-nosnippet>248</span>        b %= m;
+<span data-nosnippet>249</span>        <span class="kw">let </span>append = |z: <span class="kw-2">&amp;mut </span>M::T, k: U| {
+<span data-nosnippet>250</span>            <span class="kw">if </span>k == U::one() {
+<span data-nosnippet>251</span>                <span class="kw-2">*</span>z = M::operate(z, <span class="kw-2">&amp;</span>y);
+<span data-nosnippet>252</span>            } <span class="kw">else if </span>k != U::zero() {
+<span data-nosnippet>253</span>                <span class="kw-2">*</span>z = M::operate(z, <span class="kw-2">&amp;</span>M::pow(y.clone(), k));
+<span data-nosnippet>254</span>            }
+<span data-nosnippet>255</span>        };
+<span data-nosnippet>256</span>        append(<span class="kw-2">&amp;mut </span>x, p);
+<span data-nosnippet>257</span>        append(<span class="kw-2">&amp;mut </span>pre, q);
+<span data-nosnippet>258</span>        c -= p * n + q;
+<span data-nosnippet>259</span>        <span class="kw">if </span>c == U::zero() {
+<span data-nosnippet>260</span>            <span class="kw">break</span>;
 <span data-nosnippet>261</span>        }
-<span data-nosnippet>262</span>        <span class="kw">if </span>X &lt;= Y {
-<span data-nosnippet>263</span>            <span class="macro">go!</span>(Y);
-<span data-nosnippet>264</span>        } <span class="kw">else </span>{
-<span data-nosnippet>265</span>            <span class="macro">go!</span>(X);
-<span data-nosnippet>266</span>        }
-<span data-nosnippet>267</span>        R::add_assign(<span class="kw-2">&amp;mut </span>a.dx, <span class="kw-2">&amp;</span>b.dx);
-<span data-nosnippet>268</span>        R::add_assign(<span class="kw-2">&amp;mut </span>a.dy, <span class="kw-2">&amp;</span>b.dy);
-<span data-nosnippet>269</span>        a
-<span data-nosnippet>270</span>    }
-<span data-nosnippet>271</span>}
-<span data-nosnippet>272</span>
-<span data-nosnippet>273</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Unital <span class="kw">for </span>FloorSum&lt;R, X, Y&gt;
-<span data-nosnippet>274</span><span class="kw">where
-<span data-nosnippet>275</span>    </span>R: SemiRing,
-<span data-nosnippet>276</span>{
-<span data-nosnippet>277</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>278</span>        FloorSumData {
-<span data-nosnippet>279</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[<span class="highlight">R::zero</span>(); Y]; X],
-<span data-nosnippet>280</span>            dx: <span class="highlight">R::zero</span>(),
-<span data-nosnippet>281</span>            dy: <span class="highlight">R::zero</span>(),
-<span data-nosnippet>282</span>            _marker: PhantomData,
-<span data-nosnippet>283</span>        }
-<span data-nosnippet>284</span>    }
-<span data-nosnippet>285</span>}
-<span data-nosnippet>286</span>
-<span data-nosnippet>287</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Associative <span class="kw">for </span>FloorSum&lt;R, X, Y&gt; <span class="kw">where </span>R: SemiRing {}
-<span data-nosnippet>288</span>
-<span data-nosnippet>289</span><span class="doccomment">/// Path of n horizontal x steps. At column i the height is floor((a*i+b)/m),
-<span data-nosnippet>290</span>/// reached by y steps before the next x (also at i=n). Requires m&gt;0 and a*n+b to fit in U.
-<span data-nosnippet>291</span></span><span class="kw">pub fn </span>floor_monoid_product&lt;M, U&gt;(
-<span data-nosnippet>292</span>    <span class="kw-2">mut </span>x: M::T,
-<span data-nosnippet>293</span>    <span class="kw-2">mut </span>y: M::T,
-<span data-nosnippet>294</span>    <span class="kw-2">mut </span>n: U,
-<span data-nosnippet>295</span>    <span class="kw-2">mut </span>a: U,
-<span data-nosnippet>296</span>    <span class="kw-2">mut </span>b: U,
-<span data-nosnippet>297</span>    <span class="kw-2">mut </span>m: U,
-<span data-nosnippet>298</span>) -&gt; M::T
-<span data-nosnippet>299</span><span class="kw">where
-<span data-nosnippet>300</span>    </span>M: Monoid,
-<span data-nosnippet>301</span>    U: Unsigned + ExpBits,
-<span data-nosnippet>302</span>{
-<span data-nosnippet>303</span>    <span class="kw">let </span><span class="kw-2">mut </span>c = (a * n + b) / m;
-<span data-nosnippet>304</span>    <span class="kw">let </span><span class="kw-2">mut </span>pre = M::unit();
-<span data-nosnippet>305</span>    <span class="kw">let </span><span class="kw-2">mut </span>suf = M::unit();
-<span data-nosnippet>306</span>    <span class="kw">loop </span>{
-<span data-nosnippet>307</span>        <span class="kw">let </span>(p, q) = (a / m, b / m);
-<span data-nosnippet>308</span>        a %= m;
-<span data-nosnippet>309</span>        b %= m;
-<span data-nosnippet>310</span>        x = M::operate(<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>M::pow(y.clone(), p));
-<span data-nosnippet>311</span>        pre = M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>M::pow(y.clone(), q));
-<span data-nosnippet>312</span>        c -= p * n + q;
-<span data-nosnippet>313</span>        <span class="kw">if </span>c == U::zero() {
-<span data-nosnippet>314</span>            <span class="kw">break</span>;
-<span data-nosnippet>315</span>        }
-<span data-nosnippet>316</span>        <span class="kw">let </span>d = (m * c - b - U::one()) / a + U::one();
-<span data-nosnippet>317</span>        suf = M::operate(<span class="kw-2">&amp;</span>y, <span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>M::pow(x.clone(), n - d), <span class="kw-2">&amp;</span>suf));
-<span data-nosnippet>318</span>        <span class="comment">// Take the first x step here instead of adding a to the next intercept.
-<span data-nosnippet>319</span>        </span>pre = M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>320</span>        b = m - b - U::one();
-<span data-nosnippet>321</span>        n = c - U::one();
-<span data-nosnippet>322</span>        c = d - U::one();
-<span data-nosnippet>323</span>        swap(<span class="kw-2">&amp;mut </span>m, <span class="kw-2">&amp;mut </span>a);
-<span data-nosnippet>324</span>        swap(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;mut </span>y);
-<span data-nosnippet>325</span>    }
-<span data-nosnippet>326</span>    x = M::pow(x.clone(), n);
-<span data-nosnippet>327</span>    M::operate(<span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>x), <span class="kw-2">&amp;</span>suf)
-<span data-nosnippet>328</span>}
-<span data-nosnippet>329</span>
-<span data-nosnippet>330</span><span class="doccomment">/// $$\sum_{i=0}^{n-1}i^X\left\lfloor\frac{a\times i+b}{m}\right\rfloor^Y$$
-<span data-nosnippet>331</span>/// Requires m&gt;0 and a*n+b to fit in u64.
-<span data-nosnippet>332</span></span><span class="kw">pub fn </span>floor_sum_polynomial&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
-<span data-nosnippet>333</span>    n: u64,
-<span data-nosnippet>334</span>    a: u64,
-<span data-nosnippet>335</span>    b: u64,
-<span data-nosnippet>336</span>    m: u64,
-<span data-nosnippet>337</span>) -&gt; [[T; Y]; X]
-<span data-nosnippet>338</span><span class="kw">where
-<span data-nosnippet>339</span>    </span>T: DotProduct + One,
-<span data-nosnippet>340</span>{
-<span data-nosnippet>341</span>    <span class="macro">debug_assert!</span>(a == <span class="number">0 </span>|| n &lt;= (u64::MAX - b) / a);
-<span data-nosnippet>342</span>    floor_monoid_product::&lt;FloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
-<span data-nosnippet>343</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x(),
-<span data-nosnippet>344</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y(),
-<span data-nosnippet>345</span>        n,
-<span data-nosnippet>346</span>        a,
-<span data-nosnippet>347</span>        b,
-<span data-nosnippet>348</span>        m,
-<span data-nosnippet>349</span>    )
-<span data-nosnippet>350</span>    .dp
-<span data-nosnippet>351</span>}
-<span data-nosnippet>352</span>
-<span data-nosnippet>353</span><span class="doccomment">/// $$\sum_{i=l}^{r-1}i^X\left\lfloor\frac{a\times i+b}{m}\right\rfloor^Y$$
-<span data-nosnippet>354</span></span><span class="kw">pub fn </span>floor_sum_polynomial_i64&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
-<span data-nosnippet>355</span>    l: i64,
-<span data-nosnippet>356</span>    r: i64,
-<span data-nosnippet>357</span>    a: i64,
-<span data-nosnippet>358</span>    b: i64,
-<span data-nosnippet>359</span>    m: u64,
-<span data-nosnippet>360</span>) -&gt; [[T; Y]; X]
-<span data-nosnippet>361</span><span class="kw">where
-<span data-nosnippet>362</span>    </span>T: DotProduct + One,
-<span data-nosnippet>363</span>    AddMulOperation&lt;T&gt;: SemiRing&lt;T = T, Additive: Invertible&gt;,
-<span data-nosnippet>364</span>{
-<span data-nosnippet>365</span>    <span class="macro">assert!</span>(l &lt;= r);
-<span data-nosnippet>366</span>    <span class="macro">assert!</span>(m &gt; <span class="number">0</span>);
-<span data-nosnippet>367</span>
-<span data-nosnippet>368</span>    <span class="kw">if </span>a &lt; <span class="number">0 </span>{
-<span data-nosnippet>369</span>        <span class="kw">let </span><span class="kw-2">mut </span>ans = floor_sum_polynomial_i64::&lt;T, X, Y&gt;(-r + <span class="number">1</span>, -l + <span class="number">1</span>, -a, b, m);
-<span data-nosnippet>370</span>        <span class="kw">for </span>ans <span class="kw">in </span>ans.iter_mut().skip(<span class="number">1</span>).step_by(<span class="number">2</span>) {
-<span data-nosnippet>371</span>            <span class="kw">for </span>ans <span class="kw">in </span>ans.iter_mut() {
-<span data-nosnippet>372</span>                <span class="kw-2">*</span>ans = AddMulOperation::&lt;T&gt;::neg(ans);
-<span data-nosnippet>373</span>            }
-<span data-nosnippet>374</span>        }
-<span data-nosnippet>375</span>        <span class="kw">return </span>ans;
+<span data-nosnippet>262</span>        <span class="kw">let </span>d = (m * c - b - U::one()) / a + U::one();
+<span data-nosnippet>263</span>        <span class="kw">if </span>n - d == U::one() {
+<span data-nosnippet>264</span>            suf = M::operate(<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>suf);
+<span data-nosnippet>265</span>        } <span class="kw">else if </span>n != d {
+<span data-nosnippet>266</span>            suf = M::operate(<span class="kw-2">&amp;</span>M::pow(x.clone(), n - d), <span class="kw-2">&amp;</span>suf);
+<span data-nosnippet>267</span>        }
+<span data-nosnippet>268</span>        suf = M::operate(<span class="kw-2">&amp;</span>y, <span class="kw-2">&amp;</span>suf);
+<span data-nosnippet>269</span>        <span class="comment">// Take the first x step here instead of adding a to the next intercept.
+<span data-nosnippet>270</span>        </span>pre = M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>271</span>        b = m - b - U::one();
+<span data-nosnippet>272</span>        n = c - U::one();
+<span data-nosnippet>273</span>        c = d - U::one();
+<span data-nosnippet>274</span>        swap(<span class="kw-2">&amp;mut </span>m, <span class="kw-2">&amp;mut </span>a);
+<span data-nosnippet>275</span>        swap(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;mut </span>y);
+<span data-nosnippet>276</span>    }
+<span data-nosnippet>277</span>    x = M::pow(x.clone(), n);
+<span data-nosnippet>278</span>    M::operate(<span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>x), <span class="kw-2">&amp;</span>suf)
+<span data-nosnippet>279</span>}
+<span data-nosnippet>280</span>
+<span data-nosnippet>281</span><span class="doccomment">/// $$\sum_{i=0}^{n-1}i^X\left\lfloor\frac{a\times i+b}{m}\right\rfloor^Y$$
+<span data-nosnippet>282</span>/// Requires m&gt;0 and a*n+b to fit in u64.
+<span data-nosnippet>283</span></span><span class="kw">pub fn </span>floor_sum_polynomial&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
+<span data-nosnippet>284</span>    n: u64,
+<span data-nosnippet>285</span>    a: u64,
+<span data-nosnippet>286</span>    b: u64,
+<span data-nosnippet>287</span>    m: u64,
+<span data-nosnippet>288</span>) -&gt; [[T; Y]; X]
+<span data-nosnippet>289</span><span class="kw">where
+<span data-nosnippet>290</span>    </span>T: DotProduct + One,
+<span data-nosnippet>291</span>{
+<span data-nosnippet>292</span>    <span class="macro">debug_assert!</span>(a == <span class="number">0 </span>|| n &lt;= (u64::MAX - b) / a);
+<span data-nosnippet>293</span>    floor_monoid_product::&lt;FloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
+<span data-nosnippet>294</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x(),
+<span data-nosnippet>295</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y(),
+<span data-nosnippet>296</span>        n,
+<span data-nosnippet>297</span>        a,
+<span data-nosnippet>298</span>        b,
+<span data-nosnippet>299</span>        m,
+<span data-nosnippet>300</span>    )
+<span data-nosnippet>301</span>    .dp
+<span data-nosnippet>302</span>}
+<span data-nosnippet>303</span>
+<span data-nosnippet>304</span><span class="doccomment">/// $$\sum_{i=l}^{r-1}i^X\left\lfloor\frac{a\times i+b}{m}\right\rfloor^Y$$
+<span data-nosnippet>305</span></span><span class="kw">pub fn </span>floor_sum_polynomial_i64&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
+<span data-nosnippet>306</span>    l: i64,
+<span data-nosnippet>307</span>    r: i64,
+<span data-nosnippet>308</span>    a: i64,
+<span data-nosnippet>309</span>    b: i64,
+<span data-nosnippet>310</span>    m: u64,
+<span data-nosnippet>311</span>) -&gt; [[T; Y]; X]
+<span data-nosnippet>312</span><span class="kw">where
+<span data-nosnippet>313</span>    </span>T: DotProduct + One,
+<span data-nosnippet>314</span>    AddMulOperation&lt;T&gt;: SemiRing&lt;T = T, Additive: Invertible&gt;,
+<span data-nosnippet>315</span>{
+<span data-nosnippet>316</span>    <span class="macro">assert!</span>(l &lt;= r);
+<span data-nosnippet>317</span>    <span class="macro">assert!</span>(m &gt; <span class="number">0</span>);
+<span data-nosnippet>318</span>
+<span data-nosnippet>319</span>    <span class="kw">if </span>a &lt; <span class="number">0 </span>{
+<span data-nosnippet>320</span>        <span class="kw">let </span><span class="kw-2">mut </span>ans = floor_sum_polynomial_i64::&lt;T, X, Y&gt;(-r + <span class="number">1</span>, -l + <span class="number">1</span>, -a, b, m);
+<span data-nosnippet>321</span>        <span class="kw">for </span>ans <span class="kw">in </span>ans.iter_mut().skip(<span class="number">1</span>).step_by(<span class="number">2</span>) {
+<span data-nosnippet>322</span>            <span class="kw">for </span>ans <span class="kw">in </span>ans.iter_mut() {
+<span data-nosnippet>323</span>                <span class="kw-2">*</span>ans = AddMulOperation::&lt;T&gt;::neg(ans);
+<span data-nosnippet>324</span>            }
+<span data-nosnippet>325</span>        }
+<span data-nosnippet>326</span>        <span class="kw">return </span>ans;
+<span data-nosnippet>327</span>    }
+<span data-nosnippet>328</span>
+<span data-nosnippet>329</span>    <span class="kw">let </span>add_x = l;
+<span data-nosnippet>330</span>    <span class="kw">let </span>n = (r - l) <span class="kw">as </span>u64;
+<span data-nosnippet>331</span>    <span class="kw">let </span>b = a * add_x + b;
+<span data-nosnippet>332</span>
+<span data-nosnippet>333</span>    <span class="kw">let </span>add_y = b.div_euclid(m <span class="kw">as </span>i64);
+<span data-nosnippet>334</span>    <span class="kw">let </span>b = b.rem_euclid(m <span class="kw">as </span>i64);
+<span data-nosnippet>335</span>    <span class="macro">assert!</span>(a &gt;= <span class="number">0</span>);
+<span data-nosnippet>336</span>    <span class="macro">assert!</span>(b &gt;= <span class="number">0</span>);
+<span data-nosnippet>337</span>    <span class="kw">let </span>data = floor_monoid_product::&lt;FloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
+<span data-nosnippet>338</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x(),
+<span data-nosnippet>339</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y(),
+<span data-nosnippet>340</span>        n,
+<span data-nosnippet>341</span>        a <span class="kw">as </span>u64,
+<span data-nosnippet>342</span>        b <span class="kw">as </span>u64,
+<span data-nosnippet>343</span>        m,
+<span data-nosnippet>344</span>    );
+<span data-nosnippet>345</span>
+<span data-nosnippet>346</span>    <span class="kw">let </span>offset = FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::offset(add_x, add_y);
+<span data-nosnippet>347</span>    FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::operate(<span class="kw-2">&amp;</span>offset, <span class="kw-2">&amp;</span>data).dp
+<span data-nosnippet>348</span>}
+<span data-nosnippet>349</span>
+<span data-nosnippet>350</span><span class="doccomment">/// $$\sum_{i=0}^{n-1}p^iq^{\left\lfloor\frac{a\times i+b}{m}\right\rfloor}(i+u)^X\left(\left\lfloor\frac{a\times i+b}{m}\right\rfloor+v\right)^Y$$
+<span data-nosnippet>351</span>/// Requires commutative multiplication, m&gt;0 and a*n+b to fit in U.
+<span data-nosnippet>352</span></span><span class="kw">pub fn </span>floor_sum_polynomial_weighted&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize, U&gt;(
+<span data-nosnippet>353</span>    n: U,
+<span data-nosnippet>354</span>    a: U,
+<span data-nosnippet>355</span>    b: U,
+<span data-nosnippet>356</span>    <a href="../algebra/magma.rs.html#11">m</a>: <a href="../algebra/magma.rs.html#11">U</a>,
+<span data-nosnippet>357</span>    [u, v]: [T; <span class="number">2</span>],
+<span data-nosnippet>358</span>    [p, q]: [T; <span class="number">2</span>],
+<span data-nosnippet>359</span>) -&gt; [[T; Y]; X]
+<span data-nosnippet>360</span><span class="kw">where
+<span data-nosnippet>361</span>    </span>T: DotProduct + One,
+<span data-nosnippet>362</span>    U: Unsigned + ExpBits,
+<span data-nosnippet>363</span>{
+<span data-nosnippet>364</span>    <span class="kw">if </span>X == <span class="number">1 </span>&amp;&amp; Y == <span class="number">1 </span>{
+<span data-nosnippet>365</span>        <span class="kw">let </span>sum = FloorPowerSum::&lt;AddMulOperation&lt;T&gt;&gt;::sum(p, q, n, a, b, m);
+<span data-nosnippet>366</span>        <span class="kw">return </span><span class="macro">array!</span>[<span class="macro">array!</span>[sum.clone(); Y]; X];
+<span data-nosnippet>367</span>    }
+<span data-nosnippet>368</span>    <span class="kw">let </span><span class="kw-2">mut </span>x = FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x();
+<span data-nosnippet>369</span>    <span class="kw">for </span>j <span class="kw">in </span><span class="number">1</span>..Y {
+<span data-nosnippet>370</span>        x.dp[<span class="number">0</span>][j] = x.dp[<span class="number">0</span>][j - <span class="number">1</span>].clone() * v.clone();
+<span data-nosnippet>371</span>    }
+<span data-nosnippet>372</span>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..X {
+<span data-nosnippet>373</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..Y {
+<span data-nosnippet>374</span>            x.dp[i][j] = x.dp[i - <span class="number">1</span>][j].clone() * u.clone();
+<span data-nosnippet>375</span>        }
 <span data-nosnippet>376</span>    }
-<span data-nosnippet>377</span>
-<span data-nosnippet>378</span>    <span class="kw">let </span>add_x = l;
-<span data-nosnippet>379</span>    <span class="kw">let </span>n = (r - l) <span class="kw">as </span>u64;
-<span data-nosnippet>380</span>    <span class="kw">let </span>b = a * add_x + b;
-<span data-nosnippet>381</span>
-<span data-nosnippet>382</span>    <span class="kw">let </span>add_y = b.div_euclid(m <span class="kw">as </span>i64);
-<span data-nosnippet>383</span>    <span class="kw">let </span>b = b.rem_euclid(m <span class="kw">as </span>i64);
-<span data-nosnippet>384</span>    <span class="macro">assert!</span>(a &gt;= <span class="number">0</span>);
-<span data-nosnippet>385</span>    <span class="macro">assert!</span>(b &gt;= <span class="number">0</span>);
-<span data-nosnippet>386</span>    <span class="kw">let </span>data = floor_monoid_product::&lt;FloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
-<span data-nosnippet>387</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x(),
-<span data-nosnippet>388</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y(),
-<span data-nosnippet>389</span>        n,
-<span data-nosnippet>390</span>        a <span class="kw">as </span>u64,
-<span data-nosnippet>391</span>        b <span class="kw">as </span>u64,
-<span data-nosnippet>392</span>        m,
-<span data-nosnippet>393</span>    );
-<span data-nosnippet>394</span>
-<span data-nosnippet>395</span>    <span class="kw">let </span>offset = FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::offset(add_x, add_y);
-<span data-nosnippet>396</span>    FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::operate(<span class="kw-2">&amp;</span>offset, <span class="kw-2">&amp;</span>data).dp
-<span data-nosnippet>397</span>}
-<span data-nosnippet>398</span>
-<span data-nosnippet>399</span><span class="attr">#[derive(Debug)]
-<span data-nosnippet>400</span></span><span class="kw">struct </span>FloorPowerSum&lt;R&gt;
-<span data-nosnippet>401</span><span class="kw">where
-<span data-nosnippet>402</span>    </span>R: SemiRing,
-<span data-nosnippet>403</span>{
-<span data-nosnippet>404</span>    x: R::T,
-<span data-nosnippet>405</span>    sum: R::T,
-<span data-nosnippet>406</span>}
-<span data-nosnippet>407</span>
-<span data-nosnippet>408</span><span class="kw">impl</span>&lt;R&gt; Clone <span class="kw">for </span>FloorPowerSum&lt;R&gt;
-<span data-nosnippet>409</span><span class="kw">where
-<span data-nosnippet>410</span>    </span><a href="../algebra/magma.rs.html#15">R</a>: SemiRing,
-<span data-nosnippet>411</span>{
-<span data-nosnippet>412</span>    <span class="kw">fn </span>clone(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>413</span>        <span class="self">Self </span>{
-<span data-nosnippet>414</span>            x: <span class="self">self</span>.x.clone(),
-<span data-nosnippet>415</span>            sum: <span class="self">self</span>.sum.clone(),
-<span data-nosnippet>416</span>        }
-<span data-nosnippet>417</span>    }
-<span data-nosnippet>418</span>}
-<span data-nosnippet>419</span>
-<span data-nosnippet>420</span><span class="kw">impl</span>&lt;R&gt; FloorPowerSum&lt;R&gt;
-<span data-nosnippet>421</span><span class="kw">where
-<span data-nosnippet>422</span>    </span>R: SemiRing,
-<span data-nosnippet>423</span>{
-<span data-nosnippet>424</span>    <span class="kw">fn </span>to_x(x: R::T) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>425</span>        <span class="self">Self </span>{ x, sum: R::one() }
-<span data-nosnippet>426</span>    }
-<span data-nosnippet>427</span>    <span class="kw">fn </span>to_y(y: R::T) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>377</span>    <span class="kw">let </span>y = FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y();
+<span data-nosnippet>378</span>    floor_monoid_product::&lt;WeightedFloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
+<span data-nosnippet>379</span>        (x, p),
+<span data-nosnippet>380</span>        (y, q),
+<span data-nosnippet>381</span>        n,
+<span data-nosnippet>382</span>        a,
+<span data-nosnippet>383</span>        b,
+<span data-nosnippet>384</span>        m,
+<span data-nosnippet>385</span>    )
+<span data-nosnippet>386</span>    .<span class="number">0
+<span data-nosnippet>387</span>    </span>.dp
+<span data-nosnippet>388</span>}
+<span data-nosnippet>389</span>
+<span data-nosnippet>390</span><span class="kw">struct </span>WeightedFloorSum&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(PhantomData&lt;<span class="kw">fn</span>() -&gt; R&gt;);
+<span data-nosnippet>391</span>
+<span data-nosnippet>392</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Magma <span class="kw">for </span>WeightedFloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>393</span><span class="kw">where
+<span data-nosnippet>394</span>    </span>R: SemiRing,
+<span data-nosnippet>395</span>{
+<span data-nosnippet>396</span>    <span class="kw">type </span>T = (FloorSumData&lt;R, X, Y&gt;, R::T);
+<span data-nosnippet>397</span>
+<span data-nosnippet>398</span>    <span class="kw">fn </span>operate((a, p): <span class="kw-2">&amp;</span><span class="self">Self</span>::T, (b, q): <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>399</span>        (FloorSum::append(a, b, <span class="prelude-val">Some</span>(p)), R::mul(p, q))
+<span data-nosnippet>400</span>    }
+<span data-nosnippet>401</span>}
+<span data-nosnippet>402</span>
+<span data-nosnippet>403</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Associative <span class="kw">for </span>WeightedFloorSum&lt;R, X, Y&gt; <span class="kw">where </span>R: SemiRing {}
+<span data-nosnippet>404</span>
+<span data-nosnippet>405</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Unital <span class="kw">for </span>WeightedFloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>406</span><span class="kw">where
+<span data-nosnippet>407</span>    </span>R: SemiRing,
+<span data-nosnippet>408</span>{
+<span data-nosnippet>409</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>410</span>        (FloorSum::unit(), R::one())
+<span data-nosnippet>411</span>    }
+<span data-nosnippet>412</span>}
+<span data-nosnippet>413</span>
+<span data-nosnippet>414</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>415</span></span><span class="kw">struct </span>FloorPowerSum&lt;<a href="../algebra/magma.rs.html#58">R</a>&gt;
+<span data-nosnippet>416</span><span class="kw">where
+<span data-nosnippet>417</span>    </span>R: SemiRing,
+<span data-nosnippet>418</span>{
+<span data-nosnippet>419</span>    x: R::T,
+<span data-nosnippet>420</span>    sum: R::T,
+<span data-nosnippet>421</span>}
+<span data-nosnippet>422</span>
+<span data-nosnippet>423</span><span class="kw">impl</span>&lt;R&gt; Clone <span class="kw">for </span>FloorPowerSum&lt;R&gt;
+<span data-nosnippet>424</span><span class="kw">where
+<span data-nosnippet>425</span>    </span>R: SemiRing,
+<span data-nosnippet>426</span>{
+<span data-nosnippet>427</span>    <span class="kw">fn </span>clone(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>428</span>        <span class="self">Self </span>{
-<span data-nosnippet>429</span>            x: y,
-<span data-nosnippet>430</span>            sum: <span class="highlight">R::zero</span>(),
+<span data-nosnippet>429</span>            x: <span class="self">self</span>.x.clone(),
+<span data-nosnippet>430</span>            sum: <span class="self">self</span>.sum.clone(),
 <span data-nosnippet>431</span>        }
 <span data-nosnippet>432</span>    }
 <span data-nosnippet>433</span>}
 <span data-nosnippet>434</span>
-<span data-nosnippet>435</span><span class="kw">impl</span>&lt;R&gt; Magma <span class="kw">for </span>FloorPowerSum&lt;R&gt;
+<span data-nosnippet>435</span><span class="kw">impl</span>&lt;R&gt; FloorPowerSum&lt;R&gt;
 <span data-nosnippet>436</span><span class="kw">where
 <span data-nosnippet>437</span>    </span>R: SemiRing,
 <span data-nosnippet>438</span>{
-<span data-nosnippet>439</span>    <span class="kw">type </span>T = <span class="self">Self</span>;
-<span data-nosnippet>440</span>
-<span data-nosnippet>441</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>442</span>        <span class="self">Self </span>{
-<span data-nosnippet>443</span>            x: R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.x),
-<span data-nosnippet>444</span>            sum: R::add(<span class="kw-2">&amp;</span>a.sum, <span class="kw-2">&amp;</span>R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.sum)),
-<span data-nosnippet>445</span>        }
-<span data-nosnippet>446</span>    }
-<span data-nosnippet>447</span>}
+<span data-nosnippet>439</span>    <span class="kw">fn </span>to_x(x: R::T) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>440</span>        <span class="self">Self </span>{ x, sum: R::one() }
+<span data-nosnippet>441</span>    }
+<span data-nosnippet>442</span>    <span class="kw">fn </span>to_y(y: R::T) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>443</span>        <span class="self">Self </span>{
+<span data-nosnippet>444</span>            x: y,
+<span data-nosnippet>445</span>            sum: <span class="highlight">R::zero</span>(),
+<span data-nosnippet>446</span>        }
+<span data-nosnippet>447</span>    }
 <span data-nosnippet>448</span>
-<span data-nosnippet>449</span><span class="kw">impl</span>&lt;R&gt; Unital <span class="kw">for </span>FloorPowerSum&lt;R&gt;
-<span data-nosnippet>450</span><span class="kw">where
-<span data-nosnippet>451</span>    </span>R: SemiRing,
-<span data-nosnippet>452</span>{
-<span data-nosnippet>453</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>454</span>        <span class="self">Self </span>{
-<span data-nosnippet>455</span>            x: R::one(),
-<span data-nosnippet>456</span>            sum: <span class="highlight">R::zero</span>(),
-<span data-nosnippet>457</span>        }
-<span data-nosnippet>458</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[12,12],&#34;../../src/competitive/algorithm/automata_learning.rs.html#222&#34;,&#34;line 222&#34;],[[391,391],&#34;../../src/competitive/algorithm/automata_learning.rs.html#601&#34;,&#34;line 601&#34;],[[396,396],&#34;../../src/competitive/algorithm/automata_learning.rs.html#606&#34;,&#34;line 606&#34;],[[397,397],&#34;../../src/competitive/algorithm/automata_learning.rs.html#607&#34;,&#34;line 607&#34;],[[487,487],&#34;../../src/competitive/algorithm/automata_learning.rs.html#697&#34;,&#34;line 697&#34;]]"><div class="scraped-example-title">crates/competitive/src/algorithm/automata_learning.rs (<a href="../../src/competitive/algorithm/automata_learning.rs.html#222">line 222</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>210</span>    <span class="kw">fn </span>behavior&lt;I&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, input: I) -&gt; <span class="self">Self</span>::Output
+<span data-nosnippet>449</span>    <span class="kw">fn </span>sum&lt;U&gt;(x: R::T, y: <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">R::T</a>, n: U, a: U, b: U, m: U) -&gt; R::T
+<span data-nosnippet>450</span>    <span class="kw">where
+<span data-nosnippet>451</span>        </span>U: Unsigned + ExpBits,
+<span data-nosnippet>452</span>    {
+<span data-nosnippet>453</span>        floor_monoid_product::&lt;<span class="self">Self</span>, <span class="kw">_</span>&gt;(<span class="self">Self</span>::to_x(x), <span class="self">Self</span>::to_y(y), n, a, b, m).sum
+<span data-nosnippet>454</span>    }
+<span data-nosnippet>455</span>}
+<span data-nosnippet>456</span>
+<span data-nosnippet>457</span><span class="kw">impl</span>&lt;R&gt; Magma <span class="kw">for </span>FloorPowerSum&lt;R&gt;
+<span data-nosnippet>458</span><span class="kw">where
+<span data-nosnippet>459</span>    </span>R: SemiRing,
+<span data-nosnippet>460</span>{
+<span data-nosnippet>461</span>    <span class="kw">type </span>T = <span class="self">Self</span>;
+<span data-nosnippet>462</span>
+<span data-nosnippet>463</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>464</span>        <span class="self">Self </span>{
+<span data-nosnippet>465</span>            x: R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.x),
+<span data-nosnippet>466</span>            sum: R::add(<span class="kw-2">&amp;</span>a.sum, <span class="kw-2">&amp;</span>R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.sum)),
+<span data-nosnippet>467</span>        }
+<span data-nosnippet>468</span>    }
+<span data-nosnippet>469</span>}
+<span data-nosnippet>470</span>
+<span data-nosnippet>471</span><span class="kw">impl</span>&lt;R&gt; Unital <span class="kw">for </span>FloorPowerSum&lt;R&gt;
+<span data-nosnippet>472</span><span class="kw">where
+<span data-nosnippet>473</span>    </span>R: SemiRing,
+<span data-nosnippet>474</span>{
+<span data-nosnippet>475</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>476</span>        <span class="self">Self </span>{
+<span data-nosnippet>477</span>            x: R::one(),
+<span data-nosnippet>478</span>            sum: <span class="highlight">R::zero</span>(),
+<span data-nosnippet>479</span>        }
+<span data-nosnippet>480</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[12,12],&#34;../../src/competitive/algorithm/automata_learning.rs.html#222&#34;,&#34;line 222&#34;],[[391,391],&#34;../../src/competitive/algorithm/automata_learning.rs.html#601&#34;,&#34;line 601&#34;],[[396,396],&#34;../../src/competitive/algorithm/automata_learning.rs.html#606&#34;,&#34;line 606&#34;],[[397,397],&#34;../../src/competitive/algorithm/automata_learning.rs.html#607&#34;,&#34;line 607&#34;],[[487,487],&#34;../../src/competitive/algorithm/automata_learning.rs.html#697&#34;,&#34;line 697&#34;]]"><div class="scraped-example-title">crates/competitive/src/algorithm/automata_learning.rs (<a href="../../src/competitive/algorithm/automata_learning.rs.html#222">line 222</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>210</span>    <span class="kw">fn </span>behavior&lt;I&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, input: I) -&gt; <span class="self">Self</span>::Output
 <span data-nosnippet>211</span>    <span class="kw">where
 <span data-nosnippet>212</span>        </span>I: IntoIterator&lt;Item = usize&gt;,
 <span data-nosnippet>213</span>    {
@@ -2514,293 +2589,368 @@
 <span data-nosnippet>512</span>                <span class="self">self</span>.pow.push(R::mul(<span class="self">self</span>.pow.last().unwrap(), <span class="kw-2">&amp;</span><span class="self">self</span>.base));
 <span data-nosnippet>513</span>            }
 <span data-nosnippet>514</span>        }
-<span data-nosnippet>515</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[2,2],&#34;../../src/competitive/math/floor_sum.rs.html#174&#34;,&#34;line 174&#34;],[[5,5],&#34;../../src/competitive/math/floor_sum.rs.html#177&#34;,&#34;line 177&#34;],[[14,14],&#34;../../src/competitive/math/floor_sum.rs.html#186&#34;,&#34;line 186&#34;],[[27,27],&#34;../../src/competitive/math/floor_sum.rs.html#199&#34;,&#34;line 199&#34;],[[28,28],&#34;../../src/competitive/math/floor_sum.rs.html#200&#34;,&#34;line 200&#34;],[[45,45],&#34;../../src/competitive/math/floor_sum.rs.html#217&#34;,&#34;line 217&#34;],[[46,46],&#34;../../src/competitive/math/floor_sum.rs.html#218&#34;,&#34;line 218&#34;],[[253,253],&#34;../../src/competitive/math/floor_sum.rs.html#425&#34;,&#34;line 425&#34;],[[283,283],&#34;../../src/competitive/math/floor_sum.rs.html#455&#34;,&#34;line 455&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_sum.rs (<a href="../../src/competitive/math/floor_sum.rs.html#174">line 174</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>172</span>    <span class="kw">fn </span>to_x() -&gt; FloorSumData&lt;R, X, Y&gt; {
-<span data-nosnippet>173</span>        <span class="kw">let </span><span class="kw-2">mut </span>dp = <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); Y]; X];
-<span data-nosnippet>174</span>        dp[<span class="number">0</span>][<span class="number">0</span>] = <span class="highlight focus">R::one</span>();
-<span data-nosnippet>175</span>        FloorSumData {
-<span data-nosnippet>176</span>            dp,
-<span data-nosnippet>177</span>            dx: <span class="highlight">R::one</span>(),
-<span data-nosnippet>178</span>            dy: R::zero(),
-<span data-nosnippet>179</span>            _marker: PhantomData,
-<span data-nosnippet>180</span>        }
-<span data-nosnippet>181</span>    }
-<span data-nosnippet>182</span>    <span class="kw">fn </span>to_y() -&gt; FloorSumData&lt;R, X, Y&gt; {
-<span data-nosnippet>183</span>        FloorSumData {
-<span data-nosnippet>184</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); Y]; X],
-<span data-nosnippet>185</span>            dx: R::zero(),
-<span data-nosnippet>186</span>            dy: <span class="highlight">R::one</span>(),
-<span data-nosnippet>187</span>            _marker: PhantomData,
-<span data-nosnippet>188</span>        }
-<span data-nosnippet>189</span>    }
-<span data-nosnippet>190</span>}
-<span data-nosnippet>191</span>
-<span data-nosnippet>192</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; FloorSum&lt;R, X, Y&gt;
-<span data-nosnippet>193</span><span class="kw">where
-<span data-nosnippet>194</span>    </span>R: Ring&lt;Additive: Invertible&gt;,
-<span data-nosnippet>195</span>{
-<span data-nosnippet>196</span>    <span class="kw">fn </span>offset(x: i64, y: i64) -&gt; FloorSumData&lt;R, X, Y&gt; {
-<span data-nosnippet>197</span>        FloorSumData {
-<span data-nosnippet>198</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); Y]; X],
-<span data-nosnippet>199</span>            dx: R::Additive::signed_pow(<span class="highlight">R::one</span>(), x),
-<span data-nosnippet>200</span>            dy: R::Additive::signed_pow(<span class="highlight">R::one</span>(), y),
-<span data-nosnippet>201</span>            _marker: PhantomData,
-<span data-nosnippet>202</span>        }
-<span data-nosnippet>203</span>    }
-<span data-nosnippet>204</span>}
-<span data-nosnippet>205</span>
-<span data-nosnippet>206</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Magma <span class="kw">for </span>FloorSum&lt;R, X, Y&gt;
-<span data-nosnippet>207</span><span class="kw">where
-<span data-nosnippet>208</span>    </span>R: SemiRing,
-<span data-nosnippet>209</span>{
-<span data-nosnippet>210</span>    <span class="kw">type </span>T = FloorSumData&lt;R, X, Y&gt;;
+<span data-nosnippet>515</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[2,2],&#34;../../src/competitive/math/floor_sum.rs.html#121&#34;,&#34;line 121&#34;],[[5,5],&#34;../../src/competitive/math/floor_sum.rs.html#124&#34;,&#34;line 124&#34;],[[14,14],&#34;../../src/competitive/math/floor_sum.rs.html#133&#34;,&#34;line 133&#34;],[[27,27],&#34;../../src/competitive/math/floor_sum.rs.html#146&#34;,&#34;line 146&#34;],[[28,28],&#34;../../src/competitive/math/floor_sum.rs.html#147&#34;,&#34;line 147&#34;],[[291,291],&#34;../../src/competitive/math/floor_sum.rs.html#410&#34;,&#34;line 410&#34;],[[321,321],&#34;../../src/competitive/math/floor_sum.rs.html#440&#34;,&#34;line 440&#34;],[[358,358],&#34;../../src/competitive/math/floor_sum.rs.html#477&#34;,&#34;line 477&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_sum.rs (<a href="../../src/competitive/math/floor_sum.rs.html#121">line 121</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>119</span>    <span class="kw">fn </span>to_x() -&gt; FloorSumData&lt;R, X, Y&gt; {
+<span data-nosnippet>120</span>        <span class="kw">let </span><span class="kw-2">mut </span>dp = <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); Y]; X];
+<span data-nosnippet>121</span>        dp[<span class="number">0</span>][<span class="number">0</span>] = <span class="highlight focus">R::one</span>();
+<span data-nosnippet>122</span>        FloorSumData {
+<span data-nosnippet>123</span>            dp,
+<span data-nosnippet>124</span>            dx: <span class="highlight">R::one</span>(),
+<span data-nosnippet>125</span>            dy: R::zero(),
+<span data-nosnippet>126</span>            _marker: PhantomData,
+<span data-nosnippet>127</span>        }
+<span data-nosnippet>128</span>    }
+<span data-nosnippet>129</span>    <span class="kw">fn </span>to_y() -&gt; FloorSumData&lt;R, X, Y&gt; {
+<span data-nosnippet>130</span>        FloorSumData {
+<span data-nosnippet>131</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); Y]; X],
+<span data-nosnippet>132</span>            dx: R::zero(),
+<span data-nosnippet>133</span>            dy: <span class="highlight">R::one</span>(),
+<span data-nosnippet>134</span>            _marker: PhantomData,
+<span data-nosnippet>135</span>        }
+<span data-nosnippet>136</span>    }
+<span data-nosnippet>137</span>}
+<span data-nosnippet>138</span>
+<span data-nosnippet>139</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; FloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>140</span><span class="kw">where
+<span data-nosnippet>141</span>    </span>R: Ring&lt;Additive: Invertible&gt;,
+<span data-nosnippet>142</span>{
+<span data-nosnippet>143</span>    <span class="kw">fn </span>offset(x: i64, y: i64) -&gt; FloorSumData&lt;R, X, Y&gt; {
+<span data-nosnippet>144</span>        FloorSumData {
+<span data-nosnippet>145</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); Y]; X],
+<span data-nosnippet>146</span>            dx: R::Additive::signed_pow(<span class="highlight">R::one</span>(), x),
+<span data-nosnippet>147</span>            dy: R::Additive::signed_pow(<span class="highlight">R::one</span>(), y),
+<span data-nosnippet>148</span>            _marker: PhantomData,
+<span data-nosnippet>149</span>        }
+<span data-nosnippet>150</span>    }
+<span data-nosnippet>151</span>}
+<span data-nosnippet>152</span>
+<span data-nosnippet>153</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; FloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>154</span><span class="kw">where
+<span data-nosnippet>155</span>    </span>R: SemiRing,
+<span data-nosnippet>156</span>{
+<span data-nosnippet>157</span>    <span class="kw">fn </span>append(
+<span data-nosnippet>158</span>        a: <span class="kw-2">&amp;</span>FloorSumData&lt;R, X, Y&gt;,
+<span data-nosnippet>159</span>        b: <span class="kw-2">&amp;</span>FloorSumData&lt;R, X, Y&gt;,
+<span data-nosnippet>160</span>        weight: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>R::T&gt;,
+<span data-nosnippet>161</span>    ) -&gt; FloorSumData&lt;R, X, Y&gt; {
+<span data-nosnippet>162</span>        <span class="kw">let </span><span class="kw-2">mut </span>dp = b.dp.clone();
+<span data-nosnippet>163</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(p) = weight {
+<span data-nosnippet>164</span>            <span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>dp {
+<span data-nosnippet>165</span>                <span class="kw">for </span>x <span class="kw">in </span>row {
+<span data-nosnippet>166</span>                    R::mul_assign(x, p);
+<span data-nosnippet>167</span>                }
+<span data-nosnippet>168</span>            }
+<span data-nosnippet>169</span>        }
+<span data-nosnippet>170</span>        <span class="comment">// Pascal's recurrence applies the binomial shifts by dy and dx in place.
+<span data-nosnippet>171</span>        </span><span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>dp {
+<span data-nosnippet>172</span>            <span class="kw">for </span>start <span class="kw">in </span><span class="number">1</span>..Y {
+<span data-nosnippet>173</span>                <span class="kw">for </span>j <span class="kw">in </span>(start..Y).rev() {
+<span data-nosnippet>174</span>                    <span class="kw">let </span>term = R::mul(<span class="kw-2">&amp;</span>row[j - <span class="number">1</span>], <span class="kw-2">&amp;</span>a.dy);
+<span data-nosnippet>175</span>                    R::add_assign(<span class="kw-2">&amp;mut </span>row[j], <span class="kw-2">&amp;</span>term);
+<span data-nosnippet>176</span>                }
+<span data-nosnippet>177</span>            }
+<span data-nosnippet>178</span>        }
+<span data-nosnippet>179</span>        <span class="kw">for </span>start <span class="kw">in </span><span class="number">1</span>..X {
+<span data-nosnippet>180</span>            <span class="kw">for </span>i <span class="kw">in </span>(start..X).rev() {
+<span data-nosnippet>181</span>                <span class="kw">let </span>(lo, hi) = dp.split_at_mut(i);
+<span data-nosnippet>182</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>hi[<span class="number">0</span>].iter_mut().zip(<span class="kw-2">&amp;</span>lo[i - <span class="number">1</span>]) {
+<span data-nosnippet>183</span>                    R::add_assign(x, <span class="kw-2">&amp;</span>R::mul(y, <span class="kw-2">&amp;</span>a.dx));
+<span data-nosnippet>184</span>                }
+<span data-nosnippet>185</span>            }
+<span data-nosnippet>186</span>        }
+<span data-nosnippet>187</span>        <span class="kw">for </span>(row, other) <span class="kw">in </span>dp.iter_mut().zip(<span class="kw-2">&amp;</span>a.dp) {
+<span data-nosnippet>188</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>row.iter_mut().zip(other) {
+<span data-nosnippet>189</span>                R::add_assign(x, y);
+<span data-nosnippet>190</span>            }
+<span data-nosnippet>191</span>        }
+<span data-nosnippet>192</span>        FloorSumData {
+<span data-nosnippet>193</span>            dp,
+<span data-nosnippet>194</span>            dx: R::add(<span class="kw-2">&amp;</span>a.dx, <span class="kw-2">&amp;</span>b.dx),
+<span data-nosnippet>195</span>            dy: R::add(<span class="kw-2">&amp;</span>a.dy, <span class="kw-2">&amp;</span>b.dy),
+<span data-nosnippet>196</span>            _marker: PhantomData,
+<span data-nosnippet>197</span>        }
+<span data-nosnippet>198</span>    }
+<span data-nosnippet>199</span>}
+<span data-nosnippet>200</span>
+<span data-nosnippet>201</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Magma <span class="kw">for </span>FloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>202</span><span class="kw">where
+<span data-nosnippet>203</span>    </span>R: SemiRing,
+<span data-nosnippet>204</span>{
+<span data-nosnippet>205</span>    <span class="kw">type </span>T = FloorSumData&lt;R, X, Y&gt;;
+<span data-nosnippet>206</span>
+<span data-nosnippet>207</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>208</span>        <span class="self">Self</span>::append(a, b, <span class="prelude-val">None</span>)
+<span data-nosnippet>209</span>    }
+<span data-nosnippet>210</span>}
 <span data-nosnippet>211</span>
-<span data-nosnippet>212</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>213</span>        <span class="kw">let </span><span class="kw-2">mut </span>a = a.clone();
-<span data-nosnippet>214</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = b.clone();
-<span data-nosnippet>215</span>        <span class="kw">let </span><span class="kw-2">mut </span>pow_x = <span class="macro">array!</span>[R::zero(); X];
-<span data-nosnippet>216</span>        <span class="kw">let </span><span class="kw-2">mut </span>pow_y = <span class="macro">array!</span>[R::zero(); Y];
-<span data-nosnippet>217</span>        pow_x[<span class="number">0</span>] = <span class="highlight">R::one</span>();
-<span data-nosnippet>218</span>        pow_y[<span class="number">0</span>] = <span class="highlight">R::one</span>();
-<span data-nosnippet>219</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..X {
-<span data-nosnippet>220</span>            pow_x[i] = R::mul(<span class="kw-2">&amp;</span>pow_x[i - <span class="number">1</span>], <span class="kw-2">&amp;</span>a.dx);
-<span data-nosnippet>221</span>        }
-<span data-nosnippet>222</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">1</span>..Y {
-<span data-nosnippet>223</span>            pow_y[j] = R::mul(<span class="kw-2">&amp;</span>pow_y[j - <span class="number">1</span>], <span class="kw-2">&amp;</span>a.dy);
-<span data-nosnippet>224</span>        }
-<span data-nosnippet>225</span>        <span class="macro">macro_rules!</span> go {
-<span data-nosnippet>226</span>            (<span class="macro-nonterminal">$N</span>:ident) =&gt; {
-<span data-nosnippet>227</span>                <span class="kw">let </span><span class="kw-2">mut </span>comb = <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); <span class="macro-nonterminal">$N</span>]; <span class="macro-nonterminal">$N</span>];
-<span data-nosnippet>228</span>                comb[<span class="number">0</span>][<span class="number">0</span>] = R::one();
-<span data-nosnippet>229</span>                <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>230</span>                <span class="kw">while </span>i + <span class="number">1 </span>&lt; <span class="macro-nonterminal">$N </span>{
-<span data-nosnippet>231</span>                    <span class="kw">let </span><span class="kw-2">mut </span>j = <span class="number">0</span>;
-<span data-nosnippet>232</span>                    <span class="kw">while </span>j &lt;= i {
-<span data-nosnippet>233</span>                        <span class="kw">let </span>x = comb[i][j].clone();
-<span data-nosnippet>234</span>                        R::add_assign(<span class="kw-2">&amp;mut </span>comb[i + <span class="number">1</span>][j], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>235</span>                        R::add_assign(<span class="kw-2">&amp;mut </span>comb[i + <span class="number">1</span>][j + <span class="number">1</span>], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>236</span>                        j += <span class="number">1</span>;
-<span data-nosnippet>237</span>                    }
-<span data-nosnippet>238</span>                    i += <span class="number">1</span>;
-<span data-nosnippet>239</span>                }
-<span data-nosnippet>240</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..X {
-<span data-nosnippet>241</span>                    <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..Y).rev() {
-<span data-nosnippet>242</span>                        <span class="kw">for </span>k <span class="kw">in </span>j + <span class="number">1</span>..Y {
-<span data-nosnippet>243</span>                            <span class="kw">let </span><span class="kw-2">mut </span>x = b.dp[i][j].clone();
-<span data-nosnippet>244</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>comb[k][j]);
-<span data-nosnippet>245</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>pow_y[k - j]);
-<span data-nosnippet>246</span>                            R::add_assign(<span class="kw-2">&amp;mut </span>b.dp[i][k], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>247</span>                        }
-<span data-nosnippet>248</span>                    }
-<span data-nosnippet>249</span>                }
-<span data-nosnippet>250</span>                <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..Y {
-<span data-nosnippet>251</span>                    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..X).rev() {
-<span data-nosnippet>252</span>                        <span class="kw">for </span>k <span class="kw">in </span>i..X {
-<span data-nosnippet>253</span>                            <span class="kw">let </span><span class="kw-2">mut </span>x = b.dp[i][j].clone();
-<span data-nosnippet>254</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>comb[k][i]);
-<span data-nosnippet>255</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>pow_x[k - i]);
-<span data-nosnippet>256</span>                            R::add_assign(<span class="kw-2">&amp;mut </span>a.dp[k][j], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>257</span>                        }
-<span data-nosnippet>258</span>                    }
-<span data-nosnippet>259</span>                }
-<span data-nosnippet>260</span>            };
+<span data-nosnippet>212</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Unital <span class="kw">for </span>FloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>213</span><span class="kw">where
+<span data-nosnippet>214</span>    </span>R: SemiRing,
+<span data-nosnippet>215</span>{
+<span data-nosnippet>216</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>217</span>        FloorSumData {
+<span data-nosnippet>218</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); Y]; X],
+<span data-nosnippet>219</span>            dx: R::zero(),
+<span data-nosnippet>220</span>            dy: R::zero(),
+<span data-nosnippet>221</span>            _marker: PhantomData,
+<span data-nosnippet>222</span>        }
+<span data-nosnippet>223</span>    }
+<span data-nosnippet>224</span>}
+<span data-nosnippet>225</span>
+<span data-nosnippet>226</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Associative <span class="kw">for </span>FloorSum&lt;R, X, Y&gt; <span class="kw">where </span>R: SemiRing {}
+<span data-nosnippet>227</span>
+<span data-nosnippet>228</span><span class="doccomment">/// Path of n horizontal x steps. At column i the height is floor((a*i+b)/m),
+<span data-nosnippet>229</span>/// reached by y steps before the next x (also at i=n). Requires m&gt;0 and a*n+b to fit in U.
+<span data-nosnippet>230</span></span><span class="kw">pub fn </span>floor_monoid_product&lt;M, U&gt;(
+<span data-nosnippet>231</span>    <span class="kw-2">mut </span>x: M::T,
+<span data-nosnippet>232</span>    <span class="kw-2">mut </span>y: M::T,
+<span data-nosnippet>233</span>    <span class="kw-2">mut </span>n: U,
+<span data-nosnippet>234</span>    <span class="kw-2">mut </span>a: U,
+<span data-nosnippet>235</span>    <span class="kw-2">mut </span>b: U,
+<span data-nosnippet>236</span>    <span class="kw-2">mut </span>m: U,
+<span data-nosnippet>237</span>) -&gt; M::T
+<span data-nosnippet>238</span><span class="kw">where
+<span data-nosnippet>239</span>    </span>M: Monoid,
+<span data-nosnippet>240</span>    U: Unsigned + ExpBits,
+<span data-nosnippet>241</span>{
+<span data-nosnippet>242</span>    <span class="kw">let </span><span class="kw-2">mut </span>c = (a * n + b) / m;
+<span data-nosnippet>243</span>    <span class="kw">let </span><span class="kw-2">mut </span>pre = M::unit();
+<span data-nosnippet>244</span>    <span class="kw">let </span><span class="kw-2">mut </span>suf = M::unit();
+<span data-nosnippet>245</span>    <span class="kw">loop </span>{
+<span data-nosnippet>246</span>        <span class="kw">let </span>(p, q) = (a / m, b / m);
+<span data-nosnippet>247</span>        a %= m;
+<span data-nosnippet>248</span>        b %= m;
+<span data-nosnippet>249</span>        <span class="kw">let </span>append = |z: <span class="kw-2">&amp;mut </span>M::T, k: U| {
+<span data-nosnippet>250</span>            <span class="kw">if </span>k == U::one() {
+<span data-nosnippet>251</span>                <span class="kw-2">*</span>z = M::operate(z, <span class="kw-2">&amp;</span>y);
+<span data-nosnippet>252</span>            } <span class="kw">else if </span>k != U::zero() {
+<span data-nosnippet>253</span>                <span class="kw-2">*</span>z = M::operate(z, <span class="kw-2">&amp;</span>M::pow(y.clone(), k));
+<span data-nosnippet>254</span>            }
+<span data-nosnippet>255</span>        };
+<span data-nosnippet>256</span>        append(<span class="kw-2">&amp;mut </span>x, p);
+<span data-nosnippet>257</span>        append(<span class="kw-2">&amp;mut </span>pre, q);
+<span data-nosnippet>258</span>        c -= p * n + q;
+<span data-nosnippet>259</span>        <span class="kw">if </span>c == U::zero() {
+<span data-nosnippet>260</span>            <span class="kw">break</span>;
 <span data-nosnippet>261</span>        }
-<span data-nosnippet>262</span>        <span class="kw">if </span>X &lt;= Y {
-<span data-nosnippet>263</span>            <span class="macro">go!</span>(Y);
-<span data-nosnippet>264</span>        } <span class="kw">else </span>{
-<span data-nosnippet>265</span>            <span class="macro">go!</span>(X);
-<span data-nosnippet>266</span>        }
-<span data-nosnippet>267</span>        R::add_assign(<span class="kw-2">&amp;mut </span>a.dx, <span class="kw-2">&amp;</span>b.dx);
-<span data-nosnippet>268</span>        R::add_assign(<span class="kw-2">&amp;mut </span>a.dy, <span class="kw-2">&amp;</span>b.dy);
-<span data-nosnippet>269</span>        a
-<span data-nosnippet>270</span>    }
-<span data-nosnippet>271</span>}
-<span data-nosnippet>272</span>
-<span data-nosnippet>273</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Unital <span class="kw">for </span>FloorSum&lt;R, X, Y&gt;
-<span data-nosnippet>274</span><span class="kw">where
-<span data-nosnippet>275</span>    </span>R: SemiRing,
-<span data-nosnippet>276</span>{
-<span data-nosnippet>277</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>278</span>        FloorSumData {
-<span data-nosnippet>279</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); Y]; X],
-<span data-nosnippet>280</span>            dx: R::zero(),
-<span data-nosnippet>281</span>            dy: R::zero(),
-<span data-nosnippet>282</span>            _marker: PhantomData,
-<span data-nosnippet>283</span>        }
-<span data-nosnippet>284</span>    }
-<span data-nosnippet>285</span>}
-<span data-nosnippet>286</span>
-<span data-nosnippet>287</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Associative <span class="kw">for </span>FloorSum&lt;R, X, Y&gt; <span class="kw">where </span>R: SemiRing {}
-<span data-nosnippet>288</span>
-<span data-nosnippet>289</span><span class="doccomment">/// Path of n horizontal x steps. At column i the height is floor((a*i+b)/m),
-<span data-nosnippet>290</span>/// reached by y steps before the next x (also at i=n). Requires m&gt;0 and a*n+b to fit in U.
-<span data-nosnippet>291</span></span><span class="kw">pub fn </span>floor_monoid_product&lt;M, U&gt;(
-<span data-nosnippet>292</span>    <span class="kw-2">mut </span>x: M::T,
-<span data-nosnippet>293</span>    <span class="kw-2">mut </span>y: M::T,
-<span data-nosnippet>294</span>    <span class="kw-2">mut </span>n: U,
-<span data-nosnippet>295</span>    <span class="kw-2">mut </span>a: U,
-<span data-nosnippet>296</span>    <span class="kw-2">mut </span>b: U,
-<span data-nosnippet>297</span>    <span class="kw-2">mut </span>m: U,
-<span data-nosnippet>298</span>) -&gt; M::T
-<span data-nosnippet>299</span><span class="kw">where
-<span data-nosnippet>300</span>    </span>M: Monoid,
-<span data-nosnippet>301</span>    U: Unsigned + ExpBits,
-<span data-nosnippet>302</span>{
-<span data-nosnippet>303</span>    <span class="kw">let </span><span class="kw-2">mut </span>c = (a * n + b) / m;
-<span data-nosnippet>304</span>    <span class="kw">let </span><span class="kw-2">mut </span>pre = M::unit();
-<span data-nosnippet>305</span>    <span class="kw">let </span><span class="kw-2">mut </span>suf = M::unit();
-<span data-nosnippet>306</span>    <span class="kw">loop </span>{
-<span data-nosnippet>307</span>        <span class="kw">let </span>(p, q) = (a / m, b / m);
-<span data-nosnippet>308</span>        a %= m;
-<span data-nosnippet>309</span>        b %= m;
-<span data-nosnippet>310</span>        x = M::operate(<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>M::pow(y.clone(), p));
-<span data-nosnippet>311</span>        pre = M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>M::pow(y.clone(), q));
-<span data-nosnippet>312</span>        c -= p * n + q;
-<span data-nosnippet>313</span>        <span class="kw">if </span>c == U::zero() {
-<span data-nosnippet>314</span>            <span class="kw">break</span>;
-<span data-nosnippet>315</span>        }
-<span data-nosnippet>316</span>        <span class="kw">let </span>d = (m * c - b - U::one()) / a + U::one();
-<span data-nosnippet>317</span>        suf = M::operate(<span class="kw-2">&amp;</span>y, <span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>M::pow(x.clone(), n - d), <span class="kw-2">&amp;</span>suf));
-<span data-nosnippet>318</span>        <span class="comment">// Take the first x step here instead of adding a to the next intercept.
-<span data-nosnippet>319</span>        </span>pre = M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>320</span>        b = m - b - U::one();
-<span data-nosnippet>321</span>        n = c - U::one();
-<span data-nosnippet>322</span>        c = d - U::one();
-<span data-nosnippet>323</span>        swap(<span class="kw-2">&amp;mut </span>m, <span class="kw-2">&amp;mut </span>a);
-<span data-nosnippet>324</span>        swap(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;mut </span>y);
-<span data-nosnippet>325</span>    }
-<span data-nosnippet>326</span>    x = M::pow(x.clone(), n);
-<span data-nosnippet>327</span>    M::operate(<span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>x), <span class="kw-2">&amp;</span>suf)
-<span data-nosnippet>328</span>}
-<span data-nosnippet>329</span>
-<span data-nosnippet>330</span><span class="doccomment">/// $$\sum_{i=0}^{n-1}i^X\left\lfloor\frac{a\times i+b}{m}\right\rfloor^Y$$
-<span data-nosnippet>331</span>/// Requires m&gt;0 and a*n+b to fit in u64.
-<span data-nosnippet>332</span></span><span class="kw">pub fn </span>floor_sum_polynomial&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
-<span data-nosnippet>333</span>    n: u64,
-<span data-nosnippet>334</span>    a: u64,
-<span data-nosnippet>335</span>    b: u64,
-<span data-nosnippet>336</span>    m: u64,
-<span data-nosnippet>337</span>) -&gt; [[T; Y]; X]
-<span data-nosnippet>338</span><span class="kw">where
-<span data-nosnippet>339</span>    </span>T: DotProduct + One,
-<span data-nosnippet>340</span>{
-<span data-nosnippet>341</span>    <span class="macro">debug_assert!</span>(a == <span class="number">0 </span>|| n &lt;= (u64::MAX - b) / a);
-<span data-nosnippet>342</span>    floor_monoid_product::&lt;FloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
-<span data-nosnippet>343</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x(),
-<span data-nosnippet>344</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y(),
-<span data-nosnippet>345</span>        n,
-<span data-nosnippet>346</span>        a,
-<span data-nosnippet>347</span>        b,
-<span data-nosnippet>348</span>        m,
-<span data-nosnippet>349</span>    )
-<span data-nosnippet>350</span>    .dp
-<span data-nosnippet>351</span>}
-<span data-nosnippet>352</span>
-<span data-nosnippet>353</span><span class="doccomment">/// $$\sum_{i=l}^{r-1}i^X\left\lfloor\frac{a\times i+b}{m}\right\rfloor^Y$$
-<span data-nosnippet>354</span></span><span class="kw">pub fn </span>floor_sum_polynomial_i64&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
-<span data-nosnippet>355</span>    l: i64,
-<span data-nosnippet>356</span>    r: i64,
-<span data-nosnippet>357</span>    a: i64,
-<span data-nosnippet>358</span>    b: i64,
-<span data-nosnippet>359</span>    m: u64,
-<span data-nosnippet>360</span>) -&gt; [[T; Y]; X]
-<span data-nosnippet>361</span><span class="kw">where
-<span data-nosnippet>362</span>    </span>T: DotProduct + One,
-<span data-nosnippet>363</span>    AddMulOperation&lt;T&gt;: SemiRing&lt;T = T, Additive: Invertible&gt;,
-<span data-nosnippet>364</span>{
-<span data-nosnippet>365</span>    <span class="macro">assert!</span>(l &lt;= r);
-<span data-nosnippet>366</span>    <span class="macro">assert!</span>(m &gt; <span class="number">0</span>);
-<span data-nosnippet>367</span>
-<span data-nosnippet>368</span>    <span class="kw">if </span>a &lt; <span class="number">0 </span>{
-<span data-nosnippet>369</span>        <span class="kw">let </span><span class="kw-2">mut </span>ans = floor_sum_polynomial_i64::&lt;T, X, Y&gt;(-r + <span class="number">1</span>, -l + <span class="number">1</span>, -a, b, m);
-<span data-nosnippet>370</span>        <span class="kw">for </span>ans <span class="kw">in </span>ans.iter_mut().skip(<span class="number">1</span>).step_by(<span class="number">2</span>) {
-<span data-nosnippet>371</span>            <span class="kw">for </span>ans <span class="kw">in </span>ans.iter_mut() {
-<span data-nosnippet>372</span>                <span class="kw-2">*</span>ans = AddMulOperation::&lt;T&gt;::neg(ans);
-<span data-nosnippet>373</span>            }
-<span data-nosnippet>374</span>        }
-<span data-nosnippet>375</span>        <span class="kw">return </span>ans;
+<span data-nosnippet>262</span>        <span class="kw">let </span>d = (m * c - b - U::one()) / a + U::one();
+<span data-nosnippet>263</span>        <span class="kw">if </span>n - d == U::one() {
+<span data-nosnippet>264</span>            suf = M::operate(<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>suf);
+<span data-nosnippet>265</span>        } <span class="kw">else if </span>n != d {
+<span data-nosnippet>266</span>            suf = M::operate(<span class="kw-2">&amp;</span>M::pow(x.clone(), n - d), <span class="kw-2">&amp;</span>suf);
+<span data-nosnippet>267</span>        }
+<span data-nosnippet>268</span>        suf = M::operate(<span class="kw-2">&amp;</span>y, <span class="kw-2">&amp;</span>suf);
+<span data-nosnippet>269</span>        <span class="comment">// Take the first x step here instead of adding a to the next intercept.
+<span data-nosnippet>270</span>        </span>pre = M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>271</span>        b = m - b - U::one();
+<span data-nosnippet>272</span>        n = c - U::one();
+<span data-nosnippet>273</span>        c = d - U::one();
+<span data-nosnippet>274</span>        swap(<span class="kw-2">&amp;mut </span>m, <span class="kw-2">&amp;mut </span>a);
+<span data-nosnippet>275</span>        swap(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;mut </span>y);
+<span data-nosnippet>276</span>    }
+<span data-nosnippet>277</span>    x = M::pow(x.clone(), n);
+<span data-nosnippet>278</span>    M::operate(<span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>x), <span class="kw-2">&amp;</span>suf)
+<span data-nosnippet>279</span>}
+<span data-nosnippet>280</span>
+<span data-nosnippet>281</span><span class="doccomment">/// $$\sum_{i=0}^{n-1}i^X\left\lfloor\frac{a\times i+b}{m}\right\rfloor^Y$$
+<span data-nosnippet>282</span>/// Requires m&gt;0 and a*n+b to fit in u64.
+<span data-nosnippet>283</span></span><span class="kw">pub fn </span>floor_sum_polynomial&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
+<span data-nosnippet>284</span>    n: u64,
+<span data-nosnippet>285</span>    a: u64,
+<span data-nosnippet>286</span>    b: u64,
+<span data-nosnippet>287</span>    m: u64,
+<span data-nosnippet>288</span>) -&gt; [[T; Y]; X]
+<span data-nosnippet>289</span><span class="kw">where
+<span data-nosnippet>290</span>    </span>T: DotProduct + One,
+<span data-nosnippet>291</span>{
+<span data-nosnippet>292</span>    <span class="macro">debug_assert!</span>(a == <span class="number">0 </span>|| n &lt;= (u64::MAX - b) / a);
+<span data-nosnippet>293</span>    floor_monoid_product::&lt;FloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
+<span data-nosnippet>294</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x(),
+<span data-nosnippet>295</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y(),
+<span data-nosnippet>296</span>        n,
+<span data-nosnippet>297</span>        a,
+<span data-nosnippet>298</span>        b,
+<span data-nosnippet>299</span>        m,
+<span data-nosnippet>300</span>    )
+<span data-nosnippet>301</span>    .dp
+<span data-nosnippet>302</span>}
+<span data-nosnippet>303</span>
+<span data-nosnippet>304</span><span class="doccomment">/// $$\sum_{i=l}^{r-1}i^X\left\lfloor\frac{a\times i+b}{m}\right\rfloor^Y$$
+<span data-nosnippet>305</span></span><span class="kw">pub fn </span>floor_sum_polynomial_i64&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
+<span data-nosnippet>306</span>    l: i64,
+<span data-nosnippet>307</span>    r: i64,
+<span data-nosnippet>308</span>    a: i64,
+<span data-nosnippet>309</span>    b: i64,
+<span data-nosnippet>310</span>    m: u64,
+<span data-nosnippet>311</span>) -&gt; [[T; Y]; X]
+<span data-nosnippet>312</span><span class="kw">where
+<span data-nosnippet>313</span>    </span>T: DotProduct + One,
+<span data-nosnippet>314</span>    AddMulOperation&lt;T&gt;: SemiRing&lt;T = T, Additive: Invertible&gt;,
+<span data-nosnippet>315</span>{
+<span data-nosnippet>316</span>    <span class="macro">assert!</span>(l &lt;= r);
+<span data-nosnippet>317</span>    <span class="macro">assert!</span>(m &gt; <span class="number">0</span>);
+<span data-nosnippet>318</span>
+<span data-nosnippet>319</span>    <span class="kw">if </span>a &lt; <span class="number">0 </span>{
+<span data-nosnippet>320</span>        <span class="kw">let </span><span class="kw-2">mut </span>ans = floor_sum_polynomial_i64::&lt;T, X, Y&gt;(-r + <span class="number">1</span>, -l + <span class="number">1</span>, -a, b, m);
+<span data-nosnippet>321</span>        <span class="kw">for </span>ans <span class="kw">in </span>ans.iter_mut().skip(<span class="number">1</span>).step_by(<span class="number">2</span>) {
+<span data-nosnippet>322</span>            <span class="kw">for </span>ans <span class="kw">in </span>ans.iter_mut() {
+<span data-nosnippet>323</span>                <span class="kw-2">*</span>ans = AddMulOperation::&lt;T&gt;::neg(ans);
+<span data-nosnippet>324</span>            }
+<span data-nosnippet>325</span>        }
+<span data-nosnippet>326</span>        <span class="kw">return </span>ans;
+<span data-nosnippet>327</span>    }
+<span data-nosnippet>328</span>
+<span data-nosnippet>329</span>    <span class="kw">let </span>add_x = l;
+<span data-nosnippet>330</span>    <span class="kw">let </span>n = (r - l) <span class="kw">as </span>u64;
+<span data-nosnippet>331</span>    <span class="kw">let </span>b = a * add_x + b;
+<span data-nosnippet>332</span>
+<span data-nosnippet>333</span>    <span class="kw">let </span>add_y = b.div_euclid(m <span class="kw">as </span>i64);
+<span data-nosnippet>334</span>    <span class="kw">let </span>b = b.rem_euclid(m <span class="kw">as </span>i64);
+<span data-nosnippet>335</span>    <span class="macro">assert!</span>(a &gt;= <span class="number">0</span>);
+<span data-nosnippet>336</span>    <span class="macro">assert!</span>(b &gt;= <span class="number">0</span>);
+<span data-nosnippet>337</span>    <span class="kw">let </span>data = floor_monoid_product::&lt;FloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
+<span data-nosnippet>338</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x(),
+<span data-nosnippet>339</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y(),
+<span data-nosnippet>340</span>        n,
+<span data-nosnippet>341</span>        a <span class="kw">as </span>u64,
+<span data-nosnippet>342</span>        b <span class="kw">as </span>u64,
+<span data-nosnippet>343</span>        m,
+<span data-nosnippet>344</span>    );
+<span data-nosnippet>345</span>
+<span data-nosnippet>346</span>    <span class="kw">let </span>offset = FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::offset(add_x, add_y);
+<span data-nosnippet>347</span>    FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::operate(<span class="kw-2">&amp;</span>offset, <span class="kw-2">&amp;</span>data).dp
+<span data-nosnippet>348</span>}
+<span data-nosnippet>349</span>
+<span data-nosnippet>350</span><span class="doccomment">/// $$\sum_{i=0}^{n-1}p^iq^{\left\lfloor\frac{a\times i+b}{m}\right\rfloor}(i+u)^X\left(\left\lfloor\frac{a\times i+b}{m}\right\rfloor+v\right)^Y$$
+<span data-nosnippet>351</span>/// Requires commutative multiplication, m&gt;0 and a*n+b to fit in U.
+<span data-nosnippet>352</span></span><span class="kw">pub fn </span>floor_sum_polynomial_weighted&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize, U&gt;(
+<span data-nosnippet>353</span>    n: U,
+<span data-nosnippet>354</span>    a: U,
+<span data-nosnippet>355</span>    b: U,
+<span data-nosnippet>356</span>    <a href="../algebra/magma.rs.html#11">m</a>: <a href="../algebra/magma.rs.html#11">U</a>,
+<span data-nosnippet>357</span>    [u, v]: [T; <span class="number">2</span>],
+<span data-nosnippet>358</span>    [p, q]: [T; <span class="number">2</span>],
+<span data-nosnippet>359</span>) -&gt; [[T; Y]; X]
+<span data-nosnippet>360</span><span class="kw">where
+<span data-nosnippet>361</span>    </span>T: DotProduct + One,
+<span data-nosnippet>362</span>    U: Unsigned + ExpBits,
+<span data-nosnippet>363</span>{
+<span data-nosnippet>364</span>    <span class="kw">if </span>X == <span class="number">1 </span>&amp;&amp; Y == <span class="number">1 </span>{
+<span data-nosnippet>365</span>        <span class="kw">let </span>sum = FloorPowerSum::&lt;AddMulOperation&lt;T&gt;&gt;::sum(p, q, n, a, b, m);
+<span data-nosnippet>366</span>        <span class="kw">return </span><span class="macro">array!</span>[<span class="macro">array!</span>[sum.clone(); Y]; X];
+<span data-nosnippet>367</span>    }
+<span data-nosnippet>368</span>    <span class="kw">let </span><span class="kw-2">mut </span>x = FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x();
+<span data-nosnippet>369</span>    <span class="kw">for </span>j <span class="kw">in </span><span class="number">1</span>..Y {
+<span data-nosnippet>370</span>        x.dp[<span class="number">0</span>][j] = x.dp[<span class="number">0</span>][j - <span class="number">1</span>].clone() * v.clone();
+<span data-nosnippet>371</span>    }
+<span data-nosnippet>372</span>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..X {
+<span data-nosnippet>373</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..Y {
+<span data-nosnippet>374</span>            x.dp[i][j] = x.dp[i - <span class="number">1</span>][j].clone() * u.clone();
+<span data-nosnippet>375</span>        }
 <span data-nosnippet>376</span>    }
-<span data-nosnippet>377</span>
-<span data-nosnippet>378</span>    <span class="kw">let </span>add_x = l;
-<span data-nosnippet>379</span>    <span class="kw">let </span>n = (r - l) <span class="kw">as </span>u64;
-<span data-nosnippet>380</span>    <span class="kw">let </span>b = a * add_x + b;
-<span data-nosnippet>381</span>
-<span data-nosnippet>382</span>    <span class="kw">let </span>add_y = b.div_euclid(m <span class="kw">as </span>i64);
-<span data-nosnippet>383</span>    <span class="kw">let </span>b = b.rem_euclid(m <span class="kw">as </span>i64);
-<span data-nosnippet>384</span>    <span class="macro">assert!</span>(a &gt;= <span class="number">0</span>);
-<span data-nosnippet>385</span>    <span class="macro">assert!</span>(b &gt;= <span class="number">0</span>);
-<span data-nosnippet>386</span>    <span class="kw">let </span>data = floor_monoid_product::&lt;FloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
-<span data-nosnippet>387</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x(),
-<span data-nosnippet>388</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y(),
-<span data-nosnippet>389</span>        n,
-<span data-nosnippet>390</span>        a <span class="kw">as </span>u64,
-<span data-nosnippet>391</span>        b <span class="kw">as </span>u64,
-<span data-nosnippet>392</span>        m,
-<span data-nosnippet>393</span>    );
-<span data-nosnippet>394</span>
-<span data-nosnippet>395</span>    <span class="kw">let </span>offset = FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::offset(add_x, add_y);
-<span data-nosnippet>396</span>    FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::operate(<span class="kw-2">&amp;</span>offset, <span class="kw-2">&amp;</span>data).dp
-<span data-nosnippet>397</span>}
-<span data-nosnippet>398</span>
-<span data-nosnippet>399</span><span class="attr">#[derive(Debug)]
-<span data-nosnippet>400</span></span><span class="kw">struct </span>FloorPowerSum&lt;R&gt;
-<span data-nosnippet>401</span><span class="kw">where
-<span data-nosnippet>402</span>    </span>R: SemiRing,
-<span data-nosnippet>403</span>{
-<span data-nosnippet>404</span>    x: R::T,
-<span data-nosnippet>405</span>    sum: R::T,
-<span data-nosnippet>406</span>}
-<span data-nosnippet>407</span>
-<span data-nosnippet>408</span><span class="kw">impl</span>&lt;R&gt; Clone <span class="kw">for </span>FloorPowerSum&lt;R&gt;
-<span data-nosnippet>409</span><span class="kw">where
-<span data-nosnippet>410</span>    </span><a href="../algebra/magma.rs.html#15">R</a>: SemiRing,
-<span data-nosnippet>411</span>{
-<span data-nosnippet>412</span>    <span class="kw">fn </span>clone(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>413</span>        <span class="self">Self </span>{
-<span data-nosnippet>414</span>            x: <span class="self">self</span>.x.clone(),
-<span data-nosnippet>415</span>            sum: <span class="self">self</span>.sum.clone(),
-<span data-nosnippet>416</span>        }
-<span data-nosnippet>417</span>    }
-<span data-nosnippet>418</span>}
-<span data-nosnippet>419</span>
-<span data-nosnippet>420</span><span class="kw">impl</span>&lt;R&gt; FloorPowerSum&lt;R&gt;
-<span data-nosnippet>421</span><span class="kw">where
-<span data-nosnippet>422</span>    </span>R: SemiRing,
-<span data-nosnippet>423</span>{
-<span data-nosnippet>424</span>    <span class="kw">fn </span>to_x(x: R::T) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>425</span>        <span class="self">Self </span>{ x, sum: <span class="highlight">R::one</span>() }
-<span data-nosnippet>426</span>    }
-<span data-nosnippet>427</span>    <span class="kw">fn </span>to_y(y: R::T) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>377</span>    <span class="kw">let </span>y = FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y();
+<span data-nosnippet>378</span>    floor_monoid_product::&lt;WeightedFloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
+<span data-nosnippet>379</span>        (x, p),
+<span data-nosnippet>380</span>        (y, q),
+<span data-nosnippet>381</span>        n,
+<span data-nosnippet>382</span>        a,
+<span data-nosnippet>383</span>        b,
+<span data-nosnippet>384</span>        m,
+<span data-nosnippet>385</span>    )
+<span data-nosnippet>386</span>    .<span class="number">0
+<span data-nosnippet>387</span>    </span>.dp
+<span data-nosnippet>388</span>}
+<span data-nosnippet>389</span>
+<span data-nosnippet>390</span><span class="kw">struct </span>WeightedFloorSum&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(PhantomData&lt;<span class="kw">fn</span>() -&gt; R&gt;);
+<span data-nosnippet>391</span>
+<span data-nosnippet>392</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Magma <span class="kw">for </span>WeightedFloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>393</span><span class="kw">where
+<span data-nosnippet>394</span>    </span>R: SemiRing,
+<span data-nosnippet>395</span>{
+<span data-nosnippet>396</span>    <span class="kw">type </span>T = (FloorSumData&lt;R, X, Y&gt;, R::T);
+<span data-nosnippet>397</span>
+<span data-nosnippet>398</span>    <span class="kw">fn </span>operate((a, p): <span class="kw-2">&amp;</span><span class="self">Self</span>::T, (b, q): <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>399</span>        (FloorSum::append(a, b, <span class="prelude-val">Some</span>(p)), R::mul(p, q))
+<span data-nosnippet>400</span>    }
+<span data-nosnippet>401</span>}
+<span data-nosnippet>402</span>
+<span data-nosnippet>403</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Associative <span class="kw">for </span>WeightedFloorSum&lt;R, X, Y&gt; <span class="kw">where </span>R: SemiRing {}
+<span data-nosnippet>404</span>
+<span data-nosnippet>405</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Unital <span class="kw">for </span>WeightedFloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>406</span><span class="kw">where
+<span data-nosnippet>407</span>    </span>R: SemiRing,
+<span data-nosnippet>408</span>{
+<span data-nosnippet>409</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>410</span>        (FloorSum::unit(), <span class="highlight">R::one</span>())
+<span data-nosnippet>411</span>    }
+<span data-nosnippet>412</span>}
+<span data-nosnippet>413</span>
+<span data-nosnippet>414</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>415</span></span><span class="kw">struct </span>FloorPowerSum&lt;<a href="../algebra/magma.rs.html#58">R</a>&gt;
+<span data-nosnippet>416</span><span class="kw">where
+<span data-nosnippet>417</span>    </span>R: SemiRing,
+<span data-nosnippet>418</span>{
+<span data-nosnippet>419</span>    x: R::T,
+<span data-nosnippet>420</span>    sum: R::T,
+<span data-nosnippet>421</span>}
+<span data-nosnippet>422</span>
+<span data-nosnippet>423</span><span class="kw">impl</span>&lt;R&gt; Clone <span class="kw">for </span>FloorPowerSum&lt;R&gt;
+<span data-nosnippet>424</span><span class="kw">where
+<span data-nosnippet>425</span>    </span>R: SemiRing,
+<span data-nosnippet>426</span>{
+<span data-nosnippet>427</span>    <span class="kw">fn </span>clone(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>428</span>        <span class="self">Self </span>{
-<span data-nosnippet>429</span>            x: y,
-<span data-nosnippet>430</span>            sum: R::zero(),
+<span data-nosnippet>429</span>            x: <span class="self">self</span>.x.clone(),
+<span data-nosnippet>430</span>            sum: <span class="self">self</span>.sum.clone(),
 <span data-nosnippet>431</span>        }
 <span data-nosnippet>432</span>    }
 <span data-nosnippet>433</span>}
 <span data-nosnippet>434</span>
-<span data-nosnippet>435</span><span class="kw">impl</span>&lt;R&gt; Magma <span class="kw">for </span>FloorPowerSum&lt;R&gt;
+<span data-nosnippet>435</span><span class="kw">impl</span>&lt;R&gt; FloorPowerSum&lt;R&gt;
 <span data-nosnippet>436</span><span class="kw">where
 <span data-nosnippet>437</span>    </span>R: SemiRing,
 <span data-nosnippet>438</span>{
-<span data-nosnippet>439</span>    <span class="kw">type </span>T = <span class="self">Self</span>;
-<span data-nosnippet>440</span>
-<span data-nosnippet>441</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>442</span>        <span class="self">Self </span>{
-<span data-nosnippet>443</span>            x: R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.x),
-<span data-nosnippet>444</span>            sum: R::add(<span class="kw-2">&amp;</span>a.sum, <span class="kw-2">&amp;</span>R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.sum)),
-<span data-nosnippet>445</span>        }
-<span data-nosnippet>446</span>    }
-<span data-nosnippet>447</span>}
+<span data-nosnippet>439</span>    <span class="kw">fn </span>to_x(x: R::T) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>440</span>        <span class="self">Self </span>{ x, sum: <span class="highlight">R::one</span>() }
+<span data-nosnippet>441</span>    }
+<span data-nosnippet>442</span>    <span class="kw">fn </span>to_y(y: R::T) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>443</span>        <span class="self">Self </span>{
+<span data-nosnippet>444</span>            x: y,
+<span data-nosnippet>445</span>            sum: R::zero(),
+<span data-nosnippet>446</span>        }
+<span data-nosnippet>447</span>    }
 <span data-nosnippet>448</span>
-<span data-nosnippet>449</span><span class="kw">impl</span>&lt;R&gt; Unital <span class="kw">for </span>FloorPowerSum&lt;R&gt;
-<span data-nosnippet>450</span><span class="kw">where
-<span data-nosnippet>451</span>    </span>R: SemiRing,
-<span data-nosnippet>452</span>{
-<span data-nosnippet>453</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>454</span>        <span class="self">Self </span>{
-<span data-nosnippet>455</span>            x: <span class="highlight">R::one</span>(),
-<span data-nosnippet>456</span>            sum: R::zero(),
-<span data-nosnippet>457</span>        }
-<span data-nosnippet>458</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../src/competitive/math/matrix.rs.html#98&#34;,&#34;line 98&#34;],[[66,66],&#34;../../src/competitive/math/matrix.rs.html#161&#34;,&#34;line 161&#34;],[[276,276],&#34;../../src/competitive/math/matrix.rs.html#371&#34;,&#34;line 371&#34;],[[385,385],&#34;../../src/competitive/math/matrix.rs.html#480&#34;,&#34;line 480&#34;],[[409,409],&#34;../../src/competitive/math/matrix.rs.html#504&#34;,&#34;line 504&#34;],[[413,413],&#34;../../src/competitive/math/matrix.rs.html#508&#34;,&#34;line 508&#34;],[[425,425],&#34;../../src/competitive/math/matrix.rs.html#520&#34;,&#34;line 520&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/matrix.rs (<a href="../../src/competitive/math/matrix.rs.html#98">line 98</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>95</span>    <span class="kw">pub fn </span>eye(shape: (usize, usize)) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>449</span>    <span class="kw">fn </span>sum&lt;U&gt;(x: R::T, y: <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">R::T</a>, n: U, a: U, b: U, m: U) -&gt; R::T
+<span data-nosnippet>450</span>    <span class="kw">where
+<span data-nosnippet>451</span>        </span>U: Unsigned + ExpBits,
+<span data-nosnippet>452</span>    {
+<span data-nosnippet>453</span>        floor_monoid_product::&lt;<span class="self">Self</span>, <span class="kw">_</span>&gt;(<span class="self">Self</span>::to_x(x), <span class="self">Self</span>::to_y(y), n, a, b, m).sum
+<span data-nosnippet>454</span>    }
+<span data-nosnippet>455</span>}
+<span data-nosnippet>456</span>
+<span data-nosnippet>457</span><span class="kw">impl</span>&lt;R&gt; Magma <span class="kw">for </span>FloorPowerSum&lt;R&gt;
+<span data-nosnippet>458</span><span class="kw">where
+<span data-nosnippet>459</span>    </span>R: SemiRing,
+<span data-nosnippet>460</span>{
+<span data-nosnippet>461</span>    <span class="kw">type </span>T = <span class="self">Self</span>;
+<span data-nosnippet>462</span>
+<span data-nosnippet>463</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>464</span>        <span class="self">Self </span>{
+<span data-nosnippet>465</span>            x: R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.x),
+<span data-nosnippet>466</span>            sum: R::add(<span class="kw-2">&amp;</span>a.sum, <span class="kw-2">&amp;</span>R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.sum)),
+<span data-nosnippet>467</span>        }
+<span data-nosnippet>468</span>    }
+<span data-nosnippet>469</span>}
+<span data-nosnippet>470</span>
+<span data-nosnippet>471</span><span class="kw">impl</span>&lt;R&gt; Unital <span class="kw">for </span>FloorPowerSum&lt;R&gt;
+<span data-nosnippet>472</span><span class="kw">where
+<span data-nosnippet>473</span>    </span>R: SemiRing,
+<span data-nosnippet>474</span>{
+<span data-nosnippet>475</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>476</span>        <span class="self">Self </span>{
+<span data-nosnippet>477</span>            x: <span class="highlight">R::one</span>(),
+<span data-nosnippet>478</span>            sum: R::zero(),
+<span data-nosnippet>479</span>        }
+<span data-nosnippet>480</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../src/competitive/math/matrix.rs.html#98&#34;,&#34;line 98&#34;],[[66,66],&#34;../../src/competitive/math/matrix.rs.html#161&#34;,&#34;line 161&#34;],[[276,276],&#34;../../src/competitive/math/matrix.rs.html#371&#34;,&#34;line 371&#34;],[[385,385],&#34;../../src/competitive/math/matrix.rs.html#480&#34;,&#34;line 480&#34;],[[409,409],&#34;../../src/competitive/math/matrix.rs.html#504&#34;,&#34;line 504&#34;],[[413,413],&#34;../../src/competitive/math/matrix.rs.html#508&#34;,&#34;line 508&#34;],[[425,425],&#34;../../src/competitive/math/matrix.rs.html#520&#34;,&#34;line 520&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/matrix.rs (<a href="../../src/competitive/math/matrix.rs.html#98">line 98</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>95</span>    <span class="kw">pub fn </span>eye(shape: (usize, usize)) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>96</span>        <span class="kw">let </span><span class="kw-2">mut </span>data = <span class="macro">vec!</span>[<span class="macro">vec!</span>[R::zero(); shape.<span class="number">1</span>]; shape.<span class="number">0</span>];
 <span data-nosnippet>97</span>        <span class="kw">for </span>(i, d) <span class="kw">in </span>data.iter_mut().enumerate().take(shape.<span class="number">1</span>) {
 <span data-nosnippet>98</span>            d[i] = <span class="highlight focus">R::one</span>();
@@ -3439,12 +3589,7 @@
 <span data-nosnippet>523</span>            <span class="kw">let </span>pow = &lt;R::Multiplicative <span class="kw">as </span>Monoid&gt;::pow(<span class="self">self</span>.base.clone(), n);
 <span data-nosnippet>524</span>            <span class="highlight">R::add</span>(<span class="kw-2">&amp;</span>R::mul(x, <span class="kw-2">&amp;</span>pow), y)
 <span data-nosnippet>525</span>        }
-<span data-nosnippet>526</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example expanded" data-locs="[[[3,3],&#34;../../src/competitive/math/floor_sum.rs.html#444&#34;,&#34;line 444&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_sum.rs (<a href="../../src/competitive/math/floor_sum.rs.html#444">line 444</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>441</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>442</span>        <span class="self">Self </span>{
-<span data-nosnippet>443</span>            x: R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.x),
-<span data-nosnippet>444</span>            sum: <span class="highlight focus">R::add</span>(<span class="kw-2">&amp;</span>a.sum, <span class="kw-2">&amp;</span>R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.sum)),
-<span data-nosnippet>445</span>        }
-<span data-nosnippet>446</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../src/competitive/graph/shortest_path.rs.html#110&#34;,&#34;line 110&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/shortest_path.rs (<a href="../../src/competitive/graph/shortest_path.rs.html#110">line 110</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>107</span>    <span class="kw">fn </span>add_assign(x: <span class="kw-2">&amp;mut </span><span class="self">Self</span>::T, y: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; bool {
+<span data-nosnippet>526</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../src/competitive/graph/shortest_path.rs.html#110&#34;,&#34;line 110&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/shortest_path.rs (<a href="../../src/competitive/graph/shortest_path.rs.html#110">line 110</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>107</span>    <span class="kw">fn </span>add_assign(x: <span class="kw-2">&amp;mut </span><span class="self">Self</span>::T, y: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; bool {
 <span data-nosnippet>108</span>        <span class="kw">match </span>x.<span class="number">0</span>.cmp(<span class="kw-2">&amp;</span>y.<span class="number">0</span>) {
 <span data-nosnippet>109</span>            Ordering::Equal =&gt; {
 <span data-nosnippet>110</span>                x.<span class="number">1 </span>= <span class="highlight focus">S::add</span>(<span class="kw-2">&amp;</span>x.<span class="number">1</span>, <span class="kw-2">&amp;</span>y.<span class="number">1</span>);
@@ -4176,7 +4321,318 @@
 <span data-nosnippet>677</span>            root,
 <span data-nosnippet>678</span>            data: result,
 <span data-nosnippet>679</span>        }
-<span data-nosnippet>680</span>    }</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../src/competitive/geometry/static_rectangle_add_rectangle_sum.rs.html#103-109">crates/competitive/src/geometry/static_rectangle_add_rectangle_sum.rs</a></li><li><a href="../../src/competitive/math/subset_convolve.rs.html#204">crates/competitive/src/math/subset_convolve.rs</a></li><li><a href="../../src/competitive/math/symmetric_group_convolve.rs.html#227">crates/competitive/src/math/symmetric_group_convolve.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.mul" class="method"><a class="src rightside" href="../../src/competitive/algebra/ring.rs.html#37-39">Source</a><h4 class="code-header">fn <a href="#method.mul" class="fn">mul</a>(x: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>, y: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>) -&gt; Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a></h4></section></summary><div class="docblock"><p>multiplicative operaion: $+$</p>
+<span data-nosnippet>680</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[37,37],&#34;../../src/competitive/math/floor_sum.rs.html#194&#34;,&#34;line 194&#34;],[[38,38],&#34;../../src/competitive/math/floor_sum.rs.html#195&#34;,&#34;line 195&#34;],[[309,309],&#34;../../src/competitive/math/floor_sum.rs.html#466&#34;,&#34;line 466&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_sum.rs (<a href="../../src/competitive/math/floor_sum.rs.html#194">line 194</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>157</span>    <span class="kw">fn </span>append(
+<span data-nosnippet>158</span>        a: <span class="kw-2">&amp;</span>FloorSumData&lt;R, X, Y&gt;,
+<span data-nosnippet>159</span>        b: <span class="kw-2">&amp;</span>FloorSumData&lt;R, X, Y&gt;,
+<span data-nosnippet>160</span>        weight: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>R::T&gt;,
+<span data-nosnippet>161</span>    ) -&gt; FloorSumData&lt;R, X, Y&gt; {
+<span data-nosnippet>162</span>        <span class="kw">let </span><span class="kw-2">mut </span>dp = b.dp.clone();
+<span data-nosnippet>163</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(p) = weight {
+<span data-nosnippet>164</span>            <span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>dp {
+<span data-nosnippet>165</span>                <span class="kw">for </span>x <span class="kw">in </span>row {
+<span data-nosnippet>166</span>                    R::mul_assign(x, p);
+<span data-nosnippet>167</span>                }
+<span data-nosnippet>168</span>            }
+<span data-nosnippet>169</span>        }
+<span data-nosnippet>170</span>        <span class="comment">// Pascal's recurrence applies the binomial shifts by dy and dx in place.
+<span data-nosnippet>171</span>        </span><span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>dp {
+<span data-nosnippet>172</span>            <span class="kw">for </span>start <span class="kw">in </span><span class="number">1</span>..Y {
+<span data-nosnippet>173</span>                <span class="kw">for </span>j <span class="kw">in </span>(start..Y).rev() {
+<span data-nosnippet>174</span>                    <span class="kw">let </span>term = R::mul(<span class="kw-2">&amp;</span>row[j - <span class="number">1</span>], <span class="kw-2">&amp;</span>a.dy);
+<span data-nosnippet>175</span>                    R::add_assign(<span class="kw-2">&amp;mut </span>row[j], <span class="kw-2">&amp;</span>term);
+<span data-nosnippet>176</span>                }
+<span data-nosnippet>177</span>            }
+<span data-nosnippet>178</span>        }
+<span data-nosnippet>179</span>        <span class="kw">for </span>start <span class="kw">in </span><span class="number">1</span>..X {
+<span data-nosnippet>180</span>            <span class="kw">for </span>i <span class="kw">in </span>(start..X).rev() {
+<span data-nosnippet>181</span>                <span class="kw">let </span>(lo, hi) = dp.split_at_mut(i);
+<span data-nosnippet>182</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>hi[<span class="number">0</span>].iter_mut().zip(<span class="kw-2">&amp;</span>lo[i - <span class="number">1</span>]) {
+<span data-nosnippet>183</span>                    R::add_assign(x, <span class="kw-2">&amp;</span>R::mul(y, <span class="kw-2">&amp;</span>a.dx));
+<span data-nosnippet>184</span>                }
+<span data-nosnippet>185</span>            }
+<span data-nosnippet>186</span>        }
+<span data-nosnippet>187</span>        <span class="kw">for </span>(row, other) <span class="kw">in </span>dp.iter_mut().zip(<span class="kw-2">&amp;</span>a.dp) {
+<span data-nosnippet>188</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>row.iter_mut().zip(other) {
+<span data-nosnippet>189</span>                R::add_assign(x, y);
+<span data-nosnippet>190</span>            }
+<span data-nosnippet>191</span>        }
+<span data-nosnippet>192</span>        FloorSumData {
+<span data-nosnippet>193</span>            dp,
+<span data-nosnippet>194</span>            dx: <span class="highlight focus">R::add</span>(<span class="kw-2">&amp;</span>a.dx, <span class="kw-2">&amp;</span>b.dx),
+<span data-nosnippet>195</span>            dy: <span class="highlight">R::add</span>(<span class="kw-2">&amp;</span>a.dy, <span class="kw-2">&amp;</span>b.dy),
+<span data-nosnippet>196</span>            _marker: PhantomData,
+<span data-nosnippet>197</span>        }
+<span data-nosnippet>198</span>    }
+<span data-nosnippet>199</span>}
+<span data-nosnippet>200</span>
+<span data-nosnippet>201</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Magma <span class="kw">for </span>FloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>202</span><span class="kw">where
+<span data-nosnippet>203</span>    </span>R: SemiRing,
+<span data-nosnippet>204</span>{
+<span data-nosnippet>205</span>    <span class="kw">type </span>T = FloorSumData&lt;R, X, Y&gt;;
+<span data-nosnippet>206</span>
+<span data-nosnippet>207</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>208</span>        <span class="self">Self</span>::append(a, b, <span class="prelude-val">None</span>)
+<span data-nosnippet>209</span>    }
+<span data-nosnippet>210</span>}
+<span data-nosnippet>211</span>
+<span data-nosnippet>212</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Unital <span class="kw">for </span>FloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>213</span><span class="kw">where
+<span data-nosnippet>214</span>    </span>R: SemiRing,
+<span data-nosnippet>215</span>{
+<span data-nosnippet>216</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>217</span>        FloorSumData {
+<span data-nosnippet>218</span>            dp: <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); Y]; X],
+<span data-nosnippet>219</span>            dx: R::zero(),
+<span data-nosnippet>220</span>            dy: R::zero(),
+<span data-nosnippet>221</span>            _marker: PhantomData,
+<span data-nosnippet>222</span>        }
+<span data-nosnippet>223</span>    }
+<span data-nosnippet>224</span>}
+<span data-nosnippet>225</span>
+<span data-nosnippet>226</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Associative <span class="kw">for </span>FloorSum&lt;R, X, Y&gt; <span class="kw">where </span>R: SemiRing {}
+<span data-nosnippet>227</span>
+<span data-nosnippet>228</span><span class="doccomment">/// Path of n horizontal x steps. At column i the height is floor((a*i+b)/m),
+<span data-nosnippet>229</span>/// reached by y steps before the next x (also at i=n). Requires m&gt;0 and a*n+b to fit in U.
+<span data-nosnippet>230</span></span><span class="kw">pub fn </span>floor_monoid_product&lt;M, U&gt;(
+<span data-nosnippet>231</span>    <span class="kw-2">mut </span>x: M::T,
+<span data-nosnippet>232</span>    <span class="kw-2">mut </span>y: M::T,
+<span data-nosnippet>233</span>    <span class="kw-2">mut </span>n: U,
+<span data-nosnippet>234</span>    <span class="kw-2">mut </span>a: U,
+<span data-nosnippet>235</span>    <span class="kw-2">mut </span>b: U,
+<span data-nosnippet>236</span>    <span class="kw-2">mut </span>m: U,
+<span data-nosnippet>237</span>) -&gt; M::T
+<span data-nosnippet>238</span><span class="kw">where
+<span data-nosnippet>239</span>    </span>M: Monoid,
+<span data-nosnippet>240</span>    U: Unsigned + ExpBits,
+<span data-nosnippet>241</span>{
+<span data-nosnippet>242</span>    <span class="kw">let </span><span class="kw-2">mut </span>c = (a * n + b) / m;
+<span data-nosnippet>243</span>    <span class="kw">let </span><span class="kw-2">mut </span>pre = M::unit();
+<span data-nosnippet>244</span>    <span class="kw">let </span><span class="kw-2">mut </span>suf = M::unit();
+<span data-nosnippet>245</span>    <span class="kw">loop </span>{
+<span data-nosnippet>246</span>        <span class="kw">let </span>(p, q) = (a / m, b / m);
+<span data-nosnippet>247</span>        a %= m;
+<span data-nosnippet>248</span>        b %= m;
+<span data-nosnippet>249</span>        <span class="kw">let </span>append = |z: <span class="kw-2">&amp;mut </span>M::T, k: U| {
+<span data-nosnippet>250</span>            <span class="kw">if </span>k == U::one() {
+<span data-nosnippet>251</span>                <span class="kw-2">*</span>z = M::operate(z, <span class="kw-2">&amp;</span>y);
+<span data-nosnippet>252</span>            } <span class="kw">else if </span>k != U::zero() {
+<span data-nosnippet>253</span>                <span class="kw-2">*</span>z = M::operate(z, <span class="kw-2">&amp;</span>M::pow(y.clone(), k));
+<span data-nosnippet>254</span>            }
+<span data-nosnippet>255</span>        };
+<span data-nosnippet>256</span>        append(<span class="kw-2">&amp;mut </span>x, p);
+<span data-nosnippet>257</span>        append(<span class="kw-2">&amp;mut </span>pre, q);
+<span data-nosnippet>258</span>        c -= p * n + q;
+<span data-nosnippet>259</span>        <span class="kw">if </span>c == U::zero() {
+<span data-nosnippet>260</span>            <span class="kw">break</span>;
+<span data-nosnippet>261</span>        }
+<span data-nosnippet>262</span>        <span class="kw">let </span>d = (m * c - b - U::one()) / a + U::one();
+<span data-nosnippet>263</span>        <span class="kw">if </span>n - d == U::one() {
+<span data-nosnippet>264</span>            suf = M::operate(<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>suf);
+<span data-nosnippet>265</span>        } <span class="kw">else if </span>n != d {
+<span data-nosnippet>266</span>            suf = M::operate(<span class="kw-2">&amp;</span>M::pow(x.clone(), n - d), <span class="kw-2">&amp;</span>suf);
+<span data-nosnippet>267</span>        }
+<span data-nosnippet>268</span>        suf = M::operate(<span class="kw-2">&amp;</span>y, <span class="kw-2">&amp;</span>suf);
+<span data-nosnippet>269</span>        <span class="comment">// Take the first x step here instead of adding a to the next intercept.
+<span data-nosnippet>270</span>        </span>pre = M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>271</span>        b = m - b - U::one();
+<span data-nosnippet>272</span>        n = c - U::one();
+<span data-nosnippet>273</span>        c = d - U::one();
+<span data-nosnippet>274</span>        swap(<span class="kw-2">&amp;mut </span>m, <span class="kw-2">&amp;mut </span>a);
+<span data-nosnippet>275</span>        swap(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;mut </span>y);
+<span data-nosnippet>276</span>    }
+<span data-nosnippet>277</span>    x = M::pow(x.clone(), n);
+<span data-nosnippet>278</span>    M::operate(<span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>pre, <span class="kw-2">&amp;</span>x), <span class="kw-2">&amp;</span>suf)
+<span data-nosnippet>279</span>}
+<span data-nosnippet>280</span>
+<span data-nosnippet>281</span><span class="doccomment">/// $$\sum_{i=0}^{n-1}i^X\left\lfloor\frac{a\times i+b}{m}\right\rfloor^Y$$
+<span data-nosnippet>282</span>/// Requires m&gt;0 and a*n+b to fit in u64.
+<span data-nosnippet>283</span></span><span class="kw">pub fn </span>floor_sum_polynomial&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
+<span data-nosnippet>284</span>    n: u64,
+<span data-nosnippet>285</span>    a: u64,
+<span data-nosnippet>286</span>    b: u64,
+<span data-nosnippet>287</span>    m: u64,
+<span data-nosnippet>288</span>) -&gt; [[T; Y]; X]
+<span data-nosnippet>289</span><span class="kw">where
+<span data-nosnippet>290</span>    </span>T: DotProduct + One,
+<span data-nosnippet>291</span>{
+<span data-nosnippet>292</span>    <span class="macro">debug_assert!</span>(a == <span class="number">0 </span>|| n &lt;= (u64::MAX - b) / a);
+<span data-nosnippet>293</span>    floor_monoid_product::&lt;FloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
+<span data-nosnippet>294</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x(),
+<span data-nosnippet>295</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y(),
+<span data-nosnippet>296</span>        n,
+<span data-nosnippet>297</span>        a,
+<span data-nosnippet>298</span>        b,
+<span data-nosnippet>299</span>        m,
+<span data-nosnippet>300</span>    )
+<span data-nosnippet>301</span>    .dp
+<span data-nosnippet>302</span>}
+<span data-nosnippet>303</span>
+<span data-nosnippet>304</span><span class="doccomment">/// $$\sum_{i=l}^{r-1}i^X\left\lfloor\frac{a\times i+b}{m}\right\rfloor^Y$$
+<span data-nosnippet>305</span></span><span class="kw">pub fn </span>floor_sum_polynomial_i64&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
+<span data-nosnippet>306</span>    l: i64,
+<span data-nosnippet>307</span>    r: i64,
+<span data-nosnippet>308</span>    a: i64,
+<span data-nosnippet>309</span>    b: i64,
+<span data-nosnippet>310</span>    m: u64,
+<span data-nosnippet>311</span>) -&gt; [[T; Y]; X]
+<span data-nosnippet>312</span><span class="kw">where
+<span data-nosnippet>313</span>    </span>T: DotProduct + One,
+<span data-nosnippet>314</span>    AddMulOperation&lt;T&gt;: SemiRing&lt;T = T, Additive: Invertible&gt;,
+<span data-nosnippet>315</span>{
+<span data-nosnippet>316</span>    <span class="macro">assert!</span>(l &lt;= r);
+<span data-nosnippet>317</span>    <span class="macro">assert!</span>(m &gt; <span class="number">0</span>);
+<span data-nosnippet>318</span>
+<span data-nosnippet>319</span>    <span class="kw">if </span>a &lt; <span class="number">0 </span>{
+<span data-nosnippet>320</span>        <span class="kw">let </span><span class="kw-2">mut </span>ans = floor_sum_polynomial_i64::&lt;T, X, Y&gt;(-r + <span class="number">1</span>, -l + <span class="number">1</span>, -a, b, m);
+<span data-nosnippet>321</span>        <span class="kw">for </span>ans <span class="kw">in </span>ans.iter_mut().skip(<span class="number">1</span>).step_by(<span class="number">2</span>) {
+<span data-nosnippet>322</span>            <span class="kw">for </span>ans <span class="kw">in </span>ans.iter_mut() {
+<span data-nosnippet>323</span>                <span class="kw-2">*</span>ans = AddMulOperation::&lt;T&gt;::neg(ans);
+<span data-nosnippet>324</span>            }
+<span data-nosnippet>325</span>        }
+<span data-nosnippet>326</span>        <span class="kw">return </span>ans;
+<span data-nosnippet>327</span>    }
+<span data-nosnippet>328</span>
+<span data-nosnippet>329</span>    <span class="kw">let </span>add_x = l;
+<span data-nosnippet>330</span>    <span class="kw">let </span>n = (r - l) <span class="kw">as </span>u64;
+<span data-nosnippet>331</span>    <span class="kw">let </span>b = a * add_x + b;
+<span data-nosnippet>332</span>
+<span data-nosnippet>333</span>    <span class="kw">let </span>add_y = b.div_euclid(m <span class="kw">as </span>i64);
+<span data-nosnippet>334</span>    <span class="kw">let </span>b = b.rem_euclid(m <span class="kw">as </span>i64);
+<span data-nosnippet>335</span>    <span class="macro">assert!</span>(a &gt;= <span class="number">0</span>);
+<span data-nosnippet>336</span>    <span class="macro">assert!</span>(b &gt;= <span class="number">0</span>);
+<span data-nosnippet>337</span>    <span class="kw">let </span>data = floor_monoid_product::&lt;FloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
+<span data-nosnippet>338</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x(),
+<span data-nosnippet>339</span>        FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y(),
+<span data-nosnippet>340</span>        n,
+<span data-nosnippet>341</span>        a <span class="kw">as </span>u64,
+<span data-nosnippet>342</span>        b <span class="kw">as </span>u64,
+<span data-nosnippet>343</span>        m,
+<span data-nosnippet>344</span>    );
+<span data-nosnippet>345</span>
+<span data-nosnippet>346</span>    <span class="kw">let </span>offset = FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::offset(add_x, add_y);
+<span data-nosnippet>347</span>    FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::operate(<span class="kw-2">&amp;</span>offset, <span class="kw-2">&amp;</span>data).dp
+<span data-nosnippet>348</span>}
+<span data-nosnippet>349</span>
+<span data-nosnippet>350</span><span class="doccomment">/// $$\sum_{i=0}^{n-1}p^iq^{\left\lfloor\frac{a\times i+b}{m}\right\rfloor}(i+u)^X\left(\left\lfloor\frac{a\times i+b}{m}\right\rfloor+v\right)^Y$$
+<span data-nosnippet>351</span>/// Requires commutative multiplication, m&gt;0 and a*n+b to fit in U.
+<span data-nosnippet>352</span></span><span class="kw">pub fn </span>floor_sum_polynomial_weighted&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize, U&gt;(
+<span data-nosnippet>353</span>    n: U,
+<span data-nosnippet>354</span>    a: U,
+<span data-nosnippet>355</span>    b: U,
+<span data-nosnippet>356</span>    m: U,
+<span data-nosnippet>357</span>    [u, v]: [T; <span class="number">2</span>],
+<span data-nosnippet>358</span>    [p, q]: [T; <span class="number">2</span>],
+<span data-nosnippet>359</span>) -&gt; [[T; Y]; X]
+<span data-nosnippet>360</span><span class="kw">where
+<span data-nosnippet>361</span>    </span>T: DotProduct + One,
+<span data-nosnippet>362</span>    U: Unsigned + ExpBits,
+<span data-nosnippet>363</span>{
+<span data-nosnippet>364</span>    <span class="kw">if </span>X == <span class="number">1 </span>&amp;&amp; Y == <span class="number">1 </span>{
+<span data-nosnippet>365</span>        <span class="kw">let </span>sum = FloorPowerSum::&lt;AddMulOperation&lt;T&gt;&gt;::sum(p, q, n, a, b, m);
+<span data-nosnippet>366</span>        <span class="kw">return </span><span class="macro">array!</span>[<span class="macro">array!</span>[sum.clone(); Y]; X];
+<span data-nosnippet>367</span>    }
+<span data-nosnippet>368</span>    <span class="kw">let </span><span class="kw-2">mut </span>x = FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_x();
+<span data-nosnippet>369</span>    <span class="kw">for </span>j <span class="kw">in </span><span class="number">1</span>..Y {
+<span data-nosnippet>370</span>        x.dp[<span class="number">0</span>][j] = x.dp[<span class="number">0</span>][j - <span class="number">1</span>].clone() * v.clone();
+<span data-nosnippet>371</span>    }
+<span data-nosnippet>372</span>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..X {
+<span data-nosnippet>373</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..Y {
+<span data-nosnippet>374</span>            x.dp[i][j] = x.dp[i - <span class="number">1</span>][j].clone() * u.clone();
+<span data-nosnippet>375</span>        }
+<span data-nosnippet>376</span>    }
+<span data-nosnippet>377</span>    <span class="kw">let </span>y = FloorSum::&lt;AddMulOperation&lt;T&gt;, X, Y&gt;::to_y();
+<span data-nosnippet>378</span>    floor_monoid_product::&lt;WeightedFloorSum&lt;AddMulOperation&lt;T&gt;, X, Y&gt;, <span class="kw">_</span>&gt;(
+<span data-nosnippet>379</span>        (x, p),
+<span data-nosnippet>380</span>        (y, q),
+<span data-nosnippet>381</span>        n,
+<span data-nosnippet>382</span>        a,
+<span data-nosnippet>383</span>        b,
+<span data-nosnippet>384</span>        m,
+<span data-nosnippet>385</span>    )
+<span data-nosnippet>386</span>    .<span class="number">0
+<span data-nosnippet>387</span>    </span>.dp
+<span data-nosnippet>388</span>}
+<span data-nosnippet>389</span>
+<span data-nosnippet>390</span><span class="kw">struct </span>WeightedFloorSum&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(PhantomData&lt;<span class="kw">fn</span>() -&gt; R&gt;);
+<span data-nosnippet>391</span>
+<span data-nosnippet>392</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Magma <span class="kw">for </span>WeightedFloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>393</span><span class="kw">where
+<span data-nosnippet>394</span>    </span>R: SemiRing,
+<span data-nosnippet>395</span>{
+<span data-nosnippet>396</span>    <span class="kw">type </span>T = (FloorSumData&lt;R, X, Y&gt;, R::T);
+<span data-nosnippet>397</span>
+<span data-nosnippet>398</span>    <span class="kw">fn </span>operate((a, p): <span class="kw-2">&amp;</span><span class="self">Self</span>::T, (b, q): <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>399</span>        (FloorSum::append(a, b, <span class="prelude-val">Some</span>(p)), R::mul(p, q))
+<span data-nosnippet>400</span>    }
+<span data-nosnippet>401</span>}
+<span data-nosnippet>402</span>
+<span data-nosnippet>403</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Associative <span class="kw">for </span>WeightedFloorSum&lt;R, X, Y&gt; <span class="kw">where </span>R: SemiRing {}
+<span data-nosnippet>404</span>
+<span data-nosnippet>405</span><span class="kw">impl</span>&lt;R, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt; Unital <span class="kw">for </span>WeightedFloorSum&lt;R, X, Y&gt;
+<span data-nosnippet>406</span><span class="kw">where
+<span data-nosnippet>407</span>    </span>R: SemiRing,
+<span data-nosnippet>408</span>{
+<span data-nosnippet>409</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>410</span>        (FloorSum::unit(), R::one())
+<span data-nosnippet>411</span>    }
+<span data-nosnippet>412</span>}
+<span data-nosnippet>413</span>
+<span data-nosnippet>414</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>415</span></span><span class="kw">struct </span>FloorPowerSum&lt;R&gt;
+<span data-nosnippet>416</span><span class="kw">where
+<span data-nosnippet>417</span>    </span>R: SemiRing,
+<span data-nosnippet>418</span>{
+<span data-nosnippet>419</span>    x: R::T,
+<span data-nosnippet>420</span>    sum: R::T,
+<span data-nosnippet>421</span>}
+<span data-nosnippet>422</span>
+<span data-nosnippet>423</span><span class="kw">impl</span>&lt;R&gt; Clone <span class="kw">for </span>FloorPowerSum&lt;R&gt;
+<span data-nosnippet>424</span><span class="kw">where
+<span data-nosnippet>425</span>    </span>R: SemiRing,
+<span data-nosnippet>426</span>{
+<span data-nosnippet>427</span>    <span class="kw">fn </span>clone(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>428</span>        <span class="self">Self </span>{
+<span data-nosnippet>429</span>            x: <span class="self">self</span>.x.clone(),
+<span data-nosnippet>430</span>            sum: <span class="self">self</span>.sum.clone(),
+<span data-nosnippet>431</span>        }
+<span data-nosnippet>432</span>    }
+<span data-nosnippet>433</span>}
+<span data-nosnippet>434</span>
+<span data-nosnippet>435</span><span class="kw">impl</span>&lt;R&gt; FloorPowerSum&lt;R&gt;
+<span data-nosnippet>436</span><span class="kw">where
+<span data-nosnippet>437</span>    </span>R: SemiRing,
+<span data-nosnippet>438</span>{
+<span data-nosnippet>439</span>    <span class="kw">fn </span>to_x(x: R::T) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>440</span>        <span class="self">Self </span>{ x, sum: R::one() }
+<span data-nosnippet>441</span>    }
+<span data-nosnippet>442</span>    <span class="kw">fn </span>to_y(y: R::T) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>443</span>        <span class="self">Self </span>{
+<span data-nosnippet>444</span>            x: y,
+<span data-nosnippet>445</span>            sum: R::zero(),
+<span data-nosnippet>446</span>        }
+<span data-nosnippet>447</span>    }
+<span data-nosnippet>448</span>
+<span data-nosnippet>449</span>    <span class="kw">fn </span>sum&lt;U&gt;(x: R::T, y: R::T, n: U, a: U, b: U, m: U) -&gt; R::T
+<span data-nosnippet>450</span>    <span class="kw">where
+<span data-nosnippet>451</span>        </span>U: Unsigned + ExpBits,
+<span data-nosnippet>452</span>    {
+<span data-nosnippet>453</span>        floor_monoid_product::&lt;<span class="self">Self</span>, <span class="kw">_</span>&gt;(<span class="self">Self</span>::to_x(x), <span class="self">Self</span>::to_y(y), n, a, b, m).sum
+<span data-nosnippet>454</span>    }
+<span data-nosnippet>455</span>}
+<span data-nosnippet>456</span>
+<span data-nosnippet>457</span><span class="kw">impl</span>&lt;R&gt; Magma <span class="kw">for </span>FloorPowerSum&lt;R&gt;
+<span data-nosnippet>458</span><span class="kw">where
+<span data-nosnippet>459</span>    </span>R: SemiRing,
+<span data-nosnippet>460</span>{
+<span data-nosnippet>461</span>    <span class="kw">type </span>T = <span class="self">Self</span>;
+<span data-nosnippet>462</span>
+<span data-nosnippet>463</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>464</span>        <span class="self">Self </span>{
+<span data-nosnippet>465</span>            x: R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.x),
+<span data-nosnippet>466</span>            sum: <span class="highlight">R::add</span>(<span class="kw-2">&amp;</span>a.sum, <span class="kw-2">&amp;</span>R::mul(<span class="kw-2">&amp;</span>a.x, <span class="kw-2">&amp;</span>b.sum)),
+<span data-nosnippet>467</span>        }
+<span data-nosnippet>468</span>    }</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../src/competitive/geometry/static_rectangle_add_rectangle_sum.rs.html#103-109">crates/competitive/src/geometry/static_rectangle_add_rectangle_sum.rs</a></li><li><a href="../../src/competitive/math/subset_convolve.rs.html#204">crates/competitive/src/math/subset_convolve.rs</a></li><li><a href="../../src/competitive/math/symmetric_group_convolve.rs.html#227">crates/competitive/src/math/symmetric_group_convolve.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.mul" class="method"><a class="src rightside" href="../../src/competitive/algebra/ring.rs.html#37-39">Source</a><h4 class="code-header">fn <a href="#method.mul" class="fn">mul</a>(x: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>, y: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>) -&gt; Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a></h4></section></summary><div class="docblock"><p>multiplicative operaion: $+$</p>
 </div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-5"><a href="#scraped-examples-5">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../src/competitive/graph/shortest_path.rs.html#104&#34;,&#34;line 104&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/shortest_path.rs (<a href="../../src/competitive/graph/shortest_path.rs.html#104">line 104</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>103</span>    <span class="kw">fn </span>mul(x: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, y: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
 <span data-nosnippet>104</span>        PartialIgnoredOrd(M::operate(<span class="kw-2">&amp;</span>x.<span class="number">0</span>, <span class="kw-2">&amp;</span>y.<span class="number">0</span>), <span class="highlight focus">S::mul</span>(<span class="kw-2">&amp;</span>x.<span class="number">1</span>, <span class="kw-2">&amp;</span>y.<span class="number">1</span>))
 <span data-nosnippet>105</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[2,2],&#34;../../src/competitive/math/bitwiseand_convolve.rs.html#92&#34;,&#34;line 92&#34;],[[13,13],&#34;../../src/competitive/math/bitwiseand_convolve.rs.html#103&#34;,&#34;line 103&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/bitwiseand_convolve.rs (<a href="../../src/competitive/math/bitwiseand_convolve.rs.html#92">line 92</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>90</span>    <span class="kw">fn </span>multiply(f: <span class="kw-2">&amp;mut </span><span class="self">Self</span>::F, g: <span class="kw-2">&amp;</span><span class="self">Self</span>::F) {
@@ -4437,7 +4893,7 @@
 <span data-nosnippet>257</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>terms {
 <span data-nosnippet>258</span>            R::add_assign(<span class="kw-2">&amp;mut </span><span class="self">self</span>.<span class="number">0</span>, <span class="kw-2">&amp;</span><span class="highlight">R::mul</span>(x, y));
 <span data-nosnippet>259</span>        }
-<span data-nosnippet>260</span>    }</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../src/competitive/string/rolling_hash.rs.html#512">crates/competitive/src/string/rolling_hash.rs</a></li><li><a href="../../src/competitive/algorithm/esper.rs.html#151">crates/competitive/src/algorithm/esper.rs</a></li><li><a href="../../src/competitive/math/bitwisexor_convolve.rs.html#108">crates/competitive/src/math/bitwisexor_convolve.rs</a></li><li><a href="../../src/competitive/math/dirichlet_prefix_sums.rs.html#135">crates/competitive/src/math/dirichlet_prefix_sums.rs</a></li><li><a href="../../src/competitive/math/matrix.rs.html#285">crates/competitive/src/math/matrix.rs</a></li><li><a href="../../src/competitive/graph/count_spanning_tree.rs.html#50">crates/competitive/src/graph/count_spanning_tree.rs</a></li><li><a href="../../src/competitive/math/floor_sum.rs.html#220">crates/competitive/src/math/floor_sum.rs</a></li><li><a href="../../src/competitive/geometry/static_rectangle_add_rectangle_sum.rs.html#96">crates/competitive/src/geometry/static_rectangle_add_rectangle_sum.rs</a></li><li><a href="../../src/competitive/math/subset_convolve.rs.html#204">crates/competitive/src/math/subset_convolve.rs</a></li><li><a href="../../src/competitive/math/black_box_matrix.rs.html#168">crates/competitive/src/math/black_box_matrix.rs</a></li><li><a href="../../src/competitive/algorithm/automata_learning.rs.html#558">crates/competitive/src/algorithm/automata_learning.rs</a></li><li><a href="../../src/competitive/math/symmetric_group_convolve.rs.html#206">crates/competitive/src/math/symmetric_group_convolve.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.try_matrix_product" class="method"><a class="src rightside" href="../../src/competitive/algebra/ring.rs.html#41-43">Source</a><h4 class="code-header">fn <a href="#method.try_matrix_product" class="fn">try_matrix_product</a>(
+<span data-nosnippet>260</span>    }</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../src/competitive/string/rolling_hash.rs.html#512">crates/competitive/src/string/rolling_hash.rs</a></li><li><a href="../../src/competitive/algorithm/esper.rs.html#151">crates/competitive/src/algorithm/esper.rs</a></li><li><a href="../../src/competitive/math/bitwisexor_convolve.rs.html#108">crates/competitive/src/math/bitwisexor_convolve.rs</a></li><li><a href="../../src/competitive/math/dirichlet_prefix_sums.rs.html#135">crates/competitive/src/math/dirichlet_prefix_sums.rs</a></li><li><a href="../../src/competitive/math/matrix.rs.html#285">crates/competitive/src/math/matrix.rs</a></li><li><a href="../../src/competitive/graph/count_spanning_tree.rs.html#50">crates/competitive/src/graph/count_spanning_tree.rs</a></li><li><a href="../../src/competitive/math/floor_sum.rs.html#174">crates/competitive/src/math/floor_sum.rs</a></li><li><a href="../../src/competitive/geometry/static_rectangle_add_rectangle_sum.rs.html#96">crates/competitive/src/geometry/static_rectangle_add_rectangle_sum.rs</a></li><li><a href="../../src/competitive/math/subset_convolve.rs.html#204">crates/competitive/src/math/subset_convolve.rs</a></li><li><a href="../../src/competitive/math/black_box_matrix.rs.html#168">crates/competitive/src/math/black_box_matrix.rs</a></li><li><a href="../../src/competitive/algorithm/automata_learning.rs.html#558">crates/competitive/src/algorithm/automata_learning.rs</a></li><li><a href="../../src/competitive/math/symmetric_group_convolve.rs.html#206">crates/competitive/src/math/symmetric_group_convolve.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.try_matrix_product" class="method"><a class="src rightside" href="../../src/competitive/algebra/ring.rs.html#41-43">Source</a><h4 class="code-header">fn <a href="#method.try_matrix_product" class="fn">try_matrix_product</a>(
     _a: &amp;[<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>&gt;],
     _b: &amp;[<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>&gt;],
 ) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>&gt;&gt;&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-6"><a href="#scraped-examples-6">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[2,2],&#34;../../src/competitive/math/matrix.rs.html#669&#34;,&#34;line 669&#34;],[[170,170],&#34;../../src/competitive/math/matrix.rs.html#837&#34;,&#34;line 837&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/matrix.rs (<a href="../../src/competitive/math/matrix.rs.html#669">line 669</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>667</span>    <span class="kw">fn </span>mul(<span class="self">self</span>, rhs: <span class="kw-2">&amp;</span>Matrix&lt;R&gt;) -&gt; <span class="self">Self</span>::Output {
@@ -7076,65 +7532,48 @@
 <span data-nosnippet>83</span>        }
 <span data-nosnippet>84</span>    }
 <span data-nosnippet>85</span>    a
-<span data-nosnippet>86</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[55,55],&#34;../../src/competitive/math/floor_sum.rs.html#267&#34;,&#34;line 267&#34;],[[56,56],&#34;../../src/competitive/math/floor_sum.rs.html#268&#34;,&#34;line 268&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_sum.rs (<a href="../../src/competitive/math/floor_sum.rs.html#267">line 267</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>212</span>    <span class="kw">fn </span>operate(a: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, b: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>213</span>        <span class="kw">let </span><span class="kw-2">mut </span>a = a.clone();
-<span data-nosnippet>214</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = b.clone();
-<span data-nosnippet>215</span>        <span class="kw">let </span><span class="kw-2">mut </span>pow_x = <span class="macro">array!</span>[R::zero(); X];
-<span data-nosnippet>216</span>        <span class="kw">let </span><span class="kw-2">mut </span>pow_y = <span class="macro">array!</span>[R::zero(); Y];
-<span data-nosnippet>217</span>        pow_x[<span class="number">0</span>] = R::one();
-<span data-nosnippet>218</span>        pow_y[<span class="number">0</span>] = R::one();
-<span data-nosnippet>219</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..X {
-<span data-nosnippet>220</span>            pow_x[i] = R::mul(<span class="kw-2">&amp;</span>pow_x[i - <span class="number">1</span>], <span class="kw-2">&amp;</span>a.dx);
-<span data-nosnippet>221</span>        }
-<span data-nosnippet>222</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">1</span>..Y {
-<span data-nosnippet>223</span>            pow_y[j] = R::mul(<span class="kw-2">&amp;</span>pow_y[j - <span class="number">1</span>], <span class="kw-2">&amp;</span>a.dy);
-<span data-nosnippet>224</span>        }
-<span data-nosnippet>225</span>        <span class="macro">macro_rules!</span> go {
-<span data-nosnippet>226</span>            (<span class="macro-nonterminal">$N</span>:ident) =&gt; {
-<span data-nosnippet>227</span>                <span class="kw">let </span><span class="kw-2">mut </span>comb = <span class="macro">array!</span>[<span class="macro">array!</span>[R::zero(); <span class="macro-nonterminal">$N</span>]; <span class="macro-nonterminal">$N</span>];
-<span data-nosnippet>228</span>                comb[<span class="number">0</span>][<span class="number">0</span>] = R::one();
-<span data-nosnippet>229</span>                <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>230</span>                <span class="kw">while </span>i + <span class="number">1 </span>&lt; <span class="macro-nonterminal">$N </span>{
-<span data-nosnippet>231</span>                    <span class="kw">let </span><span class="kw-2">mut </span>j = <span class="number">0</span>;
-<span data-nosnippet>232</span>                    <span class="kw">while </span>j &lt;= i {
-<span data-nosnippet>233</span>                        <span class="kw">let </span>x = comb[i][j].clone();
-<span data-nosnippet>234</span>                        R::add_assign(<span class="kw-2">&amp;mut </span>comb[i + <span class="number">1</span>][j], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>235</span>                        R::add_assign(<span class="kw-2">&amp;mut </span>comb[i + <span class="number">1</span>][j + <span class="number">1</span>], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>236</span>                        j += <span class="number">1</span>;
-<span data-nosnippet>237</span>                    }
-<span data-nosnippet>238</span>                    i += <span class="number">1</span>;
-<span data-nosnippet>239</span>                }
-<span data-nosnippet>240</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..X {
-<span data-nosnippet>241</span>                    <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..Y).rev() {
-<span data-nosnippet>242</span>                        <span class="kw">for </span>k <span class="kw">in </span>j + <span class="number">1</span>..Y {
-<span data-nosnippet>243</span>                            <span class="kw">let </span><span class="kw-2">mut </span>x = b.dp[i][j].clone();
-<span data-nosnippet>244</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>comb[k][j]);
-<span data-nosnippet>245</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>pow_y[k - j]);
-<span data-nosnippet>246</span>                            R::add_assign(<span class="kw-2">&amp;mut </span>b.dp[i][k], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>247</span>                        }
-<span data-nosnippet>248</span>                    }
-<span data-nosnippet>249</span>                }
-<span data-nosnippet>250</span>                <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..Y {
-<span data-nosnippet>251</span>                    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..X).rev() {
-<span data-nosnippet>252</span>                        <span class="kw">for </span>k <span class="kw">in </span>i..X {
-<span data-nosnippet>253</span>                            <span class="kw">let </span><span class="kw-2">mut </span>x = b.dp[i][j].clone();
-<span data-nosnippet>254</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>comb[k][i]);
-<span data-nosnippet>255</span>                            R::mul_assign(<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;</span>pow_x[k - i]);
-<span data-nosnippet>256</span>                            R::add_assign(<span class="kw-2">&amp;mut </span>a.dp[k][j], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>257</span>                        }
-<span data-nosnippet>258</span>                    }
-<span data-nosnippet>259</span>                }
-<span data-nosnippet>260</span>            };
-<span data-nosnippet>261</span>        }
-<span data-nosnippet>262</span>        <span class="kw">if </span>X &lt;= Y {
-<span data-nosnippet>263</span>            <span class="macro">go!</span>(Y);
-<span data-nosnippet>264</span>        } <span class="kw">else </span>{
-<span data-nosnippet>265</span>            <span class="macro">go!</span>(X);
-<span data-nosnippet>266</span>        }
-<span data-nosnippet>267</span>        <span class="highlight focus">R::add_assign</span>(<span class="kw-2">&amp;mut </span>a.dx, <span class="kw-2">&amp;</span>b.dx);
-<span data-nosnippet>268</span>        <span class="highlight">R::add_assign</span>(<span class="kw-2">&amp;mut </span>a.dy, <span class="kw-2">&amp;</span>b.dy);
-<span data-nosnippet>269</span>        a
-<span data-nosnippet>270</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[35,35],&#34;../../src/competitive/math/subset_convolve.rs.html#102&#34;,&#34;line 102&#34;],[[39,39],&#34;../../src/competitive/math/subset_convolve.rs.html#106&#34;,&#34;line 106&#34;],[[126,126],&#34;../../src/competitive/math/subset_convolve.rs.html#193&#34;,&#34;line 193&#34;],[[236,236],&#34;../../src/competitive/math/subset_convolve.rs.html#303&#34;,&#34;line 303&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/subset_convolve.rs (<a href="../../src/competitive/math/subset_convolve.rs.html#102">line 102</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>67</span>    <span class="kw">fn </span>convolve_impl(a: Cow&lt;<span class="lifetime">'_</span>, [R::T]&gt;, b: Cow&lt;<span class="lifetime">'_</span>, [R::T]&gt;) -&gt; Vec&lt;R::T&gt; {
+<span data-nosnippet>86</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[18,18],&#34;../../src/competitive/math/floor_sum.rs.html#175&#34;,&#34;line 175&#34;],[[26,26],&#34;../../src/competitive/math/floor_sum.rs.html#183&#34;,&#34;line 183&#34;],[[32,32],&#34;../../src/competitive/math/floor_sum.rs.html#189&#34;,&#34;line 189&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_sum.rs (<a href="../../src/competitive/math/floor_sum.rs.html#175">line 175</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>157</span>    <span class="kw">fn </span>append(
+<span data-nosnippet>158</span>        a: <span class="kw-2">&amp;</span>FloorSumData&lt;R, X, Y&gt;,
+<span data-nosnippet>159</span>        b: <span class="kw-2">&amp;</span>FloorSumData&lt;R, X, Y&gt;,
+<span data-nosnippet>160</span>        weight: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>R::T&gt;,
+<span data-nosnippet>161</span>    ) -&gt; FloorSumData&lt;R, X, Y&gt; {
+<span data-nosnippet>162</span>        <span class="kw">let </span><span class="kw-2">mut </span>dp = b.dp.clone();
+<span data-nosnippet>163</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(p) = weight {
+<span data-nosnippet>164</span>            <span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>dp {
+<span data-nosnippet>165</span>                <span class="kw">for </span>x <span class="kw">in </span>row {
+<span data-nosnippet>166</span>                    R::mul_assign(x, p);
+<span data-nosnippet>167</span>                }
+<span data-nosnippet>168</span>            }
+<span data-nosnippet>169</span>        }
+<span data-nosnippet>170</span>        <span class="comment">// Pascal's recurrence applies the binomial shifts by dy and dx in place.
+<span data-nosnippet>171</span>        </span><span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>dp {
+<span data-nosnippet>172</span>            <span class="kw">for </span>start <span class="kw">in </span><span class="number">1</span>..Y {
+<span data-nosnippet>173</span>                <span class="kw">for </span>j <span class="kw">in </span>(start..Y).rev() {
+<span data-nosnippet>174</span>                    <span class="kw">let </span>term = R::mul(<span class="kw-2">&amp;</span>row[j - <span class="number">1</span>], <span class="kw-2">&amp;</span>a.dy);
+<span data-nosnippet>175</span>                    <span class="highlight focus">R::add_assign</span>(<span class="kw-2">&amp;mut </span>row[j], <span class="kw-2">&amp;</span>term);
+<span data-nosnippet>176</span>                }
+<span data-nosnippet>177</span>            }
+<span data-nosnippet>178</span>        }
+<span data-nosnippet>179</span>        <span class="kw">for </span>start <span class="kw">in </span><span class="number">1</span>..X {
+<span data-nosnippet>180</span>            <span class="kw">for </span>i <span class="kw">in </span>(start..X).rev() {
+<span data-nosnippet>181</span>                <span class="kw">let </span>(lo, hi) = dp.split_at_mut(i);
+<span data-nosnippet>182</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>hi[<span class="number">0</span>].iter_mut().zip(<span class="kw-2">&amp;</span>lo[i - <span class="number">1</span>]) {
+<span data-nosnippet>183</span>                    <span class="highlight">R::add_assign</span>(x, <span class="kw-2">&amp;</span>R::mul(y, <span class="kw-2">&amp;</span>a.dx));
+<span data-nosnippet>184</span>                }
+<span data-nosnippet>185</span>            }
+<span data-nosnippet>186</span>        }
+<span data-nosnippet>187</span>        <span class="kw">for </span>(row, other) <span class="kw">in </span>dp.iter_mut().zip(<span class="kw-2">&amp;</span>a.dp) {
+<span data-nosnippet>188</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>row.iter_mut().zip(other) {
+<span data-nosnippet>189</span>                <span class="highlight">R::add_assign</span>(x, y);
+<span data-nosnippet>190</span>            }
+<span data-nosnippet>191</span>        }
+<span data-nosnippet>192</span>        FloorSumData {
+<span data-nosnippet>193</span>            dp,
+<span data-nosnippet>194</span>            dx: R::add(<span class="kw-2">&amp;</span>a.dx, <span class="kw-2">&amp;</span>b.dx),
+<span data-nosnippet>195</span>            dy: R::add(<span class="kw-2">&amp;</span>a.dy, <span class="kw-2">&amp;</span>b.dy),
+<span data-nosnippet>196</span>            _marker: PhantomData,
+<span data-nosnippet>197</span>        }
+<span data-nosnippet>198</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[35,35],&#34;../../src/competitive/math/subset_convolve.rs.html#102&#34;,&#34;line 102&#34;],[[39,39],&#34;../../src/competitive/math/subset_convolve.rs.html#106&#34;,&#34;line 106&#34;],[[126,126],&#34;../../src/competitive/math/subset_convolve.rs.html#193&#34;,&#34;line 193&#34;],[[236,236],&#34;../../src/competitive/math/subset_convolve.rs.html#303&#34;,&#34;line 303&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/subset_convolve.rs (<a href="../../src/competitive/math/subset_convolve.rs.html#102">line 102</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>67</span>    <span class="kw">fn </span>convolve_impl(a: Cow&lt;<span class="lifetime">'_</span>, [R::T]&gt;, b: Cow&lt;<span class="lifetime">'_</span>, [R::T]&gt;) -&gt; Vec&lt;R::T&gt; {
 <span data-nosnippet>68</span>        <span class="kw">const </span>BATCH: usize = <span class="number">128</span>;
 <span data-nosnippet>69</span>        <span class="macro">assert_eq!</span>(a.len(), b.len());
 <span data-nosnippet>70</span>        <span class="kw">let </span>len = a.len();
@@ -7414,7 +7853,48 @@
 <span data-nosnippet>56</span>            }
 <span data-nosnippet>57</span>        }
 <span data-nosnippet>58</span>        answer
-<span data-nosnippet>59</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[70,70],&#34;../../src/competitive/math/subset_convolve.rs.html#201&#34;,&#34;line 201&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/subset_convolve.rs (<a href="../../src/competitive/math/subset_convolve.rs.html#201">line 201</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>131</span>    <span class="kw">fn </span>ranked_xor&lt;<span class="kw">const </span>W: usize&gt;(a: <span class="kw-2">&amp;</span>[R::T], b: <span class="kw-2">&amp;</span>[R::T], inverse_two: R::T) -&gt; Vec&lt;R::T&gt; {
+<span data-nosnippet>59</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../src/competitive/math/floor_sum.rs.html#166&#34;,&#34;line 166&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_sum.rs (<a href="../../src/competitive/math/floor_sum.rs.html#166">line 166</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>157</span>    <span class="kw">fn </span>append(
+<span data-nosnippet>158</span>        a: <span class="kw-2">&amp;</span>FloorSumData&lt;R, X, Y&gt;,
+<span data-nosnippet>159</span>        b: <span class="kw-2">&amp;</span>FloorSumData&lt;R, X, Y&gt;,
+<span data-nosnippet>160</span>        weight: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>R::T&gt;,
+<span data-nosnippet>161</span>    ) -&gt; FloorSumData&lt;R, X, Y&gt; {
+<span data-nosnippet>162</span>        <span class="kw">let </span><span class="kw-2">mut </span>dp = b.dp.clone();
+<span data-nosnippet>163</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(p) = weight {
+<span data-nosnippet>164</span>            <span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>dp {
+<span data-nosnippet>165</span>                <span class="kw">for </span>x <span class="kw">in </span>row {
+<span data-nosnippet>166</span>                    <span class="highlight focus">R::mul_assign</span>(x, p);
+<span data-nosnippet>167</span>                }
+<span data-nosnippet>168</span>            }
+<span data-nosnippet>169</span>        }
+<span data-nosnippet>170</span>        <span class="comment">// Pascal's recurrence applies the binomial shifts by dy and dx in place.
+<span data-nosnippet>171</span>        </span><span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>dp {
+<span data-nosnippet>172</span>            <span class="kw">for </span>start <span class="kw">in </span><span class="number">1</span>..Y {
+<span data-nosnippet>173</span>                <span class="kw">for </span>j <span class="kw">in </span>(start..Y).rev() {
+<span data-nosnippet>174</span>                    <span class="kw">let </span>term = R::mul(<span class="kw-2">&amp;</span>row[j - <span class="number">1</span>], <span class="kw-2">&amp;</span>a.dy);
+<span data-nosnippet>175</span>                    R::add_assign(<span class="kw-2">&amp;mut </span>row[j], <span class="kw-2">&amp;</span>term);
+<span data-nosnippet>176</span>                }
+<span data-nosnippet>177</span>            }
+<span data-nosnippet>178</span>        }
+<span data-nosnippet>179</span>        <span class="kw">for </span>start <span class="kw">in </span><span class="number">1</span>..X {
+<span data-nosnippet>180</span>            <span class="kw">for </span>i <span class="kw">in </span>(start..X).rev() {
+<span data-nosnippet>181</span>                <span class="kw">let </span>(lo, hi) = dp.split_at_mut(i);
+<span data-nosnippet>182</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>hi[<span class="number">0</span>].iter_mut().zip(<span class="kw-2">&amp;</span>lo[i - <span class="number">1</span>]) {
+<span data-nosnippet>183</span>                    R::add_assign(x, <span class="kw-2">&amp;</span>R::mul(y, <span class="kw-2">&amp;</span>a.dx));
+<span data-nosnippet>184</span>                }
+<span data-nosnippet>185</span>            }
+<span data-nosnippet>186</span>        }
+<span data-nosnippet>187</span>        <span class="kw">for </span>(row, other) <span class="kw">in </span>dp.iter_mut().zip(<span class="kw-2">&amp;</span>a.dp) {
+<span data-nosnippet>188</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>row.iter_mut().zip(other) {
+<span data-nosnippet>189</span>                R::add_assign(x, y);
+<span data-nosnippet>190</span>            }
+<span data-nosnippet>191</span>        }
+<span data-nosnippet>192</span>        FloorSumData {
+<span data-nosnippet>193</span>            dp,
+<span data-nosnippet>194</span>            dx: R::add(<span class="kw-2">&amp;</span>a.dx, <span class="kw-2">&amp;</span>b.dx),
+<span data-nosnippet>195</span>            dy: R::add(<span class="kw-2">&amp;</span>a.dy, <span class="kw-2">&amp;</span>b.dy),
+<span data-nosnippet>196</span>            _marker: PhantomData,
+<span data-nosnippet>197</span>        }
+<span data-nosnippet>198</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[70,70],&#34;../../src/competitive/math/subset_convolve.rs.html#201&#34;,&#34;line 201&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/subset_convolve.rs (<a href="../../src/competitive/math/subset_convolve.rs.html#201">line 201</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>131</span>    <span class="kw">fn </span>ranked_xor&lt;<span class="kw">const </span>W: usize&gt;(a: <span class="kw-2">&amp;</span>[R::T], b: <span class="kw-2">&amp;</span>[R::T], inverse_two: R::T) -&gt; Vec&lt;R::T&gt; {
 <span data-nosnippet>132</span>        <span class="kw">let </span>n = a.len().ilog2() <span class="kw">as </span>usize;
 <span data-nosnippet>133</span>        <span class="kw">let </span>width = n - <span class="number">1</span>;
 <span data-nosnippet>134</span>        <span class="kw">let </span>ranks = std::array::from_fn(|i| i.count_ones() <span class="kw">as </span>usize);

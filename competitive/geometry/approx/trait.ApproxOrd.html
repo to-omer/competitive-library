@@ -406,75 +406,75 @@ allowance of the terms. Use a strict order instead for sorting.</p>
 <span data-nosnippet>154</span>        }
 <span data-nosnippet>155</span>    }
 <span data-nosnippet>156</span>    area / (T::one() + T::one())
-<span data-nosnippet>157</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[47,47],&#34;../../../src/competitive/geometry/convex_hull.rs.html#836&#34;,&#34;line 836&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/convex_hull.rs (<a href="../../../src/competitive/geometry/convex_hull.rs.html#836">line 836</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>789</span><span class="kw">fn </span>sorted_hull&lt;T, <span class="kw">const </span>BOUNDARY: bool&gt;(
-<span data-nosnippet>790</span>    points: <span class="kw">impl </span>DoubleEndedIterator&lt;Item = Complex&lt;T&gt;&gt; + ExactSizeIterator + Clone,
-<span data-nosnippet>791</span>) -&gt; Vec&lt;Complex&lt;T&gt;&gt;
-<span data-nosnippet>792</span><span class="kw">where
-<span data-nosnippet>793</span>    </span>T: Copy + PartialOrd + ApproxOrd + Mul&lt;Output = T&gt; + Sub&lt;Output = T&gt;,
-<span data-nosnippet>794</span>{
-<span data-nosnippet>795</span>    <span class="kw">let </span>len = points.len();
-<span data-nosnippet>796</span>    <span class="kw">if </span>len &lt;= <span class="number">2 </span>{
-<span data-nosnippet>797</span>        <span class="kw">let </span><span class="kw-2">mut </span>hull: Vec&lt;<span class="kw">_</span>&gt; = points.collect();
-<span data-nosnippet>798</span>        hull.dedup_by_key(|p| p.map(Approx));
-<span data-nosnippet>799</span>        <span class="kw">return </span>hull;
-<span data-nosnippet>800</span>    }
-<span data-nosnippet>801</span>    <span class="kw">let </span><span class="kw-2">mut </span>hull: Vec&lt;Complex&lt;T&gt;&gt; = Vec::with_capacity(len + <span class="number">1</span>);
-<span data-nosnippet>802</span>    <span class="kw">for </span>(upper, <span class="kw-2">mut </span>iter) <span class="kw">in </span>[(<span class="bool-val">false</span>, points.clone()), (<span class="bool-val">true</span>, points.clone())] {
-<span data-nosnippet>803</span>        <span class="kw">let </span>start = hull.len();
-<span data-nosnippet>804</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>(p) = <span class="kw">if </span>upper { iter.next_back() } <span class="kw">else </span>{ iter.next() } {
-<span data-nosnippet>805</span>            <span class="kw">while </span>hull.len() &gt;= start + <span class="number">2 </span>{
-<span data-nosnippet>806</span>                <span class="kw">let </span>n = hull.len();
-<span data-nosnippet>807</span>                <span class="kw">let </span>a = hull[n - <span class="number">2</span>];
-<span data-nosnippet>808</span>                <span class="kw">let </span>b = hull[n - <span class="number">1</span>];
-<span data-nosnippet>809</span>                <span class="kw">let </span>(u, v) = (b - a, p - a);
-<span data-nosnippet>810</span>                <span class="comment">// Rounding a nonpositive turn to zero cannot make it strictly positive.
-<span data-nosnippet>811</span>                </span><span class="kw">let </span>keep = <span class="kw">if </span>!BOUNDARY &amp;&amp; u.re * v.im &lt;= u.im * v.re {
-<span data-nosnippet>812</span>                    <span class="bool-val">false
-<span data-nosnippet>813</span>                </span>} <span class="kw">else </span>{
-<span data-nosnippet>814</span>                    <span class="kw">let </span>turn = orientation(u, v);
-<span data-nosnippet>815</span>                    turn.is_gt() || BOUNDARY &amp;&amp; turn.is_eq()
-<span data-nosnippet>816</span>                };
-<span data-nosnippet>817</span>                <span class="kw">if </span>keep {
-<span data-nosnippet>818</span>                    <span class="kw">break</span>;
-<span data-nosnippet>819</span>                }
-<span data-nosnippet>820</span>                hull.pop();
-<span data-nosnippet>821</span>            }
-<span data-nosnippet>822</span>            hull.push(p);
-<span data-nosnippet>823</span>        }
-<span data-nosnippet>824</span>        <span class="kw">if </span>BOUNDARY
-<span data-nosnippet>825</span>            &amp;&amp; !upper
-<span data-nosnippet>826</span>            &amp;&amp; hull.len() == len
-<span data-nosnippet>827</span>            &amp;&amp; hull[<span class="number">1</span>..]
-<span data-nosnippet>828</span>                .iter()
-<span data-nosnippet>829</span>                .all(|<span class="kw-2">&amp;</span>p| orientation(hull[len - <span class="number">1</span>] - hull[<span class="number">0</span>], p - hull[<span class="number">0</span>]).is_eq())
-<span data-nosnippet>830</span>        {
-<span data-nosnippet>831</span>            <span class="kw">return </span>hull;
-<span data-nosnippet>832</span>        }
-<span data-nosnippet>833</span>        hull.pop();
-<span data-nosnippet>834</span>    }
-<span data-nosnippet>835</span>    <span class="comment">// An almost vertical line may have its y-extrema between the lexicographic endpoints.
-<span data-nosnippet>836</span>    </span><span class="kw">if </span>hull.len() == <span class="number">2 </span>&amp;&amp; hull[<span class="number">0</span>].re != hull[<span class="number">1</span>].re &amp;&amp; hull[<span class="number">0</span>].re.<span class="highlight focus">approx_eq</span>(<span class="kw-2">&amp;</span>hull[<span class="number">1</span>].re) {
-<span data-nosnippet>837</span>        <span class="kw">let </span><span class="kw-2">mut </span>lo = hull[<span class="number">0</span>];
-<span data-nosnippet>838</span>        <span class="kw">let </span><span class="kw-2">mut </span>hi = hull[<span class="number">1</span>];
-<span data-nosnippet>839</span>        <span class="kw">for </span>p <span class="kw">in </span>points {
-<span data-nosnippet>840</span>            <span class="kw">if </span>p.im &lt; lo.im {
-<span data-nosnippet>841</span>                lo = p;
-<span data-nosnippet>842</span>            }
-<span data-nosnippet>843</span>            <span class="kw">if </span>p.im &gt; hi.im {
-<span data-nosnippet>844</span>                hi = p;
-<span data-nosnippet>845</span>            }
-<span data-nosnippet>846</span>        }
-<span data-nosnippet>847</span>        <span class="kw">if </span>lo &gt; hi {
-<span data-nosnippet>848</span>            std::mem::swap(<span class="kw-2">&amp;mut </span>lo, <span class="kw-2">&amp;mut </span>hi);
-<span data-nosnippet>849</span>        }
-<span data-nosnippet>850</span>        hull[<span class="number">0</span>] = lo;
-<span data-nosnippet>851</span>        hull[<span class="number">1</span>] = hi;
-<span data-nosnippet>852</span>    }
-<span data-nosnippet>853</span>    <span class="kw">if </span>hull.len() == <span class="number">2 </span>&amp;&amp; hull[<span class="number">0</span>].map(Approx) == hull[<span class="number">1</span>].map(Approx) {
-<span data-nosnippet>854</span>        hull.pop();
-<span data-nosnippet>855</span>    }
-<span data-nosnippet>856</span>    hull
-<span data-nosnippet>857</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../src/competitive/geometry/tangent_to_three.rs.html#17">crates/competitive/src/geometry/tangent_to_three.rs</a></li><li><a href="../../../src/competitive/geometry/half_plane.rs.html#28">crates/competitive/src/geometry/half_plane.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.approx_cmp_with_terms" class="method"><a class="src rightside" href="../../../src/competitive/geometry/approx.rs.html#14-20">Source</a><h4 class="code-header">fn <a href="#method.approx_cmp_with_terms" class="fn">approx_cmp_with_terms</a>&lt;I&gt;(
+<span data-nosnippet>157</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[47,47],&#34;../../../src/competitive/geometry/convex_hull.rs.html#761&#34;,&#34;line 761&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/convex_hull.rs (<a href="../../../src/competitive/geometry/convex_hull.rs.html#761">line 761</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>714</span><span class="kw">fn </span>sorted_hull&lt;T, <span class="kw">const </span>BOUNDARY: bool&gt;(
+<span data-nosnippet>715</span>    points: <span class="kw">impl </span>DoubleEndedIterator&lt;Item = Complex&lt;T&gt;&gt; + ExactSizeIterator + Clone,
+<span data-nosnippet>716</span>) -&gt; Vec&lt;Complex&lt;T&gt;&gt;
+<span data-nosnippet>717</span><span class="kw">where
+<span data-nosnippet>718</span>    </span>T: Copy + PartialOrd + ApproxOrd + Mul&lt;Output = T&gt; + Sub&lt;Output = T&gt;,
+<span data-nosnippet>719</span>{
+<span data-nosnippet>720</span>    <span class="kw">let </span>len = points.len();
+<span data-nosnippet>721</span>    <span class="kw">if </span>len &lt;= <span class="number">2 </span>{
+<span data-nosnippet>722</span>        <span class="kw">let </span><span class="kw-2">mut </span>hull: Vec&lt;<span class="kw">_</span>&gt; = points.collect();
+<span data-nosnippet>723</span>        hull.dedup_by_key(|p| p.map(Approx));
+<span data-nosnippet>724</span>        <span class="kw">return </span>hull;
+<span data-nosnippet>725</span>    }
+<span data-nosnippet>726</span>    <span class="kw">let </span><span class="kw-2">mut </span>hull: Vec&lt;Complex&lt;T&gt;&gt; = Vec::with_capacity(len + <span class="number">1</span>);
+<span data-nosnippet>727</span>    <span class="kw">for </span>(upper, <span class="kw-2">mut </span>iter) <span class="kw">in </span>[(<span class="bool-val">false</span>, points.clone()), (<span class="bool-val">true</span>, points.clone())] {
+<span data-nosnippet>728</span>        <span class="kw">let </span>start = hull.len();
+<span data-nosnippet>729</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>(p) = <span class="kw">if </span>upper { iter.next_back() } <span class="kw">else </span>{ iter.next() } {
+<span data-nosnippet>730</span>            <span class="kw">while </span>hull.len() &gt;= start + <span class="number">2 </span>{
+<span data-nosnippet>731</span>                <span class="kw">let </span>n = hull.len();
+<span data-nosnippet>732</span>                <span class="kw">let </span>a = hull[n - <span class="number">2</span>];
+<span data-nosnippet>733</span>                <span class="kw">let </span>b = hull[n - <span class="number">1</span>];
+<span data-nosnippet>734</span>                <span class="kw">let </span>(u, v) = (b - a, p - a);
+<span data-nosnippet>735</span>                <span class="comment">// Rounding a nonpositive turn to zero cannot make it strictly positive.
+<span data-nosnippet>736</span>                </span><span class="kw">let </span>keep = <span class="kw">if </span>!BOUNDARY &amp;&amp; u.re * v.im &lt;= u.im * v.re {
+<span data-nosnippet>737</span>                    <span class="bool-val">false
+<span data-nosnippet>738</span>                </span>} <span class="kw">else </span>{
+<span data-nosnippet>739</span>                    <span class="kw">let </span>turn = orientation(u, v);
+<span data-nosnippet>740</span>                    turn.is_gt() || BOUNDARY &amp;&amp; turn.is_eq()
+<span data-nosnippet>741</span>                };
+<span data-nosnippet>742</span>                <span class="kw">if </span>keep {
+<span data-nosnippet>743</span>                    <span class="kw">break</span>;
+<span data-nosnippet>744</span>                }
+<span data-nosnippet>745</span>                hull.pop();
+<span data-nosnippet>746</span>            }
+<span data-nosnippet>747</span>            hull.push(p);
+<span data-nosnippet>748</span>        }
+<span data-nosnippet>749</span>        <span class="kw">if </span>BOUNDARY
+<span data-nosnippet>750</span>            &amp;&amp; !upper
+<span data-nosnippet>751</span>            &amp;&amp; hull.len() == len
+<span data-nosnippet>752</span>            &amp;&amp; hull[<span class="number">1</span>..]
+<span data-nosnippet>753</span>                .iter()
+<span data-nosnippet>754</span>                .all(|<span class="kw-2">&amp;</span>p| orientation(hull[len - <span class="number">1</span>] - hull[<span class="number">0</span>], p - hull[<span class="number">0</span>]).is_eq())
+<span data-nosnippet>755</span>        {
+<span data-nosnippet>756</span>            <span class="kw">return </span>hull;
+<span data-nosnippet>757</span>        }
+<span data-nosnippet>758</span>        hull.pop();
+<span data-nosnippet>759</span>    }
+<span data-nosnippet>760</span>    <span class="comment">// An almost vertical line may have its y-extrema between the lexicographic endpoints.
+<span data-nosnippet>761</span>    </span><span class="kw">if </span>hull.len() == <span class="number">2 </span>&amp;&amp; hull[<span class="number">0</span>].re != hull[<span class="number">1</span>].re &amp;&amp; hull[<span class="number">0</span>].re.<span class="highlight focus">approx_eq</span>(<span class="kw-2">&amp;</span>hull[<span class="number">1</span>].re) {
+<span data-nosnippet>762</span>        <span class="kw">let </span><span class="kw-2">mut </span>lo = hull[<span class="number">0</span>];
+<span data-nosnippet>763</span>        <span class="kw">let </span><span class="kw-2">mut </span>hi = hull[<span class="number">1</span>];
+<span data-nosnippet>764</span>        <span class="kw">for </span>p <span class="kw">in </span>points {
+<span data-nosnippet>765</span>            <span class="kw">if </span>p.im &lt; lo.im {
+<span data-nosnippet>766</span>                lo = p;
+<span data-nosnippet>767</span>            }
+<span data-nosnippet>768</span>            <span class="kw">if </span>p.im &gt; hi.im {
+<span data-nosnippet>769</span>                hi = p;
+<span data-nosnippet>770</span>            }
+<span data-nosnippet>771</span>        }
+<span data-nosnippet>772</span>        <span class="kw">if </span>lo &gt; hi {
+<span data-nosnippet>773</span>            std::mem::swap(<span class="kw-2">&amp;mut </span>lo, <span class="kw-2">&amp;mut </span>hi);
+<span data-nosnippet>774</span>        }
+<span data-nosnippet>775</span>        hull[<span class="number">0</span>] = lo;
+<span data-nosnippet>776</span>        hull[<span class="number">1</span>] = hi;
+<span data-nosnippet>777</span>    }
+<span data-nosnippet>778</span>    <span class="kw">if </span>hull.len() == <span class="number">2 </span>&amp;&amp; hull[<span class="number">0</span>].map(Approx) == hull[<span class="number">1</span>].map(Approx) {
+<span data-nosnippet>779</span>        hull.pop();
+<span data-nosnippet>780</span>    }
+<span data-nosnippet>781</span>    hull
+<span data-nosnippet>782</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../src/competitive/geometry/tangent_to_three.rs.html#17">crates/competitive/src/geometry/tangent_to_three.rs</a></li><li><a href="../../../src/competitive/geometry/half_plane.rs.html#28">crates/competitive/src/geometry/half_plane.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.approx_cmp_with_terms" class="method"><a class="src rightside" href="../../../src/competitive/geometry/approx.rs.html#14-20">Source</a><h4 class="code-header">fn <a href="#method.approx_cmp_with_terms" class="fn">approx_cmp_with_terms</a>&lt;I&gt;(
     &amp;self,
     other: &amp;Self,
     _terms: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnOnce.html" title="trait core::ops::function::FnOnce">FnOnce</a>() -&gt; I,

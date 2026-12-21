@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["first_mod_range_of_linear","max_of_mod_of_linear_segments","min_of_mod_of_linear","min_of_mod_of_linear_segments"]};
