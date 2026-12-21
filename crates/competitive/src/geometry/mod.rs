@@ -21,7 +21,7 @@ pub use self::closest_pair_3d::closest_pair_3d;
 pub use self::closest_pair_integer::closest_pair_integer;
 #[codesnip::entry("ConvexHull")]
 pub use self::convex_hull::{
-    ConvexHull, convex_hull_boundary, lower_integer_hull, lower_lattice_hull, minimum_slope_sum,
+    ConvexHull, convex_hull_boundary, lower_integer_hull, minimum_slope_sum,
 };
 #[codesnip::entry("ConvexHull3D")]
 pub use self::convex_hull_3d::ConvexHull3D;
@@ -45,6 +45,8 @@ pub use self::intersecting_segment_pairs::intersecting_segment_pairs;
 pub use self::lattice_point_sums::lattice_point_sums;
 #[codesnip::entry("Line")]
 pub use self::line::{Line, LineSegment};
+#[codesnip::entry("lower_lattice_hull")]
+pub use self::lower_lattice_hull::lower_lattice_hull;
 #[codesnip::entry("manhattan_nearest_neighbors")]
 pub use self::manhattan::manhattan_nearest_neighbors;
 #[codesnip::entry("manhattan_mst")]
@@ -139,6 +141,8 @@ mod lattice_point_counts;
 mod lattice_point_sums;
 #[codesnip::entry("Line", include("Ccw"))]
 mod line;
+#[codesnip::entry("lower_lattice_hull", include("Complex", "integer"))]
+mod lower_lattice_hull;
 #[codesnip::entry(
     "manhattan_nearest_neighbors",
     include("Complex", "BinaryIndexedTree", "MinOperation")

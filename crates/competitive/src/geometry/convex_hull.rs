@@ -556,81 +556,6 @@ where
     ans
 }
 
-/// Lower lattice hull of a convex epigraph through x = right. Start at the lowest
-/// feasible point of its column. For an exterior point q, candidate(q,d) returns
-/// any positive k with q+k*d feasible, or None if the ray misses the lattice region.
-pub fn lower_lattice_hull<T>(
-    mut p: Complex<T>,
-    right: T,
-    inside: impl Fn(Complex<T>) -> bool,
-    candidate: impl Fn(Complex<T>, Complex<T>) -> Option<T>,
-) -> Vec<Complex<T>>
-where
-    T: Signed,
-{
-    let one = T::one();
-    let run = |q: Complex<T>, d: Complex<T>| {
-        let limit = if d.re == T::zero() {
-            T::maximum()
-        } else {
-            (right - q.re) / d.re
-        };
-        let (mut lo, mut hi) = (T::zero(), one);
-        while inside(q + d * hi) {
-            lo = hi;
-            if hi == limit {
-                return hi;
-            }
-            hi += hi.min(limit - hi);
-        }
-        while hi - lo > one {
-            let mid = lo.midpoint(hi);
-            if inside(q + d * mid) {
-                lo = mid;
-            } else {
-                hi = mid;
-            }
-        }
-        lo
-    };
-    let mut hull = vec![p];
-    while p.re < right {
-        let up = Complex::new(T::zero(), one);
-        let east = Complex::new(one, T::zero());
-        let (mut a, mut b) = if inside(p + east) {
-            (east, -up)
-        } else {
-            (up, east)
-        };
-        // The two directions form a unimodular basis bracketing the next slope.
-        while a.re <= right - p.re - b.re {
-            if inside(p + a + b) {
-                a += b * run(p + a, b);
-            } else {
-                let Some(mut hi) = candidate(p + b, a) else {
-                    break;
-                };
-                let mut lo = T::zero();
-                while hi - lo > one {
-                    let mid = lo.midpoint(hi);
-                    if inside(p + b + a * mid) {
-                        hi = mid;
-                    } else {
-                        lo = mid;
-                    }
-                }
-                if a.re * hi > right - p.re - b.re {
-                    break;
-                }
-                b += a * lo;
-            }
-        }
-        p += a * run(p, a);
-        hull.push(p);
-    }
-    hull
-}
-
 /// Returns a minimum-slope sum of two lower chains in increasing x order.
 /// Every pairwise sum must have positive x.
 /// For integers, pairwise sums and their cross products with edge vectors must fit in T.
@@ -1356,41 +1281,6 @@ mod tests {
             }
             if smallest.is_finite() {
                 assert!((min - smallest).abs() < 1e-7);
-            }
-        }
-    }
-
-    #[test]
-    fn test_lattice_hull() {
-        let zero = Complex::new(0, 0);
-        assert_eq!(
-            lower_lattice_hull(zero, i64::MAX, |p| p.im >= 0, |_, _| None),
-            [zero, Complex::new(i64::MAX, 0)]
-        );
-        for m in 1..=20i128 {
-            for b in -8..=8 {
-                let y = |x: i128| -(-(x * x + b * x)).div_euclid(m);
-                let inside = |p: P| p.im >= y(p.re);
-                let ans = lower_lattice_hull(P::new(-8, y(-8)), 12, inside, |q, d| {
-                    if d.re == 0 {
-                        return Some(y(q.re) - q.im);
-                    }
-                    (1..=20)
-                        .rev()
-                        .find(|&k| (q + d * k).re <= 12 && inside(q + d * k))
-                });
-                let ps: Vec<_> = (-8..=12).map(|x| P::new(x, y(x))).collect();
-                let exp: Vec<_> = ps
-                    .iter()
-                    .copied()
-                    .filter(|&a| {
-                        ps.iter().all(|&p| {
-                            p.re >= a.re
-                                || ps.iter().all(|&q| q.re <= a.re || (a - p).cross(q - a) > 0)
-                        })
-                    })
-                    .collect();
-                assert_eq!(ans, exp);
             }
         }
     }

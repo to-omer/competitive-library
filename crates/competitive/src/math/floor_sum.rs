@@ -41,59 +41,6 @@ pub fn floor_sum(n: u64, a: u64, b: u64, m: u64) -> u64 {
     ans.0
 }
 
-/// $$\min(\{(a\times i+b)\bmod m\mid0\leq i<n\}\cup\{m\})$$
-pub fn min_of_mod_of_linear(mut n: u64, mut a: u64, mut b: u64, mut m: u64) -> u64 {
-    if n == 0 {
-        return m;
-    }
-    if a >= m {
-        a %= m;
-    }
-    if b >= m {
-        b %= m;
-    }
-    let mut ans = Wrapping(0u64);
-    let mut pos = true;
-    let mut p = 1;
-    let mut q = 1;
-    while a != 0 {
-        let e = if pos { a } else { m } - 1;
-        let r = m % a;
-        let d = m - b;
-        if if pos { b + 1 } else { d } > a {
-            let t = (d - 1) / a + u64::from(pos);
-            let c = (t - u64::from(pos)) * p + if pos { q } else { 0 };
-            if n <= c {
-                if !pos {
-                    ans -= Wrapping(a) * Wrapping((n - 1) / p);
-                }
-                break;
-            }
-            n -= c;
-            if pos {
-                b = a * t - d;
-            } else {
-                b += a * t;
-            }
-        }
-        if r != 0 {
-            let x = m / a * p + q;
-            q = x;
-            p = x - p;
-        }
-        if pos {
-            ans += e;
-        } else {
-            ans -= e;
-        }
-        m = a;
-        a = r;
-        b = e - b;
-        pos = !pos;
-    }
-    if pos { (ans + b).0 } else { (ans - b).0 }
-}
-
 /// Sum of Floor of Linear mod 2^64
 ///
 /// $$\sum_{i=l}^{r-1}\left\lfloor\frac{a\times i+b}{m}\right\rfloor$$
@@ -203,6 +150,54 @@ where
     }
 }
 
+impl<R, const X: usize, const Y: usize> FloorSum<R, X, Y>
+where
+    R: SemiRing,
+{
+    fn append(
+        a: &FloorSumData<R, X, Y>,
+        b: &FloorSumData<R, X, Y>,
+        weight: Option<&R::T>,
+    ) -> FloorSumData<R, X, Y> {
+        let mut dp = b.dp.clone();
+        if let Some(p) = weight {
+            for row in &mut dp {
+                for x in row {
+                    R::mul_assign(x, p);
+                }
+            }
+        }
+        // Pascal's recurrence applies the binomial shifts by dy and dx in place.
+        for row in &mut dp {
+            for start in 1..Y {
+                for j in (start..Y).rev() {
+                    let term = R::mul(&row[j - 1], &a.dy);
+                    R::add_assign(&mut row[j], &term);
+                }
+            }
+        }
+        for start in 1..X {
+            for i in (start..X).rev() {
+                let (lo, hi) = dp.split_at_mut(i);
+                for (x, y) in hi[0].iter_mut().zip(&lo[i - 1]) {
+                    R::add_assign(x, &R::mul(y, &a.dx));
+                }
+            }
+        }
+        for (row, other) in dp.iter_mut().zip(&a.dp) {
+            for (x, y) in row.iter_mut().zip(other) {
+                R::add_assign(x, y);
+            }
+        }
+        FloorSumData {
+            dp,
+            dx: R::add(&a.dx, &b.dx),
+            dy: R::add(&a.dy, &b.dy),
+            _marker: PhantomData,
+        }
+    }
+}
+
 impl<R, const X: usize, const Y: usize> Magma for FloorSum<R, X, Y>
 where
     R: SemiRing,
@@ -210,63 +205,7 @@ where
     type T = FloorSumData<R, X, Y>;
 
     fn operate(a: &Self::T, b: &Self::T) -> Self::T {
-        let mut a = a.clone();
-        let mut b = b.clone();
-        let mut pow_x = array![R::zero(); X];
-        let mut pow_y = array![R::zero(); Y];
-        pow_x[0] = R::one();
-        pow_y[0] = R::one();
-        for i in 1..X {
-            pow_x[i] = R::mul(&pow_x[i - 1], &a.dx);
-        }
-        for j in 1..Y {
-            pow_y[j] = R::mul(&pow_y[j - 1], &a.dy);
-        }
-        macro_rules! go {
-            ($N:ident) => {
-                let mut comb = array![array![R::zero(); $N]; $N];
-                comb[0][0] = R::one();
-                let mut i = 0;
-                while i + 1 < $N {
-                    let mut j = 0;
-                    while j <= i {
-                        let x = comb[i][j].clone();
-                        R::add_assign(&mut comb[i + 1][j], &x);
-                        R::add_assign(&mut comb[i + 1][j + 1], &x);
-                        j += 1;
-                    }
-                    i += 1;
-                }
-                for i in 0..X {
-                    for j in (0..Y).rev() {
-                        for k in j + 1..Y {
-                            let mut x = b.dp[i][j].clone();
-                            R::mul_assign(&mut x, &comb[k][j]);
-                            R::mul_assign(&mut x, &pow_y[k - j]);
-                            R::add_assign(&mut b.dp[i][k], &x);
-                        }
-                    }
-                }
-                for j in 0..Y {
-                    for i in (0..X).rev() {
-                        for k in i..X {
-                            let mut x = b.dp[i][j].clone();
-                            R::mul_assign(&mut x, &comb[k][i]);
-                            R::mul_assign(&mut x, &pow_x[k - i]);
-                            R::add_assign(&mut a.dp[k][j], &x);
-                        }
-                    }
-                }
-            };
-        }
-        if X <= Y {
-            go!(Y);
-        } else {
-            go!(X);
-        }
-        R::add_assign(&mut a.dx, &b.dx);
-        R::add_assign(&mut a.dy, &b.dy);
-        a
+        Self::append(a, b, None)
     }
 }
 
@@ -307,14 +246,26 @@ where
         let (p, q) = (a / m, b / m);
         a %= m;
         b %= m;
-        x = M::operate(&x, &M::pow(y.clone(), p));
-        pre = M::operate(&pre, &M::pow(y.clone(), q));
+        let append = |z: &mut M::T, k: U| {
+            if k == U::one() {
+                *z = M::operate(z, &y);
+            } else if k != U::zero() {
+                *z = M::operate(z, &M::pow(y.clone(), k));
+            }
+        };
+        append(&mut x, p);
+        append(&mut pre, q);
         c -= p * n + q;
         if c == U::zero() {
             break;
         }
         let d = (m * c - b - U::one()) / a + U::one();
-        suf = M::operate(&y, &M::operate(&M::pow(x.clone(), n - d), &suf));
+        if n - d == U::one() {
+            suf = M::operate(&x, &suf);
+        } else if n != d {
+            suf = M::operate(&M::pow(x.clone(), n - d), &suf);
+        }
+        suf = M::operate(&y, &suf);
         // Take the first x step here instead of adding a to the next intercept.
         pre = M::operate(&pre, &x);
         b = m - b - U::one();
@@ -396,6 +347,70 @@ where
     FloorSum::<AddMulOperation<T>, X, Y>::operate(&offset, &data).dp
 }
 
+/// $$\sum_{i=0}^{n-1}p^iq^{\left\lfloor\frac{a\times i+b}{m}\right\rfloor}(i+u)^X\left(\left\lfloor\frac{a\times i+b}{m}\right\rfloor+v\right)^Y$$
+/// Requires commutative multiplication, m>0 and a*n+b to fit in U.
+pub fn floor_sum_polynomial_weighted<T, const X: usize, const Y: usize, U>(
+    n: U,
+    a: U,
+    b: U,
+    m: U,
+    [u, v]: [T; 2],
+    [p, q]: [T; 2],
+) -> [[T; Y]; X]
+where
+    T: DotProduct + One,
+    U: Unsigned + ExpBits,
+{
+    if X == 1 && Y == 1 {
+        let sum = FloorPowerSum::<AddMulOperation<T>>::sum(p, q, n, a, b, m);
+        return array![array![sum.clone(); Y]; X];
+    }
+    let mut x = FloorSum::<AddMulOperation<T>, X, Y>::to_x();
+    for j in 1..Y {
+        x.dp[0][j] = x.dp[0][j - 1].clone() * v.clone();
+    }
+    for i in 1..X {
+        for j in 0..Y {
+            x.dp[i][j] = x.dp[i - 1][j].clone() * u.clone();
+        }
+    }
+    let y = FloorSum::<AddMulOperation<T>, X, Y>::to_y();
+    floor_monoid_product::<WeightedFloorSum<AddMulOperation<T>, X, Y>, _>(
+        (x, p),
+        (y, q),
+        n,
+        a,
+        b,
+        m,
+    )
+    .0
+    .dp
+}
+
+struct WeightedFloorSum<R, const X: usize, const Y: usize>(PhantomData<fn() -> R>);
+
+impl<R, const X: usize, const Y: usize> Magma for WeightedFloorSum<R, X, Y>
+where
+    R: SemiRing,
+{
+    type T = (FloorSumData<R, X, Y>, R::T);
+
+    fn operate((a, p): &Self::T, (b, q): &Self::T) -> Self::T {
+        (FloorSum::append(a, b, Some(p)), R::mul(p, q))
+    }
+}
+
+impl<R, const X: usize, const Y: usize> Associative for WeightedFloorSum<R, X, Y> where R: SemiRing {}
+
+impl<R, const X: usize, const Y: usize> Unital for WeightedFloorSum<R, X, Y>
+where
+    R: SemiRing,
+{
+    fn unit() -> Self::T {
+        (FloorSum::unit(), R::one())
+    }
+}
+
 #[derive(Debug)]
 struct FloorPowerSum<R>
 where
@@ -429,6 +444,13 @@ where
             x: y,
             sum: R::zero(),
         }
+    }
+
+    fn sum<U>(x: R::T, y: R::T, n: U, a: U, b: U, m: U) -> R::T
+    where
+        U: Unsigned + ExpBits,
+    {
+        floor_monoid_product::<Self, _>(Self::to_x(x), Self::to_y(y), n, a, b, m).sum
     }
 }
 
@@ -466,15 +488,7 @@ pub fn floor_power_sum<R>(x: R::T, y: R::T, n: u64, a: u64, b: u64, m: u64) -> R
 where
     R: SemiRing,
 {
-    floor_monoid_product::<FloorPowerSum<R>, _>(
-        FloorPowerSum::<R>::to_x(x),
-        FloorPowerSum::<R>::to_y(y),
-        n,
-        a,
-        b,
-        m,
-    )
-    .sum
+    FloorPowerSum::<R>::sum(x, y, n, a, b, m)
 }
 
 #[cfg(kani)]
@@ -512,15 +526,8 @@ mod tests {
                 let a = m / n.max(1);
                 let b = m - a * n;
                 let values = (0..n).map(|i| u128::from(i) * u128::from(a) + u128::from(b));
-                let expected: u128 = values.clone().map(|v| v / u128::from(m)).sum();
+                let expected: u128 = values.map(|v| v / u128::from(m)).sum();
                 assert_eq!(u128::from(floor_sum(n, a, b, m)), expected);
-                assert_eq!(
-                    u128::from(min_of_mod_of_linear(n, a, b, m)),
-                    values
-                        .map(|v| v % u128::from(m))
-                        .min()
-                        .unwrap_or(u128::from(m))
-                );
             }
         }
         const A: u64 = 1_000;
@@ -531,10 +538,6 @@ mod tests {
             let (n, a, b, m) = rng.random((..A, ..A, ..A, 1..A));
             let expected: u64 = (0..n).map(|i| (a * i + b) / m).sum();
             let result = floor_sum(n, a, b, m);
-            assert_eq!(expected, result);
-
-            let expected = (0..n).map(|i| (a * i + b) % m).min().unwrap_or(m);
-            let result = min_of_mod_of_linear(n, a, b, m);
             assert_eq!(expected, result);
 
             let (mut l, mut r, a, b) = rng.random((-B..B, -B..B, -B..B, -B..B));
@@ -589,6 +592,28 @@ mod tests {
             }
             let result = floor_sum_polynomial::<u64, P, P>(n, a, b, m);
             assert_eq!(expected, result);
+
+            let [p, q, u, v] = [a % 7, b % 7, n % 11, m % 11].map(MInt998244353::from);
+            let mut weighted = [[MInt998244353::from(0); P]; P];
+            for i in 0..n {
+                let j = (a * i + b) / m;
+                let w = p.pow(i as usize) * q.pow(j as usize);
+                for (x, row) in weighted.iter_mut().enumerate() {
+                    for (y, t) in row.iter_mut().enumerate() {
+                        *t += w
+                            * (MInt998244353::from(i) + u).pow(x)
+                            * (MInt998244353::from(j) + v).pow(y);
+                    }
+                }
+            }
+            assert_eq!(
+                floor_sum_polynomial_weighted(n, a, b, m, [u, v], [p, q]),
+                weighted
+            );
+            assert_eq!(
+                floor_sum_polynomial_weighted(n, a, b, m, [u, v], [p, q]),
+                [[weighted[0][0]]]
+            );
 
             let (mut l, mut r, a, b) = rng.random((-B..B, -B..B, -B..B, -B..B));
             if l > r {

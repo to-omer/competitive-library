@@ -49,6 +49,8 @@ pub use self::count_primes::count_primes;
 pub use self::dirichlet_prefix_sums::DirichletPrefixSums;
 #[codesnip::entry("discrete_logarithm")]
 pub use self::discrete_logarithm::{discrete_logarithm, discrete_logarithm_prime_mod};
+#[codesnip::entry("divisor_count_sum")]
+pub use self::divisor_count_sum::divisor_count_sum;
 #[codesnip::entry("euler_phi_sum")]
 pub use self::euler_phi_sum::euler_phi_sum;
 #[codesnip::entry("factorial")]
@@ -57,10 +59,12 @@ pub use self::factorial::MemorizedFactorial;
 pub use self::fast_fourier_transform::ConvolveRealFft;
 #[codesnip::entry("FastPrimeMod")]
 pub use self::fast_prime_mod::FastPrimeMod;
+#[codesnip::entry("FloorMoments")]
+pub use self::floor_moments::{FloorMoments, PolygonBoundary};
 #[codesnip::entry("floor_sum")]
 pub use self::floor_sum::{
     floor_monoid_product, floor_power_sum, floor_sum, floor_sum_i64, floor_sum_polynomial,
-    floor_sum_polynomial_i64, floor_sum_range_freq, min_of_mod_of_linear,
+    floor_sum_polynomial_i64, floor_sum_polynomial_weighted, floor_sum_range_freq,
 };
 #[codesnip::entry("FormalPowerSeries")]
 pub use self::formal_power_series::{
@@ -86,6 +90,11 @@ pub use self::matrix::Matrix;
 pub use self::min_plus_convolution::*;
 #[codesnip::entry("MIntMatrix")]
 pub use self::mint_matrix::MIntMatrix;
+#[codesnip::entry("mod_linear")]
+pub use self::mod_linear::{
+    first_mod_range_of_linear, max_of_mod_of_linear_segments, min_of_mod_of_linear,
+    min_of_mod_of_linear_segments,
+};
 #[codesnip::entry("NumberTheoreticTransform")]
 pub use self::number_theoretic_transform::{
     Convolve, Convolve998244353, MIntConvolve, NttReuse, U64Convolve,
@@ -156,6 +165,8 @@ mod dirichlet_prefix_sums;
     )
 )]
 mod discrete_logarithm;
+#[codesnip::entry("divisor_count_sum")]
+mod divisor_count_sum;
 #[codesnip::entry("euler_phi_sum", include("PrimeList"))]
 mod euler_phi_sum;
 #[codesnip::entry("factorial", include("MIntBase", "avx_helper"))]
@@ -173,6 +184,11 @@ mod factorial;
 mod fast_fourier_transform;
 #[codesnip::entry("FastPrimeMod", include("is_prime", "primitive_root", "Xorshift"))]
 mod fast_prime_mod;
+#[codesnip::entry(
+    "FloorMoments",
+    include("FormalPowerSeries", "MIntDotProduct", "floor_sum")
+)]
+mod floor_moments;
 #[codesnip::entry("floor_sum", include("algebra", "ring", "integer", "BarrettReduction"))]
 mod floor_sum;
 #[codesnip::entry(
@@ -216,6 +232,8 @@ mod mint_fft_convolve;
     include("Matrix", "MIntDotProduct", "factorial", "Xorshift")
 )]
 mod mint_matrix;
+#[codesnip::entry("mod_linear")]
+mod mod_linear;
 #[codesnip::entry("mod_sqrt", include("MIntBase"))]
 mod mod_sqrt;
 #[codesnip::entry("is_prime")]
