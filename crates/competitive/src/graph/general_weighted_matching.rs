@@ -103,17 +103,18 @@ impl GeneralWeightedMatching {
             return ans;
         }
 
+        let threshold = maximum >> 6;
         if maximum <= SMALL_MAX {
-            Search::<i32>::solve_sparse::<i64>(n, edges, |w| w as i32)
+            Search::<i32>::solve_sparse::<i64>(n, edges, threshold, |w| w as i32)
         } else if maximum <= MEDIUM_MAX {
             // The auction scales prices by twice the smallest power of two at least n.
             if maximum <= (i64::MAX / 4) >> (n.next_power_of_two().trailing_zeros() + 1) {
-                Search::solve_sparse::<i64>(n, edges, |w| w)
+                Search::solve_sparse::<i64>(n, edges, threshold, |w| w)
             } else {
-                Search::solve_sparse::<i128>(n, edges, |w| w)
+                Search::solve_sparse::<i128>(n, edges, threshold, |w| w)
             }
         } else {
-            Search::solve_sparse::<i128>(n, edges, i128::from)
+            Search::solve_sparse::<i128>(n, edges, threshold, i128::from)
         }
     }
 
@@ -265,20 +266,64 @@ where
     true
 }
 
-trait Graph<T> {
-    fn neighbors(&self, u: usize) -> impl Iterator<Item = (usize, T)>;
+trait Graph<T>
+where
+    T: Cost,
+{
+    fn neighbors(&self, u: usize) -> impl ExactSizeIterator<Item = (usize, T)>;
     fn weight(&self, u: usize, v: usize) -> T;
+    #[inline(always)]
+    fn candidates(&self, u: usize, dual: &[T], bound: T) -> impl Iterator<Item = (usize, T)> {
+        self.neighbors(u)
+            .filter(move |&(v, w)| dual[v] - w - w < bound)
+    }
 }
 
 impl<T> Graph<T> for [Vec<T>]
 where
     T: Cost,
 {
-    fn neighbors(&self, u: usize) -> impl Iterator<Item = (usize, T)> {
+    #[inline]
+    fn neighbors(&self, u: usize) -> impl ExactSizeIterator<Item = (usize, T)> {
         self[u].iter().copied().enumerate()
     }
+    #[inline]
     fn weight(&self, u: usize, v: usize) -> T {
         self[u][v]
+    }
+    #[inline(always)]
+    fn candidates(&self, u: usize, dual: &[T], bound: T) -> impl Iterator<Item = (usize, T)> {
+        // Test a block at once: missing and expensive edges are interleaved
+        // with the few edges that can become tight before the deadline.
+        let (rows, tail) = self[u].as_chunks::<32>();
+        let (prices, rest) = dual.as_chunks::<32>();
+        let blocks = rows
+            .iter()
+            .zip(prices)
+            .enumerate()
+            .flat_map(move |(i, (ws, ps))| {
+                let mut mask = 0u32;
+                for k in 0..32 {
+                    let w = ws[k];
+                    mask |= u32::from((w > T::from(0)) & (ps[k] - w - w < bound)) << k;
+                }
+                std::iter::from_fn(move || {
+                    if mask == 0 {
+                        return None;
+                    }
+                    let k = mask.trailing_zeros() as usize;
+                    mask &= mask - 1;
+                    Some((i * 32 + k, ws[k]))
+                })
+            });
+        blocks.chain(
+            tail.iter()
+                .zip(rest)
+                .enumerate()
+                .filter_map(move |(k, (&w, &p))| {
+                    (w > T::from(0) && p - w - w < bound).then_some((rows.len() * 32 + k, w))
+                }),
+        )
     }
 }
 
@@ -291,7 +336,7 @@ impl<T> Graph<T> for Sparse<T>
 where
     T: Cost,
 {
-    fn neighbors(&self, u: usize) -> impl Iterator<Item = (usize, T)> {
+    fn neighbors(&self, u: usize) -> impl ExactSizeIterator<Item = (usize, T)> {
         self.adj[self.start[u]..self.start[u + 1]]
             .iter()
             .map(|&(v, w)| (v as usize, w))
@@ -359,6 +404,24 @@ struct Blossom<T> {
 }
 
 impl<T> Blossom<T> {
+    #[inline]
+    fn singleton(v: usize) -> Self
+    where
+        T: Cost,
+    {
+        Self {
+            offset: T::from(0),
+            base: v,
+            dual: T::from(0),
+            label: Label::Free,
+            link: (NONE, NONE),
+            len: 1,
+            leaves: (v, v),
+            cycle: Vec::new(),
+        }
+    }
+
+    #[inline]
     fn vertices<'a>(&self, next: &'a [usize]) -> impl Iterator<Item = usize> + 'a {
         let (first, last) = self.leaves;
         std::iter::successors(Some(first), move |&v| (v != last).then(|| next[v]))
@@ -373,6 +436,7 @@ struct Search<T> {
 
     mate: Vec<usize>,
     scans: usize,
+    advances: usize,
     dual: Vec<T>,
     top: Vec<usize>,
     owner: Vec<usize>,
@@ -383,6 +447,7 @@ struct Search<T> {
     scanned: Vec<bool>,
     slack: Vec<T>,
     from: Vec<usize>,
+    occupied: u128,
     events: Vec<Vec<(T, usize, usize)>>,
     now: T,
     limit: T,
@@ -394,15 +459,38 @@ where
     T: Cost,
 {
     fn solve(weight: &[Vec<T>]) -> (i64, Vec<Edge>) {
-        let (dual, assign) = Self::assignment(weight);
-        let mut search = Self::new(dual, vec![NONE; weight.len()]);
-        search.seed_cycles(weight, assign);
-        search.finish(weight, false).unwrap()
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("avx2") {
+            let assignment = is_x86_feature_detected!("avx512f")
+                .then(|| unsafe { Self::assignment_avx512(weight) });
+            return unsafe { Self::solve_avx2(weight, assignment) };
+        }
+        let (dual, assign) = Self::assignment_inner(weight);
+        Self::finish(weight, dual, assign)
+    }
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx2")]
+    fn solve_avx2(weight: &[Vec<T>], assignment: Option<(Vec<T>, Vec<usize>)>) -> (i64, Vec<Edge>) {
+        let (dual, assign) = assignment.unwrap_or_else(|| Self::assignment_inner(weight));
+        Self::finish(weight, dual, assign)
+    }
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "avx512f")]
+    fn assignment_avx512(weight: &[Vec<T>]) -> (Vec<T>, Vec<usize>) {
+        Self::assignment_inner(weight)
+    }
+    #[inline(always)]
+    fn finish(weight: &[Vec<T>], dual: Vec<T>, assign: Vec<usize>) -> (i64, Vec<Edge>) {
+        Self::from_assignment(weight, dual, assign, |s, v| {
+            (s.dual[v] + s.nodes[s.root(v)].dual, v.reverse_bits())
+        })
+        .result(weight)
     }
 
     fn solve_sparse<W>(
         n: usize,
         edges: &[(u32, u32, i64)],
+        threshold: i64,
         convert: impl Fn(i64) -> T,
     ) -> (i64, Vec<Edge>)
     where
@@ -418,49 +506,100 @@ where
             sum += *a;
             *a = sum;
         }
+        // Keep the edges of a vertex with no heavy neighbor, even
+        // when all of them are light on the scale of the whole graph.
+        let mut strong = vec![false; n];
         let mut adj = vec![(0, T::from(0)); edges.len() * 2];
         for &(u, v, w) in edges {
+            if w > threshold {
+                strong[u as usize] = true;
+                strong[v as usize] = true;
+            }
             let w = convert(w);
             for (u, v) in [(u as usize, v), (v as usize, u)] {
                 start[u] -= 1;
                 adj[start[u]] = (v, w);
             }
         }
-        let mut id = vec![NONE; n];
-        let mut vertex = Vec::with_capacity(n);
-        let mut graph = Sparse {
-            start: Vec::with_capacity(n + 1),
-            adj: Vec::with_capacity(adj.len()),
-        };
-        let mut dual = Vec::with_capacity(n);
-        for root in 0..n {
-            if id[root] != NONE {
+        // Cross-component edges may be omitted if the final vertex
+        // prices alone cover them. Otherwise retry with every edge.
+        let mut cutoff = convert(threshold);
+        loop {
+            let mut deferred = Vec::new();
+            let mut id = vec![NONE; n];
+            let mut vertex = Vec::with_capacity(n);
+            let mut ends = Vec::new();
+            let mut graph = Sparse {
+                start: Vec::with_capacity(n + 1),
+                adj: Vec::with_capacity(adj.len()),
+            };
+            let mut dual = Vec::with_capacity(n);
+            for root in 0..n {
+                if id[root] != NONE || start[root] == start[root + 1] {
+                    continue;
+                }
+                let mut i = vertex.len();
+                id[root] = i;
+                vertex.push(root);
+                while i < vertex.len() {
+                    let v = vertex[i];
+                    for &(u, w) in &adj[start[v]..start[v + 1]] {
+                        let u = u as usize;
+                        if id[u] == NONE && (w > cutoff || !strong[v] || !strong[u]) {
+                            id[u] = vertex.len();
+                            vertex.push(u);
+                        }
+                    }
+                    i += 1;
+                }
+                let begin = graph.start.len();
+                for &v in &vertex[begin..] {
+                    graph.start.push(graph.adj.len());
+                    let mut price = T::from(0);
+                    for &(u, w) in &adj[start[v]..start[v + 1]] {
+                        let u = id[u as usize];
+                        if u < begin {
+                            deferred.push((id[v], u, w));
+                        } else if u != NONE {
+                            graph.adj.push((u as u32, w));
+                            price = price.max(w);
+                        }
+                    }
+                    dual.push(price);
+                }
+                ends.push(i);
+            }
+            graph.start.push(graph.adj.len());
+            drop(id);
+            let search = Self::solve_components::<W>(&graph, dual, ends);
+            if deferred
+                .into_iter()
+                .any(|(u, v, w)| search.dual[u] + search.dual[v] < w + w)
+            {
+                cutoff = T::from(0);
                 continue;
             }
-            let mut i = vertex.len();
-            id[root] = i;
-            vertex.push(root);
-            while i < vertex.len() {
-                let v = vertex[i];
-                graph.start.push(graph.adj.len());
-                let mut price = T::from(0);
-                for &(u, w) in &adj[start[v]..start[v + 1]] {
-                    let u = u as usize;
-                    if id[u] == NONE {
-                        id[u] = vertex.len();
-                        vertex.push(u);
-                    }
-                    graph.adj.push((id[u] as u32, w));
-                    price = price.max(w);
-                }
-                dual.push(price);
-                i += 1;
+            let (total, pairs) = search.result(&graph);
+
+            let mut mate = vec![NONE; n];
+            for (u, v) in pairs {
+                let (u, v) = (vertex[u], vertex[v]);
+                mate[u.min(v)] = u.max(v);
             }
+            let pairs = mate
+                .into_iter()
+                .enumerate()
+                .filter(|&(_, v)| v != NONE)
+                .collect();
+            return (total, pairs);
         }
-        graph.start.push(graph.adj.len());
-        drop(adj);
-        drop(start);
-        drop(id);
+    }
+
+    fn solve_components<W>(graph: &Sparse<T>, mut dual: Vec<T>, ends: Vec<usize>) -> Self
+    where
+        W: Cost + From<T>,
+    {
+        let n = dual.len();
         let mut mate = vec![NONE; n];
         let mut order: Vec<_> = (0..n).collect();
         order.sort_unstable_by_key(|&v| std::cmp::Reverse(dual[v]));
@@ -483,28 +622,85 @@ where
                 mate[best] = u;
             }
         }
-        // Restart from a symmetric assignment if the amount of repeated
-        // scanning outgrows progress through the roots.
-        let (total, pairs) = Self::new(dual, mate)
-            .finish(&graph, true)
-            .unwrap_or_else(|| {
-                let (dual, assign) = Self::sparse_assignment::<W>(&graph);
-                let mut search = Self::new(dual, vec![NONE; n]);
-                search.seed_cycles(&graph, assign);
-                search.finish(&graph, false).unwrap()
-            });
-
-        let mut mate = vec![NONE; n];
-        for (u, v) in pairs {
-            let (u, v) = (vertex[u], vertex[v]);
-            mate[u.min(v)] = u.max(v);
+        let mut search = Self::new(dual, mate);
+        let mut roots = search.roots();
+        let mut rest = roots.as_mut_slice();
+        let mut begin = 0;
+        for end in ends {
+            let len = rest.iter().take_while(|&&v| v < end).count();
+            let (part, tail) = rest.split_at_mut(len);
+            rest = tail;
+            let edges = graph.start[end] - graph.start[begin];
+            let count = end - begin;
+            // Near trees a few more searches can finish the component.
+            // Many exposed roots, on the other hand, share one scan budget.
+            let extra = count.saturating_mul(3).saturating_sub(edges);
+            let allowance = edges.saturating_mul(32) / count.max(len * 4);
+            // Few roots relative to the average degree favor continuing,
+            // except when most of a dense component is still unmatched.
+            let check_advances = len > count / 2 || len > edges.saturating_mul(3) / (2 * count);
+            search.scans = 0;
+            search.advances = 0;
+            // A sharp change in price can separate regions joined by light
+            // edges. Start on the fringe before growing through the bridge.
+            // Otherwise spread roots along long paths in BFS order.
+            if edges / 4 < count
+                && part.windows(2).any(|w| {
+                    let a = search.dual[w[0]];
+                    let b = search.dual[w[1]];
+                    a + a < b || b + b < a
+                })
+            {
+                part.reverse();
+            } else {
+                part.sort_unstable_by_key(|v| v.rotate_right(5));
+            }
+            for (i, &v) in part.iter().enumerate() {
+                if search.mate[v] != NONE {
+                    continue;
+                }
+                // Long alternating paths can need more scans as the search
+                // time advances. Cap the extra credit at one per root.
+                let steps = i + 1 + search.advances.min(i + 1);
+                let budget = (edges / 8 + extra).saturating_add(allowance.saturating_mul(steps));
+                // With many free roots, short searches often reach a mate
+                // after one or two dual adjustments.
+                let adjustments = if len > count / 5 { 2 * i } else { i / 2 };
+                let limit = (edges / 8 + search.scans) / 256
+                    + adjustments.min(count.saturating_mul(6).saturating_mul(i) / edges)
+                    + len / 64
+                    + extra;
+                // A restart discards the entire matching, even if few roots remain.
+                if i < len - len / 4
+                    && (search.scans > budget || check_advances && search.advances > limit)
+                {
+                    if begin == 0 && end == n {
+                        drop(search);
+                        search = Self::sparse_assignment::<W>(graph);
+                    } else {
+                        // Prices and blossoms never cross a component boundary.
+                        // The final prices also certify the deferred edges.
+                        let base = graph.start[begin];
+                        let component = Sparse {
+                            start: graph.start[begin..=end].iter().map(|s| s - base).collect(),
+                            adj: graph.adj[base..graph.start[end]]
+                                .iter()
+                                .map(|&(u, w)| (u - begin as u32, w))
+                                .collect(),
+                        };
+                        let local = Self::sparse_assignment::<W>(&component);
+                        search.dual[begin..end].copy_from_slice(&local.dual);
+                        for (v, u) in search.mate[begin..end].iter_mut().zip(local.mate) {
+                            *v = u.saturating_add(begin);
+                        }
+                    }
+                    break;
+                }
+                search.search(graph, v);
+            }
+            begin = end;
         }
-        let pairs = mate
-            .into_iter()
-            .enumerate()
-            .filter(|&(_, v)| v != NONE)
-            .collect();
-        (total, pairs)
+        search
     }
 
     // Fit additive upper bounds w(i,j) <= row[i] + col[j] along a spanning
@@ -598,7 +794,7 @@ where
                 if assign[seen[i]] != NONE {
                     continue;
                 }
-                budget = budget.checked_sub(graph.start[i + 1] - graph.start[i])?;
+                budget = budget.checked_sub(graph.neighbors(i).len())?;
                 for (mut j, _) in graph.neighbors(i) {
                     let u = rev[j];
                     if u == NONE {
@@ -642,7 +838,7 @@ where
                 while head < queue.len() {
                     let i = queue[head];
                     head += 1;
-                    budget = budget.checked_sub(graph.start[i + 1] - graph.start[i])?;
+                    budget = budget.checked_sub(graph.neighbors(i).len())?;
                     if row[i] < row[end] {
                         end = i;
                     }
@@ -677,9 +873,30 @@ where
         Some((row, col))
     }
 
+    fn sparse_assignment<W>(graph: &Sparse<T>) -> Self
+    where
+        W: Cost + From<T>,
+    {
+        let (dual, assign, symmetric) = match Self::auction::<W>(graph, false) {
+            Some((dual, assign)) => (dual, assign, false),
+            None => {
+                let (dual, assign) = Self::auction::<W>(graph, true).unwrap();
+                (dual, assign, true)
+            }
+        };
+        // Search large blossoms first while nearby exposed targets remain.
+        Self::from_assignment(graph, dual, assign, |s, v| {
+            let len = s.nodes[s.root(v)].len;
+            (
+                std::cmp::Reverse(len),
+                if symmetric { v.reverse_bits() } else { 0 },
+            )
+        })
+    }
+
     // Matched arcs stay tight. A bid raises the best column price until
     // the row is within epsilon of its next best distinct alternative.
-    fn sparse_assignment<W>(graph: &Sparse<T>) -> (Vec<T>, Vec<usize>)
+    fn auction<W>(graph: &Sparse<T>, symmetric: bool) -> Option<(Vec<T>, Vec<usize>)>
     where
         W: Cost + From<T>,
     {
@@ -697,7 +914,26 @@ where
         let maximum = graph.adj.iter().map(|e| e.1).max().unwrap();
         let spread = maximum - graph.adj.iter().map(|e| e.1).min().unwrap();
         let tolerance = maximum >> 6;
-        let gap = if spread > tolerance
+        let cold = (spread >> 3).max(T::from(1));
+        let gap = if symmetric {
+            // Equal heavy edges can pass a price change along a long path.
+            // Splitting each local maximum evenly makes these arcs tight.
+            for i in 0..n {
+                let w = graph.neighbors(i).map(|e| e.1).max().unwrap_or(T::from(0));
+                col[i] = W::from(w) << (shift - 1);
+                row[i] = col[i];
+            }
+            for i in 0..n {
+                if let Some((j, _)) = graph
+                    .neighbors(i)
+                    .find(|&(j, w)| rev[j] == NONE && (W::from(w) << shift) == row[i] + col[j])
+                {
+                    assign[i] = j;
+                    rev[j] = i;
+                }
+            }
+            Some(T::from(1))
+        } else if spread > tolerance
             && let Some((x, y)) =
                 Self::initial_prices(graph, maximum, tolerance, &mut assign, &mut rev)
         {
@@ -711,23 +947,48 @@ where
                     row[i] = W::from(w - p) << shift;
                 }
             }
-            gap
+            // A poor fit can require more scaling passes than empty prices.
+            if gap <= cold {
+                Some(gap)
+            } else {
+                row.fill(zero);
+                col.fill(zero);
+                None
+            }
         } else {
+            None
+        };
+        let gap = gap.unwrap_or_else(|| {
             assign.fill(NONE);
             rev.fill(NONE);
-            (spread >> 3).max(T::from(1))
-        };
+            cold
+        });
         let mut eps = W::from(gap) << shift;
+        let mut first = true;
+        // With long rows, extra bids on contested columns can cost
+        // more than the scaling passes saved by a larger step.
+        let step = if graph.adj.len() <= n.saturating_mul(8) {
+            4
+        } else {
+            2
+        };
+        let mut bids = Vec::new();
+        let mut incomplete = symmetric;
+        let stage_budget = graph.adj.len().saturating_mul(8 * step as usize);
         // A narrow weight range need not imply small price changes if
         // several rows compete for too few columns.
-        let mut credit = n.saturating_mul((128 - maximum.into().leading_zeros()) as usize);
+        let mut budget = graph
+            .adj
+            .len()
+            .saturating_mul((128 - maximum.into().leading_zeros()) as usize);
         loop {
-            eps = (eps >> 2).max(one);
+            eps = (eps >> if !symmetric && eps > unit { step } else { 2 }).max(one);
             for i in 0..n {
                 let limit = row[i] + eps;
-                if graph
-                    .neighbors(i)
-                    .any(|(j, w)| (W::from(w) << shift) > limit + col[j])
+                if (incomplete && assign[i] == NONE && row[i] > zero)
+                    || graph
+                        .neighbors(i)
+                        .any(|(j, w)| (W::from(w) << shift) > limit + col[j])
                 {
                     if assign[i] != NONE {
                         rev[assign[i]] = NONE;
@@ -736,6 +997,8 @@ where
                     q.push_back(i);
                 }
             }
+            incomplete = false;
+            bids.fill(0u8);
             for pass in 0..2 {
                 if pass != 0 {
                     for i in 0..n {
@@ -745,11 +1008,27 @@ where
                     }
                 }
                 while let Some(i) = q.pop_front() {
-                    if credit == 0 {
-                        eps = W::from(maximum) << (shift - 2);
-                        credit = usize::MAX;
+                    let degree = graph.neighbors(i).len();
+                    if !bids.is_empty() {
+                        if bids[i] == 8 {
+                            incomplete = true;
+                            continue;
+                        }
+                        bids[i] += 1;
+                    } else if budget < degree {
+                        if first {
+                            first = false;
+                            eps = W::from(maximum) << (shift - 2);
+                            budget = stage_budget;
+                        } else if symmetric {
+                            // Keep processing the other rows even when a
+                            // single alternating path consumes the budget.
+                            bids.resize(n, 0);
+                        } else {
+                            return None;
+                        }
                     }
-                    credit -= 1;
+                    budget = budget.saturating_sub(degree);
                     let mut best = zero;
                     let mut next = zero;
                     let mut v = NONE;
@@ -776,21 +1055,31 @@ where
                 swap(&mut row, &mut col);
                 swap(&mut assign, &mut rev);
             }
-            credit = usize::MAX;
-            // Round down on the left, up on the right. A violated arc
-            // forces a one-unit transfer on the matched arc. At eps = 1
-            // a common rounding threshold avoiding all n column residues
-            // exists since unit > n, so propagation must succeed.
-            if eps < unit {
+            first = false;
+            budget = stage_budget;
+            // Even with skipped bids, matched rows are within epsilon.
+            // At eps = 1 a common rounding threshold avoiding all n
+            // column residues exists since unit > n. Each forced transfer
+            // moves towards it, so no matched pair needs a second transfer.
+            if eps < unit && (!incomplete || eps == one) {
                 let mut left: Vec<_> = row.iter().map(|&v| v >> shift).collect();
                 let mut right: Vec<_> = col.iter().map(|&v| (v + unit - one) >> shift).collect();
                 q.extend(0..n);
                 let mut ok = true;
                 'repair: while let Some(j) = q.pop_back() {
                     for (i, w) in graph.neighbors(j) {
-                        if left[i] + right[j] < W::from(w) {
+                        let required = W::from(w) - right[j];
+                        if left[i] < required {
                             let v = assign[i];
-                            if v == NONE || left[i] > (row[i] >> shift) || right[v] == zero {
+                            if incomplete && v == NONE {
+                                left[i] = required;
+                                continue;
+                            }
+                            if v == NONE
+                                || left[i] > (row[i] >> shift)
+                                || right[v] == zero
+                                || required > left[i] + one
+                            {
                                 ok = false;
                                 break 'repair;
                             }
@@ -802,28 +1091,40 @@ where
                 }
                 q.clear();
                 if ok {
-                    let mut free = (0..n).filter(|&j| assign[j] == NONE);
-                    for v in &mut rev {
-                        if *v == NONE {
-                            *v = free.next().unwrap();
-                        }
-                    }
-                    let dual = left
+                    let dual: Vec<T> = left
                         .into_iter()
                         .zip(right)
                         .map(|(a, b)| T::try_from((a + b).into()).ok().unwrap())
                         .collect();
-                    return (dual, rev);
+                    if incomplete {
+                        // Prices are feasible, but a partial assignment need
+                        // not be tight in both directions. Start with no pairs.
+                        for (i, v) in rev.iter_mut().enumerate() {
+                            *v = i;
+                        }
+                    } else {
+                        let mut free = (0..n).filter(|&j| assign[j] == NONE);
+                        for v in &mut rev {
+                            if *v == NONE {
+                                *v = free.next().unwrap();
+                            }
+                        }
+                    }
+                    return Some((dual, rev));
                 }
             }
         }
     }
 
+    #[inline]
     fn new(dual: Vec<T>, mate: Vec<usize>) -> Self {
         let n = dual.len();
+        let mut nodes = Vec::with_capacity(n + n / 2);
+        nodes.extend((0..n).map(Blossom::singleton));
         Self {
             mate,
             scans: 0,
+            advances: 0,
             parent: vec![NONE; n + n / 2],
             next: vec![NONE; n],
             active: Vec::new(),
@@ -832,24 +1133,14 @@ where
             dual,
             top: (0..n).collect(),
             owner: (0..n).collect(),
-            nodes: (0..n + n / 2)
-                .map(|v| Blossom {
-                    offset: T::from(0),
-                    base: v,
-                    dual: T::from(0),
-                    label: Label::Free,
-                    link: (NONE, NONE),
-                    len: 1,
-                    leaves: (v, v),
-                    cycle: Vec::new(),
-                })
-                .collect(),
-            free: (n..n + n / 2).collect(),
+            nodes,
+            free: Vec::new(),
             seen: vec![0; n + n / 2],
             queue: Vec::new(),
             scanned: vec![false; n],
             slack: vec![T::from(0); n],
             from: vec![NONE; n],
+            occupied: 0,
             events: vec![Vec::new(); 65],
             now: T::from(0),
             limit: T::from(0),
@@ -857,31 +1148,49 @@ where
         }
     }
 
-    fn finish(
-        mut self,
-        weight: &(impl Graph<T> + ?Sized),
-        greedy: bool,
-    ) -> Option<(i64, Vec<Edge>)> {
-        let n = self.dual.len();
-        let mut roots: Vec<_> = (0..n)
+    #[inline]
+    fn allocate_blossom(&mut self) -> usize {
+        self.free.pop().unwrap_or_else(|| {
+            let id = self.nodes.len();
+            self.nodes.push(Blossom::singleton(id));
+            id
+        })
+    }
+
+    #[inline]
+    fn roots(&self) -> Vec<usize> {
+        (0..self.dual.len())
             .filter(|&v| self.mate[v] == NONE && self.dual[v] > T::from(0))
-            .collect();
-        // Starting with large blossoms leaves more nearby exposed targets
-        // for searches that would otherwise scan many vertices.
-        if !greedy {
-            roots.sort_unstable_by_key(|&v| std::cmp::Reverse(self.nodes[self.root(v)].len));
-        }
+            .collect()
+    }
+
+    #[inline(always)]
+    fn from_assignment<K>(
+        weight: &(impl Graph<T> + ?Sized),
+        dual: Vec<T>,
+        assign: Vec<usize>,
+        key: impl Fn(&Self, usize) -> K,
+    ) -> Self
+    where
+        K: Ord,
+    {
+        let mut search = Self::new(dual, vec![NONE; assign.len()]);
+        search.seed_cycles(weight, assign);
+        let mut roots = search.roots();
+        roots.sort_unstable_by_key(|&v| key(&search, v));
         for v in roots {
-            if self.mate[v] == NONE {
-                if greedy && self.scans > v.saturating_mul(4) {
-                    return None;
-                }
-                self.search(weight, v);
+            if search.mate[v] == NONE {
+                search.search(weight, v);
             }
         }
+        search
+    }
+
+    #[inline]
+    fn result(self, weight: &(impl Graph<T> + ?Sized)) -> (i64, Vec<Edge>) {
         // Missing edges have weight zero in the completed assignment.
         let mut total = 0i128;
-        let mut pairs = Vec::with_capacity(n / 2);
+        let mut pairs = Vec::with_capacity(self.mate.len() / 2);
         for (u, v) in self.mate.into_iter().enumerate() {
             if u < v && v != NONE {
                 let w = weight.weight(u, v);
@@ -892,27 +1201,7 @@ where
                 pairs.push((u, v));
             }
         }
-        Some((total.try_into().unwrap(), pairs))
-    }
-
-    fn assignment(weight: &[Vec<T>]) -> (Vec<T>, Vec<usize>) {
-        #[cfg(target_arch = "x86_64")]
-        if is_x86_feature_detected!("avx512f") {
-            return unsafe { Self::assignment_avx512(weight) };
-        } else if is_x86_feature_detected!("avx2") {
-            return unsafe { Self::assignment_avx2(weight) };
-        }
-        Self::assignment_inner(weight)
-    }
-    #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx2")]
-    fn assignment_avx2(weight: &[Vec<T>]) -> (Vec<T>, Vec<usize>) {
-        Self::assignment_inner(weight)
-    }
-    #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx512f")]
-    fn assignment_avx512(weight: &[Vec<T>]) -> (Vec<T>, Vec<usize>) {
-        Self::assignment_inner(weight)
+        (total.try_into().unwrap(), pairs)
     }
 
     #[inline(always)]
@@ -922,10 +1211,10 @@ where
         // edges, then balance the largest residual before matching rows.
         let mut col = vec![T::from(0); n];
         let mut row = vec![T::from(0); n];
-        for pass in 0..24 {
+        for pass in 0..18 {
             swap(&mut row, &mut col);
             for (i, ws) in weight.iter().enumerate() {
-                if pass < 4 {
+                if pass < 3 {
                     let mut sum = T::Wide::from(T::from(0));
                     let mut cnt = 0u32;
                     for (&w, &p) in ws.iter().zip(&row) {
@@ -945,7 +1234,7 @@ where
         let mut rev = vec![NONE; n];
         let mut from = vec![0u32; n];
         let mut visited = Vec::new();
-        let mut free = Vec::new();
+        let mut order: Vec<_> = (0..n).collect();
         let mut dist = vec![T::from(0); n];
         let inf = T::INF;
         for i in 0..n {
@@ -957,8 +1246,11 @@ where
                 .unwrap()
                 .max(T::from(0));
             row[i] = price;
+        }
+        order.sort_unstable_by_key(|&i| std::cmp::Reverse(row[i]));
+        for &i in &order {
             for (j, (&w, &p)) in weight[i].iter().zip(&col).enumerate() {
-                if price + p == w && rev[j] == NONE {
+                if row[i] + p == w && rev[j] == NONE {
                     assign[i] = j;
                     rev[j] = i;
                     break;
@@ -967,10 +1259,15 @@ where
         }
         // Each pass matches all rows of positive price. Transposing the
         // symmetric matrix exchanges the two sides without copying weights.
-        for _ in 0..2 {
-            free.clear();
-            free.extend((0..n).filter(|&j| rev[j] == NONE));
-            for root in 0..n {
+        for pass in 0..2 {
+            // The low bit breaks distance ties in favor of exposed columns.
+            for (p, &i) in col.iter_mut().zip(&rev) {
+                *p = *p + *p + T::from(i32::from(i != NONE));
+            }
+            if pass != 0 {
+                order.sort_unstable_by_key(|&i| std::cmp::Reverse(row[i]));
+            }
+            for &root in &order {
                 if assign[root] != NONE || row[root] == T::from(0) {
                     continue;
                 }
@@ -991,20 +1288,34 @@ where
                     for (((x, src), &c), &w) in
                         dist.iter_mut().zip(&mut from).zip(&col).zip(&weight[i])
                     {
-                        let cand = price + c - w;
+                        let cand = price + price + c - w - w;
                         *src = if cand < *x { i as u32 } else { *src };
                         *x = (*x).min(cand);
                         least = least.min(if *x >= T::from(0) { *x } else { inf });
                     }
-                    if least >= limit {
+                    if least >= limit + limit {
                         d = limit;
                         break NONE;
                     }
-                    d = least;
-                    if let Some(k) = free.iter().position(|&j| dist[j] == d) {
-                        break free.swap_remove(k);
+                    d = least >> 1;
+                    let (blocks, tail) = dist.as_chunks::<16>();
+                    let j = blocks
+                        .iter()
+                        .enumerate()
+                        .find_map(|(b, block)| {
+                            let mut mask = 0u32;
+                            for (i, &x) in block.iter().enumerate() {
+                                mask |= u32::from(x == least) << i;
+                            }
+                            (mask != 0).then_some(b * 16 + mask.trailing_zeros() as usize)
+                        })
+                        .unwrap_or_else(|| {
+                            blocks.len() * 16 + tail.iter().position(|&x| x == least).unwrap()
+                        });
+                    if rev[j] == NONE {
+                        col[j] = col[j] + T::from(1);
+                        break j;
                     }
-                    let j = dist.iter().position(|&x| x == d).unwrap();
                     visited.push((j, d));
                     dist[j] = T::from(-1);
                     i = rev[j];
@@ -1012,7 +1323,7 @@ where
                 row[root] = row[root] - d;
                 for &(v, t) in &visited {
                     let delta = d - t;
-                    col[v] = col[v] + delta;
+                    col[v] = col[v] + delta + delta;
                     row[rev[v]] = row[rev[v]] - delta;
                 }
                 if j == NONE {
@@ -1030,12 +1341,16 @@ where
                     }
                 }
             }
+            for p in &mut col {
+                *p = *p >> 1;
+            }
             swap(&mut row, &mut col);
             swap(&mut assign, &mut rev);
         }
+        let mut free = (0..n).filter(|&i| assign[i] == NONE);
         for v in &mut rev {
             if *v == NONE {
-                *v = free.pop().unwrap();
+                *v = free.next().unwrap();
             }
         }
         let dual = row.into_iter().zip(col).map(|(a, b)| a + b).collect();
@@ -1044,6 +1359,7 @@ where
 
     // The symmetric assignment and its transpose are both optimal. Every arc
     // is therefore tight for the sum of row and column prices (twice the dual).
+    #[inline]
     fn seed_cycles(&mut self, weight: &(impl Graph<T> + ?Sized), mut assign: Vec<usize>) {
         let n = assign.len();
         let mut odd = vec![NONE; n];
@@ -1090,7 +1406,7 @@ where
                     }
                 }
             }
-            let id = self.free.pop().unwrap();
+            let id = self.allocate_blossom();
             let mut cycle = Vec::with_capacity(leaves.len());
             for (k, &u) in leaves.iter().enumerate() {
                 self.parent[u] = id;
@@ -1125,6 +1441,7 @@ where
     // During a search the actual outer price is dual[v] - now, and the
     // inner price is dual[v] + offset + now. The offset is shared so a chain
     // of inner expansions does not update every leaf at each level.
+    #[inline]
     fn outer(&mut self, b: usize) {
         let x = &mut self.nodes[b];
         self.active.push(b);
@@ -1140,6 +1457,7 @@ where
         }
     }
 
+    #[inline]
     fn inner(&mut self, b: usize, link: Edge) {
         let x = &mut self.nodes[b];
         self.active.push(b);
@@ -1148,10 +1466,16 @@ where
         x.dual = x.dual + self.now;
         x.offset = x.offset - self.now;
         if !x.cycle.is_empty() && x.dual < self.limit {
-            Self::schedule(&mut self.events, self.now, (x.dual, NONE, b));
+            Self::schedule(
+                &mut self.occupied,
+                &mut self.events,
+                self.now,
+                (x.dual, NONE, b),
+            );
         }
     }
 
+    #[inline]
     fn release(&mut self, b: usize) {
         let x = &mut self.nodes[b];
         let delta = match x.label {
@@ -1167,40 +1491,60 @@ where
         x.label = Label::Free;
     }
 
-    fn schedule(events: &mut [Vec<(T, usize, usize)>], now: T, event: (T, usize, usize)) {
+    #[inline]
+    fn schedule(
+        occupied: &mut u128,
+        events: &mut [Vec<(T, usize, usize)>],
+        now: T,
+        event: (T, usize, usize),
+    ) {
         // The search ends by time 2 * max_weight, which fits in u64.
         let diff = (now.into() ^ event.0.into()) as u64;
         let b = (64 - diff.leading_zeros()) as usize;
         events[b].push(event);
+        *occupied |= 1 << b;
     }
 
+    #[inline]
     fn pop(&mut self) -> Option<(T, usize, usize)> {
         // Contractions can invalidate a whole bucket. Discard internal edges
         // before redistributing events around the next search time.
         while self.events[0].is_empty() {
-            let b = self.events.iter().position(|x| !x.is_empty())?;
+            self.occupied &= !1;
+            if self.occupied == 0 {
+                return None;
+            }
+            let b = self.occupied.trailing_zeros() as usize;
+            self.occupied &= self.occupied - 1;
             let (lower, rest) = self.events.split_at_mut(b);
             let bucket = &mut rest[0];
             bucket.retain(|&(t, u, v)| t < self.limit && (u == NONE || self.top[u] != self.top[v]));
             if let Some(now) = bucket.iter().map(|x| x.0).min() {
+                self.advances += 1;
                 self.now = now;
                 for e in bucket.drain(..) {
-                    Self::schedule(lower, now, e);
+                    Self::schedule(&mut self.occupied, lower, now, e);
                 }
             }
         }
         self.events[0].pop()
     }
 
+    #[inline]
     fn root(&self, v: usize) -> usize {
         self.owner[self.top[v]]
     }
 
     // End at an exposed blossom or leave a zero-price vertex unmatched.
+    #[inline(always)]
     fn search(&mut self, weight: &(impl Graph<T> + ?Sized), root: usize) {
         self.queue.clear();
 
-        self.events.iter_mut().for_each(Vec::clear);
+        while self.occupied != 0 {
+            let b = self.occupied.trailing_zeros() as usize;
+            self.events[b].clear();
+            self.occupied &= self.occupied - 1;
+        }
         self.now = T::from(0);
         self.limit = self.dual[root];
         self.end = (root, NONE);
@@ -1209,19 +1553,13 @@ where
             while let Some(u) = self.queue.pop() {
                 let a = self.root(u);
                 let d = self.dual[u];
-                self.scans += 1;
+                self.scans += weight.neighbors(u).len();
                 self.scanned[u] = true;
                 self.from[u] = NONE;
-                for (v, w) in weight.neighbors(u) {
-                    if w == T::from(0) {
-                        continue;
-                    }
-
+                let bound = self.limit + self.limit - d;
+                for (v, w) in weight.candidates(u, &self.dual, bound) {
                     let key = d - w - w;
                     let time = key + self.dual[v];
-                    if time >= self.limit + self.limit {
-                        continue;
-                    }
                     let b = self.root(v);
                     if self.scanned[v] {
                         // Outer blossoms can only merge, so an earlier edge
@@ -1233,7 +1571,12 @@ where
                         {
                             self.slack[v] = key;
                             self.from[v] = u;
-                            Self::schedule(&mut self.events, self.now, (time / T::from(2), u, v));
+                            Self::schedule(
+                                &mut self.occupied,
+                                &mut self.events,
+                                self.now,
+                                (time / T::from(2), u, v),
+                            );
                         }
                     } else if time < self.limit && (self.from[v] == NONE || key < self.slack[v]) {
                         if self.from[v] == NONE {
@@ -1249,7 +1592,12 @@ where
                                     break 'search;
                                 }
                             } else {
-                                Self::schedule(&mut self.events, self.now, (time, u, v));
+                                Self::schedule(
+                                    &mut self.occupied,
+                                    &mut self.events,
+                                    self.now,
+                                    (time, u, v),
+                                );
                             }
                         }
                     }
@@ -1278,6 +1626,7 @@ where
                     // A pending grow event can now join two outer blossoms.
                     Label::Outer
                         if self.root(u) != b && {
+                            self.scans += weight.neighbors(u).len().min(weight.neighbors(v).len());
                             let w = weight.weight(u, v);
                             self.dual[u] + self.dual[v] - w - w == time + time
                         } =>
@@ -1307,6 +1656,7 @@ where
         self.augment();
     }
 
+    #[inline]
     fn augment(&mut self) {
         let (mut u, mut v) = self.end;
         if v != NONE {
@@ -1329,6 +1679,7 @@ where
         }
     }
 
+    #[inline]
     fn trace(&self, mut a: usize, stop: usize, path: &mut Vec<(usize, Edge)>) {
         while a != stop {
             let u = self.nodes[a].base;
@@ -1341,6 +1692,7 @@ where
         }
     }
 
+    #[inline]
     fn contract(&mut self, u: usize, v: usize) {
         let mut x = self.root(u);
         let mut y = self.root(v);
@@ -1361,7 +1713,7 @@ where
             swap(&mut x, &mut y);
         };
 
-        let b = self.free.pop().unwrap();
+        let b = self.allocate_blossom();
         let mut cycle = Vec::new();
         self.trace(self.root(u), base, &mut cycle);
         cycle.reverse();
@@ -1413,6 +1765,7 @@ where
     }
 
     // Choose the even alternating path from the base to the requested child.
+    #[inline]
     fn orient(&mut self, b: usize, child: usize) -> usize {
         let mut k = self.nodes[b]
             .cycle
@@ -1431,6 +1784,7 @@ where
         k
     }
 
+    #[inline]
     fn rotate(&mut self, b: usize, v: usize) {
         if self.nodes[b].base == v {
             return;
@@ -1453,6 +1807,7 @@ where
         }
     }
 
+    #[inline]
     fn expand(&mut self, b: usize) {
         let delta = self.nodes[b].offset + self.now;
         self.nodes[b].dual = T::from(0);
@@ -1509,7 +1864,7 @@ where
             if label == Label::Outer {
                 self.outer(a);
             } else if best.0 < self.limit {
-                Self::schedule(&mut self.events, self.now, best);
+                Self::schedule(&mut self.occupied, &mut self.events, self.now, best);
             }
         }
     }
@@ -1582,10 +1937,7 @@ mod tests {
             start,
             adj: adj.concat(),
         };
-        let (dual, assign) = Search::<T>::sparse_assignment::<W>(&graph);
-        let mut search = Search::new(dual, vec![NONE; n]);
-        search.seed_cycles(&graph, assign);
-        search.finish(&graph, false).unwrap()
+        Search::<T>::sparse_assignment::<W>(&graph).result(&graph)
     }
 
     #[test]
@@ -1728,6 +2080,68 @@ mod tests {
             }
             rand!(rng, split: 0..=edges.len());
             check(n, &edges, split);
+        }
+
+        let mut rng = Xorshift::default();
+        for _ in 0..160 {
+            rand!(rng, price: [-11..=24i64; 12]);
+            let mut edges = vec![];
+            for u in 0..5 {
+                for v in 5..12 {
+                    rand!(rng, keep: 0..3usize, noise: 0..=2i64);
+                    if keep != 0 {
+                        edges.push((u, v, price[u] + price[v] - noise));
+                    }
+                }
+            }
+            check(12, &edges, edges.len());
+        }
+
+        for (n, span, slope, noise, shift) in [(7, 6, 5, 3, 0), (19, 2, 0, 29, 2)] {
+            let mut edges = vec![];
+            for u in 0..n {
+                for v in u + 1..n.min(u + span + 1) {
+                    let cost = slope * (u + v) + (u + 2) * (v + shift) % noise;
+                    edges.push((u, v, 100 - cost as i64));
+                }
+            }
+            if n == 7 {
+                // After the local restart, vertex 6 is free. Matching it to 7
+                // gains ten at the cost of six on the path.
+                edges.extend([(7, 8, 1000), (8, 9, 994), (6, 7, 10)]);
+                check(16, &edges, edges.len());
+            } else {
+                edges.extend((0..3).map(|u| (u, u + 3, 50)));
+                check(20, &edges, edges.len());
+            }
+        }
+
+        // Consecutive pairs attain the bound. The bridge in the second
+        // case matches the two remaining endpoints at weight one.
+        for (start, n, k) in [(2, 415, 0), (0, 691, 101)] {
+            let mut gm = GeneralWeightedMatching::new(start + n + k);
+            if start != 0 {
+                gm.add_edge(0, 1, 10_000);
+                gm.add_edge(0, 2, 1);
+            }
+            for i in 1..n {
+                gm.add_edge(start + i - 1, start + i, 10_000);
+                if i % 3 == 2 {
+                    gm.add_edge(start + i - 2, start + i, 10_000);
+                }
+            }
+            gm.add_edge(start, start + n - 1, 500);
+            if k != 0 {
+                gm.add_edge(n - 1, n + k - 1, 1);
+            }
+            for i in 1..k {
+                let w = if i % 2 == 0 { 9_500 } else { 10_000 };
+                gm.add_edge(n + i - 1, n + i, w);
+            }
+            let (ans, pairs) = gm.maximum_weight_matching();
+            let count = start / 2 + n / 2 + k / 2;
+            assert_eq!(ans, 10_000 * count as i64 + i64::from(k != 0));
+            assert_eq!(pairs.len(), count + usize::from(k != 0));
         }
     }
 
