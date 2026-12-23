@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["factor_group","lyndon_factorization","minimum_rotation"]};

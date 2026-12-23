@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {};
+window.SIDEBAR_ITEMS = {"constant":["CACHE_FROM"],"fn":["cached_correction","is_nonresidue","tonelli_shanks"]};

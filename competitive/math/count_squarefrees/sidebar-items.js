@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["RESIDUES"],"fn":["count_squarefrees","rank","sifted"],"static":["PREFIX"],"struct":["Sieve"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["knuth_morris_pratt","rolling_hash","string_search","suffix_array","suffix_automaton","suffix_tree","wildcard_pattern_matching","z_algorithm"]};
+window.SIDEBAR_ITEMS = {"mod":["eertree","knuth_morris_pratt","longest_common_substring","lyndon","manacher","number_of_substrings","prefix_substring_lcs","rolling_hash","run_enumerate","string_search","suffix_array","suffix_automaton","suffix_tree","wildcard_pattern_matching","z_algorithm"]};

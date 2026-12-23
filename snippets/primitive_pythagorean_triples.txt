@@ -1,0 +1,4 @@
+// codesnip-guard: primitive_pythagorean_triples
+#[cfg_attr(any(),rustfmt::skip)]pub use self::primitive_pythagorean_triples::primitive_pythagorean_triples;#[cfg_attr(any(),rustfmt::skip)]mod primitive_pythagorean_triples{use super::gcd;#[doc=" Primitive triples (odd leg, even leg, hypotenuse) with hypotenuse at most limit."]pub fn primitive_pythagorean_triples(limit:u64)->impl Iterator<Item=(u64,u64,u64)>{(2..=limit.isqrt()).flat_map(move|m|{let square=m*m;let end=(limit-square).isqrt().min(m-1);(1+m%2..=end).step_by(2).filter(move|&n|gcd(m,n)==1).map(move|n|(square-n*n,2*m*n,square+n*n))})}}
+// codesnip-guard: gcd
+#[cfg_attr(any(),rustfmt::skip)]#[doc=" binary gcd"]pub fn gcd(mut a:u64,mut b:u64)->u64{if a==0{return b;}if b==0{return a;}let u=a.trailing_zeros();let v=b.trailing_zeros();a>>=u;b>>=v;let k=std::cmp::min(u,v);while a!=b{if a<b{std::mem::swap(&mut a,&mut b);}a-=b;a>>=a.trailing_zeros();}a<<k}

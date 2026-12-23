@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["enumerate_palindromes","test_enumerate_palindromes"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["lyndon_factorization","test_lyndon_factorization"]};

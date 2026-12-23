@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["test_two_square_sum","two_square_sum"]};

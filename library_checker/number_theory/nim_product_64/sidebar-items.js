@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["nim_product_64","test_nim_product_64"]};

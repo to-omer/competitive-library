@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Nimber64"],"fn":["eliminate","multiply","multiply_pclmul","transform"],"static":["BASIS"],"struct":["Basis"]};

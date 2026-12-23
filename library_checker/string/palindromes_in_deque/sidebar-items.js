@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["palindromes_in_deque","test_palindromes_in_deque"]};

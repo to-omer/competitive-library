@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["append_factors","divisors","factor_near_square","find_factor","pollard_rho","prime_factors","prime_factors_flatten","prime_factors_flatten_batch","rho_step","trial_division"],"mod":["ecm"]};
+window.SIDEBAR_ITEMS = {"fn":["append_factors","divisors","euler_phi","factor_near_square","find_factor","moebius","pollard_rho","prime_factors","prime_factors_flatten","prime_factors_flatten_batch","rho_step","trial_division"],"mod":["ecm"]};

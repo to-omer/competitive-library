@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["carmichael_lambda","is_primitive_root","mod_tetration","multiplicative_order"]};

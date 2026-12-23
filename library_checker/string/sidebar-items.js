@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["number_of_substrings","suffixarray","wildcard_pattern_matching","zalgorithm"]};
+window.SIDEBAR_ITEMS = {"mod":["aho_corasick","eertree","enumerate_palindromes","longest_common_substring","lyndon_factorization","number_of_substrings","palindromes_in_deque","prefix_substring_lcs","runenumerate","suffixarray","wildcard_pattern_matching","zalgorithm"]};

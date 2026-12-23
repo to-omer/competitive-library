@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["kth_root_integer","test_kth_root_integer"]};

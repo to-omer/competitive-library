@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["gcd_of_gaussian_integers","test_gcd_of_gaussian_integers"]};

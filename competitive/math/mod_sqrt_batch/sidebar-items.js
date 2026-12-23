@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["correct","evaluate","generator","mod_sqrt_batch","powers","powers_block"],"struct":["Corrections"]};

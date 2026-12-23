@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["State","SuffixAutomaton"]};
+window.SIDEBAR_ITEMS = {"enum":["Edges"],"struct":["Alphabet","SuffixAutomaton"]};

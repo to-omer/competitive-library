@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["extend","roots"],"struct":["Eertree","Entry","Node","PalindromeDeque"]};
