@@ -14,7 +14,9 @@ use crate::num::{Bounded, IntBase, One, RangeBoundsExt, Saturating, Unsigned, Ze
 use crate::num::{MIntBase, MIntConvert, mint_basic, montgomery};
 #[cfg(target_arch = "x86_64")]
 use crate::tools::prefetch_block;
-use crate::tools::{Comparator, SimdBackend, Xorshift, comparator, simd_backend};
+use crate::tools::{
+    Comparator, SimdBackend, Xorshift, advise_huge_pages, comparator, simd_backend,
+};
 
 #[codesnip::entry("Accumulate")]
 pub use self::accumulate::{Accumulate, Accumulate2d, AccumulateKd};
@@ -312,7 +314,7 @@ mod rank_select_bitset;
 mod removable_dary_heap;
 #[codesnip::entry("RemovableHeap")]
 mod removable_heap;
-#[codesnip::entry("SegmentTree", include("algebra", "discrete_steps"))]
+#[codesnip::entry("SegmentTree", include("algebra", "discrete_steps", "_huge_pages"))]
 mod segment_tree;
 #[codesnip::entry(
     "SegmentTreeMap",

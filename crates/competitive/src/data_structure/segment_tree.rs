@@ -1,4 +1,4 @@
-use super::{AbelianMonoid, Monoid, RangeBoundsExt};
+use super::{AbelianMonoid, Monoid, RangeBoundsExt, advise_huge_pages};
 use std::{
     fmt::{self, Debug, Formatter},
     ops::RangeBounds,
@@ -44,12 +44,12 @@ where
         let seg = vec![M::unit(); 2 * n];
         Self { n, seg }
     }
-    pub fn from_vec(v: Vec<M::T>) -> Self {
-        let n = v.len();
-        let mut seg = vec![M::unit(); 2 * n];
-        for (i, x) in v.into_iter().enumerate() {
-            seg[n + i] = x;
-        }
+    pub fn from_vec(mut seg: Vec<M::T>) -> Self {
+        let n = seg.len();
+        seg.reserve(n);
+        advise_huge_pages(&mut seg);
+        seg.resize(2 * n, M::unit());
+        seg.rotate_left(n);
         for i in (1..n).rev() {
             seg[i] = M::operate(&seg[2 * i], &seg[2 * i + 1]);
         }
@@ -89,19 +89,21 @@ where
         let range = range.to_range_bounded(0, self.n).expect("invalid range");
         let mut l = range.start + self.n;
         let mut r = range.end + self.n;
+        if l >= r {
+            return M::unit();
+        }
+        // Split between the two leaves just outside the range. Each low bit
+        // then spans a whole subtree without crossing the split.
+        let mid = r & (usize::MAX << ((l - 1) ^ r).ilog2());
         let mut vl = M::unit();
         let mut vr = M::unit();
-        while l < r {
-            if l & 1 != 0 {
-                vl = M::operate(&vl, &self.seg[l]);
-                l += 1;
-            }
-            if r & 1 != 0 {
-                r -= 1;
-                vr = M::operate(&self.seg[r], &vr);
-            }
-            l /= 2;
-            r /= 2;
+        while l < mid {
+            vl = M::operate(&vl, &self.seg[l >> l.trailing_zeros()]);
+            l += l & l.wrapping_neg();
+        }
+        while r > mid {
+            vr = M::operate(&self.seg[(r >> r.trailing_zeros()) - 1], &vr);
+            r &= r - 1;
         }
         M::operate(&vl, &vr)
     }
