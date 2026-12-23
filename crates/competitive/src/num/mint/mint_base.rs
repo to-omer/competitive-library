@@ -83,6 +83,21 @@ where
     pub fn inv(self) -> Self {
         Self::new_unchecked(M::mod_inv(self.x))
     }
+    /// Inverses of a slice of units using one inversion.
+    pub fn inv_batch(values: &[Self]) -> Vec<Self> {
+        let mut prefix = Vec::with_capacity(values.len());
+        let mut product = Self::one();
+        for &x in values {
+            prefix.push(product);
+            product *= x;
+        }
+        let mut inverse = product.inv();
+        for (y, &x) in prefix.iter_mut().zip(values).rev() {
+            *y *= inverse;
+            inverse *= x;
+        }
+        prefix
+    }
     #[inline]
     pub fn inner(self) -> M::Inner {
         M::mod_inner(self.x)
@@ -411,7 +426,7 @@ mod tests {
         algebra::{AddMulOperation, DotProduct},
         define_basic_mint32, define_basic_mintbase, impl_basic_mint_dot_product,
         math::Matrix,
-        num::{MIntDotProduct, mint_basic, montgomery},
+        num::{MIntDotProduct, One, mint_basic, mint_basic::DynMIntU32 as M, montgomery},
         tools::Xorshift,
     };
     use std::mem::swap;
@@ -490,5 +505,29 @@ mod tests {
         }
         mint_basic::DynMIntU32::set_mod(1_000_000_007);
         mint_basic::DynMIntU64::set_mod(1_000_000_007);
+    }
+
+    #[test]
+    fn test_inv_batch() {
+        for m in [2u32, 3, 12, 60, 257, 65537] {
+            M::set_mod(m);
+            let values: Vec<_> = (1..m)
+                .filter(|&i| crate::math::gcd(i as u64, m as u64) == 1)
+                .map(M::from)
+                .collect();
+            for n in [
+                0,
+                1,
+                values.len() / 2,
+                values.len().saturating_sub(1),
+                values.len(),
+            ] {
+                let inverses = M::inv_batch(&values[..n]);
+                assert_eq!(inverses.len(), n);
+                for (x, y) in values.iter().zip(inverses) {
+                    assert_eq!(*x * y, M::one());
+                }
+            }
+        }
     }
 }

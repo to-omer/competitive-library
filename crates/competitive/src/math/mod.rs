@@ -41,10 +41,16 @@ pub use self::bitwisexor_convolve::BitwisexorConvolve;
 pub use self::black_box_matrix::{BlackBoxMatrix, BlackBoxMatrixImpl, SparseMatrix};
 #[codesnip::entry("BlackBoxMIntMatrix")]
 pub use self::black_box_mint_matrix::BlackBoxMIntMatrix;
+#[codesnip::entry("carmichael_lambda")]
+pub use self::carmichael_lambda::{
+    carmichael_lambda, is_primitive_root, mod_tetration, multiplicative_order,
+};
 #[codesnip::entry("ConvolveSteps")]
 pub use self::convolve_steps::ConvolveSteps;
 #[codesnip::entry("count_primes")]
 pub use self::count_primes::count_primes;
+#[codesnip::entry("count_squarefrees")]
+pub use self::count_squarefrees::count_squarefrees;
 #[codesnip::entry("DirichletPrefixSums")]
 pub use self::dirichlet_prefix_sums::DirichletPrefixSums;
 #[codesnip::entry("discrete_logarithm")]
@@ -76,6 +82,10 @@ pub use self::garner::Garner;
 pub use self::gcd::*;
 #[codesnip::entry("GcdConvolve")]
 pub use self::gcd_convolve::GcdConvolve;
+#[codesnip::entry("highly_composite_number")]
+pub use self::highly_composite_number::highly_composite_number;
+#[codesnip::entry("kth_root")]
+pub use self::kth_root::kth_root;
 #[codesnip::entry("lagrange_interpolation")]
 pub use self::lagrange_interpolation::{lagrange_interpolation, lagrange_interpolation_polynomial};
 #[codesnip::entry("LcmConvolve")]
@@ -90,11 +100,17 @@ pub use self::matrix::Matrix;
 pub use self::min_plus_convolution::*;
 #[codesnip::entry("MIntMatrix")]
 pub use self::mint_matrix::MIntMatrix;
+#[codesnip::entry("mod_kth_root")]
+pub use self::mod_kth_root::mod_kth_root;
 #[codesnip::entry("mod_linear")]
 pub use self::mod_linear::{
     first_mod_range_of_linear, max_of_mod_of_linear_segments, min_of_mod_of_linear,
     min_of_mod_of_linear_segments,
 };
+#[codesnip::entry("mod_pow")]
+pub use self::mod_pow::mod_pow;
+#[codesnip::entry("mod_sqrt_batch")]
+pub use self::mod_sqrt_batch::mod_sqrt_batch;
 #[codesnip::entry("NumberTheoreticTransform")]
 pub use self::number_theoretic_transform::{
     Convolve, Convolve998244353, MIntConvolve, NttReuse, U64Convolve,
@@ -104,23 +120,26 @@ pub use self::polynomial::*;
 pub use self::pow_prec::PowPrec;
 #[codesnip::entry("is_prime")]
 pub use self::primality::is_prime;
-pub use self::prime::*;
 #[codesnip::entry("prime_factors")]
 pub use self::prime_factors::{
-    divisors, prime_factors, prime_factors_flatten, prime_factors_flatten_batch,
+    divisors, euler_phi, moebius, prime_factors, prime_factors_flatten, prime_factors_flatten_batch,
 };
 #[codesnip::entry("PrimeList")]
 pub use self::prime_list::{PrimeList, with_prime_list};
 #[codesnip::entry("PrimeTable")]
 pub use self::prime_table::PrimeTable;
+#[codesnip::entry("primitive_pythagorean_triples")]
+pub use self::primitive_pythagorean_triples::primitive_pythagorean_triples;
 #[codesnip::entry("primitive_root")]
-pub use self::primitive_root::{check_primitive_root, primitive_root, primitive_roots};
+pub use self::primitive_root::{primitive_root, primitive_roots};
 #[codesnip::entry("RelaxedConvolution")]
 pub use self::relaxed_convolution::RelaxedConvolution;
 #[codesnip::entry("SubsetConvolve")]
 pub use self::subset_convolve::SubsetConvolve;
 #[codesnip::entry("SymmetricGroupConvolve")]
 pub use self::symmetric_group_convolve::SymmetricGroupConvolve;
+#[codesnip::entry("two_square_sum")]
+pub use self::two_square_sum::{two_square_sum, two_square_sum_batch};
 
 #[codesnip::entry(
     "ArbitraryModBinomial",
@@ -148,10 +167,17 @@ mod black_box_matrix;
     include("BlackBoxMatrix", "FormalPowerSeries", "MIntDotProduct", "Xorshift")
 )]
 mod black_box_mint_matrix;
+#[codesnip::entry(
+    "carmichael_lambda",
+    include("prime_factors", "lcm", "PrimeList", "mod_pow")
+)]
+mod carmichael_lambda;
 #[codesnip::entry("ConvolveSteps")]
 mod convolve_steps;
 #[codesnip::entry("count_primes", include("PrimeList"))]
 mod count_primes;
+#[codesnip::entry("count_squarefrees", include("PrimeList"))]
+mod count_squarefrees;
 #[codesnip::entry("DirichletPrefixSums", include("ring", "PrimeList"))]
 mod dirichlet_prefix_sums;
 #[codesnip::entry(
@@ -204,11 +230,17 @@ mod floor_sum;
 mod formal_power_series;
 #[codesnip::entry(include("integer"))]
 mod garner;
+#[codesnip::entry("gaussian_gcd", include("Complex"))]
+mod gaussian_gcd;
 mod gcd;
 #[codesnip::entry("GcdConvolve", include("_zeta_transform", "PrimeList"))]
 mod gcd_convolve;
 #[codesnip::entry("hafnian", include("Matrix", "SubsetConvolve"))]
 mod hafnian;
+#[codesnip::entry("highly_composite_number")]
+mod highly_composite_number;
+#[codesnip::entry("kth_root")]
+mod kth_root;
 #[codesnip::entry("lagrange_interpolation", include("factorial", "MIntBase"))]
 mod lagrange_interpolation;
 #[codesnip::entry("LcmConvolve", include("_zeta_transform", "PrimeList"))]
@@ -232,10 +264,16 @@ mod mint_fft_convolve;
     include("Matrix", "MIntDotProduct", "factorial", "Xorshift")
 )]
 mod mint_matrix;
+#[codesnip::entry("mod_kth_root", include("integer", "is_prime"))]
+mod mod_kth_root;
 #[codesnip::entry("mod_linear")]
 mod mod_linear;
+#[codesnip::entry("mod_pow", include("BarrettReduction"))]
+mod mod_pow;
 #[codesnip::entry("mod_sqrt", include("MIntBase"))]
 mod mod_sqrt;
+#[codesnip::entry("mod_sqrt_batch", include("mod_pow"))]
+mod mod_sqrt_batch;
 #[codesnip::entry("is_prime")]
 mod montgomery_reduction64;
 #[codesnip::entry(
@@ -258,17 +296,15 @@ mod polynomial;
 mod pow_prec;
 #[codesnip::entry("is_prime")]
 mod primality;
-mod prime;
 #[codesnip::entry("prime_factors", include("is_prime", "gcd", "Xorshift"))]
 mod prime_factors;
 #[codesnip::entry("PrimeList")]
 mod prime_list;
-#[codesnip::entry("PrimeTable")]
+#[codesnip::entry("PrimeTable", include("zero_one"))]
 mod prime_table;
-#[codesnip::entry(
-    "primitive_root",
-    include("BarrettReduction", "is_prime", "prime_factors")
-)]
+#[codesnip::entry("primitive_pythagorean_triples", include("gcd"))]
+mod primitive_pythagorean_triples;
+#[codesnip::entry("primitive_root", include("is_prime", "prime_factors"))]
 mod primitive_root;
 #[codesnip::entry("RelaxedConvolution", include("ConvolveSteps", "zero_one"))]
 mod relaxed_convolution;
@@ -279,6 +315,8 @@ mod relaxed_convolution;
 mod subset_convolve;
 #[codesnip::entry("SymmetricGroupConvolve", include("ConvolveSteps", "Matrix"))]
 mod symmetric_group_convolve;
+#[codesnip::entry("two_square_sum", include("Complex", "prime_factors", "mod_pow"))]
+mod two_square_sum;
 
 #[codesnip::entry("_zeta_transform", include("algebra", "ring", "ConvolveSteps"))]
 #[codesnip::skip]

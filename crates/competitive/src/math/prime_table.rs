@@ -1,7 +1,9 @@
-use std::iter::once;
+use super::{One, Zero};
+use std::{iter::once, ops::Mul};
 
 #[derive(Clone, Debug)]
 pub struct PrimeTable {
+    max_n: u32,
     table: Vec<u32>,
 }
 
@@ -22,7 +24,7 @@ impl PrimeTable {
                 }
             }
         }
-        PrimeTable { table }
+        PrimeTable { max_n, table }
     }
     pub fn is_prime(&self, n: u32) -> bool {
         n == 2 || n % 2 == 1 && self.table[n as usize >> 1] == 1
@@ -88,6 +90,62 @@ impl PrimeTable {
         d.sort_unstable();
         d
     }
+    /// Values at 0..=max_n with zero at 0. The callback returns f(p^c).
+    pub fn multiplicative_table<T>(&self, mut prime_power: impl FnMut(u32, u32) -> T) -> Vec<T>
+    where
+        T: Copy + Zero + One + Mul<Output = T>,
+    {
+        let n = self.max_n as usize;
+        let mut values = vec![T::zero(); n + 1];
+        if n == 0 {
+            return values;
+        }
+        values[1] = T::one();
+        let least = |i: usize| match self.table[i >> 1] {
+            1 => i as u32,
+            p => p,
+        };
+        // For odd i, the part coprime to its least prime factor.
+        let mut rest = vec![0u32; self.table.len()];
+        for i in (3..=n).step_by(2) {
+            let p = least(i);
+            let j = i / p as usize;
+            if least(j) != p {
+                rest[i >> 1] = j as u32;
+                values[i] = if j == 1 {
+                    prime_power(p, 1)
+                } else {
+                    values[j] * values[p as usize]
+                };
+            } else {
+                let r = rest[j >> 1];
+                rest[i >> 1] = r;
+                values[i] = if r == 1 {
+                    prime_power(p, (i as u32).ilog(p))
+                } else {
+                    values[r as usize] * values[i / r as usize]
+                };
+            }
+        }
+        let twos: Vec<_> = (1..=n.ilog2()).map(|c| prime_power(2, c)).collect();
+        for i in (2..=n).step_by(2) {
+            let c = i.trailing_zeros();
+            values[i] = twos[c as usize - 1] * values[i >> c];
+        }
+        values
+    }
+    pub fn euler_phi_table(&self) -> Vec<u32> {
+        self.multiplicative_table(|p, c| p.pow(c - 1) * (p - 1))
+    }
+    pub fn moebius_table(&self) -> Vec<i8> {
+        self.multiplicative_table(|_, c| if c == 1 { -1 } else { 0 })
+    }
+    pub fn divisor_count_table(&self) -> Vec<u32> {
+        self.multiplicative_table(|_, c| c + 1)
+    }
+    pub fn divisor_sum_table(&self) -> Vec<u64> {
+        self.multiplicative_table(|p, c| (0..c).fold(1, |s, _| s * p as u64 + 1))
+    }
 }
 
 #[cfg(test)]
@@ -137,6 +195,38 @@ mod tests {
         let pt = PrimeTable::new(200001);
         for n in (1..1000).chain(rng.random_iter(1..=200000).take(100)) {
             assert_eq!(pt.divisors(n), divisors(n));
+        }
+    }
+
+    #[test]
+    fn test_multiplicative_tables() {
+        for n in [1, 2, 3, 4, 5121] {
+            let pt = PrimeTable::new(n);
+            let phi = pt.euler_phi_table();
+            let mu = pt.moebius_table();
+            let tau = pt.divisor_count_table();
+            let sigma = pt.divisor_sum_table();
+            for table_len in [phi.len(), mu.len(), tau.len(), sigma.len()] {
+                assert_eq!(table_len, n as usize + 1);
+            }
+            assert_eq!((phi[0], mu[0], tau[0], sigma[0]), (0, 0, 0, 0));
+            for i in 1..=n {
+                let divisors: Vec<_> = (1..=i).filter(|d| i % d == 0).collect();
+                let sum: i8 = divisors[..divisors.len() - 1]
+                    .iter()
+                    .map(|&d| mu[d as usize])
+                    .sum();
+                assert_eq!(mu[i as usize], i8::from(i == 1) - sum);
+                let coprime = (1..=i)
+                    .filter(|&j| crate::math::gcd(j as u64, i as u64) == 1)
+                    .count();
+                assert_eq!(phi[i as usize] as usize, coprime);
+                assert_eq!(tau[i as usize] as usize, divisors.len());
+                assert_eq!(
+                    sigma[i as usize],
+                    divisors.iter().map(|&d| d as u64).sum::<u64>()
+                );
+            }
         }
     }
 }

@@ -54,6 +54,19 @@ pub fn divisors(n: u64) -> Vec<u64> {
     d
 }
 
+pub fn euler_phi(n: u64) -> u64 {
+    prime_factors(n).into_iter().fold(n, |x, (p, _)| x - x / p)
+}
+
+pub fn moebius(n: u64) -> i8 {
+    let factors = prime_factors(n);
+    if n == 0 || factors.iter().any(|&(_, c)| c > 1) {
+        0
+    } else {
+        1 - 2 * (factors.len() as i8 & 1)
+    }
+}
+
 fn trial_division(mut n: u64) -> (u64, Vec<u64>) {
     if n == 0 {
         return (1, vec![]);
@@ -298,6 +311,30 @@ mod tests {
                 prime_factors_flatten_batch(inputs[..len].iter().copied()),
                 expected[..len]
             );
+        }
+    }
+
+    #[test]
+    fn test_euler_phi_moebius() {
+        let n = 5120;
+        let mut mu = vec![0i8; n + 1];
+        for i in 1..=n {
+            let sum: i8 = (1..i).filter(|d| i % d == 0).map(|d| mu[d]).sum();
+            mu[i] = i8::from(i == 1) - sum;
+            let phi = (1..=i as u64).filter(|&j| gcd(j, i as u64) == 1).count() as u64;
+            assert_eq!(euler_phi(i as u64), phi);
+            assert_eq!(moebius(i as u64), mu[i]);
+        }
+        // Squares of primes above the precision of f32 and of 32-bit integers.
+        for (p, q) in [
+            (16_777_259u64, 16_777_289u64),
+            (4_294_967_291, 4_294_967_279),
+        ] {
+            assert_eq!(euler_phi(p * p), p * p - p);
+            assert_eq!(euler_phi(p * q), (p - 1) * (q - 1));
+            assert_eq!(moebius(p), -1);
+            assert_eq!(moebius(p * p), 0);
+            assert_eq!(moebius(p * q), 1);
         }
     }
 }

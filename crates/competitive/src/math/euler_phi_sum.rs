@@ -180,7 +180,7 @@ mod tests {
             if n > 0 {
                 expected += euler_phi(n) as u128;
             }
-            assert_eq!(euler_phi_sum(n as u64), expected, "n={n}");
+            assert_eq!(euler_phi_sum(n), expected, "n={n}");
         }
 
         let mut cases = sample_usize(&mut Xorshift::default(), 0, 1..=2_000_000, 40);

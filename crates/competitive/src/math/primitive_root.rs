@@ -1,6 +1,6 @@
 use super::{
-    BarrettReduction, Xorshift, montgomery_reduction64::MontgomeryReduction64,
-    prime_factors_flatten, prime_factors_flatten_batch,
+    Xorshift, montgomery_reduction64::MontgomeryReduction64, prime_factors_flatten,
+    prime_factors_flatten_batch,
 };
 
 pub fn primitive_root(p: u64) -> u64 {
@@ -15,16 +15,6 @@ pub fn primitive_roots(values: impl IntoIterator<Item = u64>) -> Vec<u64> {
         .zip(factors)
         .map(|(p, factors)| primitive_root_with_factors(p, factors))
         .collect()
-}
-
-pub fn check_primitive_root(
-    g: u64,
-    phi: u64,
-    br: &BarrettReduction<u128>,
-    pf: &[(u64, u32)],
-) -> bool {
-    pf.iter()
-        .all(|&(q, _)| power(g as u128, phi / q, 1, |a, b| br.rem(a * b)) > 1)
 }
 
 fn primitive_root_with_factors(p: u64, mut factors: Vec<u64>) -> u64 {
@@ -105,32 +95,6 @@ mod tests {
                 assert_eq!(x, 1);
                 assert!(powers[1..].iter().all(|&seen| seen));
             }
-        }
-    }
-
-    #[test]
-    fn test_check_primitive_root() {
-        let mut rng = Xorshift::default();
-        let primes: Vec<_> = PrimeList::new(30).primes().skip(1).map(u64::from).collect();
-        for _ in 0..1000 {
-            let p = primes[rng.random(0..primes.len())];
-            let exponent = rng.random(1..=3);
-            let n = p.pow(exponent);
-            let phi = n - n / p;
-            let factors = prime_factors(phi);
-            let br = BarrettReduction::<u128>::new(n as _);
-            let g = rng.random(1..n);
-            if g % p == 0 {
-                continue;
-            }
-            let mut x = 1;
-            let order = (1..=phi)
-                .find(|_| {
-                    x = x * g % n;
-                    x == 1
-                })
-                .unwrap();
-            assert_eq!(check_primitive_root(g, phi, &br, &factors), order == phi);
         }
     }
 
