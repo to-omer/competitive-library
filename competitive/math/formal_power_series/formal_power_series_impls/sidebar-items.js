@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["merge_by_length"]};
+window.SIDEBAR_ITEMS = {"enum":["NormalForm"],"fn":["merge_by_length"],"struct":["CompositionalPowerSolver","NormalDerivation","RangeTransfer","RecurrenceSolver","Substitution"]};

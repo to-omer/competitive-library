@@ -260,350 +260,350 @@
 <span data-nosnippet>206</span>        R::add_scaled_assign(<span class="kw-2">&amp;mut </span>result[<span class="number">1</span>..], <span class="kw-2">&amp;</span>b[<span class="number">1</span>..], <span class="kw-2">&amp;</span>a[<span class="number">0</span>]);
 <span data-nosnippet>207</span>        result[<span class="number">0</span>] = R::mul(<span class="kw-2">&amp;</span>a[<span class="number">0</span>], <span class="kw-2">&amp;</span>b[<span class="number">0</span>]);
 <span data-nosnippet>208</span>        result
-<span data-nosnippet>209</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#878&#34;,&#34;line 878&#34;],[[53,53],&#34;../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#924&#34;,&#34;line 924&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#878">line 878</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>871</span><span class="kw">unsafe fn </span>transform_block_buffer&lt;M, T&gt;(f: <span class="kw-2">&amp;mut </span>Vec&lt;T&gt;, size: usize)
-<span data-nosnippet>872</span><span class="kw">where
-<span data-nosnippet>873</span>    </span>M: Montgomery32NttModulus,
-<span data-nosnippet>874</span>    T: Zero,
-<span data-nosnippet>875</span>{
-<span data-nosnippet>876</span>    <span class="kw">let </span>input_len = f.len().min(size);
-<span data-nosnippet>877</span>    f.reserve(size - input_len);
-<span data-nosnippet>878</span>    <span class="highlight focus">advise_huge_pages</span>(f);
-<span data-nosnippet>879</span>    <span class="comment">// The first butterfly writes the upper half without reading it when that half is zero.
-<span data-nosnippet>880</span>    </span>f.resize_with(
-<span data-nosnippet>881</span>        <span class="kw">if </span>input_len &lt;= size / <span class="number">2 </span>{
-<span data-nosnippet>882</span>            size / <span class="number">2
-<span data-nosnippet>883</span>        </span>} <span class="kw">else </span>{
-<span data-nosnippet>884</span>            size
-<span data-nosnippet>885</span>        },
-<span data-nosnippet>886</span>        Zero::zero,
-<span data-nosnippet>887</span>    );
-<span data-nosnippet>888</span>    ntt_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(
-<span data-nosnippet>889</span>        f.as_mut_ptr().cast(),
-<span data-nosnippet>890</span>        size / <span class="number">8</span>,
-<span data-nosnippet>891</span>        <span class="prelude-val">Some</span>(input_len),
-<span data-nosnippet>892</span>        std::ptr::null_mut(),
-<span data-nosnippet>893</span>        <span class="number">0</span>,
-<span data-nosnippet>894</span>    );
-<span data-nosnippet>895</span>    f.set_len(size);
-<span data-nosnippet>896</span>}
-<span data-nosnippet>897</span>
-<span data-nosnippet>898</span><span class="attr">#[target_feature(enable = <span class="string">"avx2"</span>)]
-<span data-nosnippet>899</span></span><span class="kw">pub unsafe fn </span>multiply_blocks_avx2&lt;M&gt;(f: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;], g: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>[MInt&lt;M&gt;]&gt;)
-<span data-nosnippet>900</span><span class="kw">where
-<span data-nosnippet>901</span>    </span>M: Montgomery32NttModulus,
-<span data-nosnippet>902</span>{
-<span data-nosnippet>903</span>    <span class="kw">let </span>n = f.len() &gt;&gt; <span class="number">3</span>;
-<span data-nosnippet>904</span>    <span class="kw">let </span>f = f.as_mut_ptr() <span class="kw">as </span><span class="kw-2">*mut </span>u32;
-<span data-nosnippet>905</span>    <span class="kw">let </span>g = g.map_or(f.cast_const(), |g| g.as_ptr().cast());
-<span data-nosnippet>906</span>    convolve_8_avx2::&lt;M&gt;(f, g, n);
-<span data-nosnippet>907</span>}
-<span data-nosnippet>908</span>
-<span data-nosnippet>909</span><span class="attr">#[target_feature(enable = <span class="string">"avx2"</span>)]
-<span data-nosnippet>910</span></span><span class="kw">pub unsafe fn </span>convolve_scaled_blocks&lt;T, M&gt;(
-<span data-nosnippet>911</span>    a: <span class="kw-2">&amp;</span>[T],
-<span data-nosnippet>912</span>    b: <span class="kw-2">&amp;</span>[T],
-<span data-nosnippet>913</span>    size: usize,
-<span data-nosnippet>914</span>    encode: <span class="kw">impl </span>Fn(<span class="kw-2">&amp;</span>T) -&gt; MInt&lt;M&gt;,
-<span data-nosnippet>915</span>    scale: u32,
-<span data-nosnippet>916</span>    scratch: <span class="kw-2">&amp;mut </span>Vec&lt;u32&gt;,
-<span data-nosnippet>917</span>) -&gt; Vec&lt;MInt&lt;M&gt;&gt;
-<span data-nosnippet>918</span><span class="kw">where
-<span data-nosnippet>919</span>    </span>M: Montgomery32NttModulus,
-<span data-nosnippet>920</span>{
-<span data-nosnippet>921</span>    <span class="kw">let </span>transform = |input: <span class="kw-2">&amp;</span>[T], dst: <span class="kw-2">&amp;mut </span>Vec&lt;u32&gt;| {
-<span data-nosnippet>922</span>        dst.clear();
-<span data-nosnippet>923</span>        dst.reserve(size);
-<span data-nosnippet>924</span>        <span class="highlight">advise_huge_pages</span>(dst);
-<span data-nosnippet>925</span>        <span class="kw">let </span>half = size / <span class="number">2</span>;
-<span data-nosnippet>926</span>        <span class="kw">if </span>size.trailing_zeros() &amp; <span class="number">1 </span>== <span class="number">0 </span>&amp;&amp; input.len() &lt;= half {
-<span data-nosnippet>927</span>            <span class="comment">// With an odd number of block stages, encode directly into both
-<span data-nosnippet>928</span>            // outputs of the initial radix-two butterfly (x, 0) -&gt; (x, x).
-<span data-nosnippet>929</span>            </span><span class="kw">let </span>(lo, hi) = dst.spare_capacity_mut()[..size].split_at_mut(half);
-<span data-nosnippet>930</span>            <span class="kw">for </span>((lo, hi), x) <span class="kw">in </span>lo.iter_mut().zip(<span class="kw-2">&amp;mut *</span>hi).zip(input) {
-<span data-nosnippet>931</span>                <span class="kw">let </span>y = encode(x).into_raw();
-<span data-nosnippet>932</span>                lo.write(y);
-<span data-nosnippet>933</span>                hi.write(y);
-<span data-nosnippet>934</span>            }
-<span data-nosnippet>935</span>            lo[input.len()..].fill(std::mem::MaybeUninit::new(<span class="number">0</span>));
-<span data-nosnippet>936</span>            hi[input.len()..].fill(std::mem::MaybeUninit::new(<span class="number">0</span>));
-<span data-nosnippet>937</span>            ntt_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(
-<span data-nosnippet>938</span>                dst.as_mut_ptr(),
-<span data-nosnippet>939</span>                size / <span class="number">8</span>,
-<span data-nosnippet>940</span>                <span class="prelude-val">None</span>,
-<span data-nosnippet>941</span>                std::ptr::null_mut(),
-<span data-nosnippet>942</span>                <span class="number">0</span>,
-<span data-nosnippet>943</span>            );
-<span data-nosnippet>944</span>            dst.set_len(size);
-<span data-nosnippet>945</span>        } <span class="kw">else </span>{
-<span data-nosnippet>946</span>            dst.extend(input.iter().map(|x| encode(x).into_raw()));
-<span data-nosnippet>947</span>            transform_block_buffer::&lt;M, <span class="kw">_</span>&gt;(dst, size);
-<span data-nosnippet>948</span>        }
-<span data-nosnippet>949</span>    };
-<span data-nosnippet>950</span>    <span class="kw">let </span><span class="kw-2">mut </span>f = Vec::new();
-<span data-nosnippet>951</span>    transform(a, <span class="kw-2">&amp;mut </span>f);
-<span data-nosnippet>952</span>    transform(b, scratch);
-<span data-nosnippet>953</span>    <span class="kw">let </span><span class="kw-2">mut </span>f: Vec&lt;<span class="kw">_</span>&gt; = f.into_iter().map(MInt::&lt;M&gt;::new_unchecked).collect();
-<span data-nosnippet>954</span>    convolve_8_avx2::&lt;M&gt;(f.as_mut_ptr().cast(), scratch.as_ptr(), size / <span class="number">8</span>);
-<span data-nosnippet>955</span>    inverse_transform_blocks_avx2::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>f, scale);
-<span data-nosnippet>956</span>    f.truncate(a.len() + b.len() - <span class="number">1</span>);
-<span data-nosnippet>957</span>    f
-<span data-nosnippet>958</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#333&#34;,&#34;line 333&#34;],[[248,248],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#572&#34;,&#34;line 572&#34;],[[249,249],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#573&#34;,&#34;line 573&#34;],[[250,250],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#574&#34;,&#34;line 574&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../src/competitive/math/number_theoretic_transform.rs.html#333">line 333</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>324</span><span class="kw">fn </span>convolve_large_ntt&lt;M&gt;(a: Vec&lt;MInt&lt;M&gt;&gt;, b: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; Vec&lt;MInt&lt;M&gt;&gt;
-<span data-nosnippet>325</span><span class="kw">where
-<span data-nosnippet>326</span>    </span>M: Montgomery32NttModulus,
-<span data-nosnippet>327</span>{
-<span data-nosnippet>328</span>    <span class="kw">let </span>len = a.len() + b.len() - <span class="number">1</span>;
-<span data-nosnippet>329</span>    <span class="kw">let </span>ntt_len = <span class="number">1usize </span>&lt;&lt; M::RANK;
-<span data-nosnippet>330</span>    <span class="kw">let </span>block_len = ntt_len / <span class="number">2</span>;
-<span data-nosnippet>331</span>    <span class="kw">let </span>transform = |a: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;]| {
-<span data-nosnippet>332</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = Vec::with_capacity(ntt_len);
-<span data-nosnippet>333</span>        <span class="highlight focus">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>f);
-<span data-nosnippet>334</span>        f.extend_from_slice(a);
-<span data-nosnippet>335</span>        Convolve::&lt;M&gt;::transform_ntt(f, ntt_len)
-<span data-nosnippet>336</span>    };
-<span data-nosnippet>337</span>    <span class="kw">let </span>fa: Vec&lt;<span class="kw">_</span>&gt; = a.chunks(block_len).map(transform).collect();
-<span data-nosnippet>338</span>    <span class="kw">let </span>fb: Vec&lt;<span class="kw">_</span>&gt; = b.chunks(block_len).map(transform).collect();
-<span data-nosnippet>339</span>    <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); len];
-<span data-nosnippet>340</span>    <span class="kw">for </span>diagonal <span class="kw">in </span><span class="number">0</span>..fa.len() + fb.len() - <span class="number">1 </span>{
-<span data-nosnippet>341</span>        <span class="kw">let </span><span class="kw-2">mut </span>spectrum = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); ntt_len];
-<span data-nosnippet>342</span>        <span class="kw">let </span>start = diagonal.saturating_sub(fb.len() - <span class="number">1</span>);
-<span data-nosnippet>343</span>        <span class="kw">for </span>(f, g) <span class="kw">in </span>fa[start..].iter().zip(fb[..=diagonal - start].iter().rev()) {
-<span data-nosnippet>344</span>            pointwise_multiply_add(<span class="kw-2">&amp;mut </span>spectrum, f, g);
-<span data-nosnippet>345</span>        }
-<span data-nosnippet>346</span>        spectrum = Convolve::&lt;M&gt;::inverse_transform_ntt(spectrum, ntt_len);
-<span data-nosnippet>347</span>        <span class="kw">let </span>offset = diagonal * block_len;
-<span data-nosnippet>348</span>        <span class="kw">for </span>(result, value) <span class="kw">in </span>result[offset..].iter_mut().zip(spectrum) {
-<span data-nosnippet>349</span>            <span class="kw-2">*</span>result += value;
-<span data-nosnippet>350</span>        }
-<span data-nosnippet>351</span>    }
-<span data-nosnippet>352</span>    result
-<span data-nosnippet>353</span>}
-<span data-nosnippet>354</span>
-<span data-nosnippet>355</span><span class="kw">impl</span>&lt;M&gt; ConvolveSteps <span class="kw">for </span>Convolve&lt;M&gt;
-<span data-nosnippet>356</span><span class="kw">where
-<span data-nosnippet>357</span>    </span>M: Montgomery32NttModulus,
-<span data-nosnippet>358</span>{
-<span data-nosnippet>359</span>    <span class="kw">const </span>CYCLIC: bool = <span class="bool-val">true</span>;
-<span data-nosnippet>360</span>    <span class="kw">const </span>MAX_CYCLIC_LEN: usize = <span class="number">1 </span>&lt;&lt; M::RANK;
-<span data-nosnippet>361</span>
-<span data-nosnippet>362</span>    <span class="kw">type </span>T = Vec&lt;MInt&lt;M&gt;&gt;;
-<span data-nosnippet>363</span>    <span class="kw">type </span>F = Vec&lt;MInt&lt;M&gt;&gt;;
-<span data-nosnippet>364</span>    <span class="kw">fn </span>length(t: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; usize {
-<span data-nosnippet>365</span>        t.len()
-<span data-nosnippet>366</span>    }
-<span data-nosnippet>367</span>    <span class="kw">fn </span>transform(<span class="kw-2">mut </span>t: <span class="self">Self</span>::T, len: usize) -&gt; <span class="self">Self</span>::F {
-<span data-nosnippet>368</span>        <span class="kw">let </span>size = len.max(<span class="number">1</span>).next_power_of_two();
-<span data-nosnippet>369</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>370</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(size) {
-<span data-nosnippet>371</span>            <span class="kw">unsafe </span>{ ntt_simd::transform_blocks_avx2(<span class="kw-2">&amp;mut </span>t, size) };
-<span data-nosnippet>372</span>            <span class="kw">return </span>t;
-<span data-nosnippet>373</span>        }
-<span data-nosnippet>374</span>        t.resize_with(size, Zero::zero);
-<span data-nosnippet>375</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>t, <span class="number">1</span>);
-<span data-nosnippet>376</span>        t
-<span data-nosnippet>377</span>    }
-<span data-nosnippet>378</span>    <span class="kw">fn </span>inverse_transform(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F, len: usize) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>379</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>380</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
-<span data-nosnippet>381</span>            <span class="kw">unsafe </span>{ ntt_simd::inverse_transform_blocks_avx2::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>f, M::N1) };
-<span data-nosnippet>382</span>            f.truncate(len);
-<span data-nosnippet>383</span>            <span class="kw">return </span>f;
-<span data-nosnippet>384</span>        }
-<span data-nosnippet>385</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>f, <span class="number">1</span>);
-<span data-nosnippet>386</span>        f.truncate(len);
-<span data-nosnippet>387</span>        f
-<span data-nosnippet>388</span>    }
-<span data-nosnippet>389</span>    <span class="kw">fn </span>inverse_transform_high(f: <span class="self">Self</span>::F, half: usize, end: usize) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>390</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::inverse_transform(f, end);
-<span data-nosnippet>391</span>        f.drain(..half);
-<span data-nosnippet>392</span>        f
+<span data-nosnippet>209</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1060&#34;,&#34;line 1060&#34;],[[53,53],&#34;../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1106&#34;,&#34;line 1106&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1060">line 1060</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1053</span><span class="kw">unsafe fn </span>transform_block_buffer&lt;M, T&gt;(f: <span class="kw-2">&amp;mut </span>Vec&lt;T&gt;, size: usize)
+<span data-nosnippet>1054</span><span class="kw">where
+<span data-nosnippet>1055</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>1056</span>    T: Zero,
+<span data-nosnippet>1057</span>{
+<span data-nosnippet>1058</span>    <span class="kw">let </span>input_len = f.len().min(size);
+<span data-nosnippet>1059</span>    f.reserve(size - input_len);
+<span data-nosnippet>1060</span>    <span class="highlight focus">advise_huge_pages</span>(f);
+<span data-nosnippet>1061</span>    <span class="comment">// The first butterfly writes the upper half without reading it when that half is zero.
+<span data-nosnippet>1062</span>    </span>f.resize_with(
+<span data-nosnippet>1063</span>        <span class="kw">if </span>input_len &lt;= size / <span class="number">2 </span>{
+<span data-nosnippet>1064</span>            size / <span class="number">2
+<span data-nosnippet>1065</span>        </span>} <span class="kw">else </span>{
+<span data-nosnippet>1066</span>            size
+<span data-nosnippet>1067</span>        },
+<span data-nosnippet>1068</span>        Zero::zero,
+<span data-nosnippet>1069</span>    );
+<span data-nosnippet>1070</span>    ntt_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(
+<span data-nosnippet>1071</span>        f.as_mut_ptr().cast(),
+<span data-nosnippet>1072</span>        size / <span class="number">8</span>,
+<span data-nosnippet>1073</span>        <span class="prelude-val">Some</span>(input_len),
+<span data-nosnippet>1074</span>        std::ptr::null_mut(),
+<span data-nosnippet>1075</span>        <span class="number">0</span>,
+<span data-nosnippet>1076</span>    );
+<span data-nosnippet>1077</span>    f.set_len(size);
+<span data-nosnippet>1078</span>}
+<span data-nosnippet>1079</span>
+<span data-nosnippet>1080</span><span class="attr">#[target_feature(enable = <span class="string">"avx2"</span>)]
+<span data-nosnippet>1081</span></span><span class="kw">pub unsafe fn </span>multiply_blocks_avx2&lt;M&gt;(f: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;], g: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>[MInt&lt;M&gt;]&gt;)
+<span data-nosnippet>1082</span><span class="kw">where
+<span data-nosnippet>1083</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>1084</span>{
+<span data-nosnippet>1085</span>    <span class="kw">let </span>n = f.len() &gt;&gt; <span class="number">3</span>;
+<span data-nosnippet>1086</span>    <span class="kw">let </span>f = f.as_mut_ptr() <span class="kw">as </span><span class="kw-2">*mut </span>u32;
+<span data-nosnippet>1087</span>    <span class="kw">let </span>g = g.map_or(f.cast_const(), |g| g.as_ptr().cast());
+<span data-nosnippet>1088</span>    convolve_8_avx2::&lt;M, <span class="bool-val">false</span>&gt;(f, g, n);
+<span data-nosnippet>1089</span>}
+<span data-nosnippet>1090</span>
+<span data-nosnippet>1091</span><span class="attr">#[target_feature(enable = <span class="string">"avx2"</span>)]
+<span data-nosnippet>1092</span></span><span class="kw">pub unsafe fn </span>convolve_scaled_blocks&lt;T, M&gt;(
+<span data-nosnippet>1093</span>    a: <span class="kw-2">&amp;</span>[T],
+<span data-nosnippet>1094</span>    b: <span class="kw-2">&amp;</span>[T],
+<span data-nosnippet>1095</span>    size: usize,
+<span data-nosnippet>1096</span>    encode: <span class="kw">impl </span>Fn(<span class="kw-2">&amp;</span>T) -&gt; MInt&lt;M&gt;,
+<span data-nosnippet>1097</span>    scale: u32,
+<span data-nosnippet>1098</span>    scratch: <span class="kw-2">&amp;mut </span>Vec&lt;u32&gt;,
+<span data-nosnippet>1099</span>) -&gt; Vec&lt;MInt&lt;M&gt;&gt;
+<span data-nosnippet>1100</span><span class="kw">where
+<span data-nosnippet>1101</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>1102</span>{
+<span data-nosnippet>1103</span>    <span class="kw">let </span>transform = |input: <span class="kw-2">&amp;</span>[T], dst: <span class="kw-2">&amp;mut </span>Vec&lt;u32&gt;| {
+<span data-nosnippet>1104</span>        dst.clear();
+<span data-nosnippet>1105</span>        dst.reserve(size);
+<span data-nosnippet>1106</span>        <span class="highlight">advise_huge_pages</span>(dst);
+<span data-nosnippet>1107</span>        <span class="kw">let </span>half = size / <span class="number">2</span>;
+<span data-nosnippet>1108</span>        <span class="kw">if </span>size.trailing_zeros() &amp; <span class="number">1 </span>== <span class="number">0 </span>&amp;&amp; input.len() &lt;= half {
+<span data-nosnippet>1109</span>            <span class="comment">// With an odd number of block stages, encode directly into both
+<span data-nosnippet>1110</span>            // outputs of the initial radix-two butterfly (x, 0) -&gt; (x, x).
+<span data-nosnippet>1111</span>            </span><span class="kw">let </span>(lo, hi) = dst.spare_capacity_mut()[..size].split_at_mut(half);
+<span data-nosnippet>1112</span>            <span class="kw">for </span>((lo, hi), x) <span class="kw">in </span>lo.iter_mut().zip(<span class="kw-2">&amp;mut *</span>hi).zip(input) {
+<span data-nosnippet>1113</span>                <span class="kw">let </span>y = encode(x).into_raw();
+<span data-nosnippet>1114</span>                lo.write(y);
+<span data-nosnippet>1115</span>                hi.write(y);
+<span data-nosnippet>1116</span>            }
+<span data-nosnippet>1117</span>            lo[input.len()..].fill(std::mem::MaybeUninit::new(<span class="number">0</span>));
+<span data-nosnippet>1118</span>            hi[input.len()..].fill(std::mem::MaybeUninit::new(<span class="number">0</span>));
+<span data-nosnippet>1119</span>            ntt_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(
+<span data-nosnippet>1120</span>                dst.as_mut_ptr(),
+<span data-nosnippet>1121</span>                size / <span class="number">8</span>,
+<span data-nosnippet>1122</span>                <span class="prelude-val">None</span>,
+<span data-nosnippet>1123</span>                std::ptr::null_mut(),
+<span data-nosnippet>1124</span>                <span class="number">0</span>,
+<span data-nosnippet>1125</span>            );
+<span data-nosnippet>1126</span>            dst.set_len(size);
+<span data-nosnippet>1127</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1128</span>            dst.extend(input.iter().map(|x| encode(x).into_raw()));
+<span data-nosnippet>1129</span>            transform_block_buffer::&lt;M, <span class="kw">_</span>&gt;(dst, size);
+<span data-nosnippet>1130</span>        }
+<span data-nosnippet>1131</span>    };
+<span data-nosnippet>1132</span>    <span class="kw">let </span><span class="kw-2">mut </span>f = Vec::new();
+<span data-nosnippet>1133</span>    transform(a, <span class="kw-2">&amp;mut </span>f);
+<span data-nosnippet>1134</span>    transform(b, scratch);
+<span data-nosnippet>1135</span>    <span class="kw">let </span><span class="kw-2">mut </span>f: Vec&lt;<span class="kw">_</span>&gt; = f.into_iter().map(MInt::&lt;M&gt;::new_unchecked).collect();
+<span data-nosnippet>1136</span>    convolve_8_avx2::&lt;M, <span class="bool-val">false</span>&gt;(f.as_mut_ptr().cast(), scratch.as_ptr(), size / <span class="number">8</span>);
+<span data-nosnippet>1137</span>    inverse_transform_blocks_avx2::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>f, scale);
+<span data-nosnippet>1138</span>    f.truncate(a.len() + b.len() - <span class="number">1</span>);
+<span data-nosnippet>1139</span>    f
+<span data-nosnippet>1140</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#315&#34;,&#34;line 315&#34;],[[248,248],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#554&#34;,&#34;line 554&#34;],[[249,249],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#555&#34;,&#34;line 555&#34;],[[250,250],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#556&#34;,&#34;line 556&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../src/competitive/math/number_theoretic_transform.rs.html#315">line 315</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>306</span><span class="kw">fn </span>convolve_large_ntt&lt;M&gt;(a: Vec&lt;MInt&lt;M&gt;&gt;, b: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; Vec&lt;MInt&lt;M&gt;&gt;
+<span data-nosnippet>307</span><span class="kw">where
+<span data-nosnippet>308</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>309</span>{
+<span data-nosnippet>310</span>    <span class="kw">let </span>len = a.len() + b.len() - <span class="number">1</span>;
+<span data-nosnippet>311</span>    <span class="kw">let </span>ntt_len = <span class="number">1usize </span>&lt;&lt; M::RANK;
+<span data-nosnippet>312</span>    <span class="kw">let </span>block_len = ntt_len / <span class="number">2</span>;
+<span data-nosnippet>313</span>    <span class="kw">let </span>transform = |a: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;]| {
+<span data-nosnippet>314</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = Vec::with_capacity(ntt_len);
+<span data-nosnippet>315</span>        <span class="highlight focus">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>f);
+<span data-nosnippet>316</span>        f.extend_from_slice(a);
+<span data-nosnippet>317</span>        Convolve::&lt;M&gt;::transform_ntt(f, ntt_len)
+<span data-nosnippet>318</span>    };
+<span data-nosnippet>319</span>    <span class="kw">let </span>fa: Vec&lt;<span class="kw">_</span>&gt; = a.chunks(block_len).map(transform).collect();
+<span data-nosnippet>320</span>    <span class="kw">let </span>fb: Vec&lt;<span class="kw">_</span>&gt; = b.chunks(block_len).map(transform).collect();
+<span data-nosnippet>321</span>    <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); len];
+<span data-nosnippet>322</span>    <span class="kw">for </span>diagonal <span class="kw">in </span><span class="number">0</span>..fa.len() + fb.len() - <span class="number">1 </span>{
+<span data-nosnippet>323</span>        <span class="kw">let </span><span class="kw-2">mut </span>spectrum = <span class="macro">vec!</span>[MInt::&lt;M&gt;::zero(); ntt_len];
+<span data-nosnippet>324</span>        <span class="kw">let </span>start = diagonal.saturating_sub(fb.len() - <span class="number">1</span>);
+<span data-nosnippet>325</span>        <span class="kw">for </span>(f, g) <span class="kw">in </span>fa[start..].iter().zip(fb[..=diagonal - start].iter().rev()) {
+<span data-nosnippet>326</span>            pointwise_multiply_add(<span class="kw-2">&amp;mut </span>spectrum, f, g);
+<span data-nosnippet>327</span>        }
+<span data-nosnippet>328</span>        spectrum = Convolve::&lt;M&gt;::inverse_transform_ntt(spectrum, ntt_len);
+<span data-nosnippet>329</span>        <span class="kw">let </span>offset = diagonal * block_len;
+<span data-nosnippet>330</span>        <span class="kw">for </span>(result, value) <span class="kw">in </span>result[offset..].iter_mut().zip(spectrum) {
+<span data-nosnippet>331</span>            <span class="kw-2">*</span>result += value;
+<span data-nosnippet>332</span>        }
+<span data-nosnippet>333</span>    }
+<span data-nosnippet>334</span>    result
+<span data-nosnippet>335</span>}
+<span data-nosnippet>336</span>
+<span data-nosnippet>337</span><span class="kw">impl</span>&lt;M&gt; ConvolveSteps <span class="kw">for </span>Convolve&lt;M&gt;
+<span data-nosnippet>338</span><span class="kw">where
+<span data-nosnippet>339</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>340</span>{
+<span data-nosnippet>341</span>    <span class="kw">const </span>CYCLIC: bool = <span class="bool-val">true</span>;
+<span data-nosnippet>342</span>    <span class="kw">const </span>MAX_CYCLIC_LEN: usize = <span class="number">1 </span>&lt;&lt; M::RANK;
+<span data-nosnippet>343</span>
+<span data-nosnippet>344</span>    <span class="kw">type </span>T = Vec&lt;MInt&lt;M&gt;&gt;;
+<span data-nosnippet>345</span>    <span class="kw">type </span>F = Vec&lt;MInt&lt;M&gt;&gt;;
+<span data-nosnippet>346</span>    <span class="kw">fn </span>length(t: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; usize {
+<span data-nosnippet>347</span>        t.len()
+<span data-nosnippet>348</span>    }
+<span data-nosnippet>349</span>    <span class="kw">fn </span>transform(<span class="kw-2">mut </span>t: <span class="self">Self</span>::T, len: usize) -&gt; <span class="self">Self</span>::F {
+<span data-nosnippet>350</span>        <span class="kw">let </span>size = len.max(<span class="number">1</span>).next_power_of_two();
+<span data-nosnippet>351</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>352</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(size) {
+<span data-nosnippet>353</span>            <span class="kw">unsafe </span>{ ntt_simd::transform_blocks_avx2(<span class="kw-2">&amp;mut </span>t, size) };
+<span data-nosnippet>354</span>            <span class="kw">return </span>t;
+<span data-nosnippet>355</span>        }
+<span data-nosnippet>356</span>        t.resize_with(size, Zero::zero);
+<span data-nosnippet>357</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>t, <span class="number">1</span>);
+<span data-nosnippet>358</span>        t
+<span data-nosnippet>359</span>    }
+<span data-nosnippet>360</span>    <span class="kw">fn </span>inverse_transform(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F, len: usize) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>361</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>362</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
+<span data-nosnippet>363</span>            <span class="kw">unsafe </span>{ ntt_simd::inverse_transform_blocks_avx2::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>f, M::N1) };
+<span data-nosnippet>364</span>            f.truncate(len);
+<span data-nosnippet>365</span>            <span class="kw">return </span>f;
+<span data-nosnippet>366</span>        }
+<span data-nosnippet>367</span>        transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>f, <span class="number">1</span>);
+<span data-nosnippet>368</span>        f.truncate(len);
+<span data-nosnippet>369</span>        f
+<span data-nosnippet>370</span>    }
+<span data-nosnippet>371</span>    <span class="kw">fn </span>inverse_transform_high(f: <span class="self">Self</span>::F, half: usize, end: usize) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>372</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::inverse_transform(f, end);
+<span data-nosnippet>373</span>        f.drain(..half);
+<span data-nosnippet>374</span>        f
+<span data-nosnippet>375</span>    }
+<span data-nosnippet>376</span>    <span class="kw">fn </span>multiply(f: <span class="kw-2">&amp;mut </span><span class="self">Self</span>::F, g: <span class="kw-2">&amp;</span><span class="self">Self</span>::F) {
+<span data-nosnippet>377</span>        <span class="self">Self</span>::multiply_interleaved(f, g, <span class="number">1</span>);
+<span data-nosnippet>378</span>    }
+<span data-nosnippet>379</span>    <span class="kw">fn </span>max_interleaved_width() -&gt; usize {
+<span data-nosnippet>380</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>381</span>        </span><span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>382</span>            <span class="kw">return </span><span class="number">32</span>;
+<span data-nosnippet>383</span>        }
+<span data-nosnippet>384</span>        <span class="number">1
+<span data-nosnippet>385</span>    </span>}
+<span data-nosnippet>386</span>
+<span data-nosnippet>387</span>    <span class="kw">fn </span>transform_interleaved(
+<span data-nosnippet>388</span>        a: <span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item],
+<span data-nosnippet>389</span>        width: usize,
+<span data-nosnippet>390</span>        inverse: bool,
+<span data-nosnippet>391</span>    ) {
+<span data-nosnippet>392</span>        <span class="self">Self</span>::transform_lanes::&lt;<span class="bool-val">false</span>&gt;(a, width, inverse);
 <span data-nosnippet>393</span>    }
-<span data-nosnippet>394</span>    <span class="kw">fn </span>multiply(f: <span class="kw-2">&amp;mut </span><span class="self">Self</span>::F, g: <span class="kw-2">&amp;</span><span class="self">Self</span>::F) {
-<span data-nosnippet>395</span>        <span class="self">Self</span>::multiply_interleaved(f, g, <span class="number">1</span>);
-<span data-nosnippet>396</span>    }
-<span data-nosnippet>397</span>    <span class="kw">fn </span>max_interleaved_width() -&gt; usize {
-<span data-nosnippet>398</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>399</span>        </span><span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
-<span data-nosnippet>400</span>            <span class="kw">return </span><span class="number">32</span>;
-<span data-nosnippet>401</span>        }
-<span data-nosnippet>402</span>        <span class="number">1
-<span data-nosnippet>403</span>    </span>}
-<span data-nosnippet>404</span>
-<span data-nosnippet>405</span>    <span class="kw">fn </span>transform_interleaved(
-<span data-nosnippet>406</span>        a: <span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item],
-<span data-nosnippet>407</span>        width: usize,
-<span data-nosnippet>408</span>        inverse: bool,
-<span data-nosnippet>409</span>    ) {
-<span data-nosnippet>410</span>        <span class="self">Self</span>::transform_lanes::&lt;<span class="bool-val">false</span>&gt;(a, width, inverse);
-<span data-nosnippet>411</span>    }
-<span data-nosnippet>412</span>
-<span data-nosnippet>413</span>    <span class="kw">fn </span>transform_interleaved_negacyclic(
-<span data-nosnippet>414</span>        a: <span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item],
-<span data-nosnippet>415</span>        width: usize,
-<span data-nosnippet>416</span>        inverse: bool,
-<span data-nosnippet>417</span>    ) {
-<span data-nosnippet>418</span>        <span class="self">Self</span>::transform_lanes::&lt;<span class="bool-val">true</span>&gt;(a, width, inverse);
-<span data-nosnippet>419</span>    }
-<span data-nosnippet>420</span>
-<span data-nosnippet>421</span>    <span class="kw">fn </span>multiply_interleaved(
-<span data-nosnippet>422</span>        f: <span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item],
-<span data-nosnippet>423</span>        g: <span class="kw-2">&amp;</span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item],
-<span data-nosnippet>424</span>        width: usize,
-<span data-nosnippet>425</span>    ) {
-<span data-nosnippet>426</span>        <span class="macro">assert_eq!</span>(f.len(), g.len());
-<span data-nosnippet>427</span>        <span class="kw">if </span>width == <span class="number">1 </span>{
-<span data-nosnippet>428</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>429</span>            </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
-<span data-nosnippet>430</span>                <span class="kw">return unsafe </span>{ ntt_simd::multiply_blocks_avx2(f, <span class="prelude-val">Some</span>(g)) };
-<span data-nosnippet>431</span>            }
-<span data-nosnippet>432</span>        }
-<span data-nosnippet>433</span>        pointwise_multiply(f, g);
-<span data-nosnippet>434</span>    }
-<span data-nosnippet>435</span>
-<span data-nosnippet>436</span>    <span class="kw">fn </span>recycle(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>437</span>        f.clear();
-<span data-nosnippet>438</span>        f
+<span data-nosnippet>394</span>
+<span data-nosnippet>395</span>    <span class="kw">fn </span>transform_interleaved_negacyclic(
+<span data-nosnippet>396</span>        a: <span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item],
+<span data-nosnippet>397</span>        width: usize,
+<span data-nosnippet>398</span>        inverse: bool,
+<span data-nosnippet>399</span>    ) {
+<span data-nosnippet>400</span>        <span class="self">Self</span>::transform_lanes::&lt;<span class="bool-val">true</span>&gt;(a, width, inverse);
+<span data-nosnippet>401</span>    }
+<span data-nosnippet>402</span>
+<span data-nosnippet>403</span>    <span class="kw">fn </span>multiply_interleaved(
+<span data-nosnippet>404</span>        f: <span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item],
+<span data-nosnippet>405</span>        g: <span class="kw-2">&amp;</span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item],
+<span data-nosnippet>406</span>        width: usize,
+<span data-nosnippet>407</span>    ) {
+<span data-nosnippet>408</span>        <span class="macro">assert_eq!</span>(f.len(), g.len());
+<span data-nosnippet>409</span>        <span class="kw">if </span>width == <span class="number">1 </span>{
+<span data-nosnippet>410</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>411</span>            </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
+<span data-nosnippet>412</span>                <span class="kw">return unsafe </span>{ ntt_simd::multiply_blocks_avx2(f, <span class="prelude-val">Some</span>(g)) };
+<span data-nosnippet>413</span>            }
+<span data-nosnippet>414</span>        }
+<span data-nosnippet>415</span>        pointwise_multiply(f, g);
+<span data-nosnippet>416</span>    }
+<span data-nosnippet>417</span>
+<span data-nosnippet>418</span>    <span class="kw">fn </span>recycle(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>419</span>        f.clear();
+<span data-nosnippet>420</span>        f
+<span data-nosnippet>421</span>    }
+<span data-nosnippet>422</span>    <span class="kw">fn </span>transform_and_square(t: <span class="self">Self</span>::T, len: usize, <span class="kw-2">mut </span>product: <span class="self">Self</span>::T) -&gt; (<span class="self">Self</span>::F, <span class="self">Self</span>::T) {
+<span data-nosnippet>423</span>        <span class="kw">let </span>f = <span class="self">Self</span>::transform(t, len);
+<span data-nosnippet>424</span>        product.clone_from(<span class="kw-2">&amp;</span>f);
+<span data-nosnippet>425</span>        <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>product, <span class="kw-2">&amp;</span>f);
+<span data-nosnippet>426</span>        (f, <span class="self">Self</span>::inverse_transform(product, len))
+<span data-nosnippet>427</span>    }
+<span data-nosnippet>428</span>    <span class="kw">fn </span>square(t: <span class="self">Self</span>::T, len: usize) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>429</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::transform(t, len);
+<span data-nosnippet>430</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>431</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
+<span data-nosnippet>432</span>            <span class="kw">unsafe </span>{ ntt_simd::multiply_blocks_avx2(<span class="kw-2">&amp;mut </span>f, <span class="prelude-val">None</span>) };
+<span data-nosnippet>433</span>            <span class="kw">return </span><span class="self">Self</span>::inverse_transform(f, len);
+<span data-nosnippet>434</span>        }
+<span data-nosnippet>435</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>f {
+<span data-nosnippet>436</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= <span class="kw-2">*</span>x;
+<span data-nosnippet>437</span>        }
+<span data-nosnippet>438</span>        <span class="self">Self</span>::inverse_transform(f, len)
 <span data-nosnippet>439</span>    }
-<span data-nosnippet>440</span>    <span class="kw">fn </span>transform_and_square(t: <span class="self">Self</span>::T, len: usize, <span class="kw-2">mut </span>product: <span class="self">Self</span>::T) -&gt; (<span class="self">Self</span>::F, <span class="self">Self</span>::T) {
-<span data-nosnippet>441</span>        <span class="kw">let </span>f = <span class="self">Self</span>::transform(t, len);
-<span data-nosnippet>442</span>        product.clone_from(<span class="kw-2">&amp;</span>f);
-<span data-nosnippet>443</span>        <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>product, <span class="kw-2">&amp;</span>f);
-<span data-nosnippet>444</span>        (f, <span class="self">Self</span>::inverse_transform(product, len))
-<span data-nosnippet>445</span>    }
-<span data-nosnippet>446</span>    <span class="kw">fn </span>square(t: <span class="self">Self</span>::T, len: usize) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>447</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::transform(t, len);
-<span data-nosnippet>448</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>449</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
-<span data-nosnippet>450</span>            <span class="kw">unsafe </span>{ ntt_simd::multiply_blocks_avx2(<span class="kw-2">&amp;mut </span>f, <span class="prelude-val">None</span>) };
-<span data-nosnippet>451</span>            <span class="kw">return </span><span class="self">Self</span>::inverse_transform(f, len);
-<span data-nosnippet>452</span>        }
-<span data-nosnippet>453</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>f {
-<span data-nosnippet>454</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= <span class="kw-2">*</span>x;
-<span data-nosnippet>455</span>        }
-<span data-nosnippet>456</span>        <span class="self">Self</span>::inverse_transform(f, len)
-<span data-nosnippet>457</span>    }
-<span data-nosnippet>458</span>    <span class="kw">fn </span>convolve(a: <span class="self">Self</span>::T, b: <span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>459</span>        <span class="self">Self</span>::convolve_scaled(a, b, M::N1)
-<span data-nosnippet>460</span>    }
-<span data-nosnippet>461</span>}
-<span data-nosnippet>462</span>
-<span data-nosnippet>463</span><span class="kw">impl</span>&lt;M&gt; Convolve&lt;M&gt;
-<span data-nosnippet>464</span><span class="kw">where
-<span data-nosnippet>465</span>    </span>M: Montgomery32NttModulus,
-<span data-nosnippet>466</span>{
-<span data-nosnippet>467</span>    <span class="doccomment">/// Convolves ordinary residues in `0..M::MOD` and returns ordinary residues.
-<span data-nosnippet>468</span>    </span><span class="kw">pub fn </span>convolve_u32(a: Vec&lt;u32&gt;, b: Vec&lt;u32&gt;) -&gt; Vec&lt;u32&gt; {
-<span data-nosnippet>469</span>        <span class="comment">// Reading ordinary residues as Montgomery words gives xy/R after multiplication.
-<span data-nosnippet>470</span>        // Multiplying by R in the inverse transform cancels that factor.
-<span data-nosnippet>471</span>        </span><span class="kw">let </span>a = a.into_iter().map(MInt::new_unchecked).collect();
-<span data-nosnippet>472</span>        <span class="kw">let </span>b = b.into_iter().map(MInt::new_unchecked).collect();
-<span data-nosnippet>473</span>        <span class="self">Self</span>::convolve_scaled(a, b, M::N2)
-<span data-nosnippet>474</span>            .into_iter()
-<span data-nosnippet>475</span>            .map(MInt::into_raw)
-<span data-nosnippet>476</span>            .collect()
-<span data-nosnippet>477</span>    }
-<span data-nosnippet>478</span>
-<span data-nosnippet>479</span>    <span class="kw">fn </span>transform_lanes&lt;<span class="kw">const </span>NEGACYCLIC: bool&gt;(a: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;], width: usize, inverse: bool) {
-<span data-nosnippet>480</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>481</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(a.len()) {
-<span data-nosnippet>482</span>            <span class="comment">// A residue modulo x^8 - w also represents eight independent evaluations at w.
-<span data-nosnippet>483</span>            </span><span class="kw">if </span><span class="macro">matches!</span>(width, <span class="number">1 </span>| <span class="number">8</span>) {
-<span data-nosnippet>484</span>                <span class="kw">return unsafe </span>{ ntt_simd::transform_lanes_avx2::&lt;<span class="kw">_</span>, NEGACYCLIC, <span class="number">1</span>&gt;(a, inverse) };
-<span data-nosnippet>485</span>            }
-<span data-nosnippet>486</span>            <span class="kw">if </span>width == <span class="number">32 </span>&amp;&amp; a.len() &gt;= <span class="number">256 </span>{
-<span data-nosnippet>487</span>                <span class="kw">return unsafe </span>{ ntt_simd::transform_lanes_avx2::&lt;<span class="kw">_</span>, NEGACYCLIC, <span class="number">4</span>&gt;(a, inverse) };
-<span data-nosnippet>488</span>            }
-<span data-nosnippet>489</span>        }
-<span data-nosnippet>490</span>        <span class="kw">if </span>inverse {
-<span data-nosnippet>491</span>            transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(a, width);
-<span data-nosnippet>492</span>        }
-<span data-nosnippet>493</span>        <span class="kw">if </span>NEGACYCLIC {
-<span data-nosnippet>494</span>            <span class="kw">let </span>level = (a.len() / width).trailing_zeros() <span class="kw">as </span>usize + <span class="number">1</span>;
-<span data-nosnippet>495</span>            <span class="kw">let </span>roots = <span class="kw">if </span>inverse {
-<span data-nosnippet>496</span>                <span class="kw-2">&amp;</span>M::INFO.inv_root
-<span data-nosnippet>497</span>            } <span class="kw">else </span>{
-<span data-nosnippet>498</span>                <span class="kw-2">&amp;</span>M::INFO.root
-<span data-nosnippet>499</span>            };
-<span data-nosnippet>500</span>            <span class="kw">let </span>root = MInt::&lt;M&gt;::new_unchecked(roots[level]);
-<span data-nosnippet>501</span>            <span class="kw">let </span><span class="kw-2">mut </span>phase = MInt::&lt;M&gt;::one();
-<span data-nosnippet>502</span>            <span class="kw">for </span>row <span class="kw">in </span>a.chunks_exact_mut(width) {
-<span data-nosnippet>503</span>                <span class="kw">for </span>a <span class="kw">in </span>row {
-<span data-nosnippet>504</span>                    <span class="kw-2">*</span>a <span class="kw-2">*</span>= phase;
-<span data-nosnippet>505</span>                }
-<span data-nosnippet>506</span>                phase <span class="kw-2">*</span>= root;
-<span data-nosnippet>507</span>            }
-<span data-nosnippet>508</span>        }
-<span data-nosnippet>509</span>        <span class="kw">if </span>!inverse {
-<span data-nosnippet>510</span>            transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(a, width);
-<span data-nosnippet>511</span>        }
-<span data-nosnippet>512</span>    }
-<span data-nosnippet>513</span>
-<span data-nosnippet>514</span>    <span class="kw">fn </span>convolve_scaled(a: MVec&lt;M&gt;, b: MVec&lt;M&gt;, scale: u32) -&gt; MVec&lt;M&gt; {
-<span data-nosnippet>515</span>        <span class="kw">let </span>len = (a.len() + b.len()).saturating_sub(<span class="number">1</span>);
-<span data-nosnippet>516</span>        <span class="kw">let </span>degree = len.saturating_sub(<span class="number">1</span>);
-<span data-nosnippet>517</span>        <span class="kw">let </span>size = degree.max(<span class="number">1</span>).next_power_of_two();
-<span data-nosnippet>518</span>        <span class="kw">let </span>max_size = <span class="number">1usize </span>&lt;&lt; M::RANK;
-<span data-nosnippet>519</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>520</span>        </span><span class="kw">let </span>max_size = <span class="kw">if </span>use_block_ntt::&lt;M&gt;(size) {
-<span data-nosnippet>521</span>            max_size &lt;&lt; <span class="number">3
-<span data-nosnippet>522</span>        </span>} <span class="kw">else </span>{
-<span data-nosnippet>523</span>            max_size
-<span data-nosnippet>524</span>        };
-<span data-nosnippet>525</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="kw">if </span>a.len().min(b.len()) &lt;= <span class="number">8 </span>|| len &lt;= <span class="number">64 </span>{
-<span data-nosnippet>526</span>            convolve_naive(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)
-<span data-nosnippet>527</span>        } <span class="kw">else if </span>size &gt; max_size {
-<span data-nosnippet>528</span>            convolve_large_ntt(a, b)
-<span data-nosnippet>529</span>        } <span class="kw">else </span>{
-<span data-nosnippet>530</span>            <span class="comment">// At degree 2^k only the leading term wraps into the constant term.
-<span data-nosnippet>531</span>            </span><span class="kw">let </span>top = (degree == size).then(|| a[a.len() - <span class="number">1</span>] * b[b.len() - <span class="number">1</span>]);
-<span data-nosnippet>532</span>            <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::transform(a, size);
-<span data-nosnippet>533</span>            <span class="kw">let </span>g = <span class="self">Self</span>::transform(b, size);
-<span data-nosnippet>534</span>            <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>f, <span class="kw-2">&amp;</span>g);
-<span data-nosnippet>535</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>536</span>            </span><span class="kw">if </span>top.is_none() &amp;&amp; use_block_ntt::&lt;M&gt;(size) {
-<span data-nosnippet>537</span>                <span class="kw">unsafe </span>{ ntt_simd::inverse_transform_blocks_avx2::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>f, scale) };
-<span data-nosnippet>538</span>                f.truncate(len);
-<span data-nosnippet>539</span>                <span class="kw">return </span>f;
-<span data-nosnippet>540</span>            }
-<span data-nosnippet>541</span>            <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::inverse_transform(f, len);
-<span data-nosnippet>542</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(top) = top {
-<span data-nosnippet>543</span>                f[<span class="number">0</span>] -= top;
-<span data-nosnippet>544</span>                f.push(top);
-<span data-nosnippet>545</span>            }
-<span data-nosnippet>546</span>            f
-<span data-nosnippet>547</span>        };
-<span data-nosnippet>548</span>        <span class="kw">if </span>scale != M::N1 {
-<span data-nosnippet>549</span>            <span class="kw">let </span>scale = MInt::new_unchecked(scale);
-<span data-nosnippet>550</span>            <span class="kw">for </span>value <span class="kw">in </span><span class="kw-2">&amp;mut </span>result {
-<span data-nosnippet>551</span>                <span class="kw-2">*</span>value <span class="kw-2">*</span>= scale;
-<span data-nosnippet>552</span>            }
-<span data-nosnippet>553</span>        }
-<span data-nosnippet>554</span>        result
-<span data-nosnippet>555</span>    }
-<span data-nosnippet>556</span>}
-<span data-nosnippet>557</span>
-<span data-nosnippet>558</span><span class="kw">type </span>MVec&lt;M&gt; = Vec&lt;MInt&lt;M&gt;&gt;;
-<span data-nosnippet>559</span>
-<span data-nosnippet>560</span><span class="kw">fn </span>convert_crt_input&lt;M, N1, N2, N3&gt;(t: MVec&lt;M&gt;, capacity: usize) -&gt; (MVec&lt;N1&gt;, MVec&lt;N2&gt;, MVec&lt;N3&gt;)
-<span data-nosnippet>561</span><span class="kw">where
-<span data-nosnippet>562</span>    </span>M: MIntConvert&lt;u32&gt;,
-<span data-nosnippet>563</span>    N1: Montgomery32NttModulus,
-<span data-nosnippet>564</span>    N2: Montgomery32NttModulus,
-<span data-nosnippet>565</span>    N3: Montgomery32NttModulus,
-<span data-nosnippet>566</span>{
-<span data-nosnippet>567</span>    <span class="kw">let </span><span class="kw-2">mut </span>f = (
-<span data-nosnippet>568</span>        MVec::&lt;N1&gt;::with_capacity(capacity),
-<span data-nosnippet>569</span>        MVec::&lt;N2&gt;::with_capacity(capacity),
-<span data-nosnippet>570</span>        MVec::&lt;N3&gt;::with_capacity(capacity),
-<span data-nosnippet>571</span>    );
-<span data-nosnippet>572</span>    <span class="highlight">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>f.<span class="number">0</span>);
-<span data-nosnippet>573</span>    <span class="highlight">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>f.<span class="number">1</span>);
-<span data-nosnippet>574</span>    <span class="highlight">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>f.<span class="number">2</span>);
-<span data-nosnippet>575</span>    <span class="kw">let </span>residues = t.iter().map(|<span class="kw-2">&amp;</span>x| -&gt; u32 { x.into() });
-<span data-nosnippet>576</span>    f.<span class="number">0</span>.extend(residues.clone().map(MInt::from));
-<span data-nosnippet>577</span>    f.<span class="number">1</span>.extend(residues.clone().map(MInt::from));
-<span data-nosnippet>578</span>    f.<span class="number">2</span>.extend(residues.map(MInt::from));
-<span data-nosnippet>579</span>    f
-<span data-nosnippet>580</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/competitive/math/mint_fft_convolve.rs.html#96&#34;,&#34;line 96&#34;],[[12,12],&#34;../../../src/competitive/math/mint_fft_convolve.rs.html#97&#34;,&#34;line 97&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/mint_fft_convolve.rs (<a href="../../../src/competitive/math/mint_fft_convolve.rs.html#96">line 96</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>85</span><span class="kw">fn </span>split_coefficients&lt;M&gt;(
+<span data-nosnippet>440</span>    <span class="kw">fn </span>convolve(a: <span class="self">Self</span>::T, b: <span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>441</span>        <span class="self">Self</span>::convolve_scaled(a, b, M::N1)
+<span data-nosnippet>442</span>    }
+<span data-nosnippet>443</span>}
+<span data-nosnippet>444</span>
+<span data-nosnippet>445</span><span class="kw">impl</span>&lt;M&gt; Convolve&lt;M&gt;
+<span data-nosnippet>446</span><span class="kw">where
+<span data-nosnippet>447</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>448</span>{
+<span data-nosnippet>449</span>    <span class="doccomment">/// Convolves ordinary residues in `0..M::MOD` and returns ordinary residues.
+<span data-nosnippet>450</span>    </span><span class="kw">pub fn </span>convolve_u32(a: Vec&lt;u32&gt;, b: Vec&lt;u32&gt;) -&gt; Vec&lt;u32&gt; {
+<span data-nosnippet>451</span>        <span class="comment">// Reading ordinary residues as Montgomery words gives xy/R after multiplication.
+<span data-nosnippet>452</span>        // Multiplying by R in the inverse transform cancels that factor.
+<span data-nosnippet>453</span>        </span><span class="kw">let </span>a = a.into_iter().map(MInt::new_unchecked).collect();
+<span data-nosnippet>454</span>        <span class="kw">let </span>b = b.into_iter().map(MInt::new_unchecked).collect();
+<span data-nosnippet>455</span>        <span class="self">Self</span>::convolve_scaled(a, b, M::N2)
+<span data-nosnippet>456</span>            .into_iter()
+<span data-nosnippet>457</span>            .map(MInt::into_raw)
+<span data-nosnippet>458</span>            .collect()
+<span data-nosnippet>459</span>    }
+<span data-nosnippet>460</span>
+<span data-nosnippet>461</span>    <span class="kw">fn </span>transform_lanes&lt;<span class="kw">const </span>NEGACYCLIC: bool&gt;(a: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;], width: usize, inverse: bool) {
+<span data-nosnippet>462</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>463</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(a.len()) {
+<span data-nosnippet>464</span>            <span class="comment">// A residue modulo x^8 - w also represents eight independent evaluations at w.
+<span data-nosnippet>465</span>            </span><span class="kw">if </span><span class="macro">matches!</span>(width, <span class="number">1 </span>| <span class="number">8</span>) {
+<span data-nosnippet>466</span>                <span class="kw">return unsafe </span>{ ntt_simd::transform_lanes_avx2::&lt;<span class="kw">_</span>, NEGACYCLIC, <span class="number">1</span>&gt;(a, inverse) };
+<span data-nosnippet>467</span>            }
+<span data-nosnippet>468</span>            <span class="kw">if </span>width == <span class="number">32 </span>&amp;&amp; a.len() &gt;= <span class="number">256 </span>{
+<span data-nosnippet>469</span>                <span class="kw">return unsafe </span>{ ntt_simd::transform_lanes_avx2::&lt;<span class="kw">_</span>, NEGACYCLIC, <span class="number">4</span>&gt;(a, inverse) };
+<span data-nosnippet>470</span>            }
+<span data-nosnippet>471</span>        }
+<span data-nosnippet>472</span>        <span class="kw">if </span>inverse {
+<span data-nosnippet>473</span>            transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(a, width);
+<span data-nosnippet>474</span>        }
+<span data-nosnippet>475</span>        <span class="kw">if </span>NEGACYCLIC {
+<span data-nosnippet>476</span>            <span class="kw">let </span>level = (a.len() / width).trailing_zeros() <span class="kw">as </span>usize + <span class="number">1</span>;
+<span data-nosnippet>477</span>            <span class="kw">let </span>roots = <span class="kw">if </span>inverse {
+<span data-nosnippet>478</span>                <span class="kw-2">&amp;</span>M::INFO.inv_root
+<span data-nosnippet>479</span>            } <span class="kw">else </span>{
+<span data-nosnippet>480</span>                <span class="kw-2">&amp;</span>M::INFO.root
+<span data-nosnippet>481</span>            };
+<span data-nosnippet>482</span>            <span class="kw">let </span>root = MInt::&lt;M&gt;::new_unchecked(roots[level]);
+<span data-nosnippet>483</span>            <span class="kw">let </span><span class="kw-2">mut </span>phase = MInt::&lt;M&gt;::one();
+<span data-nosnippet>484</span>            <span class="kw">for </span>row <span class="kw">in </span>a.chunks_exact_mut(width) {
+<span data-nosnippet>485</span>                <span class="kw">for </span>a <span class="kw">in </span>row {
+<span data-nosnippet>486</span>                    <span class="kw-2">*</span>a <span class="kw-2">*</span>= phase;
+<span data-nosnippet>487</span>                }
+<span data-nosnippet>488</span>                phase <span class="kw-2">*</span>= root;
+<span data-nosnippet>489</span>            }
+<span data-nosnippet>490</span>        }
+<span data-nosnippet>491</span>        <span class="kw">if </span>!inverse {
+<span data-nosnippet>492</span>            transform_batch::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(a, width);
+<span data-nosnippet>493</span>        }
+<span data-nosnippet>494</span>    }
+<span data-nosnippet>495</span>
+<span data-nosnippet>496</span>    <span class="kw">fn </span>convolve_scaled(a: MVec&lt;M&gt;, b: MVec&lt;M&gt;, scale: u32) -&gt; MVec&lt;M&gt; {
+<span data-nosnippet>497</span>        <span class="kw">let </span>len = (a.len() + b.len()).saturating_sub(<span class="number">1</span>);
+<span data-nosnippet>498</span>        <span class="kw">let </span>degree = len.saturating_sub(<span class="number">1</span>);
+<span data-nosnippet>499</span>        <span class="kw">let </span>size = degree.max(<span class="number">1</span>).next_power_of_two();
+<span data-nosnippet>500</span>        <span class="kw">let </span>max_size = <span class="number">1usize </span>&lt;&lt; M::RANK;
+<span data-nosnippet>501</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>502</span>        </span><span class="kw">let </span>max_size = <span class="kw">if </span>use_block_ntt::&lt;M&gt;(size) {
+<span data-nosnippet>503</span>            max_size &lt;&lt; <span class="number">3
+<span data-nosnippet>504</span>        </span>} <span class="kw">else </span>{
+<span data-nosnippet>505</span>            max_size
+<span data-nosnippet>506</span>        };
+<span data-nosnippet>507</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="kw">if </span>a.len().min(b.len()) &lt;= <span class="number">8 </span>|| len &lt;= <span class="number">64 </span>{
+<span data-nosnippet>508</span>            convolve_naive(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)
+<span data-nosnippet>509</span>        } <span class="kw">else if </span>size &gt; max_size {
+<span data-nosnippet>510</span>            convolve_large_ntt(a, b)
+<span data-nosnippet>511</span>        } <span class="kw">else </span>{
+<span data-nosnippet>512</span>            <span class="comment">// At degree 2^k only the leading term wraps into the constant term.
+<span data-nosnippet>513</span>            </span><span class="kw">let </span>top = (degree == size).then(|| a[a.len() - <span class="number">1</span>] * b[b.len() - <span class="number">1</span>]);
+<span data-nosnippet>514</span>            <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::transform(a, size);
+<span data-nosnippet>515</span>            <span class="kw">let </span>g = <span class="self">Self</span>::transform(b, size);
+<span data-nosnippet>516</span>            <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>f, <span class="kw-2">&amp;</span>g);
+<span data-nosnippet>517</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>518</span>            </span><span class="kw">if </span>top.is_none() &amp;&amp; use_block_ntt::&lt;M&gt;(size) {
+<span data-nosnippet>519</span>                <span class="kw">unsafe </span>{ ntt_simd::inverse_transform_blocks_avx2::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>f, scale) };
+<span data-nosnippet>520</span>                f.truncate(len);
+<span data-nosnippet>521</span>                <span class="kw">return </span>f;
+<span data-nosnippet>522</span>            }
+<span data-nosnippet>523</span>            <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::inverse_transform(f, len);
+<span data-nosnippet>524</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(top) = top {
+<span data-nosnippet>525</span>                f[<span class="number">0</span>] -= top;
+<span data-nosnippet>526</span>                f.push(top);
+<span data-nosnippet>527</span>            }
+<span data-nosnippet>528</span>            f
+<span data-nosnippet>529</span>        };
+<span data-nosnippet>530</span>        <span class="kw">if </span>scale != M::N1 {
+<span data-nosnippet>531</span>            <span class="kw">let </span>scale = MInt::new_unchecked(scale);
+<span data-nosnippet>532</span>            <span class="kw">for </span>value <span class="kw">in </span><span class="kw-2">&amp;mut </span>result {
+<span data-nosnippet>533</span>                <span class="kw-2">*</span>value <span class="kw-2">*</span>= scale;
+<span data-nosnippet>534</span>            }
+<span data-nosnippet>535</span>        }
+<span data-nosnippet>536</span>        result
+<span data-nosnippet>537</span>    }
+<span data-nosnippet>538</span>}
+<span data-nosnippet>539</span>
+<span data-nosnippet>540</span><span class="kw">type </span>MVec&lt;M&gt; = Vec&lt;MInt&lt;M&gt;&gt;;
+<span data-nosnippet>541</span>
+<span data-nosnippet>542</span><span class="kw">fn </span>convert_crt_input&lt;M, N1, N2, N3&gt;(t: MVec&lt;M&gt;, capacity: usize) -&gt; (MVec&lt;N1&gt;, MVec&lt;N2&gt;, MVec&lt;N3&gt;)
+<span data-nosnippet>543</span><span class="kw">where
+<span data-nosnippet>544</span>    </span>M: MIntConvert&lt;u32&gt;,
+<span data-nosnippet>545</span>    N1: Montgomery32NttModulus,
+<span data-nosnippet>546</span>    N2: Montgomery32NttModulus,
+<span data-nosnippet>547</span>    N3: Montgomery32NttModulus,
+<span data-nosnippet>548</span>{
+<span data-nosnippet>549</span>    <span class="kw">let </span><span class="kw-2">mut </span>f = (
+<span data-nosnippet>550</span>        MVec::&lt;N1&gt;::with_capacity(capacity),
+<span data-nosnippet>551</span>        MVec::&lt;N2&gt;::with_capacity(capacity),
+<span data-nosnippet>552</span>        MVec::&lt;N3&gt;::with_capacity(capacity),
+<span data-nosnippet>553</span>    );
+<span data-nosnippet>554</span>    <span class="highlight">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>f.<span class="number">0</span>);
+<span data-nosnippet>555</span>    <span class="highlight">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>f.<span class="number">1</span>);
+<span data-nosnippet>556</span>    <span class="highlight">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>f.<span class="number">2</span>);
+<span data-nosnippet>557</span>    <span class="kw">let </span>residues = t.iter().map(|<span class="kw-2">&amp;</span>x| -&gt; u32 { x.into() });
+<span data-nosnippet>558</span>    f.<span class="number">0</span>.extend(residues.clone().map(MInt::from));
+<span data-nosnippet>559</span>    f.<span class="number">1</span>.extend(residues.clone().map(MInt::from));
+<span data-nosnippet>560</span>    f.<span class="number">2</span>.extend(residues.map(MInt::from));
+<span data-nosnippet>561</span>    f
+<span data-nosnippet>562</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/competitive/math/mint_fft_convolve.rs.html#96&#34;,&#34;line 96&#34;],[[12,12],&#34;../../../src/competitive/math/mint_fft_convolve.rs.html#97&#34;,&#34;line 97&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/mint_fft_convolve.rs (<a href="../../../src/competitive/math/mint_fft_convolve.rs.html#96">line 96</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>85</span><span class="kw">fn </span>split_coefficients&lt;M&gt;(
 <span data-nosnippet>86</span>    values: Vec&lt;MInt&lt;M&gt;&gt;,
 <span data-nosnippet>87</span>    n: usize,
 <span data-nosnippet>88</span>    modulus: i64,

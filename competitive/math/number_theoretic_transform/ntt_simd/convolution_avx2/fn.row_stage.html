@@ -1,0 +1,346 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `row_stage` fn in crate `competitive`."><title>row_stage in competitive::math::number_theoretic_transform::ntt_simd::convolution_avx2 - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../../../" data-static-root-path="../../../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (7e1da703d 2026-12-22)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../../../static.files/main-78d45f05.js"></script><script defer src="../../../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">row_stage</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform::<wbr>ntt_<wbr>simd::<wbr>convolution_<wbr>avx2</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../../index.html">competitive</a>::<wbr><a href="../../../index.html">math</a>::<wbr><a href="../../index.html">number_theoretic_transform</a>::<wbr><a href="../index.html">ntt_simd</a>::<wbr><a href="index.html">convolution_avx2</a></div><h1>Function <span class="fn">row_<wbr>stage</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2513-2573">Source</a> </span></div><pre class="rust item-decl"><code>unsafe fn row_stage&lt;M, const INVERSE: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;(
+    a: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*mut </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
+    n: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    q: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    roots: &amp;[[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]],
+    start: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+)<div class="where">where
+    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[85,85],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2332&#34;,&#34;line 2332&#34;],[[87,87],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2334&#34;,&#34;line 2334&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2332">line 2332</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>2247</span><span class="kw">unsafe fn </span>transform_rows&lt;M, <span class="kw">const </span>SHIFT: bool, <span class="kw">const </span>INVERSE: bool&gt;(
+<span data-nosnippet>2248</span>    a: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;],
+<span data-nosnippet>2249</span>    h: usize,
+<span data-nosnippet>2250</span>    wide: bool,
+<span data-nosnippet>2251</span>    dst: <span class="kw-2">*mut </span>u32,
+<span data-nosnippet>2252</span>    [fr, ir]: [<span class="kw-2">&amp;</span>[[u32; <span class="number">2</span>]]; <span class="number">2</span>],
+<span data-nosnippet>2253</span>) <span class="kw">where
+<span data-nosnippet>2254</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>2255</span>{
+<span data-nosnippet>2256</span>    <span class="kw">let </span>w = a.len() / h.max(<span class="number">8</span>);
+<span data-nosnippet>2257</span>    <span class="kw">let </span>p = a.as_mut_ptr().cast::&lt;u32&gt;();
+<span data-nosnippet>2258</span>    <span class="kw">let </span>modulus = _mm256_set1_epi32(M::MOD <span class="kw">as </span>i32);
+<span data-nosnippet>2259</span>    <span class="kw">let </span>modulus2 = _mm256_add_epi32(modulus, modulus);
+<span data-nosnippet>2260</span>    <span class="kw">let </span>scale = <span class="kw">if </span>INVERSE || SHIFT {
+<span data-nosnippet>2261</span>        MInt::&lt;M&gt;::from(a.len() / h).inv().into_raw()
+<span data-nosnippet>2262</span>    } <span class="kw">else </span>{
+<span data-nosnippet>2263</span>        M::N1
+<span data-nosnippet>2264</span>    };
+<span data-nosnippet>2265</span>    <span class="kw">let </span>multiply = |x, k: u32| {
+<span data-nosnippet>2266</span>        montgomery_simd::montgomery_mul_256_fixed(
+<span data-nosnippet>2267</span>            x,
+<span data-nosnippet>2268</span>            _mm256_set1_epi32(k <span class="kw">as </span>i32),
+<span data-nosnippet>2269</span>            _mm256_set1_epi32(k.wrapping_mul(M::R) <span class="kw">as </span>i32),
+<span data-nosnippet>2270</span>            modulus,
+<span data-nosnippet>2271</span>        )
+<span data-nosnippet>2272</span>    };
+<span data-nosnippet>2273</span>    <span class="kw">let </span>dim = w.ilog2() <span class="kw">as </span>usize;
+<span data-nosnippet>2274</span>    <span class="kw">let </span>half = a.len() / <span class="number">16</span>;
+<span data-nosnippet>2275</span>    <span class="kw">let </span>stages = |inverse: bool, negacyclic: bool| {
+<span data-nosnippet>2276</span>        <span class="kw">let </span>powers = <span class="kw">if </span>inverse {
+<span data-nosnippet>2277</span>            <span class="kw-2">&amp;</span>M::INFO.inv_root
+<span data-nosnippet>2278</span>        } <span class="kw">else </span>{
+<span data-nosnippet>2279</span>            <span class="kw-2">&amp;</span>M::INFO.root
+<span data-nosnippet>2280</span>        };
+<span data-nosnippet>2281</span>        <span class="kw">for </span>t <span class="kw">in </span><span class="number">0</span>..dim / <span class="number">2 </span>{
+<span data-nosnippet>2282</span>            <span class="kw">let </span>log = <span class="kw">if </span>inverse {
+<span data-nosnippet>2283</span>                dim - <span class="number">2 </span>* t - <span class="number">2
+<span data-nosnippet>2284</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>2285</span>                <span class="number">2 </span>* t + dim % <span class="number">2
+<span data-nosnippet>2286</span>            </span>};
+<span data-nosnippet>2287</span>            <span class="kw">if </span>SHIFT &amp;&amp; log == <span class="number">0 </span>{
+<span data-nosnippet>2288</span>                <span class="kw">continue</span>;
+<span data-nosnippet>2289</span>            }
+<span data-nosnippet>2290</span>            <span class="kw">let </span>groups = <span class="number">1 </span>&lt;&lt; log;
+<span data-nosnippet>2291</span>            <span class="kw">let </span>q = half / (<span class="number">2 </span>* groups);
+<span data-nosnippet>2292</span>            <span class="kw">if </span>wide &amp;&amp; q &gt; <span class="number">1 </span>|| q &gt; <span class="number">8 </span>{
+<span data-nosnippet>2293</span>                <span class="kw">let </span>(x, y) = <span class="kw">if </span>negacyclic {
+<span data-nosnippet>2294</span>                    (powers[log + <span class="number">3</span>], powers[log + <span class="number">2</span>])
+<span data-nosnippet>2295</span>                } <span class="kw">else </span>{
+<span data-nosnippet>2296</span>                    (M::N1, M::N1)
+<span data-nosnippet>2297</span>                };
+<span data-nosnippet>2298</span>                <span class="kw">let </span>z = M::mod_mul(x, y);
+<span data-nosnippet>2299</span>                <span class="kw">let </span><span class="kw-2">mut </span>root = _mm256_setr_epi32(
+<span data-nosnippet>2300</span>                    x <span class="kw">as </span>i32,
+<span data-nosnippet>2301</span>                    <span class="number">0</span>,
+<span data-nosnippet>2302</span>                    y <span class="kw">as </span>i32,
+<span data-nosnippet>2303</span>                    <span class="number">0</span>,
+<span data-nosnippet>2304</span>                    (<span class="kw">if </span>inverse { z } <span class="kw">else </span>{ M::MOD - z }) <span class="kw">as </span>i32,
+<span data-nosnippet>2305</span>                    <span class="number">0</span>,
+<span data-nosnippet>2306</span>                    <span class="number">0</span>,
+<span data-nosnippet>2307</span>                    <span class="number">0</span>,
+<span data-nosnippet>2308</span>                );
+<span data-nosnippet>2309</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..groups {
+<span data-nosnippet>2310</span>                    <span class="kw">let </span>addr = p.add(i * <span class="number">32 </span>* q);
+<span data-nosnippet>2311</span>                    <span class="kw">if </span>!wide {
+<span data-nosnippet>2312</span>                        <span class="kw">if </span>inverse {
+<span data-nosnippet>2313</span>                            intt_butterfly_avx2::&lt;M, <span class="number">0</span>&gt;(addr, q, root, M::N1, <span class="bool-val">false</span>, <span class="bool-val">false</span>);
+<span data-nosnippet>2314</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>2315</span>                            ntt_butterfly_avx2::&lt;M, <span class="bool-val">false</span>&gt;(addr, q, root);
+<span data-nosnippet>2316</span>                        }
+<span data-nosnippet>2317</span>                    } <span class="kw">else if </span>inverse {
+<span data-nosnippet>2318</span>                        intt_butterfly_avx512::&lt;M, <span class="number">0</span>&gt;(addr, q, root, M::N1, <span class="bool-val">false</span>, <span class="bool-val">false</span>);
+<span data-nosnippet>2319</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>2320</span>                        ntt_butterfly_avx512::&lt;M, <span class="bool-val">false</span>&gt;(addr, q, root);
+<span data-nosnippet>2321</span>                    }
+<span data-nosnippet>2322</span>                    root = update_root_avx2(
+<span data-nosnippet>2323</span>                        root,
+<span data-nosnippet>2324</span>                        packed_rate_avx2::&lt;M&gt;((!i).trailing_zeros() <span class="kw">as </span>usize, inverse),
+<span data-nosnippet>2325</span>                        modulus,
+<span data-nosnippet>2326</span>                    );
+<span data-nosnippet>2327</span>                }
+<span data-nosnippet>2328</span>                <span class="kw">continue</span>;
+<span data-nosnippet>2329</span>            }
+<span data-nosnippet>2330</span>            <span class="kw">let </span>start = <span class="kw">if </span>negacyclic { groups } <span class="kw">else </span>{ <span class="number">0 </span>};
+<span data-nosnippet>2331</span>            <span class="kw">if </span>inverse {
+<span data-nosnippet>2332</span>                <span class="highlight focus">row_stage::&lt;M, <span class="bool-val">true</span>&gt;</span>(p, <span class="number">2 </span>* half, q, ir, start);
+<span data-nosnippet>2333</span>            } <span class="kw">else </span>{
+<span data-nosnippet>2334</span>                <span class="highlight">row_stage::&lt;M, <span class="bool-val">false</span>&gt;</span>(p, <span class="number">2 </span>* half, q, fr, start);
+<span data-nosnippet>2335</span>            }
+<span data-nosnippet>2336</span>        }
+<span data-nosnippet>2337</span>    };
+<span data-nosnippet>2338</span>    <span class="kw">let </span>small = |width: usize, rev: bool, coset: bool| {
+<span data-nosnippet>2339</span>        <span class="kw">let </span>tab = <span class="kw">if </span>rev { ir } <span class="kw">else </span>{ fr };
+<span data-nosnippet>2340</span>        <span class="kw">let </span>len = a.len() / <span class="number">8</span>;
+<span data-nosnippet>2341</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..len {
+<span data-nosnippet>2342</span>            <span class="kw">let </span>u = load_block_avx2(p, i);
+<span data-nosnippet>2343</span>            <span class="kw">let </span>(x, y) = <span class="kw">if </span>width == <span class="number">4 </span>{
+<span data-nosnippet>2344</span>                (
+<span data-nosnippet>2345</span>                    _mm256_permute2x128_si256::&lt;<span class="number">0</span>&gt;(u, u),
+<span data-nosnippet>2346</span>                    _mm256_permute2x128_si256::&lt;<span class="number">0x11</span>&gt;(u, u),
+<span data-nosnippet>2347</span>                )
+<span data-nosnippet>2348</span>            } <span class="kw">else </span>{
+<span data-nosnippet>2349</span>                (
+<span data-nosnippet>2350</span>                    _mm256_permute4x64_epi64::&lt;<span class="number">0xa0</span>&gt;(u),
+<span data-nosnippet>2351</span>                    _mm256_permute4x64_epi64::&lt;<span class="number">0xf5</span>&gt;(u),
+<span data-nosnippet>2352</span>                )
+<span data-nosnippet>2353</span>            };
+<span data-nosnippet>2354</span>            <span class="kw">let </span>idx = <span class="kw">if </span>coset { len + i } <span class="kw">else </span>{ i };
+<span data-nosnippet>2355</span>            <span class="kw">let </span>factor = |k: usize| {
+<span data-nosnippet>2356</span>                <span class="kw">if </span>width == <span class="number">4 </span>{
+<span data-nosnippet>2357</span>                    _mm256_set1_epi32(tab[idx][k] <span class="kw">as </span>i32)
+<span data-nosnippet>2358</span>                } <span class="kw">else </span>{
+<span data-nosnippet>2359</span>                    _mm256_set_m128i(
+<span data-nosnippet>2360</span>                        _mm_set1_epi32(tab[<span class="number">2 </span>* idx + <span class="number">1</span>][k] <span class="kw">as </span>i32),
+<span data-nosnippet>2361</span>                        _mm_set1_epi32(tab[<span class="number">2 </span>* idx][k] <span class="kw">as </span>i32),
+<span data-nosnippet>2362</span>                    )
+<span data-nosnippet>2363</span>                }
+<span data-nosnippet>2364</span>            };
+<span data-nosnippet>2365</span>            <span class="kw">let </span>prod = |x| shoup_mul_256(x, factor(<span class="number">0</span>), factor(<span class="number">1</span>), modulus);
+<span data-nosnippet>2366</span>            <span class="kw">let </span>(l, h) = <span class="kw">if </span>rev {
+<span data-nosnippet>2367</span>                (
+<span data-nosnippet>2368</span>                    montgomery_simd::add_mod_256(x, y, modulus2),
+<span data-nosnippet>2369</span>                    prod(lazy_sub_avx2(x, y, modulus2)),
+<span data-nosnippet>2370</span>                )
+<span data-nosnippet>2371</span>            } <span class="kw">else </span>{
+<span data-nosnippet>2372</span>                <span class="kw">let </span>x = shrink_avx2(x, modulus2);
+<span data-nosnippet>2373</span>                <span class="kw">let </span>y = prod(y);
+<span data-nosnippet>2374</span>                (_mm256_add_epi32(x, y), lazy_sub_avx2(x, y, modulus2))
+<span data-nosnippet>2375</span>            };
+<span data-nosnippet>2376</span>            store_block_avx2(
+<span data-nosnippet>2377</span>                p,
+<span data-nosnippet>2378</span>                i,
+<span data-nosnippet>2379</span>                <span class="kw">if </span>width == <span class="number">4 </span>{
+<span data-nosnippet>2380</span>                    _mm256_blend_epi32::&lt;<span class="number">0xf0</span>&gt;(l, h)
+<span data-nosnippet>2381</span>                } <span class="kw">else </span>{
+<span data-nosnippet>2382</span>                    _mm256_blend_epi32::&lt;<span class="number">0xcc</span>&gt;(l, h)
+<span data-nosnippet>2383</span>                },
+<span data-nosnippet>2384</span>            );
+<span data-nosnippet>2385</span>        }
+<span data-nosnippet>2386</span>    };
+<span data-nosnippet>2387</span>    <span class="kw">if </span>SHIFT || INVERSE {
+<span data-nosnippet>2388</span>        <span class="kw">if </span>h == <span class="number">2 </span>{
+<span data-nosnippet>2389</span>            small(<span class="number">2</span>, <span class="bool-val">true</span>, SHIFT &amp;&amp; INVERSE);
+<span data-nosnippet>2390</span>        }
+<span data-nosnippet>2391</span>        <span class="kw">if </span>h &lt; <span class="number">8 </span>{
+<span data-nosnippet>2392</span>            small(<span class="number">4</span>, <span class="bool-val">true</span>, SHIFT &amp;&amp; INVERSE);
+<span data-nosnippet>2393</span>        }
+<span data-nosnippet>2394</span>    }
+<span data-nosnippet>2395</span>    <span class="kw">if </span>SHIFT {
+<span data-nosnippet>2396</span>        stages(<span class="bool-val">true</span>, INVERSE);
+<span data-nosnippet>2397</span>        <span class="kw">let </span>roots = <span class="kw">if </span>INVERSE {
+<span data-nosnippet>2398</span>            <span class="kw-2">&amp;</span>M::INFO.inv_root
+<span data-nosnippet>2399</span>        } <span class="kw">else </span>{
+<span data-nosnippet>2400</span>            <span class="kw-2">&amp;</span>M::INFO.root
+<span data-nosnippet>2401</span>        };
+<span data-nosnippet>2402</span>        <span class="kw">let </span>angle = M::mod_mul(scale, roots[<span class="number">2</span>]);
+<span data-nosnippet>2403</span>        <span class="kw">let </span>pair = |i, stride, x, y| {
+<span data-nosnippet>2404</span>            store_block_avx2(p, i, _mm256_add_epi32(x, y));
+<span data-nosnippet>2405</span>            store_block_avx2(p, i + stride, lazy_sub_avx2(x, y, modulus2));
+<span data-nosnippet>2406</span>        };
+<span data-nosnippet>2407</span>        <span class="kw">let </span>diff = |x, y| lazy_sub_avx2(x, y, modulus2);
+<span data-nosnippet>2408</span>        <span class="kw">if </span>dim % <span class="number">2 </span>== <span class="number">1 </span>{
+<span data-nosnippet>2409</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..half {
+<span data-nosnippet>2410</span>                <span class="kw">let </span>x = load_block_avx2(p, i);
+<span data-nosnippet>2411</span>                <span class="kw">let </span>y = load_block_avx2(p, i + half);
+<span data-nosnippet>2412</span>                pair(
+<span data-nosnippet>2413</span>                    i,
+<span data-nosnippet>2414</span>                    half,
+<span data-nosnippet>2415</span>                    multiply(_mm256_add_epi32(x, y), scale),
+<span data-nosnippet>2416</span>                    multiply(diff(x, y), angle),
+<span data-nosnippet>2417</span>                );
+<span data-nosnippet>2418</span>            }
+<span data-nosnippet>2419</span>        } <span class="kw">else </span>{
+<span data-nosnippet>2420</span>            <span class="kw">let </span>quarter = half / <span class="number">2</span>;
+<span data-nosnippet>2421</span>            <span class="kw">let </span>mix = M::mod_mul(M::mod_add(scale, angle), roots[<span class="number">3</span>]);
+<span data-nosnippet>2422</span>            <span class="kw">let </span>add = |x, y| montgomery_simd::add_mod_256(x, y, modulus2);
+<span data-nosnippet>2423</span>            <span class="kw">let </span>sub = |x, y| montgomery_simd::sub_mod_256(x, y, modulus2);
+<span data-nosnippet>2424</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..quarter {
+<span data-nosnippet>2425</span>                <span class="kw">let </span>[x, y, u, v] = std::array::from_fn(|j| load_block_avx2(p, i + j * quarter));
+<span data-nosnippet>2426</span>                <span class="kw">let </span>(b, d) = (sub(x, y), sub(u, v));
+<span data-nosnippet>2427</span>                <span class="kw">let </span>(s, t) = (add(x, y), add(u, v));
+<span data-nosnippet>2428</span>                <span class="kw">let </span>c = multiply(_mm256_add_epi32(s, t), scale);
+<span data-nosnippet>2429</span>                <span class="kw">let </span>z = multiply(diff(s, t), angle);
+<span data-nosnippet>2430</span>                <span class="kw">let </span>(l, r) = <span class="kw">if </span>INVERSE {
+<span data-nosnippet>2431</span>                    (_mm256_add_epi32(b, d), diff(d, b))
+<span data-nosnippet>2432</span>                } <span class="kw">else </span>{
+<span data-nosnippet>2433</span>                    (diff(b, d), _mm256_add_epi32(b, d))
+<span data-nosnippet>2434</span>                };
+<span data-nosnippet>2435</span>                pair(i, quarter, add(c, z), multiply(l, mix));
+<span data-nosnippet>2436</span>                pair(i + half, quarter, sub(c, z), multiply(r, mix));
+<span data-nosnippet>2437</span>            }
+<span data-nosnippet>2438</span>        }
+<span data-nosnippet>2439</span>        stages(<span class="bool-val">false</span>, !INVERSE);
+<span data-nosnippet>2440</span>    } <span class="kw">else </span>{
+<span data-nosnippet>2441</span>        <span class="kw">if </span>INVERSE {
+<span data-nosnippet>2442</span>            stages(<span class="bool-val">true</span>, <span class="bool-val">false</span>);
+<span data-nosnippet>2443</span>        }
+<span data-nosnippet>2444</span>        <span class="kw">if </span>dim % <span class="number">2 </span>== <span class="number">1 </span>{
+<span data-nosnippet>2445</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..half {
+<span data-nosnippet>2446</span>                <span class="kw">let </span>x = load_block_avx2(p, i);
+<span data-nosnippet>2447</span>                <span class="kw">let </span>y = load_block_avx2(p, i + half);
+<span data-nosnippet>2448</span>                store_block_avx2(p, i, montgomery_simd::add_mod_256(x, y, modulus2));
+<span data-nosnippet>2449</span>                store_block_avx2(p, i + half, montgomery_simd::sub_mod_256(x, y, modulus2));
+<span data-nosnippet>2450</span>            }
+<span data-nosnippet>2451</span>        }
+<span data-nosnippet>2452</span>        <span class="kw">if </span>!INVERSE {
+<span data-nosnippet>2453</span>            stages(<span class="bool-val">false</span>, <span class="bool-val">false</span>);
+<span data-nosnippet>2454</span>        }
+<span data-nosnippet>2455</span>    }
+<span data-nosnippet>2456</span>    <span class="kw">if </span>SHIFT || !INVERSE {
+<span data-nosnippet>2457</span>        <span class="kw">if </span>h &lt; <span class="number">8 </span>{
+<span data-nosnippet>2458</span>            small(<span class="number">4</span>, <span class="bool-val">false</span>, SHIFT &amp;&amp; !INVERSE);
+<span data-nosnippet>2459</span>        }
+<span data-nosnippet>2460</span>        <span class="kw">if </span>h == <span class="number">2 </span>{
+<span data-nosnippet>2461</span>            small(<span class="number">2</span>, <span class="bool-val">false</span>, SHIFT &amp;&amp; !INVERSE);
+<span data-nosnippet>2462</span>        }
+<span data-nosnippet>2463</span>    }
+<span data-nosnippet>2464</span>    <span class="kw">if </span>SHIFT &amp;&amp; INVERSE &amp;&amp; h &gt;= <span class="number">64 </span>&amp;&amp; h &lt; a.len() / <span class="number">16 </span>{
+<span data-nosnippet>2465</span>        <span class="kw">let </span><span class="kw-2">mut </span>tile = [_mm256_setzero_si256(); <span class="number">8</span>];
+<span data-nosnippet>2466</span>        <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..a.len()).step_by(<span class="number">8 </span>* h) {
+<span data-nosnippet>2467</span>            <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..h).step_by(<span class="number">8</span>) {
+<span data-nosnippet>2468</span>                transpose_eight(p.add(i + j), h, tile.as_mut_ptr().cast(), <span class="number">8</span>);
+<span data-nosnippet>2469</span>                <span class="kw">let </span>q = dst.add(i + j * <span class="number">8</span>);
+<span data-nosnippet>2470</span>                <span class="kw">for </span>(k, x) <span class="kw">in </span>tile.iter().enumerate() {
+<span data-nosnippet>2471</span>                    <span class="kw">let </span>y = load_block_avx2(q, k);
+<span data-nosnippet>2472</span>                    store_block_avx2(
+<span data-nosnippet>2473</span>                        q,
+<span data-nosnippet>2474</span>                        k,
+<span data-nosnippet>2475</span>                        montgomery_simd::sub_mod_256(
+<span data-nosnippet>2476</span>                            y,
+<span data-nosnippet>2477</span>                            normalize_avx2(<span class="kw-2">*</span>x, modulus, modulus2),
+<span data-nosnippet>2478</span>                            modulus,
+<span data-nosnippet>2479</span>                        ),
+<span data-nosnippet>2480</span>                    );
+<span data-nosnippet>2481</span>                }
+<span data-nosnippet>2482</span>            }
+<span data-nosnippet>2483</span>        }
+<span data-nosnippet>2484</span>        <span class="kw">return</span>;
+<span data-nosnippet>2485</span>    }
+<span data-nosnippet>2486</span>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..half * <span class="number">2 </span>{
+<span data-nosnippet>2487</span>        <span class="kw">let </span>u = load_block_avx2(p, i);
+<span data-nosnippet>2488</span>        <span class="kw">if </span>SHIFT &amp;&amp; INVERSE {
+<span data-nosnippet>2489</span>            <span class="kw">let </span>y = load_block_avx2(dst, i);
+<span data-nosnippet>2490</span>            store_block_avx2(
+<span data-nosnippet>2491</span>                dst,
+<span data-nosnippet>2492</span>                i,
+<span data-nosnippet>2493</span>                montgomery_simd::sub_mod_256(y, normalize_avx2(u, modulus, modulus2), modulus),
+<span data-nosnippet>2494</span>            );
+<span data-nosnippet>2495</span>            <span class="kw">continue</span>;
+<span data-nosnippet>2496</span>        }
+<span data-nosnippet>2497</span>        store_block_avx2(
+<span data-nosnippet>2498</span>            p,
+<span data-nosnippet>2499</span>            i,
+<span data-nosnippet>2500</span>            <span class="kw">if </span>INVERSE &amp;&amp; !SHIFT {
+<span data-nosnippet>2501</span>                shrink_avx2(multiply(u, scale), modulus)
+<span data-nosnippet>2502</span>            } <span class="kw">else </span>{
+<span data-nosnippet>2503</span>                normalize_avx2(u, modulus, modulus2)
+<span data-nosnippet>2504</span>            },
+<span data-nosnippet>2505</span>        );
+<span data-nosnippet>2506</span>    }
+<span data-nosnippet>2507</span>}</code></pre></div></div></div></section></div></main></body></html>

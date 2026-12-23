@@ -83,7 +83,7 @@
     width: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     root: <a class="struct" href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html" title="struct core::core_arch::x86::__m256i">__m256i</a>,
 )<div class="where">where
-    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[76,76],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#505&#34;,&#34;line 505&#34;],[[124,124],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#553&#34;,&#34;line 553&#34;],[[159,159],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#588&#34;,&#34;line 588&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#505">line 505</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>429</span><span class="kw">unsafe fn </span>ntt_blocks_avx2&lt;M, <span class="kw">const </span>REFLECT: bool, <span class="kw">const </span>NEGACYCLIC: bool, <span class="kw">const </span>STRIDE: usize&gt;(
+    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[78,78],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#507&#34;,&#34;line 507&#34;],[[126,126],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#555&#34;,&#34;line 555&#34;],[[160,160],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#589&#34;,&#34;line 589&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#507">line 507</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>429</span><span class="kw">unsafe fn </span>ntt_blocks_avx2&lt;M, <span class="kw">const </span>REFLECT: bool, <span class="kw">const </span>NEGACYCLIC: bool, <span class="kw">const </span>STRIDE: usize&gt;(
 <span data-nosnippet>430</span>    a: <span class="kw-2">*mut </span>u32,
 <span data-nosnippet>431</span>    n: usize,
 <span data-nosnippet>432</span>    input_len: <span class="prelude-ty">Option</span>&lt;usize&gt;,
@@ -113,184 +113,185 @@
 <span data-nosnippet>456</span>    <span class="kw">if </span>NEGACYCLIC {
 <span data-nosnippet>457</span>        upper_roots::&lt;M, STRIDE&gt;(<span class="kw-2">&amp;mut </span>roots, log_n, <span class="prelude-val">None</span>);
 <span data-nosnippet>458</span>    }
-<span data-nosnippet>459</span>    <span class="kw">let </span>nn = n &gt;&gt; (log_n &amp; <span class="number">1</span>);
-<span data-nosnippet>460</span>    <span class="kw">let </span>tile_len = n.min(<span class="number">64</span>);
-<span data-nosnippet>461</span>    <span class="kw">let </span><span class="kw-2">mut </span>stage_log = log_n &amp; !<span class="number">1</span>;
-<span data-nosnippet>462</span>    <span class="kw">if </span>nn != n
-<span data-nosnippet>463</span>        &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(input_len) = input_len
-<span data-nosnippet>464</span>    {
-<span data-nosnippet>465</span>        <span class="kw">if </span>input_len &lt;= nn &lt;&lt; <span class="number">3 </span>{
-<span data-nosnippet>466</span>            radix8_avx2::&lt;M&gt;(a, nn / <span class="number">4</span>);
-<span data-nosnippet>467</span>            stage_log -= <span class="number">2</span>;
-<span data-nosnippet>468</span>        } <span class="kw">else </span>{
-<span data-nosnippet>469</span>            <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>470</span>            <span class="kw">while </span>i &lt; nn {
-<span data-nosnippet>471</span>                <span class="kw">let </span>x0 = load_block_avx2(a, i);
-<span data-nosnippet>472</span>                <span class="kw">let </span>x1 = load_block_avx2(a, nn + i);
-<span data-nosnippet>473</span>                <span class="kw">let </span>x1 = <span class="kw">if </span>NEGACYCLIC {
-<span data-nosnippet>474</span>                    montgomery_simd::montgomery_mul_256_fixed(x1, imag, imag_r, modulus)
-<span data-nosnippet>475</span>                } <span class="kw">else </span>{
-<span data-nosnippet>476</span>                    x1
-<span data-nosnippet>477</span>                };
-<span data-nosnippet>478</span>                store_block_avx2(a, i, montgomery_simd::add_mod_256(x0, x1, modulus2));
-<span data-nosnippet>479</span>                store_block_avx2(a, nn + i, lazy_sub_avx2(x0, x1, modulus2));
-<span data-nosnippet>480</span>                i += <span class="number">1</span>;
-<span data-nosnippet>481</span>            }
-<span data-nosnippet>482</span>        }
-<span data-nosnippet>483</span>    } <span class="kw">else if </span>input_len.is_some_and(|len| len &lt;= n &lt;&lt; <span class="number">2</span>) {
-<span data-nosnippet>484</span>        <span class="kw">let </span>quarter = n &gt;&gt; <span class="number">2</span>;
-<span data-nosnippet>485</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
-<span data-nosnippet>486</span>        <span class="kw">while </span>i &lt; quarter {
-<span data-nosnippet>487</span>            <span class="kw">let </span>x0 = load_block_avx2(a, i);
-<span data-nosnippet>488</span>            <span class="kw">let </span>x1 = load_block_avx2(a, quarter + i);
-<span data-nosnippet>489</span>            <span class="kw">let </span>x3 = montgomery_simd::montgomery_mul_256_fixed(x1, imag, imag_r, modulus);
-<span data-nosnippet>490</span>            store_block_avx2(a, i, _mm256_add_epi32(x0, x1));
-<span data-nosnippet>491</span>            store_block_avx2(a, quarter + i, lazy_sub_avx2(x0, x1, modulus2));
-<span data-nosnippet>492</span>            store_block_avx2(a, <span class="number">2 </span>* quarter + i, _mm256_add_epi32(x0, x3));
-<span data-nosnippet>493</span>            store_block_avx2(a, <span class="number">3 </span>* quarter + i, lazy_sub_avx2(x0, x3, modulus2));
-<span data-nosnippet>494</span>            i += <span class="number">1</span>;
-<span data-nosnippet>495</span>        }
-<span data-nosnippet>496</span>        stage_log -= <span class="number">2</span>;
-<span data-nosnippet>497</span>    }
-<span data-nosnippet>498</span>    <span class="kw">if </span>stage_log == <span class="number">0 </span>{
-<span data-nosnippet>499</span>        <span class="kw">return</span>;
-<span data-nosnippet>500</span>    }
-<span data-nosnippet>501</span>    <span class="kw">let </span>max_stage_log = stage_log;
-<span data-nosnippet>502</span>    <span class="kw">while </span>stage_log &gt;= <span class="number">2 </span>+ STRIDE.trailing_zeros() <span class="kw">as </span>usize {
-<span data-nosnippet>503</span>        <span class="kw">let </span>quarter = <span class="number">1 </span>&lt;&lt; (stage_log - <span class="number">2</span>);
-<span data-nosnippet>504</span>        <span class="kw">if </span>REFLECT {
-<span data-nosnippet>505</span>            <span class="highlight focus">reflected_butterfly::&lt;M, <span class="bool-val">true</span>&gt;</span>(a, reflected, quarter, width, initial_root);
-<span data-nosnippet>506</span>        }
-<span data-nosnippet>507</span>        <span class="kw">if </span>NEGACYCLIC {
-<span data-nosnippet>508</span>            <span class="kw">if </span>stage_log &lt;= <span class="number">6 </span>{
-<span data-nosnippet>509</span>                <span class="kw">break</span>;
-<span data-nosnippet>510</span>            }
-<span data-nosnippet>511</span>            <span class="kw">let </span>root = <span class="kw-2">&amp;mut </span>roots[(stage_log - <span class="number">2</span>) / <span class="number">2</span>];
-<span data-nosnippet>512</span>            <span class="kw">if </span>wide {
-<span data-nosnippet>513</span>                ntt_butterfly_avx512::&lt;M, <span class="bool-val">false</span>&gt;(a, quarter, <span class="kw-2">*</span>root);
-<span data-nosnippet>514</span>            } <span class="kw">else </span>{
-<span data-nosnippet>515</span>                ntt_butterfly_avx2::&lt;M, <span class="bool-val">false</span>&gt;(a, quarter, <span class="kw-2">*</span>root);
-<span data-nosnippet>516</span>            }
-<span data-nosnippet>517</span>            <span class="kw-2">*</span>root = update_root_avx2(<span class="kw-2">*</span>root, packed_rate_avx2::&lt;M&gt;(<span class="number">0</span>, <span class="bool-val">false</span>), modulus);
-<span data-nosnippet>518</span>        } <span class="kw">else if </span>wide &amp;&amp; quarter &gt; <span class="number">1 </span>{
-<span data-nosnippet>519</span>            ntt_butterfly_avx512::&lt;M, <span class="bool-val">true</span>&gt;(a, quarter, initial_root);
-<span data-nosnippet>520</span>        } <span class="kw">else </span>{
-<span data-nosnippet>521</span>            ntt_butterfly_avx2::&lt;M, <span class="bool-val">true</span>&gt;(a, quarter, initial_root);
-<span data-nosnippet>522</span>        }
-<span data-nosnippet>523</span>        <span class="kw">if </span>REFLECT {
-<span data-nosnippet>524</span>            reflect_group::&lt;M, <span class="bool-val">true</span>&gt;(a, reflected, quarter, width);
-<span data-nosnippet>525</span>        }
-<span data-nosnippet>526</span>        stage_log -= <span class="number">2</span>;
-<span data-nosnippet>527</span>    }
-<span data-nosnippet>528</span>    stage_log = max_stage_log.min(<span class="number">6</span>);
-<span data-nosnippet>529</span>    <span class="kw">let </span><span class="kw-2">mut </span>tile = <span class="number">0</span>;
-<span data-nosnippet>530</span>    <span class="kw">while </span>tile &lt; n {
-<span data-nosnippet>531</span>        <span class="kw">let </span>base = a.add(tile &lt;&lt; <span class="number">3</span>);
-<span data-nosnippet>532</span>        <span class="kw">let </span><span class="kw-2">mut </span>group_len = <span class="number">1usize </span>&lt;&lt; stage_log;
-<span data-nosnippet>533</span>        <span class="kw">let </span><span class="kw-2">mut </span>quarter = group_len &gt;&gt; <span class="number">2</span>;
-<span data-nosnippet>534</span>        <span class="kw">while </span>quarter &gt; <span class="number">1 </span>{
-<span data-nosnippet>535</span>            <span class="kw">let </span>root_slot = (stage_log - <span class="number">2</span>) &gt;&gt; <span class="number">1</span>;
-<span data-nosnippet>536</span>            <span class="kw">let </span><span class="kw-2">mut </span>root = roots[root_slot];
-<span data-nosnippet>537</span>            <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="kw">if </span>tile == <span class="number">0 </span>&amp;&amp; (!NEGACYCLIC || stage_log &gt; <span class="number">6</span>) {
-<span data-nosnippet>538</span>                group_len
-<span data-nosnippet>539</span>            } <span class="kw">else </span>{
-<span data-nosnippet>540</span>                <span class="number">0
-<span data-nosnippet>541</span>            </span>};
-<span data-nosnippet>542</span>            <span class="kw">let </span><span class="kw-2">mut </span>group = (tile + i) &gt;&gt; stage_log;
-<span data-nosnippet>543</span>            <span class="kw">while </span>i &lt; tile_len {
-<span data-nosnippet>544</span>                <span class="kw">let </span>current = root;
-<span data-nosnippet>545</span>                root = update_root_avx2(
-<span data-nosnippet>546</span>                    root,
-<span data-nosnippet>547</span>                    packed_rate_avx2::&lt;M&gt;((!group).trailing_zeros() <span class="kw">as </span>usize, <span class="bool-val">false</span>),
-<span data-nosnippet>548</span>                    modulus,
-<span data-nosnippet>549</span>                );
-<span data-nosnippet>550</span>                <span class="kw">let </span>base = base.add(i &lt;&lt; <span class="number">3</span>);
-<span data-nosnippet>551</span>                <span class="kw">if </span>REFLECT {
-<span data-nosnippet>552</span>                    <span class="kw">let </span>out = reflected.add((tile + i) &lt;&lt; <span class="number">3</span>);
-<span data-nosnippet>553</span>                    <span class="highlight">reflected_butterfly::&lt;M, <span class="bool-val">false</span>&gt;</span>(base, out, quarter, width, current);
-<span data-nosnippet>554</span>                }
-<span data-nosnippet>555</span>                <span class="kw">if </span>wide {
-<span data-nosnippet>556</span>                    ntt_butterfly_avx512::&lt;M, <span class="bool-val">false</span>&gt;(base, quarter, current);
-<span data-nosnippet>557</span>                } <span class="kw">else </span>{
-<span data-nosnippet>558</span>                    ntt_butterfly_avx2::&lt;M, <span class="bool-val">false</span>&gt;(base, quarter, current);
-<span data-nosnippet>559</span>                }
-<span data-nosnippet>560</span>                <span class="kw">if </span>REFLECT {
-<span data-nosnippet>561</span>                    <span class="kw">let </span>out = reflected.add((tile + i) &lt;&lt; <span class="number">3</span>);
-<span data-nosnippet>562</span>                    reflect_group::&lt;M, <span class="bool-val">true</span>&gt;(base, out, quarter, width);
-<span data-nosnippet>563</span>                }
-<span data-nosnippet>564</span>                i += group_len;
-<span data-nosnippet>565</span>                group += <span class="number">1</span>;
-<span data-nosnippet>566</span>            }
-<span data-nosnippet>567</span>            roots[root_slot] = root;
-<span data-nosnippet>568</span>            group_len = quarter;
-<span data-nosnippet>569</span>            quarter &gt;&gt;= <span class="number">2</span>;
-<span data-nosnippet>570</span>            stage_log -= <span class="number">2</span>;
-<span data-nosnippet>571</span>        }
-<span data-nosnippet>572</span>        <span class="comment">// A row of 32 lanes spans a whole radix-four group. Its entries
-<span data-nosnippet>573</span>        // belong to independent polynomials and must not be mixed.
-<span data-nosnippet>574</span>        </span><span class="kw">if </span>STRIDE == <span class="number">4 </span>{
-<span data-nosnippet>575</span>            <span class="kw">for </span>j <span class="kw">in </span>tile..tile + tile_len {
-<span data-nosnippet>576</span>                <span class="kw">let </span>y = normalize_avx2(load_block_avx2(a, j), modulus, modulus2);
-<span data-nosnippet>577</span>                store_block_avx2(a, j, y);
-<span data-nosnippet>578</span>            }
-<span data-nosnippet>579</span>        } <span class="kw">else </span>{
-<span data-nosnippet>580</span>            <span class="comment">// Final-stage roots are used once; skip precomputing root*R.
-<span data-nosnippet>581</span>            </span><span class="kw">let </span>r = _mm256_set1_epi32(M::R <span class="kw">as </span>i32);
-<span data-nosnippet>582</span>            <span class="kw">let </span>store = |i, y| store_block_avx2(a, i, normalize_avx2(y, modulus, modulus2));
-<span data-nosnippet>583</span>            <span class="kw">let </span><span class="kw-2">mut </span>root = roots[<span class="number">0</span>];
-<span data-nosnippet>584</span>            <span class="kw">let </span><span class="kw-2">mut </span>i = tile + <span class="kw">if </span>tile == <span class="number">0 </span>&amp;&amp; !NEGACYCLIC { <span class="number">4 </span>} <span class="kw">else </span>{ <span class="number">0 </span>};
-<span data-nosnippet>585</span>            <span class="kw">while </span>i &lt; tile + tile_len {
-<span data-nosnippet>586</span>                <span class="kw">if </span>REFLECT {
-<span data-nosnippet>587</span>                    <span class="kw">let </span>out = reflected.add(i &lt;&lt; <span class="number">3</span>);
-<span data-nosnippet>588</span>                    <span class="highlight">reflected_butterfly::&lt;M, <span class="bool-val">false</span>&gt;</span>(a.add(i &lt;&lt; <span class="number">3</span>), out, <span class="number">1</span>, width, root);
-<span data-nosnippet>589</span>                    <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
-<span data-nosnippet>590</span>                        <span class="kw">let </span>v = load_block_avx2(out, j);
-<span data-nosnippet>591</span>                        store_block_avx2(out, j, normalize_avx2(v, modulus, modulus2));
-<span data-nosnippet>592</span>                    }
-<span data-nosnippet>593</span>                }
-<span data-nosnippet>594</span>                <span class="kw">let </span>r1 =
-<span data-nosnippet>595</span>                    _mm256_permutevar8x32_epi32(root, _mm256_setr_epi32(<span class="number">0</span>, <span class="number">2</span>, <span class="number">0</span>, <span class="number">4</span>, <span class="number">0</span>, <span class="number">2</span>, <span class="number">0</span>, <span class="number">4</span>));
-<span data-nosnippet>596</span>                root = update_root_avx2(
-<span data-nosnippet>597</span>                    root,
-<span data-nosnippet>598</span>                    packed_rate_avx2::&lt;M&gt;((!(i &gt;&gt; <span class="number">2</span>)).trailing_zeros() <span class="kw">as </span>usize, <span class="bool-val">false</span>),
-<span data-nosnippet>599</span>                    modulus,
-<span data-nosnippet>600</span>                );
-<span data-nosnippet>601</span>                <span class="kw">let </span>r2 = _mm256_shuffle_epi32::&lt;<span class="number">0x55</span>&gt;(r1);
-<span data-nosnippet>602</span>                <span class="kw">let </span>nr3 = _mm256_shuffle_epi32::&lt;<span class="number">0xff</span>&gt;(r1);
-<span data-nosnippet>603</span>                <span class="kw">let </span>x0 = load_block_avx2(a, i);
-<span data-nosnippet>604</span>                <span class="kw">let </span>x1 = load_block_avx2(a, i + <span class="number">1</span>);
-<span data-nosnippet>605</span>                <span class="kw">let </span>x2 = load_block_avx2(a, i + <span class="number">2</span>);
-<span data-nosnippet>606</span>                <span class="kw">let </span>x3 = load_block_avx2(a, i + <span class="number">3</span>);
-<span data-nosnippet>607</span>                <span class="kw">let </span>g1 = montgomery_simd::montgomery_mul_256(
-<span data-nosnippet>608</span>                    x1,
-<span data-nosnippet>609</span>                    _mm256_shuffle_epi32::&lt;<span class="number">0xa0</span>&gt;(r1),
-<span data-nosnippet>610</span>                    r,
-<span data-nosnippet>611</span>                    modulus,
-<span data-nosnippet>612</span>                );
-<span data-nosnippet>613</span>                <span class="kw">let </span>ng3 = montgomery_simd::montgomery_mul_256(x3, nr3, r, modulus);
-<span data-nosnippet>614</span>                <span class="kw">let </span>g2 = montgomery_simd::montgomery_mul_256(x2, r2, r, modulus);
-<span data-nosnippet>615</span>                <span class="kw">let </span>g0 = shrink_avx2(x0, modulus2);
-<span data-nosnippet>616</span>                <span class="kw">let </span>h3 = montgomery_simd::montgomery_mul_256_fixed(
-<span data-nosnippet>617</span>                    _mm256_add_epi32(g1, ng3),
-<span data-nosnippet>618</span>                    imag,
-<span data-nosnippet>619</span>                    imag_r,
-<span data-nosnippet>620</span>                    modulus,
-<span data-nosnippet>621</span>                );
-<span data-nosnippet>622</span>                <span class="kw">let </span>h1 = montgomery_simd::sub_mod_256(g1, ng3, modulus2);
-<span data-nosnippet>623</span>                <span class="kw">let </span>h0 = montgomery_simd::add_mod_256(g0, g2, modulus2);
-<span data-nosnippet>624</span>                <span class="kw">let </span>h2 = montgomery_simd::sub_mod_256(g0, g2, modulus2);
-<span data-nosnippet>625</span>                store(i, _mm256_add_epi32(h0, h1));
-<span data-nosnippet>626</span>                store(i + <span class="number">1</span>, lazy_sub_avx2(h0, h1, modulus2));
-<span data-nosnippet>627</span>                store(i + <span class="number">2</span>, _mm256_add_epi32(h2, h3));
-<span data-nosnippet>628</span>                store(<a href="../../../algebra/magma.rs.html#65">i</a> + <span class="number">3</span>, lazy_sub_avx2(h2, h3, modulus2));
-<span data-nosnippet>629</span>                i += <span class="number">4</span>;
-<span data-nosnippet>630</span>            }
-<span data-nosnippet>631</span>            roots[<span class="number">0</span>] = root;
-<span data-nosnippet>632</span>        }
-<span data-nosnippet>633</span>
-<span data-nosnippet>634</span>        tile += tile_len;
-<span data-nosnippet>635</span>        <span class="kw">if </span>tile &lt; n {
-<span data-nosnippet>636</span>            stage_log = (tile.trailing_zeros() <span class="kw">as </span>usize &amp; !<span class="number">1</span>).min(max_stage_log);
-<span data-nosnippet>637</span>        }
-<span data-nosnippet>638</span>    }
-<span data-nosnippet>639</span>}</code></pre></div></div></div></section></div></main></body></html>
+<span data-nosnippet>459</span>    <span class="comment">// The transform has n / STRIDE points. Each radix-four stage removes two bits.
+<span data-nosnippet>460</span>    </span><span class="kw">let </span>odd = STRIDE.trailing_zeros() <span class="kw">as </span>usize % <span class="number">2</span>;
+<span data-nosnippet>461</span>    <span class="kw">let </span>nn = n &gt;&gt; ((log_n ^ odd) &amp; <span class="number">1</span>);
+<span data-nosnippet>462</span>    <span class="kw">let </span>tile_len = n.min(<span class="number">64 </span>&gt;&gt; odd);
+<span data-nosnippet>463</span>    <span class="kw">let </span><span class="kw-2">mut </span>stage_log = nn.ilog2() <span class="kw">as </span>usize;
+<span data-nosnippet>464</span>    <span class="kw">if </span>nn != n
+<span data-nosnippet>465</span>        &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(input_len) = input_len
+<span data-nosnippet>466</span>    {
+<span data-nosnippet>467</span>        <span class="kw">if </span>input_len &lt;= nn &lt;&lt; <span class="number">3 </span>{
+<span data-nosnippet>468</span>            radix8_avx2::&lt;M&gt;(a, nn / <span class="number">4</span>);
+<span data-nosnippet>469</span>            stage_log -= <span class="number">2</span>;
+<span data-nosnippet>470</span>        } <span class="kw">else </span>{
+<span data-nosnippet>471</span>            <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<span data-nosnippet>472</span>            <span class="kw">while </span>i &lt; nn {
+<span data-nosnippet>473</span>                <span class="kw">let </span>x0 = load_block_avx2(a, i);
+<span data-nosnippet>474</span>                <span class="kw">let </span>x1 = load_block_avx2(a, nn + i);
+<span data-nosnippet>475</span>                <span class="kw">let </span>x1 = <span class="kw">if </span>NEGACYCLIC {
+<span data-nosnippet>476</span>                    montgomery_simd::montgomery_mul_256_fixed(x1, imag, imag_r, modulus)
+<span data-nosnippet>477</span>                } <span class="kw">else </span>{
+<span data-nosnippet>478</span>                    x1
+<span data-nosnippet>479</span>                };
+<span data-nosnippet>480</span>                store_block_avx2(a, i, montgomery_simd::add_mod_256(x0, x1, modulus2));
+<span data-nosnippet>481</span>                store_block_avx2(a, nn + i, lazy_sub_avx2(x0, x1, modulus2));
+<span data-nosnippet>482</span>                i += <span class="number">1</span>;
+<span data-nosnippet>483</span>            }
+<span data-nosnippet>484</span>        }
+<span data-nosnippet>485</span>    } <span class="kw">else if </span>input_len.is_some_and(|len| len &lt;= n &lt;&lt; <span class="number">2</span>) {
+<span data-nosnippet>486</span>        <span class="kw">let </span>quarter = n &gt;&gt; <span class="number">2</span>;
+<span data-nosnippet>487</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<span data-nosnippet>488</span>        <span class="kw">while </span>i &lt; quarter {
+<span data-nosnippet>489</span>            <span class="kw">let </span>x0 = load_block_avx2(a, i);
+<span data-nosnippet>490</span>            <span class="kw">let </span>x1 = load_block_avx2(a, quarter + i);
+<span data-nosnippet>491</span>            <span class="kw">let </span>x3 = montgomery_simd::montgomery_mul_256_fixed(x1, imag, imag_r, modulus);
+<span data-nosnippet>492</span>            store_block_avx2(a, i, _mm256_add_epi32(x0, x1));
+<span data-nosnippet>493</span>            store_block_avx2(a, quarter + i, lazy_sub_avx2(x0, x1, modulus2));
+<span data-nosnippet>494</span>            store_block_avx2(a, <span class="number">2 </span>* quarter + i, _mm256_add_epi32(x0, x3));
+<span data-nosnippet>495</span>            store_block_avx2(a, <span class="number">3 </span>* quarter + i, lazy_sub_avx2(x0, x3, modulus2));
+<span data-nosnippet>496</span>            i += <span class="number">1</span>;
+<span data-nosnippet>497</span>        }
+<span data-nosnippet>498</span>        stage_log -= <span class="number">2</span>;
+<span data-nosnippet>499</span>    }
+<span data-nosnippet>500</span>    <span class="kw">if </span>stage_log == <span class="number">0 </span>{
+<span data-nosnippet>501</span>        <span class="kw">return</span>;
+<span data-nosnippet>502</span>    }
+<span data-nosnippet>503</span>    <span class="kw">let </span>max_stage_log = stage_log;
+<span data-nosnippet>504</span>    <span class="kw">while </span>stage_log &gt;= <span class="number">2 </span>+ STRIDE.trailing_zeros() <span class="kw">as </span>usize {
+<span data-nosnippet>505</span>        <span class="kw">let </span>quarter = <span class="number">1 </span>&lt;&lt; (stage_log - <span class="number">2</span>);
+<span data-nosnippet>506</span>        <span class="kw">if </span>REFLECT {
+<span data-nosnippet>507</span>            <span class="highlight focus">reflected_butterfly::&lt;M, <span class="bool-val">true</span>&gt;</span>(a, reflected, quarter, width, initial_root);
+<span data-nosnippet>508</span>        }
+<span data-nosnippet>509</span>        <span class="kw">if </span>NEGACYCLIC {
+<span data-nosnippet>510</span>            <span class="kw">if </span>stage_log &lt;= <span class="number">6 </span>{
+<span data-nosnippet>511</span>                <span class="kw">break</span>;
+<span data-nosnippet>512</span>            }
+<span data-nosnippet>513</span>            <span class="kw">let </span>root = <span class="kw-2">&amp;mut </span>roots[(stage_log - <span class="number">2</span>) / <span class="number">2</span>];
+<span data-nosnippet>514</span>            <span class="kw">if </span>wide {
+<span data-nosnippet>515</span>                ntt_butterfly_avx512::&lt;M, <span class="bool-val">false</span>&gt;(a, quarter, <span class="kw-2">*</span>root);
+<span data-nosnippet>516</span>            } <span class="kw">else </span>{
+<span data-nosnippet>517</span>                ntt_butterfly_avx2::&lt;M, <span class="bool-val">false</span>&gt;(a, quarter, <span class="kw-2">*</span>root);
+<span data-nosnippet>518</span>            }
+<span data-nosnippet>519</span>            <span class="kw-2">*</span>root = update_root_avx2(<span class="kw-2">*</span>root, packed_rate_avx2::&lt;M&gt;(<span class="number">0</span>, <span class="bool-val">false</span>), modulus);
+<span data-nosnippet>520</span>        } <span class="kw">else if </span>wide &amp;&amp; quarter &gt; <span class="number">1 </span>{
+<span data-nosnippet>521</span>            ntt_butterfly_avx512::&lt;M, <span class="bool-val">true</span>&gt;(a, quarter, initial_root);
+<span data-nosnippet>522</span>        } <span class="kw">else </span>{
+<span data-nosnippet>523</span>            ntt_butterfly_avx2::&lt;M, <span class="bool-val">true</span>&gt;(a, quarter, initial_root);
+<span data-nosnippet>524</span>        }
+<span data-nosnippet>525</span>        <span class="kw">if </span>REFLECT {
+<span data-nosnippet>526</span>            reflect_group::&lt;M, <span class="bool-val">true</span>&gt;(a, reflected, quarter, width);
+<span data-nosnippet>527</span>        }
+<span data-nosnippet>528</span>        stage_log -= <span class="number">2</span>;
+<span data-nosnippet>529</span>    }
+<span data-nosnippet>530</span>    stage_log = max_stage_log.min(<span class="number">6 </span>- odd);
+<span data-nosnippet>531</span>    <span class="kw">let </span><span class="kw-2">mut </span>tile = <span class="number">0</span>;
+<span data-nosnippet>532</span>    <span class="kw">while </span>tile &lt; n {
+<span data-nosnippet>533</span>        <span class="kw">let </span>base = a.add(tile &lt;&lt; <span class="number">3</span>);
+<span data-nosnippet>534</span>        <span class="kw">let </span><span class="kw-2">mut </span>group_len = <span class="number">1usize </span>&lt;&lt; stage_log;
+<span data-nosnippet>535</span>        <span class="kw">let </span><span class="kw-2">mut </span>quarter = group_len &gt;&gt; <span class="number">2</span>;
+<span data-nosnippet>536</span>        <span class="kw">while </span>quarter &gt;= STRIDE.max(<span class="number">2</span>) {
+<span data-nosnippet>537</span>            <span class="kw">let </span>root_slot = (stage_log - <span class="number">2</span>) &gt;&gt; <span class="number">1</span>;
+<span data-nosnippet>538</span>            <span class="kw">let </span><span class="kw-2">mut </span>root = roots[root_slot];
+<span data-nosnippet>539</span>            <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="kw">if </span>tile == <span class="number">0 </span>&amp;&amp; (!NEGACYCLIC || stage_log &gt; <span class="number">6</span>) {
+<span data-nosnippet>540</span>                group_len
+<span data-nosnippet>541</span>            } <span class="kw">else </span>{
+<span data-nosnippet>542</span>                <span class="number">0
+<span data-nosnippet>543</span>            </span>};
+<span data-nosnippet>544</span>            <span class="kw">let </span><span class="kw-2">mut </span>group = (tile + i) &gt;&gt; stage_log;
+<span data-nosnippet>545</span>            <span class="kw">while </span>i &lt; tile_len {
+<span data-nosnippet>546</span>                <span class="kw">let </span>current = root;
+<span data-nosnippet>547</span>                root = update_root_avx2(
+<span data-nosnippet>548</span>                    root,
+<span data-nosnippet>549</span>                    packed_rate_avx2::&lt;M&gt;((!group).trailing_zeros() <span class="kw">as </span>usize, <span class="bool-val">false</span>),
+<span data-nosnippet>550</span>                    modulus,
+<span data-nosnippet>551</span>                );
+<span data-nosnippet>552</span>                <span class="kw">let </span>base = base.add(i &lt;&lt; <span class="number">3</span>);
+<span data-nosnippet>553</span>                <span class="kw">if </span>REFLECT {
+<span data-nosnippet>554</span>                    <span class="kw">let </span>out = reflected.add((tile + i) &lt;&lt; <span class="number">3</span>);
+<span data-nosnippet>555</span>                    <span class="highlight">reflected_butterfly::&lt;M, <span class="bool-val">false</span>&gt;</span>(base, out, quarter, width, current);
+<span data-nosnippet>556</span>                }
+<span data-nosnippet>557</span>                <span class="kw">if </span>wide {
+<span data-nosnippet>558</span>                    ntt_butterfly_avx512::&lt;M, <span class="bool-val">false</span>&gt;(base, quarter, current);
+<span data-nosnippet>559</span>                } <span class="kw">else </span>{
+<span data-nosnippet>560</span>                    ntt_butterfly_avx2::&lt;M, <span class="bool-val">false</span>&gt;(base, quarter, current);
+<span data-nosnippet>561</span>                }
+<span data-nosnippet>562</span>                <span class="kw">if </span>REFLECT {
+<span data-nosnippet>563</span>                    <span class="kw">let </span>out = reflected.add((tile + i) &lt;&lt; <span class="number">3</span>);
+<span data-nosnippet>564</span>                    reflect_group::&lt;M, <span class="bool-val">true</span>&gt;(base, out, quarter, width);
+<span data-nosnippet>565</span>                }
+<span data-nosnippet>566</span>                i += group_len;
+<span data-nosnippet>567</span>                group += <span class="number">1</span>;
+<span data-nosnippet>568</span>            }
+<span data-nosnippet>569</span>            roots[root_slot] = root;
+<span data-nosnippet>570</span>            group_len = quarter;
+<span data-nosnippet>571</span>            quarter &gt;&gt;= <span class="number">2</span>;
+<span data-nosnippet>572</span>            stage_log -= <span class="number">2</span>;
+<span data-nosnippet>573</span>        }
+<span data-nosnippet>574</span>        <span class="comment">// A leaf spans STRIDE blocks. Only single blocks need another butterfly.
+<span data-nosnippet>575</span>        </span><span class="kw">if </span>STRIDE != <span class="number">1 </span>{
+<span data-nosnippet>576</span>            <span class="kw">for </span>j <span class="kw">in </span>tile..tile + tile_len {
+<span data-nosnippet>577</span>                <span class="kw">let </span>y = normalize_avx2(load_block_avx2(a, j), modulus, modulus2);
+<span data-nosnippet>578</span>                store_block_avx2(a, j, y);
+<span data-nosnippet>579</span>            }
+<span data-nosnippet>580</span>        } <span class="kw">else </span>{
+<span data-nosnippet>581</span>            <span class="comment">// Final-stage roots are used once; skip precomputing root*R.
+<span data-nosnippet>582</span>            </span><span class="kw">let </span>r = _mm256_set1_epi32(M::R <span class="kw">as </span>i32);
+<span data-nosnippet>583</span>            <span class="kw">let </span>store = |i, y| store_block_avx2(a, i, normalize_avx2(y, modulus, modulus2));
+<span data-nosnippet>584</span>            <span class="kw">let </span><span class="kw-2">mut </span>root = roots[<span class="number">0</span>];
+<span data-nosnippet>585</span>            <span class="kw">let </span><span class="kw-2">mut </span>i = tile + <span class="kw">if </span>tile == <span class="number">0 </span>&amp;&amp; !NEGACYCLIC { <span class="number">4 </span>} <span class="kw">else </span>{ <span class="number">0 </span>};
+<span data-nosnippet>586</span>            <span class="kw">while </span>i &lt; tile + tile_len {
+<span data-nosnippet>587</span>                <span class="kw">if </span>REFLECT {
+<span data-nosnippet>588</span>                    <span class="kw">let </span>out = reflected.add(i &lt;&lt; <span class="number">3</span>);
+<span data-nosnippet>589</span>                    <span class="highlight">reflected_butterfly::&lt;M, <span class="bool-val">false</span>&gt;</span>(a.add(i &lt;&lt; <span class="number">3</span>), out, <span class="number">1</span>, width, root);
+<span data-nosnippet>590</span>                    <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
+<span data-nosnippet>591</span>                        <span class="kw">let </span>v = load_block_avx2(out, j);
+<span data-nosnippet>592</span>                        store_block_avx2(out, j, normalize_avx2(v, modulus, modulus2));
+<span data-nosnippet>593</span>                    }
+<span data-nosnippet>594</span>                }
+<span data-nosnippet>595</span>                <span class="kw">let </span>r1 =
+<span data-nosnippet>596</span>                    _mm256_permutevar8x32_epi32(root, _mm256_setr_epi32(<span class="number">0</span>, <span class="number">2</span>, <span class="number">0</span>, <span class="number">4</span>, <span class="number">0</span>, <span class="number">2</span>, <span class="number">0</span>, <span class="number">4</span>));
+<span data-nosnippet>597</span>                root = update_root_avx2(
+<span data-nosnippet>598</span>                    root,
+<span data-nosnippet>599</span>                    packed_rate_avx2::&lt;M&gt;((!(i &gt;&gt; <span class="number">2</span>)).trailing_zeros() <span class="kw">as </span>usize, <span class="bool-val">false</span>),
+<span data-nosnippet>600</span>                    modulus,
+<span data-nosnippet>601</span>                );
+<span data-nosnippet>602</span>                <span class="kw">let </span>r2 = _mm256_shuffle_epi32::&lt;<span class="number">0x55</span>&gt;(r1);
+<span data-nosnippet>603</span>                <span class="kw">let </span>nr3 = _mm256_shuffle_epi32::&lt;<span class="number">0xff</span>&gt;(r1);
+<span data-nosnippet>604</span>                <span class="kw">let </span>x0 = load_block_avx2(a, i);
+<span data-nosnippet>605</span>                <span class="kw">let </span>x1 = load_block_avx2(a, i + <span class="number">1</span>);
+<span data-nosnippet>606</span>                <span class="kw">let </span>x2 = load_block_avx2(a, i + <span class="number">2</span>);
+<span data-nosnippet>607</span>                <span class="kw">let </span>x3 = load_block_avx2(a, i + <span class="number">3</span>);
+<span data-nosnippet>608</span>                <span class="kw">let </span>g1 = montgomery_simd::montgomery_mul_256(
+<span data-nosnippet>609</span>                    x1,
+<span data-nosnippet>610</span>                    _mm256_shuffle_epi32::&lt;<span class="number">0xa0</span>&gt;(r1),
+<span data-nosnippet>611</span>                    r,
+<span data-nosnippet>612</span>                    modulus,
+<span data-nosnippet>613</span>                );
+<span data-nosnippet>614</span>                <span class="kw">let </span>ng3 = montgomery_simd::montgomery_mul_256(x3, nr3, r, modulus);
+<span data-nosnippet>615</span>                <span class="kw">let </span>g2 = montgomery_simd::montgomery_mul_256(x2, r2, r, modulus);
+<span data-nosnippet>616</span>                <span class="kw">let </span>g0 = shrink_avx2(x0, modulus2);
+<span data-nosnippet>617</span>                <span class="kw">let </span>h3 = montgomery_simd::montgomery_mul_256_fixed(
+<span data-nosnippet>618</span>                    _mm256_add_epi32(g1, ng3),
+<span data-nosnippet>619</span>                    imag,
+<span data-nosnippet>620</span>                    imag_r,
+<span data-nosnippet>621</span>                    modulus,
+<span data-nosnippet>622</span>                );
+<span data-nosnippet>623</span>                <span class="kw">let </span>h1 = montgomery_simd::sub_mod_256(g1, ng3, modulus2);
+<span data-nosnippet>624</span>                <span class="kw">let </span>h0 = montgomery_simd::add_mod_256(g0, g2, modulus2);
+<span data-nosnippet>625</span>                <span class="kw">let </span>h2 = montgomery_simd::sub_mod_256(g0, g2, modulus2);
+<span data-nosnippet>626</span>                store(i, _mm256_add_epi32(h0, h1));
+<span data-nosnippet>627</span>                store(i + <span class="number">1</span>, lazy_sub_avx2(h0, h1, modulus2));
+<span data-nosnippet>628</span>                store(i + <span class="number">2</span>, _mm256_add_epi32(h2, h3));
+<span data-nosnippet>629</span>                store(i + <span class="number">3</span>, lazy_sub_avx2(h2, h3, modulus2));
+<span data-nosnippet>630</span>                i += <span class="number">4</span>;
+<span data-nosnippet>631</span>            }
+<span data-nosnippet>632</span>            roots[<span class="number">0</span>] = root;
+<span data-nosnippet>633</span>        }
+<span data-nosnippet>634</span>
+<span data-nosnippet>635</span>        tile += tile_len;
+<span data-nosnippet>636</span>        <span class="kw">if </span>tile &lt; n {
+<span data-nosnippet>637</span>            stage_log = (((tile.trailing_zeros() <span class="kw">as </span>usize - odd) &amp; !<span class="number">1</span>) + odd).min(max_stage_log);
+<span data-nosnippet>638</span>        }
+<span data-nosnippet>639</span>    }
+<span data-nosnippet>640</span>}</code></pre></div></div></div></section></div></main></body></html>

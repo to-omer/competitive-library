@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["composition_of_formal_power_series","test_composition_of_formal_power_series"]};

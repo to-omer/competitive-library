@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["multipoint_evaluation_on_geometric_sequence","test_multipoint_evaluation_on_geometric_sequence"]};

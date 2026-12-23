@@ -76,46 +76,46 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">convolve_large_ntt</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">number_theoretic_transform</a></div><h1>Function <span class="fn">convolve_<wbr>large_<wbr>ntt</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/number_theoretic_transform.rs.html#324-353">Source</a> </span></div><pre class="rust item-decl"><code>fn convolve_large_ntt&lt;M&gt;(a: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt;, b: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt;) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt;<div class="where">where
-    M: <a class="trait" href="trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[14,14],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#528&#34;,&#34;line 528&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../src/competitive/math/number_theoretic_transform.rs.html#528">line 528</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>514</span>    <span class="kw">fn </span>convolve_scaled(a: MVec&lt;M&gt;, b: MVec&lt;M&gt;, scale: u32) -&gt; MVec&lt;M&gt; {
-<span data-nosnippet>515</span>        <span class="kw">let </span>len = (a.len() + b.len()).saturating_sub(<span class="number">1</span>);
-<span data-nosnippet>516</span>        <span class="kw">let </span>degree = len.saturating_sub(<span class="number">1</span>);
-<span data-nosnippet>517</span>        <span class="kw">let </span>size = degree.max(<span class="number">1</span>).next_power_of_two();
-<span data-nosnippet>518</span>        <span class="kw">let </span>max_size = <span class="number">1usize </span>&lt;&lt; M::RANK;
-<span data-nosnippet>519</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>520</span>        </span><span class="kw">let </span>max_size = <span class="kw">if </span>use_block_ntt::&lt;M&gt;(size) {
-<span data-nosnippet>521</span>            max_size &lt;&lt; <span class="number">3
-<span data-nosnippet>522</span>        </span>} <span class="kw">else </span>{
-<span data-nosnippet>523</span>            max_size
-<span data-nosnippet>524</span>        };
-<span data-nosnippet>525</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="kw">if </span>a.len().min(b.len()) &lt;= <span class="number">8 </span>|| len &lt;= <span class="number">64 </span>{
-<span data-nosnippet>526</span>            convolve_naive(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)
-<span data-nosnippet>527</span>        } <span class="kw">else if </span>size &gt; max_size {
-<span data-nosnippet>528</span>            <span class="highlight focus">convolve_large_ntt</span>(a, b)
-<span data-nosnippet>529</span>        } <span class="kw">else </span>{
-<span data-nosnippet>530</span>            <span class="comment">// At degree 2^k only the leading term wraps into the constant term.
-<span data-nosnippet>531</span>            </span><span class="kw">let </span>top = (degree == size).then(|| a[a.len() - <span class="number">1</span>] * b[b.len() - <span class="number">1</span>]);
-<span data-nosnippet>532</span>            <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::transform(a, size);
-<span data-nosnippet>533</span>            <span class="kw">let </span>g = <span class="self">Self</span>::transform(b, size);
-<span data-nosnippet>534</span>            <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>f, <span class="kw-2">&amp;</span>g);
-<span data-nosnippet>535</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>536</span>            </span><span class="kw">if </span>top.is_none() &amp;&amp; use_block_ntt::&lt;M&gt;(size) {
-<span data-nosnippet>537</span>                <span class="kw">unsafe </span>{ ntt_simd::inverse_transform_blocks_avx2::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>f, scale) };
-<span data-nosnippet>538</span>                f.truncate(len);
-<span data-nosnippet>539</span>                <span class="kw">return </span>f;
-<span data-nosnippet>540</span>            }
-<span data-nosnippet>541</span>            <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::inverse_transform(f, len);
-<span data-nosnippet>542</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(top) = top {
-<span data-nosnippet>543</span>                f[<span class="number">0</span>] -= top;
-<span data-nosnippet>544</span>                f.push(top);
-<span data-nosnippet>545</span>            }
-<span data-nosnippet>546</span>            f
-<span data-nosnippet>547</span>        };
-<span data-nosnippet>548</span>        <span class="kw">if </span>scale != M::N1 {
-<span data-nosnippet>549</span>            <span class="kw">let </span>scale = MInt::new_unchecked(scale);
-<span data-nosnippet>550</span>            <span class="kw">for </span>value <span class="kw">in </span><span class="kw-2">&amp;mut </span>result {
-<span data-nosnippet>551</span>                <span class="kw-2">*</span>value <span class="kw-2">*</span>= scale;
-<span data-nosnippet>552</span>            }
-<span data-nosnippet>553</span>        }
-<span data-nosnippet>554</span>        result
-<span data-nosnippet>555</span>    }</code></pre></div></div></div></section></div></main></body></html>
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">convolve_large_ntt</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">number_theoretic_transform</a></div><h1>Function <span class="fn">convolve_<wbr>large_<wbr>ntt</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/number_theoretic_transform.rs.html#306-335">Source</a> </span></div><pre class="rust item-decl"><code>fn convolve_large_ntt&lt;M&gt;(a: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt;, b: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt;) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt;<div class="where">where
+    M: <a class="trait" href="trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[14,14],&#34;../../../src/competitive/math/number_theoretic_transform.rs.html#510&#34;,&#34;line 510&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../src/competitive/math/number_theoretic_transform.rs.html#510">line 510</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>496</span>    <span class="kw">fn </span>convolve_scaled(a: MVec&lt;M&gt;, b: MVec&lt;M&gt;, scale: u32) -&gt; MVec&lt;M&gt; {
+<span data-nosnippet>497</span>        <span class="kw">let </span>len = (a.len() + b.len()).saturating_sub(<span class="number">1</span>);
+<span data-nosnippet>498</span>        <span class="kw">let </span>degree = len.saturating_sub(<span class="number">1</span>);
+<span data-nosnippet>499</span>        <span class="kw">let </span>size = degree.max(<span class="number">1</span>).next_power_of_two();
+<span data-nosnippet>500</span>        <span class="kw">let </span>max_size = <span class="number">1usize </span>&lt;&lt; M::RANK;
+<span data-nosnippet>501</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>502</span>        </span><span class="kw">let </span>max_size = <span class="kw">if </span>use_block_ntt::&lt;M&gt;(size) {
+<span data-nosnippet>503</span>            max_size &lt;&lt; <span class="number">3
+<span data-nosnippet>504</span>        </span>} <span class="kw">else </span>{
+<span data-nosnippet>505</span>            max_size
+<span data-nosnippet>506</span>        };
+<span data-nosnippet>507</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="kw">if </span>a.len().min(b.len()) &lt;= <span class="number">8 </span>|| len &lt;= <span class="number">64 </span>{
+<span data-nosnippet>508</span>            convolve_naive(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)
+<span data-nosnippet>509</span>        } <span class="kw">else if </span>size &gt; max_size {
+<span data-nosnippet>510</span>            <span class="highlight focus">convolve_large_ntt</span>(a, b)
+<span data-nosnippet>511</span>        } <span class="kw">else </span>{
+<span data-nosnippet>512</span>            <span class="comment">// At degree 2^k only the leading term wraps into the constant term.
+<span data-nosnippet>513</span>            </span><span class="kw">let </span>top = (degree == size).then(|| a[a.len() - <span class="number">1</span>] * b[b.len() - <span class="number">1</span>]);
+<span data-nosnippet>514</span>            <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::transform(a, size);
+<span data-nosnippet>515</span>            <span class="kw">let </span>g = <span class="self">Self</span>::transform(b, size);
+<span data-nosnippet>516</span>            <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>f, <span class="kw-2">&amp;</span>g);
+<span data-nosnippet>517</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>518</span>            </span><span class="kw">if </span>top.is_none() &amp;&amp; use_block_ntt::&lt;M&gt;(size) {
+<span data-nosnippet>519</span>                <span class="kw">unsafe </span>{ ntt_simd::inverse_transform_blocks_avx2::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>f, scale) };
+<span data-nosnippet>520</span>                f.truncate(len);
+<span data-nosnippet>521</span>                <span class="kw">return </span>f;
+<span data-nosnippet>522</span>            }
+<span data-nosnippet>523</span>            <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::inverse_transform(f, len);
+<span data-nosnippet>524</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(top) = top {
+<span data-nosnippet>525</span>                f[<span class="number">0</span>] -= top;
+<span data-nosnippet>526</span>                f.push(top);
+<span data-nosnippet>527</span>            }
+<span data-nosnippet>528</span>            f
+<span data-nosnippet>529</span>        };
+<span data-nosnippet>530</span>        <span class="kw">if </span>scale != M::N1 {
+<span data-nosnippet>531</span>            <span class="kw">let </span>scale = MInt::new_unchecked(scale);
+<span data-nosnippet>532</span>            <span class="kw">for </span>value <span class="kw">in </span><span class="kw-2">&amp;mut </span>result {
+<span data-nosnippet>533</span>                <span class="kw-2">*</span>value <span class="kw-2">*</span>= scale;
+<span data-nosnippet>534</span>            }
+<span data-nosnippet>535</span>        }
+<span data-nosnippet>536</span>        result
+<span data-nosnippet>537</span>    }</code></pre></div></div></div></section></div></main></body></html>
