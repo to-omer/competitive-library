@@ -204,33 +204,15 @@ fn transform_batch<M, const INVERSE: bool, const SINGLE: bool>(a: &mut [MInt<M>]
 where
     M: Montgomery32NttModulus,
 {
-    transform_batches::<_, INVERSE, SINGLE>(std::iter::once(a), width);
-}
-
-fn transform_rows<M, const INVERSE: bool>(a: &mut [MInt<M>], width: usize)
-where
-    M: Montgomery32NttModulus,
-{
-    transform_batches::<_, INVERSE, true>(a.chunks_exact_mut(width), 1);
-}
-
-fn transform_batches<'a, M, const INVERSE: bool, const SINGLE: bool>(
-    batches: impl Iterator<Item = &'a mut [MInt<M>]>,
-    width: usize,
-) where
-    M: Montgomery32NttModulus + 'a,
-{
     #[cfg(target_arch = "x86_64")]
     macro_rules! transform {
         ($backend:ident) => {
             // SAFETY: the dispatcher checks the features of the selected kernel.
             unsafe {
-                for batch in batches {
-                    if INVERSE {
-                        ntt_simd::$backend::intt_batch::<_, SINGLE>(batch, width);
-                    } else {
-                        ntt_simd::$backend::ntt_batch::<_, SINGLE>(batch, width);
-                    }
+                if INVERSE {
+                    ntt_simd::$backend::intt_batch::<_, SINGLE>(a, width);
+                } else {
+                    ntt_simd::$backend::ntt_batch::<_, SINGLE>(a, width);
                 }
             }
         };
@@ -243,7 +225,7 @@ fn transform_batches<'a, M, const INVERSE: bool, const SINGLE: bool>(
         }
         return transform!(ntt_avx2);
     }
-    batches.for_each(|batch| scalar_ntt::<_, INVERSE>(batch, width));
+    scalar_ntt::<_, INVERSE>(a, width);
 }
 
 #[cfg(target_arch = "x86_64")]
@@ -1077,67 +1059,241 @@ pub trait NttReuse: ConvolveSteps {
         if Self::MULTIPLE { 1 } else { usize::MAX }
     }
 
-    fn power_projection_step(
-        p_flat: Self::T,
-        q_flat: Self::T,
-        n: usize,
-        py: usize,
-        qy: usize,
-    ) -> (Self::T, Self::T) {
-        let base = n * 2;
-        let len_p = base * py;
-        let len_q = base * qy;
-        let len = (len_p + len_q - 1).max(len_q + len_q - 1);
-        let half = len.max(1).next_power_of_two() / 2;
+    /// Evaluate a nonempty polynomial at a r^i for count > 0 and invertible r.
+    fn multipoint_evaluation_geometric(
+        data: Self::T,
+        a: <Self::T as IntoIterator>::Item,
+        r: <Self::T as IntoIterator>::Item,
+        count: usize,
+    ) -> Self::T
+    where
+        Self::T: IntoIterator;
 
-        let p_fft = Self::transform_ntt(p_flat, len);
-        let q_fft = Self::transform_ntt(q_flat, len);
-        let pr_fft = Self::odd_mul_normal_neg(&p_fft, &q_fft);
-        let qr_fft = Self::even_mul_normal_neg(&q_fft, &q_fft);
-        (
-            Self::inverse_transform_ntt(pr_fft, half),
-            Self::inverse_transform_ntt(qr_fft, half),
-        )
-    }
+    /// Apply a saved norm differential, or its transpose, at the given block width.
+    fn power_projection_step<const TRANSPOSE: bool>(
+        v: Self::T,
+        p: &Self::F,
+        q: &Self::F,
+        width: usize,
+    ) -> Self::T;
 
     /// Starting with `p = 1 - f(y)/y`, eliminates the signs of the input variable
     /// until `1 - p = (y / f_inv(y))^r` modulo `y^precision`, where `r` is the
     /// next power of two. The input has between one and `precision` coefficients.
-    fn reversion_norms(p: Self::T, precision: usize) -> Self::T;
+    /// Optionally save the pairs that `power_projection_step` applies in order
+    /// at block widths 1, 2, 4, ..., and the final, short block transforms in
+    /// order of increasing block width. When both are requested, one pair may
+    /// cover every level and the final norm may be skipped, returning None.
+    fn reversion_norms(
+        p: Self::T,
+        precision: usize,
+        layers: Option<&mut Vec<(Self::F, Self::F)>>,
+        blocks: Option<&mut Vec<Vec<Self::F>>>,
+    ) -> Option<Self::T>;
 }
 
-fn reversion_norms<C, A>(mut p: Vec<A>, precision: usize) -> Vec<A>
+fn chirp_seeds<M>(
+    mut value: MInt<M>,
+    mut step: MInt<M>,
+    ratio: MInt<M>,
+) -> ([MInt<M>; 32], [MInt<M>; 32], MInt<M>)
 where
-    C: ConvolveSteps<T = Vec<A>>,
+    M: MIntBase,
+{
+    let values = std::array::from_fn(|_| {
+        let x = value;
+        value *= step;
+        step *= ratio;
+        x
+    });
+    let stride = ratio.pow(32);
+    value /= values[0];
+    let jumps = std::array::from_fn(|_| {
+        let x = value;
+        value *= stride;
+        x
+    });
+    (values, jumps, stride.pow(32))
+}
+
+fn chirp<M>(
+    len: usize,
+    value: MInt<M>,
+    step: MInt<M>,
+    ratio: MInt<M>,
+    mut emit: impl FnMut(usize, &[MInt<M>; 32]),
+) where
+    M: MIntBase,
+{
+    let (mut values, mut jumps, stride) = chirp_seeds(value, step, ratio);
+    for i in (0..len).step_by(32) {
+        emit(i, &values);
+        for j in 0..32 {
+            values[j] *= jumps[j];
+            jumps[j] *= stride;
+        }
+    }
+}
+
+fn geometric_evaluation<C, M>(
+    mut f: Vec<MInt<M>>,
+    a: MInt<M>,
+    r: MInt<M>,
+    count: usize,
+) -> Vec<MInt<M>>
+where
+    C: ConvolveSteps<T = Vec<MInt<M>>>,
+    M: MIntBase,
+{
+    // ij = binom(i,2) + binom(-j,2) - binom(i-j,2).
+    let n = f.len();
+    let len = n + count - 1;
+    let mut kernel = Vec::with_capacity(len.next_power_of_two());
+    let size = n.max(count - 1);
+    let inv = r.inv();
+    chirp(size, MInt::one(), inv, inv, |i, v| {
+        kernel.extend_from_slice(&v[..32.min(size - i)])
+    });
+    if n >= count - 1 {
+        kernel.extend_from_within(..count - 1);
+    } else {
+        kernel.resize(len, MInt::zero());
+        kernel.copy_within(..count - 1, n);
+    }
+    kernel[..n].reverse();
+    let multiply = |f: &mut [MInt<M>], first| {
+        chirp(f.len(), MInt::one(), first, r, |i, v| {
+            for (x, y) in f[i..].iter_mut().zip(v) {
+                *x *= *y;
+            }
+        })
+    };
+    multiply(&mut f, a * r);
+    let mut product = C::transform(kernel, len);
+    C::multiply(&mut product, &C::transform(f, len));
+    let mut result = C::inverse_transform(product, len);
+    result.drain(..n - 1);
+    multiply(&mut result, MInt::one());
+    result
+}
+
+fn projection_products<C, M, const TRANSPOSE: bool>(
+    mut v: Vec<MInt<M>>,
+    p: &C::F,
+    q: &C::F,
+    width: usize,
+) -> (C::F, C::F)
+where
+    M: MIntBase,
+    C: NttReuse<T = Vec<MInt<M>>>,
+    C::F: Clone,
+{
+    let n = v.len();
+    let (mut a, mut b) = if TRANSPOSE {
+        let a = C::transform(v, 2 * n);
+        let b = a.clone();
+        (a, b)
+    } else {
+        let mut reflected = v.clone();
+        if C::MULTIPLE {
+            for block in reflected.chunks_mut(width).step_by(2) {
+                block.fill(MInt::zero());
+            }
+            for block in v.chunks_mut(width).skip(1).step_by(2) {
+                block.fill(MInt::zero());
+            }
+        } else {
+            for block in reflected.chunks_mut(width).step_by(2) {
+                for x in block {
+                    *x = -*x;
+                }
+            }
+        }
+        (C::transform(v, 2 * n), C::transform(reflected, 2 * n))
+    };
+    C::multiply(&mut a, q);
+    C::multiply(&mut b, p);
+    (a, b)
+}
+
+fn reversion_norms<C, A>(
+    mut p: Vec<A>,
+    precision: usize,
+    mut layers: Option<&mut Vec<(C::F, C::F)>>,
+) -> Vec<A>
+where
+    C: NttReuse<T = Vec<A>>,
+    C::F: Clone,
     A: Clone + Zero + One + Add<Output = A> + Neg<Output = A> + AddAssign + SubAssign,
 {
     let mut width = 1;
-    while width < precision.div_ceil(2) {
-        p = reversion_product::<C, A>(p, width, precision);
+    while width < precision {
+        if layers.is_none() && width * 2 >= precision {
+            // Only the square of the low block contributes below precision.
+            let low = p[..width.min(p.len())].to_vec();
+            let square = C::convolve(low.clone(), low);
+            p.resize_with(precision, A::zero);
+            for x in &mut p {
+                *x += x.clone();
+            }
+            for (x, y) in p.iter_mut().zip(square) {
+                *x -= y;
+            }
+            break;
+        }
+        p = reversion_product::<C, A>(p, width, precision, layers.as_deref_mut());
         width *= 2;
-    }
-    if width < precision {
-        let low = p[..width.min(p.len())].to_vec();
-        let square = C::convolve(low.clone(), low);
-        p.resize_with(precision, A::zero);
-        for x in &mut p {
-            *x += x.clone();
-        }
-        for (x, y) in p.iter_mut().zip(square) {
-            *x -= y;
-        }
     }
     p
 }
 
-fn reversion_product<C, A>(p: Vec<A>, width: usize, precision: usize) -> Vec<A>
+fn reversion_product<C, A>(
+    p: Vec<A>,
+    width: usize,
+    precision: usize,
+    layers: Option<&mut Vec<(C::F, C::F)>>,
+) -> Vec<A>
 where
-    C: ConvolveSteps<T = Vec<A>>,
-    A: Clone + One + Add<Output = A> + Neg<Output = A> + AddAssign,
+    C: NttReuse<T = Vec<A>>,
+    C::F: Clone,
+    A: Clone + Zero + One + Add<Output = A> + Neg<Output = A> + AddAssign + SubAssign,
 {
     // For Q(x,y) = y^width + x A(x,y), deg_y A < width, the blocks of
     // Q(±y^width,y)/y^width differ by alternating signs in A.
+    let len = 2 * p.len() - 1;
     let mut reflected = p.clone();
+    if C::MULTIPLE
+        && let Some(layers) = layers
+    {
+        // Over an arbitrary coefficient ring, 2 need not be invertible. Store
+        // 1 + odd(p) and 1 - even(p) so their difference of squares is the norm.
+        let mut p = p;
+        for (i, (x, y)) in p.iter_mut().zip(&mut reflected).enumerate() {
+            if i & width == 0 {
+                *x = A::zero();
+                *y = -y.clone();
+            } else {
+                *y = A::zero();
+            }
+        }
+        p[0] = A::one();
+        reflected[0] += A::one();
+        let mut p = C::transform(p, len);
+        let mut q = C::transform(reflected, len);
+        layers.push((p.clone(), q.clone()));
+        let square = p.clone();
+        C::multiply(&mut p, &square);
+        let square = q.clone();
+        C::multiply(&mut q, &square);
+        let mut result = C::inverse_transform(p, len.min(precision));
+        for (x, y) in result
+            .iter_mut()
+            .zip(C::inverse_transform(q, len.min(precision)))
+        {
+            *x -= y;
+        }
+        return result;
+    }
     for block in reflected.chunks_mut(width).step_by(2) {
         for x in block {
             *x = -x.clone();
@@ -1145,9 +1301,16 @@ where
     }
     reflected[0] += A::one() + A::one();
     // Odd powers of x cancel. Each remaining block now has width 2*width.
-    let mut product = C::convolve(p, reflected);
-    product.truncate(precision);
-    product
+    let Some(layers) = layers else {
+        let mut product = C::convolve(p, reflected);
+        product.truncate(precision);
+        return product;
+    };
+    let mut p = C::transform(p, len);
+    let q = C::transform(reflected, len);
+    layers.push((p.clone(), q.clone()));
+    C::multiply(&mut p, &q);
+    C::inverse_transform(p, len.min(precision))
 }
 
 fn odd_factors<M>(n: usize) -> Vec<MInt<M>>
@@ -1364,61 +1527,96 @@ where
         pointwise_multiply_add(sum, f, g);
     }
 
-    fn power_projection_step(
-        p_flat: Vec<MInt<M>>,
-        q_flat: Vec<MInt<M>>,
-        n: usize,
-        py: usize,
-        qy: usize,
-    ) -> (Vec<MInt<M>>, Vec<MInt<M>>) {
-        assert!(n.is_power_of_two());
-        let high_degree = (qy - 1) * 2;
-        let rows = (py + qy - 1).max(high_degree).next_power_of_two();
-        let cols = n * 2;
-        let size = rows * cols;
-        let mut p = p_flat;
-        p.resize_with(size, MInt::<M>::zero);
-        transform_rows::<_, false>(&mut p, cols);
-        transform_batch::<_, false, false>(&mut p, cols);
-
-        let mut q = q_flat;
-        q.resize_with(size, MInt::<M>::zero);
-        transform_rows::<_, false>(&mut q, cols);
-        let q_high = (rows == high_degree).then(|| q[(qy - 1) * cols..qy * cols].to_vec());
-        transform_batch::<_, false, false>(&mut q, cols);
-
-        let half = cols / 2;
-        let odd_factor = odd_factors::<M>(half);
-
-        let mut pr = vec![MInt::<M>::zero(); rows * half];
-        let mut qr = vec![MInt::<M>::zero(); rows * half];
-        for i in 0..pr.len() {
-            pr[i] = (p[i << 1] * q[i << 1 | 1] - p[i << 1 | 1] * q[i << 1])
-                * odd_factor[i & (half - 1)];
-            qr[i] = q[i << 1] * q[i << 1 | 1];
-        }
-        transform_batch::<_, true, false>(&mut pr, half);
-        transform_rows::<_, true>(&mut pr, half);
-        transform_batch::<_, true, false>(&mut qr, half);
-        transform_rows::<_, true>(&mut qr, half);
-
-        if let Some(q_high) = q_high {
-            let mut q_high_even = vec![MInt::<M>::zero(); half];
-            for i in 0..half {
-                q_high_even[i] = q_high[i << 1] * q_high[i << 1 | 1];
+    fn multipoint_evaluation_geometric(
+        data: Self::T,
+        a: <Self::T as IntoIterator>::Item,
+        r: <Self::T as IntoIterator>::Item,
+        count: usize,
+    ) -> Self::T {
+        #[cfg(target_arch = "x86_64")]
+        {
+            let size = (data.len() + count - 1).next_power_of_two();
+            let half = size / 2;
+            if size.ilog2().is_multiple_of(2)
+                && half >= data.len().max(count)
+                && size <= Self::MAX_CYCLIC_LEN
+                && use_block_ntt::<M>(half)
+            {
+                // SAFETY: use_block_ntt checked AVX2 and the modulus.
+                return unsafe { ntt_simd::geometric_avx2(data, a, r, count, half) };
             }
-            transform_batch::<_, true, true>(&mut q_high_even, 1);
-            for (value, high) in qr.iter_mut().zip(&q_high_even) {
-                *value -= *high;
-            }
-            qr.extend_from_slice(&q_high_even);
         }
-        (pr, qr)
+        geometric_evaluation::<Self, _>(data, a, r, count)
     }
 
-    fn reversion_norms(mut p: Self::T, precision: usize) -> Self::T {
+    fn power_projection_step<const TRANSPOSE: bool>(
+        v: Self::T,
+        p: &Self::F,
+        q: &Self::F,
+        width: usize,
+    ) -> Self::T {
+        let n = v.len();
+        #[cfg(target_arch = "x86_64")]
+        if q.is_empty() && use_block_ntt::<M>(n) {
+            // SAFETY: use_block_ntt checked AVX2 and the modulus.
+            return unsafe { ntt_simd::substitution_avx2::<M, TRANSPOSE, false>(v, Some(p)) };
+        }
+        let (mut a, b) = projection_products::<Self, _, TRANSPOSE>(v, p, q, width);
+        assert!(a.len() == b.len() && width.is_power_of_two());
+        if !TRANSPOSE {
+            for (x, y) in a.iter_mut().zip(b) {
+                *x += y;
+            }
+            return Self::inverse_transform(a, n);
+        }
+        #[cfg(target_arch = "x86_64")]
+        if use_block_ntt::<M>(a.len()) && (8..=n / 8).contains(&width) {
+            // SAFETY: both buffers have the checked block length, and the
+            // reflection joins at a radix-four stage below the final butterfly.
+            let mut b = b;
+            unsafe {
+                ntt_simd::inverse_pair_avx2::<M, false, 1, true, false>(
+                    &mut a,
+                    M::N1,
+                    &mut b,
+                    width,
+                )
+            };
+            a.truncate(n);
+            return a;
+        }
+        let mut v = Self::inverse_transform(a, n);
+        for (i, (x, y)) in v.iter_mut().zip(Self::inverse_transform(b, n)).enumerate() {
+            if i & width == 0 {
+                *x += y;
+            } else {
+                *x -= y;
+            }
+        }
+        v
+    }
+
+    fn reversion_norms(
+        mut p: Self::T,
+        precision: usize,
+        mut layers: Option<&mut Vec<(Self::F, Self::F)>>,
+        mut save_blocks: Option<&mut Vec<Vec<Self::F>>>,
+    ) -> Option<Self::T> {
         if precision.next_power_of_two() > 1usize << M::RANK {
-            return reversion_norms::<Self, _>(p, precision);
+            return Some(reversion_norms::<Self, _>(p, precision, layers));
+        }
+        #[cfg(target_arch = "x86_64")]
+        if p.len() == precision
+            && precision >= 128
+            && precision.is_power_of_two()
+            && save_blocks.is_some()
+            && let Some(saved) = &mut layers
+            && use_block_ntt::<M>(precision)
+        {
+            // SAFETY: use_block_ntt checked AVX2 and the modulus.
+            let table = unsafe { ntt_simd::substitution_avx2::<M, false, true>(p, None) };
+            saved.push((table, Vec::new()));
+            return None;
         }
         let mut width = 1;
         let direct = precision.div_ceil(16);
@@ -1440,7 +1638,19 @@ where
                     };
                     // Both buffers have 2*half elements. For width > 8 the
                     // reflected transform forks below the zero-padded first stages.
-                    unsafe { ntt_simd::reversion_product_avx2(&mut p, &mut q, used, width) };
+                    unsafe {
+                        ntt_simd::reversion_product_avx2(
+                            &mut p,
+                            &mut q,
+                            used,
+                            width,
+                            &mut |p, q| {
+                                if let Some(saved) = &mut layers {
+                                    saved.push((p.clone(), q.clone()));
+                                }
+                            },
+                        )
+                    };
                     if precision > half {
                         p[half] += extra;
                     }
@@ -1449,13 +1659,13 @@ where
                 p.truncate(precision);
                 break;
             }
-            p = reversion_product::<Self, _>(p, width, precision);
+            p = reversion_product::<Self, _>(p, width, precision, layers.as_deref_mut());
             width *= 2;
         }
         p.resize(precision, MInt::zero());
         while width < precision {
             let blocks = (precision - 1) / (2 * width) * 2 + 1;
-            let spectra: Vec<_> = p
+            let mut spectra: Vec<_> = p
                 .chunks(width)
                 .take(blocks)
                 .map(|v| Self::transform(v.to_vec(), 2 * width))
@@ -1487,9 +1697,24 @@ where
                     }
                 }
             }
+            if let Some(saved) = &mut save_blocks {
+                for (i, row) in spectra.iter_mut().enumerate() {
+                    #[cfg(target_arch = "x86_64")]
+                    if use_block_ntt::<M>(row.len()) {
+                        // SAFETY: transform produced a full array of eight-coefficient residues.
+                        unsafe { ntt_simd::finish_blocks::<M, false, false>(row) };
+                    }
+                    if i % 2 == 0 {
+                        for x in row {
+                            *x = -*x;
+                        }
+                    }
+                }
+                saved.push(spectra);
+            }
             width *= 2;
         }
-        p
+        Some(p)
     }
 }
 
@@ -1609,8 +1834,41 @@ where
         Convolve::<N3>::multiply_add(&mut sum.2, &f.2, &g.2);
     }
 
-    fn reversion_norms(p: Self::T, precision: usize) -> Self::T {
-        reversion_norms::<Self, _>(p, precision)
+    fn multipoint_evaluation_geometric(
+        data: Self::T,
+        a: <Self::T as IntoIterator>::Item,
+        r: <Self::T as IntoIterator>::Item,
+        count: usize,
+    ) -> Self::T {
+        geometric_evaluation::<Self, _>(data, a, r, count)
+    }
+
+    fn power_projection_step<const TRANSPOSE: bool>(
+        v: Self::T,
+        p: &Self::F,
+        q: &Self::F,
+        width: usize,
+    ) -> Self::T {
+        let n = v.len();
+        let (a, b) = projection_products::<Self, _, TRANSPOSE>(v, p, q, width);
+        let mut v = Self::inverse_transform(a, n);
+        for (i, (x, y)) in v.iter_mut().zip(Self::inverse_transform(b, n)).enumerate() {
+            if !TRANSPOSE {
+                *x += y;
+            } else if i & width == 0 {
+                *x = y;
+            }
+        }
+        v
+    }
+
+    fn reversion_norms(
+        p: Self::T,
+        precision: usize,
+        layers: Option<&mut Vec<(Self::F, Self::F)>>,
+        _: Option<&mut Vec<Vec<Self::F>>>,
+    ) -> Option<Self::T> {
+        Some(reversion_norms::<Self, _>(p, precision, layers))
     }
 }
 

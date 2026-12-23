@@ -1,3 +1,5 @@
+pub mod composition_of_formal_power_series;
+pub mod composition_of_formal_power_series_large;
 pub mod compositional_inverse_of_formal_power_series;
 pub mod compositional_inverse_of_formal_power_series_large;
 pub mod division_of_polynomials;
@@ -8,6 +10,7 @@ pub mod inv_of_formal_power_series_sparse;
 pub mod log_of_formal_power_series;
 pub mod log_of_formal_power_series_sparse;
 pub mod multipoint_evaluation;
+pub mod multipoint_evaluation_on_geometric_sequence;
 pub mod polynomial_taylor_shift;
 pub mod pow_of_formal_power_series;
 pub mod pow_of_formal_power_series_sparse;

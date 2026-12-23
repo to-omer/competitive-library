@@ -456,9 +456,11 @@ unsafe fn ntt_blocks_avx2<M, const REFLECT: bool, const NEGACYCLIC: bool, const 
     if NEGACYCLIC {
         upper_roots::<M, STRIDE>(&mut roots, log_n, None);
     }
-    let nn = n >> (log_n & 1);
-    let tile_len = n.min(64);
-    let mut stage_log = log_n & !1;
+    // The transform has n / STRIDE points. Each radix-four stage removes two bits.
+    let odd = STRIDE.trailing_zeros() as usize % 2;
+    let nn = n >> ((log_n ^ odd) & 1);
+    let tile_len = n.min(64 >> odd);
+    let mut stage_log = nn.ilog2() as usize;
     if nn != n
         && let Some(input_len) = input_len
     {
@@ -525,13 +527,13 @@ unsafe fn ntt_blocks_avx2<M, const REFLECT: bool, const NEGACYCLIC: bool, const 
         }
         stage_log -= 2;
     }
-    stage_log = max_stage_log.min(6);
+    stage_log = max_stage_log.min(6 - odd);
     let mut tile = 0;
     while tile < n {
         let base = a.add(tile << 3);
         let mut group_len = 1usize << stage_log;
         let mut quarter = group_len >> 2;
-        while quarter > 1 {
+        while quarter >= STRIDE.max(2) {
             let root_slot = (stage_log - 2) >> 1;
             let mut root = roots[root_slot];
             let mut i = if tile == 0 && (!NEGACYCLIC || stage_log > 6) {
@@ -569,9 +571,8 @@ unsafe fn ntt_blocks_avx2<M, const REFLECT: bool, const NEGACYCLIC: bool, const 
             quarter >>= 2;
             stage_log -= 2;
         }
-        // A row of 32 lanes spans a whole radix-four group. Its entries
-        // belong to independent polynomials and must not be mixed.
-        if STRIDE == 4 {
+        // A leaf spans STRIDE blocks. Only single blocks need another butterfly.
+        if STRIDE != 1 {
             for j in tile..tile + tile_len {
                 let y = normalize_avx2(load_block_avx2(a, j), modulus, modulus2);
                 store_block_avx2(a, j, y);
@@ -633,15 +634,36 @@ unsafe fn ntt_blocks_avx2<M, const REFLECT: bool, const NEGACYCLIC: bool, const 
 
         tile += tile_len;
         if tile < n {
-            stage_log = (tile.trailing_zeros() as usize & !1).min(max_stage_log);
+            stage_log = (((tile.trailing_zeros() as usize - odd) & !1) + odd).min(max_stage_log);
         }
     }
 }
 
+#[inline]
 #[target_feature(enable = "avx2")]
 pub unsafe fn inverse_transform_blocks_avx2<M, const NEGACYCLIC: bool, const STRIDE: usize>(
     f: &mut [MInt<M>],
     scale: u32,
+) where
+    M: Montgomery32NttModulus,
+{
+    inverse_pair_avx2::<M, NEGACYCLIC, STRIDE, false, false>(f, scale, &mut [], 0);
+}
+
+// For PAIR, both buffers must have equal length and width must be a power
+// of two between 8 and f.len()/16. The other cases use a single transform.
+#[target_feature(enable = "avx2")]
+pub unsafe fn inverse_pair_avx2<
+    M,
+    const NEGACYCLIC: bool,
+    const STRIDE: usize,
+    const PAIR: bool,
+    const PARTIAL: bool,
+>(
+    f: &mut [MInt<M>],
+    scale: u32,
+    other: &mut [MInt<M>],
+    width: usize,
 ) where
     M: Montgomery32NttModulus,
 {
@@ -656,8 +678,9 @@ pub unsafe fn inverse_transform_blocks_avx2<M, const NEGACYCLIC: bool, const STR
     let initial_root = _mm256_setr_epi32(M::N1 as i32, 0, M::N1 as i32, 0, M::N1 as i32, 0, 0, 0);
     let log_n = n.trailing_zeros() as usize;
     let mut roots = [initial_root; 16];
-    let nn = n >> (log_n & 1);
-    let tile_len = n.min(64);
+    let odd = STRIDE.trailing_zeros() as usize % 2;
+    let nn = n >> ((log_n ^ odd) & 1);
+    let tile_len = n.min(64 >> odd);
     let inv_vec = _mm256_set1_epi32(inv as i32);
 
     roots[STRIDE.trailing_zeros() as usize / 2] = inv_vec;
@@ -670,7 +693,7 @@ pub unsafe fn inverse_transform_blocks_avx2<M, const NEGACYCLIC: bool, const STR
         let mut stage_log = 2 + STRIDE.trailing_zeros() as usize;
         let mut group_len = 4 * STRIDE;
         let mut quarter = STRIDE;
-        while stage_log <= max_stage_log {
+        while stage_log <= max_stage_log && !(PARTIAL && group_len == n) {
             let offset = tile + tile_len - group_len.max(tile_len);
             let base = a.add(offset << 3);
             let mut i = 0;
@@ -687,21 +710,68 @@ pub unsafe fn inverse_transform_blocks_avx2<M, const NEGACYCLIC: bool, const STR
                 let base = base.add(i << 3);
                 let last = group_len == n;
                 let first = group == 0 && !NEGACYCLIC && quarter > STRIDE;
-                if quarter == 1 {
-                    intt_butterfly_avx2::<M, STRIDE>(base, 1, current, inv, false, false);
-                } else if wide {
-                    intt_butterfly_avx512::<M, STRIDE>(base, quarter, current, inv, first, last);
-                } else if first {
-                    intt_butterfly_avx2::<M, STRIDE>(base, quarter, current, inv, true, last);
+                let apply = |base: *mut u32| {
+                    if quarter == 1 {
+                        intt_butterfly_avx2::<M, STRIDE>(base, 1, current, inv, false, false);
+                    } else if wide {
+                        intt_butterfly_avx512::<M, STRIDE>(
+                            base, quarter, current, inv, first, last,
+                        );
+                    } else if first {
+                        intt_butterfly_avx2::<M, STRIDE>(base, quarter, current, inv, true, last);
+                    } else {
+                        intt_butterfly_avx2::<M, STRIDE>(
+                            base,
+                            quarter,
+                            current,
+                            inv,
+                            false,
+                            NEGACYCLIC && last,
+                        );
+                    }
+                };
+                // The transpose of the forward fork joins either by swapping
+                // adjacent frequency blocks or by changing signs after this stage.
+                if PAIR && quarter * 8 <= width {
+                    let second = other.as_mut_ptr().cast::<u32>().add((offset + i) << 3);
+                    if quarter * 8 == width {
+                        for r in 0..4 {
+                            for j in 0..quarter {
+                                let x = load_block_avx2(base, r * quarter + j);
+                                let y = load_block_avx2(second, (r ^ 1) * quarter + j);
+                                store_block_avx2(
+                                    base,
+                                    r * quarter + j,
+                                    montgomery_simd::add_mod_256(x, y, modulus2),
+                                );
+                            }
+                        }
+                        apply(base);
+                    } else {
+                        apply(second);
+                        apply(base);
+                        if quarter * 16 == width {
+                            for j in 0..quarter * 2 {
+                                let x = load_block_avx2(base, j);
+                                let y = load_block_avx2(second, j);
+                                store_block_avx2(
+                                    base,
+                                    j,
+                                    montgomery_simd::add_mod_256(x, y, modulus2),
+                                );
+                                let k = j + quarter * 2;
+                                let x = load_block_avx2(base, k);
+                                let y = load_block_avx2(second, k);
+                                store_block_avx2(
+                                    base,
+                                    k,
+                                    montgomery_simd::sub_mod_256(x, y, modulus2),
+                                );
+                            }
+                        }
+                    }
                 } else {
-                    intt_butterfly_avx2::<M, STRIDE>(
-                        base,
-                        quarter,
-                        current,
-                        inv,
-                        false,
-                        NEGACYCLIC && last,
-                    );
+                    apply(base);
                 }
                 i += group_len;
                 group += 1;
@@ -713,7 +783,7 @@ pub unsafe fn inverse_transform_blocks_avx2<M, const NEGACYCLIC: bool, const STR
         }
         tile += tile_len;
     }
-    if nn != n {
+    if nn != n && !PARTIAL {
         let mut i = 0;
         while i < nn {
             let x0 = load_block_avx2(a, i);
@@ -750,7 +820,7 @@ fn reduce_sum_avx2(even: __m256i, odd: __m256i, r_vec: __m256i, mod_vec: __m256i
 }
 
 #[target_feature(enable = "avx2")]
-unsafe fn convolve_8_avx2<M>(f: *mut u32, g: *const u32, n: usize)
+unsafe fn convolve_8_avx2<M, const SYMMETRIC: bool>(f: *mut u32, g: *const u32, n: usize)
 where
     M: Montgomery32NttModulus,
 {
@@ -759,9 +829,27 @@ where
     let mod2_vec = _mm256_set1_epi32(M::MOD.wrapping_add(M::MOD) as i32);
     let r_vec = _mm256_set1_epi32(M::R as i32);
     let mut root = M::N1;
+    let mut inverse = M::N1;
     let wide = matches!(simd_backend(), SimdBackend::Avx512);
     for tile in (0..n).step_by(TILE) {
         let count = (n - tile).min(TILE);
+        // At inverse roots the kernel coefficients reverse. The first two
+        // tiles contain their own partners; later ones come in distinct pairs.
+        let paired = SYMMETRIC && tile >= 2 * TILE;
+        let mask = if paired {
+            let log = tile.ilog2() as usize;
+            let start = 1 << log;
+            if tile & (start / 2) != 0 {
+                continue;
+            }
+            if tile == start {
+                root = M::INFO.root[log + 1];
+                inverse = M::INFO.inv_root[log + 1];
+            }
+            start - 1
+        } else {
+            0
+        };
         let mut work = std::mem::MaybeUninit::<[__m256i; 2 * TILE + 1]>::uninit();
         let work = work.as_mut_ptr().cast::<u32>();
         // The shifted load for the last leaf reads one unused word past the tile.
@@ -769,30 +857,124 @@ where
         // Each pair of vectors stores the wrapped and unwrapped coefficients of one leaf.
         for group in (0..count).step_by(4) {
             let imag_root = M::mod_mul(root, M::INFO.root[2]);
-            for (j, weight) in [
-                root,
-                M::MOD.wrapping_mul(2) - root,
-                imag_root,
-                M::MOD.wrapping_mul(2) - imag_root,
-            ]
-            .into_iter()
-            .enumerate()
-            {
-                let k = group + j;
-                let ff = load_block_avx2(f, tile + k);
-                // ff, g < MOD and fw < 3 * MOD / 2, so the sum reduces below 4 * MOD.
-                let fw = montgomery_simd::montgomery_mul_256_fixed(
-                    ff,
-                    _mm256_set1_epi32(weight as i32),
-                    _mm256_set1_epi32(weight.wrapping_mul(M::R) as i32),
-                    mod_vec,
-                );
-                _mm256_store_si256(work.add(k << 4).cast(), fw);
-                _mm256_store_si256(work.add((k << 4) + 8).cast(), ff);
-            }
 
+            if SYMMETRIC {
+                // For every pair of roots w,-w of the block variable x^8,
+                // the missing blocks contribute reversed coefficients at
+                // 1/w^2, weighted by 1/w. Form both K and w*K in the tile.
+                let other = M::mod_mul(inverse, M::INFO.inv_root[2]);
+                for (j, (w, iw)) in [(root, inverse), (imag_root, other)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    let i = (tile + group) / 2 + j;
+                    let opposite = if paired {
+                        i ^ (mask / 2)
+                    } else if i == 0 {
+                        0
+                    } else {
+                        i ^ ((1 << i.ilog2()) - 1)
+                    };
+                    let x = load_block_avx2(g, i);
+                    let y = _mm256_permutevar8x32_epi32(
+                        load_block_avx2(g, opposite),
+                        _mm256_setr_epi32(7, 6, 5, 4, 3, 2, 1, 0),
+                    );
+                    let u = montgomery_simd::montgomery_mul_256_canon(
+                        y,
+                        _mm256_set1_epi32(iw as i32),
+                        r_vec,
+                        mod_vec,
+                    );
+                    let v = montgomery_simd::montgomery_mul_256_canon(
+                        x,
+                        _mm256_set1_epi32(w as i32),
+                        r_vec,
+                        mod_vec,
+                    );
+                    let offset = 2 * (group + 2 * j);
+                    store_block_avx2(work, offset, montgomery_simd::add_mod_256(v, y, mod_vec));
+                    store_block_avx2(
+                        work,
+                        offset + 1,
+                        montgomery_simd::add_mod_256(x, u, mod_vec),
+                    );
+                    store_block_avx2(
+                        work,
+                        offset + 2,
+                        montgomery_simd::sub_mod_256(y, v, mod_vec),
+                    );
+                    store_block_avx2(
+                        work,
+                        offset + 3,
+                        montgomery_simd::sub_mod_256(x, u, mod_vec),
+                    );
+                }
+                inverse = M::mod_mul(
+                    inverse,
+                    M::INFO.inv_rate3_packed[((tile + group + 4) >> 2).trailing_zeros() as usize]
+                        [1],
+                );
+            } else {
+                for (j, weight) in [
+                    root,
+                    M::MOD.wrapping_mul(2) - root,
+                    imag_root,
+                    M::MOD.wrapping_mul(2) - imag_root,
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let k = group + j;
+                    let ff = load_block_avx2(f, tile + k);
+                    // ff, g < MOD and fw < 3 * MOD / 2, so the sum reduces below 4 * MOD.
+                    let fw = montgomery_simd::montgomery_mul_256_fixed(
+                        ff,
+                        _mm256_set1_epi32(weight as i32),
+                        _mm256_set1_epi32(weight.wrapping_mul(M::R) as i32),
+                        mod_vec,
+                    );
+                    _mm256_store_si256(work.add(k << 4).cast(), fw);
+                    _mm256_store_si256(work.add((k << 4) + 8).cast(), ff);
+                }
+            }
             let rate = M::INFO.rate3_packed[((tile + group + 4) >> 2).trailing_zeros() as usize][1];
             root = M::mod_mul(root, rate);
+        }
+        let g = if SYMMETRIC { f.cast_const() } else { g };
+        if paired {
+            for j in 0..count {
+                let i = tile + j;
+                let k = i ^ mask;
+                let mut even = [_mm256_setzero_si256(); 2];
+                let mut odd = even;
+                for side in 0..2 {
+                    for l in 1 - side..9 - side {
+                        let src = work.add(16 * j + l);
+                        let x = _mm256_loadu_si256(src.cast());
+                        let y = _mm256_loadu_si256(src.add(1).cast());
+                        let off = if side == 0 { i * 8 + 8 - l } else { k * 8 + l };
+                        let c = _mm256_set1_epi32(*f.add(off) as i32);
+                        even[side] = _mm256_add_epi64(even[side], _mm256_mul_epu32(x, c));
+                        odd[side] = _mm256_add_epi64(odd[side], _mm256_mul_epu32(y, c));
+                    }
+                }
+                // Eight products below p² give REDC < 3p. The inverse
+                // butterflies accept residues below 2p.
+                let [x, y] = std::array::from_fn(|side| {
+                    shrink_avx2(
+                        reduce_sum_avx2(even[side], odd[side], r_vec, mod_vec),
+                        mod2_vec,
+                    )
+                });
+                store_block_avx2(f, i, x);
+                store_block_avx2(
+                    f,
+                    k,
+                    _mm256_permutevar8x32_epi32(y, _mm256_setr_epi32(7, 6, 5, 4, 3, 2, 1, 0)),
+                );
+            }
+            continue;
         }
         if wide {
             convolve_8_tile_avx512::<M>(f.add(tile << 3), g.add(tile << 3), work, count);
@@ -903,7 +1085,7 @@ where
     let n = f.len() >> 3;
     let f = f.as_mut_ptr() as *mut u32;
     let g = g.map_or(f.cast_const(), |g| g.as_ptr().cast());
-    convolve_8_avx2::<M>(f, g, n);
+    convolve_8_avx2::<M, false>(f, g, n);
 }
 
 #[target_feature(enable = "avx2")]
@@ -951,7 +1133,7 @@ where
     transform(a, &mut f);
     transform(b, scratch);
     let mut f: Vec<_> = f.into_iter().map(MInt::<M>::new_unchecked).collect();
-    convolve_8_avx2::<M>(f.as_mut_ptr().cast(), scratch.as_ptr(), size / 8);
+    convolve_8_avx2::<M, false>(f.as_mut_ptr().cast(), scratch.as_ptr(), size / 8);
     inverse_transform_blocks_avx2::<_, false, 1>(&mut f, scale);
     f.truncate(a.len() + b.len() - 1);
     f
@@ -1159,12 +1341,38 @@ where
     (p, q)
 }
 
+#[inline]
+#[target_feature(enable = "avx2")]
+fn reflect_packed_avx2<M>(p: &[MInt<M>], q: &mut [MInt<M>], width: usize)
+where
+    M: Montgomery32NttModulus,
+{
+    let two = MInt::<M>::one() + MInt::one();
+    if width < 8 {
+        for (src, dst) in p.as_chunks::<8>().0.iter().zip(q.as_chunks_mut::<8>().0) {
+            for i in 0..8 {
+                dst[i] = if i & width == 0 { -src[i] } else { src[i] };
+            }
+            dst[0] += two;
+        }
+    } else {
+        for (src, dst) in p.as_chunks::<16>().0.iter().zip(q.as_chunks_mut::<16>().0) {
+            for i in 0..16 {
+                dst[i] = -src[i ^ 8];
+            }
+            dst[0] += two;
+            dst[8] += two;
+        }
+    }
+}
+
 #[target_feature(enable = "avx2")]
 pub unsafe fn reversion_product_avx2<M>(
-    p: &mut [MInt<M>],
-    q: &mut [MInt<M>],
+    p: &mut Vec<MInt<M>>,
+    q: &mut Vec<MInt<M>>,
     used: usize,
     width: usize,
+    pair: &mut impl FnMut(&Vec<MInt<M>>, &Vec<MInt<M>>),
 ) where
     M: Montgomery32NttModulus,
 {
@@ -1173,27 +1381,1296 @@ pub unsafe fn reversion_product_avx2<M>(
     let b = q.as_mut_ptr().cast();
     if width <= 8 {
         ntt_blocks_avx2::<M, false, false, 1>(a, n, Some(used), std::ptr::null_mut(), 0);
-        let two = MInt::<M>::one() + MInt::one();
-        if width < 8 {
-            for (src, dst) in p.as_chunks::<8>().0.iter().zip(q.as_chunks_mut::<8>().0) {
-                for i in 0..8 {
-                    dst[i] = if i & width == 0 { -src[i] } else { src[i] };
-                }
-                dst[0] += two;
-            }
-        } else {
-            for (src, dst) in p.as_chunks::<16>().0.iter().zip(q.as_chunks_mut::<16>().0) {
-                for i in 0..16 {
-                    dst[i] = -src[i ^ 8];
-                }
-                dst[0] += two;
-                dst[8] += two;
-            }
-        }
+        reflect_packed_avx2(p, q, width);
     } else {
         ntt_blocks_avx2::<M, true, false, 1>(a, n, Some(used), b, width);
     }
+    pair(p, q);
     let a = p.as_mut_ptr().cast();
-    convolve_8_avx2::<M>(a, q.as_ptr().cast(), n);
+    convolve_8_avx2::<M, false>(a, q.as_ptr().cast(), n);
     inverse_transform_blocks_avx2::<_, false, 1>(p, M::N1);
+}
+
+// With t(i)=i(i-1)/2, K[i]=r^t(i-h+1) is symmetric about h-1/2.
+// Extract coefficients 2h-1-i of the cyclic product with the weighted input.
+#[target_feature(enable = "avx2")]
+pub fn geometric_avx2<M>(
+    mut data: Vec<MInt<M>>,
+    a: MInt<M>,
+    r: MInt<M>,
+    count: usize,
+    h: usize,
+) -> Vec<MInt<M>>
+where
+    M: Montgomery32NttModulus,
+{
+    assert!(
+        h.is_power_of_two()
+            && h >= 128
+            && h.ilog2() % 2 == 1
+            && data.len() <= h
+            && count <= h
+            && M::MOD < LAZY_THRESHOLD
+    );
+    data.resize(h, MInt::zero());
+    data.reserve(h);
+    let mut kernel = Vec::<MInt<M>>::with_capacity(h);
+    let step = r.pow(h - 1);
+    let initial = r.pow((h - 1) * h / 2);
+    let reverse = _mm256_setr_epi32(7, 6, 5, 4, 3, 2, 1, 0);
+    let modulus = _mm256_set1_epi32(M::MOD as i32);
+    let modulus2 = _mm256_add_epi32(modulus, modulus);
+    let red = _mm256_set1_epi32(M::R as i32);
+    // SAFETY: every 32 terms fill two blocks at each end of the h-word
+    // kernel. The first butterfly of the 2h transform only reads its low half.
+    unsafe {
+        let p = kernel.as_mut_ptr().cast::<u32>();
+        chirp_avx2(h, initial, step.inv(), r, |i, v| {
+            for j in 0..2 {
+                let off = i / 16 + j;
+                let x = shrink_avx2(v[2 * j], modulus);
+                let y = shrink_avx2(v[2 * j + 1], modulus);
+                store_block_avx2(p, off, x);
+                store_block_avx2(p, h / 8 - 1 - off, _mm256_permutevar8x32_epi32(y, reverse));
+            }
+        });
+        kernel.set_len(h);
+        ntt_blocks_avx2::<M, false, false, 1>(p, h / 8, Some(h), std::ptr::null_mut(), 0);
+        let q = data.as_mut_ptr().cast::<u32>();
+        chirp_avx2(h, initial.inv(), a * step, r.inv(), |i, v| {
+            for (j, &y) in v.iter().enumerate() {
+                let x = load_block_avx2(q, i / 8 + j);
+                store_block_avx2(
+                    q,
+                    i / 8 + j,
+                    montgomery_simd::montgomery_mul_256_canon(x, y, red, modulus),
+                );
+            }
+        });
+        ntt_blocks_avx2::<M, false, false, 1>(q, h / 4, Some(h), std::ptr::null_mut(), 0);
+        data.set_len(2 * h);
+        convolve_8_avx2::<M, true>(q, p, h / 4);
+        inverse_pair_avx2::<M, false, 1, false, true>(&mut data, M::N1, &mut [], 0);
+        let q = data.as_ptr().cast::<u32>();
+        chirp_avx2(count, MInt::one(), step, r.inv(), |i, v| {
+            for (j, &z) in v.iter().enumerate() {
+                let k = h / 8 - 1 - i / 8 - j;
+                let x = load_block_avx2(q, k);
+                let y = load_block_avx2(q, h / 8 + k);
+                let x = montgomery_simd::sub_mod_256(x, y, modulus2);
+                let x = _mm256_permutevar8x32_epi32(x, reverse);
+                store_block_avx2(
+                    p,
+                    i / 8 + j,
+                    montgomery_simd::montgomery_mul_256_canon(x, z, red, modulus),
+                );
+            }
+        });
+    }
+    kernel.truncate(count);
+    kernel
+}
+
+// At width w, rows hold A(x,y) in Q=y^w+x A, evaluated at y^w=1.
+// Retain them and interpolate only the missing rows y^w=-1. In the
+// transpose these rows contribute with the opposite sign.
+#[target_feature(enable = "avx2")]
+pub fn substitution_avx2<M, const TRANSPOSE: bool, const BUILD: bool>(
+    mut values: Vec<MInt<M>>,
+    table: Option<&[MInt<M>]>,
+) -> Vec<MInt<M>>
+where
+    M: Montgomery32NttModulus,
+{
+    assert_eq!(BUILD, table.is_none());
+    let n = values.len();
+    assert!(n.is_power_of_two() && n >= 128 && (!TRANSPOSE || !BUILD) && M::MOD < LAZY_THRESHOLD);
+    let levels = n.ilog2() as usize - 4;
+    let split = levels.saturating_sub(5);
+    // Four packed levels of 2n, then 4n per long level, 2n per
+    // short level, and one final column of n instead of 2n.
+    let len = 2 * n * (levels + split) + 7 * n;
+    if let Some(x) = table {
+        assert_eq!(x.len(), len);
+    }
+    let wide = matches!(simd_backend(), SimdBackend::Avx512);
+    let mut saved = Vec::<MInt<M>>::with_capacity(if BUILD { len } else { 0 });
+    // SAFETY: the first 2n words hold the rows, then n words of scratch
+    // and n of roots. No operation grows the vector past 2n. A batch reads
+    // eight rows before overwriting them, in reverse order when expanding.
+    unsafe {
+        values.reserve(3 * n);
+        let buf = values.as_mut_ptr().add(2 * n);
+        let factors = buf.add(n).cast::<[u32; 2]>();
+        factors.write_bytes(0, n / 2);
+        let (fr, ir) = std::slice::from_raw_parts_mut(factors, n / 2).split_at_mut(n / 4);
+        for (v, powers) in [(&mut *fr, &M::INFO.root), (&mut *ir, &M::INFO.inv_root)] {
+            let unit = |x: u32| [M::reduce(x as u64), x.wrapping_mul(M::R)];
+            v[0] = unit(M::N1);
+            // Each half of the bit-reversed table differs by one fixed root.
+            for log in 0..v.len().ilog2() as usize {
+                let w = M::mod_mul(powers[log + 2], M::N2);
+                let (l, r) = v.split_at_mut(1 << log);
+                for (&[x, _], y) in l.iter().zip(r) {
+                    *y = unit(M::mod_mul(x, w));
+                }
+            }
+        }
+        let roots = [&*fr, &*ir];
+        if TRANSPOSE {
+            // For Q=y^(n/2)+xU+O(x²) only the upper half of vU contributes.
+            std::ptr::copy_nonoverlapping(values.as_ptr(), buf, n / 2);
+            let lo = std::slice::from_raw_parts(buf, n / 2);
+            transform_blocks_avx2(&mut values, n);
+            convolve_8_avx2::<M, false>(
+                values.as_mut_ptr().cast(),
+                table.unwrap().as_ptr().add(len - n).cast(),
+                n / 8,
+            );
+            inverse_transform_blocks_avx2::<M, false, 1>(&mut values, M::N1);
+            let p = values.as_mut_ptr();
+            for (i, &x) in lo.iter().enumerate() {
+                let z = *p.add(n / 2 + i);
+                *p.add(2 * i) = x + x;
+                *p.add(2 * i + 1) = -(z + z);
+            }
+            transform_rows::<M, false, false>(&mut values, 2, wide, std::ptr::null_mut(), roots);
+        } else {
+            if BUILD {
+                packed_levels::<M, true, false>(&mut values, &mut saved, table, fr);
+                values[0] -= MInt::one();
+            } else {
+                packed_levels::<M, false, false>(&mut values, &mut saved, table, fr);
+            }
+            let src = values.as_ptr().cast::<u32>();
+            let dst = buf.cast::<u32>();
+            for i in [0, 8] {
+                for j in (0..n / 16).step_by(8) {
+                    transpose_eight(src.add(16 * j + i), 16, dst.add(i * n / 16 + j), n / 16);
+                }
+            }
+            std::ptr::copy_nonoverlapping(buf, values.as_mut_ptr(), n);
+            transform_rows::<M, false, false>(
+                &mut values,
+                n / 16,
+                wide,
+                std::ptr::null_mut(),
+                roots,
+            );
+        }
+        for i in 0..levels - 1 {
+            let level = if TRANSPOSE { levels - 2 - i } else { i };
+            let start = 2 * n * (4 + level + level.min(split));
+            let layer = table.map(|t| &t[start..]);
+            let width = 16 << level;
+            let h = n / width;
+            // In the transpose retain eight consecutive frequencies per
+            // vector between long levels. Only the upper rows need a shift.
+            let packed = TRANSPOSE && h >= 64 && h < n / 16;
+            let a = if TRANSPOSE { h / 2 } else { h };
+            let b = if TRANSPOSE { h } else { h / 2 };
+            if !TRANSPOSE {
+                values.extend_from_within(..);
+                transform_rows::<M, true, false>(
+                    &mut values[n..],
+                    h,
+                    wide,
+                    std::ptr::null_mut(),
+                    roots,
+                );
+            }
+            // The input and output share n words: 16h <= n. Expansion
+            // starts halfway into the buffer, so unread blocks stay ahead.
+            let temp = if TRANSPOSE { buf.add(8 * b) } else { buf };
+            let modulus = _mm256_set1_epi32(M::MOD as i32);
+            let modulus2 = _mm256_add_epi32(modulus, modulus);
+            for offset in (0..2 * width).step_by(8) {
+                let row = if TRANSPOSE {
+                    2 * width - 8 - offset
+                } else {
+                    offset
+                };
+                let src = values.as_ptr().add(row * a);
+                let block = row * h * if h <= 32 { 1 } else { 2 };
+                let input = if BUILD {
+                    saved.as_mut_ptr().add(start + block)
+                } else {
+                    temp
+                };
+                if h <= 32 {
+                    let dst = values.as_mut_ptr().add(row * b);
+                    let q = layer.map(|t| &t[block..]);
+                    if h == 4 {
+                        short_rows_avx2::<M, 4, TRANSPOSE, BUILD>(src, dst, input, q, row >= width);
+                    } else if h == 8 {
+                        short_rows_avx2::<M, 8, TRANSPOSE, BUILD>(src, dst, input, q, row >= width);
+                    } else if h == 16 {
+                        short_rows_avx2::<M, 16, TRANSPOSE, BUILD>(
+                            src,
+                            dst,
+                            input,
+                            q,
+                            row >= width,
+                        );
+                    } else {
+                        short_rows_avx2::<M, 32, TRANSPOSE, BUILD>(
+                            src,
+                            dst,
+                            input,
+                            q,
+                            row >= width,
+                        );
+                    }
+                    continue;
+                }
+                let shift = usize::from(!TRANSPOSE);
+                if TRANSPOSE && a >= 64 {
+                    std::ptr::copy_nonoverlapping(src, input, 8 * a);
+                } else {
+                    for i in (0..a).step_by(8) {
+                        transpose_eight(src.add(i).cast(), a, input.add(8 * (i + shift)).cast(), 8);
+                    }
+                }
+                // Only multiplication by the constant sees the omitted x^h.
+                let extra = if TRANSPOSE {
+                    _mm256_setzero_si256()
+                } else {
+                    let sign = if row < width {
+                        MInt::one()
+                    } else {
+                        -MInt::one()
+                    };
+                    let c = if BUILD { sign } else { MInt::zero() };
+                    input.cast::<[MInt<M>; 8]>().write([c; 8]);
+                    load_block_avx2(input.cast(), a)
+                };
+                if TRANSPOSE {
+                    ntt_blocks_avx2::<M, false, false, 4>(
+                        input.cast(),
+                        2 * a,
+                        Some(8 * a),
+                        std::ptr::null_mut(),
+                        0,
+                    );
+                } else {
+                    ntt_blocks_avx2::<M, false, false, 8>(
+                        input.cast(),
+                        2 * a,
+                        Some(8 * a),
+                        std::ptr::null_mut(),
+                        0,
+                    );
+                }
+                let add = |x, y| montgomery_simd::add_mod_256(x, y, modulus2);
+                let f = input.cast_const().cast();
+                let g = layer.map_or(f, |t| t.as_ptr().add(block).cast());
+                let d = buf.cast();
+                for i in 0..h / 4 {
+                    let [w, t] = fr[i / 2];
+                    let (w, t) = if i % 2 == 0 { (w, t) } else { (M::MOD - w, !t) };
+                    let times = |x| {
+                        shrink_avx2(
+                            shoup_mul_256(
+                                x,
+                                _mm256_set1_epi32(w as i32),
+                                _mm256_set1_epi32(t as i32),
+                                modulus,
+                            ),
+                            modulus,
+                        )
+                    };
+                    let c = std::array::from_fn(|j| load_block_avx2(g, 8 * i + j));
+                    let data = if BUILD {
+                        for j in [1, 3, 5, 7] {
+                            store_block_avx2(
+                                input.cast(),
+                                8 * i + j,
+                                _mm256_sub_epi32(modulus, c[j]),
+                            );
+                        }
+                        let z = std::array::from_fn(|j| times(c[j]));
+                        norm_product::<M, 0, true, false>(c, c, z)
+                    } else {
+                        let x = std::array::from_fn(|j| {
+                            if TRANSPOSE {
+                                if j % 2 == 0 {
+                                    load_block_avx2(f, 4 * i + j / 2)
+                                } else {
+                                    _mm256_setzero_si256()
+                                }
+                            } else {
+                                load_block_avx2(f, 8 * i + j)
+                            }
+                        });
+                        let z = std::array::from_fn(|j| times(x[j]));
+                        norm_product::<M, 0, false, TRANSPOSE>(c, x, z)
+                    };
+                    let len = if TRANSPOSE { 8 } else { 4 };
+                    for (j, &x) in data[..len].iter().enumerate() {
+                        store_block_avx2(d, len * i + j, x);
+                    }
+                }
+                let out = std::slice::from_raw_parts_mut(buf, 16 * b);
+                if TRANSPOSE {
+                    inverse_pair_avx2::<M, false, 8, false, true>(out, M::N1, &mut [], 0);
+                } else {
+                    inverse_pair_avx2::<M, false, 4, false, true>(out, M::N1, &mut [], 0);
+                }
+                let dst = values.as_mut_ptr().add(row * b);
+                let direct = packed && row < width;
+                let q = out.as_mut_ptr().cast();
+                let dest = if direct { dst.cast() } else { q };
+                let sub = |x, y| montgomery_simd::sub_mod_256(x, y, modulus2);
+                let sh = |x| shrink_avx2(x, modulus);
+                if h.ilog2() % 2 == 1 {
+                    if !TRANSPOSE {
+                        let v = sh(sub(load_block_avx2(q, 0), load_block_avx2(q, b)));
+                        store_block_avx2(q, b, v);
+                    }
+                    for j in shift..b {
+                        let v = sh(add(load_block_avx2(q, j), load_block_avx2(q, b + j)));
+                        store_block_avx2(dest, j, v);
+                    }
+                } else {
+                    let t = b / 2;
+                    let w = M::INFO.root[2];
+                    let imag = _mm256_set1_epi32(M::reduce(w as u64) as i32);
+                    let ir = _mm256_set1_epi32(w.wrapping_mul(M::R) as i32);
+                    let ix = |x| shoup_mul_256(x, imag, ir, modulus);
+                    if !TRANSPOSE {
+                        let hi = add(load_block_avx2(q, 2 * t), load_block_avx2(q, 3 * t));
+                        let lo = add(load_block_avx2(q, 0), load_block_avx2(q, t));
+                        let x = ix(lazy_sub_avx2(
+                            load_block_avx2(q, 3 * t),
+                            load_block_avx2(q, 2 * t),
+                            modulus2,
+                        ));
+                        let y = sub(load_block_avx2(q, 0), load_block_avx2(q, t));
+                        store_block_avx2(q, 2 * t, sh(sub(lo, hi)));
+                        store_block_avx2(q, t, sh(add(y, x)));
+                    }
+                    for j in shift..t {
+                        let a = load_block_avx2(q, j);
+                        let b = load_block_avx2(q, j + t);
+                        let c = load_block_avx2(q, j + 2 * t);
+                        let d = load_block_avx2(q, j + 3 * t);
+                        let x = ix(lazy_sub_avx2(d, c, modulus2));
+                        store_block_avx2(dest, j, sh(add(add(a, b), add(c, d))));
+                        store_block_avx2(dest, j + t, sh(add(sub(a, b), x)));
+                    }
+                }
+                if !TRANSPOSE {
+                    let d = out.as_mut_ptr().cast();
+                    let x = load_block_avx2(d, b);
+                    let y = _mm256_add_epi32(extra, extra);
+                    let z = if row < width {
+                        _mm256_add_epi32(x, y)
+                    } else {
+                        lazy_sub_avx2(x, y, modulus2)
+                    };
+                    store_block_avx2(d, b, normalize_avx2(z, modulus, modulus2));
+                }
+                if direct {
+                    continue;
+                }
+                for i in (0..b).step_by(8) {
+                    transpose_eight(
+                        out.as_ptr().add(8 * (i + shift)).cast(),
+                        8,
+                        dst.add(i).cast(),
+                        b,
+                    );
+                }
+            }
+            if TRANSPOSE {
+                values.set_len(2 * n);
+                let (lo, hi) = values.split_at_mut(n);
+                transform_rows::<M, true, true>(hi, h, wide, lo.as_mut_ptr().cast(), roots);
+            }
+            values.truncate(n);
+        }
+        if TRANSPOSE {
+            transform_rows::<M, false, true>(
+                &mut values,
+                n / 16,
+                wide,
+                std::ptr::null_mut(),
+                roots,
+            );
+            let src = values.as_ptr().cast::<u32>();
+            let dst = buf.cast::<u32>();
+            for i in [0, 8] {
+                for j in (0..n / 16).step_by(8) {
+                    transpose_eight(src.add(i * n / 16 + j), n / 16, dst.add(16 * j + i), 16);
+                }
+            }
+            std::ptr::copy_nonoverlapping(buf, values.as_mut_ptr(), n);
+            packed_levels::<M, false, true>(&mut values, &mut saved, table, fr);
+        } else {
+            if BUILD {
+                for i in 0..n / 2 {
+                    values[i] = values[2 * i];
+                }
+                values.truncate(n / 2);
+                super::finish_blocks::<M, true, false>(&mut values);
+                inverse_transform_blocks_avx2::<M, false, 1>(&mut values, M::N1);
+            } else {
+                transform_rows::<M, false, true>(&mut values, 2, wide, std::ptr::null_mut(), roots);
+                for i in 0..n / 2 {
+                    *buf.add(i) = values[2 * i + 1];
+                    values[i] = values[2 * i];
+                }
+                values.truncate(n / 2);
+            }
+            transform_blocks_avx2(&mut values, n);
+            if BUILD {
+                std::ptr::copy_nonoverlapping(values.as_ptr(), saved.as_mut_ptr().add(len - n), n);
+                saved.set_len(len);
+                return saved;
+            }
+            convolve_8_avx2::<M, false>(
+                values.as_mut_ptr().cast(),
+                table.unwrap().as_ptr().add(len - n).cast(),
+                n / 8,
+            );
+            inverse_transform_blocks_avx2::<M, false, 1>(&mut values, M::N1);
+            for i in 0..n / 2 {
+                values[n / 2 + i] -= *buf.add(i);
+            }
+            for x in &mut values {
+                *x = -(*x + *x);
+            }
+        }
+    }
+    values
+}
+
+// Widths 1, 2 and 4 reflect within each block. Width 8 swaps paired roots.
+// Construction saves the forward transform. The other two operations
+// read that transform and replace v by the differential or its transpose.
+#[inline]
+#[target_feature(enable = "avx2")]
+unsafe fn packed_levels<M, const BUILD: bool, const TRANSPOSE: bool>(
+    v: &mut Vec<MInt<M>>,
+    saved: &mut Vec<MInt<M>>,
+    table: Option<&[MInt<M>]>,
+    roots: &[[u32; 2]],
+) where
+    M: Montgomery32NttModulus,
+{
+    let n = v.len();
+    for i in 0..4 {
+        let level = if TRANSPOSE { 3 - i } else { i };
+        let offset = level * 2 * n;
+        let a = v.as_mut_ptr();
+        let dst = if BUILD {
+            saved.as_mut_ptr().add(offset)
+        } else {
+            a
+        };
+        if BUILD {
+            std::ptr::copy_nonoverlapping(a, dst, n);
+        }
+        ntt_blocks_avx2::<M, false, false, 1>(dst.cast(), n / 4, Some(n), std::ptr::null_mut(), 0);
+        let p = table
+            .map_or(dst.cast_const(), |t| t.as_ptr().add(offset))
+            .cast();
+        match level {
+            0 => packed_product::<M, 1, BUILD, TRANSPOSE>(p, a.cast(), n / 4, roots),
+            1 => packed_product::<M, 2, BUILD, TRANSPOSE>(p, a.cast(), n / 4, roots),
+            2 => packed_product::<M, 4, BUILD, TRANSPOSE>(p, a.cast(), n / 4, roots),
+            _ => packed_product::<M, 8, BUILD, TRANSPOSE>(p, a.cast(), n / 4, roots),
+        }
+        v.set_len(2 * n);
+        inverse_transform_blocks_avx2::<M, false, 1>(v, M::N1);
+        v.truncate(n);
+    }
+}
+
+// In R[x]/(x^8-w), wrapped terms use z[i] = w*v[i]. For the packed
+// levels s(i) changes sign every WIDTH coefficients. Only equal signs
+// survive in p*s(p) and its differential. The transpose uses s(k)-s(j).
+// At WIDTH=0 use Q(x)Q(-x) and keep just the even coefficients.
+#[inline]
+#[target_feature(enable = "avx2")]
+fn norm_product<M, const WIDTH: usize, const BUILD: bool, const TRANSPOSE: bool>(
+    p: [__m256i; 8],
+    v: [__m256i; 8],
+    z: [__m256i; 8],
+) -> [__m256i; 8]
+where
+    M: Montgomery32NttModulus,
+{
+    let modulus = _mm256_set1_epi32(M::MOD as i32);
+    let modulus2 = _mm256_add_epi32(modulus, modulus);
+    let red = _mm256_set1_epi32(M::R as i32);
+    let add = |x, y| montgomery_simd::add_mod_256(x, y, modulus2);
+    let term = |k: usize| {
+        let mut even = _mm256_setzero_si256();
+        let mut odd = even;
+        macro_rules! pair {
+            ($i:literal) => {{
+                let i = $i;
+                let j = (k + 8 - i) & 7;
+                let include = if WIDTH == 0 {
+                    (!TRANSPOSE || i % 2 == 0) && (!BUILD || i >= j)
+                } else if TRANSPOSE {
+                    (k ^ j) & WIDTH != 0
+                } else {
+                    (i ^ j) & WIDTH == 0 && (!BUILD || i <= j)
+                };
+                if include {
+                    let mut x = if i > k { z[i] } else { v[i] };
+                    if BUILD && i != j {
+                        x = _mm256_add_epi32(x, x);
+                    }
+                    let negate = if WIDTH == 0 {
+                        BUILD && j % 2 == 1
+                    } else {
+                        j & WIDTH == 0
+                    };
+                    let y = if negate {
+                        _mm256_sub_epi32(modulus, p[j])
+                    } else {
+                        p[j]
+                    };
+                    let hi = |a| _mm256_srli_epi64::<32>(a);
+                    even = _mm256_add_epi64(even, _mm256_mul_epu32(x, y));
+                    odd = _mm256_add_epi64(odd, _mm256_mul_epu32(hi(x), hi(y)));
+                }
+            }};
+        }
+        pair!(0);
+        pair!(1);
+        pair!(2);
+        pair!(3);
+        pair!(4);
+        pair!(5);
+        pair!(6);
+        pair!(7);
+        // At most eight p² terms counting doubled pairs twice. REDC
+        // gives <3p, or <2p for the four-term transpose.
+        let sum = reduce_sum_avx2(even, odd, red, modulus);
+        let sum = if TRANSPOSE {
+            sum
+        } else {
+            shrink_avx2(sum, modulus2)
+        };
+        if WIDTH == 8 {
+            sum
+        } else if WIDTH == 0 {
+            if BUILD || TRANSPOSE {
+                sum
+            } else {
+                add(sum, sum)
+            }
+        } else if BUILD {
+            add(sum, _mm256_add_epi32(v[k], v[k]))
+        } else {
+            let v = add(sum, v[k]);
+            add(v, v)
+        }
+    };
+    let mut out = [_mm256_setzero_si256(); 8];
+    macro_rules! terms {
+        ($($k:literal),*) => {
+            $(if WIDTH != 0 || TRANSPOSE || $k % 2 == 0 {
+                out[if WIDTH == 0 && !TRANSPOSE { $k / 2 } else { $k }] = term($k);
+            })*
+        };
+    }
+    terms!(0, 1, 2, 3, 4, 5, 6, 7);
+    out
+}
+
+// p and v contain n transformed blocks, n is a multiple of eight, roots has n/2 pairs.
+#[inline]
+#[target_feature(enable = "avx2")]
+unsafe fn packed_product<M, const WIDTH: usize, const BUILD: bool, const TRANSPOSE: bool>(
+    p: *const u32,
+    v: *mut u32,
+    n: usize,
+    roots: &[[u32; 2]],
+) where
+    M: Montgomery32NttModulus,
+{
+    let modulus = _mm256_set1_epi32(M::MOD as i32);
+    for i in (0..n).step_by(8) {
+        let mut a = [_mm256_setzero_si256(); 8];
+        let mut b = a;
+        let q = v.add(i * 8);
+        transpose_eight(p.add(i * 8), 8, a.as_mut_ptr().cast(), 8);
+        if BUILD {
+            b = a;
+        } else {
+            transpose_eight(q, 8, b.as_mut_ptr().cast(), 8);
+        }
+        // Each adjacent pair shares a Shoup factor and has opposite signs.
+        let pairs = _mm256_loadu_si256(roots.as_ptr().add(i / 2).cast());
+        let w = _mm256_shuffle_epi32::<0xa0>(pairs);
+        let t = _mm256_shuffle_epi32::<0xf5>(pairs);
+        let times = |v| {
+            let x = shrink_avx2(shoup_mul_256(v, w, t, modulus), modulus);
+            _mm256_blend_epi32::<0xaa>(x, _mm256_sub_epi32(modulus, x))
+        };
+        let c = if WIDTH == 8 {
+            // For x^8 = w the reflection is w -> -w. In the transpose
+            // wrapped products reverse sign again because they contain w.
+            let other = |x| _mm256_shuffle_epi32::<0xb1>(x);
+            let x = std::array::from_fn(|j| {
+                if TRANSPOSE {
+                    montgomery_simd::sub_mod_256(b[j], other(b[j]), modulus)
+                } else {
+                    b[j]
+                }
+            });
+            let z = std::array::from_fn(|j| {
+                let v = if TRANSPOSE {
+                    montgomery_simd::add_mod_256(b[j], other(b[j]), modulus)
+                } else {
+                    b[j]
+                };
+                times(v)
+            });
+            let reflected = a.map(other);
+            let mut t = norm_product::<M, 8, false, false>(reflected, x, z);
+            let m2 = _mm256_add_epi32(modulus, modulus);
+            if !BUILD && !TRANSPOSE {
+                let v = b.map(other);
+                let rhs = norm_product::<M, 8, false, false>(a, v, v.map(times));
+                for (x, y) in t.iter_mut().zip(rhs) {
+                    *x = montgomery_simd::add_mod_256(*x, y, m2);
+                }
+            }
+            std::array::from_fn(|j| {
+                montgomery_simd::add_mod_256(t[j], _mm256_add_epi32(b[j], b[j]), m2)
+            })
+        } else {
+            let z = std::array::from_fn(|j| times(b[j]));
+            norm_product::<M, WIDTH, BUILD, TRANSPOSE>(a, b, z)
+        };
+        transpose_eight(c.as_ptr().cast(), 8, q, 8);
+    }
+}
+
+// H is a power of two from 4 to 32. src and dst span eight rows, H to H/2 or vice versa.
+// On construction buf receives 8*H reflected coefficients, otherwise q supplies them.
+#[inline]
+#[target_feature(enable = "avx2")]
+unsafe fn short_rows_avx2<M, const H: usize, const TRANSPOSE: bool, const BUILD: bool>(
+    src: *const MInt<M>,
+    dst: *mut MInt<M>,
+    buf: *mut MInt<M>,
+    q: Option<&[MInt<M>]>,
+    negative: bool,
+) where
+    M: Montgomery32NttModulus,
+{
+    let a = if TRANSPOSE { H / 2 } else { H };
+    let b = if TRANSPOSE { H } else { H / 2 };
+    let modulus = _mm256_set1_epi32(M::MOD as i32);
+    let modulus2 = _mm256_add_epi32(modulus, modulus);
+    let red = _mm256_set1_epi32(M::R as i32);
+    let zero = _mm256_setzero_si256();
+    let mut x = [zero; H];
+    let mut y = [zero; H];
+    let mut out = [zero; H];
+    // Two 4 x 4 transposes in parallel, one on each half of a register.
+    let four = |[a, b, c, d]: [__m256i; 4]| {
+        let x = _mm256_unpacklo_epi32(a, b);
+        let y = _mm256_unpackhi_epi32(a, b);
+        let z = _mm256_unpacklo_epi32(c, d);
+        let w = _mm256_unpackhi_epi32(c, d);
+        [
+            _mm256_unpacklo_epi64(x, z),
+            _mm256_unpackhi_epi64(x, z),
+            _mm256_unpacklo_epi64(y, w),
+            _mm256_unpackhi_epi64(y, w),
+        ]
+    };
+    if a == 2 {
+        let [s, t] =
+            [0, 1].map(|i| _mm256_permute4x64_epi64::<0xd8>(load_block_avx2(src.cast(), i)));
+        let lo = _mm256_unpacklo_epi32(s, t);
+        let hi = _mm256_unpackhi_epi32(s, t);
+        x[0] = _mm256_unpacklo_epi32(lo, hi);
+        x[1] = _mm256_unpackhi_epi32(lo, hi);
+    } else if a == 4 {
+        let v = four(std::array::from_fn(|i| load_block_avx2(src.cast(), i)));
+        for (dst, v) in x.iter_mut().zip(v) {
+            *dst = if H == 8 {
+                _mm256_permutevar8x32_epi32(v, _mm256_setr_epi32(0, 4, 1, 5, 2, 6, 3, 7))
+            } else {
+                v
+            };
+        }
+    } else {
+        for i in (0..a).step_by(8) {
+            transpose_eight(src.add(i).cast(), a, x.as_mut_ptr().add(i).cast(), 8);
+        }
+    }
+    for i in 0..H {
+        y[i] = if !BUILD {
+            load_block_avx2(q.unwrap().as_ptr().cast(), i)
+        } else {
+            let v = if i % 2 == 0 {
+                _mm256_sub_epi32(modulus, x[i])
+            } else {
+                x[i]
+            };
+            store_block_avx2(buf.cast(), i, v);
+            v
+        };
+    }
+    let sign = |v| {
+        if negative {
+            montgomery_simd::sub_mod_256(zero, v, modulus)
+        } else {
+            v
+        }
+    };
+    let add = |v, w| montgomery_simd::add_mod_256(v, w, modulus);
+    let term = |j: usize| {
+        let len = if BUILD {
+            j + 1
+        } else if TRANSPOSE {
+            j.div_ceil(2)
+        } else {
+            2 * j + 1
+        };
+        let group = if BUILD { 4 } else { 8 };
+        let mut sum = zero;
+        // Count symmetric off-diagonal terms twice. Eight products of at most p² keep REDC below 3p.
+        for start in (0..len).step_by(group) {
+            let mut even = zero;
+            let mut odd = zero;
+            for k in start..(start + group).min(len) {
+                let v = if BUILD && k != j {
+                    _mm256_add_epi32(x[k], x[k])
+                } else {
+                    x[k]
+                };
+                let w = if TRANSPOSE {
+                    y[j - 2 * k - 1]
+                } else {
+                    y[2 * j - k]
+                };
+                even = _mm256_add_epi64(even, _mm256_mul_epu32(v, w));
+                let hi = |a| _mm256_srli_epi64::<32>(a);
+                odd = _mm256_add_epi64(odd, _mm256_mul_epu32(hi(v), hi(w)));
+            }
+            let v = reduce_sum_avx2(even, odd, red, modulus);
+            sum = add(sum, normalize_avx2(v, modulus, modulus2));
+        }
+        if TRANSPOSE {
+            if j.is_multiple_of(2) {
+                add(sum, sign(x[j / 2]))
+            } else {
+                sum
+            }
+        } else {
+            let v = sign(x[2 * j + 1]);
+            add(add(v, v), if BUILD { sum } else { add(sum, sum) })
+        }
+    };
+    // The highest coefficient stays highest at every later level and
+    // never reaches the final first column. Keep dot product indices constant.
+    macro_rules! terms {
+        ($($j:literal),*) => {
+            $(if $j < b && (!BUILD || $j + 1 < b) { out[$j] = term($j); })*
+        };
+    }
+    terms!(
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
+        25, 26, 27, 28, 29, 30, 31
+    );
+    if b == 2 {
+        let lo = _mm256_unpacklo_epi32(out[0], out[1]);
+        let hi = _mm256_unpackhi_epi32(out[0], out[1]);
+        for (i, v) in [lo, hi].into_iter().enumerate() {
+            store_block_avx2(dst.cast(), i, _mm256_permute4x64_epi64::<0xd8>(v));
+        }
+    } else if b == 4 {
+        let v = four(std::array::from_fn(|j| {
+            if H == 8 {
+                _mm256_permutevar8x32_epi32(out[j], _mm256_setr_epi32(0, 2, 4, 6, 1, 3, 5, 7))
+            } else {
+                out[j]
+            }
+        }));
+        for (i, x) in v.into_iter().enumerate() {
+            store_block_avx2(dst.cast(), i, x);
+        }
+    } else {
+        for i in (0..b).step_by(8) {
+            transpose_eight(out.as_ptr().add(i).cast(), 8, dst.add(i).cast(), b);
+        }
+    }
+}
+
+#[inline]
+#[target_feature(enable = "avx2")]
+fn chirp_avx2<M>(
+    len: usize,
+    value: MInt<M>,
+    step: MInt<M>,
+    ratio: MInt<M>,
+    mut emit: impl FnMut(usize, &[__m256i; 4]),
+) where
+    M: Montgomery32NttModulus,
+{
+    let (values, jumps, stride) = chirp_seeds(value, step, ratio);
+    let modulus = _mm256_set1_epi32(M::MOD as i32);
+    let red = _mm256_set1_epi32(M::R as i32);
+    let stride = stride.into_raw();
+    let factor = _mm256_set1_epi32(M::reduce(stride as u64) as i32);
+    let quotient = _mm256_set1_epi32(stride.wrapping_mul(M::R) as i32);
+    // SAFETY: each seed array holds four complete vectors.
+    let mut v = std::array::from_fn(|i| unsafe { load_block_avx2(values.as_ptr().cast(), i) });
+    let mut u: [_; 4] =
+        std::array::from_fn(|i| unsafe { load_block_avx2(jumps.as_ptr().cast(), i) });
+    for i in (0..len).step_by(32) {
+        emit(i, &v);
+        // Shoup and Montgomery products stay below 2p since (2p)^2 < p * 2^32.
+        for j in 0..4 {
+            v[j] = montgomery_simd::montgomery_mul_256(v[j], u[j], red, modulus);
+            u[j] = shoup_mul_256(u[j], factor, quotient, modulus);
+        }
+    }
+}
+
+// The input has at least eight rows. Both dimensions are powers of two, h >= 2.
+// wide requires the features checked by avx512_supported().
+// For an inverse shift, dst is the other half of the same matrix.
+#[inline]
+#[target_feature(enable = "avx2")]
+unsafe fn transform_rows<M, const SHIFT: bool, const INVERSE: bool>(
+    a: &mut [MInt<M>],
+    h: usize,
+    wide: bool,
+    dst: *mut u32,
+    [fr, ir]: [&[[u32; 2]]; 2],
+) where
+    M: Montgomery32NttModulus,
+{
+    let w = a.len() / h.max(8);
+    let p = a.as_mut_ptr().cast::<u32>();
+    let modulus = _mm256_set1_epi32(M::MOD as i32);
+    let modulus2 = _mm256_add_epi32(modulus, modulus);
+    let scale = if INVERSE || SHIFT {
+        MInt::<M>::from(a.len() / h).inv().into_raw()
+    } else {
+        M::N1
+    };
+    let multiply = |x, k: u32| {
+        montgomery_simd::montgomery_mul_256_fixed(
+            x,
+            _mm256_set1_epi32(k as i32),
+            _mm256_set1_epi32(k.wrapping_mul(M::R) as i32),
+            modulus,
+        )
+    };
+    let dim = w.ilog2() as usize;
+    let half = a.len() / 16;
+    let stages = |inverse: bool, negacyclic: bool| {
+        let powers = if inverse {
+            &M::INFO.inv_root
+        } else {
+            &M::INFO.root
+        };
+        for t in 0..dim / 2 {
+            let log = if inverse {
+                dim - 2 * t - 2
+            } else {
+                2 * t + dim % 2
+            };
+            if SHIFT && log == 0 {
+                continue;
+            }
+            let groups = 1 << log;
+            let q = half / (2 * groups);
+            if wide && q > 1 || q > 8 {
+                let (x, y) = if negacyclic {
+                    (powers[log + 3], powers[log + 2])
+                } else {
+                    (M::N1, M::N1)
+                };
+                let z = M::mod_mul(x, y);
+                let mut root = _mm256_setr_epi32(
+                    x as i32,
+                    0,
+                    y as i32,
+                    0,
+                    (if inverse { z } else { M::MOD - z }) as i32,
+                    0,
+                    0,
+                    0,
+                );
+                for i in 0..groups {
+                    let addr = p.add(i * 32 * q);
+                    if !wide {
+                        if inverse {
+                            intt_butterfly_avx2::<M, 0>(addr, q, root, M::N1, false, false);
+                        } else {
+                            ntt_butterfly_avx2::<M, false>(addr, q, root);
+                        }
+                    } else if inverse {
+                        intt_butterfly_avx512::<M, 0>(addr, q, root, M::N1, false, false);
+                    } else {
+                        ntt_butterfly_avx512::<M, false>(addr, q, root);
+                    }
+                    root = update_root_avx2(
+                        root,
+                        packed_rate_avx2::<M>((!i).trailing_zeros() as usize, inverse),
+                        modulus,
+                    );
+                }
+                continue;
+            }
+            let start = if negacyclic { groups } else { 0 };
+            if inverse {
+                row_stage::<M, true>(p, 2 * half, q, ir, start);
+            } else {
+                row_stage::<M, false>(p, 2 * half, q, fr, start);
+            }
+        }
+    };
+    let small = |width: usize, rev: bool, coset: bool| {
+        let tab = if rev { ir } else { fr };
+        let len = a.len() / 8;
+        for i in 0..len {
+            let u = load_block_avx2(p, i);
+            let (x, y) = if width == 4 {
+                (
+                    _mm256_permute2x128_si256::<0>(u, u),
+                    _mm256_permute2x128_si256::<0x11>(u, u),
+                )
+            } else {
+                (
+                    _mm256_permute4x64_epi64::<0xa0>(u),
+                    _mm256_permute4x64_epi64::<0xf5>(u),
+                )
+            };
+            let idx = if coset { len + i } else { i };
+            let factor = |k: usize| {
+                if width == 4 {
+                    _mm256_set1_epi32(tab[idx][k] as i32)
+                } else {
+                    _mm256_set_m128i(
+                        _mm_set1_epi32(tab[2 * idx + 1][k] as i32),
+                        _mm_set1_epi32(tab[2 * idx][k] as i32),
+                    )
+                }
+            };
+            let prod = |x| shoup_mul_256(x, factor(0), factor(1), modulus);
+            let (l, h) = if rev {
+                (
+                    montgomery_simd::add_mod_256(x, y, modulus2),
+                    prod(lazy_sub_avx2(x, y, modulus2)),
+                )
+            } else {
+                let x = shrink_avx2(x, modulus2);
+                let y = prod(y);
+                (_mm256_add_epi32(x, y), lazy_sub_avx2(x, y, modulus2))
+            };
+            store_block_avx2(
+                p,
+                i,
+                if width == 4 {
+                    _mm256_blend_epi32::<0xf0>(l, h)
+                } else {
+                    _mm256_blend_epi32::<0xcc>(l, h)
+                },
+            );
+        }
+    };
+    if SHIFT || INVERSE {
+        if h == 2 {
+            small(2, true, SHIFT && INVERSE);
+        }
+        if h < 8 {
+            small(4, true, SHIFT && INVERSE);
+        }
+    }
+    if SHIFT {
+        stages(true, INVERSE);
+        let roots = if INVERSE {
+            &M::INFO.inv_root
+        } else {
+            &M::INFO.root
+        };
+        let angle = M::mod_mul(scale, roots[2]);
+        let pair = |i, stride, x, y| {
+            store_block_avx2(p, i, _mm256_add_epi32(x, y));
+            store_block_avx2(p, i + stride, lazy_sub_avx2(x, y, modulus2));
+        };
+        let diff = |x, y| lazy_sub_avx2(x, y, modulus2);
+        if dim % 2 == 1 {
+            for i in 0..half {
+                let x = load_block_avx2(p, i);
+                let y = load_block_avx2(p, i + half);
+                pair(
+                    i,
+                    half,
+                    multiply(_mm256_add_epi32(x, y), scale),
+                    multiply(diff(x, y), angle),
+                );
+            }
+        } else {
+            let quarter = half / 2;
+            let mix = M::mod_mul(M::mod_add(scale, angle), roots[3]);
+            let add = |x, y| montgomery_simd::add_mod_256(x, y, modulus2);
+            let sub = |x, y| montgomery_simd::sub_mod_256(x, y, modulus2);
+            for i in 0..quarter {
+                let [x, y, u, v] = std::array::from_fn(|j| load_block_avx2(p, i + j * quarter));
+                let (b, d) = (sub(x, y), sub(u, v));
+                let (s, t) = (add(x, y), add(u, v));
+                let c = multiply(_mm256_add_epi32(s, t), scale);
+                let z = multiply(diff(s, t), angle);
+                let (l, r) = if INVERSE {
+                    (_mm256_add_epi32(b, d), diff(d, b))
+                } else {
+                    (diff(b, d), _mm256_add_epi32(b, d))
+                };
+                pair(i, quarter, add(c, z), multiply(l, mix));
+                pair(i + half, quarter, sub(c, z), multiply(r, mix));
+            }
+        }
+        stages(false, !INVERSE);
+    } else {
+        if INVERSE {
+            stages(true, false);
+        }
+        if dim % 2 == 1 {
+            for i in 0..half {
+                let x = load_block_avx2(p, i);
+                let y = load_block_avx2(p, i + half);
+                store_block_avx2(p, i, montgomery_simd::add_mod_256(x, y, modulus2));
+                store_block_avx2(p, i + half, montgomery_simd::sub_mod_256(x, y, modulus2));
+            }
+        }
+        if !INVERSE {
+            stages(false, false);
+        }
+    }
+    if SHIFT || !INVERSE {
+        if h < 8 {
+            small(4, false, SHIFT && !INVERSE);
+        }
+        if h == 2 {
+            small(2, false, SHIFT && !INVERSE);
+        }
+    }
+    if SHIFT && INVERSE && h >= 64 && h < a.len() / 16 {
+        let mut tile = [_mm256_setzero_si256(); 8];
+        for i in (0..a.len()).step_by(8 * h) {
+            for j in (0..h).step_by(8) {
+                transpose_eight(p.add(i + j), h, tile.as_mut_ptr().cast(), 8);
+                let q = dst.add(i + j * 8);
+                for (k, x) in tile.iter().enumerate() {
+                    let y = load_block_avx2(q, k);
+                    store_block_avx2(
+                        q,
+                        k,
+                        montgomery_simd::sub_mod_256(
+                            y,
+                            normalize_avx2(*x, modulus, modulus2),
+                            modulus,
+                        ),
+                    );
+                }
+            }
+        }
+        return;
+    }
+    for i in 0..half * 2 {
+        let u = load_block_avx2(p, i);
+        if SHIFT && INVERSE {
+            let y = load_block_avx2(dst, i);
+            store_block_avx2(
+                dst,
+                i,
+                montgomery_simd::sub_mod_256(y, normalize_avx2(u, modulus, modulus2), modulus),
+            );
+            continue;
+        }
+        store_block_avx2(
+            p,
+            i,
+            if INVERSE && !SHIFT {
+                shrink_avx2(multiply(u, scale), modulus)
+            } else {
+                normalize_avx2(u, modulus, modulus2)
+            },
+        );
+    }
+}
+
+// Each radix-four group spans 4q blocks. Bit-reversed roots at 2k
+// and 2k+1 square to the roots at k and its negative, respectively.
+#[inline]
+#[target_feature(enable = "avx2")]
+unsafe fn row_stage<M, const INVERSE: bool>(
+    a: *mut u32,
+    n: usize,
+    q: usize,
+    roots: &[[u32; 2]],
+    start: usize,
+) where
+    M: Montgomery32NttModulus,
+{
+    let m = _mm256_set1_epi32(M::MOD as i32);
+    let m2 = _mm256_add_epi32(m, m);
+    let add = |x, y| _mm256_add_epi32(x, y);
+    let sub = |x, y| lazy_sub_avx2(x, y, m2);
+    let low = |x| shrink_avx2(x, m2);
+    let mul = |x, [w, r]: [u32; 2]| {
+        shoup_mul_256(
+            x,
+            _mm256_set1_epi32(w as i32),
+            _mm256_set1_epi32(r as i32),
+            m,
+        )
+    };
+    let mut p = a;
+    for k in start..start + n / (4 * q) {
+        let w = roots[k];
+        let v = roots[2 * k];
+        let u = roots[2 * k + 1];
+        for i in 0..q {
+            let x = load_block_avx2(p, i);
+            let y = load_block_avx2(p, i + q);
+            let z = load_block_avx2(p, i + q * 2);
+            let t = load_block_avx2(p, i + q * 3);
+            let data = if INVERSE {
+                let s = low(add(x, y));
+                let d = mul(sub(x, y), v);
+                let l = low(add(z, t));
+                let r = mul(sub(z, t), u);
+                [
+                    low(add(s, l)),
+                    low(add(d, r)),
+                    mul(sub(s, l), w),
+                    mul(sub(d, r), w),
+                ]
+            } else {
+                let x = low(x);
+                let y = low(y);
+                let z = mul(z, w);
+                let t = mul(t, w);
+                let s = low(add(x, z));
+                let d = low(sub(x, z));
+                let l = mul(add(y, t), v);
+                let r = mul(sub(y, t), u);
+                [add(s, l), sub(s, l), add(d, r), sub(d, r)]
+            };
+            for (j, x) in data.into_iter().enumerate() {
+                store_block_avx2(p, i + q * j, x);
+            }
+        }
+        p = p.add(q * 32);
+    }
+}
+
+// Both pointers must cover an 8 by 8 tile at the specified row strides.
+#[inline]
+#[target_feature(enable = "avx2")]
+unsafe fn transpose_eight(src: *const u32, src_stride: usize, dst: *mut u32, dst_stride: usize) {
+    let v = std::array::from_fn::<_, 8, _>(|i| _mm256_loadu_si256(src.add(i * src_stride).cast()));
+    let mut x = v;
+    let mut y = v;
+    for i in (0..8).step_by(2) {
+        x[i] = _mm256_unpacklo_epi32(v[i], v[i + 1]);
+        x[i + 1] = _mm256_unpackhi_epi32(v[i], v[i + 1]);
+    }
+    for i in [0, 4] {
+        for j in 0..2 {
+            y[i + 2 * j] = _mm256_unpacklo_epi64(x[i + j], x[i + j + 2]);
+            y[i + 2 * j + 1] = _mm256_unpackhi_epi64(x[i + j], x[i + j + 2]);
+        }
+    }
+    for i in 0..4 {
+        _mm256_storeu_si256(
+            dst.add(dst_stride * i).cast(),
+            _mm256_permute2x128_si256::<0x20>(y[i], y[i + 4]),
+        );
+        _mm256_storeu_si256(
+            dst.add(dst_stride * (i + 4)).cast(),
+            _mm256_permute2x128_si256::<0x31>(y[i], y[i + 4]),
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Modulo998244353 as M, MontgomeryReduction32, convolve_8_avx2, short_rows_avx2};
+
+    #[test]
+    fn test_symmetric_product_range() {
+        if !is_x86_feature_detected!("avx2") {
+            return;
+        }
+        let p = M::MOD;
+        let mut kernel = [0; 128 * 8];
+        kernel[64 * 8..65 * 8].fill(p - 1);
+        for d in [1, 2] {
+            // At block 128, lane 7 accumulates 8(p-1)(p-d). For d=2 REDC exceeds 2p.
+            let mut data = [p - d; 256 * 8];
+            // SAFETY: AVX2 is available and the kernel holds half as many blocks as data.
+            unsafe {
+                convolve_8_avx2::<M, true>(data.as_mut_ptr(), kernel.as_ptr(), 256);
+            }
+            assert!(data.iter().all(|&x| x < 2 * p));
+            assert_eq!(data[128 * 8 + 7] % p, M::reduce(8 * u64::from(d)));
+        }
+    }
+
+    #[test]
+    fn test_short_rows_build_range() {
+        if !is_x86_feature_detected!("avx2") {
+            return;
+        }
+        let p = M::MOD;
+        // From j = 8 on, each of the eight products in the first REDC group is
+        // almost 2p², too large to reduce all eight at once.
+        let mut src = [[0; 32]; 8];
+        for (r, row) in src.iter_mut().enumerate() {
+            for (k, x) in row.iter_mut().enumerate() {
+                *x = if k < 8 {
+                    p - 1 - r as u32
+                } else if k.is_multiple_of(2) {
+                    0
+                } else {
+                    p - 1
+                };
+            }
+        }
+        let mut dst = [[0u32; 16]; 8];
+        let mut buf = [[0u32; 32]; 8];
+        // SAFETY: AVX2 is available and the buffers span eight rows of the required lengths.
+        unsafe {
+            short_rows_avx2::<M, 32, false, true>(
+                src.as_ptr().cast(),
+                dst.as_mut_ptr().cast(),
+                buf.as_mut_ptr().cast(),
+                None,
+                false,
+            );
+        }
+        let p = u64::from(p);
+        for (row, out) in src.iter().zip(&dst) {
+            let x = |k: usize| u64::from(row[k]);
+            let y = |k: usize| if k.is_multiple_of(2) { p - x(k) } else { x(k) };
+            for (j, &value) in out.iter().enumerate().take(15) {
+                let sum: u64 = (0..=j)
+                    .map(|k| {
+                        let v = if k == j { x(k) } else { 2 * x(k) };
+                        v * y(2 * j - k) % p
+                    })
+                    .sum();
+                let expected = (2 * x(2 * j + 1) + u64::from(M::reduce(sum % p))) % p;
+                assert_eq!(u64::from(value), expected);
+            }
+        }
+    }
 }
