@@ -1,6 +1,8 @@
 //! string algorithms
 
-use crate::algebra::{Gf2_63, Invertible, Mersenne61, Monoid, Ring, SemiRing};
+use crate::algebra::{
+    AbelianMonoid, Associative, Gf2_63, Magma, Mersenne61, Monoid, Ring, SemiRing, Unital,
+};
 use crate::data_structure::RangeMinimumQuery;
 use crate::math::partial_fft;
 use crate::tools::{Xorshift, advise_huge_pages};
@@ -23,8 +25,8 @@ pub use self::number_of_substrings::number_of_substrings_from_bytes;
 pub use self::prefix_substring_lcs::PrefixSubstringLcs;
 #[codesnip::entry("RollingHash")]
 pub use self::rolling_hash::{
-    Gf2_63x1, Gf2_63x2, Gf2_63x3, HashedRangeChained, Mersenne61x1, Mersenne61x2, Mersenne61x3,
-    RollingHasher,
+    Gf2_63x1, Gf2_63x2, Gf2_63x3, HashedConcatenateOperation, HashedGrid, HashedRangeChained,
+    HashedRect, Mersenne61x1, Mersenne61x2, Mersenne61x3, RollingHasher,
 };
 #[codesnip::entry("run_enumerate")]
 pub use self::run_enumerate::run_enumerate;
@@ -41,7 +43,7 @@ pub use self::wildcard_pattern_matching::wildcard_pattern_matching;
 #[codesnip::entry("ZAlgorithm")]
 pub use self::z_algorithm::Zarray;
 
-#[codesnip::entry("Eertree")]
+#[codesnip::entry("Eertree", include("algebra"))]
 mod eertree;
 #[codesnip::entry("KnuthMorrisPratt")]
 mod knuth_morris_pratt;
@@ -57,7 +59,7 @@ mod number_of_substrings;
 mod prefix_substring_lcs;
 #[codesnip::entry(
     "RollingHash",
-    include("Xorshift", "algebra", "ring", "Gf2_63", "Mersenne61")
+    include("Xorshift", "algebra", "ring", "Gf2_63", "Mersenne61", "_huge_pages")
 )]
 pub mod rolling_hash;
 #[codesnip::entry("run_enumerate", include("StringSearch"))]

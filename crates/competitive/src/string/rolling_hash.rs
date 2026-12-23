@@ -1,9 +1,12 @@
-use super::{Gf2_63, Invertible, Mersenne61, Monoid, Ring, SemiRing, Xorshift};
+use super::{
+    Associative, Gf2_63, Magma, Mersenne61, Monoid, Ring, SemiRing, Unital, Xorshift,
+    advise_huge_pages,
+};
 use std::{
     cmp::Ordering,
     fmt::{self, Debug},
     marker::PhantomData,
-    ops::{Bound, RangeBounds, RangeInclusive},
+    ops::{Bound, Range, RangeBounds, RangeInclusive},
 };
 
 pub trait RollingHasher {
@@ -21,6 +24,15 @@ pub trait RollingHasher {
     fn hash_substr(hashed: &[Self::Hash]) -> Hashed<Self>;
     fn concat_hash(x: &Hashed<Self>, y: &Hashed<Self>) -> Hashed<Self>;
     fn empty_hash() -> Hashed<Self>;
+    fn hash_element(x: Self::T) -> Hashed<Self>;
+    fn hash_grid<I>(rows: I) -> HashedGrid<Self>
+    where
+        I: IntoIterator<Item: IntoIterator<Item = Self::T>>;
+    fn hash_rect(
+        grid: &HashedGrid<Self>,
+        rows: Range<usize>,
+        cols: Range<usize>,
+    ) -> HashedRect<Self::Hash>;
 }
 
 #[derive(Debug)]
@@ -429,6 +441,15 @@ where
             _marker: PhantomData,
         }
     }
+    pub fn len(&self) -> usize {
+        self.len
+    }
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+    pub fn hash(&self) -> Hasher::Hash {
+        self.hash
+    }
     pub fn concat(&self, other: &Self) -> Self {
         Hasher::concat_hash(self, other)
     }
@@ -471,6 +492,99 @@ where
 
 impl<Hasher> Eq for Hashed<Hasher> where Hasher: RollingHasher + ?Sized {}
 
+pub struct HashedConcatenateOperation<H> {
+    _marker: PhantomData<fn() -> H>,
+}
+
+impl<H> Magma for HashedConcatenateOperation<H>
+where
+    H: RollingHasher,
+{
+    type T = Hashed<H>;
+    #[inline]
+    fn operate(x: &Self::T, y: &Self::T) -> Self::T {
+        x.concat(y)
+    }
+}
+
+impl<H> Unital for HashedConcatenateOperation<H>
+where
+    H: RollingHasher,
+{
+    fn unit() -> Self::T {
+        H::empty_hash()
+    }
+}
+
+impl<H> Associative for HashedConcatenateOperation<H> where H: RollingHasher {}
+
+#[derive(Debug)]
+pub struct HashedGrid<H>
+where
+    H: RollingHasher + ?Sized,
+{
+    hashed: Vec<H::Hash>,
+    row_pow: Vec<H::Hash>,
+    col_pow: Vec<H::Hash>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct HashedRect<T> {
+    height: usize,
+    width: usize,
+    hash: T,
+}
+
+impl<H> HashedGrid<H>
+where
+    H: RollingHasher + ?Sized,
+{
+    pub fn height(&self) -> usize {
+        self.row_pow.len() - 1
+    }
+    pub fn width(&self) -> usize {
+        self.col_pow.len() - 1
+    }
+    pub fn is_empty(&self) -> bool {
+        self.height() == 0 || self.width() == 0
+    }
+    pub fn hash_range<R, C>(&self, rows: R, cols: C) -> HashedRect<H::Hash>
+    where
+        R: RangeBounds<usize>,
+        C: RangeBounds<usize>,
+    {
+        let (top, bottom) = to_range(rows, self.height()).into_inner();
+        let (left, right) = to_range(cols, self.width()).into_inner();
+        H::hash_rect(self, top..bottom, left..right)
+    }
+}
+
+trait RollingHashRing: Ring {
+    #[inline]
+    fn mul_add(x: &Self::T, y: &Self::T, z: &Self::T) -> Self::T {
+        Self::add(&Self::mul(x, y), z)
+    }
+    #[inline]
+    fn sub_mul(x: &Self::T, y: &Self::T, z: &Self::T) -> Self::T {
+        Self::sub(x, &Self::mul(y, z))
+    }
+}
+
+impl RollingHashRing for Mersenne61 {
+    #[inline]
+    fn mul_add(x: &u64, y: &u64, z: &u64) -> u64 {
+        let t = *x as u128 * *y as u128 + *z as u128;
+        Self::add(&((t >> 61) as u64), &(t as u64 & Self::MOD))
+    }
+    #[inline]
+    fn sub_mul(x: &u64, y: &u64, z: &u64) -> u64 {
+        // Even when z = 0, the sum in mul_add is below MOD^2.
+        Self::mul_add(y, &(Self::MOD - z), x)
+    }
+}
+
+impl RollingHashRing for Gf2_63 {}
+
 #[derive(Debug)]
 struct RollingHashPrecalc<R>
 where
@@ -494,43 +608,41 @@ where
 
 impl<R> RollingHashPrecalc<R>
 where
-    R: SemiRing<Additive: Invertible>,
+    R: RollingHashRing,
 {
     fn new(base: R::T) -> Self {
         Self {
+            pow: vec![R::one(), base.clone()],
             base,
-            pow: vec![R::one()],
         }
     }
     fn ensure_pow(&mut self, len: usize) {
         if self.pow.len() <= len {
             self.pow.reserve(len - self.pow.len() + 1);
+            advise_huge_pages(&mut self.pow);
             if self.pow.is_empty() {
-                self.pow.push(R::one());
+                self.pow.extend([R::one(), self.base.clone()]);
             }
-            for _ in 0..=len - self.pow.len() {
-                self.pow.push(R::mul(self.pow.last().unwrap(), &self.base));
+            // Splitting the exponent keeps each product independent of the previous one.
+            for i in self.pow.len()..=len {
+                self.pow
+                    .push(R::mul(&self.pow[i / 2], &self.pow[i - i / 2]));
             }
         }
     }
     fn mul1_add(&self, x: &R::T, y: &R::T) -> R::T {
-        R::add(&R::mul(x, &self.base), y)
+        R::mul_add(x, &self.base, y)
     }
-    fn muln_add(&mut self, x: &R::T, y: &R::T, n: usize) -> R::T {
-        if let Some(pow) = self.pow.get(n) {
-            R::add(&R::mul(x, pow), y)
-        } else {
-            let pow = <R::Multiplicative as Monoid>::pow(self.base.clone(), n);
-            R::add(&R::mul(x, &pow), y)
-        }
+    #[inline]
+    fn power(&self, n: usize) -> R::T {
+        self.pow
+            .get(n)
+            .cloned()
+            .unwrap_or_else(|| self.sparse_power(n))
     }
-    fn muln_sub(&mut self, l: &R::T, r: &R::T, n: usize) -> R::T {
-        if let Some(pow) = self.pow.get(n) {
-            R::sub(r, &R::mul(l, pow))
-        } else {
-            let pow = <R::Multiplicative as Monoid>::pow(self.base.clone(), n);
-            R::sub(r, &R::mul(l, &pow))
-        }
+    #[cold]
+    fn sparse_power(&self, n: usize) -> R::T {
+        <R::Multiplicative as Monoid>::pow(self.base.clone(), n)
     }
 }
 
@@ -599,19 +711,20 @@ macro_rules! impl_rolling_hasher {
                 let len = hashed.len() - 1;
                 let h = unsafe {
                     Self::__rolling_hash_local_key().with(|cell| {
-                        let arr = &mut *cell.as_ptr();
-                        [$(arr[$i].muln_sub(&hashed[0][$i], &hashed[len][$i], len),)+]
+                        let arr = &*cell.as_ptr();
+                        [$(<$R>::sub_mul(&hashed[len][$i], &hashed[0][$i], &arr[$i].power(len)),)+]
                     })
                 };
                 Hashed::new(len, h)
             }
 
+            #[inline]
             fn concat_hash(x: &Hashed<Self>, y: &Hashed<Self>) -> Hashed<Self> {
                 let len = y.len;
                 let hash = unsafe {
                     Self::__rolling_hash_local_key().with(|cell| {
-                        let arr = &mut *cell.as_ptr();
-                        [$(arr[$i].muln_add(&x.hash[$i], &y.hash[$i], len),)+]
+                        let arr = &*cell.as_ptr();
+                        [$(<$R>::mul_add(&x.hash[$i], &arr[$i].power(len), &y.hash[$i]),)+]
                     })
                 };
                 Hashed::new(x.len + y.len, hash)
@@ -619,6 +732,82 @@ macro_rules! impl_rolling_hasher {
 
             fn empty_hash() -> Hashed<Self> {
                 Hashed::new(0, [$({ $s; <$R>::zero() },)+])
+            }
+
+            fn hash_element(x: Self::T) -> Hashed<Self> {
+                Hashed::new(1, [x; $len])
+            }
+
+            fn hash_grid<I>(rows: I) -> HashedGrid<Self>
+            where
+                I: IntoIterator<Item: IntoIterator<Item = Self::T>>,
+            {
+                static BASES: std::sync::OnceLock<[[u64; $len]; 2]> = std::sync::OnceLock::new();
+                let &[vertical, horizontal] = BASES.get_or_init(|| {
+                    let mut rng = Xorshift::new();
+                    std::array::from_fn(|_| std::array::from_fn(|_| rng.rand(<$R>::MOD)))
+                });
+                let zero = [<$R>::zero(); $len];
+                let one = [<$R>::one(); $len];
+                let mul_add = |a: Self::Hash, b: Self::Hash, c: Self::Hash| {
+                    [$(<$R>::mul_add(&a[$i], &b[$i], &c[$i]),)+]
+                };
+                let rows = rows.into_iter();
+                let height = rows.size_hint().0;
+                let mut hashed = Vec::new();
+                let mut stride = 1;
+                for row in rows {
+                    let start = hashed.len();
+                    hashed.push(zero);
+                    let mut prefix = zero;
+                    for x in row {
+                        prefix = mul_add(prefix, horizontal, [x; $len]);
+                        hashed.push(prefix);
+                    }
+                    if start == 0 {
+                        stride = hashed.len();
+                        hashed.reserve(height * stride);
+                        advise_huge_pages(&mut hashed);
+                        hashed.extend_from_within(..);
+                        hashed[..stride].fill(zero);
+                    } else {
+                        assert_eq!(hashed.len() - start, stride);
+                        let (top, bottom) = hashed.split_at_mut(start);
+                        for (a, b) in top[start - stride..].iter().zip(bottom) {
+                            *b = mul_add(*a, vertical, *b);
+                        }
+                    }
+                }
+                if hashed.is_empty() {
+                    hashed.push(zero);
+                }
+                let powers = |base, len| {
+                    std::iter::successors(Some(one), |&p| Some(mul_add(p, base, zero)))
+                        .take(len)
+                        .collect()
+                };
+                let row_pow = powers(vertical, hashed.len() / stride);
+                let col_pow = powers(horizontal, stride);
+                HashedGrid { hashed, row_pow, col_pow }
+            }
+
+            #[inline]
+            fn hash_rect(
+                grid: &HashedGrid<Self>,
+                rows: Range<usize>,
+                cols: Range<usize>,
+            ) -> HashedRect<Self::Hash> {
+                assert!(cols.end <= grid.width());
+                let (height, width) = (rows.end - rows.start, cols.end - cols.start);
+                let (row_pow, col_pow) = (&grid.row_pow[height], &grid.col_pow[width]);
+                let prefix = |row: usize| {
+                    let start = row * grid.col_pow.len();
+                    let (l, r) = (&grid.hashed[start + cols.start], &grid.hashed[start + cols.end]);
+                    [$(<$R>::sub_mul(&r[$i], &l[$i], &col_pow[$i]),)+]
+                };
+                let (top, bottom) = (prefix(rows.start), prefix(rows.end));
+                let hash = [$(<$R>::sub_mul(&bottom[$i], &top[$i], &row_pow[$i]),)+];
+                HashedRect { height, width, hash }
             }
         }
     };
@@ -637,10 +826,15 @@ impl_rolling_hasher!(Gf2_63x3, Gf2_63, [_ _ _]);
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::{
-        Xorshift,
-        testutil::{integer_cases, sequence_cases},
+    use crate::{
+        algebra::ReverseOperation,
+        data_structure::SegmentTree,
+        tools::{
+            WithEmptySegment, Xorshift,
+            testutil::{exhaustive_sequences, integer_cases, sequence_cases},
+        },
     };
+    use std::collections::HashMap;
 
     #[test]
     fn test_rolling_hash() {
@@ -730,6 +924,100 @@ mod tests {
         let zero = Mersenne61x3::hash_sequence([0]).hash_range(..);
         for n in integer_cases(0usize..=usize::MAX) {
             assert_eq!(zero.pow(n), Hashed::new(n, [0; 3]));
+        }
+    }
+
+    #[test]
+    fn test_hashed_concatenate_operation() {
+        type H = Mersenne61x2;
+        type Op = HashedConcatenateOperation<H>;
+        let mut rng = Xorshift::default();
+        H::init_with_rng(16, &mut rng);
+        let leaf = |x| {
+            let h = H::hash_element(x);
+            assert_eq!((h.len(), h.hash()), (1, [x; 2]));
+            (h, h)
+        };
+        let values = 0..=Mersenne61::MOD - 1;
+        for mut s in sequence_cases(&mut Xorshift::default(), values.clone(), 0..=1280) {
+            let mut tree = SegmentTree::<(Op, ReverseOperation<Op>)>::from_vec(
+                s.iter().copied().map(leaf).collect(),
+            );
+            assert_eq!(
+                tree.fold(..),
+                (
+                    H::hash_sequence(s.iter().copied()).hash_range(..),
+                    H::hash_sequence(s.iter().rev().copied()).hash_range(..)
+                )
+            );
+            for i in 0..s.len() {
+                s[i] = rng.random(values.clone());
+                tree.set(i, leaf(s[i]));
+                let (l, r) = rng.random(WithEmptySegment(s.len()));
+                let (forward, backward) = tree.fold(l..r);
+                assert_eq!(
+                    forward,
+                    H::hash_sequence(s[l..r].iter().copied()).hash_range(..)
+                );
+                assert_eq!(
+                    backward,
+                    H::hash_sequence(s[l..r].iter().rev().copied()).hash_range(..)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_hash_grid() {
+        let ranges = |n| (0..=n).flat_map(move |l| (l..=n).map(move |r| (l, r)));
+        let mut rectangles = HashMap::new();
+        let mut hashes = HashMap::new();
+        for h in 0..=4 {
+            for w in 0..=4 {
+                if (h == 0 && w != 0) || h * w > 12 {
+                    continue;
+                }
+                for a in exhaustive_sequences([0, Mersenne61::MOD - 1], h * w..=h * w) {
+                    let rows = (0..h).map(|i| a[i * w..][..w].iter().copied());
+                    let grid = Mersenne61x2::hash_grid(rows);
+                    assert_eq!((grid.height(), grid.width()), (h, w));
+                    assert_eq!(grid.is_empty(), a.is_empty());
+                    for (i, j) in ranges(h) {
+                        for (l, r) in ranges(w) {
+                            let bits = (i..j)
+                                .flat_map(|row| &a[row * w + l..row * w + r])
+                                .fold(0, |b, &x| 2 * b + usize::from(x != 0));
+                            let rect = (j - i, r - l, bits);
+                            let hash = grid.hash_range(i..j, l..r);
+                            assert_eq!(*rectangles.entry(hash).or_insert(rect), rect);
+                            assert_eq!(*hashes.entry(rect).or_insert(hash), hash);
+                        }
+                    }
+                }
+            }
+        }
+        let a = [[1, 2, 3], [4, 5, 6]];
+        let grid = Gf2_63x3::hash_grid(a.into_iter().filter(|_| true));
+        assert_eq!(
+            grid.hash_range(..=1, 1..),
+            Gf2_63x3::hash_grid([[2, 3], [5, 6]]).hash_range(.., ..)
+        );
+    }
+
+    #[test]
+    fn test_mersenne61_mul_add_sub_mul() {
+        let m = Mersenne61::MOD as u128;
+        for x in [0, 1, Mersenne61::MOD - 1] {
+            for y in [0, 1, Mersenne61::MOD - 1] {
+                for z in [0, 1, Mersenne61::MOD - 1] {
+                    let (a, b, c) = (x as u128, y as u128, z as u128);
+                    assert_eq!(Mersenne61::mul_add(&x, &y, &z) as u128, (a * b + c) % m);
+                    assert_eq!(
+                        Mersenne61::sub_mul(&x, &y, &z) as u128,
+                        (a + m - b * c % m) % m
+                    );
+                }
+            }
         }
     }
 }

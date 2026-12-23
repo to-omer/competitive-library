@@ -1,3 +1,4 @@
+use super::AbelianMonoid;
 use std::collections::{BTreeMap, VecDeque};
 
 /// Nodes 0 and 1 are the odd and even roots. The others are the distinct palindromes.
@@ -72,6 +73,39 @@ impl<T> Eertree<T> {
     /// Entry i is the node of the longest palindromic suffix of s[..=i].
     pub fn suffixes(&self) -> &[u32] {
         &self.suffixes
+    }
+
+    /// Returns dp with dp[0] = init and dp[j] = f(j, sum of dp[i] over the palindromes s[i..j]).
+    /// f is called for j = 1, 2, ..., n in this order.
+    pub fn partition_dp<M, F>(&self, init: M::T, mut f: F) -> Vec<M::T>
+    where
+        M: AbelianMonoid,
+        F: FnMut(usize, M::T) -> M::T,
+    {
+        let mut dp = Vec::with_capacity(self.suffixes.len() + 1);
+        dp.push(init);
+        let mut sums = vec![M::unit(); self.nodes.len()];
+        for &suffix in &self.suffixes {
+            let j = dp.len();
+            let mut sum = M::unit();
+            let mut v = suffix as usize;
+            while v > 1 {
+                let link = self.link(v);
+                let next = self.nodes[v].series as usize;
+                let period = self.length(v) - self.length(link);
+                let shortest = &dp[j - self.length(next) - period];
+                // sums[link] was last updated at j - period and covers the other starts.
+                sums[v] = if link == next {
+                    shortest.clone()
+                } else {
+                    M::operate(&sums[link], shortest)
+                };
+                M::operate_assign(&mut sum, &sums[v]);
+                v = next;
+            }
+            dp.push(f(j, sum));
+        }
+        dp
     }
 }
 
@@ -310,9 +344,12 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::{
-        Xorshift,
-        testutil::{exhaustive_sequences, sequence_cases},
+    use crate::{
+        algebra::{AdditiveOperation, ArrayOperation, MinOperation},
+        tools::{
+            Xorshift,
+            testutil::{exhaustive_sequences, sequence_cases},
+        },
     };
     use std::collections::{HashMap, HashSet};
 
@@ -392,6 +429,53 @@ mod tests {
                         .find(|&n| palindrome(&s[s.len() - n..]))
                         .unwrap()
                 );
+            }
+        }
+    }
+
+    #[test]
+    fn test_partition_dp() {
+        type Add = AdditiveOperation<usize>;
+        for s in exhaustive_sequences(0..2, 0..=14) {
+            let tree = Eertree::new(&s);
+            let count = tree.partition_dp::<Add, _>(1, |_, x| x);
+            let even = tree.partition_dp::<Add, _>(1, |j, x| if j % 2 == 0 { x } else { 0 });
+            let fixed = tree.partition_dp::<ArrayOperation<Add, 4>, _>([1, 0, 0, 0], |_, x| {
+                [0, x[0], x[1], x[2]]
+            });
+            let mut from = vec![0];
+            let best = tree.partition_dp::<MinOperation<(usize, usize)>, _>((0, 0), |j, (k, i)| {
+                assert_eq!(j, from.len());
+                from.push(i);
+                (k + 1, j)
+            });
+
+            assert_eq!(from.len(), s.len() + 1);
+            assert_eq!(count[0], 1);
+            assert_eq!(even[0], 1);
+            assert_eq!(fixed[0], [1, 0, 0, 0]);
+            assert_eq!(best[0], (0, 0));
+            for j in 1..=s.len() {
+                let starts = (0..j).filter(|&i| palindrome(&s[i..j]));
+                assert_eq!(count[j], starts.clone().map(|i| count[i]).sum::<usize>());
+                assert_eq!(
+                    even[j],
+                    starts
+                        .clone()
+                        .filter(|&i| (j - i) % 2 == 0)
+                        .map(|i| even[i])
+                        .sum::<usize>()
+                );
+                let mut ways = [0; 4];
+                for i in starts.clone() {
+                    for k in 1..4 {
+                        ways[k] += fixed[i][k - 1];
+                    }
+                }
+                assert_eq!(fixed[j], ways);
+                let (k, i) = starts.map(|i| best[i]).min().unwrap();
+                assert_eq!(best[j], (k + 1, j));
+                assert_eq!(from[j], i);
             }
         }
     }
