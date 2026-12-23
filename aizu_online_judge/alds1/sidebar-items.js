@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["alds1_10_c"]};
+window.SIDEBAR_ITEMS = {"mod":["alds1_10_c","alds1_14_c"]};

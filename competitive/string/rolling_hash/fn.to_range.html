@@ -76,105 +76,501 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">to_range</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>string::<wbr>rolling_<wbr>hash</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">string</a>::<wbr><a href="index.html">rolling_hash</a></div><h1>Function <span class="fn">to_<wbr>range</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/string/rolling_hash.rs.html#383-398">Source</a> </span></div><pre class="rust item-decl"><code>fn to_range&lt;R&gt;(range: R, ub: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/core/ops/range/struct.RangeInclusive.html" title="struct core::ops::range::RangeInclusive">RangeInclusive</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; <span tabindex=0 class="tooltip" data-notable-ty="RangeInclusive&lt;usize&gt;">ⓘ</span><div class="where">where
-    R: <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/range/trait.RangeBounds.html" title="trait core::ops::range::RangeBounds">RangeBounds</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/string/rolling_hash.rs.html#55&#34;,&#34;line 55&#34;],[[99,99],&#34;../../../src/competitive/string/rolling_hash.rs.html#150&#34;,&#34;line 150&#34;]]"><div class="scraped-example-title">crates/competitive/src/string/rolling_hash.rs (<a href="../../../src/competitive/string/rolling_hash.rs.html#55">line 55</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>51</span>    <span class="kw">pub fn </span>range&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;
-<span data-nosnippet>52</span>    <span class="kw">where
-<span data-nosnippet>53</span>        </span>R: RangeBounds&lt;usize&gt;,
-<span data-nosnippet>54</span>    {
-<span data-nosnippet>55</span>        HashedRange::new(<span class="kw-2">&amp;</span><span class="self">self</span>.hashed[<span class="highlight focus">to_range</span>(range, <span class="self">self</span>.len())])
-<span data-nosnippet>56</span>    }
-<span data-nosnippet>57</span>    <span class="kw">pub fn </span>hash_range&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; Hashed&lt;Hasher&gt;
-<span data-nosnippet>58</span>    <span class="kw">where
-<span data-nosnippet>59</span>        </span>R: RangeBounds&lt;usize&gt;,
-<span data-nosnippet>60</span>    {
-<span data-nosnippet>61</span>        <span class="self">self</span>.range(range).hash()
-<span data-nosnippet>62</span>    }
-<span data-nosnippet>63</span>}
-<span data-nosnippet>64</span>
-<span data-nosnippet>65</span><span class="attr">#[derive(Debug)]
-<span data-nosnippet>66</span></span><span class="kw">pub struct </span>HashedRange&lt;<span class="lifetime">'a</span>, Hasher&gt;
-<span data-nosnippet>67</span><span class="kw">where
-<span data-nosnippet>68</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
-<span data-nosnippet>69</span>{
-<span data-nosnippet>70</span>    hashed: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[Hasher::Hash],
-<span data-nosnippet>71</span>    _marker: PhantomData&lt;<span class="kw">fn</span>() -&gt; Hasher&gt;,
-<span data-nosnippet>72</span>}
-<span data-nosnippet>73</span>
-<span data-nosnippet>74</span><span class="kw">impl</span>&lt;Hasher&gt; Clone <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;
-<span data-nosnippet>75</span><span class="kw">where
-<span data-nosnippet>76</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
-<span data-nosnippet>77</span>{
-<span data-nosnippet>78</span>    <span class="kw">fn </span>clone(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>79</span>        <span class="kw-2">*</span><span class="self">self
-<span data-nosnippet>80</span>    </span>}
-<span data-nosnippet>81</span>}
-<span data-nosnippet>82</span>
-<span data-nosnippet>83</span><span class="kw">impl</span>&lt;Hasher&gt; Copy <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt; <span class="kw">where </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized {}
-<span data-nosnippet>84</span>
-<span data-nosnippet>85</span><span class="kw">impl</span>&lt;Hasher&gt; PartialEq <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;
-<span data-nosnippet>86</span><span class="kw">where
-<span data-nosnippet>87</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
-<span data-nosnippet>88</span>{
-<span data-nosnippet>89</span>    <span class="kw">fn </span>eq(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
-<span data-nosnippet>90</span>        <span class="self">self</span>.hash() == other.hash()
-<span data-nosnippet>91</span>    }
-<span data-nosnippet>92</span>}
-<span data-nosnippet>93</span>
-<span data-nosnippet>94</span><span class="kw">impl</span>&lt;Hasher&gt; Eq <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt; <span class="kw">where </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized {}
-<span data-nosnippet>95</span>
-<span data-nosnippet>96</span><span class="kw">impl</span>&lt;Hasher&gt; PartialOrd <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;
-<span data-nosnippet>97</span><span class="kw">where
-<span data-nosnippet>98</span>    </span>Hasher: RollingHasher&lt;Hash: PartialOrd&gt; + <span class="question-mark">?</span>Sized,
-<span data-nosnippet>99</span>{
-<span data-nosnippet>100</span>    <span class="kw">fn </span>partial_cmp(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;Ordering&gt; {
-<span data-nosnippet>101</span>        <span class="kw">let </span>n = <span class="self">self</span>.longest_common_prefix(other);
-<span data-nosnippet>102</span>        <span class="kw">match </span>(<span class="self">self</span>.len() &gt; n, other.len() &gt; n) {
-<span data-nosnippet>103</span>            (<span class="bool-val">true</span>, <span class="bool-val">true</span>) =&gt; {
-<span data-nosnippet>104</span>                <span class="kw">let </span>x = <span class="self">self</span>.hash_range(n..=n);
-<span data-nosnippet>105</span>                <span class="kw">let </span>y = other.hash_range(n..=n);
-<span data-nosnippet>106</span>                x.hash.partial_cmp(<span class="kw-2">&amp;</span>y.hash)
-<span data-nosnippet>107</span>            }
-<span data-nosnippet>108</span>            (x, y) =&gt; <span class="prelude-val">Some</span>(x.cmp(<span class="kw-2">&amp;</span>y)),
-<span data-nosnippet>109</span>        }
-<span data-nosnippet>110</span>    }
-<span data-nosnippet>111</span>}
-<span data-nosnippet>112</span>
-<span data-nosnippet>113</span><span class="kw">impl</span>&lt;Hasher&gt; Ord <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;
-<span data-nosnippet>114</span><span class="kw">where
-<span data-nosnippet>115</span>    </span>Hasher: RollingHasher&lt;Hash: Ord&gt; + <span class="question-mark">?</span>Sized,
-<span data-nosnippet>116</span>{
-<span data-nosnippet>117</span>    <span class="kw">fn </span>cmp(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; Ordering {
-<span data-nosnippet>118</span>        <span class="kw">let </span>n = <span class="self">self</span>.longest_common_prefix(other);
-<span data-nosnippet>119</span>        <span class="kw">match </span>(<span class="self">self</span>.len() &gt; n, other.len() &gt; n) {
-<span data-nosnippet>120</span>            (<span class="bool-val">true</span>, <span class="bool-val">true</span>) =&gt; {
-<span data-nosnippet>121</span>                <span class="kw">let </span>x = <span class="self">self</span>.hash_range(n..=n);
-<span data-nosnippet>122</span>                <span class="kw">let </span>y = other.hash_range(n..=n);
-<span data-nosnippet>123</span>                x.hash.cmp(<span class="kw-2">&amp;</span>y.hash)
-<span data-nosnippet>124</span>            }
-<span data-nosnippet>125</span>            (x, y) =&gt; x.cmp(<span class="kw-2">&amp;</span>y),
-<span data-nosnippet>126</span>        }
-<span data-nosnippet>127</span>    }
-<span data-nosnippet>128</span>}
-<span data-nosnippet>129</span>
-<span data-nosnippet>130</span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, Hasher&gt; HashedRange&lt;<span class="lifetime">'a</span>, Hasher&gt;
-<span data-nosnippet>131</span><span class="kw">where
-<span data-nosnippet>132</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
-<span data-nosnippet>133</span>{
-<span data-nosnippet>134</span>    <span class="kw">fn </span>new(hashed: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[Hasher::Hash]) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>135</span>        <span class="self">Self </span>{
-<span data-nosnippet>136</span>            hashed,
-<span data-nosnippet>137</span>            _marker: PhantomData,
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">to_range</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>string::<wbr>rolling_<wbr>hash</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">string</a>::<wbr><a href="index.html">rolling_hash</a></div><h1>Function <span class="fn">to_<wbr>range</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/string/rolling_hash.rs.html#395-410">Source</a> </span></div><pre class="rust item-decl"><code>fn to_range&lt;R&gt;(range: R, ub: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/core/ops/range/struct.RangeInclusive.html" title="struct core::ops::range::RangeInclusive">RangeInclusive</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; <span tabindex=0 class="tooltip" data-notable-ty="RangeInclusive&lt;usize&gt;">ⓘ</span><div class="where">where
+    R: <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/range/trait.RangeBounds.html" title="trait core::ops::range::RangeBounds">RangeBounds</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/string/rolling_hash.rs.html#67&#34;,&#34;line 67&#34;],[[99,99],&#34;../../../src/competitive/string/rolling_hash.rs.html#162&#34;,&#34;line 162&#34;],[[493,493],&#34;../../../src/competitive/string/rolling_hash.rs.html#556&#34;,&#34;line 556&#34;],[[494,494],&#34;../../../src/competitive/string/rolling_hash.rs.html#557&#34;,&#34;line 557&#34;]]"><div class="scraped-example-title">crates/competitive/src/string/rolling_hash.rs (<a href="../../../src/competitive/string/rolling_hash.rs.html#67">line 67</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>63</span>    <span class="kw">pub fn </span>range&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;
+<span data-nosnippet>64</span>    <span class="kw">where
+<span data-nosnippet>65</span>        </span>R: RangeBounds&lt;usize&gt;,
+<span data-nosnippet>66</span>    {
+<span data-nosnippet>67</span>        HashedRange::new(<span class="kw-2">&amp;</span><span class="self">self</span>.hashed[<span class="highlight focus">to_range</span>(range, <span class="self">self</span>.len())])
+<span data-nosnippet>68</span>    }
+<span data-nosnippet>69</span>    <span class="kw">pub fn </span>hash_range&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; Hashed&lt;Hasher&gt;
+<span data-nosnippet>70</span>    <span class="kw">where
+<span data-nosnippet>71</span>        </span>R: RangeBounds&lt;usize&gt;,
+<span data-nosnippet>72</span>    {
+<span data-nosnippet>73</span>        <span class="self">self</span>.range(range).hash()
+<span data-nosnippet>74</span>    }
+<span data-nosnippet>75</span>}
+<span data-nosnippet>76</span>
+<span data-nosnippet>77</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>78</span></span><span class="kw">pub struct </span>HashedRange&lt;<span class="lifetime">'a</span>, Hasher&gt;
+<span data-nosnippet>79</span><span class="kw">where
+<span data-nosnippet>80</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>81</span>{
+<span data-nosnippet>82</span>    hashed: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[Hasher::Hash],
+<span data-nosnippet>83</span>    _marker: PhantomData&lt;<span class="kw">fn</span>() -&gt; Hasher&gt;,
+<span data-nosnippet>84</span>}
+<span data-nosnippet>85</span>
+<span data-nosnippet>86</span><span class="kw">impl</span>&lt;Hasher&gt; Clone <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;
+<span data-nosnippet>87</span><span class="kw">where
+<span data-nosnippet>88</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>89</span>{
+<span data-nosnippet>90</span>    <span class="kw">fn </span>clone(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>91</span>        <span class="kw-2">*</span><span class="self">self
+<span data-nosnippet>92</span>    </span>}
+<span data-nosnippet>93</span>}
+<span data-nosnippet>94</span>
+<span data-nosnippet>95</span><span class="kw">impl</span>&lt;Hasher&gt; Copy <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt; <span class="kw">where </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized {}
+<span data-nosnippet>96</span>
+<span data-nosnippet>97</span><span class="kw">impl</span>&lt;Hasher&gt; PartialEq <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;
+<span data-nosnippet>98</span><span class="kw">where
+<span data-nosnippet>99</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>100</span>{
+<span data-nosnippet>101</span>    <span class="kw">fn </span>eq(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
+<span data-nosnippet>102</span>        <span class="self">self</span>.hash() == other.hash()
+<span data-nosnippet>103</span>    }
+<span data-nosnippet>104</span>}
+<span data-nosnippet>105</span>
+<span data-nosnippet>106</span><span class="kw">impl</span>&lt;Hasher&gt; Eq <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt; <span class="kw">where </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized {}
+<span data-nosnippet>107</span>
+<span data-nosnippet>108</span><span class="kw">impl</span>&lt;Hasher&gt; PartialOrd <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;
+<span data-nosnippet>109</span><span class="kw">where
+<span data-nosnippet>110</span>    </span>Hasher: RollingHasher&lt;Hash: PartialOrd&gt; + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>111</span>{
+<span data-nosnippet>112</span>    <span class="kw">fn </span>partial_cmp(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;Ordering&gt; {
+<span data-nosnippet>113</span>        <span class="kw">let </span>n = <span class="self">self</span>.longest_common_prefix(other);
+<span data-nosnippet>114</span>        <span class="kw">match </span>(<span class="self">self</span>.len() &gt; n, other.len() &gt; n) {
+<span data-nosnippet>115</span>            (<span class="bool-val">true</span>, <span class="bool-val">true</span>) =&gt; {
+<span data-nosnippet>116</span>                <span class="kw">let </span>x = <span class="self">self</span>.hash_range(n..=n);
+<span data-nosnippet>117</span>                <span class="kw">let </span>y = other.hash_range(n..=n);
+<span data-nosnippet>118</span>                x.hash.partial_cmp(<span class="kw-2">&amp;</span>y.hash)
+<span data-nosnippet>119</span>            }
+<span data-nosnippet>120</span>            (x, y) =&gt; <span class="prelude-val">Some</span>(x.cmp(<span class="kw-2">&amp;</span>y)),
+<span data-nosnippet>121</span>        }
+<span data-nosnippet>122</span>    }
+<span data-nosnippet>123</span>}
+<span data-nosnippet>124</span>
+<span data-nosnippet>125</span><span class="kw">impl</span>&lt;Hasher&gt; Ord <span class="kw">for </span>HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;
+<span data-nosnippet>126</span><span class="kw">where
+<span data-nosnippet>127</span>    </span>Hasher: RollingHasher&lt;Hash: Ord&gt; + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>128</span>{
+<span data-nosnippet>129</span>    <span class="kw">fn </span>cmp(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; Ordering {
+<span data-nosnippet>130</span>        <span class="kw">let </span>n = <span class="self">self</span>.longest_common_prefix(other);
+<span data-nosnippet>131</span>        <span class="kw">match </span>(<span class="self">self</span>.len() &gt; n, other.len() &gt; n) {
+<span data-nosnippet>132</span>            (<span class="bool-val">true</span>, <span class="bool-val">true</span>) =&gt; {
+<span data-nosnippet>133</span>                <span class="kw">let </span>x = <span class="self">self</span>.hash_range(n..=n);
+<span data-nosnippet>134</span>                <span class="kw">let </span>y = other.hash_range(n..=n);
+<span data-nosnippet>135</span>                x.hash.cmp(<span class="kw-2">&amp;</span>y.hash)
+<span data-nosnippet>136</span>            }
+<span data-nosnippet>137</span>            (x, y) =&gt; x.cmp(<span class="kw-2">&amp;</span>y),
 <span data-nosnippet>138</span>        }
 <span data-nosnippet>139</span>    }
-<span data-nosnippet>140</span>    <span class="kw">pub fn </span>len(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
-<span data-nosnippet>141</span>        <span class="self">self</span>.hashed.len() - <span class="number">1
-<span data-nosnippet>142</span>    </span>}
-<span data-nosnippet>143</span>    <span class="kw">pub fn </span>is_empty(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
-<span data-nosnippet>144</span>        <span class="self">self</span>.len() == <span class="number">0
-<span data-nosnippet>145</span>    </span>}
-<span data-nosnippet>146</span>    <span class="kw">pub fn </span>range&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; HashedRange&lt;<span class="lifetime">'a</span>, Hasher&gt;
-<span data-nosnippet>147</span>    <span class="kw">where
-<span data-nosnippet>148</span>        </span>R: RangeBounds&lt;usize&gt;,
-<span data-nosnippet>149</span>    {
-<span data-nosnippet>150</span>        HashedRange::new(<span class="kw-2">&amp;</span><span class="self">self</span>.hashed[<span class="highlight">to_range</span>(range, <span class="self">self</span>.len())])
-<span data-nosnippet>151</span>    }</code></pre></div></div></div><script type="text/json" id="notable-traits-data">{"RangeInclusive<usize>":"<h3>Notable traits for <code><a class=\"struct\" href=\"https://doc.rust-lang.org/nightly/core/ops/range/struct.RangeInclusive.html\" title=\"struct core::ops::range::RangeInclusive\">RangeInclusive</a>&lt;A&gt;</code></h3><pre><code><div class=\"where\">impl&lt;A&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html\" title=\"trait core::iter::traits::iterator::Iterator\">Iterator</a> for <a class=\"struct\" href=\"https://doc.rust-lang.org/nightly/core/ops/range/struct.RangeInclusive.html\" title=\"struct core::ops::range::RangeInclusive\">RangeInclusive</a>&lt;A&gt;<div class=\"where\">where\n    A: <a class=\"trait\" href=\"https://doc.rust-lang.org/nightly/core/iter/range/trait.Step.html\" title=\"trait core::iter::range::Step\">Step</a>,</div></div><div class=\"where\">    type <a href=\"https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#associatedtype.Item\" class=\"associatedtype\">Item</a> = A;</div></code></pre>"}</script></section></div></main></body></html>
+<span data-nosnippet>140</span>}
+<span data-nosnippet>141</span>
+<span data-nosnippet>142</span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, Hasher&gt; HashedRange&lt;<span class="lifetime">'a</span>, Hasher&gt;
+<span data-nosnippet>143</span><span class="kw">where
+<span data-nosnippet>144</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>145</span>{
+<span data-nosnippet>146</span>    <span class="kw">fn </span>new(hashed: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[Hasher::Hash]) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>147</span>        <span class="self">Self </span>{
+<span data-nosnippet>148</span>            hashed,
+<span data-nosnippet>149</span>            _marker: PhantomData,
+<span data-nosnippet>150</span>        }
+<span data-nosnippet>151</span>    }
+<span data-nosnippet>152</span>    <span class="kw">pub fn </span>len(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
+<span data-nosnippet>153</span>        <span class="self">self</span>.hashed.len() - <span class="number">1
+<span data-nosnippet>154</span>    </span>}
+<span data-nosnippet>155</span>    <span class="kw">pub fn </span>is_empty(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
+<span data-nosnippet>156</span>        <span class="self">self</span>.len() == <span class="number">0
+<span data-nosnippet>157</span>    </span>}
+<span data-nosnippet>158</span>    <span class="kw">pub fn </span>range&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; HashedRange&lt;<span class="lifetime">'a</span>, Hasher&gt;
+<span data-nosnippet>159</span>    <span class="kw">where
+<span data-nosnippet>160</span>        </span>R: RangeBounds&lt;usize&gt;,
+<span data-nosnippet>161</span>    {
+<span data-nosnippet>162</span>        HashedRange::new(<span class="kw-2">&amp;</span><span class="self">self</span>.hashed[<span class="highlight">to_range</span>(range, <span class="self">self</span>.len())])
+<span data-nosnippet>163</span>    }
+<span data-nosnippet>164</span>    <span class="kw">pub fn </span>hash_range&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; Hashed&lt;Hasher&gt;
+<span data-nosnippet>165</span>    <span class="kw">where
+<span data-nosnippet>166</span>        </span>R: RangeBounds&lt;usize&gt;,
+<span data-nosnippet>167</span>    {
+<span data-nosnippet>168</span>        <span class="self">self</span>.range(range).hash()
+<span data-nosnippet>169</span>    }
+<span data-nosnippet>170</span>    <span class="kw">pub fn </span>hash(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Hashed&lt;Hasher&gt; {
+<span data-nosnippet>171</span>        Hasher::hash_substr(<span class="self">self</span>.hashed)
+<span data-nosnippet>172</span>    }
+<span data-nosnippet>173</span>    <span class="kw">pub fn </span>longest_common_prefix(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; usize {
+<span data-nosnippet>174</span>        <span class="kw">let </span>n = <span class="self">self</span>.len().min(other.len());
+<span data-nosnippet>175</span>        <span class="kw">let </span><span class="kw-2">mut </span>ok = <span class="number">0usize</span>;
+<span data-nosnippet>176</span>        <span class="kw">let </span><span class="kw-2">mut </span>err = n + <span class="number">1</span>;
+<span data-nosnippet>177</span>        <span class="kw">while </span>ok + <span class="number">1 </span>&lt; err {
+<span data-nosnippet>178</span>            <span class="kw">let </span>mid = ok.midpoint(err);
+<span data-nosnippet>179</span>            <span class="kw">if </span><span class="self">self</span>.range(..mid).hash() == other.range(..mid).hash() {
+<span data-nosnippet>180</span>                ok = mid;
+<span data-nosnippet>181</span>            } <span class="kw">else </span>{
+<span data-nosnippet>182</span>                err = mid;
+<span data-nosnippet>183</span>            }
+<span data-nosnippet>184</span>        }
+<span data-nosnippet>185</span>        ok
+<span data-nosnippet>186</span>    }
+<span data-nosnippet>187</span>    <span class="kw">pub fn </span>chainable(<span class="self">self</span>) -&gt; HashedRangeChained&lt;<span class="lifetime">'a</span>, Hasher&gt; {
+<span data-nosnippet>188</span>        <span class="macro">vec!</span>[<span class="self">self</span>].into()
+<span data-nosnippet>189</span>    }
+<span data-nosnippet>190</span>}
+<span data-nosnippet>191</span>
+<span data-nosnippet>192</span><span class="kw">pub struct </span>HashedRangeChained&lt;<span class="lifetime">'a</span>, Hasher&gt;
+<span data-nosnippet>193</span><span class="kw">where
+<span data-nosnippet>194</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>195</span>{
+<span data-nosnippet>196</span>    chained: Vec&lt;HashedRange&lt;<span class="lifetime">'a</span>, Hasher&gt;&gt;,
+<span data-nosnippet>197</span>    _marker: PhantomData&lt;<span class="kw">fn</span>() -&gt; Hasher&gt;,
+<span data-nosnippet>198</span>}
+<span data-nosnippet>199</span>
+<span data-nosnippet>200</span><span class="kw">impl</span>&lt;Hasher: Debug&gt; Debug <span class="kw">for </span>HashedRangeChained&lt;<span class="lifetime">'_</span>, Hasher&gt;
+<span data-nosnippet>201</span><span class="kw">where
+<span data-nosnippet>202</span>    </span>Hasher: RollingHasher&lt;Hash: Debug&gt; + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>203</span>{
+<span data-nosnippet>204</span>    <span class="kw">fn </span>fmt(<span class="kw-2">&amp;</span><span class="self">self</span>, f: <span class="kw-2">&amp;mut </span>fmt::Formatter&lt;<span class="lifetime">'_</span>&gt;) -&gt; fmt::Result {
+<span data-nosnippet>205</span>        f.debug_struct(<span class="string">"HashedRangeChained"</span>)
+<span data-nosnippet>206</span>            .field(<span class="string">"chained"</span>, <span class="kw-2">&amp;</span><span class="self">self</span>.chained)
+<span data-nosnippet>207</span>            .finish()
+<span data-nosnippet>208</span>    }
+<span data-nosnippet>209</span>}
+<span data-nosnippet>210</span>
+<span data-nosnippet>211</span><span class="kw">impl</span>&lt;Hasher: Default&gt; Default <span class="kw">for </span>HashedRangeChained&lt;<span class="lifetime">'_</span>, Hasher&gt;
+<span data-nosnippet>212</span><span class="kw">where
+<span data-nosnippet>213</span>    </span>Hasher: RollingHasher,
+<span data-nosnippet>214</span>{
+<span data-nosnippet>215</span>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
+<span data-nosnippet>216</span>        <span class="self">Self </span>{
+<span data-nosnippet>217</span>            chained: Default::default(),
+<span data-nosnippet>218</span>            _marker: Default::default(),
+<span data-nosnippet>219</span>        }
+<span data-nosnippet>220</span>    }
+<span data-nosnippet>221</span>}
+<span data-nosnippet>222</span>
+<span data-nosnippet>223</span><span class="kw">impl</span>&lt;Hasher: Clone&gt; Clone <span class="kw">for </span>HashedRangeChained&lt;<span class="lifetime">'_</span>, Hasher&gt;
+<span data-nosnippet>224</span><span class="kw">where
+<span data-nosnippet>225</span>    </span>Hasher: RollingHasher,
+<span data-nosnippet>226</span>{
+<span data-nosnippet>227</span>    <span class="kw">fn </span>clone(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>228</span>        <span class="self">Self </span>{
+<span data-nosnippet>229</span>            chained: <span class="self">self</span>.chained.clone(),
+<span data-nosnippet>230</span>            _marker: <span class="self">self</span>._marker,
+<span data-nosnippet>231</span>        }
+<span data-nosnippet>232</span>    }
+<span data-nosnippet>233</span>}
+<span data-nosnippet>234</span>
+<span data-nosnippet>235</span><span class="kw">impl</span>&lt;Hasher&gt; PartialEq <span class="kw">for </span>HashedRangeChained&lt;<span class="lifetime">'_</span>, Hasher&gt;
+<span data-nosnippet>236</span><span class="kw">where
+<span data-nosnippet>237</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>238</span>{
+<span data-nosnippet>239</span>    <span class="kw">fn </span>eq(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
+<span data-nosnippet>240</span>        <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="self">self</span>.chained.iter().cloned();
+<span data-nosnippet>241</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = other.chained.iter().cloned();
+<span data-nosnippet>242</span>        <span class="macro">macro_rules!</span> next {
+<span data-nosnippet>243</span>            (<span class="macro-nonterminal">$iter</span>:expr) =&gt; {
+<span data-nosnippet>244</span>                <span class="kw">loop </span>{
+<span data-nosnippet>245</span>                    <span class="kw">if let </span><span class="prelude-val">Some</span>(x) = <span class="macro-nonterminal">$iter</span>.next() {
+<span data-nosnippet>246</span>                        <span class="kw">if </span>x.len() &gt; <span class="number">0 </span>{
+<span data-nosnippet>247</span>                            <span class="kw">break </span><span class="prelude-val">Some</span>(x);
+<span data-nosnippet>248</span>                        }
+<span data-nosnippet>249</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>250</span>                        <span class="kw">break </span><span class="prelude-val">None</span>;
+<span data-nosnippet>251</span>                    }
+<span data-nosnippet>252</span>                }
+<span data-nosnippet>253</span>            };
+<span data-nosnippet>254</span>        }
+<span data-nosnippet>255</span>        <span class="kw">let </span><span class="kw-2">mut </span>x: <span class="prelude-ty">Option</span>&lt;HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;&gt; = <span class="prelude-val">None</span>;
+<span data-nosnippet>256</span>        <span class="kw">let </span><span class="kw-2">mut </span>y: <span class="prelude-ty">Option</span>&lt;HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;&gt; = <span class="prelude-val">None</span>;
+<span data-nosnippet>257</span>        <span class="kw">loop </span>{
+<span data-nosnippet>258</span>            <span class="kw">if </span>x.is_none_or(|x| x.is_empty()) {
+<span data-nosnippet>259</span>                x = <span class="macro">next!</span>(a);
+<span data-nosnippet>260</span>            }
+<span data-nosnippet>261</span>            <span class="kw">if </span>y.is_none_or(|y| y.is_empty()) {
+<span data-nosnippet>262</span>                y = <span class="macro">next!</span>(b);
+<span data-nosnippet>263</span>            }
+<span data-nosnippet>264</span>            <span class="kw">if let </span>(<span class="prelude-val">Some</span>(x), <span class="prelude-val">Some</span>(y)) = (<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;mut </span>y) {
+<span data-nosnippet>265</span>                <span class="kw">let </span>k = x.len().min(y.len());
+<span data-nosnippet>266</span>                <span class="kw">if </span>x.range(..k) != y.range(..k) {
+<span data-nosnippet>267</span>                    <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>268</span>                }
+<span data-nosnippet>269</span>                <span class="kw-2">*</span>x = x.range(k..);
+<span data-nosnippet>270</span>                <span class="kw-2">*</span>y = y.range(k..);
+<span data-nosnippet>271</span>            } <span class="kw">else </span>{
+<span data-nosnippet>272</span>                <span class="kw">break </span>x.is_none() == y.is_none();
+<span data-nosnippet>273</span>            }
+<span data-nosnippet>274</span>        }
+<span data-nosnippet>275</span>    }
+<span data-nosnippet>276</span>}
+<span data-nosnippet>277</span>
+<span data-nosnippet>278</span><span class="kw">impl</span>&lt;Hasher&gt; Eq <span class="kw">for </span>HashedRangeChained&lt;<span class="lifetime">'_</span>, Hasher&gt; <span class="kw">where </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized {}
+<span data-nosnippet>279</span>
+<span data-nosnippet>280</span><span class="kw">impl</span>&lt;Hasher&gt; PartialOrd <span class="kw">for </span>HashedRangeChained&lt;<span class="lifetime">'_</span>, Hasher&gt;
+<span data-nosnippet>281</span><span class="kw">where
+<span data-nosnippet>282</span>    </span>Hasher: RollingHasher&lt;Hash: PartialOrd&gt; + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>283</span>{
+<span data-nosnippet>284</span>    <span class="kw">fn </span>partial_cmp(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;Ordering&gt; {
+<span data-nosnippet>285</span>        <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="self">self</span>.chained.iter().cloned();
+<span data-nosnippet>286</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = other.chained.iter().cloned();
+<span data-nosnippet>287</span>        <span class="macro">macro_rules!</span> next {
+<span data-nosnippet>288</span>            (<span class="macro-nonterminal">$iter</span>:expr) =&gt; {
+<span data-nosnippet>289</span>                <span class="kw">loop </span>{
+<span data-nosnippet>290</span>                    <span class="kw">if let </span><span class="prelude-val">Some</span>(x) = <span class="macro-nonterminal">$iter</span>.next() {
+<span data-nosnippet>291</span>                        <span class="kw">if </span>x.len() &gt; <span class="number">0 </span>{
+<span data-nosnippet>292</span>                            <span class="kw">break </span><span class="prelude-val">Some</span>(x);
+<span data-nosnippet>293</span>                        }
+<span data-nosnippet>294</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>295</span>                        <span class="kw">break </span><span class="prelude-val">None</span>;
+<span data-nosnippet>296</span>                    }
+<span data-nosnippet>297</span>                }
+<span data-nosnippet>298</span>            };
+<span data-nosnippet>299</span>        }
+<span data-nosnippet>300</span>        <span class="kw">let </span><span class="kw-2">mut </span>x: <span class="prelude-ty">Option</span>&lt;HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;&gt; = <span class="prelude-val">None</span>;
+<span data-nosnippet>301</span>        <span class="kw">let </span><span class="kw-2">mut </span>y: <span class="prelude-ty">Option</span>&lt;HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;&gt; = <span class="prelude-val">None</span>;
+<span data-nosnippet>302</span>        <span class="kw">loop </span>{
+<span data-nosnippet>303</span>            <span class="kw">if </span>x.is_none_or(|x| x.is_empty()) {
+<span data-nosnippet>304</span>                x = <span class="macro">next!</span>(a);
+<span data-nosnippet>305</span>            }
+<span data-nosnippet>306</span>            <span class="kw">if </span>y.is_none_or(|y| y.is_empty()) {
+<span data-nosnippet>307</span>                y = <span class="macro">next!</span>(b);
+<span data-nosnippet>308</span>            }
+<span data-nosnippet>309</span>            <span class="kw">if let </span>(<span class="prelude-val">Some</span>(x), <span class="prelude-val">Some</span>(y)) = (<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;mut </span>y) {
+<span data-nosnippet>310</span>                <span class="kw">let </span>k = x.longest_common_prefix(y);
+<span data-nosnippet>311</span>                <span class="kw">if </span>x.len() &gt; k &amp;&amp; y.len() &gt; k {
+<span data-nosnippet>312</span>                    <span class="kw">let </span>x = x.hash_range(k..=k);
+<span data-nosnippet>313</span>                    <span class="kw">let </span>y = y.hash_range(k..=k);
+<span data-nosnippet>314</span>                    <span class="kw">break </span>x.hash.partial_cmp(<span class="kw-2">&amp;</span>y.hash);
+<span data-nosnippet>315</span>                };
+<span data-nosnippet>316</span>                <span class="kw-2">*</span>x = x.range(k..);
+<span data-nosnippet>317</span>                <span class="kw-2">*</span>y = y.range(k..);
+<span data-nosnippet>318</span>            } <span class="kw">else </span>{
+<span data-nosnippet>319</span>                <span class="kw">break </span>x.is_some().partial_cmp(<span class="kw-2">&amp;</span>y.is_some());
+<span data-nosnippet>320</span>            }
+<span data-nosnippet>321</span>        }
+<span data-nosnippet>322</span>    }
+<span data-nosnippet>323</span>}
+<span data-nosnippet>324</span>
+<span data-nosnippet>325</span><span class="kw">impl</span>&lt;Hasher&gt; Ord <span class="kw">for </span>HashedRangeChained&lt;<span class="lifetime">'_</span>, Hasher&gt;
+<span data-nosnippet>326</span><span class="kw">where
+<span data-nosnippet>327</span>    </span>Hasher: RollingHasher&lt;Hash: Ord&gt; + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>328</span>{
+<span data-nosnippet>329</span>    <span class="kw">fn </span>cmp(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; Ordering {
+<span data-nosnippet>330</span>        <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="self">self</span>.chained.iter().cloned();
+<span data-nosnippet>331</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = other.chained.iter().cloned();
+<span data-nosnippet>332</span>        <span class="macro">macro_rules!</span> next {
+<span data-nosnippet>333</span>            (<span class="macro-nonterminal">$iter</span>:expr) =&gt; {
+<span data-nosnippet>334</span>                <span class="kw">loop </span>{
+<span data-nosnippet>335</span>                    <span class="kw">if let </span><span class="prelude-val">Some</span>(x) = <span class="macro-nonterminal">$iter</span>.next() {
+<span data-nosnippet>336</span>                        <span class="kw">if </span>x.len() &gt; <span class="number">0 </span>{
+<span data-nosnippet>337</span>                            <span class="kw">break </span><span class="prelude-val">Some</span>(x);
+<span data-nosnippet>338</span>                        }
+<span data-nosnippet>339</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>340</span>                        <span class="kw">break </span><span class="prelude-val">None</span>;
+<span data-nosnippet>341</span>                    }
+<span data-nosnippet>342</span>                }
+<span data-nosnippet>343</span>            };
+<span data-nosnippet>344</span>        }
+<span data-nosnippet>345</span>        <span class="kw">let </span><span class="kw-2">mut </span>x: <span class="prelude-ty">Option</span>&lt;HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;&gt; = <span class="prelude-val">None</span>;
+<span data-nosnippet>346</span>        <span class="kw">let </span><span class="kw-2">mut </span>y: <span class="prelude-ty">Option</span>&lt;HashedRange&lt;<span class="lifetime">'_</span>, Hasher&gt;&gt; = <span class="prelude-val">None</span>;
+<span data-nosnippet>347</span>        <span class="kw">loop </span>{
+<span data-nosnippet>348</span>            <span class="kw">if </span>x.is_none_or(|x| x.is_empty()) {
+<span data-nosnippet>349</span>                x = <span class="macro">next!</span>(a);
+<span data-nosnippet>350</span>            }
+<span data-nosnippet>351</span>            <span class="kw">if </span>y.is_none_or(|y| y.is_empty()) {
+<span data-nosnippet>352</span>                y = <span class="macro">next!</span>(b);
+<span data-nosnippet>353</span>            }
+<span data-nosnippet>354</span>            <span class="kw">if let </span>(<span class="prelude-val">Some</span>(x), <span class="prelude-val">Some</span>(y)) = (<span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;mut </span>y) {
+<span data-nosnippet>355</span>                <span class="kw">let </span>k = x.longest_common_prefix(y);
+<span data-nosnippet>356</span>                <span class="kw">if </span>x.len() &gt; k &amp;&amp; y.len() &gt; k {
+<span data-nosnippet>357</span>                    <span class="kw">let </span>x = x.hash_range(k..=k);
+<span data-nosnippet>358</span>                    <span class="kw">let </span>y = y.hash_range(k..=k);
+<span data-nosnippet>359</span>                    <span class="kw">break </span>x.hash.cmp(<span class="kw-2">&amp;</span>y.hash);
+<span data-nosnippet>360</span>                };
+<span data-nosnippet>361</span>                <span class="kw-2">*</span>x = x.range(k..);
+<span data-nosnippet>362</span>                <span class="kw-2">*</span>y = y.range(k..);
+<span data-nosnippet>363</span>            } <span class="kw">else </span>{
+<span data-nosnippet>364</span>                <span class="kw">break </span>x.is_some().cmp(<span class="kw-2">&amp;</span>y.is_some());
+<span data-nosnippet>365</span>            }
+<span data-nosnippet>366</span>        }
+<span data-nosnippet>367</span>    }
+<span data-nosnippet>368</span>}
+<span data-nosnippet>369</span>
+<span data-nosnippet>370</span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, Hasher&gt; From&lt;Vec&lt;HashedRange&lt;<span class="lifetime">'a</span>, Hasher&gt;&gt;&gt; <span class="kw">for </span>HashedRangeChained&lt;<span class="lifetime">'a</span>, Hasher&gt;
+<span data-nosnippet>371</span><span class="kw">where
+<span data-nosnippet>372</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>373</span>{
+<span data-nosnippet>374</span>    <span class="kw">fn </span>from(hashed: Vec&lt;HashedRange&lt;<span class="lifetime">'a</span>, Hasher&gt;&gt;) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>375</span>        <span class="self">Self </span>{
+<span data-nosnippet>376</span>            chained: hashed,
+<span data-nosnippet>377</span>            _marker: PhantomData,
+<span data-nosnippet>378</span>        }
+<span data-nosnippet>379</span>    }
+<span data-nosnippet>380</span>}
+<span data-nosnippet>381</span>
+<span data-nosnippet>382</span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, Hasher&gt; HashedRangeChained&lt;<span class="lifetime">'a</span>, Hasher&gt;
+<span data-nosnippet>383</span><span class="kw">where
+<span data-nosnippet>384</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>385</span>{
+<span data-nosnippet>386</span>    <span class="kw">pub fn </span>chain(<span class="kw-2">mut </span><span class="self">self</span>, x: HashedRange&lt;<span class="lifetime">'a</span>, Hasher&gt;) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>387</span>        <span class="self">self</span>.chained.push(x);
+<span data-nosnippet>388</span>        <span class="self">self
+<span data-nosnippet>389</span>    </span>}
+<span data-nosnippet>390</span>    <span class="kw">pub fn </span>push(<span class="kw-2">&amp;mut </span><span class="self">self</span>, x: HashedRange&lt;<span class="lifetime">'a</span>, Hasher&gt;) {
+<span data-nosnippet>391</span>        <span class="self">self</span>.chained.push(x);
+<span data-nosnippet>392</span>    }
+<span data-nosnippet>393</span>}
+<span data-nosnippet>394</span>
+<span data-nosnippet>395</span><span class="kw">fn </span>to_range&lt;R&gt;(range: R, ub: usize) -&gt; RangeInclusive&lt;usize&gt;
+<span data-nosnippet>396</span><span class="kw">where
+<span data-nosnippet>397</span>    </span>R: RangeBounds&lt;usize&gt;,
+<span data-nosnippet>398</span>{
+<span data-nosnippet>399</span>    <span class="kw">let </span>l = <span class="kw">match </span>range.start_bound() {
+<span data-nosnippet>400</span>        Bound::Included(l) =&gt; <span class="kw-2">*</span>l,
+<span data-nosnippet>401</span>        Bound::Excluded(l) =&gt; l + <span class="number">1</span>,
+<span data-nosnippet>402</span>        Bound::Unbounded =&gt; <span class="number">0</span>,
+<span data-nosnippet>403</span>    };
+<span data-nosnippet>404</span>    <span class="kw">let </span>r = <span class="kw">match </span>range.end_bound() {
+<span data-nosnippet>405</span>        Bound::Included(r) =&gt; r + <span class="number">1</span>,
+<span data-nosnippet>406</span>        Bound::Excluded(r) =&gt; <span class="kw-2">*</span>r,
+<span data-nosnippet>407</span>        Bound::Unbounded =&gt; ub,
+<span data-nosnippet>408</span>    };
+<span data-nosnippet>409</span>    l..=r
+<span data-nosnippet>410</span>}
+<span data-nosnippet>411</span>
+<span data-nosnippet>412</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>413</span></span><span class="kw">pub struct </span>Hashed&lt;Hasher&gt;
+<span data-nosnippet>414</span><span class="kw">where
+<span data-nosnippet>415</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>416</span>{
+<span data-nosnippet>417</span>    len: usize,
+<span data-nosnippet>418</span>    hash: Hasher::Hash,
+<span data-nosnippet>419</span>    _marker: PhantomData&lt;<span class="kw">fn</span>() -&gt; Hasher&gt;,
+<span data-nosnippet>420</span>}
+<span data-nosnippet>421</span>
+<span data-nosnippet>422</span><span class="kw">impl</span>&lt;Hasher&gt; std::hash::Hash <span class="kw">for </span>Hashed&lt;Hasher&gt;
+<span data-nosnippet>423</span><span class="kw">where
+<span data-nosnippet>424</span>    </span>Hasher: RollingHasher&lt;Hash: std::hash::Hash&gt; + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>425</span>{
+<span data-nosnippet>426</span>    <span class="kw">fn </span>hash&lt;H: std::hash::Hasher&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, state: <span class="kw-2">&amp;mut </span>H) {
+<span data-nosnippet>427</span>        <span class="self">self</span>.len.hash(state);
+<span data-nosnippet>428</span>        <span class="self">self</span>.hash.hash(state);
+<span data-nosnippet>429</span>        <span class="self">self</span>._marker.hash(state);
+<span data-nosnippet>430</span>    }
+<span data-nosnippet>431</span>}
+<span data-nosnippet>432</span>
+<span data-nosnippet>433</span><span class="kw">impl</span>&lt;Hasher&gt; Hashed&lt;Hasher&gt;
+<span data-nosnippet>434</span><span class="kw">where
+<span data-nosnippet>435</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>436</span>{
+<span data-nosnippet>437</span>    <span class="kw">fn </span>new(len: usize, hash: Hasher::Hash) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>438</span>        <span class="self">Self </span>{
+<span data-nosnippet>439</span>            len,
+<span data-nosnippet>440</span>            hash,
+<span data-nosnippet>441</span>            _marker: PhantomData,
+<span data-nosnippet>442</span>        }
+<span data-nosnippet>443</span>    }
+<span data-nosnippet>444</span>    <span class="kw">pub fn </span>len(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
+<span data-nosnippet>445</span>        <span class="self">self</span>.len
+<span data-nosnippet>446</span>    }
+<span data-nosnippet>447</span>    <span class="kw">pub fn </span>is_empty(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
+<span data-nosnippet>448</span>        <span class="self">self</span>.len() == <span class="number">0
+<span data-nosnippet>449</span>    </span>}
+<span data-nosnippet>450</span>    <span class="kw">pub fn </span>hash(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; Hasher::Hash {
+<span data-nosnippet>451</span>        <span class="self">self</span>.hash
+<span data-nosnippet>452</span>    }
+<span data-nosnippet>453</span>    <span class="kw">pub fn </span>concat(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>454</span>        Hasher::concat_hash(<span class="self">self</span>, other)
+<span data-nosnippet>455</span>    }
+<span data-nosnippet>456</span>    <span class="kw">pub fn </span>pow(<span class="kw-2">&amp;</span><span class="self">self</span>, n: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>457</span>        <span class="kw">let </span><span class="kw-2">mut </span>res = Hasher::empty_hash();
+<span data-nosnippet>458</span>        <span class="kw">let </span><span class="kw-2">mut </span>x = <span class="kw-2">*</span><span class="self">self</span>;
+<span data-nosnippet>459</span>        <span class="kw">let </span><span class="kw-2">mut </span>n = n;
+<span data-nosnippet>460</span>        <span class="kw">while </span>n &gt; <span class="number">0 </span>{
+<span data-nosnippet>461</span>            <span class="kw">if </span>n &amp; <span class="number">1 </span>== <span class="number">1 </span>{
+<span data-nosnippet>462</span>                res = res.concat(<span class="kw-2">&amp;</span>x);
+<span data-nosnippet>463</span>            }
+<span data-nosnippet>464</span>            n &gt;&gt;= <span class="number">1</span>;
+<span data-nosnippet>465</span>            <span class="kw">if </span>n != <span class="number">0 </span>{
+<span data-nosnippet>466</span>                x = x.concat(<span class="kw-2">&amp;</span>x);
+<span data-nosnippet>467</span>            }
+<span data-nosnippet>468</span>        }
+<span data-nosnippet>469</span>        res
+<span data-nosnippet>470</span>    }
+<span data-nosnippet>471</span>}
+<span data-nosnippet>472</span>
+<span data-nosnippet>473</span><span class="kw">impl</span>&lt;Hasher&gt; Clone <span class="kw">for </span>Hashed&lt;Hasher&gt;
+<span data-nosnippet>474</span><span class="kw">where
+<span data-nosnippet>475</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>476</span>{
+<span data-nosnippet>477</span>    <span class="kw">fn </span>clone(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>478</span>        <span class="kw-2">*</span><span class="self">self
+<span data-nosnippet>479</span>    </span>}
+<span data-nosnippet>480</span>}
+<span data-nosnippet>481</span>
+<span data-nosnippet>482</span><span class="kw">impl</span>&lt;Hasher&gt; Copy <span class="kw">for </span>Hashed&lt;Hasher&gt; <span class="kw">where </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized {}
+<span data-nosnippet>483</span>
+<span data-nosnippet>484</span><span class="kw">impl</span>&lt;Hasher&gt; PartialEq <span class="kw">for </span>Hashed&lt;Hasher&gt;
+<span data-nosnippet>485</span><span class="kw">where
+<span data-nosnippet>486</span>    </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>487</span>{
+<span data-nosnippet>488</span>    <span class="kw">fn </span>eq(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>) -&gt; bool {
+<span data-nosnippet>489</span>        <span class="self">self</span>.len == other.len &amp;&amp; <span class="self">self</span>.hash == other.hash
+<span data-nosnippet>490</span>    }
+<span data-nosnippet>491</span>}
+<span data-nosnippet>492</span>
+<span data-nosnippet>493</span><span class="kw">impl</span>&lt;Hasher&gt; Eq <span class="kw">for </span>Hashed&lt;Hasher&gt; <span class="kw">where </span>Hasher: RollingHasher + <span class="question-mark">?</span>Sized {}
+<span data-nosnippet>494</span>
+<span data-nosnippet>495</span><span class="kw">pub struct </span>HashedConcatenateOperation&lt;H&gt; {
+<span data-nosnippet>496</span>    _marker: PhantomData&lt;<span class="kw">fn</span>() -&gt; H&gt;,
+<span data-nosnippet>497</span>}
+<span data-nosnippet>498</span>
+<span data-nosnippet>499</span><span class="kw">impl</span>&lt;H&gt; Magma <span class="kw">for </span>HashedConcatenateOperation&lt;H&gt;
+<span data-nosnippet>500</span><span class="kw">where
+<span data-nosnippet>501</span>    </span>H: RollingHasher,
+<span data-nosnippet>502</span>{
+<span data-nosnippet>503</span>    <span class="kw">type </span>T = Hashed&lt;H&gt;;
+<span data-nosnippet>504</span>    <span class="attr">#[inline]
+<span data-nosnippet>505</span>    </span><span class="kw">fn </span>operate(x: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, y: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>506</span>        x.concat(y)
+<span data-nosnippet>507</span>    }
+<span data-nosnippet>508</span>}
+<span data-nosnippet>509</span>
+<span data-nosnippet>510</span><span class="kw">impl</span>&lt;H&gt; Unital <span class="kw">for </span>HashedConcatenateOperation&lt;H&gt;
+<span data-nosnippet>511</span><span class="kw">where
+<span data-nosnippet>512</span>    </span>H: RollingHasher,
+<span data-nosnippet>513</span>{
+<span data-nosnippet>514</span>    <span class="kw">fn </span>unit() -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>515</span>        H::empty_hash()
+<span data-nosnippet>516</span>    }
+<span data-nosnippet>517</span>}
+<span data-nosnippet>518</span>
+<span data-nosnippet>519</span><span class="kw">impl</span>&lt;H&gt; Associative <span class="kw">for </span>HashedConcatenateOperation&lt;H&gt; <span class="kw">where </span>H: RollingHasher {}
+<span data-nosnippet>520</span>
+<span data-nosnippet>521</span><span class="attr">#[derive(Debug)]
+<span data-nosnippet>522</span></span><span class="kw">pub struct </span>HashedGrid&lt;H&gt;
+<span data-nosnippet>523</span><span class="kw">where
+<span data-nosnippet>524</span>    </span>H: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>525</span>{
+<span data-nosnippet>526</span>    hashed: Vec&lt;H::Hash&gt;,
+<span data-nosnippet>527</span>    row_pow: Vec&lt;H::Hash&gt;,
+<span data-nosnippet>528</span>    col_pow: Vec&lt;H::Hash&gt;,
+<span data-nosnippet>529</span>}
+<span data-nosnippet>530</span>
+<span data-nosnippet>531</span><span class="attr">#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+<span data-nosnippet>532</span></span><span class="kw">pub struct </span>HashedRect&lt;T&gt; {
+<span data-nosnippet>533</span>    height: usize,
+<span data-nosnippet>534</span>    width: usize,
+<span data-nosnippet>535</span>    hash: T,
+<span data-nosnippet>536</span>}
+<span data-nosnippet>537</span>
+<span data-nosnippet>538</span><span class="kw">impl</span>&lt;H&gt; HashedGrid&lt;H&gt;
+<span data-nosnippet>539</span><span class="kw">where
+<span data-nosnippet>540</span>    </span>H: RollingHasher + <span class="question-mark">?</span>Sized,
+<span data-nosnippet>541</span>{
+<span data-nosnippet>542</span>    <span class="kw">pub fn </span>height(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
+<span data-nosnippet>543</span>        <span class="self">self</span>.row_pow.len() - <span class="number">1
+<span data-nosnippet>544</span>    </span>}
+<span data-nosnippet>545</span>    <span class="kw">pub fn </span>width(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
+<span data-nosnippet>546</span>        <span class="self">self</span>.col_pow.len() - <span class="number">1
+<span data-nosnippet>547</span>    </span>}
+<span data-nosnippet>548</span>    <span class="kw">pub fn </span>is_empty(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
+<span data-nosnippet>549</span>        <span class="self">self</span>.height() == <span class="number">0 </span>|| <span class="self">self</span>.width() == <span class="number">0
+<span data-nosnippet>550</span>    </span>}
+<span data-nosnippet>551</span>    <span class="kw">pub fn </span>hash_range&lt;R, C&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, rows: R, cols: C) -&gt; HashedRect&lt;H::Hash&gt;
+<span data-nosnippet>552</span>    <span class="kw">where
+<span data-nosnippet>553</span>        </span>R: RangeBounds&lt;usize&gt;,
+<span data-nosnippet>554</span>        C: RangeBounds&lt;usize&gt;,
+<span data-nosnippet>555</span>    {
+<span data-nosnippet>556</span>        <span class="kw">let </span>(top, bottom) = <span class="highlight">to_range</span>(rows, <span class="self">self</span>.height()).into_inner();
+<span data-nosnippet>557</span>        <span class="kw">let </span>(left, right) = <span class="highlight">to_range</span>(cols, <span class="self">self</span>.width()).into_inner();
+<span data-nosnippet>558</span>        H::hash_rect(<span class="self">self</span>, top..bottom, left..right)
+<span data-nosnippet>559</span>    }</code></pre></div></div></div><script type="text/json" id="notable-traits-data">{"RangeInclusive<usize>":"<h3>Notable traits for <code><a class=\"struct\" href=\"https://doc.rust-lang.org/nightly/core/ops/range/struct.RangeInclusive.html\" title=\"struct core::ops::range::RangeInclusive\">RangeInclusive</a>&lt;A&gt;</code></h3><pre><code><div class=\"where\">impl&lt;A&gt; <a class=\"trait\" href=\"https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html\" title=\"trait core::iter::traits::iterator::Iterator\">Iterator</a> for <a class=\"struct\" href=\"https://doc.rust-lang.org/nightly/core/ops/range/struct.RangeInclusive.html\" title=\"struct core::ops::range::RangeInclusive\">RangeInclusive</a>&lt;A&gt;<div class=\"where\">where\n    A: <a class=\"trait\" href=\"https://doc.rust-lang.org/nightly/core/iter/range/trait.Step.html\" title=\"trait core::iter::range::Step\">Step</a>,</div></div><div class=\"where\">    type <a href=\"https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#associatedtype.Item\" class=\"associatedtype\">Item</a> = A;</div></code></pre>"}</script></section></div></main></body></html>
