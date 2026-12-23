@@ -1,4 +1,12 @@
+pub mod aho_corasick;
+pub mod eertree;
+pub mod enumerate_palindromes;
+pub mod longest_common_substring;
+pub mod lyndon_factorization;
 pub mod number_of_substrings;
+pub mod palindromes_in_deque;
+pub mod prefix_substring_lcs;
+pub mod runenumerate;
 pub mod suffixarray;
 pub mod wildcard_pattern_matching;
 pub mod zalgorithm;

@@ -253,6 +253,18 @@ where
     (0..n * n).map(move |index| (values[index / n], values[index % n]))
 }
 
+pub fn fibonacci_word(n: usize) -> Vec<u8> {
+    let mut word = vec![0, 1];
+    let mut prefix = 1;
+    while word.len() < n {
+        let len = word.len();
+        word.extend_from_within(..prefix);
+        prefix = len;
+    }
+    word.truncate(n);
+    word
+}
+
 /// Includes boundaries and one sample of each applicable structure per binary length layer.
 /// Sequence contents are generated as the iterator advances.
 pub fn sequence_cases<T>(

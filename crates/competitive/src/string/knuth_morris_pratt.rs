@@ -102,21 +102,48 @@ impl<T: Eq> KnuthMorrisPratt<T> {
     }
     #[cfg_attr(verus_keep_ghost, verifier::external)]
     pub fn search_all(&self, s: &[T]) -> Vec<usize> {
+        if self.pattern.is_empty() {
+            return (0..=s.len()).collect();
+        }
         let mut res = vec![];
         let mut j = 0;
         for (i, s) in s.iter().enumerate() {
-            while j > 0 && s != &self.pattern[j] {
-                j = self.table[j - 1];
-            }
-            if s == &self.pattern[j] {
-                j += 1;
-            }
+            j = self.advance(j, s);
             if j == self.pattern.len() {
                 res.push(i - (j - 1));
                 j = self.table[j - 1];
             }
         }
         res
+    }
+}
+
+impl<T> KnuthMorrisPratt<T>
+where
+    T: Eq,
+{
+    /// Entry i is the longest proper border length of pattern[..=i].
+    pub fn borders(&self) -> &[usize] {
+        &self.table[..self.pattern.len()]
+    }
+    pub fn push(&mut self, value: T) {
+        let n = self.pattern.len();
+        if n > 0 {
+            self.table[n] = self.advance(self.table[n - 1], &value);
+        }
+        self.pattern.push(value);
+        self.table.push(0);
+    }
+    pub fn pop(&mut self) -> Option<T> {
+        let value = self.pattern.pop()?;
+        self.table.pop();
+        Some(value)
+    }
+    fn advance(&self, mut j: usize, value: &T) -> usize {
+        while j > 0 && value != &self.pattern[j] {
+            j = self.table[j - 1];
+        }
+        j + usize::from(value == &self.pattern[j])
     }
 }
 
@@ -201,4 +228,47 @@ proof fn nested_borders<T>(p: Seq<T>, s: Seq<T>, n: int, j: int, k: int)
     #[verifier::proof_note("Inside a matched suffix of length j, a shorter length k matches exactly when it is a border of the pattern prefix of length j")]
     assert(prefix_suffix(p, s, n, k) == prefix_suffix(p, p, j, k));
 }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tools::testutil::exhaustive_sequences;
+
+    #[test]
+    fn test_search() {
+        for pat in exhaustive_sequences(0..2, 0..=6) {
+            let kmp = KnuthMorrisPratt::new(pat.clone());
+            for s in exhaustive_sequences(0..2, 0..=10) {
+                let expected: Vec<_> = (0..=s.len())
+                    .filter(|&i| s[i..].starts_with(&pat))
+                    .collect();
+                assert_eq!(kmp.search_all(&s), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn test_borders() {
+        for s in exhaustive_sequences(0..3, 0..=10) {
+            let expected: Vec<_> = (1..=s.len())
+                .map(|n| (0..n).rev().find(|&k| s[..n].ends_with(&s[..k])).unwrap())
+                .collect();
+            let mut kmp = KnuthMorrisPratt::new(s.clone());
+            assert_eq!(kmp.borders(), expected);
+            for (i, &x) in s.iter().enumerate().rev() {
+                assert_eq!(kmp.pop(), Some(x));
+                assert_eq!(kmp.borders(), &expected[..i]);
+                kmp.push(4);
+                assert_eq!(kmp.borders()[i], 0);
+                kmp.pop();
+            }
+            assert_eq!(kmp.pop(), None);
+            for &x in &s {
+                kmp.push(x);
+            }
+            assert_eq!(kmp.borders(), expected);
+            assert_eq!(kmp.search_all(&s), [0]);
+        }
+    }
 }

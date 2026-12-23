@@ -256,7 +256,11 @@ fn byte_suffixes<const COUNT: bool>(s: &[u8]) -> (Vec<usize>, usize) {
     let changes = s.windows(2).filter(|x| x[0] != x[1]).count();
     let largest = *frequency.iter().max().unwrap();
     // A majority symbol or few changes leave large buckets of equal prefixes.
-    if !(1..BRANCH as usize).contains(&n) || largest.max(n - changes) > n / 2 {
+    // When counting over more than six symbols, a share of one quarter is enough.
+    if !(1..BRANCH as usize).contains(&n)
+        || largest.max(n - changes) > n / 2
+        || (COUNT && largest > n / 4 && frequency.iter().filter(|&&f| f != 0).count() > 6)
+    {
         let sa = sa_is(s, 256);
         return if COUNT {
             (Vec::new(), SuffixArray { sa }.count_in_order(s))

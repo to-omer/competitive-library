@@ -103,6 +103,9 @@ impl Zarray {
     }
     #[cfg_attr(verus_keep_ghost, verifier::external)]
     pub fn search<T: Eq>(s: &[T], pat: &[T], sep: T) -> Vec<usize> {
+        if pat.is_empty() {
+            return (0..=s.len()).collect();
+        }
         let mut res = vec![];
         let mut t = vec![];
         t.extend(pat);
@@ -301,6 +304,18 @@ mod tests {
             for i in 0..s.len() {
                 let expected = s.iter().zip(&s[i..]).take_while(|(a, b)| a == b).count();
                 assert_eq!(z[i], expected, "s={s:?}, i={i}");
+            }
+        }
+    }
+
+    #[test]
+    fn test_search() {
+        for pat in exhaustive_sequences(0..2, 0..=6) {
+            for s in exhaustive_sequences(0..2, 0..=10) {
+                let expected: Vec<_> = (0..=s.len())
+                    .filter(|&i| s[i..].starts_with(&pat))
+                    .collect();
+                assert_eq!(Zarray::search(&s, &pat, 0), expected);
             }
         }
     }
