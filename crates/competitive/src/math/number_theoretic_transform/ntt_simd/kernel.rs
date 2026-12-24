@@ -1,6 +1,4 @@
-use super::{MInt, MIntBase, Montgomery32NttModulus, SimdBackend, simd_backend};
-
-pub const LAZY_THRESHOLD: u32 = 1 << 30;
+use super::{LAZY_THRESHOLD, MInt, Montgomery32NttModulus, SimdBackend, simd_backend};
 
 #[inline]
 pub fn add_scalar<M>(x: u32, y: u32) -> u32
@@ -27,19 +25,6 @@ where
         M::MOD
     };
     if x < y { x + modulus - y } else { x - y }
-}
-
-#[inline]
-pub fn mul_scalar<M>(x: u32, y: u32) -> u32
-where
-    M: Montgomery32NttModulus,
-{
-    if M::MOD < LAZY_THRESHOLD {
-        let z = x as u64 * y as u64;
-        ((z + M::R.wrapping_mul(z as u32) as u64 * M::MOD as u64) >> 32) as u32
-    } else {
-        M::mod_mul(x, y)
-    }
 }
 
 #[inline]

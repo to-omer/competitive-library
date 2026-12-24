@@ -93,6 +93,13 @@ mod partial_ignored_ord;
 mod random_generator;
 #[cfg_attr(nightly, codesnip::entry("scanner", include("array")))]
 mod scanner;
+#[cfg(any(target_arch = "x86", target_arch = "x86_64"))]
+#[cfg_attr(
+    nightly,
+    codesnip::entry("simd_opt_out", inline, include("avx_helper"))
+)]
+#[allow(unused_macros)]
+mod simd_opt_out;
 #[codesnip::entry("TotalOrd")]
 mod totalord;
 #[codesnip::entry("Xorshift")]

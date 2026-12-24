@@ -155,6 +155,22 @@ impl NttInfo {
     }
 }
 
+const LAZY_THRESHOLD: u32 = 1 << 30;
+
+#[inline]
+fn mul_scalar<M>(x: u32, y: u32) -> u32
+where
+    M: Montgomery32NttModulus,
+{
+    if M::MOD < LAZY_THRESHOLD {
+        // xy < 4p² < 2^32 p, so the corrected product fits and reduces to < 2p.
+        let z = x as u64 * y as u64;
+        ((z + M::R.wrapping_mul(z as u32) as u64 * M::MOD as u64) >> 32) as u32
+    } else {
+        M::mod_mul(x, y)
+    }
+}
+
 fn scalar_ntt<M, const INVERSE: bool>(values: &mut [MInt<M>], width: usize)
 where
     M: Montgomery32NttModulus,
@@ -164,38 +180,83 @@ where
         return;
     }
     let levels = n.trailing_zeros();
-    for i in 0..levels {
-        let level = if INVERSE { i + 1 } else { levels - i };
-        let step = 1usize << (level - 1);
-        let root = if INVERSE {
-            &M::INFO.inv_root
-        } else {
-            &M::INFO.root
-        };
-        let root = MInt::<M>::new_unchecked(root[level as usize]);
-        for block in values.chunks_exact_mut(2 * step * width) {
-            let (left, right) = block.split_at_mut(step * width);
-            let mut twiddle = MInt::<M>::one();
-            for (x, y) in left
-                .chunks_exact_mut(width)
-                .zip(right.chunks_exact_mut(width))
-            {
-                for (x, y) in x.iter_mut().zip(y) {
-                    if INVERSE {
-                        let v = *y * twiddle;
-                        (*x, *y) = (*x + v, *x - v);
-                    } else {
-                        (*x, *y) = (*x + *y, (*x - *y) * twiddle);
-                    }
-                }
-                twiddle *= root;
+    let (imag, rates) = if INVERSE {
+        (M::INFO.inv_root[2], &M::INFO.inv_rate3_packed)
+    } else {
+        (M::INFO.root[2], &M::INFO.rate3_packed)
+    };
+    // For p < 2^30 use m = 2p. Forward stages leave values below 2m,
+    // inverse stages below m. Twiddles are always reduced modulo p.
+    let lazy = M::MOD < LAZY_THRESHOLD;
+    let m = if lazy { M::MOD * 2 } else { M::MOD };
+    let shrink = |x: u32| if x >= m { x - m } else { x };
+    let output = |x| if lazy { x } else { shrink(x) };
+    let mul = mul_scalar::<M>;
+    let radix2 = |values: &mut [MInt<M>]| {
+        let (lo, hi) = values.split_at_mut(values.len() / 2);
+        for (x, y) in lo.iter_mut().zip(hi) {
+            let (a, b) = (x.into_raw(), y.into_raw());
+            *x = MInt::new_unchecked(shrink(a + b));
+            *y = MInt::new_unchecked(shrink(a + m - b));
+        }
+    };
+    if !INVERSE && levels % 2 == 1 {
+        radix2(values);
+    }
+    for i in 0..levels / 2 {
+        let shift = if INVERSE { i } else { levels / 2 - 1 - i };
+        let step = width << (2 * shift);
+        let (mut w1, mut w2, mut w3) = (M::N1, M::N1, M::N1);
+        for (s, block) in values.chunks_exact_mut(4 * step).enumerate() {
+            let (lo, hi) = block.split_at_mut(2 * step);
+            let (a, b) = lo.split_at_mut(step);
+            let (c, d) = hi.split_at_mut(step);
+            for (((x, y), z), t) in a.iter_mut().zip(b).zip(c).zip(d) {
+                let (a, b, c, d) = (x.into_raw(), y.into_raw(), z.into_raw(), t.into_raw());
+                // The two middle indices are swapped on the bit-reversed side.
+                let (a, b, c, d) = if INVERSE {
+                    (a, c, b, d)
+                } else {
+                    (shrink(a), mul(b, w1), mul(c, w2), mul(d, w3))
+                };
+                let ac = shrink(a + c);
+                let bd = shrink(b + d);
+                let ac_diff = shrink(a + m - c);
+                let bd_diff = mul(b + m - d, imag);
+                let a = ac + bd;
+                let b = ac + m - bd;
+                let c = ac_diff + bd_diff;
+                let d = ac_diff + m - bd_diff;
+                let (a, b, c, d) = if INVERSE {
+                    (shrink(a), mul(c, w1), mul(b, w2), mul(d, w3))
+                } else {
+                    (output(a), output(b), output(c), output(d))
+                };
+                *x = MInt::new_unchecked(a);
+                *y = MInt::new_unchecked(b);
+                *z = MInt::new_unchecked(c);
+                *t = MInt::new_unchecked(d);
             }
+            // Incrementing the bit-reversed exponent changes all three powers.
+            let rate = &rates[s.trailing_ones() as usize];
+            w1 = M::mod_mul(w1, rate[1]);
+            w2 = M::mod_mul(w2, rate[3]);
+            w3 = M::mod_mul(w3, rate[5]);
         }
     }
+    if INVERSE && levels % 2 == 1 {
+        radix2(values);
+    }
     if INVERSE {
-        let scale = MInt::<M>::new_unchecked(M::mod_inv(<M as MIntConvert<u32>>::from(n as u32)));
+        // The Montgomery representation of 1/n is 2^32 / n modulo p.
+        let scale = MInt::new_unchecked((1u32 << (32 - levels)) % M::MOD);
         for x in values {
             *x *= scale;
+        }
+    } else if lazy {
+        for x in values {
+            let a = shrink(x.into_raw());
+            *x = MInt::new_unchecked(if a >= M::MOD { a - M::MOD } else { a });
         }
     }
 }
@@ -234,7 +295,22 @@ where
     M: Montgomery32NttModulus,
 {
     assert!(len == 0 || len.is_power_of_two());
-    len >= 64 && M::MOD < ntt_simd::LAZY_THRESHOLD && is_x86_feature_detected!("avx2")
+    len >= 64 && M::MOD < LAZY_THRESHOLD && is_x86_feature_detected!("avx2")
+}
+
+#[cfg(target_arch = "x86_64")]
+mod substitution_avx2 {
+    use super::{LAZY_THRESHOLD, Montgomery32NttModulus};
+
+    pub fn enabled<M>(len: usize) -> bool
+    where
+        M: Montgomery32NttModulus,
+    {
+        len >= 128
+            && len.is_power_of_two()
+            && M::MOD < LAZY_THRESHOLD
+            && is_x86_feature_detected!("avx2")
+    }
 }
 
 fn pointwise_multiply<M>(f: &mut [MInt<M>], g: &[MInt<M>])
@@ -1557,8 +1633,8 @@ where
     ) -> Self::T {
         let n = v.len();
         #[cfg(target_arch = "x86_64")]
-        if q.is_empty() && use_block_ntt::<M>(n) {
-            // SAFETY: use_block_ntt checked AVX2 and the modulus.
+        if q.is_empty() && substitution_avx2::enabled::<M>(n) {
+            // SAFETY: enabled checks AVX2, the length and the modulus.
             return unsafe { ntt_simd::substitution_avx2::<M, TRANSPOSE, false>(v, Some(p)) };
         }
         let (mut a, b) = projection_products::<Self, _, TRANSPOSE>(v, p, q, width);
@@ -1607,13 +1683,11 @@ where
         }
         #[cfg(target_arch = "x86_64")]
         if p.len() == precision
-            && precision >= 128
-            && precision.is_power_of_two()
             && save_blocks.is_some()
             && let Some(saved) = &mut layers
-            && use_block_ntt::<M>(precision)
+            && substitution_avx2::enabled::<M>(precision)
         {
-            // SAFETY: use_block_ntt checked AVX2 and the modulus.
+            // SAFETY: enabled checks AVX2, the length and the modulus.
             let table = unsafe { ntt_simd::substitution_avx2::<M, false, true>(p, None) };
             saved.push((table, Vec::new()));
             return None;
@@ -1881,14 +1955,19 @@ mod tests {
         testutil::{exhaustive_sequences, sample_usize},
     };
 
-    #[cfg(target_arch = "x86_64")]
     enum Modulo1073479681 {}
-    #[cfg(target_arch = "x86_64")]
     impl MontgomeryReduction32 for Modulo1073479681 {
         const MOD: u32 = 1073479681;
     }
-    #[cfg(target_arch = "x86_64")]
     impl Montgomery32NttModulus for Modulo1073479681 {}
+
+    enum Modulo2013265921 {}
+    impl MontgomeryReduction32 for Modulo2013265921 {
+        const MOD: u32 = 2013265921;
+    }
+    impl Montgomery32NttModulus for Modulo2013265921 {
+        const PRIMITIVE_ROOT: u32 = 31;
+    }
 
     #[test]
     fn test_ntt_batch() {
@@ -1940,13 +2019,6 @@ mod tests {
             }
         }
 
-        enum Modulo2013265921 {}
-        impl MontgomeryReduction32 for Modulo2013265921 {
-            const MOD: u32 = 2013265921;
-        }
-        impl Montgomery32NttModulus for Modulo2013265921 {
-            const PRIMITIVE_ROOT: u32 = 31;
-        }
         check::<Modulo998244353>();
         check::<Modulo2013265921>();
     }
@@ -2750,5 +2822,83 @@ mod tests {
         let c = MIntConvolve::<DynModuloU32>::convolve(a, b);
         assert_eq!(c.into_iter().sum::<M>(), expected);
         M::set_mod(1_000_000_007);
+    }
+
+    #[test]
+    fn test_scalar_ntt() {
+        fn check<M, const INVERSE: bool>()
+        where
+            M: Montgomery32NttModulus,
+        {
+            let mut rng = Xorshift::default();
+            scalar_ntt::<M, INVERSE>(&mut [], 1);
+            for log_n in 0..=8 {
+                let n = 1usize << log_n;
+                let root = MInt::<M>::from(M::PRIMITIVE_ROOT).pow((M::MOD - 1) as usize / n);
+                let root = if INVERSE { root.inv() } else { root };
+                let scale = if INVERSE {
+                    MInt::from(n).inv()
+                } else {
+                    MInt::one()
+                };
+                let rev = |i: usize| i.reverse_bits().rotate_left(log_n);
+                for width in [1, 3, 8, 17] {
+                    for pattern in 0..4 {
+                        let input: Vec<_> = (0..n * width)
+                            .map(|i| {
+                                MInt::<M>::new_unchecked(match pattern {
+                                    0 => 0,
+                                    1 => M::MOD - 1,
+                                    2 => (i / width % 2) as u32 * (M::MOD - 1),
+                                    _ => rng.random(0..M::MOD),
+                                })
+                            })
+                            .collect();
+                        let mut actual = input.clone();
+                        scalar_ntt::<_, INVERSE>(&mut actual, width);
+                        for k in 0..n {
+                            let step = root.pow(k);
+                            let mut weight = scale;
+                            let mut expected = vec![MInt::zero(); width];
+                            for j in 0..n {
+                                let start = if INVERSE { rev(j) } else { j } * width;
+                                for (sum, &x) in expected.iter_mut().zip(&input[start..]) {
+                                    *sum += x * weight;
+                                }
+                                weight *= step;
+                            }
+                            let start = if INVERSE { k } else { rev(k) } * width;
+                            assert_eq!(actual[start..start + width], expected);
+                        }
+                    }
+                }
+            }
+        }
+        check::<Modulo998244353, false>();
+        check::<Modulo998244353, true>();
+        check::<Modulo1073479681, false>();
+        check::<Modulo1073479681, true>();
+        check::<Modulo2013265921, false>();
+        check::<Modulo2013265921, true>();
+    }
+
+    #[test]
+    fn test_mul_scalar() {
+        fn check<M>()
+        where
+            M: Montgomery32NttModulus,
+        {
+            let p = M::MOD;
+            let m = if p < LAZY_THRESHOLD { 2 * p } else { p };
+            for x in [0, 1, p - 1, p, m - 1, 2 * m - 1] {
+                for y in [0, 1, p - 1] {
+                    let product = mul_scalar::<M>(x, y);
+                    assert!(product < m);
+                    assert_eq!(product % p, M::mod_mul(x % p, y));
+                }
+            }
+        }
+        check::<Modulo1073479681>();
+        check::<Modulo2013265921>();
     }
 }

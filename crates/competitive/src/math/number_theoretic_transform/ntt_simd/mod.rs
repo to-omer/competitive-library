@@ -1,8 +1,8 @@
 use super::*;
 use std::arch::x86_64::*;
 
-pub use kernel::{LAZY_THRESHOLD, finish_blocks};
-use kernel::{add_scalar, mul_scalar, normalize_scalar, sub_scalar};
+pub use kernel::finish_blocks;
+use kernel::{add_scalar, normalize_scalar, sub_scalar};
 
 #[macro_use]
 mod kernel;
