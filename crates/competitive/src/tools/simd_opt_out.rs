@@ -1,6 +1,3 @@
-/// Drops AVX-512 code and the SIMD code of the listed modules to shrink the binary.
-/// Place this before the library modules.
-#[cfg_attr(nightly, rust_minify::skip)]
 macro_rules! is_x86_feature_detected {
     ("avx512f") => {
         false
