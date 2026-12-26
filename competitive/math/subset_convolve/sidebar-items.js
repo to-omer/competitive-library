@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["SubsetConvolve"]};
+window.SIDEBAR_ITEMS = {"mod":["simd"],"struct":["SubsetConvolve"]};

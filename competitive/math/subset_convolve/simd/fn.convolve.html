@@ -1,0 +1,147 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `convolve` fn in crate `competitive`."><title>convolve in competitive::math::subset_convolve::simd - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (6f5af70d5 2026-12-25)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../../static.files/main-78d45f05.js"></script><script defer src="../../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">convolve</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>subset_<wbr>convolve::<wbr>simd</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">competitive</a>::<wbr><a href="../../index.html">math</a>::<wbr><a href="../index.html">subset_convolve</a>::<wbr><a href="index.html">simd</a></div><h1>Function <span class="fn">convolve</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/competitive/math/subset_convolve/simd.rs.html#8-31">Source</a> </span></div><pre class="rust item-decl"><code>pub fn convolve&lt;R&gt;(a: &amp;[R::<a class="associatedtype" href="../../../algebra/trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>], b: &amp;[R::<a class="associatedtype" href="../../../algebra/trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>]) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;R::<a class="associatedtype" href="../../../algebra/trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>&gt;&gt;<div class="where">where
+    R: <a class="trait" href="../../../algebra/trait.SemiRing.html" title="trait competitive::algebra::SemiRing">SemiRing</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../../../src/competitive/math/subset_convolve.rs.html#209&#34;,&#34;line 209&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/subset_convolve.rs (<a href="../../../../src/competitive/math/subset_convolve.rs.html#209">line 209</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>203</span>    <span class="kw">fn </span>convolve_impl(a: Cow&lt;<span class="lifetime">'_</span>, [R::T]&gt;, b: Cow&lt;<span class="lifetime">'_</span>, [R::T]&gt;) -&gt; Vec&lt;R::T&gt; {
+<span data-nosnippet>204</span>        <span class="kw">const </span>BATCH: usize = <span class="number">128</span>;
+<span data-nosnippet>205</span>        <span class="macro">assert_eq!</span>(a.len(), b.len());
+<span data-nosnippet>206</span>        <span class="kw">let </span>len = a.len();
+<span data-nosnippet>207</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>208</span>        </span><span class="kw">if </span>len &gt;= <span class="number">8
+<span data-nosnippet>209</span>            </span>&amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(product) = <span class="highlight focus">simd::convolve::&lt;R&gt;</span>(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)
+<span data-nosnippet>210</span>        {
+<span data-nosnippet>211</span>            <span class="kw">return </span>product;
+<span data-nosnippet>212</span>        }
+<span data-nosnippet>213</span>        <span class="kw">if </span>len &gt;= <span class="number">8 </span>* BATCH
+<span data-nosnippet>214</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(inverse_two) = R::inverse_two()
+<span data-nosnippet>215</span>        {
+<span data-nosnippet>216</span>            <span class="macro">assert!</span>(len.is_power_of_two());
+<span data-nosnippet>217</span>            <span class="macro">crate::avx_helper!</span>(@versions avx512, avx2; &lt;R&gt;(
+<span data-nosnippet>218</span>                a: <span class="kw-2">&amp;</span>[R::T], b: <span class="kw-2">&amp;</span>[R::T], inverse_two: R::T,
+<span data-nosnippet>219</span>            ) -&gt; Vec&lt;R::T&gt; <span class="kw">where </span>R: Ring&lt;T: PartialEq, Additive: Invertible&gt; {
+<span data-nosnippet>220</span>                SubsetConvolve::&lt;R&gt;::ranked_xor::&lt;BATCH&gt;(a, b, inverse_two)
+<span data-nosnippet>221</span>            });
+<span data-nosnippet>222</span>            <span class="comment">// SAFETY: the dispatcher checks the features used by each kernel.
+<span data-nosnippet>223</span>            </span><span class="kw">return </span><span class="macro">crate::avx_helper!</span>(@dispatch simd_backend, SimdBackend;
+<span data-nosnippet>224</span>                <span class="kw">unsafe </span>{ avx512::&lt;R&gt;(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, inverse_two) },
+<span data-nosnippet>225</span>                <span class="kw">unsafe </span>{ avx2::&lt;R&gt;(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, inverse_two) },
+<span data-nosnippet>226</span>                <span class="self">Self</span>::ranked_xor::&lt;BATCH&gt;(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, inverse_two)
+<span data-nosnippet>227</span>            );
+<span data-nosnippet>228</span>        }
+<span data-nosnippet>229</span>        <span class="kw">let </span>same = a == b;
+<span data-nosnippet>230</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>x, width) = <span class="self">Self</span>::ranked(a.into_owned(), len);
+<span data-nosnippet>231</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>y, <span class="kw">_</span>) = <span class="kw">if </span>same {
+<span data-nosnippet>232</span>            (x.clone(), width)
+<span data-nosnippet>233</span>        } <span class="kw">else </span>{
+<span data-nosnippet>234</span>            <span class="self">Self</span>::ranked(b.into_owned(), len)
+<span data-nosnippet>235</span>        };
+<span data-nosnippet>236</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = <span class="macro">vec!</span>[R::zero(); width];
+<span data-nosnippet>237</span>        <span class="kw">let </span><span class="kw-2">mut </span>output = <span class="macro">vec!</span>[R::zero(); width];
+<span data-nosnippet>238</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..len {
+<span data-nosnippet>239</span>            <span class="kw">for </span>bit <span class="kw">in </span>(<span class="number">0</span>..(i | len).trailing_zeros() <span class="kw">as </span>usize).rev() {
+<span data-nosnippet>240</span>                <span class="kw">let </span>half = width &lt;&lt; bit;
+<span data-nosnippet>241</span>                <span class="kw">let </span>start = i * width;
+<span data-nosnippet>242</span>                <span class="kw">let </span>(lower, upper) = x[start..start + half * <span class="number">2</span>].split_at_mut(half);
+<span data-nosnippet>243</span>                <span class="kw">for </span>(upper, lower) <span class="kw">in </span>upper.iter_mut().zip(lower) {
+<span data-nosnippet>244</span>                    R::add_assign(upper, lower);
+<span data-nosnippet>245</span>                }
+<span data-nosnippet>246</span>                <span class="kw">let </span>(lower, upper) = y[start..start + half * <span class="number">2</span>].split_at_mut(half);
+<span data-nosnippet>247</span>                <span class="kw">for </span>(upper, lower) <span class="kw">in </span>upper.iter_mut().zip(lower) {
+<span data-nosnippet>248</span>                    R::add_assign(upper, lower);
+<span data-nosnippet>249</span>                }
+<span data-nosnippet>250</span>            }
+<span data-nosnippet>251</span>
+<span data-nosnippet>252</span>            <span class="kw">let </span>rank = i.count_ones() <span class="kw">as </span>usize;
+<span data-nosnippet>253</span>            <span class="kw">let </span>start = i * width;
+<span data-nosnippet>254</span>            <span class="kw">let </span>x_row = <span class="kw-2">&amp;</span>x[start..start + width];
+<span data-nosnippet>255</span>            <span class="kw">let </span>y_row = <span class="kw-2">&amp;</span>y[start..start + width];
+<span data-nosnippet>256</span>            output.fill(R::zero());
+<span data-nosnippet>257</span>            <span class="self">Self</span>::multiply_row(x_row, y_row, <span class="kw-2">&amp;mut </span>right, <span class="kw-2">&amp;mut </span>output, rank);
+<span data-nosnippet>258</span>            x[start..start + width].clone_from_slice(<span class="kw-2">&amp;</span>output);
+<span data-nosnippet>259</span>
+<span data-nosnippet>260</span>            <span class="kw">for </span>bit <span class="kw">in </span><span class="number">0</span>..i.trailing_ones() <span class="kw">as </span>usize {
+<span data-nosnippet>261</span>                <span class="kw">let </span>end = (i + <span class="number">1</span>) * width;
+<span data-nosnippet>262</span>                <span class="kw">let </span>half = width &lt;&lt; bit;
+<span data-nosnippet>263</span>                <span class="kw">let </span>(lower, upper) = x[end - half * <span class="number">2</span>..end].split_at_mut(half);
+<span data-nosnippet>264</span>                <span class="kw">for </span>(upper, lower) <span class="kw">in </span>upper.iter_mut().zip(lower) {
+<span data-nosnippet>265</span>                    R::sub_assign(upper, lower);
+<span data-nosnippet>266</span>                }
+<span data-nosnippet>267</span>            }
+<span data-nosnippet>268</span>        }
+<span data-nosnippet>269</span>        <span class="self">Self</span>::diagonal(x, width)
+<span data-nosnippet>270</span>    }</code></pre></div></div></div></section></div></main></body></html>

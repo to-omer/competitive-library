@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["polynomial_composite_set_power_series","test_polynomial_composite_set_power_series"]};

@@ -76,61 +76,61 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">reduce_sum</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>num::<wbr>mint::<wbr>montgomery_<wbr>dot_<wbr>product</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">competitive</a>::<wbr><a href="../../index.html">num</a>::<wbr><a href="../index.html">mint</a>::<wbr><a href="index.html">montgomery_dot_product</a></div><h1>Function <span class="fn">reduce_<wbr>sum</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/competitive/num/mint/montgomery_dot_product.rs.html#125-138">Source</a> </span></div><pre class="rust item-decl"><code>fn reduce_sum&lt;M&gt;(sum: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">u128</a>) -&gt; <a class="struct" href="../../mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;<div class="where">where
-    M: <a class="trait" href="../../montgomery/trait.MontgomeryReduction32.html" title="trait competitive::num::montgomery::MontgomeryReduction32">MontgomeryReduction32</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[26,26],&#34;../../../../src/competitive/num/mint/montgomery_dot_product.rs.html#78&#34;,&#34;line 78&#34;],[[55,55],&#34;../../../../src/competitive/num/mint/montgomery_dot_product.rs.html#107&#34;,&#34;line 107&#34;]]"><div class="scraped-example-title">crates/competitive/src/num/mint/montgomery_dot_product.rs (<a href="../../../../src/competitive/num/mint/montgomery_dot_product.rs.html#78">line 78</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>52</span><span class="kw">fn </span>dot_product&lt;M, <span class="kw">const </span>REVERSE: bool&gt;(x: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;], y: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;]) -&gt; MInt&lt;M&gt;
-<span data-nosnippet>53</span><span class="kw">where
-<span data-nosnippet>54</span>    </span>M: MontgomeryReduction32,
-<span data-nosnippet>55</span>{
-<span data-nosnippet>56</span>    <span class="macro">assert_eq!</span>(x.len(), y.len());
-<span data-nosnippet>57</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>58</span>    </span><span class="kw">if let </span><span class="prelude-val">Some</span>(sum) = MInt::try_dot_product_simd::&lt;REVERSE&gt;(x, y) {
-<span data-nosnippet>59</span>        <span class="kw">return </span>MInt::new_unchecked(M::reduce(u64::from(sum)));
-<span data-nosnippet>60</span>    }
-<span data-nosnippet>61</span>    <span class="kw">let </span>max_value = u64::from(M::MOD - <span class="number">1</span>);
-<span data-nosnippet>62</span>    <span class="kw">let </span>block = (u64::MAX / (max_value * max_value).max(<span class="number">1</span>)).min(usize::MAX <span class="kw">as </span>u64) <span class="kw">as </span>usize;
-<span data-nosnippet>63</span>    <span class="kw">let </span><span class="kw-2">mut </span>sum = <span class="number">0u128</span>;
-<span data-nosnippet>64</span>    <span class="kw">for </span>(i, x) <span class="kw">in </span>x.chunks(block).enumerate() {
-<span data-nosnippet>65</span>        <span class="kw">let </span>start = i * block;
-<span data-nosnippet>66</span>        <span class="kw">let </span>product =
-<span data-nosnippet>67</span>            |(<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>y): (<span class="kw-2">&amp;</span>MInt&lt;M&gt;, <span class="kw-2">&amp;</span>MInt&lt;M&gt;)| u64::from(x.into_raw()) * u64::from(y.into_raw());
-<span data-nosnippet>68</span>        <span class="kw">let </span>part: u64 = <span class="kw">if </span>REVERSE {
-<span data-nosnippet>69</span>            x.iter()
-<span data-nosnippet>70</span>                .zip(y[y.len() - start - x.len()..y.len() - start].iter().rev())
-<span data-nosnippet>71</span>                .map(product)
-<span data-nosnippet>72</span>                .sum()
-<span data-nosnippet>73</span>        } <span class="kw">else </span>{
-<span data-nosnippet>74</span>            x.iter().zip(<span class="kw-2">&amp;</span>y[start..start + x.len()]).map(product).sum()
-<span data-nosnippet>75</span>        };
-<span data-nosnippet>76</span>        sum += u128::from(part);
-<span data-nosnippet>77</span>    }
-<span data-nosnippet>78</span>    <span class="highlight focus">reduce_sum</span>(sum)
-<span data-nosnippet>79</span>}
-<span data-nosnippet>80</span>
-<span data-nosnippet>81</span><span class="attr">#[repr(transparent)]
-<span data-nosnippet>82</span></span><span class="kw">struct </span>MontgomeryProductSum(u64);
-<span data-nosnippet>83</span>
-<span data-nosnippet>84</span><span class="kw">impl</span>&lt;M&gt; ProductSum&lt;MInt&lt;M&gt;&gt; <span class="kw">for </span>MontgomeryProductSum
-<span data-nosnippet>85</span><span class="kw">where
-<span data-nosnippet>86</span>    </span>M: MontgomeryReduction32,
-<span data-nosnippet>87</span>{
-<span data-nosnippet>88</span>    <span class="kw">fn </span>add_products&lt;<span class="kw">const </span>N: usize&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, terms: [(<span class="kw-2">&amp;</span>MInt&lt;M&gt;, <span class="kw-2">&amp;</span>MInt&lt;M&gt;); N]) {
-<span data-nosnippet>89</span>        <span class="kw">let </span>product =
-<span data-nosnippet>90</span>            |(x, y): (<span class="kw-2">&amp;</span>MInt&lt;M&gt;, <span class="kw-2">&amp;</span>MInt&lt;M&gt;)| u64::from(x.into_raw()) * u64::from(y.into_raw());
-<span data-nosnippet>91</span>        <span class="kw">let </span>modulus = u128::from(M::MOD);
-<span data-nosnippet>92</span>        <span class="kw">let </span>half = <span class="number">1u64 </span>&lt;&lt; <span class="number">63</span>;
-<span data-nosnippet>93</span>        <span class="kw">if </span>N <span class="kw">as </span>u128 * (modulus - <span class="number">1</span>).pow(<span class="number">2</span>) &lt;= u128::from(half) - modulus {
-<span data-nosnippet>94</span>            <span class="comment">// Subtracting the largest multiple of m below 2^63 leaves less
-<span data-nosnippet>95</span>            // than 2^63 + m, so the next batch fits without a carry.
-<span data-nosnippet>96</span>            </span><span class="kw">if </span><span class="self">self</span>.<span class="number">0 </span>&gt;= half {
-<span data-nosnippet>97</span>                <span class="self">self</span>.<span class="number">0 </span>-= half / u64::from(M::MOD) * u64::from(M::MOD);
-<span data-nosnippet>98</span>            }
-<span data-nosnippet>99</span>            <span class="self">self</span>.<span class="number">0 </span>+= terms.into_iter().map(product).sum::&lt;u64&gt;();
-<span data-nosnippet>100</span>        } <span class="kw">else </span>{
-<span data-nosnippet>101</span>            <span class="kw">let </span>add: u128 = terms.into_iter().map(|p| u128::from(product(p))).sum();
-<span data-nosnippet>102</span>            <span class="self">self</span>.<span class="number">0 </span>= ((u128::from(<span class="self">self</span>.<span class="number">0</span>) + add) % modulus) <span class="kw">as </span>u64;
-<span data-nosnippet>103</span>        }
-<span data-nosnippet>104</span>    }
-<span data-nosnippet>105</span>
-<span data-nosnippet>106</span>    <span class="kw">fn </span>finish(<span class="self">self</span>) -&gt; MInt&lt;M&gt; {
-<span data-nosnippet>107</span>        <span class="highlight">reduce_sum</span>(u128::from(<span class="self">self</span>.<span class="number">0</span>))
-<span data-nosnippet>108</span>    }</code></pre></div></div></div></section></div></main></body></html>
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">reduce_sum</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>num::<wbr>mint::<wbr>montgomery_<wbr>dot_<wbr>product</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">competitive</a>::<wbr><a href="../../index.html">num</a>::<wbr><a href="../index.html">mint</a>::<wbr><a href="index.html">montgomery_dot_product</a></div><h1>Function <span class="fn">reduce_<wbr>sum</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/competitive/num/mint/montgomery_dot_product.rs.html#131-144">Source</a> </span></div><pre class="rust item-decl"><code>fn reduce_sum&lt;M&gt;(sum: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">u128</a>) -&gt; <a class="struct" href="../../mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;<div class="where">where
+    M: <a class="trait" href="../../montgomery/trait.MontgomeryReduction32.html" title="trait competitive::num::montgomery::MontgomeryReduction32">MontgomeryReduction32</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[26,26],&#34;../../../../src/competitive/num/mint/montgomery_dot_product.rs.html#84&#34;,&#34;line 84&#34;],[[55,55],&#34;../../../../src/competitive/num/mint/montgomery_dot_product.rs.html#113&#34;,&#34;line 113&#34;]]"><div class="scraped-example-title">crates/competitive/src/num/mint/montgomery_dot_product.rs (<a href="../../../../src/competitive/num/mint/montgomery_dot_product.rs.html#84">line 84</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>58</span><span class="kw">fn </span>dot_product&lt;M, <span class="kw">const </span>REVERSE: bool&gt;(x: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;], y: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;]) -&gt; MInt&lt;M&gt;
+<span data-nosnippet>59</span><span class="kw">where
+<span data-nosnippet>60</span>    </span>M: MontgomeryReduction32,
+<span data-nosnippet>61</span>{
+<span data-nosnippet>62</span>    <span class="macro">assert_eq!</span>(x.len(), y.len());
+<span data-nosnippet>63</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>64</span>    </span><span class="kw">if let </span><span class="prelude-val">Some</span>(sum) = MInt::try_dot_product_simd::&lt;REVERSE&gt;(x, y) {
+<span data-nosnippet>65</span>        <span class="kw">return </span>MInt::new_unchecked(M::reduce(u64::from(sum)));
+<span data-nosnippet>66</span>    }
+<span data-nosnippet>67</span>    <span class="kw">let </span>max_value = u64::from(M::MOD - <span class="number">1</span>);
+<span data-nosnippet>68</span>    <span class="kw">let </span>block = (u64::MAX / (max_value * max_value).max(<span class="number">1</span>)).min(usize::MAX <span class="kw">as </span>u64) <span class="kw">as </span>usize;
+<span data-nosnippet>69</span>    <span class="kw">let </span><span class="kw-2">mut </span>sum = <span class="number">0u128</span>;
+<span data-nosnippet>70</span>    <span class="kw">for </span>(i, x) <span class="kw">in </span>x.chunks(block).enumerate() {
+<span data-nosnippet>71</span>        <span class="kw">let </span>start = i * block;
+<span data-nosnippet>72</span>        <span class="kw">let </span>product =
+<span data-nosnippet>73</span>            |(<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>y): (<span class="kw-2">&amp;</span>MInt&lt;M&gt;, <span class="kw-2">&amp;</span>MInt&lt;M&gt;)| u64::from(x.into_raw()) * u64::from(y.into_raw());
+<span data-nosnippet>74</span>        <span class="kw">let </span>part: u64 = <span class="kw">if </span>REVERSE {
+<span data-nosnippet>75</span>            x.iter()
+<span data-nosnippet>76</span>                .zip(y[y.len() - start - x.len()..y.len() - start].iter().rev())
+<span data-nosnippet>77</span>                .map(product)
+<span data-nosnippet>78</span>                .sum()
+<span data-nosnippet>79</span>        } <span class="kw">else </span>{
+<span data-nosnippet>80</span>            x.iter().zip(<span class="kw-2">&amp;</span>y[start..start + x.len()]).map(product).sum()
+<span data-nosnippet>81</span>        };
+<span data-nosnippet>82</span>        sum += u128::from(part);
+<span data-nosnippet>83</span>    }
+<span data-nosnippet>84</span>    <span class="highlight focus">reduce_sum</span>(sum)
+<span data-nosnippet>85</span>}
+<span data-nosnippet>86</span>
+<span data-nosnippet>87</span><span class="attr">#[repr(transparent)]
+<span data-nosnippet>88</span></span><span class="kw">struct </span>MontgomeryProductSum(u64);
+<span data-nosnippet>89</span>
+<span data-nosnippet>90</span><span class="kw">impl</span>&lt;M&gt; ProductSum&lt;MInt&lt;M&gt;&gt; <span class="kw">for </span>MontgomeryProductSum
+<span data-nosnippet>91</span><span class="kw">where
+<span data-nosnippet>92</span>    </span>M: MontgomeryReduction32,
+<span data-nosnippet>93</span>{
+<span data-nosnippet>94</span>    <span class="kw">fn </span>add_products&lt;<span class="kw">const </span>N: usize&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, terms: [(<span class="kw-2">&amp;</span>MInt&lt;M&gt;, <span class="kw-2">&amp;</span>MInt&lt;M&gt;); N]) {
+<span data-nosnippet>95</span>        <span class="kw">let </span>product =
+<span data-nosnippet>96</span>            |(x, y): (<span class="kw-2">&amp;</span>MInt&lt;M&gt;, <span class="kw-2">&amp;</span>MInt&lt;M&gt;)| u64::from(x.into_raw()) * u64::from(y.into_raw());
+<span data-nosnippet>97</span>        <span class="kw">let </span>modulus = u128::from(M::MOD);
+<span data-nosnippet>98</span>        <span class="kw">let </span>half = <span class="number">1u64 </span>&lt;&lt; <span class="number">63</span>;
+<span data-nosnippet>99</span>        <span class="kw">if </span>N <span class="kw">as </span>u128 * (modulus - <span class="number">1</span>).pow(<span class="number">2</span>) &lt;= u128::from(half) - modulus {
+<span data-nosnippet>100</span>            <span class="comment">// Subtracting the largest multiple of m below 2^63 leaves less
+<span data-nosnippet>101</span>            // than 2^63 + m, so the next batch fits without a carry.
+<span data-nosnippet>102</span>            </span><span class="kw">if </span><span class="self">self</span>.<span class="number">0 </span>&gt;= half {
+<span data-nosnippet>103</span>                <span class="self">self</span>.<span class="number">0 </span>-= half / u64::from(M::MOD) * u64::from(M::MOD);
+<span data-nosnippet>104</span>            }
+<span data-nosnippet>105</span>            <span class="self">self</span>.<span class="number">0 </span>+= terms.into_iter().map(product).sum::&lt;u64&gt;();
+<span data-nosnippet>106</span>        } <span class="kw">else </span>{
+<span data-nosnippet>107</span>            <span class="kw">let </span>add: u128 = terms.into_iter().map(|p| u128::from(product(p))).sum();
+<span data-nosnippet>108</span>            <span class="self">self</span>.<span class="number">0 </span>= ((u128::from(<span class="self">self</span>.<span class="number">0</span>) + add) % modulus) <span class="kw">as </span>u64;
+<span data-nosnippet>109</span>        }
+<span data-nosnippet>110</span>    }
+<span data-nosnippet>111</span>
+<span data-nosnippet>112</span>    <span class="kw">fn </span>finish(<span class="self">self</span>) -&gt; MInt&lt;M&gt; {
+<span data-nosnippet>113</span>        <span class="highlight">reduce_sum</span>(u128::from(<span class="self">self</span>.<span class="number">0</span>))
+<span data-nosnippet>114</span>    }</code></pre></div></div></div></section></div></main></body></html>

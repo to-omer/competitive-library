@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["log_of_set_power_series","test_log_of_set_power_series"]};

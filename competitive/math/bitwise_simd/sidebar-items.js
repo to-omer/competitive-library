@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["AND","OR","XOR"],"fn":["butterflies","butterflies512","convolve","stage256","stage512"],"macro":[["stages",1]],"struct":["BitwiseKernel"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["BitwiseorConvolve","OnlineSubsetMobiusTransform","OnlineSubsetZetaTransform"]};
+window.SIDEBAR_ITEMS = {"struct":["BitwiseorConvolve","OnlineBitwiseorConvolve","OnlineSubsetMobiusTransform","OnlineSubsetZetaTransform"]};

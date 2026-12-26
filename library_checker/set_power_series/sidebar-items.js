@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["exp_of_set_power_series","subset_convolution"]};
+window.SIDEBAR_ITEMS = {"mod":["exp_of_set_power_series","log_of_set_power_series","polynomial_composite_set_power_series","power_projection_of_set_power_series","subset_convolution"]};

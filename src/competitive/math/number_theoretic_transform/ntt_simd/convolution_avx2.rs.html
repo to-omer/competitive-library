@@ -111,7 +111,7 @@
 <a href=#33 id=33 data-nosnippet>33</a><span class="attr">#[inline]
 <a href=#34 id=34 data-nosnippet>34</a>#[target_feature(enable = <span class="string">"avx2"</span>)]
 <a href=#35 id=35 data-nosnippet>35</a></span><span class="kw">fn </span><a href="../../../../../competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2/fn.update_root_avx2.html">update_root_avx2</a>(root: <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html">__m256i</a>, rate: <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html">__m256i</a>, modulus: <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html">__m256i</a>) -&gt; <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/struct.__m256i.html">__m256i</a> {
-<a href=#36 id=36 data-nosnippet>36</a>    <span class="kw">let </span>correction = montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#73-74">mul_epu32_256</a>(<a href="#35">root</a>, <a href="#35">rate</a>);
+<a href=#36 id=36 data-nosnippet>36</a>    <span class="kw">let </span>correction = montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#110-111">mul_epu32_256</a>(<a href="#35">root</a>, <a href="#35">rate</a>);
 <a href=#37 id=37 data-nosnippet>37</a>    <span class="kw">let </span>product = <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx2/fn._mm256_mul_epu32.html">_mm256_mul_epu32</a>(<a href="#35">root</a>, <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx2/fn._mm256_srli_epi64.html">_mm256_srli_epi64</a>::&lt;<span class="number">32</span>&gt;(<a href="#35">rate</a>));
 <a href=#38 id=38 data-nosnippet>38</a>    <span class="kw">let </span>correction = <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx2/fn._mm256_mul_epu32.html">_mm256_mul_epu32</a>(<a href="#36">correction</a>, <a href="#35">modulus</a>);
 <a href=#39 id=39 data-nosnippet>39</a>    <a href="#17-19">shrink_avx2</a>(
@@ -175,7 +175,7 @@
 <a href=#97 id=97 data-nosnippet>97</a>{
 <a href=#98 id=98 data-nosnippet>98</a>    <span class="comment">// For a nonzero Montgomery root r, q = floor(2^32 * (r / 2^32 mod p) / p)
 <a href=#99 id=99 data-nosnippet>99</a>    // equals r * (-1/p) modulo 2^32, and the ordinary root is 1 + high32(q*p).
-<a href=#100 id=100 data-nosnippet>100</a>    </span><span class="kw">let </span>quotient = montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#73-74">mul_epu32_256</a>(<a href="#94">root</a>, <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx/fn._mm256_set1_epi32.html">_mm256_set1_epi32</a>(M::<a href="../../../num/mint/montgomery.rs.html#165-179">R</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.i32.html">i32</a>));
+<a href=#100 id=100 data-nosnippet>100</a>    </span><span class="kw">let </span>quotient = montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#110-111">mul_epu32_256</a>(<a href="#94">root</a>, <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx/fn._mm256_set1_epi32.html">_mm256_set1_epi32</a>(M::<a href="../../../num/mint/montgomery.rs.html#165-179">R</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.i32.html">i32</a>));
 <a href=#101 id=101 data-nosnippet>101</a>    <span class="kw">let </span>factor = <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx2/fn._mm256_add_epi32.html">_mm256_add_epi32</a>(
 <a href=#102 id=102 data-nosnippet>102</a>        <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx/fn._mm256_set1_epi32.html">_mm256_set1_epi32</a>(<span class="number">1</span>),
 <a href=#103 id=103 data-nosnippet>103</a>        <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx2/fn._mm256_srli_epi64.html">_mm256_srli_epi64</a>::&lt;<span class="number">32</span>&gt;(<a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx2/fn._mm256_mul_epu32.html">_mm256_mul_epu32</a>(<a href="#100">quotient</a>, <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx/fn._mm256_set1_epi32.html">_mm256_set1_epi32</a>(M::<a href="../../../num/mint/montgomery.rs.html#163">MOD</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.i32.html">i32</a>))),
@@ -1982,7 +1982,7 @@
 <a href=#1904 id=1904 data-nosnippet>1904</a>    <span class="kw">let </span>modulus = <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx/fn._mm256_set1_epi32.html">_mm256_set1_epi32</a>(M::<a href="../../../num/mint/montgomery.rs.html#163">MOD</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.i32.html">i32</a>);
 <a href=#1905 id=1905 data-nosnippet>1905</a>    <span class="kw">let </span>modulus2 = <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx2/fn._mm256_add_epi32.html">_mm256_add_epi32</a>(<a href="#1904">modulus</a>, <a href="#1904">modulus</a>);
 <a href=#1906 id=1906 data-nosnippet>1906</a>    <span class="kw">let </span>red = <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx/fn._mm256_set1_epi32.html">_mm256_set1_epi32</a>(M::<a href="../../../num/mint/montgomery.rs.html#165-179">R</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.i32.html">i32</a>);
-<a href=#1907 id=1907 data-nosnippet>1907</a>    <span class="kw">let </span>add = |x, y| montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#73-74">add_mod_256</a>(<a href="#1907">x</a>, <a href="#1907">y</a>, <a href="#1905">modulus2</a>);
+<a href=#1907 id=1907 data-nosnippet>1907</a>    <span class="kw">let </span>add = |x, y| montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#110-111">add_mod_256</a>(<a href="#1907">x</a>, <a href="#1907">y</a>, <a href="#1905">modulus2</a>);
 <a href=#1908 id=1908 data-nosnippet>1908</a>    <span class="kw">let </span>term = |k: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>| {
 <a href=#1909 id=1909 data-nosnippet>1909</a>        <span class="kw">let </span><span class="kw-2">mut </span>even = <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx/fn._mm256_setzero_si256.html">_mm256_setzero_si256</a>();
 <a href=#1910 id=1910 data-nosnippet>1910</a>        <span class="kw">let </span><span class="kw-2">mut </span>odd = <a href="#1909">even</a>;
@@ -2202,12 +2202,12 @@
 <a href=#2124 id=2124 data-nosnippet>2124</a>    }
 <a href=#2125 id=2125 data-nosnippet>2125</a>    <span class="kw">let </span>sign = |v| {
 <a href=#2126 id=2126 data-nosnippet>2126</a>        <span class="kw">if </span><a href="#2065">negative</a> {
-<a href=#2127 id=2127 data-nosnippet>2127</a>            montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#73-74">sub_mod_256</a>(<a href="#2074">zero</a>, <a href="#2125">v</a>, <a href="#2071">modulus</a>)
+<a href=#2127 id=2127 data-nosnippet>2127</a>            montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#110-111">sub_mod_256</a>(<a href="#2074">zero</a>, <a href="#2125">v</a>, <a href="#2071">modulus</a>)
 <a href=#2128 id=2128 data-nosnippet>2128</a>        } <span class="kw">else </span>{
 <a href=#2129 id=2129 data-nosnippet>2129</a>            <a href="#2125">v</a>
 <a href=#2130 id=2130 data-nosnippet>2130</a>        }
 <a href=#2131 id=2131 data-nosnippet>2131</a>    };
-<a href=#2132 id=2132 data-nosnippet>2132</a>    <span class="kw">let </span>add = |v, w| montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#73-74">add_mod_256</a>(<a href="#2132">v</a>, <a href="#2132">w</a>, <a href="#2071">modulus</a>);
+<a href=#2132 id=2132 data-nosnippet>2132</a>    <span class="kw">let </span>add = |v, w| montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#110-111">add_mod_256</a>(<a href="#2132">v</a>, <a href="#2132">w</a>, <a href="#2071">modulus</a>);
 <a href=#2133 id=2133 data-nosnippet>2133</a>    <span class="kw">let </span>term = |j: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>| {
 <a href=#2134 id=2134 data-nosnippet>2134</a>        <span class="kw">let </span>len = <span class="kw">if </span><a href="#2060">BUILD</a> {
 <a href=#2135 id=2135 data-nosnippet>2135</a>            <a href="#2133">j</a> + <span class="number">1
@@ -2341,7 +2341,7 @@
 <a href=#2263 id=2263 data-nosnippet>2263</a>        M::<a href="../../../num/mint/montgomery.rs.html#181">N1</a>
 <a href=#2264 id=2264 data-nosnippet>2264</a>    };
 <a href=#2265 id=2265 data-nosnippet>2265</a>    <span class="kw">let </span>multiply = |x, k: <a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>| {
-<a href=#2266 id=2266 data-nosnippet>2266</a>        montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#73-74">montgomery_mul_256_fixed</a>(
+<a href=#2266 id=2266 data-nosnippet>2266</a>        montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#110-111">montgomery_mul_256_fixed</a>(
 <a href=#2267 id=2267 data-nosnippet>2267</a>            <a href="#2265">x</a>,
 <a href=#2268 id=2268 data-nosnippet>2268</a>            <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx/fn._mm256_set1_epi32.html">_mm256_set1_epi32</a>(<a href="#2265">k</a> <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.i32.html">i32</a>),
 <a href=#2269 id=2269 data-nosnippet>2269</a>            <a href="https://doc.rust-lang.org/nightly/core/core_arch/x86/avx/fn._mm256_set1_epi32.html">_mm256_set1_epi32</a>(<a href="#2265">k</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.u32.html#method.wrapping_mul">wrapping_mul</a>(M::<a href="../../../num/mint/montgomery.rs.html#165-179">R</a>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.i32.html">i32</a>),
@@ -2497,8 +2497,8 @@
 <a href=#2419 id=2419 data-nosnippet>2419</a>        } <span class="kw">else </span>{
 <a href=#2420 id=2420 data-nosnippet>2420</a>            <span class="kw">let </span>quarter = <a href="#2274">half</a> / <span class="number">2</span>;
 <a href=#2421 id=2421 data-nosnippet>2421</a>            <span class="kw">let </span>mix = M::<a href="../../../num/mint/mint_base.rs.html#34">mod_mul</a>(M::<a href="../../../num/mint/mint_base.rs.html#32">mod_add</a>(<a href="#2260">scale</a>, <a href="#2402">angle</a>), <a href="#2397">roots</a>[<span class="number">3</span>]);
-<a href=#2422 id=2422 data-nosnippet>2422</a>            <span class="kw">let </span>add = |x, y| montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#73-74">add_mod_256</a>(<a href="#2422">x</a>, <a href="#2422">y</a>, <a href="#2259">modulus2</a>);
-<a href=#2423 id=2423 data-nosnippet>2423</a>            <span class="kw">let </span>sub = |x, y| montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#73-74">sub_mod_256</a>(<a href="#2423">x</a>, <a href="#2423">y</a>, <a href="#2259">modulus2</a>);
+<a href=#2422 id=2422 data-nosnippet>2422</a>            <span class="kw">let </span>add = |x, y| montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#110-111">add_mod_256</a>(<a href="#2422">x</a>, <a href="#2422">y</a>, <a href="#2259">modulus2</a>);
+<a href=#2423 id=2423 data-nosnippet>2423</a>            <span class="kw">let </span>sub = |x, y| montgomery_simd::<a href="../../../num/mint/montgomery_simd.rs.html#110-111">sub_mod_256</a>(<a href="#2423">x</a>, <a href="#2423">y</a>, <a href="#2259">modulus2</a>);
 <a href=#2424 id=2424 data-nosnippet>2424</a>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..quarter {
 <a href=#2425 id=2425 data-nosnippet>2425</a>                <span class="kw">let </span>[x, y, u, v] = std::array::from_fn(|j| load_block_avx2(p, i + j * quarter));
 <a href=#2426 id=2426 data-nosnippet>2426</a>                <span class="kw">let </span>(b, d) = (sub(x, y), sub(u, v));

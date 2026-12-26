@@ -90,187 +90,193 @@
 <span data-nosnippet>54</span>            seg[i] = M::operate(<span class="kw-2">&amp;</span>seg[<span class="number">2 </span>* i], <span class="kw-2">&amp;</span>seg[<span class="number">2 </span>* i + <span class="number">1</span>]);
 <span data-nosnippet>55</span>        }
 <span data-nosnippet>56</span>        <span class="self">Self </span>{ n, seg }
-<span data-nosnippet>57</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/math/subset_convolve.rs.html#32&#34;,&#34;line 32&#34;],[[110,110],&#34;../../../src/competitive/math/subset_convolve.rs.html#139&#34;,&#34;line 139&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/subset_convolve.rs (<a href="../../../src/competitive/math/subset_convolve.rs.html#32">line 32</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>29</span>    <span class="kw">fn </span>ranked(t: Vec&lt;R::T&gt;, len: usize) -&gt; (Vec&lt;R::T&gt;, usize) {
-<span data-nosnippet>30</span>        <span class="kw">let </span>width = len.trailing_zeros() <span class="kw">as </span>usize + <span class="number">1</span>;
-<span data-nosnippet>31</span>        <span class="kw">let </span><span class="kw-2">mut </span>ranked = Vec::with_capacity(len * width);
-<span data-nosnippet>32</span>        <span class="highlight focus">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>ranked);
-<span data-nosnippet>33</span>        ranked.resize(len * width, R::zero());
-<span data-nosnippet>34</span>        <span class="kw">for </span>(i, value) <span class="kw">in </span>t.into_iter().enumerate() {
-<span data-nosnippet>35</span>            ranked[i * width + i.count_ones() <span class="kw">as </span>usize] = value;
-<span data-nosnippet>36</span>        }
-<span data-nosnippet>37</span>        (ranked, width)
-<span data-nosnippet>38</span>    }
-<span data-nosnippet>39</span>
-<span data-nosnippet>40</span>    <span class="kw">fn </span>diagonal(ranked: Vec&lt;R::T&gt;, width: usize) -&gt; Vec&lt;R::T&gt; {
-<span data-nosnippet>41</span>        ranked
-<span data-nosnippet>42</span>            .chunks_exact(width)
-<span data-nosnippet>43</span>            .enumerate()
-<span data-nosnippet>44</span>            .map(|(i, row)| row[i.count_ones() <span class="kw">as </span>usize].clone())
-<span data-nosnippet>45</span>            .collect()
-<span data-nosnippet>46</span>    }
-<span data-nosnippet>47</span>
-<span data-nosnippet>48</span>    <span class="attr">#[inline]
-<span data-nosnippet>49</span>    </span><span class="kw">fn </span>multiply_row(
-<span data-nosnippet>50</span>        x: <span class="kw-2">&amp;</span>[R::T],
-<span data-nosnippet>51</span>        y: <span class="kw-2">&amp;</span>[R::T],
-<span data-nosnippet>52</span>        right: <span class="kw-2">&amp;mut </span>[R::T],
-<span data-nosnippet>53</span>        output: <span class="kw-2">&amp;mut </span>[R::T],
-<span data-nosnippet>54</span>        rank: usize,
-<span data-nosnippet>55</span>    ) -&gt; usize {
-<span data-nosnippet>56</span>        <span class="kw">for </span>(right, y) <span class="kw">in </span>right[..=rank].iter_mut().zip(y[..=rank].iter().rev()) {
-<span data-nosnippet>57</span>            right.clone_from(y);
-<span data-nosnippet>58</span>        }
-<span data-nosnippet>59</span>        <span class="kw">let </span>end = (rank * <span class="number">2</span>).min(x.len() - <span class="number">1</span>);
-<span data-nosnippet>60</span>        <span class="kw">for </span>(degree, output) <span class="kw">in </span>output.iter_mut().enumerate().take(end + <span class="number">1</span>).skip(rank) {
-<span data-nosnippet>61</span>            <span class="kw">let </span>first = degree - rank;
-<span data-nosnippet>62</span>            <span class="kw-2">*</span>output = R::dot_product(<span class="kw-2">&amp;</span>x[first..=rank], <span class="kw-2">&amp;</span>right[..=rank - first]);
-<span data-nosnippet>63</span>        }
-<span data-nosnippet>64</span>        end
-<span data-nosnippet>65</span>    }
-<span data-nosnippet>66</span>
-<span data-nosnippet>67</span>    <span class="kw">fn </span>convolve_impl(a: Cow&lt;<span class="lifetime">'_</span>, [R::T]&gt;, b: Cow&lt;<span class="lifetime">'_</span>, [R::T]&gt;) -&gt; Vec&lt;R::T&gt; {
-<span data-nosnippet>68</span>        <span class="kw">const </span>BATCH: usize = <span class="number">128</span>;
-<span data-nosnippet>69</span>        <span class="macro">assert_eq!</span>(a.len(), b.len());
-<span data-nosnippet>70</span>        <span class="kw">let </span>len = a.len();
-<span data-nosnippet>71</span>        <span class="kw">if </span>len &gt;= <span class="number">8 </span>* BATCH
-<span data-nosnippet>72</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(inverse_two) = R::inverse_two()
-<span data-nosnippet>73</span>        {
-<span data-nosnippet>74</span>            <span class="macro">assert!</span>(len.is_power_of_two());
-<span data-nosnippet>75</span>            <span class="macro">crate::avx_helper!</span>(@versions avx512, avx2; &lt;R&gt;(
-<span data-nosnippet>76</span>                a: <span class="kw-2">&amp;</span>[R::T], b: <span class="kw-2">&amp;</span>[R::T], inverse_two: R::T,
-<span data-nosnippet>77</span>            ) -&gt; Vec&lt;R::T&gt; <span class="kw">where </span>R: Ring&lt;T: PartialEq, Additive: Invertible&gt; {
-<span data-nosnippet>78</span>                SubsetConvolve::&lt;R&gt;::ranked_xor::&lt;BATCH&gt;(a, b, inverse_two)
-<span data-nosnippet>79</span>            });
-<span data-nosnippet>80</span>            <span class="comment">// SAFETY: the dispatcher checks the features used by each kernel.
-<span data-nosnippet>81</span>            </span><span class="kw">return </span><span class="macro">crate::avx_helper!</span>(@dispatch simd_backend, SimdBackend;
-<span data-nosnippet>82</span>                <span class="kw">unsafe </span>{ avx512::&lt;R&gt;(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, inverse_two) },
-<span data-nosnippet>83</span>                <span class="kw">unsafe </span>{ avx2::&lt;R&gt;(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, inverse_two) },
-<span data-nosnippet>84</span>                <span class="self">Self</span>::ranked_xor::&lt;BATCH&gt;(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, inverse_two)
-<span data-nosnippet>85</span>            );
-<span data-nosnippet>86</span>        }
-<span data-nosnippet>87</span>        <span class="kw">let </span>same = a == b;
-<span data-nosnippet>88</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>x, width) = <span class="self">Self</span>::ranked(a.into_owned(), len);
-<span data-nosnippet>89</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>y, <span class="kw">_</span>) = <span class="kw">if </span>same {
-<span data-nosnippet>90</span>            (x.clone(), width)
-<span data-nosnippet>91</span>        } <span class="kw">else </span>{
-<span data-nosnippet>92</span>            <span class="self">Self</span>::ranked(b.into_owned(), len)
-<span data-nosnippet>93</span>        };
-<span data-nosnippet>94</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = <span class="macro">vec!</span>[R::zero(); width];
-<span data-nosnippet>95</span>        <span class="kw">let </span><span class="kw-2">mut </span>output = <span class="macro">vec!</span>[R::zero(); width];
-<span data-nosnippet>96</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..len {
-<span data-nosnippet>97</span>            <span class="kw">for </span>bit <span class="kw">in </span>(<span class="number">0</span>..(i | len).trailing_zeros() <span class="kw">as </span>usize).rev() {
-<span data-nosnippet>98</span>                <span class="kw">let </span>half = width &lt;&lt; bit;
-<span data-nosnippet>99</span>                <span class="kw">let </span>start = i * width;
-<span data-nosnippet>100</span>                <span class="kw">let </span>(lower, upper) = x[start..start + half * <span class="number">2</span>].split_at_mut(half);
-<span data-nosnippet>101</span>                <span class="kw">for </span>(upper, lower) <span class="kw">in </span>upper.iter_mut().zip(lower) {
-<span data-nosnippet>102</span>                    R::add_assign(upper, lower);
-<span data-nosnippet>103</span>                }
-<span data-nosnippet>104</span>                <span class="kw">let </span>(lower, upper) = y[start..start + half * <span class="number">2</span>].split_at_mut(half);
-<span data-nosnippet>105</span>                <span class="kw">for </span>(upper, lower) <span class="kw">in </span>upper.iter_mut().zip(lower) {
-<span data-nosnippet>106</span>                    R::add_assign(upper, lower);
-<span data-nosnippet>107</span>                }
-<span data-nosnippet>108</span>            }
-<span data-nosnippet>109</span>
-<span data-nosnippet>110</span>            <span class="kw">let </span>rank = i.count_ones() <span class="kw">as </span>usize;
-<span data-nosnippet>111</span>            <span class="kw">let </span>start = i * width;
-<span data-nosnippet>112</span>            <span class="kw">let </span>x_row = <span class="kw-2">&amp;</span>x[start..start + width];
-<span data-nosnippet>113</span>            <span class="kw">let </span>y_row = <span class="kw-2">&amp;</span>y[start..start + width];
-<span data-nosnippet>114</span>            output.fill(R::zero());
-<span data-nosnippet>115</span>            <span class="self">Self</span>::multiply_row(x_row, y_row, <span class="kw-2">&amp;mut </span>right, <span class="kw-2">&amp;mut </span>output, rank);
-<span data-nosnippet>116</span>            x[start..start + width].clone_from_slice(<span class="kw-2">&amp;</span>output);
-<span data-nosnippet>117</span>
-<span data-nosnippet>118</span>            <span class="kw">for </span>bit <span class="kw">in </span><span class="number">0</span>..i.trailing_ones() <span class="kw">as </span>usize {
-<span data-nosnippet>119</span>                <span class="kw">let </span>end = (i + <span class="number">1</span>) * width;
-<span data-nosnippet>120</span>                <span class="kw">let </span>half = width &lt;&lt; bit;
-<span data-nosnippet>121</span>                <span class="kw">let </span>(lower, upper) = x[end - half * <span class="number">2</span>..end].split_at_mut(half);
-<span data-nosnippet>122</span>                <span class="kw">for </span>(upper, lower) <span class="kw">in </span>upper.iter_mut().zip(lower) {
-<span data-nosnippet>123</span>                    R::sub_assign(upper, lower);
-<span data-nosnippet>124</span>                }
-<span data-nosnippet>125</span>            }
-<span data-nosnippet>126</span>        }
-<span data-nosnippet>127</span>        <span class="self">Self</span>::diagonal(x, width)
-<span data-nosnippet>128</span>    }
-<span data-nosnippet>129</span>
-<span data-nosnippet>130</span>    <span class="attr">#[inline(always)]
-<span data-nosnippet>131</span>    </span><span class="kw">fn </span>ranked_xor&lt;<span class="kw">const </span>W: usize&gt;(a: <span class="kw-2">&amp;</span>[R::T], b: <span class="kw-2">&amp;</span>[R::T], inverse_two: R::T) -&gt; Vec&lt;R::T&gt; {
-<span data-nosnippet>132</span>        <span class="kw">let </span>n = a.len().ilog2() <span class="kw">as </span>usize;
-<span data-nosnippet>133</span>        <span class="kw">let </span>width = n - <span class="number">1</span>;
-<span data-nosnippet>134</span>        <span class="kw">let </span>ranks = std::array::from_fn(|i| i.count_ones() <span class="kw">as </span>usize);
-<span data-nosnippet>135</span>        <span class="kw">let </span>zero = std::array::from_fn(|<span class="kw">_</span>| R::zero());
-<span data-nosnippet>136</span>        <span class="kw">let </span>len = a.len() / (<span class="number">8 </span>* W) * width;
-<span data-nosnippet>137</span>        <span class="kw">let </span>allocate = || {
-<span data-nosnippet>138</span>            <span class="kw">let </span><span class="kw-2">mut </span>v = Vec::with_capacity(len);
-<span data-nosnippet>139</span>            <span class="highlight">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>v);
-<span data-nosnippet>140</span>            v.resize(len, zero.clone());
-<span data-nosnippet>141</span>            v
-<span data-nosnippet>142</span>        };
-<span data-nosnippet>143</span>        <span class="kw">let </span><span class="kw-2">mut </span>x = allocate();
-<span data-nosnippet>144</span>        <span class="kw">let </span><span class="kw-2">mut </span>y = allocate();
-<span data-nosnippet>145</span>        <span class="kw">let </span><span class="kw-2">mut </span>local = <span class="macro">vec!</span>[zero.clone(); W.ilog2() <span class="kw">as </span>usize + <span class="number">4</span>];
-<span data-nosnippet>146</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[R::zero(); a.len()];
-<span data-nosnippet>147</span>
-<span data-nosnippet>148</span>        <span class="comment">// |A| + |B| - |A xor B| = 2 |A &amp; B|. The rank sum also fixes the parity
-<span data-nosnippet>149</span>        // of A xor B, so its lowest bit can be omitted from the Walsh transform.
-<span data-nosnippet>150</span>        </span><span class="kw">for </span>frequency <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
-<span data-nosnippet>151</span>            local.fill(zero.clone());
-<span data-nosnippet>152</span>            <span class="self">Self</span>::project_ranks::&lt;W, <span class="bool-val">false</span>&gt;(a, <span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;mut </span>local, frequency, width, <span class="kw-2">&amp;</span>ranks);
-<span data-nosnippet>153</span>            <span class="self">Self</span>::project_ranks::&lt;W, <span class="bool-val">true</span>&gt;(b, <span class="kw-2">&amp;mut </span>y, <span class="kw-2">&amp;mut </span>local, frequency, width, <span class="kw-2">&amp;</span>ranks);
-<span data-nosnippet>154</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>x.chunks_exact_mut(width).zip(y.chunks_exact(width)) {
-<span data-nosnippet>155</span>                <span class="kw">for </span>k <span class="kw">in </span>(<span class="number">0</span>..width).rev() {
-<span data-nosnippet>156</span>                    x[k] = R::dot_product_batch(<span class="kw-2">&amp;</span>x[..=k], <span class="kw-2">&amp;</span>y[width - <span class="number">1 </span>- k..]);
-<span data-nosnippet>157</span>                }
-<span data-nosnippet>158</span>            }
-<span data-nosnippet>159</span>            BitwisexorConvolve::&lt;R::Additive&gt;::hadamard_transform_rows(
-<span data-nosnippet>160</span>                x.as_flattened_mut(),
-<span data-nosnippet>161</span>                width * W,
-<span data-nosnippet>162</span>            );
-<span data-nosnippet>163</span>            <span class="kw">for </span>(middle, (block, output)) <span class="kw">in </span>x
-<span data-nosnippet>164</span>                .chunks_exact(width)
-<span data-nosnippet>165</span>                .zip(result.chunks_exact_mut(<span class="number">8 </span>* W))
-<span data-nosnippet>166</span>                .enumerate()
-<span data-nosnippet>167</span>            {
-<span data-nosnippet>168</span>                <span class="kw">let </span>base = middle.count_ones() <span class="kw">as </span>usize;
-<span data-nosnippet>169</span>                <span class="comment">// Omitting both constant terms leaves product ranks 2 through n.
-<span data-nosnippet>170</span>                </span><span class="kw">for </span>(k, row) <span class="kw">in </span>local.iter_mut().enumerate() {
-<span data-nosnippet>171</span>                    <span class="kw">if </span>base + k &lt; <span class="number">2 </span>{
-<span data-nosnippet>172</span>                        row.fill(R::zero());
-<span data-nosnippet>173</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>174</span>                        row.clone_from(<span class="kw-2">&amp;</span>block[base + k - <span class="number">2</span>]);
-<span data-nosnippet>175</span>                        BitwisexorConvolve::&lt;R::Additive&gt;::hadamard_transform(row);
-<span data-nosnippet>176</span>                    }
-<span data-nosnippet>177</span>                }
-<span data-nosnippet>178</span>                <span class="kw">for </span>(j, (out, <span class="kw-2">&amp;</span>rank)) <span class="kw">in </span>output
-<span data-nosnippet>179</span>                    .as_chunks_mut::&lt;<span class="number">8</span>&gt;()
-<span data-nosnippet>180</span>                    .<span class="number">0
-<span data-nosnippet>181</span>                    </span>.iter_mut()
-<span data-nosnippet>182</span>                    .zip(<span class="kw-2">&amp;</span>ranks)
-<span data-nosnippet>183</span>                    .enumerate()
-<span data-nosnippet>184</span>                {
-<span data-nosnippet>185</span>                    <span class="kw">let </span>low_ranks = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">2</span>, <span class="number">3</span>];
-<span data-nosnippet>186</span>                    <span class="kw">for </span>((i, value), low_rank) <span class="kw">in </span>out.iter_mut().enumerate().zip(low_ranks) {
-<span data-nosnippet>187</span>                        <span class="kw">let </span>term = <span class="kw-2">&amp;</span>local[rank + low_rank][j];
-<span data-nosnippet>188</span>                        <span class="kw">if </span>frequency == <span class="number">0 </span>{
-<span data-nosnippet>189</span>                            value.clone_from(term);
-<span data-nosnippet>190</span>                        } <span class="kw">else if </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>][frequency &amp; (i &gt;&gt; <span class="number">1</span>)] {
-<span data-nosnippet>191</span>                            R::sub_assign(value, term);
-<span data-nosnippet>192</span>                        } <span class="kw">else </span>{
-<span data-nosnippet>193</span>                            R::add_assign(value, term);
-<span data-nosnippet>194</span>                        }
-<span data-nosnippet>195</span>                    }
-<span data-nosnippet>196</span>                }
-<span data-nosnippet>197</span>            }
-<span data-nosnippet>198</span>        }
-<span data-nosnippet>199</span>        <span class="kw">let </span><span class="kw-2">mut </span>scale = R::one();
-<span data-nosnippet>200</span>        <span class="kw">for _ in </span><span class="number">1</span>..n {
-<span data-nosnippet>201</span>            R::mul_assign(<span class="kw-2">&amp;mut </span>scale, <span class="kw-2">&amp;</span>inverse_two);
-<span data-nosnippet>202</span>        }
-<span data-nosnippet>203</span>        <span class="kw">for </span>(out, value) <span class="kw">in </span>result[<span class="number">1</span>..].iter_mut().zip(<span class="kw-2">&amp;</span>a[<span class="number">1</span>..]) {
-<span data-nosnippet>204</span>            <span class="kw-2">*</span>out = R::add(<span class="kw-2">&amp;</span>R::mul(out, <span class="kw-2">&amp;</span>scale), <span class="kw-2">&amp;</span>R::mul(value, <span class="kw-2">&amp;</span>b[<span class="number">0</span>]));
-<span data-nosnippet>205</span>        }
-<span data-nosnippet>206</span>        R::add_scaled_assign(<span class="kw-2">&amp;mut </span>result[<span class="number">1</span>..], <span class="kw-2">&amp;</span>b[<span class="number">1</span>..], <span class="kw-2">&amp;</span>a[<span class="number">0</span>]);
-<span data-nosnippet>207</span>        result[<span class="number">0</span>] = R::mul(<span class="kw-2">&amp;</span>a[<span class="number">0</span>], <span class="kw-2">&amp;</span>b[<span class="number">0</span>]);
-<span data-nosnippet>208</span>        result
-<span data-nosnippet>209</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/string/rolling_hash.rs.html#622&#34;,&#34;line 622&#34;]]"><div class="scraped-example-title">crates/competitive/src/string/rolling_hash.rs (<a href="../../../src/competitive/string/rolling_hash.rs.html#622">line 622</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>619</span>    <span class="kw">fn </span>ensure_pow(<span class="kw-2">&amp;mut </span><span class="self">self</span>, len: usize) {
+<span data-nosnippet>57</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/math/subset_convolve.rs.html#168&#34;,&#34;line 168&#34;],[[116,116],&#34;../../../src/competitive/math/subset_convolve.rs.html#281&#34;,&#34;line 281&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/subset_convolve.rs (<a href="../../../src/competitive/math/subset_convolve.rs.html#168">line 168</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>165</span>    <span class="kw">fn </span>ranked(t: Vec&lt;R::T&gt;, len: usize) -&gt; (Vec&lt;R::T&gt;, usize) {
+<span data-nosnippet>166</span>        <span class="kw">let </span>width = len.trailing_zeros() <span class="kw">as </span>usize + <span class="number">1</span>;
+<span data-nosnippet>167</span>        <span class="kw">let </span><span class="kw-2">mut </span>ranked = Vec::with_capacity(len * width);
+<span data-nosnippet>168</span>        <span class="highlight focus">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>ranked);
+<span data-nosnippet>169</span>        ranked.resize(len * width, R::zero());
+<span data-nosnippet>170</span>        <span class="kw">for </span>(i, value) <span class="kw">in </span>t.into_iter().enumerate() {
+<span data-nosnippet>171</span>            ranked[i * width + i.count_ones() <span class="kw">as </span>usize] = value;
+<span data-nosnippet>172</span>        }
+<span data-nosnippet>173</span>        (ranked, width)
+<span data-nosnippet>174</span>    }
+<span data-nosnippet>175</span>
+<span data-nosnippet>176</span>    <span class="kw">fn </span>diagonal(ranked: Vec&lt;R::T&gt;, width: usize) -&gt; Vec&lt;R::T&gt; {
+<span data-nosnippet>177</span>        ranked
+<span data-nosnippet>178</span>            .chunks_exact(width)
+<span data-nosnippet>179</span>            .enumerate()
+<span data-nosnippet>180</span>            .map(|(i, row)| row[i.count_ones() <span class="kw">as </span>usize].clone())
+<span data-nosnippet>181</span>            .collect()
+<span data-nosnippet>182</span>    }
+<span data-nosnippet>183</span>
+<span data-nosnippet>184</span>    <span class="attr">#[inline]
+<span data-nosnippet>185</span>    </span><span class="kw">fn </span>multiply_row(
+<span data-nosnippet>186</span>        x: <span class="kw-2">&amp;</span>[R::T],
+<span data-nosnippet>187</span>        y: <span class="kw-2">&amp;</span>[R::T],
+<span data-nosnippet>188</span>        right: <span class="kw-2">&amp;mut </span>[R::T],
+<span data-nosnippet>189</span>        output: <span class="kw-2">&amp;mut </span>[R::T],
+<span data-nosnippet>190</span>        rank: usize,
+<span data-nosnippet>191</span>    ) -&gt; usize {
+<span data-nosnippet>192</span>        <span class="kw">for </span>(right, y) <span class="kw">in </span>right[..=rank].iter_mut().zip(y[..=rank].iter().rev()) {
+<span data-nosnippet>193</span>            right.clone_from(y);
+<span data-nosnippet>194</span>        }
+<span data-nosnippet>195</span>        <span class="kw">let </span>end = (rank * <span class="number">2</span>).min(x.len() - <span class="number">1</span>);
+<span data-nosnippet>196</span>        <span class="kw">for </span>(degree, output) <span class="kw">in </span>output.iter_mut().enumerate().take(end + <span class="number">1</span>).skip(rank) {
+<span data-nosnippet>197</span>            <span class="kw">let </span>first = degree - rank;
+<span data-nosnippet>198</span>            <span class="kw-2">*</span>output = R::dot_product(<span class="kw-2">&amp;</span>x[first..=rank], <span class="kw-2">&amp;</span>right[..=rank - first]);
+<span data-nosnippet>199</span>        }
+<span data-nosnippet>200</span>        end
+<span data-nosnippet>201</span>    }
+<span data-nosnippet>202</span>
+<span data-nosnippet>203</span>    <span class="kw">fn </span>convolve_impl(a: Cow&lt;<span class="lifetime">'_</span>, [R::T]&gt;, b: Cow&lt;<span class="lifetime">'_</span>, [R::T]&gt;) -&gt; Vec&lt;R::T&gt; {
+<span data-nosnippet>204</span>        <span class="kw">const </span>BATCH: usize = <span class="number">128</span>;
+<span data-nosnippet>205</span>        <span class="macro">assert_eq!</span>(a.len(), b.len());
+<span data-nosnippet>206</span>        <span class="kw">let </span>len = a.len();
+<span data-nosnippet>207</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>208</span>        </span><span class="kw">if </span>len &gt;= <span class="number">8
+<span data-nosnippet>209</span>            </span>&amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(product) = simd::convolve::&lt;R&gt;(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)
+<span data-nosnippet>210</span>        {
+<span data-nosnippet>211</span>            <span class="kw">return </span>product;
+<span data-nosnippet>212</span>        }
+<span data-nosnippet>213</span>        <span class="kw">if </span>len &gt;= <span class="number">8 </span>* BATCH
+<span data-nosnippet>214</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(inverse_two) = R::inverse_two()
+<span data-nosnippet>215</span>        {
+<span data-nosnippet>216</span>            <span class="macro">assert!</span>(len.is_power_of_two());
+<span data-nosnippet>217</span>            <span class="macro">crate::avx_helper!</span>(@versions avx512, avx2; &lt;R&gt;(
+<span data-nosnippet>218</span>                a: <span class="kw-2">&amp;</span>[R::T], b: <span class="kw-2">&amp;</span>[R::T], inverse_two: R::T,
+<span data-nosnippet>219</span>            ) -&gt; Vec&lt;R::T&gt; <span class="kw">where </span>R: Ring&lt;T: PartialEq, Additive: Invertible&gt; {
+<span data-nosnippet>220</span>                SubsetConvolve::&lt;R&gt;::ranked_xor::&lt;BATCH&gt;(a, b, inverse_two)
+<span data-nosnippet>221</span>            });
+<span data-nosnippet>222</span>            <span class="comment">// SAFETY: the dispatcher checks the features used by each kernel.
+<span data-nosnippet>223</span>            </span><span class="kw">return </span><span class="macro">crate::avx_helper!</span>(@dispatch simd_backend, SimdBackend;
+<span data-nosnippet>224</span>                <span class="kw">unsafe </span>{ avx512::&lt;R&gt;(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, inverse_two) },
+<span data-nosnippet>225</span>                <span class="kw">unsafe </span>{ avx2::&lt;R&gt;(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, inverse_two) },
+<span data-nosnippet>226</span>                <span class="self">Self</span>::ranked_xor::&lt;BATCH&gt;(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b, inverse_two)
+<span data-nosnippet>227</span>            );
+<span data-nosnippet>228</span>        }
+<span data-nosnippet>229</span>        <span class="kw">let </span>same = a == b;
+<span data-nosnippet>230</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>x, width) = <span class="self">Self</span>::ranked(a.into_owned(), len);
+<span data-nosnippet>231</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>y, <span class="kw">_</span>) = <span class="kw">if </span>same {
+<span data-nosnippet>232</span>            (x.clone(), width)
+<span data-nosnippet>233</span>        } <span class="kw">else </span>{
+<span data-nosnippet>234</span>            <span class="self">Self</span>::ranked(b.into_owned(), len)
+<span data-nosnippet>235</span>        };
+<span data-nosnippet>236</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = <span class="macro">vec!</span>[R::zero(); width];
+<span data-nosnippet>237</span>        <span class="kw">let </span><span class="kw-2">mut </span>output = <span class="macro">vec!</span>[R::zero(); width];
+<span data-nosnippet>238</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..len {
+<span data-nosnippet>239</span>            <span class="kw">for </span>bit <span class="kw">in </span>(<span class="number">0</span>..(i | len).trailing_zeros() <span class="kw">as </span>usize).rev() {
+<span data-nosnippet>240</span>                <span class="kw">let </span>half = width &lt;&lt; bit;
+<span data-nosnippet>241</span>                <span class="kw">let </span>start = i * width;
+<span data-nosnippet>242</span>                <span class="kw">let </span>(lower, upper) = x[start..start + half * <span class="number">2</span>].split_at_mut(half);
+<span data-nosnippet>243</span>                <span class="kw">for </span>(upper, lower) <span class="kw">in </span>upper.iter_mut().zip(lower) {
+<span data-nosnippet>244</span>                    R::add_assign(upper, lower);
+<span data-nosnippet>245</span>                }
+<span data-nosnippet>246</span>                <span class="kw">let </span>(lower, upper) = y[start..start + half * <span class="number">2</span>].split_at_mut(half);
+<span data-nosnippet>247</span>                <span class="kw">for </span>(upper, lower) <span class="kw">in </span>upper.iter_mut().zip(lower) {
+<span data-nosnippet>248</span>                    R::add_assign(upper, lower);
+<span data-nosnippet>249</span>                }
+<span data-nosnippet>250</span>            }
+<span data-nosnippet>251</span>
+<span data-nosnippet>252</span>            <span class="kw">let </span>rank = i.count_ones() <span class="kw">as </span>usize;
+<span data-nosnippet>253</span>            <span class="kw">let </span>start = i * width;
+<span data-nosnippet>254</span>            <span class="kw">let </span>x_row = <span class="kw-2">&amp;</span>x[start..start + width];
+<span data-nosnippet>255</span>            <span class="kw">let </span>y_row = <span class="kw-2">&amp;</span>y[start..start + width];
+<span data-nosnippet>256</span>            output.fill(R::zero());
+<span data-nosnippet>257</span>            <span class="self">Self</span>::multiply_row(x_row, y_row, <span class="kw-2">&amp;mut </span>right, <span class="kw-2">&amp;mut </span>output, rank);
+<span data-nosnippet>258</span>            x[start..start + width].clone_from_slice(<span class="kw-2">&amp;</span>output);
+<span data-nosnippet>259</span>
+<span data-nosnippet>260</span>            <span class="kw">for </span>bit <span class="kw">in </span><span class="number">0</span>..i.trailing_ones() <span class="kw">as </span>usize {
+<span data-nosnippet>261</span>                <span class="kw">let </span>end = (i + <span class="number">1</span>) * width;
+<span data-nosnippet>262</span>                <span class="kw">let </span>half = width &lt;&lt; bit;
+<span data-nosnippet>263</span>                <span class="kw">let </span>(lower, upper) = x[end - half * <span class="number">2</span>..end].split_at_mut(half);
+<span data-nosnippet>264</span>                <span class="kw">for </span>(upper, lower) <span class="kw">in </span>upper.iter_mut().zip(lower) {
+<span data-nosnippet>265</span>                    R::sub_assign(upper, lower);
+<span data-nosnippet>266</span>                }
+<span data-nosnippet>267</span>            }
+<span data-nosnippet>268</span>        }
+<span data-nosnippet>269</span>        <span class="self">Self</span>::diagonal(x, width)
+<span data-nosnippet>270</span>    }
+<span data-nosnippet>271</span>
+<span data-nosnippet>272</span>    <span class="attr">#[inline(always)]
+<span data-nosnippet>273</span>    </span><span class="kw">fn </span>ranked_xor&lt;<span class="kw">const </span>W: usize&gt;(a: <span class="kw-2">&amp;</span>[R::T], b: <span class="kw-2">&amp;</span>[R::T], inverse_two: R::T) -&gt; Vec&lt;R::T&gt; {
+<span data-nosnippet>274</span>        <span class="kw">let </span>n = a.len().ilog2() <span class="kw">as </span>usize;
+<span data-nosnippet>275</span>        <span class="kw">let </span>width = n - <span class="number">1</span>;
+<span data-nosnippet>276</span>        <span class="kw">let </span>ranks = std::array::from_fn(|i| i.count_ones() <span class="kw">as </span>usize);
+<span data-nosnippet>277</span>        <span class="kw">let </span>zero = std::array::from_fn(|<span class="kw">_</span>| R::zero());
+<span data-nosnippet>278</span>        <span class="kw">let </span>len = a.len() / (<span class="number">8 </span>* W) * width;
+<span data-nosnippet>279</span>        <span class="kw">let </span>allocate = || {
+<span data-nosnippet>280</span>            <span class="kw">let </span><span class="kw-2">mut </span>v = Vec::with_capacity(len);
+<span data-nosnippet>281</span>            <span class="highlight">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span>v);
+<span data-nosnippet>282</span>            v.resize(len, zero.clone());
+<span data-nosnippet>283</span>            v
+<span data-nosnippet>284</span>        };
+<span data-nosnippet>285</span>        <span class="kw">let </span><span class="kw-2">mut </span>x = allocate();
+<span data-nosnippet>286</span>        <span class="kw">let </span><span class="kw-2">mut </span>y = allocate();
+<span data-nosnippet>287</span>        <span class="kw">let </span><span class="kw-2">mut </span>local = <span class="macro">vec!</span>[zero.clone(); W.ilog2() <span class="kw">as </span>usize + <span class="number">4</span>];
+<span data-nosnippet>288</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="macro">vec!</span>[R::zero(); a.len()];
+<span data-nosnippet>289</span>
+<span data-nosnippet>290</span>        <span class="comment">// |A| + |B| - |A xor B| = 2 |A &amp; B|. The rank sum also fixes the parity
+<span data-nosnippet>291</span>        // of A xor B, so its lowest bit can be omitted from the Walsh transform.
+<span data-nosnippet>292</span>        </span><span class="kw">for </span>frequency <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
+<span data-nosnippet>293</span>            local.fill(zero.clone());
+<span data-nosnippet>294</span>            <span class="self">Self</span>::project_ranks::&lt;W, <span class="bool-val">false</span>&gt;(a, <span class="kw-2">&amp;mut </span>x, <span class="kw-2">&amp;mut </span>local, frequency, width, <span class="kw-2">&amp;</span>ranks);
+<span data-nosnippet>295</span>            <span class="self">Self</span>::project_ranks::&lt;W, <span class="bool-val">true</span>&gt;(b, <span class="kw-2">&amp;mut </span>y, <span class="kw-2">&amp;mut </span>local, frequency, width, <span class="kw-2">&amp;</span>ranks);
+<span data-nosnippet>296</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>x.chunks_exact_mut(width).zip(y.chunks_exact(width)) {
+<span data-nosnippet>297</span>                <span class="kw">for </span>k <span class="kw">in </span>(<span class="number">0</span>..width).rev() {
+<span data-nosnippet>298</span>                    x[k] = R::dot_product_batch(<span class="kw-2">&amp;</span>x[..=k], <span class="kw-2">&amp;</span>y[width - <span class="number">1 </span>- k..]);
+<span data-nosnippet>299</span>                }
+<span data-nosnippet>300</span>            }
+<span data-nosnippet>301</span>            BitwisexorConvolve::&lt;R::Additive&gt;::hadamard_transform_rows(
+<span data-nosnippet>302</span>                x.as_flattened_mut(),
+<span data-nosnippet>303</span>                width * W,
+<span data-nosnippet>304</span>            );
+<span data-nosnippet>305</span>            <span class="kw">for </span>(middle, (block, output)) <span class="kw">in </span>x
+<span data-nosnippet>306</span>                .chunks_exact(width)
+<span data-nosnippet>307</span>                .zip(result.chunks_exact_mut(<span class="number">8 </span>* W))
+<span data-nosnippet>308</span>                .enumerate()
+<span data-nosnippet>309</span>            {
+<span data-nosnippet>310</span>                <span class="kw">let </span>base = middle.count_ones() <span class="kw">as </span>usize;
+<span data-nosnippet>311</span>                <span class="comment">// Omitting both constant terms leaves product ranks 2 through n.
+<span data-nosnippet>312</span>                </span><span class="kw">for </span>(k, row) <span class="kw">in </span>local.iter_mut().enumerate() {
+<span data-nosnippet>313</span>                    <span class="kw">if </span>base + k &lt; <span class="number">2 </span>{
+<span data-nosnippet>314</span>                        row.fill(R::zero());
+<span data-nosnippet>315</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>316</span>                        row.clone_from(<span class="kw-2">&amp;</span>block[base + k - <span class="number">2</span>]);
+<span data-nosnippet>317</span>                        BitwisexorConvolve::&lt;R::Additive&gt;::hadamard_transform(row);
+<span data-nosnippet>318</span>                    }
+<span data-nosnippet>319</span>                }
+<span data-nosnippet>320</span>                <span class="kw">for </span>(j, (out, <span class="kw-2">&amp;</span>rank)) <span class="kw">in </span>output
+<span data-nosnippet>321</span>                    .as_chunks_mut::&lt;<span class="number">8</span>&gt;()
+<span data-nosnippet>322</span>                    .<span class="number">0
+<span data-nosnippet>323</span>                    </span>.iter_mut()
+<span data-nosnippet>324</span>                    .zip(<span class="kw-2">&amp;</span>ranks)
+<span data-nosnippet>325</span>                    .enumerate()
+<span data-nosnippet>326</span>                {
+<span data-nosnippet>327</span>                    <span class="kw">let </span>low_ranks = [<span class="number">0</span>, <span class="number">1</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">1</span>, <span class="number">2</span>, <span class="number">2</span>, <span class="number">3</span>];
+<span data-nosnippet>328</span>                    <span class="kw">for </span>((i, value), low_rank) <span class="kw">in </span>out.iter_mut().enumerate().zip(low_ranks) {
+<span data-nosnippet>329</span>                        <span class="kw">let </span>term = <span class="kw-2">&amp;</span>local[rank + low_rank][j];
+<span data-nosnippet>330</span>                        <span class="kw">if </span>frequency == <span class="number">0 </span>{
+<span data-nosnippet>331</span>                            value.clone_from(term);
+<span data-nosnippet>332</span>                        } <span class="kw">else if </span>[<span class="bool-val">false</span>, <span class="bool-val">true</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>][frequency &amp; (i &gt;&gt; <span class="number">1</span>)] {
+<span data-nosnippet>333</span>                            R::sub_assign(value, term);
+<span data-nosnippet>334</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>335</span>                            R::add_assign(value, term);
+<span data-nosnippet>336</span>                        }
+<span data-nosnippet>337</span>                    }
+<span data-nosnippet>338</span>                }
+<span data-nosnippet>339</span>            }
+<span data-nosnippet>340</span>        }
+<span data-nosnippet>341</span>        <span class="kw">let </span><span class="kw-2">mut </span>scale = R::one();
+<span data-nosnippet>342</span>        <span class="kw">for _ in </span><span class="number">1</span>..n {
+<span data-nosnippet>343</span>            R::mul_assign(<span class="kw-2">&amp;mut </span>scale, <span class="kw-2">&amp;</span>inverse_two);
+<span data-nosnippet>344</span>        }
+<span data-nosnippet>345</span>        <span class="kw">for </span>(out, value) <span class="kw">in </span>result[<span class="number">1</span>..].iter_mut().zip(<span class="kw-2">&amp;</span>a[<span class="number">1</span>..]) {
+<span data-nosnippet>346</span>            <span class="kw-2">*</span>out = R::add(<span class="kw-2">&amp;</span>R::mul(out, <span class="kw-2">&amp;</span>scale), <span class="kw-2">&amp;</span>R::mul(value, <span class="kw-2">&amp;</span>b[<span class="number">0</span>]));
+<span data-nosnippet>347</span>        }
+<span data-nosnippet>348</span>        R::add_scaled_assign(<span class="kw-2">&amp;mut </span>result[<span class="number">1</span>..], <span class="kw-2">&amp;</span>b[<span class="number">1</span>..], <span class="kw-2">&amp;</span>a[<span class="number">0</span>]);
+<span data-nosnippet>349</span>        result[<span class="number">0</span>] = R::mul(<span class="kw-2">&amp;</span>a[<span class="number">0</span>], <span class="kw-2">&amp;</span>b[<span class="number">0</span>]);
+<span data-nosnippet>350</span>        result
+<span data-nosnippet>351</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/string/rolling_hash.rs.html#622&#34;,&#34;line 622&#34;]]"><div class="scraped-example-title">crates/competitive/src/string/rolling_hash.rs (<a href="../../../src/competitive/string/rolling_hash.rs.html#622">line 622</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>619</span>    <span class="kw">fn </span>ensure_pow(<span class="kw-2">&amp;mut </span><span class="self">self</span>, len: usize) {
 <span data-nosnippet>620</span>        <span class="kw">if </span><span class="self">self</span>.pow.len() &lt;= len {
 <span data-nosnippet>621</span>            <span class="self">self</span>.pow.reserve(len - <span class="self">self</span>.pow.len() + <span class="number">1</span>);
 <span data-nosnippet>622</span>            <span class="highlight focus">advise_huge_pages</span>(<span class="kw-2">&amp;mut </span><span class="self">self</span>.pow);

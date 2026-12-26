@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["power_projection_of_set_power_series","test_power_projection_of_set_power_series"]};
