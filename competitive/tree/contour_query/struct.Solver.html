@@ -1,0 +1,703 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `Solver` struct in crate `competitive`."><title>Solver in competitive::tree::contour_query - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (6f5af70d5 2026-12-25)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc struct"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">Solver</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Solver</a></h2><h3><a href="#fields">Fields</a></h3><ul class="block structfield"><li><a href="#structfield.answers" title="answers">answers</a></li><li><a href="#structfield.blocks" title="blocks">blocks</a></li><li><a href="#structfield.distances" title="distances">distances</a></li><li><a href="#structfield.location" title="location">location</a></li><li><a href="#structfield.rows" title="rows">rows</a></li><li><a href="#structfield.updates" title="updates">updates</a></li></ul><h3><a href="#implementations">Associated Functions</a></h3><ul class="block method"><li><a href="#method.add" title="add">add</a></li><li><a href="#method.prefix_diff" title="prefix_diff">prefix_diff</a></li></ul><h3><a href="#implementations">Methods</a></h3><ul class="block method"><li><a href="#method.cross" title="cross">cross</a></li><li><a href="#method.solve" title="solve">solve</a></li><li><a href="#method.solve_small" title="solve_small">solve_small</a></li></ul><h3><a href="#synthetic-implementations">Auto Trait Implementations</a></h3><ul class="block synthetic-implementation"><li><a href="#impl-UnwindSafe-for-Solver%3C'a,+M,+RANGE_ADD%3E" title="!UnwindSafe">!UnwindSafe</a></li><li><a href="#impl-Forget-for-Solver%3C'a,+M,+RANGE_ADD%3E" title="Forget">Forget</a></li><li><a href="#impl-Freeze-for-Solver%3C'a,+M,+RANGE_ADD%3E" title="Freeze">Freeze</a></li><li><a href="#impl-Move-for-Solver%3C'a,+M,+RANGE_ADD%3E" title="Move">Move</a></li><li><a href="#impl-RefUnwindSafe-for-Solver%3C'a,+M,+RANGE_ADD%3E" title="RefUnwindSafe">RefUnwindSafe</a></li><li><a href="#impl-Send-for-Solver%3C'a,+M,+RANGE_ADD%3E" title="Send">Send</a></li><li><a href="#impl-Sync-for-Solver%3C'a,+M,+RANGE_ADD%3E" title="Sync">Sync</a></li><li><a href="#impl-Unpin-for-Solver%3C'a,+M,+RANGE_ADD%3E" title="Unpin">Unpin</a></li><li><a href="#impl-UnsafeUnpin-for-Solver%3C'a,+M,+RANGE_ADD%3E" title="UnsafeUnpin">UnsafeUnpin</a></li></ul><h3><a href="#blanket-implementations">Blanket Implementations</a></h3><ul class="block blanket-implementation"><li><a href="#impl-Any-for-T" title="Any">Any</a></li><li><a href="#impl-Borrow%3CT%3E-for-T" title="Borrow&#60;T&#62;">Borrow&#60;T&#62;</a></li><li><a href="#impl-BorrowMut%3CT%3E-for-T" title="BorrowMut&#60;T&#62;">BorrowMut&#60;T&#62;</a></li><li><a href="#impl-From%3CT%3E-for-T" title="From&#60;T&#62;">From&#60;T&#62;</a></li><li><a href="#impl-Into%3CU%3E-for-T" title="Into&#60;U&#62;">Into&#60;U&#62;</a></li><li><a href="#impl-ToArrayVecScalar-for-T" title="ToArrayVecScalar">ToArrayVecScalar</a></li><li><a href="#impl-TryFrom%3CU%3E-for-T" title="TryFrom&#60;U&#62;">TryFrom&#60;U&#62;</a></li><li><a href="#impl-TryInto%3CU%3E-for-T" title="TryInto&#60;U&#62;">TryInto&#60;U&#62;</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>tree::<wbr>contour_<wbr>query</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">tree</a>::<wbr><a href="index.html">contour_query</a></div><h1>Struct <span class="struct">Solver</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/tree/contour_query.rs.html#373-383">Source</a> </span></div><pre class="rust item-decl"><code>struct Solver&lt;'a, M, const RANGE_ADD: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;<div class="where">where
+    M: <a class="trait" href="../../algebra/trait.AbelianGroup.html" title="trait competitive::algebra::AbelianGroup">AbelianGroup</a>,</div>{
+    answers: &amp;'a mut [M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>],
+    updates: &amp;'a [M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>],
+    location: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;,
+    distances: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;,
+    rows: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">160</a>]&gt;,
+    blocks: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;[M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">8</a>]&gt;,
+}</code></pre><h2 id="fields" class="fields section-header">Fields<a href="#fields" class="anchor">§</a></h2><span id="structfield.answers" class="structfield section-header"><a href="#structfield.answers" class="anchor field">§</a><code>answers: &amp;'a mut [M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>]</code></span><span id="structfield.updates" class="structfield section-header"><a href="#structfield.updates" class="anchor field">§</a><code>updates: &amp;'a [M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>]</code></span><span id="structfield.location" class="structfield section-header"><a href="#structfield.location" class="anchor field">§</a><code>location: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;</code></span><span id="structfield.distances" class="structfield section-header"><a href="#structfield.distances" class="anchor field">§</a><code>distances: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;</code></span><span id="structfield.rows" class="structfield section-header"><a href="#structfield.rows" class="anchor field">§</a><code>rows: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">160</a>]&gt;</code></span><span id="structfield.blocks" class="structfield section-header"><a href="#structfield.blocks" class="anchor field">§</a><code>blocks: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;[M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">8</a>]&gt;</code></span><h2 id="implementations" class="section-header">Implementations<a href="#implementations" class="anchor">§</a></h2><div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Solver%3C'_,+M,+RANGE_ADD%3E" class="impl"><a class="src rightside" href="../../../src/competitive/tree/contour_query.rs.html#385-662">Source</a><a href="#impl-Solver%3C'_,+M,+RANGE_ADD%3E" class="anchor">§</a><h3 class="code-header">impl&lt;M, const RANGE_ADD: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt; <a class="struct" href="struct.Solver.html" title="struct competitive::tree::contour_query::Solver">Solver</a>&lt;'_, M, RANGE_ADD&gt;<div class="where">where
+    M: <a class="trait" href="../../algebra/trait.AbelianGroup.html" title="trait competitive::algebra::AbelianGroup">AbelianGroup</a>&lt;T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a>&gt;,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.solve" class="method"><a class="src rightside" href="../../../src/competitive/tree/contour_query.rs.html#389-484">Source</a><h4 class="code-header">fn <a href="#method.solve" class="fn">solve</a>(
+    &amp;mut self,
+    nodes: &amp;mut [<a class="struct" href="struct.Node.html" title="struct competitive::tree::contour_query::Node">Node</a>],
+    weights: &amp;mut [M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>],
+    events: &amp;mut [<a class="struct" href="struct.Event.html" title="struct competitive::tree::contour_query::Event">Event</a>],
+    buffer: &amp;mut [<a class="struct" href="struct.Event.html" title="struct competitive::tree::contour_query::Event">Event</a>],
+)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[56,56],&#34;../../../src/competitive/tree/contour_query.rs.html#314&#34;,&#34;line 314&#34;],[[199,208],&#34;../../../src/competitive/tree/contour_query.rs.html#457-466&#34;,&#34;lines 457-466&#34;],[[215,224],&#34;../../../src/competitive/tree/contour_query.rs.html#473-482&#34;,&#34;lines 473-482&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/contour_query.rs (<a href="../../../src/competitive/tree/contour_query.rs.html#314">line 314</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>258</span>    <span class="kw">fn </span>contour_batch&lt;M, <span class="kw">const </span>RANGE_ADD: bool&gt;(
+<span data-nosnippet>259</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>260</span>        values: <span class="kw-2">&amp;</span>[M::T],
+<span data-nosnippet>261</span>        queries: <span class="kw">impl </span>Iterator&lt;Item = (usize, usize, usize, <span class="prelude-ty">Option</span>&lt;M::T&gt;)&gt;,
+<span data-nosnippet>262</span>    ) -&gt; Vec&lt;M::T&gt;
+<span data-nosnippet>263</span>    <span class="kw">where
+<span data-nosnippet>264</span>        </span>M: AbelianGroup&lt;T: Copy&gt;,
+<span data-nosnippet>265</span>    {
+<span data-nosnippet>266</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>267</span>        <span class="macro">assert_eq!</span>(values.len(), n);
+<span data-nosnippet>268</span>        <span class="kw">let </span><span class="kw-2">mut </span>weights = <span class="macro">vec!</span>[M::unit(); <span class="kw">if </span>RANGE_ADD { <span class="number">0 </span>} <span class="kw">else </span>{ n }];
+<span data-nosnippet>269</span>        <span class="kw">let </span>(positions, <span class="kw-2">mut </span>nodes) = <span class="self">self</span>.contour_nodes(|v, position| {
+<span data-nosnippet>270</span>            <span class="kw">if </span>!RANGE_ADD {
+<span data-nosnippet>271</span>                weights[position] = values[v];
+<span data-nosnippet>272</span>            }
+<span data-nosnippet>273</span>        });
+<span data-nosnippet>274</span>        <span class="kw">let </span>q = queries.size_hint().<span class="number">0</span>;
+<span data-nosnippet>275</span>        <span class="kw">let </span><span class="kw-2">mut </span>events = Vec::with_capacity(<span class="number">2 </span>* q);
+<span data-nosnippet>276</span>        <span class="kw">let </span><span class="kw-2">mut </span>answers = Vec::with_capacity(q);
+<span data-nosnippet>277</span>        <span class="kw">let </span><span class="kw-2">mut </span>updates = Vec::with_capacity(q);
+<span data-nosnippet>278</span>        <span class="kw">for </span>(v, l, r, update) <span class="kw">in </span>queries {
+<span data-nosnippet>279</span>            <span class="kw">let </span>vertex = positions[v];
+<span data-nosnippet>280</span>            <span class="kw">let </span>r = r.min(n);
+<span data-nosnippet>281</span>            <span class="kw">let </span>id = <span class="kw">if let </span><span class="prelude-val">Some</span>(x) = update {
+<span data-nosnippet>282</span>                <span class="kw">if </span>RANGE_ADD &amp;&amp; l &gt;= r {
+<span data-nosnippet>283</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>284</span>                }
+<span data-nosnippet>285</span>                <span class="kw">let </span>id = updates.len();
+<span data-nosnippet>286</span>                updates.push(x);
+<span data-nosnippet>287</span>                id
+<span data-nosnippet>288</span>            } <span class="kw">else </span>{
+<span data-nosnippet>289</span>                <span class="kw">let </span>id = answers.len();
+<span data-nosnippet>290</span>                answers.push(<span class="kw">if </span>RANGE_ADD { values[v] } <span class="kw">else </span>{ M::unit() });
+<span data-nosnippet>291</span>                <span class="kw">if </span>!RANGE_ADD &amp;&amp; l &gt;= r {
+<span data-nosnippet>292</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>293</span>                }
+<span data-nosnippet>294</span>                id
+<span data-nosnippet>295</span>            };
+<span data-nosnippet>296</span>            events.push(Event {
+<span data-nosnippet>297</span>                vertex,
+<span data-nosnippet>298</span>                l: l <span class="kw">as </span>u32,
+<span data-nosnippet>299</span>                r: r <span class="kw">as </span>u32,
+<span data-nosnippet>300</span>                id: id <span class="kw">as </span>u32,
+<span data-nosnippet>301</span>            });
+<span data-nosnippet>302</span>        }
+<span data-nosnippet>303</span>        <span class="kw">let </span><span class="kw-2">mut </span>solver = Solver::&lt;M, RANGE_ADD&gt; {
+<span data-nosnippet>304</span>            answers: <span class="kw-2">&amp;mut </span>answers,
+<span data-nosnippet>305</span>            updates: <span class="kw-2">&amp;</span>updates,
+<span data-nosnippet>306</span>            location: <span class="macro">vec!</span>[<span class="number">0</span>; n],
+<span data-nosnippet>307</span>            distances: <span class="macro">vec!</span>[<span class="number">0</span>; n],
+<span data-nosnippet>308</span>            rows: <span class="macro">vec!</span>[[<span class="number">0</span>; SMALL]; SMALL + <span class="number">1</span>],
+<span data-nosnippet>309</span>            blocks: Vec::new(),
+<span data-nosnippet>310</span>        };
+<span data-nosnippet>311</span>        <span class="kw">let </span>len = events.len();
+<span data-nosnippet>312</span>        events.resize(<span class="number">2 </span>* len, Event::default());
+<span data-nosnippet>313</span>        <span class="kw">let </span>(events, buffer) = events.split_at_mut(len);
+<span data-nosnippet>314</span>        solver.<span class="highlight focus">solve</span>(<span class="kw-2">&amp;mut </span>nodes, <span class="kw-2">&amp;mut </span>weights, events, buffer);
+<span data-nosnippet>315</span>        answers
+<span data-nosnippet>316</span>    }
+<span data-nosnippet>317</span>
+<span data-nosnippet>318</span>    <span class="comment">// Preorder positions and the DFS intervals in that order.
+<span data-nosnippet>319</span>    </span><span class="kw">fn </span>contour_nodes(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>place: <span class="kw">impl </span>FnMut(usize, usize)) -&gt; (Vec&lt;u32&gt;, Vec&lt;Node&gt;) {
+<span data-nosnippet>320</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>321</span>        <span class="comment">// The first field starts as subtree size. Assign children from the end
+<span data-nosnippet>322</span>        // of their parent's DFS interval, leaving its own index plus one.
+<span data-nosnippet>323</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>info = <span class="macro">vec!</span>[(<span class="number">1u32</span>, <span class="number">0u32</span>); n];
+<span data-nosnippet>324</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>v <span class="kw">in </span><span class="self">self</span>.xor_bottom_up_order() {
+<span data-nosnippet>325</span>            info[<span class="self">self</span>.parent(v)].<span class="number">0 </span>+= info[v].<span class="number">0</span>;
+<span data-nosnippet>326</span>        }
+<span data-nosnippet>327</span>        <span class="kw">let </span><span class="kw-2">mut </span>nodes = <span class="macro">vec!</span>[
+<span data-nosnippet>328</span>            Node {
+<span data-nosnippet>329</span>                position: <span class="number">0</span>,
+<span data-nosnippet>330</span>                depth: <span class="number">0</span>,
+<span data-nosnippet>331</span>                size: n <span class="kw">as </span>u32,
+<span data-nosnippet>332</span>            };
+<span data-nosnippet>333</span>            n
+<span data-nosnippet>334</span>        ];
+<span data-nosnippet>335</span>        place(<span class="self">self</span>.root(), <span class="number">0</span>);
+<span data-nosnippet>336</span>        <span class="kw">for </span>v <span class="kw">in </span><span class="self">self</span>.xor_top_down_order() {
+<span data-nosnippet>337</span>            <span class="kw">let </span>p = <span class="self">self</span>.parent(v);
+<span data-nosnippet>338</span>            <span class="kw">let </span>(r, d) = info[p];
+<span data-nosnippet>339</span>            <span class="kw">let </span>size = info[v].<span class="number">0</span>;
+<span data-nosnippet>340</span>            <span class="kw">let </span>position = r - size;
+<span data-nosnippet>341</span>            info[p].<span class="number">0 </span>= position;
+<span data-nosnippet>342</span>            info[v] = (r, d + <span class="number">1</span>);
+<span data-nosnippet>343</span>            nodes[position <span class="kw">as </span>usize] = Node {
+<span data-nosnippet>344</span>                position,
+<span data-nosnippet>345</span>                depth: d + <span class="number">1</span>,
+<span data-nosnippet>346</span>                size,
+<span data-nosnippet>347</span>            };
+<span data-nosnippet>348</span>            place(v, position <span class="kw">as </span>usize);
+<span data-nosnippet>349</span>        }
+<span data-nosnippet>350</span>        (info.into_iter().map(|(r, <span class="kw">_</span>)| r - <span class="number">1</span>).collect(), nodes)
+<span data-nosnippet>351</span>    }
+<span data-nosnippet>352</span>}
+<span data-nosnippet>353</span>
+<span data-nosnippet>354</span><span class="kw">const </span>SMALL: usize = <span class="number">160</span>;
+<span data-nosnippet>355</span><span class="kw">const </span>LOCAL: usize = <span class="number">32</span>;
+<span data-nosnippet>356</span>
+<span data-nosnippet>357</span><span class="attr">#[derive(Clone, Copy)]
+<span data-nosnippet>358</span></span><span class="kw">struct </span>Node {
+<span data-nosnippet>359</span>    position: u32,
+<span data-nosnippet>360</span>    depth: u32,
+<span data-nosnippet>361</span>    size: u32,
+<span data-nosnippet>362</span>}
+<span data-nosnippet>363</span>
+<span data-nosnippet>364</span><span class="attr">#[derive(Clone, Copy, Default)]
+<span data-nosnippet>365</span></span><span class="kw">struct </span>Event {
+<span data-nosnippet>366</span>    vertex: u32,
+<span data-nosnippet>367</span>    l: u32,
+<span data-nosnippet>368</span>    <span class="comment">// Zero denotes a point operation. Empty range operations were removed.
+<span data-nosnippet>369</span>    </span>r: u32,
+<span data-nosnippet>370</span>    id: u32,
+<span data-nosnippet>371</span>}
+<span data-nosnippet>372</span>
+<span data-nosnippet>373</span><span class="kw">struct </span>Solver&lt;<span class="lifetime">'a</span>, M, <span class="kw">const </span>RANGE_ADD: bool&gt;
+<span data-nosnippet>374</span><span class="kw">where
+<span data-nosnippet>375</span>    </span>M: AbelianGroup,
+<span data-nosnippet>376</span>{
+<span data-nosnippet>377</span>    answers: <span class="kw-2">&amp;</span><span class="lifetime">'a </span><span class="kw-2">mut </span>[M::T],
+<span data-nosnippet>378</span>    updates: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[M::T],
+<span data-nosnippet>379</span>    location: Vec&lt;u32&gt;,
+<span data-nosnippet>380</span>    distances: Vec&lt;u32&gt;,
+<span data-nosnippet>381</span>    rows: Vec&lt;[u8; SMALL]&gt;,
+<span data-nosnippet>382</span>    blocks: Vec&lt;[M::T; <span class="number">8</span>]&gt;,
+<span data-nosnippet>383</span>}
+<span data-nosnippet>384</span>
+<span data-nosnippet>385</span><span class="kw">impl</span>&lt;M, <span class="kw">const </span>RANGE_ADD: bool&gt; Solver&lt;<span class="lifetime">'_</span>, M, RANGE_ADD&gt;
+<span data-nosnippet>386</span><span class="kw">where
+<span data-nosnippet>387</span>    </span>M: AbelianGroup&lt;T: Copy&gt;,
+<span data-nosnippet>388</span>{
+<span data-nosnippet>389</span>    <span class="kw">fn </span>solve(
+<span data-nosnippet>390</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<span data-nosnippet>391</span>        nodes: <span class="kw-2">&amp;mut </span>[Node],
+<span data-nosnippet>392</span>        weights: <span class="kw-2">&amp;mut </span>[M::T],
+<span data-nosnippet>393</span>        events: <span class="kw-2">&amp;mut </span>[Event],
+<span data-nosnippet>394</span>        buffer: <span class="kw-2">&amp;mut </span>[Event],
+<span data-nosnippet>395</span>    ) {
+<span data-nosnippet>396</span>        <span class="kw">let </span>n = nodes.len();
+<span data-nosnippet>397</span>        <span class="kw">if </span>n &lt;= SMALL {
+<span data-nosnippet>398</span>            <span class="self">self</span>.solve_small(nodes, weights, events);
+<span data-nosnippet>399</span>            <span class="kw">return</span>;
+<span data-nosnippet>400</span>        }
+<span data-nosnippet>401</span>        <span class="kw">let </span>distances = <span class="kw-2">&amp;mut </span><span class="self">self</span>.distances[..n];
+<span data-nosnippet>402</span>        <span class="kw">let </span>(l, r) = split(nodes, distances);
+<span data-nosnippet>403</span>        <span class="kw">let </span>width = <span class="kw-2">*</span>distances.iter().max().unwrap() <span class="kw">as </span>usize + <span class="number">1</span>;
+<span data-nosnippet>404</span>        <span class="kw">for </span>(i, node) <span class="kw">in </span>nodes.iter().enumerate() {
+<span data-nosnippet>405</span>            <span class="self">self</span>.location[node.position <span class="kw">as </span>usize] =
+<span data-nosnippet>406</span>                distances[i] * <span class="number">2 </span>+ (i.wrapping_sub(l) &lt; r - l) <span class="kw">as </span>u32;
+<span data-nosnippet>407</span>        }
+<span data-nosnippet>408</span>        <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
+<span data-nosnippet>409</span>        <span class="kw">let </span><span class="kw-2">mut </span>size = width;
+<span data-nosnippet>410</span>        <span class="kw">while </span>size &gt; <span class="number">0 </span>{
+<span data-nosnippet>411</span>            count += <span class="number">2 </span>* (size / <span class="number">8 </span>+ <span class="number">1</span>);
+<span data-nosnippet>412</span>            size /= <span class="number">8</span>;
+<span data-nosnippet>413</span>        }
+<span data-nosnippet>414</span>        <span class="self">self</span>.blocks.clear();
+<span data-nosnippet>415</span>        <span class="self">self</span>.blocks.resize(count, [M::unit(); <span class="number">8</span>]);
+<span data-nosnippet>416</span>        <span class="kw">let </span><span class="kw-2">mut </span>total = [M::unit(); <span class="number">2</span>];
+<span data-nosnippet>417</span>        <span class="kw">if </span>!RANGE_ADD {
+<span data-nosnippet>418</span>            <span class="kw">for </span>(i, (<span class="kw-2">&amp;</span>d, x)) <span class="kw">in </span>distances.iter().zip(weights.iter()).enumerate() {
+<span data-nosnippet>419</span>                <span class="kw">let </span>side = (i.wrapping_sub(l) &lt; r - l) <span class="kw">as </span>usize;
+<span data-nosnippet>420</span>                <span class="kw">let </span>d = d <span class="kw">as </span>usize;
+<span data-nosnippet>421</span>                M::operate_assign(<span class="kw-2">&amp;mut </span><span class="self">self</span>.blocks[<span class="number">2 </span>* (d / <span class="number">8</span>) + side][d % <span class="number">8</span>], x);
+<span data-nosnippet>422</span>            }
+<span data-nosnippet>423</span>            <span class="kw">let </span><span class="kw-2">mut </span>base = <span class="number">0</span>;
+<span data-nosnippet>424</span>            <span class="kw">let </span><span class="kw-2">mut </span>size = width;
+<span data-nosnippet>425</span>            <span class="kw">while </span>size &gt; <span class="number">0 </span>{
+<span data-nosnippet>426</span>                <span class="kw">let </span>len = <span class="number">2 </span>* (size / <span class="number">8 </span>+ <span class="number">1</span>);
+<span data-nosnippet>427</span>                <span class="kw">let </span>(lower, upper) = <span class="self">self</span>.blocks[base..].split_at_mut(len);
+<span data-nosnippet>428</span>                <span class="kw">for </span>(j, block) <span class="kw">in </span>lower.iter_mut().enumerate() {
+<span data-nosnippet>429</span>                    <span class="kw">let </span><span class="kw-2">mut </span>sum = M::unit();
+<span data-nosnippet>430</span>                    <span class="kw">for </span>x <span class="kw">in </span>block {
+<span data-nosnippet>431</span>                        <span class="kw">let </span>next = M::operate(<span class="kw-2">&amp;</span>sum, x);
+<span data-nosnippet>432</span>                        <span class="kw-2">*</span>x = sum;
+<span data-nosnippet>433</span>                        sum = next;
+<span data-nosnippet>434</span>                    }
+<span data-nosnippet>435</span>                    <span class="kw">if </span>size &gt;= <span class="number">8 </span>{
+<span data-nosnippet>436</span>                        upper[<span class="number">2 </span>* (j / <span class="number">16</span>) + j % <span class="number">2</span>][j / <span class="number">2 </span>% <span class="number">8</span>] = sum;
+<span data-nosnippet>437</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>438</span>                        total[j] = sum;
+<span data-nosnippet>439</span>                    }
+<span data-nosnippet>440</span>                }
+<span data-nosnippet>441</span>                base += len;
+<span data-nosnippet>442</span>                size /= <span class="number">8</span>;
+<span data-nosnippet>443</span>            }
+<span data-nosnippet>444</span>        }
+<span data-nosnippet>445</span>        <span class="comment">// Constant depths let the compiler unroll the table loops.
+<span data-nosnippet>446</span>        </span><span class="kw">let </span>(left, right) = <span class="kw">match </span>width.ilog2() / <span class="number">3 </span>+ <span class="number">1 </span>{
+<span data-nosnippet>447</span>            <span class="number">1 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">1</span>),
+<span data-nosnippet>448</span>            <span class="number">2 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">2</span>),
+<span data-nosnippet>449</span>            <span class="number">3 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">3</span>),
+<span data-nosnippet>450</span>            <span class="number">4 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">4</span>),
+<span data-nosnippet>451</span>            <span class="number">5 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">5</span>),
+<span data-nosnippet>452</span>            <span class="number">6 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">6</span>),
+<span data-nosnippet>453</span>            levels =&gt; <span class="self">self</span>.cross(events, buffer, width, total, levels),
+<span data-nosnippet>454</span>        };
+<span data-nosnippet>455</span>        <span class="kw">if </span>right &lt; events.len() {
+<span data-nosnippet>456</span>            buffer[right..].reverse();
+<span data-nosnippet>457</span>            <span class="self">self</span>.<span class="highlight">solve</span>(
+<span data-nosnippet>458</span>                <span class="kw-2">&amp;mut </span>nodes[l..r],
+<span data-nosnippet>459</span>                <span class="kw">if </span>RANGE_ADD {
+<span data-nosnippet>460</span>                    <span class="kw-2">&amp;mut </span>[]
+<span data-nosnippet>461</span>                } <span class="kw">else </span>{
+<span data-nosnippet>462</span>                    <span class="kw-2">&amp;mut </span>weights[l..r]
+<span data-nosnippet>463</span>                },
+<span data-nosnippet>464</span>                <span class="kw-2">&amp;mut </span>buffer[right..],
+<span data-nosnippet>465</span>                <span class="kw-2">&amp;mut </span>events[right..],
+<span data-nosnippet>466</span>            );
+<span data-nosnippet>467</span>        }
+<span data-nosnippet>468</span>        <span class="kw">if </span>left != <span class="number">0 </span>{
+<span data-nosnippet>469</span>            remove(nodes, l, r);
+<span data-nosnippet>470</span>            <span class="kw">if </span>!RANGE_ADD {
+<span data-nosnippet>471</span>                weights.copy_within(r.., l);
+<span data-nosnippet>472</span>            }
+<span data-nosnippet>473</span>            <span class="self">self</span>.<span class="highlight">solve</span>(
+<span data-nosnippet>474</span>                <span class="kw-2">&amp;mut </span>nodes[..n - (r - l)],
+<span data-nosnippet>475</span>                <span class="kw">if </span>RANGE_ADD {
+<span data-nosnippet>476</span>                    <span class="kw-2">&amp;mut </span>[]
+<span data-nosnippet>477</span>                } <span class="kw">else </span>{
+<span data-nosnippet>478</span>                    <span class="kw-2">&amp;mut </span>weights[..n - (r - l)]
+<span data-nosnippet>479</span>                },
+<span data-nosnippet>480</span>                <span class="kw-2">&amp;mut </span>buffer[..left],
+<span data-nosnippet>481</span>                <span class="kw-2">&amp;mut </span>events[..left],
+<span data-nosnippet>482</span>            );
+<span data-nosnippet>483</span>        }
+<span data-nosnippet>484</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.cross" class="method"><a class="src rightside" href="../../../src/competitive/tree/contour_query.rs.html#489-559">Source</a><h4 class="code-header">fn <a href="#method.cross" class="fn">cross</a>(
+    &amp;mut self,
+    events: &amp;[<a class="struct" href="struct.Event.html" title="struct competitive::tree::contour_query::Event">Event</a>],
+    buffer: &amp;mut [<a class="struct" href="struct.Event.html" title="struct competitive::tree::contour_query::Event">Event</a>],
+    width: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    total: [M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>],
+    levels: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
+) -&gt; (<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[58,58],&#34;../../../src/competitive/tree/contour_query.rs.html#447&#34;,&#34;line 447&#34;],[[59,59],&#34;../../../src/competitive/tree/contour_query.rs.html#448&#34;,&#34;line 448&#34;],[[60,60],&#34;../../../src/competitive/tree/contour_query.rs.html#449&#34;,&#34;line 449&#34;],[[61,61],&#34;../../../src/competitive/tree/contour_query.rs.html#450&#34;,&#34;line 450&#34;],[[62,62],&#34;../../../src/competitive/tree/contour_query.rs.html#451&#34;,&#34;line 451&#34;],[[63,63],&#34;../../../src/competitive/tree/contour_query.rs.html#452&#34;,&#34;line 452&#34;],[[64,64],&#34;../../../src/competitive/tree/contour_query.rs.html#453&#34;,&#34;line 453&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/contour_query.rs (<a href="../../../src/competitive/tree/contour_query.rs.html#447">line 447</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>389</span>    <span class="kw">fn </span>solve(
+<span data-nosnippet>390</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<span data-nosnippet>391</span>        nodes: <span class="kw-2">&amp;mut </span>[Node],
+<span data-nosnippet>392</span>        weights: <span class="kw-2">&amp;mut </span>[M::T],
+<span data-nosnippet>393</span>        events: <span class="kw-2">&amp;mut </span>[Event],
+<span data-nosnippet>394</span>        buffer: <span class="kw-2">&amp;mut </span>[Event],
+<span data-nosnippet>395</span>    ) {
+<span data-nosnippet>396</span>        <span class="kw">let </span>n = nodes.len();
+<span data-nosnippet>397</span>        <span class="kw">if </span>n &lt;= SMALL {
+<span data-nosnippet>398</span>            <span class="self">self</span>.solve_small(nodes, weights, events);
+<span data-nosnippet>399</span>            <span class="kw">return</span>;
+<span data-nosnippet>400</span>        }
+<span data-nosnippet>401</span>        <span class="kw">let </span>distances = <span class="kw-2">&amp;mut </span><span class="self">self</span>.distances[..n];
+<span data-nosnippet>402</span>        <span class="kw">let </span>(l, r) = split(nodes, distances);
+<span data-nosnippet>403</span>        <span class="kw">let </span>width = <span class="kw-2">*</span>distances.iter().max().unwrap() <span class="kw">as </span>usize + <span class="number">1</span>;
+<span data-nosnippet>404</span>        <span class="kw">for </span>(i, node) <span class="kw">in </span>nodes.iter().enumerate() {
+<span data-nosnippet>405</span>            <span class="self">self</span>.location[node.position <span class="kw">as </span>usize] =
+<span data-nosnippet>406</span>                distances[i] * <span class="number">2 </span>+ (i.wrapping_sub(l) &lt; r - l) <span class="kw">as </span>u32;
+<span data-nosnippet>407</span>        }
+<span data-nosnippet>408</span>        <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
+<span data-nosnippet>409</span>        <span class="kw">let </span><span class="kw-2">mut </span>size = width;
+<span data-nosnippet>410</span>        <span class="kw">while </span>size &gt; <span class="number">0 </span>{
+<span data-nosnippet>411</span>            count += <span class="number">2 </span>* (size / <span class="number">8 </span>+ <span class="number">1</span>);
+<span data-nosnippet>412</span>            size /= <span class="number">8</span>;
+<span data-nosnippet>413</span>        }
+<span data-nosnippet>414</span>        <span class="self">self</span>.blocks.clear();
+<span data-nosnippet>415</span>        <span class="self">self</span>.blocks.resize(count, [M::unit(); <span class="number">8</span>]);
+<span data-nosnippet>416</span>        <span class="kw">let </span><span class="kw-2">mut </span>total = [M::unit(); <span class="number">2</span>];
+<span data-nosnippet>417</span>        <span class="kw">if </span>!RANGE_ADD {
+<span data-nosnippet>418</span>            <span class="kw">for </span>(i, (<span class="kw-2">&amp;</span>d, x)) <span class="kw">in </span>distances.iter().zip(weights.iter()).enumerate() {
+<span data-nosnippet>419</span>                <span class="kw">let </span>side = (i.wrapping_sub(l) &lt; r - l) <span class="kw">as </span>usize;
+<span data-nosnippet>420</span>                <span class="kw">let </span>d = d <span class="kw">as </span>usize;
+<span data-nosnippet>421</span>                M::operate_assign(<span class="kw-2">&amp;mut </span><span class="self">self</span>.blocks[<span class="number">2 </span>* (d / <span class="number">8</span>) + side][d % <span class="number">8</span>], x);
+<span data-nosnippet>422</span>            }
+<span data-nosnippet>423</span>            <span class="kw">let </span><span class="kw-2">mut </span>base = <span class="number">0</span>;
+<span data-nosnippet>424</span>            <span class="kw">let </span><span class="kw-2">mut </span>size = width;
+<span data-nosnippet>425</span>            <span class="kw">while </span>size &gt; <span class="number">0 </span>{
+<span data-nosnippet>426</span>                <span class="kw">let </span>len = <span class="number">2 </span>* (size / <span class="number">8 </span>+ <span class="number">1</span>);
+<span data-nosnippet>427</span>                <span class="kw">let </span>(lower, upper) = <span class="self">self</span>.blocks[base..].split_at_mut(len);
+<span data-nosnippet>428</span>                <span class="kw">for </span>(j, block) <span class="kw">in </span>lower.iter_mut().enumerate() {
+<span data-nosnippet>429</span>                    <span class="kw">let </span><span class="kw-2">mut </span>sum = M::unit();
+<span data-nosnippet>430</span>                    <span class="kw">for </span>x <span class="kw">in </span>block {
+<span data-nosnippet>431</span>                        <span class="kw">let </span>next = M::operate(<span class="kw-2">&amp;</span>sum, x);
+<span data-nosnippet>432</span>                        <span class="kw-2">*</span>x = sum;
+<span data-nosnippet>433</span>                        sum = next;
+<span data-nosnippet>434</span>                    }
+<span data-nosnippet>435</span>                    <span class="kw">if </span>size &gt;= <span class="number">8 </span>{
+<span data-nosnippet>436</span>                        upper[<span class="number">2 </span>* (j / <span class="number">16</span>) + j % <span class="number">2</span>][j / <span class="number">2 </span>% <span class="number">8</span>] = sum;
+<span data-nosnippet>437</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>438</span>                        total[j] = sum;
+<span data-nosnippet>439</span>                    }
+<span data-nosnippet>440</span>                }
+<span data-nosnippet>441</span>                base += len;
+<span data-nosnippet>442</span>                size /= <span class="number">8</span>;
+<span data-nosnippet>443</span>            }
+<span data-nosnippet>444</span>        }
+<span data-nosnippet>445</span>        <span class="comment">// Constant depths let the compiler unroll the table loops.
+<span data-nosnippet>446</span>        </span><span class="kw">let </span>(left, right) = <span class="kw">match </span>width.ilog2() / <span class="number">3 </span>+ <span class="number">1 </span>{
+<span data-nosnippet>447</span>            <span class="number">1 </span>=&gt; <span class="self">self</span>.<span class="highlight focus">cross</span>(events, buffer, width, total, <span class="number">1</span>),
+<span data-nosnippet>448</span>            <span class="number">2 </span>=&gt; <span class="self">self</span>.<span class="highlight">cross</span>(events, buffer, width, total, <span class="number">2</span>),
+<span data-nosnippet>449</span>            <span class="number">3 </span>=&gt; <span class="self">self</span>.<span class="highlight">cross</span>(events, buffer, width, total, <span class="number">3</span>),
+<span data-nosnippet>450</span>            <span class="number">4 </span>=&gt; <span class="self">self</span>.<span class="highlight">cross</span>(events, buffer, width, total, <span class="number">4</span>),
+<span data-nosnippet>451</span>            <span class="number">5 </span>=&gt; <span class="self">self</span>.<span class="highlight">cross</span>(events, buffer, width, total, <span class="number">5</span>),
+<span data-nosnippet>452</span>            <span class="number">6 </span>=&gt; <span class="self">self</span>.<span class="highlight">cross</span>(events, buffer, width, total, <span class="number">6</span>),
+<span data-nosnippet>453</span>            levels =&gt; <span class="self">self</span>.<span class="highlight">cross</span>(events, buffer, width, total, levels),
+<span data-nosnippet>454</span>        };
+<span data-nosnippet>455</span>        <span class="kw">if </span>right &lt; events.len() {
+<span data-nosnippet>456</span>            buffer[right..].reverse();
+<span data-nosnippet>457</span>            <span class="self">self</span>.solve(
+<span data-nosnippet>458</span>                <span class="kw-2">&amp;mut </span>nodes[l..r],
+<span data-nosnippet>459</span>                <span class="kw">if </span>RANGE_ADD {
+<span data-nosnippet>460</span>                    <span class="kw-2">&amp;mut </span>[]
+<span data-nosnippet>461</span>                } <span class="kw">else </span>{
+<span data-nosnippet>462</span>                    <span class="kw-2">&amp;mut </span>weights[l..r]
+<span data-nosnippet>463</span>                },
+<span data-nosnippet>464</span>                <span class="kw-2">&amp;mut </span>buffer[right..],
+<span data-nosnippet>465</span>                <span class="kw-2">&amp;mut </span>events[right..],
+<span data-nosnippet>466</span>            );
+<span data-nosnippet>467</span>        }
+<span data-nosnippet>468</span>        <span class="kw">if </span>left != <span class="number">0 </span>{
+<span data-nosnippet>469</span>            remove(nodes, l, r);
+<span data-nosnippet>470</span>            <span class="kw">if </span>!RANGE_ADD {
+<span data-nosnippet>471</span>                weights.copy_within(r.., l);
+<span data-nosnippet>472</span>            }
+<span data-nosnippet>473</span>            <span class="self">self</span>.solve(
+<span data-nosnippet>474</span>                <span class="kw-2">&amp;mut </span>nodes[..n - (r - l)],
+<span data-nosnippet>475</span>                <span class="kw">if </span>RANGE_ADD {
+<span data-nosnippet>476</span>                    <span class="kw-2">&amp;mut </span>[]
+<span data-nosnippet>477</span>                } <span class="kw">else </span>{
+<span data-nosnippet>478</span>                    <span class="kw-2">&amp;mut </span>weights[..n - (r - l)]
+<span data-nosnippet>479</span>                },
+<span data-nosnippet>480</span>                <span class="kw-2">&amp;mut </span>buffer[..left],
+<span data-nosnippet>481</span>                <span class="kw-2">&amp;mut </span>events[..left],
+<span data-nosnippet>482</span>            );
+<span data-nosnippet>483</span>        }
+<span data-nosnippet>484</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.add" class="method"><a class="src rightside" href="../../../src/competitive/tree/contour_query.rs.html#562-584">Source</a><h4 class="code-header">fn <a href="#method.add" class="fn">add</a>(
+    blocks: &amp;mut [[M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">8</a>]],
+    side: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    i: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    x: M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>,
+    width: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    levels: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
+)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[30,30],&#34;../../../src/competitive/tree/contour_query.rs.html#519&#34;,&#34;line 519&#34;],[[43,43],&#34;../../../src/competitive/tree/contour_query.rs.html#532&#34;,&#34;line 532&#34;],[[46,46],&#34;../../../src/competitive/tree/contour_query.rs.html#535&#34;,&#34;line 535&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/contour_query.rs (<a href="../../../src/competitive/tree/contour_query.rs.html#519">line 519</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>489</span>    <span class="kw">fn </span>cross(
+<span data-nosnippet>490</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<span data-nosnippet>491</span>        events: <span class="kw-2">&amp;</span>[Event],
+<span data-nosnippet>492</span>        buffer: <span class="kw-2">&amp;mut </span>[Event],
+<span data-nosnippet>493</span>        width: usize,
+<span data-nosnippet>494</span>        <span class="kw-2">mut </span>total: [M::T; <span class="number">2</span>],
+<span data-nosnippet>495</span>        levels: u32,
+<span data-nosnippet>496</span>    ) -&gt; (usize, usize) {
+<span data-nosnippet>497</span>        <span class="comment">// Reading a shallow table is faster than maintaining the totals.
+<span data-nosnippet>498</span>        </span><span class="kw">let </span>use_total = levels &gt;= <span class="number">3</span>;
+<span data-nosnippet>499</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>left, <span class="kw-2">mut </span>right) = (<span class="number">0</span>, events.len());
+<span data-nosnippet>500</span>        <span class="kw">let </span>blocks = <span class="kw-2">&amp;mut </span><span class="self">self</span>.blocks[..];
+<span data-nosnippet>501</span>        <span class="kw">let </span>location = <span class="kw-2">&amp;</span><span class="self">self</span>.location[..];
+<span data-nosnippet>502</span>        <span class="kw">let </span>answers = <span class="kw-2">&amp;mut *</span><span class="self">self</span>.answers;
+<span data-nosnippet>503</span>        <span class="kw">let </span>updates = <span class="self">self</span>.updates;
+<span data-nosnippet>504</span>        <span class="kw">for </span>e <span class="kw">in </span>events {
+<span data-nosnippet>505</span>            <span class="kw">let </span>pos = location[e.vertex <span class="kw">as </span>usize];
+<span data-nosnippet>506</span>            <span class="kw">let </span>side = (pos &amp; <span class="number">1</span>) <span class="kw">as </span>usize;
+<span data-nosnippet>507</span>            <span class="kw">let </span>d = (pos / <span class="number">2</span>) <span class="kw">as </span>usize;
+<span data-nosnippet>508</span>            <span class="kw">let </span>id = e.id <span class="kw">as </span>usize;
+<span data-nosnippet>509</span>            buffer[<span class="kw">if </span>side == <span class="number">0 </span>{ left } <span class="kw">else </span>{ right - <span class="number">1 </span>}] = <span class="kw-2">*</span>e;
+<span data-nosnippet>510</span>            <span class="kw">let </span>keep = <span class="kw">if </span>e.r == <span class="number">0 </span>{
+<span data-nosnippet>511</span>                <span class="kw">if </span>RANGE_ADD {
+<span data-nosnippet>512</span>                    <span class="kw">let </span>x = <span class="self">Self</span>::prefix_diff(blocks, side ^ <span class="number">1</span>, <span class="number">0</span>, d + <span class="number">1</span>, width, levels);
+<span data-nosnippet>513</span>                    M::operate_assign(<span class="kw-2">&amp;mut </span>answers[id], <span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>total[side ^ <span class="number">1</span>], <span class="kw-2">&amp;</span>x));
+<span data-nosnippet>514</span>                } <span class="kw">else </span>{
+<span data-nosnippet>515</span>                    <span class="kw">let </span>x = updates[id];
+<span data-nosnippet>516</span>                    <span class="kw">if </span>use_total {
+<span data-nosnippet>517</span>                        M::operate_assign(<span class="kw-2">&amp;mut </span>total[side], <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>518</span>                    }
+<span data-nosnippet>519</span>                    <span class="highlight focus"><span class="self">Self</span>::add</span>(blocks, side, d, x, width, levels);
+<span data-nosnippet>520</span>                }
+<span data-nosnippet>521</span>                <span class="bool-val">true
+<span data-nosnippet>522</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>523</span>                <span class="kw">let </span>complete = !RANGE_ADD &amp;&amp; use_total &amp;&amp; e.l == <span class="number">0 </span>&amp;&amp; e.r <span class="kw">as </span>usize &gt;= d + width;
+<span data-nosnippet>524</span>                <span class="kw">let </span>lo = (e.l <span class="kw">as </span>usize).saturating_sub(d).min(width);
+<span data-nosnippet>525</span>                <span class="kw">let </span>hi = (e.r <span class="kw">as </span>usize).saturating_sub(d).min(width);
+<span data-nosnippet>526</span>                <span class="kw">if </span>RANGE_ADD {
+<span data-nosnippet>527</span>                    <span class="kw">if </span>lo &lt; hi {
+<span data-nosnippet>528</span>                        <span class="kw">let </span>x = updates[id];
+<span data-nosnippet>529</span>                        <span class="kw">if </span>lo == <span class="number">0 </span>{
+<span data-nosnippet>530</span>                            M::operate_assign(<span class="kw-2">&amp;mut </span>total[side], <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>531</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>532</span>                            <span class="highlight"><span class="self">Self</span>::add</span>(blocks, side, lo, x, width, levels);
+<span data-nosnippet>533</span>                        }
+<span data-nosnippet>534</span>                        <span class="kw">if </span>hi &lt; width {
+<span data-nosnippet>535</span>                            <span class="highlight"><span class="self">Self</span>::add</span>(blocks, side, hi, M::inverse(<span class="kw-2">&amp;</span>x), width, levels);
+<span data-nosnippet>536</span>                        }
+<span data-nosnippet>537</span>                    }
+<span data-nosnippet>538</span>                } <span class="kw">else </span>{
+<span data-nosnippet>539</span>                    <span class="kw">let </span>x = <span class="kw">if </span>use_total &amp;&amp; hi - lo == width {
+<span data-nosnippet>540</span>                        <span class="kw">if </span>complete {
+<span data-nosnippet>541</span>                            M::operate(<span class="kw-2">&amp;</span>total[<span class="number">0</span>], <span class="kw-2">&amp;</span>total[<span class="number">1</span>])
+<span data-nosnippet>542</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>543</span>                            total[side ^ <span class="number">1</span>]
+<span data-nosnippet>544</span>                        }
+<span data-nosnippet>545</span>                    } <span class="kw">else if </span>!use_total || lo &lt; hi {
+<span data-nosnippet>546</span>                        <span class="self">Self</span>::prefix_diff(blocks, side ^ <span class="number">1</span>, lo, hi, width, levels)
+<span data-nosnippet>547</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>548</span>                        M::unit()
+<span data-nosnippet>549</span>                    };
+<span data-nosnippet>550</span>                    M::operate_assign(<span class="kw-2">&amp;mut </span>answers[id], <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>551</span>                }
+<span data-nosnippet>552</span>                <span class="comment">// Even on the same side, the detour through the split vertex is an upper bound.
+<span data-nosnippet>553</span>                </span>!complete &amp;&amp; (e.l <span class="kw">as </span>usize) &lt; d + width
+<span data-nosnippet>554</span>            };
+<span data-nosnippet>555</span>            left += (keep <span class="kw">as </span>usize) &amp; (side ^ <span class="number">1</span>);
+<span data-nosnippet>556</span>            right -= (keep <span class="kw">as </span>usize) &amp; side;
+<span data-nosnippet>557</span>        }
+<span data-nosnippet>558</span>        (left, right)
+<span data-nosnippet>559</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.prefix_diff" class="method"><a class="src rightside" href="../../../src/competitive/tree/contour_query.rs.html#587-607">Source</a><h4 class="code-header">fn <a href="#method.prefix_diff" class="fn">prefix_diff</a>(
+    blocks: &amp;[[M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">8</a>]],
+    side: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    l: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    r: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    width: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    levels: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
+) -&gt; M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[23,23],&#34;../../../src/competitive/tree/contour_query.rs.html#512&#34;,&#34;line 512&#34;],[[57,57],&#34;../../../src/competitive/tree/contour_query.rs.html#546&#34;,&#34;line 546&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/contour_query.rs (<a href="../../../src/competitive/tree/contour_query.rs.html#512">line 512</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>489</span>    <span class="kw">fn </span>cross(
+<span data-nosnippet>490</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<span data-nosnippet>491</span>        events: <span class="kw-2">&amp;</span>[Event],
+<span data-nosnippet>492</span>        buffer: <span class="kw-2">&amp;mut </span>[Event],
+<span data-nosnippet>493</span>        width: usize,
+<span data-nosnippet>494</span>        <span class="kw-2">mut </span>total: [M::T; <span class="number">2</span>],
+<span data-nosnippet>495</span>        levels: u32,
+<span data-nosnippet>496</span>    ) -&gt; (usize, usize) {
+<span data-nosnippet>497</span>        <span class="comment">// Reading a shallow table is faster than maintaining the totals.
+<span data-nosnippet>498</span>        </span><span class="kw">let </span>use_total = levels &gt;= <span class="number">3</span>;
+<span data-nosnippet>499</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>left, <span class="kw-2">mut </span>right) = (<span class="number">0</span>, events.len());
+<span data-nosnippet>500</span>        <span class="kw">let </span>blocks = <span class="kw-2">&amp;mut </span><span class="self">self</span>.blocks[..];
+<span data-nosnippet>501</span>        <span class="kw">let </span>location = <span class="kw-2">&amp;</span><span class="self">self</span>.location[..];
+<span data-nosnippet>502</span>        <span class="kw">let </span>answers = <span class="kw-2">&amp;mut *</span><span class="self">self</span>.answers;
+<span data-nosnippet>503</span>        <span class="kw">let </span>updates = <span class="self">self</span>.updates;
+<span data-nosnippet>504</span>        <span class="kw">for </span>e <span class="kw">in </span>events {
+<span data-nosnippet>505</span>            <span class="kw">let </span>pos = location[e.vertex <span class="kw">as </span>usize];
+<span data-nosnippet>506</span>            <span class="kw">let </span>side = (pos &amp; <span class="number">1</span>) <span class="kw">as </span>usize;
+<span data-nosnippet>507</span>            <span class="kw">let </span>d = (pos / <span class="number">2</span>) <span class="kw">as </span>usize;
+<span data-nosnippet>508</span>            <span class="kw">let </span>id = e.id <span class="kw">as </span>usize;
+<span data-nosnippet>509</span>            buffer[<span class="kw">if </span>side == <span class="number">0 </span>{ left } <span class="kw">else </span>{ right - <span class="number">1 </span>}] = <span class="kw-2">*</span>e;
+<span data-nosnippet>510</span>            <span class="kw">let </span>keep = <span class="kw">if </span>e.r == <span class="number">0 </span>{
+<span data-nosnippet>511</span>                <span class="kw">if </span>RANGE_ADD {
+<span data-nosnippet>512</span>                    <span class="kw">let </span>x = <span class="highlight focus"><span class="self">Self</span>::prefix_diff</span>(blocks, side ^ <span class="number">1</span>, <span class="number">0</span>, d + <span class="number">1</span>, width, levels);
+<span data-nosnippet>513</span>                    M::operate_assign(<span class="kw-2">&amp;mut </span>answers[id], <span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>total[side ^ <span class="number">1</span>], <span class="kw-2">&amp;</span>x));
+<span data-nosnippet>514</span>                } <span class="kw">else </span>{
+<span data-nosnippet>515</span>                    <span class="kw">let </span>x = updates[id];
+<span data-nosnippet>516</span>                    <span class="kw">if </span>use_total {
+<span data-nosnippet>517</span>                        M::operate_assign(<span class="kw-2">&amp;mut </span>total[side], <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>518</span>                    }
+<span data-nosnippet>519</span>                    <span class="self">Self</span>::add(blocks, side, d, x, width, levels);
+<span data-nosnippet>520</span>                }
+<span data-nosnippet>521</span>                <span class="bool-val">true
+<span data-nosnippet>522</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>523</span>                <span class="kw">let </span>complete = !RANGE_ADD &amp;&amp; use_total &amp;&amp; e.l == <span class="number">0 </span>&amp;&amp; e.r <span class="kw">as </span>usize &gt;= d + width;
+<span data-nosnippet>524</span>                <span class="kw">let </span>lo = (e.l <span class="kw">as </span>usize).saturating_sub(d).min(width);
+<span data-nosnippet>525</span>                <span class="kw">let </span>hi = (e.r <span class="kw">as </span>usize).saturating_sub(d).min(width);
+<span data-nosnippet>526</span>                <span class="kw">if </span>RANGE_ADD {
+<span data-nosnippet>527</span>                    <span class="kw">if </span>lo &lt; hi {
+<span data-nosnippet>528</span>                        <span class="kw">let </span>x = updates[id];
+<span data-nosnippet>529</span>                        <span class="kw">if </span>lo == <span class="number">0 </span>{
+<span data-nosnippet>530</span>                            M::operate_assign(<span class="kw-2">&amp;mut </span>total[side], <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>531</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>532</span>                            <span class="self">Self</span>::add(blocks, side, lo, x, width, levels);
+<span data-nosnippet>533</span>                        }
+<span data-nosnippet>534</span>                        <span class="kw">if </span>hi &lt; width {
+<span data-nosnippet>535</span>                            <span class="self">Self</span>::add(blocks, side, hi, M::inverse(<span class="kw-2">&amp;</span>x), width, levels);
+<span data-nosnippet>536</span>                        }
+<span data-nosnippet>537</span>                    }
+<span data-nosnippet>538</span>                } <span class="kw">else </span>{
+<span data-nosnippet>539</span>                    <span class="kw">let </span>x = <span class="kw">if </span>use_total &amp;&amp; hi - lo == width {
+<span data-nosnippet>540</span>                        <span class="kw">if </span>complete {
+<span data-nosnippet>541</span>                            M::operate(<span class="kw-2">&amp;</span>total[<span class="number">0</span>], <span class="kw-2">&amp;</span>total[<span class="number">1</span>])
+<span data-nosnippet>542</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>543</span>                            total[side ^ <span class="number">1</span>]
+<span data-nosnippet>544</span>                        }
+<span data-nosnippet>545</span>                    } <span class="kw">else if </span>!use_total || lo &lt; hi {
+<span data-nosnippet>546</span>                        <span class="highlight"><span class="self">Self</span>::prefix_diff</span>(blocks, side ^ <span class="number">1</span>, lo, hi, width, levels)
+<span data-nosnippet>547</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>548</span>                        M::unit()
+<span data-nosnippet>549</span>                    };
+<span data-nosnippet>550</span>                    M::operate_assign(<span class="kw-2">&amp;mut </span>answers[id], <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>551</span>                }
+<span data-nosnippet>552</span>                <span class="comment">// Even on the same side, the detour through the split vertex is an upper bound.
+<span data-nosnippet>553</span>                </span>!complete &amp;&amp; (e.l <span class="kw">as </span>usize) &lt; d + width
+<span data-nosnippet>554</span>            };
+<span data-nosnippet>555</span>            left += (keep <span class="kw">as </span>usize) &amp; (side ^ <span class="number">1</span>);
+<span data-nosnippet>556</span>            right -= (keep <span class="kw">as </span>usize) &amp; side;
+<span data-nosnippet>557</span>        }
+<span data-nosnippet>558</span>        (left, right)
+<span data-nosnippet>559</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.solve_small" class="method"><a class="src rightside" href="../../../src/competitive/tree/contour_query.rs.html#609-661">Source</a><h4 class="code-header">fn <a href="#method.solve_small" class="fn">solve_small</a>(&amp;mut self, nodes: &amp;[<a class="struct" href="struct.Node.html" title="struct competitive::tree::contour_query::Node">Node</a>], weights: &amp;[M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>], events: &amp;[<a class="struct" href="struct.Event.html" title="struct competitive::tree::contour_query::Event">Event</a>])</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-4"><a href="#scraped-examples-4">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/competitive/tree/contour_query.rs.html#398&#34;,&#34;line 398&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/contour_query.rs (<a href="../../../src/competitive/tree/contour_query.rs.html#398">line 398</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>389</span>    <span class="kw">fn </span>solve(
+<span data-nosnippet>390</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<span data-nosnippet>391</span>        nodes: <span class="kw-2">&amp;mut </span>[Node],
+<span data-nosnippet>392</span>        weights: <span class="kw-2">&amp;mut </span>[M::T],
+<span data-nosnippet>393</span>        events: <span class="kw-2">&amp;mut </span>[Event],
+<span data-nosnippet>394</span>        buffer: <span class="kw-2">&amp;mut </span>[Event],
+<span data-nosnippet>395</span>    ) {
+<span data-nosnippet>396</span>        <span class="kw">let </span>n = nodes.len();
+<span data-nosnippet>397</span>        <span class="kw">if </span>n &lt;= SMALL {
+<span data-nosnippet>398</span>            <span class="self">self</span>.<span class="highlight focus">solve_small</span>(nodes, weights, events);
+<span data-nosnippet>399</span>            <span class="kw">return</span>;
+<span data-nosnippet>400</span>        }
+<span data-nosnippet>401</span>        <span class="kw">let </span>distances = <span class="kw-2">&amp;mut </span><span class="self">self</span>.distances[..n];
+<span data-nosnippet>402</span>        <span class="kw">let </span>(l, r) = split(nodes, distances);
+<span data-nosnippet>403</span>        <span class="kw">let </span>width = <span class="kw-2">*</span>distances.iter().max().unwrap() <span class="kw">as </span>usize + <span class="number">1</span>;
+<span data-nosnippet>404</span>        <span class="kw">for </span>(i, node) <span class="kw">in </span>nodes.iter().enumerate() {
+<span data-nosnippet>405</span>            <span class="self">self</span>.location[node.position <span class="kw">as </span>usize] =
+<span data-nosnippet>406</span>                distances[i] * <span class="number">2 </span>+ (i.wrapping_sub(l) &lt; r - l) <span class="kw">as </span>u32;
+<span data-nosnippet>407</span>        }
+<span data-nosnippet>408</span>        <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
+<span data-nosnippet>409</span>        <span class="kw">let </span><span class="kw-2">mut </span>size = width;
+<span data-nosnippet>410</span>        <span class="kw">while </span>size &gt; <span class="number">0 </span>{
+<span data-nosnippet>411</span>            count += <span class="number">2 </span>* (size / <span class="number">8 </span>+ <span class="number">1</span>);
+<span data-nosnippet>412</span>            size /= <span class="number">8</span>;
+<span data-nosnippet>413</span>        }
+<span data-nosnippet>414</span>        <span class="self">self</span>.blocks.clear();
+<span data-nosnippet>415</span>        <span class="self">self</span>.blocks.resize(count, [M::unit(); <span class="number">8</span>]);
+<span data-nosnippet>416</span>        <span class="kw">let </span><span class="kw-2">mut </span>total = [M::unit(); <span class="number">2</span>];
+<span data-nosnippet>417</span>        <span class="kw">if </span>!RANGE_ADD {
+<span data-nosnippet>418</span>            <span class="kw">for </span>(i, (<span class="kw-2">&amp;</span>d, x)) <span class="kw">in </span>distances.iter().zip(weights.iter()).enumerate() {
+<span data-nosnippet>419</span>                <span class="kw">let </span>side = (i.wrapping_sub(l) &lt; r - l) <span class="kw">as </span>usize;
+<span data-nosnippet>420</span>                <span class="kw">let </span>d = d <span class="kw">as </span>usize;
+<span data-nosnippet>421</span>                M::operate_assign(<span class="kw-2">&amp;mut </span><span class="self">self</span>.blocks[<span class="number">2 </span>* (d / <span class="number">8</span>) + side][d % <span class="number">8</span>], x);
+<span data-nosnippet>422</span>            }
+<span data-nosnippet>423</span>            <span class="kw">let </span><span class="kw-2">mut </span>base = <span class="number">0</span>;
+<span data-nosnippet>424</span>            <span class="kw">let </span><span class="kw-2">mut </span>size = width;
+<span data-nosnippet>425</span>            <span class="kw">while </span>size &gt; <span class="number">0 </span>{
+<span data-nosnippet>426</span>                <span class="kw">let </span>len = <span class="number">2 </span>* (size / <span class="number">8 </span>+ <span class="number">1</span>);
+<span data-nosnippet>427</span>                <span class="kw">let </span>(lower, upper) = <span class="self">self</span>.blocks[base..].split_at_mut(len);
+<span data-nosnippet>428</span>                <span class="kw">for </span>(j, block) <span class="kw">in </span>lower.iter_mut().enumerate() {
+<span data-nosnippet>429</span>                    <span class="kw">let </span><span class="kw-2">mut </span>sum = M::unit();
+<span data-nosnippet>430</span>                    <span class="kw">for </span>x <span class="kw">in </span>block {
+<span data-nosnippet>431</span>                        <span class="kw">let </span>next = M::operate(<span class="kw-2">&amp;</span>sum, x);
+<span data-nosnippet>432</span>                        <span class="kw-2">*</span>x = sum;
+<span data-nosnippet>433</span>                        sum = next;
+<span data-nosnippet>434</span>                    }
+<span data-nosnippet>435</span>                    <span class="kw">if </span>size &gt;= <span class="number">8 </span>{
+<span data-nosnippet>436</span>                        upper[<span class="number">2 </span>* (j / <span class="number">16</span>) + j % <span class="number">2</span>][j / <span class="number">2 </span>% <span class="number">8</span>] = sum;
+<span data-nosnippet>437</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>438</span>                        total[j] = sum;
+<span data-nosnippet>439</span>                    }
+<span data-nosnippet>440</span>                }
+<span data-nosnippet>441</span>                base += len;
+<span data-nosnippet>442</span>                size /= <span class="number">8</span>;
+<span data-nosnippet>443</span>            }
+<span data-nosnippet>444</span>        }
+<span data-nosnippet>445</span>        <span class="comment">// Constant depths let the compiler unroll the table loops.
+<span data-nosnippet>446</span>        </span><span class="kw">let </span>(left, right) = <span class="kw">match </span>width.ilog2() / <span class="number">3 </span>+ <span class="number">1 </span>{
+<span data-nosnippet>447</span>            <span class="number">1 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">1</span>),
+<span data-nosnippet>448</span>            <span class="number">2 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">2</span>),
+<span data-nosnippet>449</span>            <span class="number">3 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">3</span>),
+<span data-nosnippet>450</span>            <span class="number">4 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">4</span>),
+<span data-nosnippet>451</span>            <span class="number">5 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">5</span>),
+<span data-nosnippet>452</span>            <span class="number">6 </span>=&gt; <span class="self">self</span>.cross(events, buffer, width, total, <span class="number">6</span>),
+<span data-nosnippet>453</span>            levels =&gt; <span class="self">self</span>.cross(events, buffer, width, total, levels),
+<span data-nosnippet>454</span>        };
+<span data-nosnippet>455</span>        <span class="kw">if </span>right &lt; events.len() {
+<span data-nosnippet>456</span>            buffer[right..].reverse();
+<span data-nosnippet>457</span>            <span class="self">self</span>.solve(
+<span data-nosnippet>458</span>                <span class="kw-2">&amp;mut </span>nodes[l..r],
+<span data-nosnippet>459</span>                <span class="kw">if </span>RANGE_ADD {
+<span data-nosnippet>460</span>                    <span class="kw-2">&amp;mut </span>[]
+<span data-nosnippet>461</span>                } <span class="kw">else </span>{
+<span data-nosnippet>462</span>                    <span class="kw-2">&amp;mut </span>weights[l..r]
+<span data-nosnippet>463</span>                },
+<span data-nosnippet>464</span>                <span class="kw-2">&amp;mut </span>buffer[right..],
+<span data-nosnippet>465</span>                <span class="kw-2">&amp;mut </span>events[right..],
+<span data-nosnippet>466</span>            );
+<span data-nosnippet>467</span>        }
+<span data-nosnippet>468</span>        <span class="kw">if </span>left != <span class="number">0 </span>{
+<span data-nosnippet>469</span>            remove(nodes, l, r);
+<span data-nosnippet>470</span>            <span class="kw">if </span>!RANGE_ADD {
+<span data-nosnippet>471</span>                weights.copy_within(r.., l);
+<span data-nosnippet>472</span>            }
+<span data-nosnippet>473</span>            <span class="self">self</span>.solve(
+<span data-nosnippet>474</span>                <span class="kw-2">&amp;mut </span>nodes[..n - (r - l)],
+<span data-nosnippet>475</span>                <span class="kw">if </span>RANGE_ADD {
+<span data-nosnippet>476</span>                    <span class="kw-2">&amp;mut </span>[]
+<span data-nosnippet>477</span>                } <span class="kw">else </span>{
+<span data-nosnippet>478</span>                    <span class="kw-2">&amp;mut </span>weights[..n - (r - l)]
+<span data-nosnippet>479</span>                },
+<span data-nosnippet>480</span>                <span class="kw-2">&amp;mut </span>buffer[..left],
+<span data-nosnippet>481</span>                <span class="kw-2">&amp;mut </span>events[..left],
+<span data-nosnippet>482</span>            );
+<span data-nosnippet>483</span>        }
+<span data-nosnippet>484</span>    }</code></pre></div></div></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-UnwindSafe-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="impl"><a href="#impl-UnwindSafe-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="anchor">§</a><h3 class="code-header">impl&lt;'a, M, const RANGE_ADD: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt; !<a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.UnwindSafe.html" title="trait core::panic::unwind_safe::UnwindSafe">UnwindSafe</a> for <a class="struct" href="struct.Solver.html" title="struct competitive::tree::contour_query::Solver">Solver</a>&lt;'a, M, RANGE_ADD&gt;</h3></section><section id="impl-Forget-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="impl"><a href="#impl-Forget-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="anchor">§</a><h3 class="code-header">impl&lt;'a, M, const RANGE_ADD: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.Solver.html" title="struct competitive::tree::contour_query::Solver">Solver</a>&lt;'a, M, RANGE_ADD&gt;</h3></section><section id="impl-Freeze-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="impl"><a href="#impl-Freeze-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="anchor">§</a><h3 class="code-header">impl&lt;'a, M, const RANGE_ADD: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.Solver.html" title="struct competitive::tree::contour_query::Solver">Solver</a>&lt;'a, M, RANGE_ADD&gt;<div class="where">where
+    &amp;'a mut [&lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>]: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
+    &amp;'a [&lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>]: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
+    <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a> is !null: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
+    <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
+    <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">160</a>]&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
+    <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;[&lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">8</a>]&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,</div></h3></section><section id="impl-Move-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="impl"><a href="#impl-Move-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="anchor">§</a><h3 class="code-header">impl&lt;'a, M, const RANGE_ADD: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Move.html" title="trait core::marker::Move">Move</a> for <a class="struct" href="struct.Solver.html" title="struct competitive::tree::contour_query::Solver">Solver</a>&lt;'a, M, RANGE_ADD&gt;</h3></section><section id="impl-RefUnwindSafe-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="impl"><a href="#impl-RefUnwindSafe-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="anchor">§</a><h3 class="code-header">impl&lt;'a, M, const RANGE_ADD: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a> for <a class="struct" href="struct.Solver.html" title="struct competitive::tree::contour_query::Solver">Solver</a>&lt;'a, M, RANGE_ADD&gt;<div class="where">where
+    &lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>: <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a>,</div></h3></section><section id="impl-Send-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="impl"><a href="#impl-Send-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="anchor">§</a><h3 class="code-header">impl&lt;'a, M, const RANGE_ADD: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a> for <a class="struct" href="struct.Solver.html" title="struct competitive::tree::contour_query::Solver">Solver</a>&lt;'a, M, RANGE_ADD&gt;<div class="where">where
+    &lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a>,
+    &amp;'a [&lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>]: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a>,
+    <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/raw_vec/struct.RawVecInner.html" title="struct alloc::raw_vec::RawVecInner">RawVecInner</a>: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a>,</div></h3></section><section id="impl-Sync-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="impl"><a href="#impl-Sync-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="anchor">§</a><h3 class="code-header">impl&lt;'a, M, const RANGE_ADD: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a> for <a class="struct" href="struct.Solver.html" title="struct competitive::tree::contour_query::Solver">Solver</a>&lt;'a, M, RANGE_ADD&gt;<div class="where">where
+    &lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a>,
+    <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/raw_vec/struct.RawVecInner.html" title="struct alloc::raw_vec::RawVecInner">RawVecInner</a>: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a>,</div></h3></section><section id="impl-Unpin-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="impl"><a href="#impl-Unpin-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="anchor">§</a><h3 class="code-header">impl&lt;'a, M, const RANGE_ADD: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Unpin.html" title="trait core::marker::Unpin">Unpin</a> for <a class="struct" href="struct.Solver.html" title="struct competitive::tree::contour_query::Solver">Solver</a>&lt;'a, M, RANGE_ADD&gt;<div class="where">where
+    &amp;'a mut [&lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>]: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Unpin.html" title="trait core::marker::Unpin">Unpin</a>,
+    &amp;'a [&lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>]: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Unpin.html" title="trait core::marker::Unpin">Unpin</a>,
+    <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a> is !null: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Unpin.html" title="trait core::marker::Unpin">Unpin</a>,
+    &lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Unpin.html" title="trait core::marker::Unpin">Unpin</a>,</div></h3></section><section id="impl-UnsafeUnpin-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="impl"><a href="#impl-UnsafeUnpin-for-Solver%3C'a,+M,+RANGE_ADD%3E" class="anchor">§</a><h3 class="code-header">impl&lt;'a, M, const RANGE_ADD: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a> for <a class="struct" href="struct.Solver.html" title="struct competitive::tree::contour_query::Solver">Solver</a>&lt;'a, M, RANGE_ADD&gt;<div class="where">where
+    &amp;'a mut [&lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>]: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a>,
+    &amp;'a [&lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>]: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a>,
+    <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a> is !null: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a>,
+    <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a>,
+    <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">160</a>]&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a>,
+    <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;[&lt;M as <a class="trait" href="../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>&gt;::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">8</a>]&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a>,</div></h3></section></div><h2 id="blanket-implementations" class="section-header">Blanket Implementations<a href="#blanket-implementations" class="anchor">§</a></h2><div id="blanket-implementations-list"><details class="toggle implementors-toggle"><summary><section id="impl-Any-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/any.rs.html#142">Source</a><a href="#impl-Any-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/any/trait.Any.html" title="trait core::any::Any">Any</a> for T<div class="where">where
+    T: 'static + ?<a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.type_id" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/any.rs.html#143">Source</a><a href="#method.type_id" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/any/trait.Any.html#tymethod.type_id" class="fn">type_id</a>(&amp;self) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/core/any/struct.TypeId.html" title="struct core::any::TypeId">TypeId</a></h4></section></summary><div class='docblock'>Gets the <code>TypeId</code> of <code>self</code>. <a href="https://doc.rust-lang.org/nightly/core/any/trait.Any.html#tymethod.type_id">Read more</a></div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-Borrow%3CT%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#212">Source</a><a href="#impl-Borrow%3CT%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/borrow/trait.Borrow.html" title="trait core::borrow::Borrow">Borrow</a>&lt;T&gt; for T<div class="where">where
+    T: ?<a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.borrow" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#214">Source</a><a href="#method.borrow" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.Borrow.html#tymethod.borrow" class="fn">borrow</a>(&amp;self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;T</a></h4></section></summary><div class='docblock'>Immutably borrows from an owned value. <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.Borrow.html#tymethod.borrow">Read more</a></div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-BorrowMut%3CT%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#221">Source</a><a href="#impl-BorrowMut%3CT%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/borrow/trait.BorrowMut.html" title="trait core::borrow::BorrowMut">BorrowMut</a>&lt;T&gt; for T<div class="where">where
+    T: ?<a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.borrow_mut" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#222">Source</a><a href="#method.borrow_mut" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.BorrowMut.html#tymethod.borrow_mut" class="fn">borrow_mut</a>(&amp;mut self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;mut T</a></h4></section></summary><div class='docblock'>Mutably borrows from an owned value. <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.BorrowMut.html#tymethod.borrow_mut">Read more</a></div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-From%3CT%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#787">Source</a><a href="#impl-From%3CT%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html" title="trait core::convert::From">From</a>&lt;T&gt; for T</h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.from" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#790">Source</a><a href="#method.from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html#tymethod.from" class="fn">from</a>(t: T) -&gt; T</h4></section></summary><div class="docblock"><p>Returns the argument unchanged.</p>
+</div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-Into%3CU%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#769-771">Source</a><a href="#impl-Into%3CU%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T, U&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;U&gt; for T<div class="where">where
+    U: <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html" title="trait core::convert::From">From</a>&lt;T&gt;,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.into" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#779">Source</a><a href="#method.into" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html#tymethod.into" class="fn">into</a>(self) -&gt; U</h4></section></summary><div class="docblock"><p>Calls <code>U::from(self)</code>.</p>
+<p>That is, this conversion is whatever the implementation of
+<code><a href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html" title="trait core::convert::From">From</a>&lt;T&gt; for U</code> chooses to do.</p>
+</div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-ToArrayVecScalar-for-T" class="impl"><a class="src rightside" href="../../../src/competitive/math/array_vec.rs.html#20-24">Source</a><a href="#impl-ToArrayVecScalar-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="../../math/array_vec/trait.ToArrayVecScalar.html" title="trait competitive::math::array_vec::ToArrayVecScalar">ToArrayVecScalar</a> for T</h3></section></summary><div class="impl-items"><section id="method.to_array_vec_scalar" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/math/array_vec.rs.html#21-23">Source</a><a href="#method.to_array_vec_scalar" class="anchor">§</a><h4 class="code-header">fn <a href="../../math/array_vec/trait.ToArrayVecScalar.html#tymethod.to_array_vec_scalar" class="fn">to_array_vec_scalar</a>(self) -&gt; <a class="struct" href="../../math/array_vec/struct.ArrayVecScalar.html" title="struct competitive::math::array_vec::ArrayVecScalar">ArrayVecScalar</a>&lt;T&gt;</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TryFrom%3CU%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#814-816">Source</a><a href="#impl-TryFrom%3CU%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T, U&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;U&gt; for T<div class="where">where
+    U: <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;T&gt;,</div></h3></section></summary><div class="impl-items"><details class="toggle" open><summary><section id="associatedtype.Error" class="associatedtype trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#818">Source</a><a href="#associatedtype.Error" class="anchor">§</a><h4 class="code-header">type <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#associatedtype.Error" class="associatedtype">Error</a> = <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.never.html">!</a></h4></section></summary><div class='docblock'>The type returned in the event of a conversion error.</div></details><details class="toggle method-toggle" open><summary><section id="method.try_from" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#821">Source</a><a href="#method.try_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#tymethod.try_from" class="fn">try_from</a>(value: U) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;T, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.never.html">!</a>&gt;</h4></section></summary><div class='docblock'>Performs the conversion.</div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TryInto%3CU%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#798-800">Source</a><a href="#impl-TryInto%3CU%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T, U&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryInto.html" title="trait core::convert::TryInto">TryInto</a>&lt;U&gt; for T<div class="where">where
+    U: <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;T&gt;,</div></h3></section></summary><div class="impl-items"><details class="toggle" open><summary><section id="associatedtype.Error-1" class="associatedtype trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#802">Source</a><a href="#associatedtype.Error-1" class="anchor">§</a><h4 class="code-header">type <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryInto.html#associatedtype.Error" class="associatedtype">Error</a> = &lt;U as <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;T&gt;&gt;::<a class="associatedtype" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#associatedtype.Error" title="type core::convert::TryFrom::Error">Error</a></h4></section></summary><div class='docblock'>The type returned in the event of a conversion error.</div></details><details class="toggle method-toggle" open><summary><section id="method.try_into" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#805">Source</a><a href="#method.try_into" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryInto.html#tymethod.try_into" class="fn">try_into</a>(self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;U, &lt;U as <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;T&gt;&gt;::<a class="associatedtype" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#associatedtype.Error" title="type core::convert::TryFrom::Error">Error</a>&gt;</h4></section></summary><div class='docblock'>Performs the conversion.</div></details></div></details></div></section></div></main></body></html>

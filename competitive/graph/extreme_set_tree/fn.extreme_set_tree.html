@@ -83,18 +83,14 @@
 A set is extreme if every proper nonempty subset has a strictly larger boundary.
 Leaves 0..n represent single vertices. The root (all vertices) is always included.
 Returns each nonroot node’s parent and each node’s boundary weight. Parents follow children.</p>
-</div></details><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/competitive/graph/dynamic_star_minimum_cut.rs.html#14&#34;,&#34;line 14&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/dynamic_star_minimum_cut.rs (<a href="../../../src/competitive/graph/dynamic_star_minimum_cut.rs.html#14">line 14</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>12</span>    <span class="kw">pub fn </span>new(star: Vec&lt;u64&gt;, edges: <span class="kw">impl </span>IntoIterator&lt;Item = (usize, usize, u64)&gt;) -&gt; <span class="self">Self </span>{
+</div></details><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[2,2],&#34;../../../src/competitive/graph/dynamic_star_minimum_cut.rs.html#14&#34;,&#34;line 14&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/dynamic_star_minimum_cut.rs (<a href="../../../src/competitive/graph/dynamic_star_minimum_cut.rs.html#14">line 14</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>12</span>    <span class="kw">pub fn </span>new(star: Vec&lt;u64&gt;, edges: <span class="kw">impl </span>IntoIterator&lt;Item = (usize, usize, u64)&gt;) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>13</span>        <span class="kw">let </span>n = star.len();
 <span data-nosnippet>14</span>        <span class="kw">let </span>(parent, boundary) = <span class="highlight focus">extreme_set_tree</span>(n, edges);
 <span data-nosnippet>15</span>        <span class="kw">let </span>root = parent.len();
-<span data-nosnippet>16</span>        <span class="kw">let </span>graph =
-<span data-nosnippet>17</span>            UndirectedSparseGraph::from_edges(root + <span class="number">1</span>, parent.into_iter().enumerate().collect());
-<span data-nosnippet>18</span>        <span class="kw">let </span>vertices = boundary
-<span data-nosnippet>19</span>            .into_iter()
-<span data-nosnippet>20</span>            .zip(star.into_iter().chain(std::iter::repeat(<span class="number">0</span>)))
-<span data-nosnippet>21</span>            .collect();
-<span data-nosnippet>22</span>        <span class="kw">let </span>cuts = graph
-<span data-nosnippet>23</span>            .static_top_tree(root)
-<span data-nosnippet>24</span>            .into_dp(vertices, <span class="macro">vec!</span>[(); root]);
-<span data-nosnippet>25</span>        <span class="self">Self </span>{ n, cuts }
-<span data-nosnippet>26</span>    }</code></pre></div></div></div></section></div></main></body></html>
+<span data-nosnippet>16</span>        <span class="kw">let </span>tree = StaticTopTree::from_edges(root + <span class="number">1</span>, root, parent.into_iter().enumerate());
+<span data-nosnippet>17</span>        <span class="kw">let </span>vertices = boundary
+<span data-nosnippet>18</span>            .into_iter()
+<span data-nosnippet>19</span>            .zip(star.into_iter().chain(std::iter::repeat(<span class="number">0</span>)));
+<span data-nosnippet>20</span>        <span class="kw">let </span>cuts = tree.dp(vertices, std::iter::repeat_n((), root));
+<span data-nosnippet>21</span>        <span class="self">Self </span>{ n, cuts }
+<span data-nosnippet>22</span>    }</code></pre></div></div></div></section></div></main></body></html>

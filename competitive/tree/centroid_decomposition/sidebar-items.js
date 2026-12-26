@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["ContourComponent"],"struct":["CentroidSplit","ContourInfo","ContourQueryPointAdd","ContourQueryRange","RootedTree"]};
+window.SIDEBAR_ITEMS = {"struct":["CentroidBranch","CentroidDecomposition","Node"]};

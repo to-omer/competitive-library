@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["CommonIntervalKind"],"fn":["common_interval_decomposition","interval_merges"],"struct":["CommonInterval"]};

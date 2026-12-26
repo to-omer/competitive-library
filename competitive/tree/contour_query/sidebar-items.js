@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["LOCAL","SMALL"],"enum":["ContourAddQuery","ContourFoldQuery"],"fn":["remove","split"],"struct":["ContourInfo","ContourQueryPointAdd","ContourQueryRange","Event","Node","RangeBuilder","Solver"]};

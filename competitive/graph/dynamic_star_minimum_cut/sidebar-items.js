@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["CutCluster","CutPath","DynamicStarMinimumCut"]};
+window.SIDEBAR_ITEMS = {"struct":["CutCluster","DynamicStarMinimumCut"]};

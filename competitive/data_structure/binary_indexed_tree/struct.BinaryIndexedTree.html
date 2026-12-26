@@ -111,7 +111,31 @@
 <span data-nosnippet>40</span>            }
 <span data-nosnippet>41</span>        }
 <span data-nosnippet>42</span>    }
-<span data-nosnippet>43</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[20,20],&#34;../../../src/competitive/geometry/orthogonal_intersections.rs.html#24&#34;,&#34;line 24&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/orthogonal_intersections.rs (<a href="../../../src/competitive/geometry/orthogonal_intersections.rs.html#24">line 24</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>4</span><span class="kw">pub fn </span>count_orthogonal_intersections&lt;T&gt;(
+<span data-nosnippet>43</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#50&#34;,&#34;line 50&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_get_range_contour_add_on_tree.rs (<a href="../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#50">line 50</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>42</span><span class="kw">pub fn </span>vertex_get_range_contour_add_on_tree_online(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>43</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>44</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n],
+<span data-nosnippet>45</span>        (tree, <span class="kw">_</span>): @XorLinkedRootedTreeScanner::&lt;BoundedInt&lt;usize, <span class="number">99_999</span>&gt;, ()&gt;::new(n, <span class="number">0</span>)
+<span data-nosnippet>46</span>            .with_parent().with_xor_bottom_up_order());
+<span data-nosnippet>47</span>    <span class="kw">let </span>cq = tree.contour_query_range();
+<span data-nosnippet>48</span>    <span class="kw">let </span><span class="kw-2">mut </span>bits: Vec&lt;BinaryIndexedTree&lt;AdditiveOperation&lt;<span class="kw">_</span>&gt;&gt;&gt; = cq
+<span data-nosnippet>49</span>        .component_sizes()
+<span data-nosnippet>50</span>        .map(|n| <span class="highlight focus">BinaryIndexedTree::new</span>(n + <span class="number">1</span>))
+<span data-nosnippet>51</span>        .collect();
+<span data-nosnippet>52</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>53</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>54</span>        <span class="kw">match </span>query {
+<span data-nosnippet>55</span>            Query::Add { v, l, r, x } =&gt; cq.for_each_contour_range(v, l, r, |c, start, end| {
+<span data-nosnippet>56</span>                bits[c].update(start, x);
+<span data-nosnippet>57</span>                bits[c].update(end, -x);
+<span data-nosnippet>58</span>            }),
+<span data-nosnippet>59</span>            Query::Get { v } =&gt; {
+<span data-nosnippet>60</span>                <span class="kw">let </span><span class="kw-2">mut </span>ans = a[v];
+<span data-nosnippet>61</span>                cq.for_each_index(v, |c, i| ans += bits[c].accumulate(i));
+<span data-nosnippet>62</span>                <span class="macro">pp!</span>(ans);
+<span data-nosnippet>63</span>            }
+<span data-nosnippet>64</span>        }
+<span data-nosnippet>65</span>    }
+<span data-nosnippet>66</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[20,20],&#34;../../../src/competitive/geometry/orthogonal_intersections.rs.html#24&#34;,&#34;line 24&#34;]]"><div class="scraped-example-title">crates/competitive/src/geometry/orthogonal_intersections.rs (<a href="../../../src/competitive/geometry/orthogonal_intersections.rs.html#24">line 24</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>4</span><span class="kw">pub fn </span>count_orthogonal_intersections&lt;T&gt;(
 <span data-nosnippet>5</span>    segments: <span class="kw">impl </span>IntoIterator&lt;Item = LineSegment&lt;T&gt;&gt;,
 <span data-nosnippet>6</span>) -&gt; usize
 <span data-nosnippet>7</span><span class="kw">where
@@ -143,35 +167,7 @@
 <span data-nosnippet>33</span>        }
 <span data-nosnippet>34</span>    }
 <span data-nosnippet>35</span>    count
-<span data-nosnippet>36</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[6,6],&#34;../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#24&#34;,&#34;line 24&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_get_range_contour_add_on_tree.rs (<a href="../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#24">line 24</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>18</span><span class="kw">pub fn </span>vertex_get_range_contour_add_on_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>19</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>20</span>    <span class="macro">sc!</span>(n, q, <span class="kw-2">mut </span>a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], (graph, <span class="kw">_</span>): @TreeGraphScanner::&lt;BoundedInt&lt;usize, <span class="number">99_999</span>&gt;, ()&gt;::new(n));
-<span data-nosnippet>21</span>    <span class="kw">let </span>cq = graph.contour_query_range();
-<span data-nosnippet>22</span>    <span class="kw">let </span><span class="kw-2">mut </span>bits: Vec&lt;BinaryIndexedTree&lt;AdditiveOperation&lt;<span class="kw">_</span>&gt;&gt;&gt; = cq
-<span data-nosnippet>23</span>        .component_sizes()
-<span data-nosnippet>24</span>        .map(|n| <span class="highlight focus">BinaryIndexedTree::new</span>(n + <span class="number">1</span>))
-<span data-nosnippet>25</span>        .collect();
-<span data-nosnippet>26</span>
-<span data-nosnippet>27</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>28</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>29</span>        <span class="kw">match </span>query {
-<span data-nosnippet>30</span>            Query::Add { v, l, r, x } =&gt; {
-<span data-nosnippet>31</span>                cq.for_each_contour_range(v, l, r, |c, start, end| {
-<span data-nosnippet>32</span>                    bits[c].update(start, x);
-<span data-nosnippet>33</span>                    bits[c].update(end, -x);
-<span data-nosnippet>34</span>                });
-<span data-nosnippet>35</span>                <span class="kw">if </span>l == <span class="number">0 </span>&amp;&amp; <span class="number">0 </span>&lt; r {
-<span data-nosnippet>36</span>                    a[v] += x;
-<span data-nosnippet>37</span>                }
-<span data-nosnippet>38</span>            }
-<span data-nosnippet>39</span>            Query::Get { v } =&gt; {
-<span data-nosnippet>40</span>                <span class="kw">let </span><span class="kw-2">mut </span>ans = a[v];
-<span data-nosnippet>41</span>                cq.for_each_index(v, |c, i| ans += bits[c].accumulate(i));
-<span data-nosnippet>42</span>                <span class="macro">pp!</span>(ans);
-<span data-nosnippet>43</span>            }
-<span data-nosnippet>44</span>        }
-<span data-nosnippet>45</span>    }
-<span data-nosnippet>46</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[17,17],&#34;../../../src/competitive/data_structure/range_fold_with_upper_bound.rs.html#51&#34;,&#34;line 51&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/range_fold_with_upper_bound.rs (<a href="../../../src/competitive/data_structure/range_fold_with_upper_bound.rs.html#51">line 51</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>34</span>    <span class="kw">pub fn </span>execute(<span class="self">self</span>) -&gt; Vec&lt;M::T&gt; {
+<span data-nosnippet>36</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[17,17],&#34;../../../src/competitive/data_structure/range_fold_with_upper_bound.rs.html#51&#34;,&#34;line 51&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/range_fold_with_upper_bound.rs (<a href="../../../src/competitive/data_structure/range_fold_with_upper_bound.rs.html#51">line 51</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>34</span>    <span class="kw">pub fn </span>execute(<span class="self">self</span>) -&gt; Vec&lt;M::T&gt; {
 <span data-nosnippet>35</span>        <span class="kw">let </span><span class="kw-2">mut </span>values: Vec&lt;<span class="kw">_</span>&gt; = <span class="self">self
 <span data-nosnippet>36</span>            </span>.keys
 <span data-nosnippet>37</span>            .iter()
@@ -271,27 +267,7 @@
 <span data-nosnippet>1466</span>            wavelet_matrix: <span class="self">self</span>,
 <span data-nosnippet>1467</span>            bits,
 <span data-nosnippet>1468</span>        }
-<span data-nosnippet>1469</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[15,15],&#34;../../../src/competitive/tree/centroid_decomposition.rs.html#208&#34;,&#34;line 208&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/centroid_decomposition.rs (<a href="../../../src/competitive/tree/centroid_decomposition.rs.html#208">line 208</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>193</span>    <span class="kw">pub fn </span>build_point_add&lt;M: AbelianGroup&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, values: <span class="kw-2">&amp;</span>[M::T]) -&gt; ContourQueryPointAdd&lt;<span class="lifetime">'_</span>, M&gt; {
-<span data-nosnippet>194</span>        <span class="macro">assert_eq!</span>(values.len() + <span class="number">1</span>, <span class="self">self</span>.info_indptr.len());
-<span data-nosnippet>195</span>        <span class="kw">let </span><span class="kw-2">mut </span>components: Vec&lt;<span class="kw">_</span>&gt; = <span class="self">self</span>.component_sizes().map(|n| <span class="macro">vec!</span>[M::unit(); n]).collect();
-<span data-nosnippet>196</span>        <span class="kw">for </span>(v, value) <span class="kw">in </span>values.iter().enumerate() {
-<span data-nosnippet>197</span>            <span class="self">self</span>.for_each_index(v, |c, i| M::operate_assign(<span class="kw-2">&amp;mut </span>components[c][i], value));
-<span data-nosnippet>198</span>        }
-<span data-nosnippet>199</span>        ContourQueryPointAdd {
-<span data-nosnippet>200</span>            geometry: <span class="self">self</span>,
-<span data-nosnippet>201</span>            values: values.to_vec(),
-<span data-nosnippet>202</span>            components: components
-<span data-nosnippet>203</span>                .into_iter()
-<span data-nosnippet>204</span>                .map(|values| {
-<span data-nosnippet>205</span>                    <span class="kw">if </span>values.len() &lt;= <span class="number">32 </span>{
-<span data-nosnippet>206</span>                        ContourComponent::Values(values)
-<span data-nosnippet>207</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>208</span>                        ContourComponent::Bit(<span class="highlight focus">BinaryIndexedTree::from_slice</span>(<span class="kw-2">&amp;</span>values))
-<span data-nosnippet>209</span>                    }
-<span data-nosnippet>210</span>                })
-<span data-nosnippet>211</span>                .collect(),
-<span data-nosnippet>212</span>        }
-<span data-nosnippet>213</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[12,12],&#34;../../../src/library_checker/tree/vertex_add_path_sum.rs.html#39&#34;,&#34;line 39&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/vertex_add_path_sum.rs.html#39">line 39</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>27</span><span class="kw">pub fn </span>vertex_add_path_sum(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>1469</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[12,12],&#34;../../../src/library_checker/tree/vertex_add_path_sum.rs.html#39&#34;,&#34;line 39&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/vertex_add_path_sum.rs.html#39">line 39</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>27</span><span class="kw">pub fn </span>vertex_add_path_sum(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>28</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>29</span>    <span class="macro">sc!</span>(n, q, <span class="kw-2">mut </span>a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n],
 <span data-nosnippet>30</span>        (tree, <span class="kw">_</span>): @XorLinkedRootedTreeScanner::&lt;BoundedInt&lt;usize, <span class="number">499_999</span>&gt;, ()&gt;::new(n, <span class="number">0</span>)
@@ -527,35 +503,31 @@
 <span data-nosnippet>40</span>            }
 <span data-nosnippet>41</span>        }
 <span data-nosnippet>42</span>    }
-<span data-nosnippet>43</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[23,23],&#34;../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#41&#34;,&#34;line 41&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_get_range_contour_add_on_tree.rs (<a href="../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#41">line 41</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>18</span><span class="kw">pub fn </span>vertex_get_range_contour_add_on_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>19</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>20</span>    <span class="macro">sc!</span>(n, q, <span class="kw-2">mut </span>a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], (graph, <span class="kw">_</span>): @TreeGraphScanner::&lt;BoundedInt&lt;usize, <span class="number">99_999</span>&gt;, ()&gt;::new(n));
-<span data-nosnippet>21</span>    <span class="kw">let </span>cq = graph.contour_query_range();
-<span data-nosnippet>22</span>    <span class="kw">let </span><span class="kw-2">mut </span>bits: Vec&lt;BinaryIndexedTree&lt;AdditiveOperation&lt;<span class="kw">_</span>&gt;&gt;&gt; = cq
-<span data-nosnippet>23</span>        .component_sizes()
-<span data-nosnippet>24</span>        .map(|n| BinaryIndexedTree::new(n + <span class="number">1</span>))
-<span data-nosnippet>25</span>        .collect();
-<span data-nosnippet>26</span>
-<span data-nosnippet>27</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>28</span>        <span class="macro">sc!</span>(query: Query);
-<span data-nosnippet>29</span>        <span class="kw">match </span>query {
-<span data-nosnippet>30</span>            Query::Add { v, l, r, x } =&gt; {
-<span data-nosnippet>31</span>                cq.for_each_contour_range(v, l, r, |c, start, end| {
-<span data-nosnippet>32</span>                    bits[c].update(start, x);
-<span data-nosnippet>33</span>                    bits[c].update(end, -x);
-<span data-nosnippet>34</span>                });
-<span data-nosnippet>35</span>                <span class="kw">if </span>l == <span class="number">0 </span>&amp;&amp; <span class="number">0 </span>&lt; r {
-<span data-nosnippet>36</span>                    a[v] += x;
-<span data-nosnippet>37</span>                }
-<span data-nosnippet>38</span>            }
-<span data-nosnippet>39</span>            Query::Get { v } =&gt; {
-<span data-nosnippet>40</span>                <span class="kw">let </span><span class="kw-2">mut </span>ans = a[v];
-<span data-nosnippet>41</span>                cq.for_each_index(v, |c, i| ans += bits[c].<span class="highlight focus">accumulate</span>(i));
-<span data-nosnippet>42</span>                <span class="macro">pp!</span>(ans);
-<span data-nosnippet>43</span>            }
-<span data-nosnippet>44</span>        }
-<span data-nosnippet>45</span>    }
-<span data-nosnippet>46</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[25,25],&#34;../../../src/library_checker/tree/vertex_add_path_sum.rs.html#52&#34;,&#34;line 52&#34;],[[25,25],&#34;../../../src/library_checker/tree/vertex_add_path_sum.rs.html#52&#34;,&#34;line 52&#34;],[[26,26],&#34;../../../src/library_checker/tree/vertex_add_path_sum.rs.html#53&#34;,&#34;line 53&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/vertex_add_path_sum.rs.html#52">line 52</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>27</span><span class="kw">pub fn </span>vertex_add_path_sum(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>43</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[19,19],&#34;../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#61&#34;,&#34;line 61&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_get_range_contour_add_on_tree.rs (<a href="../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#61">line 61</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>42</span><span class="kw">pub fn </span>vertex_get_range_contour_add_on_tree_online(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>43</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>44</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n],
+<span data-nosnippet>45</span>        (tree, <span class="kw">_</span>): @XorLinkedRootedTreeScanner::&lt;BoundedInt&lt;usize, <span class="number">99_999</span>&gt;, ()&gt;::new(n, <span class="number">0</span>)
+<span data-nosnippet>46</span>            .with_parent().with_xor_bottom_up_order());
+<span data-nosnippet>47</span>    <span class="kw">let </span>cq = tree.contour_query_range();
+<span data-nosnippet>48</span>    <span class="kw">let </span><span class="kw-2">mut </span>bits: Vec&lt;BinaryIndexedTree&lt;AdditiveOperation&lt;<span class="kw">_</span>&gt;&gt;&gt; = cq
+<span data-nosnippet>49</span>        .component_sizes()
+<span data-nosnippet>50</span>        .map(|n| BinaryIndexedTree::new(n + <span class="number">1</span>))
+<span data-nosnippet>51</span>        .collect();
+<span data-nosnippet>52</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>53</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>54</span>        <span class="kw">match </span>query {
+<span data-nosnippet>55</span>            Query::Add { v, l, r, x } =&gt; cq.for_each_contour_range(v, l, r, |c, start, end| {
+<span data-nosnippet>56</span>                bits[c].update(start, x);
+<span data-nosnippet>57</span>                bits[c].update(end, -x);
+<span data-nosnippet>58</span>            }),
+<span data-nosnippet>59</span>            Query::Get { v } =&gt; {
+<span data-nosnippet>60</span>                <span class="kw">let </span><span class="kw-2">mut </span>ans = a[v];
+<span data-nosnippet>61</span>                cq.for_each_index(v, |c, i| ans += bits[c].<span class="highlight focus">accumulate</span>(i));
+<span data-nosnippet>62</span>                <span class="macro">pp!</span>(ans);
+<span data-nosnippet>63</span>            }
+<span data-nosnippet>64</span>        }
+<span data-nosnippet>65</span>    }
+<span data-nosnippet>66</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[25,25],&#34;../../../src/library_checker/tree/vertex_add_path_sum.rs.html#52&#34;,&#34;line 52&#34;],[[25,25],&#34;../../../src/library_checker/tree/vertex_add_path_sum.rs.html#52&#34;,&#34;line 52&#34;],[[26,26],&#34;../../../src/library_checker/tree/vertex_add_path_sum.rs.html#53&#34;,&#34;line 53&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_add_path_sum.rs (<a href="../../../src/library_checker/tree/vertex_add_path_sum.rs.html#52">line 52</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>27</span><span class="kw">pub fn </span>vertex_add_path_sum(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>28</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>29</span>    <span class="macro">sc!</span>(n, q, <span class="kw-2">mut </span>a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n],
 <span data-nosnippet>30</span>        (tree, <span class="kw">_</span>): @XorLinkedRootedTreeScanner::&lt;BoundedInt&lt;usize, <span class="number">499_999</span>&gt;, ()&gt;::new(n, <span class="number">0</span>)
@@ -720,14 +692,7 @@
 <span data-nosnippet>256</span>        <span class="macro">assert!</span>(<span class="self">self</span>.data[i] &amp; (<span class="number">1 </span>&lt;&lt; j) != <span class="number">0</span>);
 <span data-nosnippet>257</span>        <span class="self">self</span>.data[i] &amp;= !(<span class="number">1 </span>&lt;&lt; j);
 <span data-nosnippet>258</span>        <span class="self">self</span>.bit.<span class="highlight">update</span>(i, -<span class="number">1</span>);
-<span data-nosnippet>259</span>    }</code></pre></div></div><div class="scraped-example expanded" data-locs="[[[5,5],&#34;../../../src/competitive/tree/centroid_decomposition.rs.html#285&#34;,&#34;line 285&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/centroid_decomposition.rs (<a href="../../../src/competitive/tree/centroid_decomposition.rs.html#285">line 285</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>280</span>    <span class="kw">pub fn </span>update(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, value: M::T) {
-<span data-nosnippet>281</span>        M::operate_assign(<span class="kw-2">&amp;mut </span><span class="self">self</span>.values[v], <span class="kw-2">&amp;</span>value);
-<span data-nosnippet>282</span>        <span class="self">self</span>.geometry
-<span data-nosnippet>283</span>            .for_each_index(v, |c, i| <span class="kw">match </span><span class="kw-2">&amp;mut </span><span class="self">self</span>.components[c] {
-<span data-nosnippet>284</span>                ContourComponent::Values(values) =&gt; M::operate_assign(<span class="kw-2">&amp;mut </span>values[i], <span class="kw-2">&amp;</span>value),
-<span data-nosnippet>285</span>                ContourComponent::Bit(bit) =&gt; bit.<span class="highlight focus">update</span>(i, value.clone()),
-<span data-nosnippet>286</span>            });
-<span data-nosnippet>287</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/library_checker/data_structure/point_add_range_sum.rs.html#30&#34;,&#34;line 30&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/point_add_range_sum.rs (<a href="../../../src/library_checker/data_structure/point_add_range_sum.rs.html#30">line 30</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>22</span><span class="kw">pub fn </span>point_add_range_sum_binary_indexed_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>259</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/library_checker/data_structure/point_add_range_sum.rs.html#30&#34;,&#34;line 30&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/point_add_range_sum.rs (<a href="../../../src/library_checker/data_structure/point_add_range_sum.rs.html#30">line 30</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>22</span><span class="kw">pub fn </span>point_add_range_sum_binary_indexed_tree(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>23</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>24</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n]);
 <span data-nosnippet>25</span>    <span class="kw">let </span><span class="kw-2">mut </span>bit = BinaryIndexedTree::&lt;AdditiveOperation&lt;<span class="kw">_</span>&gt;&gt;::from_slice(<span class="kw-2">&amp;</span>a);
@@ -779,7 +744,31 @@
 <span data-nosnippet>40</span>            }
 <span data-nosnippet>41</span>        }
 <span data-nosnippet>42</span>    }
-<span data-nosnippet>43</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../src/competitive/geometry/orthogonal_intersections.rs.html#32">crates/competitive/src/geometry/orthogonal_intersections.rs</a></li><li><a href="../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#32">crates/library_checker/src/tree/vertex_get_range_contour_add_on_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/range_fold_with_upper_bound.rs.html#57">crates/competitive/src/data_structure/range_fold_with_upper_bound.rs</a></li><li><a href="../../../src/library_checker/tree/vertex_add_path_sum.rs.html#46">crates/library_checker/src/tree/vertex_add_path_sum.rs</a></li><li><a href="../../../src/competitive/geometry/manhattan.rs.html#48">crates/competitive/src/geometry/manhattan.rs</a></li><li><a href="../../../src/competitive/geometry/range_closest_pair.rs.html#49">crates/competitive/src/geometry/range_closest_pair.rs</a></li><li><a href="../../../src/competitive/data_structure/range_minimum_subset_size.rs.html#139">crates/competitive/src/data_structure/range_minimum_subset_size.rs</a></li><li><a href="../../../src/competitive/geometry/static_rectangle_add_rectangle_sum.rs.html#99">crates/competitive/src/geometry/static_rectangle_add_rectangle_sum.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.update_while" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#82-89">Source</a><h4 class="code-header">pub fn <a href="#method.update_while" class="fn">update_while</a>(
+<span data-nosnippet>43</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[14,14],&#34;../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#56&#34;,&#34;line 56&#34;],[[15,15],&#34;../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#57&#34;,&#34;line 57&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_get_range_contour_add_on_tree.rs (<a href="../../../src/library_checker/tree/vertex_get_range_contour_add_on_tree.rs.html#56">line 56</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>42</span><span class="kw">pub fn </span>vertex_get_range_contour_add_on_tree_online(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>43</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>44</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n],
+<span data-nosnippet>45</span>        (tree, <span class="kw">_</span>): @XorLinkedRootedTreeScanner::&lt;BoundedInt&lt;usize, <span class="number">99_999</span>&gt;, ()&gt;::new(n, <span class="number">0</span>)
+<span data-nosnippet>46</span>            .with_parent().with_xor_bottom_up_order());
+<span data-nosnippet>47</span>    <span class="kw">let </span>cq = tree.contour_query_range();
+<span data-nosnippet>48</span>    <span class="kw">let </span><span class="kw-2">mut </span>bits: Vec&lt;BinaryIndexedTree&lt;AdditiveOperation&lt;<span class="kw">_</span>&gt;&gt;&gt; = cq
+<span data-nosnippet>49</span>        .component_sizes()
+<span data-nosnippet>50</span>        .map(|n| BinaryIndexedTree::new(n + <span class="number">1</span>))
+<span data-nosnippet>51</span>        .collect();
+<span data-nosnippet>52</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>53</span>        <span class="macro">sc!</span>(query: Query);
+<span data-nosnippet>54</span>        <span class="kw">match </span>query {
+<span data-nosnippet>55</span>            Query::Add { v, l, r, x } =&gt; cq.for_each_contour_range(v, l, r, |c, start, end| {
+<span data-nosnippet>56</span>                bits[c].<span class="highlight focus">update</span>(start, x);
+<span data-nosnippet>57</span>                bits[c].<span class="highlight">update</span>(end, -x);
+<span data-nosnippet>58</span>            }),
+<span data-nosnippet>59</span>            Query::Get { v } =&gt; {
+<span data-nosnippet>60</span>                <span class="kw">let </span><span class="kw-2">mut </span>ans = a[v];
+<span data-nosnippet>61</span>                cq.for_each_index(v, |c, i| ans += bits[c].accumulate(i));
+<span data-nosnippet>62</span>                <span class="macro">pp!</span>(ans);
+<span data-nosnippet>63</span>            }
+<span data-nosnippet>64</span>        }
+<span data-nosnippet>65</span>    }
+<span data-nosnippet>66</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../src/competitive/geometry/orthogonal_intersections.rs.html#32">crates/competitive/src/geometry/orthogonal_intersections.rs</a></li><li><a href="../../../src/competitive/data_structure/range_fold_with_upper_bound.rs.html#57">crates/competitive/src/data_structure/range_fold_with_upper_bound.rs</a></li><li><a href="../../../src/library_checker/tree/vertex_add_path_sum.rs.html#46">crates/library_checker/src/tree/vertex_add_path_sum.rs</a></li><li><a href="../../../src/competitive/geometry/manhattan.rs.html#48">crates/competitive/src/geometry/manhattan.rs</a></li><li><a href="../../../src/competitive/geometry/range_closest_pair.rs.html#49">crates/competitive/src/geometry/range_closest_pair.rs</a></li><li><a href="../../../src/competitive/data_structure/range_minimum_subset_size.rs.html#139">crates/competitive/src/data_structure/range_minimum_subset_size.rs</a></li><li><a href="../../../src/competitive/geometry/static_rectangle_add_rectangle_sum.rs.html#99">crates/competitive/src/geometry/static_rectangle_add_rectangle_sum.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.update_while" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#82-89">Source</a><h4 class="code-header">pub fn <a href="#method.update_while" class="fn">update_while</a>(
     &amp;mut self,
     k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     x: M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>,
@@ -1075,30 +1064,7 @@ The update must leave this node and all its ancestors unchanged.</p>
 <span data-nosnippet>1565</span>            }
 <span data-nosnippet>1566</span>        }
 <span data-nosnippet>1567</span>        result
-<span data-nosnippet>1568</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[18,18],&#34;../../../src/competitive/tree/centroid_decomposition.rs.html#307&#34;,&#34;line 307&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/centroid_decomposition.rs (<a href="../../../src/competitive/tree/centroid_decomposition.rs.html#307">line 307</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>289</span>    <span class="kw">pub fn </span>fold(<span class="kw-2">&amp;</span><span class="self">self</span>, v: usize, l: usize, r: usize) -&gt; M::T {
-<span data-nosnippet>290</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="kw">if </span>l == <span class="number">0 </span>&amp;&amp; r != <span class="number">0 </span>{
-<span data-nosnippet>291</span>            <span class="self">self</span>.values[v].clone()
-<span data-nosnippet>292</span>        } <span class="kw">else </span>{
-<span data-nosnippet>293</span>            M::unit()
-<span data-nosnippet>294</span>        };
-<span data-nosnippet>295</span>        <span class="self">self</span>.geometry.for_each_contour_range(
-<span data-nosnippet>296</span>            v,
-<span data-nosnippet>297</span>            l,
-<span data-nosnippet>298</span>            r,
-<span data-nosnippet>299</span>            <span class="attr">#[inline(always)]
-<span data-nosnippet>300</span>            </span>|c, start, end| <span class="kw">match </span><span class="kw-2">&amp;</span><span class="self">self</span>.components[c] {
-<span data-nosnippet>301</span>                ContourComponent::Values(values) =&gt; {
-<span data-nosnippet>302</span>                    <span class="kw">for </span>value <span class="kw">in </span><span class="kw-2">&amp;</span>values[start..end] {
-<span data-nosnippet>303</span>                        M::operate_assign(<span class="kw-2">&amp;mut </span>result, value);
-<span data-nosnippet>304</span>                    }
-<span data-nosnippet>305</span>                }
-<span data-nosnippet>306</span>                ContourComponent::Bit(bit) =&gt; {
-<span data-nosnippet>307</span>                    M::operate_assign(<span class="kw-2">&amp;mut </span>result, <span class="kw-2">&amp;</span>bit.<span class="highlight focus">fold_abelian</span>(start, end))
-<span data-nosnippet>308</span>                }
-<span data-nosnippet>309</span>            },
-<span data-nosnippet>310</span>        );
-<span data-nosnippet>311</span>        result
-<span data-nosnippet>312</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.get" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#143-145">Source</a><h4 class="code-header">pub fn <a href="#method.get" class="fn">get</a>(&amp;self, k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; G::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-8"><a href="#scraped-examples-8">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/binary_indexed_tree.rs.html#148&#34;,&#34;line 148&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/binary_indexed_tree.rs (<a href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#148">line 148</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>147</span>    <span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, x: G::T) {
+<span data-nosnippet>1568</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.get" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#143-145">Source</a><h4 class="code-header">pub fn <a href="#method.get" class="fn">get</a>(&amp;self, k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; G::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-8"><a href="#scraped-examples-8">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/binary_indexed_tree.rs.html#148&#34;,&#34;line 148&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/binary_indexed_tree.rs (<a href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#148">line 148</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>147</span>    <span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, x: G::T) {
 <span data-nosnippet>148</span>        <span class="self">self</span>.update(k, G::operate(<span class="kw-2">&amp;</span>G::inverse(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="highlight focus">get</span>(k)), <span class="kw-2">&amp;</span>x));
 <span data-nosnippet>149</span>    }</code></pre></div></div></div></details><section id="method.set" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#147-149">Source</a><h4 class="code-header">pub fn <a href="#method.set" class="fn">set</a>(&amp;mut self, k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, x: G::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>)</h4></section></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-BinaryIndexedTree%3CM%3E" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#12-22">Source</a><a href="#impl-Clone-for-BinaryIndexedTree%3CM%3E" class="anchor">§</a><h3 class="code-header">impl&lt;M&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.BinaryIndexedTree.html" title="struct competitive::data_structure::binary_indexed_tree::BinaryIndexedTree">BinaryIndexedTree</a>&lt;M&gt;<div class="where">where
     M: <a class="trait" href="../../algebra/trait.Monoid.html" title="trait competitive::algebra::Monoid">Monoid</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#16-21">Source</a><a href="#method.clone" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone" class="fn">clone</a>(&amp;self) -&gt; Self</h4></section></summary><div class='docblock'>Returns a duplicate of the value. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_from" class="method trait-impl"><span class="rightside"><span class="since" title="Stable since Rust version 1.0.0, const unstable">1.0.0 (const: <a href="https://github.com/rust-lang/rust/issues/142757" title="Tracking issue for const_clone">unstable</a>)</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#245-247">Source</a></span><a href="#method.clone_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from" class="fn">clone_from</a>(&amp;mut self, source: &amp;Self)</h4></section></summary><div class='docblock'>Performs copy-assignment from <code>source</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from">Read more</a></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-Debug-for-BinaryIndexedTree%3CM%3E" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#24-34">Source</a><a href="#impl-Debug-for-BinaryIndexedTree%3CM%3E" class="anchor">§</a><h3 class="code-header">impl&lt;M&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html" title="trait core::fmt::Debug">Debug</a> for <a class="struct" href="struct.BinaryIndexedTree.html" title="struct competitive::data_structure::binary_indexed_tree::BinaryIndexedTree">BinaryIndexedTree</a>&lt;M&gt;<div class="where">where

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Slot"],"fn":["assume_init_vec","bit_ceil","pop_bucket","rooted_children"],"struct":["InnerNode","InnerValue","Node","RootedInfo","StaticTopTree","StaticTopTreeDataBuilder","StaticTopTreeDp","VertexLinks"],"trait":["Cluster","MonoidCluster"]};
+window.SIDEBAR_ITEMS = {"constant":["NONE"],"struct":["Branch","Builder","Leaf","Link","Node","StaticTopTree","StaticTopTreeDp","Vertex"],"trait":["Cluster"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Query"],"fn":["test_vertex_get_range_contour_add_on_tree","vertex_get_range_contour_add_on_tree"]};
+window.SIDEBAR_ITEMS = {"enum":["Query"],"fn":["test_vertex_get_range_contour_add_on_tree","test_vertex_get_range_contour_add_on_tree_online","vertex_get_range_contour_add_on_tree","vertex_get_range_contour_add_on_tree_online"]};

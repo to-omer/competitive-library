@@ -78,48 +78,68 @@
 
 </head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">library_checker/tree/</div>vertex_get_range_contour_add_on_tree.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use </span><a href="https://to-omer.github.io/competitive-library/competitive/prelude/index.html">competitive::prelude</a>::<span class="kw-2">*</span>;
 <a href=#2 id=2 data-nosnippet>2</a><span class="kw">use </span>competitive::{
-<a href=#3 id=3 data-nosnippet>3</a>    <a href="https://to-omer.github.io/competitive-library/competitive/algebra/operations/additive_operation_impl/struct.AdditiveOperation.html">algebra::AdditiveOperation</a>, <a href="https://to-omer.github.io/competitive-library/competitive/data_structure/binary_indexed_tree/struct.BinaryIndexedTree.html">data_structure::BinaryIndexedTree</a>, <a href="https://to-omer.github.io/competitive-library/competitive/graph/sparse_graph/struct.TreeGraphScanner.html">graph::TreeGraphScanner</a>,
-<a href=#4 id=4 data-nosnippet>4</a>};
-<a href=#5 id=5 data-nosnippet>5</a>
-<a href=#6 id=6 data-nosnippet>6</a><span class="attr">#[codesnip::entry(<span class="string">"Query"</span>)]
-<a href=#7 id=7 data-nosnippet>7</a></span><a href="https://to-omer.github.io/competitive-library/competitive/macro.define_enum_scan.html">competitive::define_enum_scan!</a> {
-<a href=#8 id=8 data-nosnippet>8</a>    <span class="kw">enum </span><a href="../../../library_checker/tree/vertex_get_range_contour_add_on_tree/enum.Query.html">Query</a>: BoundedInt&lt;usize, <span class="number">1</span>&gt; {
-<a href=#9 id=9 data-nosnippet>9</a>        <span class="number">0 </span>=&gt; Add { v: <a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">99_999</span>&gt;, l: <a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">99_999</span>&gt;, r: <a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">100_000</span>&gt;, x: <a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">i64</a>, <span class="number">1_000_000_000</span>&gt; }
-<a href=#10 id=10 data-nosnippet>10</a>        <span class="number">1 </span>=&gt; Get { v: <a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">99_999</span>&gt; }
-<a href=#11 id=11 data-nosnippet>11</a>    }
-<a href=#12 id=12 data-nosnippet>12</a>}
-<a href=#13 id=13 data-nosnippet>13</a>
-<a href=#14 id=14 data-nosnippet>14</a><span class="attr">#[verify::library_checker(
-<a href=#15 id=15 data-nosnippet>15</a>    <span class="string">"vertex_get_range_contour_add_on_tree"</span>,
-<a href=#16 id=16 data-nosnippet>16</a>    include(<span class="string">"AdditiveOperation"</span>, <span class="string">"Query"</span>, <span class="string">"centroid_decomposition"</span>)
-<a href=#17 id=17 data-nosnippet>17</a>)]
-<a href=#18 id=18 data-nosnippet>18</a></span><span class="kw">pub fn </span><a href="../../../library_checker/tree/vertex_get_range_contour_add_on_tree/fn.vertex_get_range_contour_add_on_tree.html">vertex_get_range_contour_add_on_tree</a>(reader: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/alloc/io/read/trait.Read.html">Read</a>, writer: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/io/write/trait.Write.html">Write</a>) {
-<a href=#19 id=19 data-nosnippet>19</a>    <a href="https://to-omer.github.io/competitive-library/competitive/macro.prepare_io.html">prepare_io!</a>(reader, writer);
-<a href=#20 id=20 data-nosnippet>20</a>    <a href="#19">sc!</a>(n, q, <span class="kw-2">mut </span>a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n], (graph, <span class="kw">_</span>): @<a href="https://to-omer.github.io/competitive-library/competitive/graph/sparse_graph/struct.TreeGraphScanner.html">TreeGraphScanner</a>::&lt;<a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">99_999</span>&gt;, ()&gt;::<a href="https://to-omer.github.io/competitive-library/competitive/graph/sparse_graph/struct.TreeGraphScanner.html#method.new">new</a>(<a href="#20">n</a>));
-<a href=#21 id=21 data-nosnippet>21</a>    <span class="kw">let </span>cq = <a href="#20">graph</a>.<a href="https://to-omer.github.io/competitive-library/competitive/graph/sparse_graph/struct.SparseGraph.html#method.contour_query_range">contour_query_range</a>();
-<a href=#22 id=22 data-nosnippet>22</a>    <span class="kw">let </span><span class="kw-2">mut </span>bits: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="https://to-omer.github.io/competitive-library/competitive/data_structure/binary_indexed_tree/struct.BinaryIndexedTree.html">BinaryIndexedTree</a>&lt;<a href="https://to-omer.github.io/competitive-library/competitive/algebra/operations/additive_operation_impl/struct.AdditiveOperation.html">AdditiveOperation</a>&lt;<span class="kw">_</span>&gt;&gt;&gt; = <a href="#21">cq</a>
-<a href=#23 id=23 data-nosnippet>23</a>        .<a href="https://to-omer.github.io/competitive-library/competitive/tree/centroid_decomposition/struct.ContourQueryRange.html#method.component_sizes">component_sizes</a>()
-<a href=#24 id=24 data-nosnippet>24</a>        .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.map">map</a>(|n| <a href="https://to-omer.github.io/competitive-library/competitive/data_structure/binary_indexed_tree/struct.BinaryIndexedTree.html">BinaryIndexedTree</a>::<a href="https://to-omer.github.io/competitive-library/competitive/data_structure/binary_indexed_tree/struct.BinaryIndexedTree.html#method.new">new</a>(<a href="#24">n</a> + <span class="number">1</span>))
-<a href=#25 id=25 data-nosnippet>25</a>        .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.collect">collect</a>();
-<a href=#26 id=26 data-nosnippet>26</a>
-<a href=#27 id=27 data-nosnippet>27</a>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<a href=#28 id=28 data-nosnippet>28</a>        <span class="macro">sc!</span>(query: Query);
-<a href=#29 id=29 data-nosnippet>29</a>        <span class="kw">match </span>query {
-<a href=#30 id=30 data-nosnippet>30</a>            Query::Add { v, l, r, x } =&gt; {
-<a href=#31 id=31 data-nosnippet>31</a>                cq.for_each_contour_range(v, l, r, |c, start, end| {
-<a href=#32 id=32 data-nosnippet>32</a>                    bits[c].update(start, x);
-<a href=#33 id=33 data-nosnippet>33</a>                    bits[c].update(end, -x);
-<a href=#34 id=34 data-nosnippet>34</a>                });
-<a href=#35 id=35 data-nosnippet>35</a>                <span class="kw">if </span>l == <span class="number">0 </span>&amp;&amp; <span class="number">0 </span>&lt; r {
-<a href=#36 id=36 data-nosnippet>36</a>                    a[v] += x;
-<a href=#37 id=37 data-nosnippet>37</a>                }
-<a href=#38 id=38 data-nosnippet>38</a>            }
-<a href=#39 id=39 data-nosnippet>39</a>            Query::Get { v } =&gt; {
-<a href=#40 id=40 data-nosnippet>40</a>                <span class="kw">let </span><span class="kw-2">mut </span>ans = a[v];
-<a href=#41 id=41 data-nosnippet>41</a>                cq.for_each_index(v, |c, i| ans += bits[c].accumulate(i));
-<a href=#42 id=42 data-nosnippet>42</a>                <span class="macro">pp!</span>(ans);
-<a href=#43 id=43 data-nosnippet>43</a>            }
-<a href=#44 id=44 data-nosnippet>44</a>        }
-<a href=#45 id=45 data-nosnippet>45</a>    }
-<a href=#46 id=46 data-nosnippet>46</a>}
+<a href=#3 id=3 data-nosnippet>3</a>    <a href="https://to-omer.github.io/competitive-library/competitive/algebra/operations/additive_operation_impl/struct.AdditiveOperation.html">algebra::AdditiveOperation</a>,
+<a href=#4 id=4 data-nosnippet>4</a>    <a href="https://to-omer.github.io/competitive-library/competitive/data_structure/binary_indexed_tree/struct.BinaryIndexedTree.html">data_structure::BinaryIndexedTree</a>,
+<a href=#5 id=5 data-nosnippet>5</a>    tree::{<a href="https://to-omer.github.io/competitive-library/competitive/tree/contour_query/enum.ContourAddQuery.html">ContourAddQuery</a>, <a href="https://to-omer.github.io/competitive-library/competitive/tree/xor_linked_tree/struct.XorLinkedRootedTreeScanner.html">XorLinkedRootedTreeScanner</a>},
+<a href=#6 id=6 data-nosnippet>6</a>};
+<a href=#7 id=7 data-nosnippet>7</a>
+<a href=#8 id=8 data-nosnippet>8</a><span class="attr">#[codesnip::entry(<span class="string">"Query"</span>)]
+<a href=#9 id=9 data-nosnippet>9</a></span><a href="https://to-omer.github.io/competitive-library/competitive/macro.define_enum_scan.html">competitive::define_enum_scan!</a> {
+<a href=#10 id=10 data-nosnippet>10</a>    <span class="kw">enum </span><a href="../../../library_checker/tree/vertex_get_range_contour_add_on_tree/enum.Query.html">Query</a>: BoundedInt&lt;usize, <span class="number">1</span>&gt; {
+<a href=#11 id=11 data-nosnippet>11</a>        <span class="number">0 </span>=&gt; Add { v: <a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">99_999</span>&gt;, l: <a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">99_999</span>&gt;, r: <a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">100_000</span>&gt;, x: <a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">i64</a>, <span class="number">1_000_000_000</span>&gt; }
+<a href=#12 id=12 data-nosnippet>12</a>        <span class="number">1 </span>=&gt; Get { v: <a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">99_999</span>&gt; }
+<a href=#13 id=13 data-nosnippet>13</a>    }
+<a href=#14 id=14 data-nosnippet>14</a>}
+<a href=#15 id=15 data-nosnippet>15</a>
+<a href=#16 id=16 data-nosnippet>16</a><span class="attr">#[verify::library_checker(
+<a href=#17 id=17 data-nosnippet>17</a>    <span class="string">"vertex_get_range_contour_add_on_tree"</span>,
+<a href=#18 id=18 data-nosnippet>18</a>    include(<span class="string">"AdditiveOperation"</span>, <span class="string">"Query"</span>, <span class="string">"contour_query"</span>),
+<a href=#19 id=19 data-nosnippet>19</a>    huge_pages
+<a href=#20 id=20 data-nosnippet>20</a>)]
+<a href=#21 id=21 data-nosnippet>21</a></span><span class="kw">pub fn </span><a href="../../../library_checker/tree/vertex_get_range_contour_add_on_tree/fn.vertex_get_range_contour_add_on_tree.html">vertex_get_range_contour_add_on_tree</a>(reader: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/alloc/io/read/trait.Read.html">Read</a>, writer: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/io/write/trait.Write.html">Write</a>) {
+<a href=#22 id=22 data-nosnippet>22</a>    <a href="https://to-omer.github.io/competitive-library/competitive/macro.prepare_io.html">prepare_io!</a>(reader, writer);
+<a href=#23 id=23 data-nosnippet>23</a>    <a href="#22">sc!</a>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n],
+<a href=#24 id=24 data-nosnippet>24</a>        (tree, <span class="kw">_</span>): @<a href="https://to-omer.github.io/competitive-library/competitive/tree/xor_linked_tree/struct.XorLinkedRootedTreeScanner.html">XorLinkedRootedTreeScanner</a>::&lt;<a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">99_999</span>&gt;, ()&gt;::<a href="https://to-omer.github.io/competitive-library/competitive/tree/xor_linked_tree/struct.XorLinkedRootedTreeScanner.html#method.new">new</a>(<a href="#23-26">n</a>, <span class="number">0</span>)
+<a href=#25 id=25 data-nosnippet>25</a>            .<a href="https://to-omer.github.io/competitive-library/competitive/tree/xor_linked_tree/struct.XorLinkedRootedTreeScanner.html#method.with_parent">with_parent</a>().<a href="https://to-omer.github.io/competitive-library/competitive/tree/xor_linked_tree/struct.XorLinkedRootedTreeScanner.html#method.with_xor_bottom_up_order">with_xor_bottom_up_order</a>(),
+<a href=#26 id=26 data-nosnippet>26</a>        queries: [<a href="#9-14">Query</a>; iter <a href="#23-26">q</a>]);
+<a href=#27 id=27 data-nosnippet>27</a>    <span class="kw">let </span>answers = <a href="#24">tree</a>.<a href="https://to-omer.github.io/competitive-library/competitive/tree/xor_linked_tree/struct.XorLinkedRootedTree.html#method.contour_add_batch">contour_add_batch</a>::&lt;<a href="https://to-omer.github.io/competitive-library/competitive/algebra/operations/additive_operation_impl/struct.AdditiveOperation.html">AdditiveOperation</a>&lt;<span class="kw">_</span>&gt;&gt;(
+<a href=#28 id=28 data-nosnippet>28</a>        <span class="kw-2">&amp;</span><a href="#23-26">a</a>,
+<a href=#29 id=29 data-nosnippet>29</a>        <a href="#23-26">queries</a>.<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.map">map</a>(|query| <span class="kw">match </span><a href="#29">query</a> {
+<a href=#30 id=30 data-nosnippet>30</a>            Query::<a href="#9-14">Add</a> { v, l, r, x } =&gt; ContourAddQuery::<a href="https://to-omer.github.io/competitive-library/competitive/tree/contour_query/enum.ContourAddQuery.html#variant.Add">Add</a> { <a href="#30">v</a>, <a href="#30">l</a>, <a href="#30">r</a>, <a href="#30">x</a> },
+<a href=#31 id=31 data-nosnippet>31</a>            Query::<a href="#9-14">Get</a> { v } =&gt; ContourAddQuery::<a href="https://to-omer.github.io/competitive-library/competitive/tree/contour_query/enum.ContourAddQuery.html#variant.Get">Get</a> { <a href="#31">v</a> },
+<a href=#32 id=32 data-nosnippet>32</a>        }),
+<a href=#33 id=33 data-nosnippet>33</a>    );
+<a href=#34 id=34 data-nosnippet>34</a>    <a href="#22">pp!</a>(@lf @it answers);
+<a href=#35 id=35 data-nosnippet>35</a>}
+<a href=#36 id=36 data-nosnippet>36</a>
+<a href=#37 id=37 data-nosnippet>37</a><span class="attr">#[verify::library_checker(
+<a href=#38 id=38 data-nosnippet>38</a>    <span class="string">"vertex_get_range_contour_add_on_tree"</span>,
+<a href=#39 id=39 data-nosnippet>39</a>    include(<span class="string">"AdditiveOperation"</span>, <span class="string">"BinaryIndexedTree"</span>, <span class="string">"Query"</span>, <span class="string">"contour_query"</span>),
+<a href=#40 id=40 data-nosnippet>40</a>    huge_pages
+<a href=#41 id=41 data-nosnippet>41</a>)]
+<a href=#42 id=42 data-nosnippet>42</a></span><span class="kw">pub fn </span><a href="../../../library_checker/tree/vertex_get_range_contour_add_on_tree/fn.vertex_get_range_contour_add_on_tree_online.html">vertex_get_range_contour_add_on_tree_online</a>(reader: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/alloc/io/read/trait.Read.html">Read</a>, writer: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/io/write/trait.Write.html">Write</a>) {
+<a href=#43 id=43 data-nosnippet>43</a>    <a href="https://to-omer.github.io/competitive-library/competitive/macro.prepare_io.html">prepare_io!</a>(reader, writer);
+<a href=#44 id=44 data-nosnippet>44</a>    <a href="#43">sc!</a>(n, q, a: [BoundedInt&lt;i64, <span class="number">1_000_000_000</span>&gt;; n],
+<a href=#45 id=45 data-nosnippet>45</a>        (tree, <span class="kw">_</span>): @<a href="https://to-omer.github.io/competitive-library/competitive/tree/xor_linked_tree/struct.XorLinkedRootedTreeScanner.html">XorLinkedRootedTreeScanner</a>::&lt;<a href="https://to-omer.github.io/competitive-library/competitive/tools/scanner/struct.BoundedInt.html">BoundedInt</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <span class="number">99_999</span>&gt;, ()&gt;::<a href="https://to-omer.github.io/competitive-library/competitive/tree/xor_linked_tree/struct.XorLinkedRootedTreeScanner.html#method.new">new</a>(<a href="#44-46">n</a>, <span class="number">0</span>)
+<a href=#46 id=46 data-nosnippet>46</a>            .<a href="https://to-omer.github.io/competitive-library/competitive/tree/xor_linked_tree/struct.XorLinkedRootedTreeScanner.html#method.with_parent">with_parent</a>().<a href="https://to-omer.github.io/competitive-library/competitive/tree/xor_linked_tree/struct.XorLinkedRootedTreeScanner.html#method.with_xor_bottom_up_order">with_xor_bottom_up_order</a>());
+<a href=#47 id=47 data-nosnippet>47</a>    <span class="kw">let </span>cq = <a href="#45">tree</a>.<a href="https://to-omer.github.io/competitive-library/competitive/tree/xor_linked_tree/struct.XorLinkedRootedTree.html#method.contour_query_range">contour_query_range</a>();
+<a href=#48 id=48 data-nosnippet>48</a>    <span class="kw">let </span><span class="kw-2">mut </span>bits: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="https://to-omer.github.io/competitive-library/competitive/data_structure/binary_indexed_tree/struct.BinaryIndexedTree.html">BinaryIndexedTree</a>&lt;<a href="https://to-omer.github.io/competitive-library/competitive/algebra/operations/additive_operation_impl/struct.AdditiveOperation.html">AdditiveOperation</a>&lt;<span class="kw">_</span>&gt;&gt;&gt; = <a href="#47">cq</a>
+<a href=#49 id=49 data-nosnippet>49</a>        .<a href="https://to-omer.github.io/competitive-library/competitive/tree/contour_query/struct.ContourQueryRange.html#method.component_sizes">component_sizes</a>()
+<a href=#50 id=50 data-nosnippet>50</a>        .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.map">map</a>(|n| <a href="https://to-omer.github.io/competitive-library/competitive/data_structure/binary_indexed_tree/struct.BinaryIndexedTree.html">BinaryIndexedTree</a>::<a href="https://to-omer.github.io/competitive-library/competitive/data_structure/binary_indexed_tree/struct.BinaryIndexedTree.html#method.new">new</a>(<a href="#50">n</a> + <span class="number">1</span>))
+<a href=#51 id=51 data-nosnippet>51</a>        .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.collect">collect</a>();
+<a href=#52 id=52 data-nosnippet>52</a>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<a href=#53 id=53 data-nosnippet>53</a>        <span class="macro">sc!</span>(query: Query);
+<a href=#54 id=54 data-nosnippet>54</a>        <span class="kw">match </span>query {
+<a href=#55 id=55 data-nosnippet>55</a>            Query::Add { v, l, r, x } =&gt; cq.for_each_contour_range(v, l, r, |c, start, end| {
+<a href=#56 id=56 data-nosnippet>56</a>                bits[c].update(start, x);
+<a href=#57 id=57 data-nosnippet>57</a>                bits[c].update(end, -x);
+<a href=#58 id=58 data-nosnippet>58</a>            }),
+<a href=#59 id=59 data-nosnippet>59</a>            Query::Get { v } =&gt; {
+<a href=#60 id=60 data-nosnippet>60</a>                <span class="kw">let </span><span class="kw-2">mut </span>ans = a[v];
+<a href=#61 id=61 data-nosnippet>61</a>                cq.for_each_index(v, |c, i| ans += bits[c].accumulate(i));
+<a href=#62 id=62 data-nosnippet>62</a>                <span class="macro">pp!</span>(ans);
+<a href=#63 id=63 data-nosnippet>63</a>            }
+<a href=#64 id=64 data-nosnippet>64</a>        }
+<a href=#65 id=65 data-nosnippet>65</a>    }
+<a href=#66 id=66 data-nosnippet>66</a>}
 </code></pre></div></section></main></body></html>
