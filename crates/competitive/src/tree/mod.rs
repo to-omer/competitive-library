@@ -77,7 +77,7 @@ mod generator;
 mod heavy_light_decomposition;
 #[codesnip::entry("TreeJump")]
 mod jump;
-#[codesnip::entry("LevelAncestor", include("SparseGraph", "tree_order"))]
+#[codesnip::entry("LevelAncestor", include("SparseGraph"))]
 mod level_ancestor;
 #[codesnip::entry(
     "LinkCutTree",

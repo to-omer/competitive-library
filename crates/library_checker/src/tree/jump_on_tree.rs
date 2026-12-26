@@ -52,27 +52,3 @@ pub fn jump_on_tree_level_ancestor(reader: impl Read, writer: impl Write) {
         pp!(ans.unwrap_or(!0) as isize);
     }
 }
-
-#[verify::library_checker("jump_on_tree", include("EulerTour", "LevelAncestor"), huge_pages)]
-pub fn jump_on_tree_level_ancestor_batch(reader: impl Read, writer: impl Write) {
-    prepare_io!(reader, writer);
-    sc!(n, q, (g, _): @TreeGraphScanner::<BoundedInt<usize, 499_999>>::new(n), queries: [(BoundedInt<usize, 499_999>, BoundedInt<usize, 499_999>, BoundedInt<usize, 499_999>); iter q]);
-    let lca = g.lca(0);
-    let results = g.level_ancestor_batch(
-        0,
-        queries.map(|(s, t, i)| {
-            let l = lca.lca(s, t);
-            let dl = lca.depth(l);
-            let ds = lca.depth(s) - dl;
-            let dt = lca.depth(t) - dl;
-            if i <= ds {
-                (s, i)
-            } else if i <= ds + dt {
-                (t, ds + dt - i)
-            } else {
-                (0, n)
-            }
-        }),
-    );
-    pp!(@lf @it results.iter().map(|&v| v.unwrap_or(!0) as isize));
-}
