@@ -179,10 +179,19 @@ impl<T> DotProduct for Wrapping<T> where
 }
 
 /// A sum of products whose reduction can be deferred until the sum is read.
-pub trait ProductSum<T> {
+pub trait ProductSum<T>: Sized {
     /// Adds each left factor times its corresponding right factor.
     fn add_products<const N: usize>(&mut self, terms: [(&T, &T); N]);
     fn finish(self) -> T;
+
+    /// Exposes a modulus, reduced factors and deferred accumulators when products
+    /// of the raw factors can be added directly modulo that modulus.
+    fn modular_view<'a>(
+        _factors: &'a [T],
+        _sums: &'a mut [Self],
+    ) -> Option<(u32, &'a [u32], &'a mut [u64])> {
+        None
+    }
 }
 
 impl<T> ProductSum<T> for T

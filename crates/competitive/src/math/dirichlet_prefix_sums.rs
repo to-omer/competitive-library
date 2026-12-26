@@ -587,10 +587,11 @@ impl<T> DirichletPrefixSums<T> {
             .iter()
             .cloned()
             .zip(other.iter().cloned())
+            .map(|(a, b)| [a, b])
             .collect();
-        let weights: Vec<_> = f.into_iter().zip(g).collect();
-        let (f1, g1) = &weights[0];
-        let (pf, pg) = &prefixes[root - 1];
+        let weights: Vec<_> = f.into_iter().zip(g).map(|(a, b)| [a, b]).collect();
+        let [f1, g1] = &weights[0];
+        let [pf, pg] = &prefixes[root - 1];
         let boundary = R::add(&R::mul(f1, pg), &R::mul(pf, g1));
         let mut running = match operand {
             DirichletOperand::Factor(_) => R::sub(&result[root - 1], &boundary),
@@ -599,71 +600,124 @@ impl<T> DirichletPrefixSums<T> {
         R::add_assign(&mut running, &R::mul(f1, g1));
         result.resize(len, R::zero());
         let mut changes: Vec<_> = (0..large).map(|_| R::product_sum()).collect();
-        let reciprocals: Vec<_> = (2..=root).map(|i| u64::MAX / i as u64 + 1).collect();
-        for i in 2..=root {
-            let m = self.n / i as u64;
-            let split = m.isqrt() as usize;
-            if i > split {
-                break;
+        let mut direct: Vec<_> = (0..large).map(|_| R::product_sum()).collect();
+        #[cfg(target_arch = "x86_64")]
+        let use_avx2 = self.n < 1 << 51
+            && is_x86_feature_detected!("avx2")
+            && ProductSum::modular_view(weights.as_flattened(), &mut direct)
+                .is_some_and(|(m, _, _)| (2..=1 << 31).contains(&m));
+        #[cfg(not(target_arch = "x86_64"))]
+        let use_avx2 = false;
+        let reciprocals: Vec<_> = (2..=root)
+            .map(|i| {
+                if !use_avx2 {
+                    u64::MAX / i as u64 + 1
+                } else {
+                    (1.0 / i as f64).next_up().to_bits()
+                }
+            })
+            .collect();
+        // Block by d so the scattered updates to changes stay in cache.
+        const BLOCK: usize = 16384;
+        for lo in (1..=large).step_by(BLOCK) {
+            let hi = lo.saturating_add(BLOCK - 1).min(large);
+            for i in 2..=root {
+                let m = self.n / i as u64;
+                let split = m.isqrt() as usize;
+                if i > split || m / (i as u64) < lo as u64 {
+                    break;
+                }
+                let [fi, gi] = &weights[i - 1];
+                if lo == 1 && i > root / i {
+                    let d = (m / i as u64) as usize;
+                    changes[d - 1].add_products([(fi, gi)]);
+                    if i < d {
+                        let [pf, pg] = &prefixes[d - 1];
+                        direct[i - 1].add_products([(fi, pg), (pf, gi)]);
+                    }
+                }
+                let first = (m / (hi as u64 + 1)).min(split as u64) as usize;
+                let start = i.max(root / i).max(first) + 1;
+                let last = (m / lo as u64).min(split as u64) as usize;
+                let row = (m / (split as u64 + 1)) as usize;
+                #[cfg(target_arch = "x86_64")]
+                let start = if use_avx2 && start + 4 <= last.min(row) + 1 {
+                    let (modulus, w, sums) =
+                        ProductSum::modular_view(weights.as_flattened(), &mut direct).unwrap();
+                    let (_, p, diff) =
+                        ProductSum::modular_view(prefixes.as_flattened(), &mut changes).unwrap();
+                    let mut batch = ModularRow {
+                        modulus: u64::from(modulus),
+                        weights: w.as_chunks::<2>().0,
+                        prefixes: p.as_chunks::<2>().0,
+                        sums,
+                        changes: diff,
+                        reciprocals: &reciprocals,
+                    };
+                    // SAFETY: AVX2 was detected before the row loop.
+                    unsafe { batch.scatter(i, m, start, last.min(row)) }
+                } else {
+                    start
+                };
+                let mut total = std::mem::replace(&mut direct[i - 1], R::product_sum());
+                // For i < j <= d = floor(n / (ij)), visit all three choices of
+                // the output divisor together. The tie j = d belongs only to row i
+                // and the difference array.
+                let mut scatter = |j: usize, d: usize, distinct: bool| {
+                    let [fj, gj] = &weights[j - 1];
+                    let [pf, pg] = &prefixes[d - 1];
+                    changes[d - 1].add_products([(fi, gj), (fj, gi)]);
+                    total.add_products([(fj, pg), (pf, gj)]);
+                    if distinct {
+                        direct[j - 1].add_products([(fi, pg), (pf, gi)]);
+                    }
+                };
+                let last = if start <= last && last > row {
+                    scatter(last, last, false);
+                    last - 1
+                } else {
+                    last
+                };
+                let fast = if !use_avx2 {
+                    quotient_reciprocals(m, start, last, &reciprocals)
+                } else {
+                    &[]
+                };
+                for (j, &r) in (start..).zip(fast) {
+                    scatter(j, quotient(m, r), true);
+                }
+                for j in start + fast.len()..=last {
+                    scatter(j, (m / j as u64) as usize, true);
+                }
+                direct[i - 1] = total;
+                if lo != 1 {
+                    continue;
+                }
+                let [pf, pg] = &prefixes[split - 1];
+                // Rows d <= row include these scattered pairs in their hyperbola sum.
+                let counted = R::add(
+                    &R::mul(fi, &R::sub(pg, &prefixes[i - 2][1])),
+                    &R::mul(&R::sub(pf, &prefixes[i - 1][0]), gi),
+                );
+                R::sub_assign(&mut result[len - row], &counted);
             }
-            let (fi, gi) = &weights[i - 1];
-            if i > root / i {
-                changes[(m / i as u64) as usize - 1].add_products([(fi, gi)]);
-            }
-            let start = i.max(root / i) + 1;
-            let mut scatter = |j: usize, d: usize| {
-                let (fj, gj) = &weights[j - 1];
-                changes[d - 1].add_products([(fi, gj), (fj, gi)]);
-            };
-            let fast = quotient_reciprocals(m, start, split, &reciprocals);
-            for (j, &r) in (start..).zip(fast) {
-                scatter(j, quotient(m, r));
-            }
-            for j in start + fast.len()..=split {
-                scatter(j, (m / j as u64) as usize);
-            }
-            let row = (m / (split as u64 + 1)) as usize;
-            let (pf, pg) = &prefixes[split - 1];
-            // Rows d <= row include these scattered pairs in their hyperbola sum.
-            let counted = R::add(
-                &R::mul(fi, &R::sub(pg, &prefixes[i - 2].1)),
-                &R::mul(&R::sub(pf, &prefixes[i - 1].0), gi),
-            );
-            R::sub_assign(&mut result[len - row], &counted);
         }
-        for (k, change) in changes.into_iter().enumerate().rev() {
+        for (k, (change, mut sum)) in changes.into_iter().zip(direct).enumerate().rev() {
             let d = k + 1;
             let q = self.n / d as u64;
             let end = q.isqrt().min(q / (d as u64 + 1)) as usize;
-            let upper = (large / d).min(end);
+            let upper = (root / d).min(end);
             R::add_assign(&mut running, &R::add(&change.finish(), &result[len - d]));
             let other = match &operand {
                 DirichletOperand::Factor(rhs) => &rhs.data,
                 DirichletOperand::Inverse(_) => &result,
             };
-            let mut sum = R::product_sum();
             for i in 2..=upper {
-                let (fi, gi) = &weights[i - 1];
+                let [fi, gi] = &weights[i - 1];
                 let j = len - d * i;
                 sum.add_products([(fi, &other[j]), (&self.data[j], gi)]);
             }
-            let terms = |i: usize, j: usize| {
-                let (fi, gi) = &weights[i - 1];
-                let (pf, pg) = &prefixes[j - 1];
-                [(fi, pg), (pf, gi)]
-            };
-            let mut i = upper.max(1) + 1;
-            let (pairs, _) = quotient_reciprocals(q, i, end, &reciprocals).as_chunks::<2>();
-            for &[r, s] in pairs {
-                let [a, b] = terms(i, quotient(q, r));
-                let [c, e] = terms(i + 1, quotient(q, s));
-                sum.add_products([a, b, c, e]);
-                i += 2;
-            }
-            for i in i..=end {
-                sum.add_products(terms(i, (q / i as u64) as usize));
-            }
-            let (pf, pg) = &prefixes[end - 1];
+            let [pf, pg] = &prefixes[end - 1];
             let mut value = R::sub(&running, &R::mul(pf, pg));
             R::add_assign(&mut value, &sum.finish());
             R::add_assign(&mut value, &R::mul(&self.data[len - d], g1));
@@ -677,6 +731,54 @@ impl<T> DirichletPrefixSums<T> {
             root,
             data: result,
         }
+    }
+}
+
+impl DirichletPrefixSums<i128> {
+    /// Mertens function at all distinct quotients of a positive `n`.
+    pub fn mertens(n: u64) -> Self {
+        let mut result = Self::zeros(n);
+        let limit = result.root.max((n as f64).cbrt().powi(2) as usize);
+        let mut mu = vec![-1i8; limit + 1];
+        mu[1] = 1;
+        for p in PrimeList::new(limit.isqrt() as u32).primes().rev() {
+            let p = p as usize;
+            // The last write to a composite uses its least prime factor.
+            for k in (p..=limit / p).rev() {
+                mu[p * k] = -mu[k];
+            }
+            for k in (p * p..=limit).step_by(p * p) {
+                mu[k] = 0;
+            }
+        }
+        let mut sum = 0;
+        let mut i = 1;
+        let len = result.data.len();
+        for (index, x) in Self::quotients(n).enumerate() {
+            if x <= limit as u64 {
+                while i <= x as usize {
+                    sum += i128::from(mu[i]);
+                    i += 1;
+                }
+                result.data[index] = sum;
+                continue;
+            }
+            // Split sum_{ab <= x} mu(a) = 1 along the two sides of the square.
+            let root = x.isqrt() as usize;
+            let mut v = 1 - i128::from(x) + root as i128 * result.data[root - 1];
+            let d = len - index;
+            for (j, &weight) in mu.iter().enumerate().take(root + 1).skip(2) {
+                let q = x / j as u64;
+                let k = if q <= result.root as u64 {
+                    q as usize - 1
+                } else {
+                    len - d * j
+                };
+                v -= result.data[k] + i128::from(weight) * i128::from(q);
+            }
+            result.data[index] = v;
+        }
+        result
     }
 }
 
@@ -848,6 +950,85 @@ where
     }
 }
 
+#[cfg(target_arch = "x86_64")]
+struct ModularRow<'a> {
+    modulus: u64,
+    weights: &'a [[u32; 2]],
+    prefixes: &'a [[u32; 2]],
+    sums: &'a mut [u64],
+    changes: &'a mut [u64],
+    reciprocals: &'a [u64],
+}
+
+#[cfg(target_arch = "x86_64")]
+impl ModularRow<'_> {
+    #[target_feature(enable = "avx2")]
+    fn scatter(&mut self, i: usize, m: u64, mut j: usize, last: usize) -> usize {
+        use std::arch::x86_64::*;
+        use std::mem::transmute;
+        let [f, g] = self.weights[i - 1];
+        let (f, g) = (
+            _mm256_set1_epi64x(i64::from(f)),
+            _mm256_set1_epi64x(i64::from(g)),
+        );
+        let correction = (1u64 << 63) / self.modulus * self.modulus;
+        let multiple = _mm256_set1_epi64x(correction as i64);
+        let fold = |x, correction| {
+            let high = _mm256_cmpgt_epi64(_mm256_setzero_si256(), x);
+            _mm256_sub_epi64(x, _mm256_and_si256(high, correction))
+        };
+        let mut total = _mm256_set1_epi64x(0);
+        let cross = |a, b, c, d| _mm256_add_epi64(_mm256_mul_epu32(a, d), _mm256_mul_epu32(b, c));
+        let sums = self.sums[j - 1..last].as_chunks_mut::<4>().0;
+        let weights = self.weights[j - 1..last].as_chunks::<4>().0;
+        let reciprocals = self.reciprocals[j - 2..last - 1].as_chunks::<4>().0;
+        let bound = self.prefixes.len().min(self.changes.len());
+        for ((direct, &weights), &r) in sums.iter_mut().zip(weights).zip(reciprocals) {
+            // m < 2^50. Rounding 1/j up and then multiplying by m cannot
+            // round an integer down or bridge a gap of at least 1/j.
+            // SAFETY: all conversions preserve the size and lane order.
+            let quotients: [u32; 4] = unsafe {
+                transmute(_mm256_cvttpd_epi32(_mm256_mul_pd(
+                    _mm256_set1_pd(m as f64),
+                    transmute::<[u64; 4], __m256d>(r),
+                )))
+            };
+            let ids = quotients.map(|d| d as usize - 1);
+            // One check against the shorter slice replaces the bounds checks on both slices.
+            assert!(ids.iter().all(|&d| d < bound));
+            let prefix = ids.map(|d| self.prefixes[d]);
+            // SAFETY: each 64-bit lane holds a pair of u32s or one u64.
+            let (w, p, old) = unsafe {
+                (
+                    transmute::<[[u32; 2]; 4], __m256i>(weights),
+                    transmute::<[[u32; 2]; 4], __m256i>(prefix),
+                    transmute::<[u64; 4], __m256i>(*direct),
+                )
+            };
+            let (wh, ph) = (_mm256_srli_epi64::<32>(w), _mm256_srli_epi64::<32>(p));
+            // A folded sum is below 2^63 + modulus. Two products of residues
+            // below modulus <= 2^31 fit in the remaining range.
+            total = _mm256_add_epi64(fold(total, multiple), cross(w, wh, p, ph));
+            let next = _mm256_add_epi64(fold(old, multiple), cross(f, g, p, ph));
+            // SAFETY: each vector holds exactly 4 u64 sums.
+            let delta: [u64; 4] = unsafe {
+                *direct = transmute::<__m256i, [u64; 4]>(next);
+                transmute(cross(f, g, w, wh))
+            };
+            for (d, x) in ids.into_iter().zip(delta) {
+                let sum = &mut self.changes[d];
+                *sum = (*sum - if *sum >= 1 << 63 { correction } else { 0 }) + x;
+            }
+            j += 4;
+        }
+        // SAFETY: same vector and lane layout as above.
+        let lanes: [u64; 4] = unsafe { transmute(total) };
+        let sum = lanes.into_iter().map(u128::from).sum::<u128>() + u128::from(self.sums[i - 1]);
+        self.sums[i - 1] = (sum % u128::from(self.modulus)) as u64;
+        j
+    }
+}
+
 enum DirichletOperand<'a, T> {
     Factor(&'a DirichletPrefixSums<T>),
     Inverse(T),
@@ -888,8 +1069,11 @@ mod tests {
             AddMulOperation, AdditiveOperation, ArrayOperation, Associative, Magma, SemiRing,
             Unital,
         },
-        math::PrimeTable,
-        num::{One, montgomery::MInt469762049 as M},
+        math::{PrimeTable, divisor_count_sum},
+        num::{
+            MInt, One,
+            montgomery::{MInt469762049 as M, MontgomeryReduction32},
+        },
         tools::{Xorshift, testutil::sample_usize},
     };
 
@@ -1046,6 +1230,19 @@ mod tests {
         let mut rng = Xorshift::default();
         check::<AddMulOperation<i64>>(|| rng.random(-40..=40));
         check::<Triangular>(|| std::array::from_fn(|_| M::from(rng.random(..1000u32))));
+        enum Modulo2147483647 {}
+        impl MontgomeryReduction32 for Modulo2147483647 {
+            const MOD: u32 = (1 << 31) - 1;
+        }
+        check::<AddMulOperation<MInt<Modulo2147483647>>>(|| {
+            MInt::new_unchecked(Modulo2147483647::MOD - rng.random(1..=32u32))
+        });
+        let n = 20_000u64.pow(2);
+        let ones = DirichletPrefixSums::from_fn(n, M::from);
+        let divisors = ones.dirichlet_convolve::<AddMulOperation<_>>(&ones);
+        for q in DirichletPrefixSums::<M>::quotients(n) {
+            assert_eq!(divisors[q], M::from(divisor_count_sum(q) as u64));
+        }
     }
 
     #[test]
@@ -1097,6 +1294,25 @@ mod tests {
                     .map(|&r| quotient(x, r))
                     .chain((2 + fast.len()..=end).map(|i| (x / i as u64) as usize));
                 assert!(indices.eq((2..=end).map(|i| (x / i as u64) as usize)));
+            }
+        }
+    }
+
+    #[test]
+    fn mertens() {
+        let mut sum = 0i128;
+        let table: Vec<_> = PrimeTable::new(1_000_000)
+            .moebius_table()
+            .into_iter()
+            .map(|mu| {
+                sum += i128::from(mu);
+                sum
+            })
+            .collect();
+        for n in inputs(1_000_000, 512) {
+            let values = DirichletPrefixSums::mertens(n as u64);
+            for q in DirichletPrefixSums::<i128>::quotients(n as u64) {
+                assert_eq!(values[q], table[q as usize]);
             }
         }
     }

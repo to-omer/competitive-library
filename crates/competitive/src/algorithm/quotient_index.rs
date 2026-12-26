@@ -1,6 +1,6 @@
 use std::{
     iter::{ExactSizeIterator, FusedIterator},
-    ops::RangeInclusive,
+    ops::{Range, RangeInclusive},
 };
 #[cfg(verus_keep_ghost)]
 use verification::*;
@@ -41,6 +41,29 @@ impl FloorQuotientIndex {
             ))]
             move |index| unsafe { self.index_to_value_unchecked(index) },
         )
+    }
+
+    /// Values at the given zero-based ranks, in increasing order.
+    pub fn values_in(&self, range: Range<usize>) -> impl Iterator<Item = usize> + '_ {
+        assert!(range.start <= range.end && range.end <= self.len());
+        let lo = self.len() - range.end.max(self.sqrt);
+        let hi = self.len() - range.start.max(self.sqrt);
+        // For n < 2^52 the error of f64 division is smaller than the gap
+        // of at least 1/d to the next integer. Above n / 2^31 both the
+        // quotient and d <= sqrt(n) fit in i32.
+        let split = if (self.num as u64) < 1 << 52 {
+            (self.num >> 31).clamp(lo, hi)
+        } else {
+            hi
+        };
+        (range.start..range.end.min(self.sqrt))
+            .map(|i| i + 1)
+            .chain(
+                (split..hi)
+                    .rev()
+                    .map(|i| (self.num as f64 / (i + 1) as i32 as f64) as i32 as usize),
+            )
+            .chain((lo..split).rev().map(|i| self.num / (i + 1)))
     }
 
     #[cfg_attr(verus_keep_ghost, verus_verify)]
@@ -992,6 +1015,32 @@ mod tests {
                 {
                     assert_eq!(qi.key_to_value(key), value);
                     assert_eq!(qi.key_to_index(key), index);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_floor_values_in() {
+        for n in [
+            1,
+            63,
+            64,
+            65,
+            1_000_000,
+            (1u64 << 52) - 1,
+            1 << 52,
+            u64::MAX,
+        ] {
+            let Ok(n) = usize::try_from(n) else { continue };
+            let q = FloorQuotientIndex::new(n);
+            for pivot in [0, q.sqrt, q.len() - (n >> 31).min(q.sqrt), q.len()] {
+                for length in [0, 1, 63, 64, 65, 129, 1024] {
+                    let lo = pivot.saturating_sub(length / 2);
+                    let range = lo..(lo + length).min(q.len());
+                    let want: Vec<_> = range.clone().map(|i| q.index_to_value(i)).collect();
+                    let actual: Vec<_> = q.values_in(range).collect();
+                    assert_eq!(actual, want);
                 }
             }
         }

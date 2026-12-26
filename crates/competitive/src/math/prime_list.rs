@@ -1,3 +1,4 @@
+use super::BitVector;
 use std::{cell::UnsafeCell, mem::replace, ops::Range};
 
 const WHEEL_PRIMES: [u32; 4] = [2, 3, 5, 7];
@@ -56,18 +57,6 @@ const fn additions() -> [u8; PERIOD as usize] {
 }
 
 const ADDITIONS: [u8; PERIOD as usize] = additions();
-
-const fn gaps() -> [u8; COPRIME] {
-    let mut result = [0; COPRIME];
-    let mut i = 0;
-    while i < COPRIME {
-        result[i] = ADDITIONS[RESIDUES[i] as usize];
-        i += 1;
-    }
-    result
-}
-
-const GAPS: [u8; COPRIME] = gaps();
 
 const fn to_ordinal(x: u32) -> u32 {
     x / PERIOD * COPRIME as u32 + STATES[(x % PERIOD) as usize] as u32
@@ -141,35 +130,24 @@ const fn sqrt_primes() -> [u32; SQRT_PRIME_COUNT] {
 
 static SQRT_PRIMES: [u32; SQRT_PRIME_COUNT] = sqrt_primes();
 
-struct Wheel {
-    mask: Vec<u64>,
-    product: u32,
-}
-
-impl Wheel {
-    fn new(primes: &[u32], product: u32) -> Self {
-        let mut mask = vec![!0; to_ordinal(product) as usize / 64];
-        for &p in primes {
-            let mut k = 1;
-            while p * k < product {
-                let ordinal = to_ordinal(p * k) as usize;
-                mask[ordinal / 64] &= !(1 << (ordinal % 64));
-                k += ADDITIONS[(k % PERIOD) as usize] as u32;
-            }
-        }
-        Self { mask, product }
-    }
-}
-
-fn make_wheels() -> (Vec<Wheel>, usize) {
-    const MAX_WHEEL_SIZE: u32 = 1 << 20;
-    const BASE: u32 = (PERIOD * 64) >> (WHEEL_PRIMES.len() - 2);
+fn make_wheels() -> (Vec<Vec<u64>>, usize) {
+    const MAX_WHEEL_SIZE: u32 = 1 << 17;
+    const BASE: u32 = PERIOD * 4;
     let mut product = BASE;
     let mut current = vec![];
     let mut wheels = vec![];
     for (i, &p) in SQRT_PRIMES.iter().enumerate() {
         if product * p > MAX_WHEEL_SIZE {
-            wheels.push(Wheel::new(&current, product));
+            let mut mask = vec![!0; to_ordinal(product) as usize / 64];
+            for &p in &current {
+                let mut k = 1;
+                while p * k < product {
+                    let ordinal = to_ordinal(p * k) as usize;
+                    mask[ordinal / 64] &= !(1 << (ordinal % 64));
+                    k += ADDITIONS[(k % PERIOD) as usize] as u32;
+                }
+            }
+            wheels.push(mask);
             current.clear();
             current.push(p);
             product = BASE * p;
@@ -184,68 +162,37 @@ fn make_wheels() -> (Vec<Wheel>, usize) {
     unreachable!()
 }
 
-fn sieve_dense(bits: &mut [u64], l: u32, r: u32, wheel: &Wheel) {
-    let mut left = l as usize / 64;
-    let right = (r as usize).div_ceil(64);
-    while left + wheel.mask.len() <= right {
-        for (value, &mask) in bits[left..left + wheel.mask.len()]
-            .iter_mut()
-            .zip(&wheel.mask)
-        {
-            *value &= mask;
-        }
-        left += wheel.mask.len();
-    }
-    for (value, &mask) in bits[left..right].iter_mut().zip(&wheel.mask) {
-        *value &= mask;
-    }
+struct SievePrime {
+    base: u32,
+    stride: u32,
+    offsets: [u32; COPRIME],
 }
 
-fn ordinal_steps() -> Vec<[u32; COPRIME * 2]> {
-    SQRT_PRIMES
-        .iter()
-        .map(|&p| {
-            let mut result = [0; COPRIME * 2];
-            let mut last = to_ordinal(p);
-            for i in 0..COPRIME {
-                let next = to_ordinal(p * (RESIDUES[i] as u32 + GAPS[i] as u32));
-                result[i] = next - last;
-                result[i + COPRIME] = next - last;
-                last = next;
+impl SievePrime {
+    fn new(p: u32) -> Self {
+        let stride = p * COPRIME as u32;
+        Self {
+            base: p / PERIOD * stride,
+            stride,
+            offsets: RESIDUES.map(|r| to_ordinal(p * u32::from(r))),
+        }
+    }
+
+    fn sieve(&mut self, bits: &mut [u64], right: u32) {
+        // Finish a full wheel cycle even if it crosses a cache block boundary.
+        let end = right.min((bits.len() * 64) as u32 - self.stride);
+        while self.base <= end {
+            for &offset in &self.offsets {
+                let i = self.base + offset;
+                // SAFETY: every residue is below PERIOD, so offset < stride
+                // and base + offset < bits.len() * 64.
+                unsafe {
+                    *bits.as_mut_ptr().add(i as usize / 64) &= !(1 << (i % 64));
+                }
             }
-            result
-        })
-        .collect()
-}
-
-fn sieve_sparse(
-    bits: &mut [u64],
-    mut left: u32,
-    right: u32,
-    prime_index: usize,
-    mut state: u8,
-    steps: &[[u32; COPRIME * 2]],
-) -> (u32, u8) {
-    let p = SQRT_PRIMES[prime_index];
-    while left + p * COPRIME as u32 <= right {
-        for _ in 0..COPRIME {
-            let ordinal = left as usize;
-            bits[ordinal / 64] &= !(1 << (ordinal % 64));
-            left += steps[prime_index][state as usize];
-            state += 1;
+            self.base += self.stride;
         }
-        state -= COPRIME as u8;
     }
-    while left < right {
-        let ordinal = left as usize;
-        bits[ordinal / 64] &= !(1 << (ordinal % 64));
-        left += steps[prime_index][state as usize];
-        state += 1;
-    }
-    if state >= COPRIME as u8 {
-        state -= COPRIME as u8;
-    }
-    (left, state)
 }
 
 #[derive(Debug, Clone)]
@@ -364,27 +311,38 @@ impl PrimeList {
         } else {
             self.bits = vec![!0; self.bit_len.div_ceil(64)];
             let (wheels, medium_primes_begin) = make_wheels();
-            const DENSE_BLOCK: u32 = 1 << 25;
-            for start in (0..limit).step_by(DENSE_BLOCK as usize) {
-                let right = start.saturating_add(DENSE_BLOCK).min(limit);
-                for wheel in &wheels {
-                    let left = start / wheel.product * wheel.product;
-                    sieve_dense(&mut self.bits, to_ordinal(left), to_ordinal(right), wheel);
+            const BLOCK: usize = 2048;
+            for (i, tile) in self.bits.chunks_mut(BLOCK).enumerate() {
+                for mask in &wheels {
+                    let start = i * BLOCK % mask.len();
+                    let len = (mask.len() - start).min(tile.len());
+                    for (x, &bits) in tile[..len].iter_mut().zip(&mask[start..]) {
+                        *x &= bits;
+                    }
+                    for chunk in tile[len..].chunks_mut(mask.len()) {
+                        for (x, &bits) in chunk.iter_mut().zip(mask) {
+                            *x &= bits;
+                        }
+                    }
                 }
             }
 
-            let steps = ordinal_steps();
-            let mut positions: Vec<_> = SQRT_PRIMES.iter().map(|&p| to_ordinal(p * p)).collect();
-            let mut states: Vec<_> = SQRT_PRIMES
+            let mut sparse: Vec<_> = SQRT_PRIMES[medium_primes_begin..]
                 .iter()
-                .map(|&p| STATES[(p % PERIOD) as usize])
+                .take_while(|&&p| p * p < limit)
+                .map(|&p| SievePrime::new(p))
                 .collect();
-            const SPARSE_BLOCK: u32 = 1 << 22;
-            for start in (0..limit).step_by(SPARSE_BLOCK as usize) {
-                let right = to_ordinal(start.saturating_add(SPARSE_BLOCK).min(limit));
-                for i in medium_primes_begin..SQRT_PRIME_COUNT {
-                    (positions[i], states[i]) =
-                        sieve_sparse(&mut self.bits, positions[i], right, i, states[i], &steps);
+            for right in (0..self.bits.len() * 64).step_by(1 << 18) {
+                for prime in &mut sparse {
+                    prime.sieve(&mut self.bits, right as u32 + (1 << 18));
+                }
+            }
+            for prime in sparse {
+                for offset in prime.offsets {
+                    let i = prime.base + offset;
+                    if let Some(word) = self.bits.get_mut(i as usize / 64) {
+                        *word &= !(1 << (i % 64));
+                    }
                 }
             }
             for (value, &sqrt_bits) in self.bits.iter_mut().zip(&SQRT_BITS) {
@@ -406,6 +364,86 @@ impl PrimeList {
             self.prime_count += (last & last_mask).count_ones() as usize;
         }
         self.max_n = max_n;
+    }
+
+    /// Sieves a half-open interval using the primes through `sqrt(end - 1)` in this list.
+    pub fn primes_in(&self, range: Range<u64>) -> impl Iterator<Item = u64> {
+        let left = (range.start | 1).max(3);
+        let len = usize::try_from(range.end.saturating_sub(left).div_ceil(2)).unwrap();
+        // The extra slot absorbs the first mark when the interval misses a multiple.
+        let mut prime = vec![true; len + 1];
+        let limit = if left < range.end {
+            (range.end - 1).isqrt() as u32
+        } else {
+            0
+        };
+        let small = &SQRT_PRIMES[..SQRT_PRIMES.partition_point(|&p| p <= limit)];
+        let mut mark = |p: u64| {
+            let start = if left <= p * p {
+                (p * p - left) / 2
+            } else {
+                // left + 2i is divisible by p iff left/2 + i equals p/2 modulo p.
+                p - 1 - (left / 2 + p / 2) % p
+            } as usize;
+            let p = p as usize;
+            prime[start.min(len)] = false;
+            if p < len {
+                for i in (start + p..len).step_by(p) {
+                    prime[i] = false;
+                }
+            }
+        };
+        // Marking starts at p² or later, so a wheel prime above limit is harmless.
+        for &p in WHEEL_PRIMES[1..].iter().chain(small) {
+            mark(u64::from(p));
+        }
+        if limit >= SQRT_THRESHOLD {
+            for p in self
+                .primes_lte(limit)
+                .skip(WHEEL_PRIMES.len() + small.len())
+            {
+                mark(u64::from(p));
+            }
+        }
+        prime.truncate(len);
+        let odd = prime
+            .into_iter()
+            .enumerate()
+            .filter_map(move |(i, yes)| yes.then_some(left + 2 * i as u64));
+        range.contains(&2).then_some(2).into_iter().chain(odd)
+    }
+
+    /// Prime factorizations in order on a positive half-open interval.
+    /// The list must cover primes through `sqrt(end - 1)`.
+    pub fn prime_factors_in(&self, range: Range<u64>) -> Vec<Vec<(u64, u32)>> {
+        assert!(range.start > 0);
+        let mut rest: Vec<_> = range.clone().collect();
+        let mut result = vec![Vec::new(); rest.len()];
+        let left = range.start;
+        let limit = range.end.saturating_sub(1).isqrt() as u32;
+        for p in self.primes_lte(limit).map(u64::from) {
+            // Factors above sqrt(x) are left in the residual cofactor.
+            let start = if left <= p * p {
+                p * p - left
+            } else {
+                p - 1 - (left - 1) % p
+            };
+            for i in (start as usize..rest.len()).step_by(p as usize) {
+                let mut e = 1;
+                rest[i] /= p;
+                while rest[i].is_multiple_of(p) {
+                    rest[i] /= p;
+                    e += 1;
+                }
+                result[i].push((p, e));
+            }
+        }
+        for (factors, p) in result.iter_mut().zip(rest) {
+            if p > 1 {
+                factors.push((p, 1));
+            }
+        }
+        result
     }
 }
 
@@ -504,10 +542,12 @@ impl Iterator for PrimeListIter<'_> {
         loop {
             let count = self.front_word.count_ones() as usize;
             if n < count {
-                for _ in 0..n {
-                    self.front_word &= self.front_word - 1;
-                }
-                return self.next();
+                let bit = BitVector::select_word(self.front_word, n);
+                self.front_word &= (!1u64) << bit;
+                return Some(
+                    self.front_word_base
+                        + ORDINAL_TO_VALUE[self.front_word_phase as usize + bit] as u32,
+                );
             }
             n -= count;
             self.front_word = 0;
@@ -546,11 +586,12 @@ impl DoubleEndedIterator for PrimeListIter<'_> {
         loop {
             let count = self.back_word.count_ones() as usize;
             if n < count {
-                for _ in 0..n {
-                    let bit = 63 - self.back_word.leading_zeros();
-                    self.back_word -= 1 << bit;
-                }
-                return self.next_back();
+                let bit = BitVector::select_word(self.back_word, count - 1 - n);
+                self.back_word &= (1u64 << bit) - 1;
+                return Some(
+                    self.back_word_base
+                        + ORDINAL_TO_VALUE[self.back_word_phase as usize + bit] as u32,
+                );
             }
             n -= count;
             self.back_word = 0;
@@ -665,7 +706,10 @@ mod tests {
     fn test_prime_list() {
         let mut rng = Xorshift::default();
 
-        for n in (0..1000).chain(rng.random_iter(0..=20000).take(100)) {
+        for n in (0..1000)
+            .chain(rng.random_iter(0..=20000).take(100))
+            .chain([65_535, 65_536, 65_537, 1_147_000, 5_000_000])
+        {
             let pl = PrimeList::new(n);
             let ps: Vec<_> = primes(n as _).into_iter().map(|p| p as u32).collect();
             assert_eq!(pl.len(), ps.len());
@@ -791,6 +835,28 @@ mod tests {
         let pl = PrimeList::new(20000);
         for n in (1..1000).chain(rng.random_iter(1..=20000000).take(100)) {
             assert_eq!(pl.divisors(n), divisors(n));
+        }
+    }
+
+    #[test]
+    fn test_interval_sieve() {
+        let pl = PrimeList::new(100_000);
+        assert!(pl.primes_in(0..2).next().is_none());
+        assert!(pl.prime_factors_in(1..1).is_empty());
+        assert_eq!(pl.prime_factors_in(1..2), [vec![]]);
+        let mut rng = Xorshift::default();
+        for l in (1..=256)
+            .chain([65_537u64.pow(2) - 1, 99_991u64.pow(2) - 1])
+            .chain(rng.random_iter(1..1_000_000_000u64).take(512))
+        {
+            let range = l..l + 129;
+            let expected: Vec<_> = range.clone().map(prime_factors).collect();
+            assert_eq!(pl.prime_factors_in(range.clone()), expected);
+            let primes = range
+                .clone()
+                .zip(expected)
+                .filter_map(|(n, f)| (f == [(n, 1)]).then_some(n));
+            assert!(pl.primes_in(range).eq(primes));
         }
     }
 }

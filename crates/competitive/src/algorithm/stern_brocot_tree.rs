@@ -40,7 +40,7 @@ where
     T: Unsigned,
 {
     fn from(r: URational<T>) -> Self {
-        SbtPath::from(r).to_node()
+        SbtPath::runs(r).collect()
     }
 }
 
@@ -69,24 +69,9 @@ where
     T: Unsigned,
 {
     fn from(r: URational<T>) -> Self {
-        assert!(!r.num.is_zero(), "rational must be positive");
-        assert!(!r.den.is_zero(), "rational must be positive");
-
-        let (mut a, mut b) = (r.num, r.den);
-        let mut path = vec![];
-        loop {
-            let x = a / b;
-            a %= b;
-            if a.is_zero() {
-                if !x.is_one() {
-                    path.push(x - T::one());
-                }
-                break;
-            }
-            path.push(x);
-            swap(&mut a, &mut b);
+        Self {
+            path: Self::runs(r).collect(),
         }
-        Self { path }
     }
 }
 
@@ -268,6 +253,99 @@ where
         }
         node
     }
+
+    pub fn ancestor(r: URational<T>, mut depth: T) -> Option<Self> {
+        let mut node = Self::root();
+        for (i, count) in SbtPath::runs(r).enumerate() {
+            let step = count.min(depth);
+            if i % 2 == 0 {
+                node.down_right(step);
+            } else {
+                node.down_left(step);
+            }
+            depth -= step;
+            if depth.is_zero() {
+                break;
+            }
+        }
+        depth.is_zero().then_some(node)
+    }
+
+    /// Tight bounds with numerator and denominator at most `n > 0`.
+    /// Both endpoints equal the target if it is representable.
+    pub fn approximate(target: URational<T>, n: T) -> Self {
+        assert!(!n.is_zero());
+        let mut node = Self::root();
+        let (mut a, mut b) = (target.num, target.den);
+        let inverted = a < b;
+        if inverted {
+            swap(&mut a, &mut b);
+        }
+        let mut right = true;
+        while !b.is_zero() {
+            // On [1, infinity] the numerator reaches the bound first.
+            let (q, rem) = if a - b < b {
+                (T::one(), a - b)
+            } else {
+                (a / b, a % b)
+            };
+            let (from, by) = if right {
+                (node.l.num, node.r.num)
+            } else {
+                (node.r.num, node.l.num)
+            };
+            // This convergent is bounded by the original numerator.
+            if from + q * by > n {
+                let limit = (n - from) / by;
+                if right {
+                    node.down_right(limit);
+                } else {
+                    node.down_left(limit);
+                }
+                break;
+            }
+            if right {
+                node.down_right(q);
+            } else {
+                node.down_left(q);
+            }
+            (a, b) = (b, rem);
+            right = !right;
+        }
+        if b.is_zero() {
+            if right {
+                node.l = node.r;
+            } else {
+                node.r = node.l;
+            }
+        }
+        if inverted {
+            swap(&mut node.l.num, &mut node.r.den);
+            swap(&mut node.l.den, &mut node.r.num);
+        }
+        node
+    }
+
+    /// A fraction of minimum denominator strictly between `l < r`.
+    /// The numerator and denominator of the result must fit in `T`.
+    pub fn simplest_between(mut l: URational<T>, mut r: URational<T>) -> URational<T> {
+        let mut node = Self::root();
+        loop {
+            if l.num >= l.den {
+                let k = l.num / l.den;
+                node.down_right(k);
+                l.num %= l.den;
+                r.num -= k * r.den;
+            } else if r.num <= r.den {
+                let k = r.den / r.num;
+                node.down_left(k);
+                r.den %= r.num;
+                l.den -= k * l.num;
+            } else {
+                return node.eval();
+            }
+        }
+    }
 }
 
 impl<T> SbtPath<T>
@@ -279,6 +357,30 @@ where
     }
     pub fn depth(&self) -> T {
         self.path.iter().cloned().sum()
+    }
+
+    /// Alternating right and left run lengths, starting with a possibly empty right run.
+    pub fn runs(r: URational<T>) -> impl Iterator<Item = T> {
+        let (mut a, mut b) = (r.num, r.den);
+        assert!(!a.is_zero() && !b.is_zero(), "rational must be positive");
+        std::iter::from_fn(move || {
+            if b.is_zero() {
+                return None;
+            }
+            let q;
+            if a >= b && a - b < b {
+                q = T::one();
+                (a, b) = (b, a - b);
+            } else {
+                q = a / b;
+                (a, b) = (b, a % b);
+            }
+            if b.is_zero() {
+                (!q.is_one()).then(|| q - T::one())
+            } else {
+                Some(q)
+            }
+        })
     }
 }
 
@@ -303,13 +405,13 @@ where
                 }
                 k *= two;
             }
-            while k > T::zero() {
+            while k > T::one() {
+                k /= two;
                 let old = node.l;
                 node.down_right(k);
                 if node.l.num > n || node.l.den > n || f(&node.l) != lb {
                     node.l = old;
                 }
-                k /= two;
             }
         }
         {
@@ -323,13 +425,13 @@ where
                 }
                 k *= two;
             }
-            while k > T::zero() {
+            while k > T::one() {
+                k /= two;
                 let old = node.r;
                 node.down_left(k);
                 if node.r.num > n || node.r.den > n || f(&node.r) != rb {
                     node.r = old;
                 }
-                k /= two;
             }
         }
     }
@@ -419,6 +521,84 @@ mod tests {
                 .min()
                 .unwrap_or_else(|| URational::new_unchecked(1, 0));
             assert_eq!(node.r, expected_right);
+        }
+    }
+
+    #[test]
+    fn test_approximate() {
+        let mut rng = Xorshift::default();
+        for n in (1..=24u64).chain([64, 100]) {
+            let mut values: Vec<_> = (0..=n)
+                .flat_map(|a| (1..=n).map(move |b| URational::new(a, b)))
+                .collect();
+            values.push(URational::new(1, 0));
+            values.sort_unstable();
+            values.dedup();
+            let small = (0..=80).flat_map(|a| (1..=80).map(move |b| (a, b)));
+            let large: Vec<_> = (0..64)
+                .map(|_| {
+                    (
+                        rng.random(0..1_000_000_000u64),
+                        rng.random(1..=1_000_000_000u64),
+                    )
+                })
+                .collect();
+            for (a, b) in small.chain(large) {
+                let x = URational::new_unchecked(a, b);
+                let bounds = SbtNode::approximate(x, n);
+                assert_eq!(bounds.l, values[values.partition_point(|&r| r <= x) - 1]);
+                assert_eq!(bounds.r, values[values.partition_point(|&r| r < x)]);
+            }
+        }
+        let x = URational::new_unchecked(u64::MAX, u64::MAX - 1);
+        let exact = SbtNode::approximate(x, u64::MAX);
+        assert_eq!((exact.l, exact.r), (x, x));
+    }
+
+    #[test]
+    fn test_simplest_between() {
+        for n in 1..=24u32 {
+            let mut values: Vec<_> = (0..=n)
+                .flat_map(|a| (1..=n).map(move |b| URational::new(a, b)))
+                .collect();
+            values.push(URational::new(1, 0));
+            values.sort_unstable();
+            values.dedup();
+            for (i, &l) in values.iter().enumerate() {
+                for &r in &values[i + 1..] {
+                    let result = SbtNode::simplest_between(l, r);
+                    assert!(l < result && result < r);
+                    for d in 1..result.den {
+                        assert!(URational::new_unchecked(l.num * d / l.den + 1, d) >= r);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_ancestor() {
+        for a in 1..=128u32 {
+            for b in 1..=128 {
+                let r = URational::new_unchecked(a, b);
+                let mut node = SbtNode::root();
+                let (mut x, mut y) = (a, b);
+                let mut depth = 0;
+                while x != y {
+                    assert_eq!(SbtNode::ancestor(r, depth), Some(node));
+                    if x < y {
+                        y -= x;
+                        node.down_left(1);
+                    } else {
+                        x -= y;
+                        node.down_right(1);
+                    }
+                    depth += 1;
+                }
+                assert_eq!(SbtNode::from(r), node);
+                assert_eq!(SbtNode::ancestor(r, depth), Some(node));
+                assert_eq!(SbtNode::ancestor(r, depth + 1), None);
+            }
         }
     }
 }

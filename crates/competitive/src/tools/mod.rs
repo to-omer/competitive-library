@@ -20,6 +20,8 @@ pub use self::huge_page_allocator::HugePageAllocator;
 pub use self::huge_pages::advise_huge_pages;
 #[codesnip::entry("IdGenerator")]
 pub use self::id_generator::IdGenerator;
+#[codesnip::entry("Increasing")]
+pub use self::increasing::Increasing;
 #[codesnip::entry("_iter_print")]
 pub use self::iter_print::IterPrint;
 #[codesnip::entry("IteratorExt")]
@@ -70,6 +72,8 @@ mod huge_page_allocator;
 mod huge_pages;
 #[codesnip::entry("IdGenerator")]
 mod id_generator;
+#[codesnip::entry("Increasing", include("fastio"))]
+mod increasing;
 #[cfg_attr(nightly, codesnip::entry)]
 mod invariant;
 #[cfg_attr(nightly, codesnip::entry("_iter_print"))]

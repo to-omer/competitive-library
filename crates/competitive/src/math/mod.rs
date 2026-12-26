@@ -1,17 +1,17 @@
 //! mathematical datas
 
 use crate::algebra::{
-    AbelianGroup, AddMulOperation, Associative, DotProduct, ExpBits, Field, Group, Invertible,
-    Magma, Monoid, ProductSum, Ring, SemiRing, Unital,
+    AbelianGroup, AddMulOperation, AdditiveOperation, ArrayOperation, Associative, DotProduct,
+    ExpBits, Field, Group, Invertible, Magma, Monoid, ProductSum, Ring, SemiRing, Unital,
 };
-use crate::algorithm::smawk;
+use crate::algorithm::{SbtNode, rational_binary_search, smawk};
 use crate::array;
-use crate::data_structure::BitSet;
+use crate::data_structure::{BitSet, BitVector};
 #[cfg(target_arch = "x86_64")]
 use crate::num::montgomery_simd;
 use crate::num::{
     BarrettReduction, Complex, ExtendedGcd, IntBase, MInt, MIntBase, MIntConvert, MIntDotProduct,
-    One, RangeBoundsExt, Signed, Unsigned, Wrapping, Zero, montgomery,
+    One, RangeBoundsExt, Signed, URational, Unsigned, Wrapping, Zero, montgomery,
 };
 use crate::tools::{SerdeByteStr, Xorshift, advise_huge_pages};
 #[cfg(target_arch = "x86_64")]
@@ -61,6 +61,8 @@ pub use self::divisor_count_sum::divisor_count_sum;
 pub use self::euler_phi_sum::euler_phi_sum;
 #[codesnip::entry("factorial")]
 pub use self::factorial::MemorizedFactorial;
+#[codesnip::entry("FareySequence")]
+pub use self::farey_sequence::FareySequence;
 #[codesnip::entry("fast_fourier_transform")]
 pub use self::fast_fourier_transform::ConvolveRealFft;
 #[codesnip::entry("FastPrimeMod")]
@@ -197,6 +199,8 @@ mod divisor_count_sum;
 mod euler_phi_sum;
 #[codesnip::entry("factorial", include("MIntBase", "avx_helper"))]
 mod factorial;
+#[codesnip::entry("FareySequence", include("DirichletPrefixSums", "stern_brocot_tree"))]
+mod farey_sequence;
 #[codesnip::entry(
     "fast_fourier_transform",
     include(
@@ -277,6 +281,16 @@ mod mod_sqrt_batch;
 #[codesnip::entry("is_prime")]
 mod montgomery_reduction64;
 #[codesnip::entry(
+    "multiplicative_sum_linear",
+    include(
+        "DirichletPrefixSums",
+        "MIntDotProduct",
+        "ArrayOperation",
+        "_huge_pages"
+    )
+)]
+mod multiplicative_sum;
+#[codesnip::entry(
     "NumberTheoreticTransform",
     include(
         "MInt",
@@ -298,8 +312,10 @@ mod pow_prec;
 mod primality;
 #[codesnip::entry("prime_factors", include("is_prime", "gcd", "Xorshift"))]
 mod prime_factors;
-#[codesnip::entry("PrimeList")]
+#[codesnip::entry("PrimeList", include("BitVector"))]
 mod prime_list;
+#[codesnip::entry("prime_residue_sums", include("DirichletPrefixSums", "ArrayOperation"))]
+mod prime_residue_sums;
 #[codesnip::entry("PrimeTable", include("zero_one"))]
 mod prime_table;
 #[codesnip::entry("primitive_pythagorean_triples", include("gcd"))]

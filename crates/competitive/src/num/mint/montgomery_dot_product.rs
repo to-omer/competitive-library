@@ -78,7 +78,8 @@ where
     reduce_sum(sum)
 }
 
-struct MontgomeryProductSum(u128);
+#[repr(transparent)]
+struct MontgomeryProductSum(u64);
 
 impl<M> ProductSum<MInt<M>> for MontgomeryProductSum
 where
@@ -87,20 +88,37 @@ where
     fn add_products<const N: usize>(&mut self, terms: [(&MInt<M>, &MInt<M>); N]) {
         let product =
             |(x, y): (&MInt<M>, &MInt<M>)| u64::from(x.into_raw()) * u64::from(y.into_raw());
-        let max_product = u128::from(M::MOD - 1).pow(2);
-        let add = if N as u128 * max_product <= u128::from(u64::MAX) {
-            u128::from(terms.into_iter().map(product).sum::<u64>())
+        let modulus = u128::from(M::MOD);
+        let half = 1u64 << 63;
+        if N as u128 * (modulus - 1).pow(2) <= u128::from(half) - modulus {
+            // Subtracting the largest multiple of m below 2^63 leaves less
+            // than 2^63 + m, so the next batch fits without a carry.
+            if self.0 >= half {
+                self.0 -= half / u64::from(M::MOD) * u64::from(M::MOD);
+            }
+            self.0 += terms.into_iter().map(product).sum::<u64>();
         } else {
-            terms.into_iter().map(|p| u128::from(product(p))).sum()
-        };
-        self.0 = self.0.checked_add(add).unwrap_or_else(|| {
-            let modulus = u128::from(M::MOD);
-            self.0 % modulus + add % modulus
-        });
+            let add: u128 = terms.into_iter().map(|p| u128::from(product(p))).sum();
+            self.0 = ((u128::from(self.0) + add) % modulus) as u64;
+        }
     }
 
     fn finish(self) -> MInt<M> {
-        reduce_sum(self.0)
+        reduce_sum(u128::from(self.0))
+    }
+
+    fn modular_view<'a>(
+        factors: &'a [MInt<M>],
+        sums: &'a mut [Self],
+    ) -> Option<(u32, &'a [u32], &'a mut [u64])> {
+        // SAFETY: both wrappers are transparent. Every u64 is a valid deferred sum.
+        unsafe {
+            Some((
+                M::MOD,
+                std::slice::from_raw_parts(factors.as_ptr().cast(), factors.len()),
+                std::slice::from_raw_parts_mut(sums.as_mut_ptr().cast(), sums.len()),
+            ))
+        }
     }
 }
 
@@ -251,14 +269,14 @@ mod tests {
     #[test]
     fn product_sum() {
         let x = MInt998244353::new_unchecked(Modulo998244353::MOD - 1);
-        let modulus = u128::from(Modulo998244353::MOD);
-        for start in [0, u128::from(u64::MAX), u128::MAX - 1, u128::MAX] {
+        let modulus = u64::from(Modulo998244353::MOD);
+        for start in [0, (1 << 63) - 1, 1 << 63, u64::MAX - 1, u64::MAX] {
             let mut sum = MontgomeryProductSum(start);
             sum.add_products([(&x, &x); 2]);
+            sum.add_products([(&x, &x); 9]);
             sum.add_products([(&x, &x); 32]);
-            let expected =
-                MInt998244353::new_unchecked(Modulo998244353::reduce((start % modulus) as u64))
-                    + MInt998244353::from(34u32) * x * x;
+            let expected = MInt998244353::new_unchecked(Modulo998244353::reduce(start % modulus))
+                + MInt998244353::from(43u32) * x * x;
             assert_eq!(ProductSum::<MInt998244353>::finish(sum), expected);
         }
     }
