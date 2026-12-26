@@ -393,47 +393,36 @@ where
     let rb = f(&node.r);
     assert_ne!(lb, rb, "f(0/1) and f(1/0) must be different");
     let two = T::one() + T::one();
-    while node.l.num + node.r.num <= n && node.l.den + node.r.den <= n {
-        {
-            let mut k = T::one();
-            loop {
-                let old = node.l;
-                node.down_right(k);
-                if node.l.num > n || node.l.den > n || f(&node.l) != lb {
-                    node.l = old;
-                    break;
-                }
-                k *= two;
-            }
-            while k > T::one() {
-                k /= two;
-                let old = node.l;
-                node.down_right(k);
-                if node.l.num > n || node.l.den > n || f(&node.l) != lb {
-                    node.l = old;
+    let add =
+        |a: URational<T>, b: URational<T>| URational::new_unchecked(a.num + b.num, a.den + b.den);
+    let mut advance = |mut from: URational<T>, by: URational<T>, side: bool| {
+        let mut room = URational::new_unchecked(n - from.num, n - from.den);
+        let mut step = by;
+        let mut growing = true;
+        loop {
+            let mut ok = false;
+            if step.num <= room.num && step.den <= room.den {
+                let next = add(from, step);
+                ok = f(&next) == side;
+                if ok {
+                    from = next;
+                    room = URational::new_unchecked(room.num - step.num, room.den - step.den);
                 }
             }
-        }
-        {
-            let mut k = T::one();
-            loop {
-                let old = node.r;
-                node.down_left(k);
-                if node.r.num > n || node.r.den > n || f(&node.r) != rb {
-                    node.r = old;
-                    break;
-                }
-                k *= two;
-            }
-            while k > T::one() {
-                k /= two;
-                let old = node.r;
-                node.down_left(k);
-                if node.r.num > n || node.r.den > n || f(&node.r) != rb {
-                    node.r = old;
-                }
+            // `from` contains an accepted step, so twice a step that fits again is at most `n`.
+            growing &= ok && step.num <= room.num && step.den <= room.den;
+            if growing {
+                step = add(step, step);
+            } else if step == by {
+                return from;
+            } else {
+                step = URational::new_unchecked(step.num / two, step.den / two);
             }
         }
+    };
+    while node.r.num <= n - node.l.num && node.r.den <= n - node.l.den {
+        node.l = advance(node.l, node.r, lb);
+        node.r = advance(node.r, node.l, rb);
     }
     node
 }
@@ -492,35 +481,24 @@ mod tests {
     #[test]
     fn test_rational_binary_search() {
         let mut rng = Xorshift::default();
-        for _ in 0..200 {
-            let n = rng.rand(100) + 1;
-            let target = URational::new(rng.rand(1_000_000_000), rng.rand(1_000_000_000) + 1);
-            let node = rational_binary_search(|candidate| &target < candidate, n);
-
-            assert!(target >= node.l);
-            assert!(target < node.r);
-            assert!(node.l.num <= n && node.l.den <= n);
-            assert!(node.r.num <= n && node.r.den <= n);
-
-            let candidates: Vec<_> = (0..=n)
+        for n in (1..=24u8).chain([64, 100, 127, 128, u8::MAX]) {
+            let mut values: Vec<_> = (0..=n)
                 .flat_map(|a| (1..=n).map(move |b| URational::new(a, b)))
                 .collect();
-
-            let expected_left = candidates
-                .iter()
-                .copied()
-                .filter(|q| q <= &target)
-                .max()
-                .unwrap_or_else(|| URational::new_unchecked(0, 1));
-            assert_eq!(node.l, expected_left);
-
-            let expected_right = candidates
-                .iter()
-                .copied()
-                .filter(|q| &target < q)
-                .min()
-                .unwrap_or_else(|| URational::new_unchecked(1, 0));
-            assert_eq!(node.r, expected_right);
+            values.push(URational::new(1, 0));
+            values.sort_unstable_by_key(|r| r.map_unchecked(u32::from));
+            values.dedup();
+            let targets: Vec<_> = rng
+                .random_iter((0..1_000_000_000u64, 1..=1_000_000_000u64))
+                .take(200)
+                .chain([(0, 1), (1, 1_000_000_000), (1_000_000_000, 1)])
+                .collect();
+            for (a, b) in targets {
+                let target = URational::new_unchecked(a, b);
+                let node = rational_binary_search(|r| target < r.map_unchecked(u64::from), n);
+                let i = values.partition_point(|r| r.map_unchecked(u64::from) <= target);
+                assert_eq!((node.l, node.r), (values[i - 1], values[i]));
+            }
         }
     }
 
