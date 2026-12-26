@@ -123,7 +123,7 @@
 <span data-nosnippet>32</span>            }
 <span data-nosnippet>33</span>        }
 <span data-nosnippet>34</span>    }
-<span data-nosnippet>35</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/library_checker/tree/jump_on_tree.rs.html#21&#34;,&#34;line 21&#34;],[[17,17],&#34;../../../src/library_checker/tree/jump_on_tree.rs.html#36&#34;,&#34;line 36&#34;],[[40,40],&#34;../../../src/library_checker/tree/jump_on_tree.rs.html#59&#34;,&#34;line 59&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/jump_on_tree.rs (<a href="../../../src/library_checker/tree/jump_on_tree.rs.html#21">line 21</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>19</span><span class="kw">pub fn </span>jump_on_tree_hld(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>35</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/library_checker/tree/jump_on_tree.rs.html#21&#34;,&#34;line 21&#34;],[[17,17],&#34;../../../src/library_checker/tree/jump_on_tree.rs.html#36&#34;,&#34;line 36&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/jump_on_tree.rs (<a href="../../../src/library_checker/tree/jump_on_tree.rs.html#21">line 21</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>19</span><span class="kw">pub fn </span>jump_on_tree_hld(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>20</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>21</span>    <span class="macro">sc!</span>(n, q, (g, <span class="kw">_</span>): @<span class="highlight focus">TreeGraphScanner::&lt;BoundedInt&lt;usize, <span class="number">499_999</span>&gt;&gt;::new</span>(n));
 <span data-nosnippet>22</span>    <span class="kw">let </span>hld = g.hld(<span class="number">0</span>);
@@ -158,31 +158,7 @@
 <span data-nosnippet>51</span>        </span>};
 <span data-nosnippet>52</span>        <span class="macro">pp!</span>(ans.unwrap_or(!<span class="number">0</span>) <span class="kw">as </span>isize);
 <span data-nosnippet>53</span>    }
-<span data-nosnippet>54</span>}
-<span data-nosnippet>55</span>
-<span data-nosnippet>56</span><span class="attr">#[verify::library_checker(<span class="string">"jump_on_tree"</span>, include(<span class="string">"EulerTour"</span>, <span class="string">"LevelAncestor"</span>), huge_pages)]
-<span data-nosnippet>57</span></span><span class="kw">pub fn </span>jump_on_tree_level_ancestor_batch(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>58</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>59</span>    <span class="macro">sc!</span>(n, q, (g, <span class="kw">_</span>): @<span class="highlight">TreeGraphScanner::&lt;BoundedInt&lt;usize, <span class="number">499_999</span>&gt;&gt;::new</span>(n), queries: [(BoundedInt&lt;usize, <span class="number">499_999</span>&gt;, BoundedInt&lt;usize, <span class="number">499_999</span>&gt;, BoundedInt&lt;usize, <span class="number">499_999</span>&gt;); iter q]);
-<span data-nosnippet>60</span>    <span class="kw">let </span>lca = g.lca(<span class="number">0</span>);
-<span data-nosnippet>61</span>    <span class="kw">let </span>results = g.level_ancestor_batch(
-<span data-nosnippet>62</span>        <span class="number">0</span>,
-<span data-nosnippet>63</span>        queries.map(|(s, t, i)| {
-<span data-nosnippet>64</span>            <span class="kw">let </span>l = lca.lca(s, t);
-<span data-nosnippet>65</span>            <span class="kw">let </span>dl = lca.depth(l);
-<span data-nosnippet>66</span>            <span class="kw">let </span>ds = lca.depth(s) - dl;
-<span data-nosnippet>67</span>            <span class="kw">let </span>dt = lca.depth(t) - dl;
-<span data-nosnippet>68</span>            <span class="kw">if </span>i &lt;= ds {
-<span data-nosnippet>69</span>                (s, i)
-<span data-nosnippet>70</span>            } <span class="kw">else if </span>i &lt;= ds + dt {
-<span data-nosnippet>71</span>                (t, ds + dt - i)
-<span data-nosnippet>72</span>            } <span class="kw">else </span>{
-<span data-nosnippet>73</span>                (<span class="number">0</span>, n)
-<span data-nosnippet>74</span>            }
-<span data-nosnippet>75</span>        }),
-<span data-nosnippet>76</span>    );
-<span data-nosnippet>77</span>    <span class="macro">pp!</span>(@lf @it results.iter().map(|<span class="kw-2">&amp;</span>v| v.unwrap_or(!<span class="number">0</span>) <span class="kw">as </span>isize));
-<span data-nosnippet>78</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/library_checker/tree/tree_path_composite_sum.rs.html#13&#34;,&#34;line 13&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/tree_path_composite_sum.rs (<a href="../../../src/library_checker/tree/tree_path_composite_sum.rs.html#13">line 13</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>11</span><span class="kw">pub fn </span>tree_path_composite_sum(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>54</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/library_checker/tree/tree_path_composite_sum.rs.html#13&#34;,&#34;line 13&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/tree_path_composite_sum.rs (<a href="../../../src/library_checker/tree/tree_path_composite_sum.rs.html#13">line 13</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>11</span><span class="kw">pub fn </span>tree_path_composite_sum(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>12</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>13</span>    <span class="macro">sc!</span>(n, values: [M; n], (graph, edges): @<span class="highlight focus">TreeGraphScanner::&lt;BoundedInt&lt;usize, <span class="number">199_999</span>&gt;, (M, M)&gt;::new</span>(n));
 <span data-nosnippet>14</span>    <span class="kw">let </span>dp = ReRooting::&lt;(AdditiveOperation&lt;M&gt;, AdditiveOperation&lt;i32&gt;), <span class="kw">_</span>&gt;::new_with_inverse(

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["LevelAncestor"]};
+window.SIDEBAR_ITEMS = {"struct":["LadderNode","LevelAncestor"]};
