@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["diagonal","dot","product"],"struct":["Cell","Tile"]};

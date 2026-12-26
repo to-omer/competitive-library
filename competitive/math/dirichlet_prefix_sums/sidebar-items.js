@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["DirichletOperand"],"fn":["quotient","quotient_reciprocals","update"],"struct":["DirichletPrefixSums","ModularRow","PrimeBand"]};
+window.SIDEBAR_ITEMS = {"enum":["DirichletOperand"],"fn":["quotient","quotient_reciprocals","update"],"mod":["modular"],"struct":["DirichletPrefixSums","PrimeBand"]};
