@@ -5,7 +5,8 @@ use competitive::prelude::*;
 
 #[verify::library_checker(
     "dirichlet_convolution_and_prefix_sums",
-    include("DirichletPrefixSums", "montgomery")
+    include("DirichletPrefixSums", "montgomery"),
+    huge_pages
 )]
 pub fn dirichlet_convolution_and_prefix_sums(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);

@@ -182,7 +182,7 @@ mod convolve_steps;
 mod count_primes;
 #[codesnip::entry("count_squarefrees", include("PrimeList"))]
 mod count_squarefrees;
-#[codesnip::entry("DirichletPrefixSums", include("ring", "PrimeList"))]
+#[codesnip::entry("DirichletPrefixSums", include("ring", "PrimeList", "_huge_pages"))]
 mod dirichlet_prefix_sums;
 #[codesnip::entry(
     "discrete_logarithm",
