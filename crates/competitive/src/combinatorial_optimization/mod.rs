@@ -1,5 +1,6 @@
 use crate::{
     data_structure::{BitSet, DoublyLinkedList, WaveletMatrix},
+    math::gcd,
     num::Zero,
 };
 
@@ -25,8 +26,12 @@ pub use self::maximum_scoring_segment_sets::maximum_scoring_segment_sets;
 pub use self::range_longest_increasing_subsequence::{
     RangeLongestIncreasingSubsequence, WeightedRangeLongestIncreasingSubsequence,
 };
+#[codesnip::entry("SignedPrefixSubsetSum")]
+pub use self::signed_subset_sum::SignedPrefixSubsetSum;
 #[codesnip::entry("SubsetSumProblem")]
-pub use self::subset_sum_problem::SubsetSumProblem;
+pub use self::subset_sum_problem::{
+    PrefixSubsetSum, SubsetSumProblem, UnorderedSubsetSum, max_subset_sum,
+};
 
 #[codesnip::entry("knapsack_problem")]
 mod knapsack_problem;
@@ -50,5 +55,7 @@ mod maximum_scoring_segment_sets;
     include("WaveletMatrix", "zero_one")
 )]
 mod range_longest_increasing_subsequence;
-#[codesnip::entry("SubsetSumProblem", include("BitSet"))]
+#[codesnip::entry("SignedPrefixSubsetSum")]
+mod signed_subset_sum;
+#[codesnip::entry("SubsetSumProblem", include("BitSet", "gcd"))]
 mod subset_sum_problem;
