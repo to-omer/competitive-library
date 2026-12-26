@@ -1,0 +1,710 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `adjust` fn in crate `competitive`."><title>adjust in competitive::combinatorial_optimization::subset_sum_problem - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (6f5af70d5 2026-12-25)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">adjust</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>combinatorial_<wbr>optimization::<wbr>subset_<wbr>sum_<wbr>problem</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">combinatorial_optimization</a>::<wbr><a href="index.html">subset_sum_problem</a></div><h1>Function <span class="fn">adjust</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/combinatorial_optimization/subset_sum_problem.rs.html#1065-1110">Source</a> </span></div><pre class="rust item-decl"><code>fn adjust(
+    a: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>],
+    limit: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    goal: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    chosen: &amp;mut <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
+) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[65,65],&#34;../../../src/competitive/combinatorial_optimization/subset_sum_problem.rs.html#501&#34;,&#34;line 501&#34;],[[85,85],&#34;../../../src/competitive/combinatorial_optimization/subset_sum_problem.rs.html#521&#34;,&#34;line 521&#34;],[[621,621],&#34;../../../src/competitive/combinatorial_optimization/subset_sum_problem.rs.html#1057&#34;,&#34;line 1057&#34;]]"><div class="scraped-example-title">crates/competitive/src/combinatorial_optimization/subset_sum_problem.rs (<a href="../../../src/competitive/combinatorial_optimization/subset_sum_problem.rs.html#501">line 501</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>436</span><span class="kw">pub fn </span>max_subset_sum(weights: <span class="kw-2">&amp;</span>[usize], limit: usize) -&gt; (usize, Vec&lt;usize&gt;) {
+<span data-nosnippet>437</span>    <span class="kw">let </span><span class="kw-2">mut </span>left = limit;
+<span data-nosnippet>438</span>    <span class="kw">let </span><span class="kw-2">mut </span>greedy = Vec::new();
+<span data-nosnippet>439</span>    <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
+<span data-nosnippet>440</span>    <span class="kw">let </span><span class="kw-2">mut </span>s = <span class="number">0usize</span>;
+<span data-nosnippet>441</span>    <span class="kw">let </span><span class="kw-2">mut </span>g = <span class="number">0u64</span>;
+<span data-nosnippet>442</span>    <span class="kw">let </span><span class="kw-2">mut </span>min = usize::MAX;
+<span data-nosnippet>443</span>    <span class="kw">let </span><span class="kw-2">mut </span>max = <span class="number">0</span>;
+<span data-nosnippet>444</span>    <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>weights.iter().enumerate() {
+<span data-nosnippet>445</span>        <span class="kw">if </span>x == <span class="number">0 </span>|| x &gt; limit {
+<span data-nosnippet>446</span>            <span class="kw">continue</span>;
+<span data-nosnippet>447</span>        }
+<span data-nosnippet>448</span>        count += <span class="number">1</span>;
+<span data-nosnippet>449</span>        min = min.min(x);
+<span data-nosnippet>450</span>        max = max.max(x);
+<span data-nosnippet>451</span>        s = s.saturating_add(x);
+<span data-nosnippet>452</span>        <span class="kw">if </span>g != <span class="number">1 </span>&amp;&amp; (g == <span class="number">0 </span>|| !x.is_multiple_of(g <span class="kw">as </span>usize)) {
+<span data-nosnippet>453</span>            g = gcd(g, x <span class="kw">as </span>u64);
+<span data-nosnippet>454</span>        }
+<span data-nosnippet>455</span>        <span class="kw">if </span>x &lt;= left {
+<span data-nosnippet>456</span>            left -= x;
+<span data-nosnippet>457</span>            greedy.push(i);
+<span data-nosnippet>458</span>        }
+<span data-nosnippet>459</span>    }
+<span data-nosnippet>460</span>    <span class="kw">if </span>count == greedy.len() || left &lt; g <span class="kw">as </span>usize {
+<span data-nosnippet>461</span>        <span class="kw">return </span>(limit - left, greedy);
+<span data-nosnippet>462</span>    }
+<span data-nosnippet>463</span>    <span class="kw">let </span>scale = g <span class="kw">as </span>usize;
+<span data-nosnippet>464</span>    <span class="kw">let </span>limit = limit - limit % scale;
+<span data-nosnippet>465</span>    left -= left % scale;
+<span data-nosnippet>466</span>    <span class="kw">let </span><span class="kw-2">mut </span>k = limit / min;
+<span data-nosnippet>467</span>    <span class="kw">let </span>guaranteed = limit / max;
+<span data-nosnippet>468</span>    <span class="kw">if </span>k &lt;= guaranteed.saturating_add(<span class="number">2</span>) {
+<span data-nosnippet>469</span>        <span class="kw">let </span><span class="kw-2">mut </span>ids = eligible(weights, limit);
+<span data-nosnippet>470</span>        <span class="comment">// Test the largest feasible size when only a few sizes are undecided.
+<span data-nosnippet>471</span>        </span><span class="kw">if </span>k &gt; guaranteed {
+<span data-nosnippet>472</span>            k = k.min(ids.len());
+<span data-nosnippet>473</span>            ids.select_nth_unstable_by_key(k - <span class="number">1</span>, |<span class="kw-2">&amp;</span>i| weights[i]);
+<span data-nosnippet>474</span>            <span class="kw">let </span>lightest = ids[..k]
+<span data-nosnippet>475</span>                .iter()
+<span data-nosnippet>476</span>                .try_fold(<span class="number">0usize</span>, |s, <span class="kw-2">&amp;</span>i| s.checked_add(weights[i]));
+<span data-nosnippet>477</span>            <span class="kw">if </span>lightest == <span class="prelude-val">Some</span>(limit) {
+<span data-nosnippet>478</span>                ids.truncate(k);
+<span data-nosnippet>479</span>                <span class="kw">return </span>(limit, ids);
+<span data-nosnippet>480</span>            }
+<span data-nosnippet>481</span>            <span class="kw">if </span>lightest.is_none_or(|sum| sum &gt; limit) {
+<span data-nosnippet>482</span>                k -= <span class="number">1</span>;
+<span data-nosnippet>483</span>            }
+<span data-nosnippet>484</span>        }
+<span data-nosnippet>485</span>        <span class="kw">if </span>k &lt;= guaranteed {
+<span data-nosnippet>486</span>            ids.select_nth_unstable_by_key(k, |<span class="kw-2">&amp;</span>i| Reverse(weights[i]));
+<span data-nosnippet>487</span>            ids.truncate(k);
+<span data-nosnippet>488</span>            <span class="kw">return </span>(ids.iter().map(|<span class="kw-2">&amp;</span>i| weights[i]).sum(), ids);
+<span data-nosnippet>489</span>        }
+<span data-nosnippet>490</span>    }
+<span data-nosnippet>491</span>    <span class="kw">let </span>can_adjust = count &gt; <span class="number">32 </span>&amp;&amp; limit &lt;= isize::MAX <span class="kw">as </span>usize / <span class="number">3</span>;
+<span data-nosnippet>492</span>    <span class="kw">if </span>can_adjust {
+<span data-nosnippet>493</span>        <span class="kw">let </span>sample = <span class="kw-2">&amp;</span>weights[weights.len() / <span class="number">4</span>..];
+<span data-nosnippet>494</span>        <span class="kw">let </span>pitch = spacing(sample[..<span class="number">16</span>].iter().copied());
+<span data-nosnippet>495</span>        <span class="kw">if </span>pitch &gt; <span class="number">1
+<span data-nosnippet>496</span>            </span>&amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(answer) = residue_sum(weights, limit, k, pitch, sample[<span class="number">0</span>] % pitch)
+<span data-nosnippet>497</span>        {
+<span data-nosnippet>498</span>            <span class="kw">return </span>answer;
+<span data-nosnippet>499</span>        }
+<span data-nosnippet>500</span>        <span class="kw">let </span><span class="kw-2">mut </span>ids = Vec::new();
+<span data-nosnippet>501</span>        <span class="kw">if </span><span class="highlight focus">adjust</span>(weights, limit, limit, <span class="kw-2">&amp;mut </span>ids) {
+<span data-nosnippet>502</span>            <span class="kw">return </span>(limit, ids);
+<span data-nosnippet>503</span>        }
+<span data-nosnippet>504</span>    }
+<span data-nosnippet>505</span>    <span class="kw">let </span><span class="kw-2">mut </span>j = <span class="number">0</span>;
+<span data-nosnippet>506</span>    <span class="kw">let </span><span class="kw-2">mut </span>slots = <span class="macro">vec!</span>[usize::MAX; (greedy.len().next_power_of_two() * <span class="number">4</span>).min(<span class="number">65536</span>)];
+<span data-nosnippet>507</span>    <span class="kw">let </span>mask = slots.len() - <span class="number">1</span>;
+<span data-nosnippet>508</span>    <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>weights.iter().enumerate() {
+<span data-nosnippet>509</span>        <span class="kw">if </span>greedy.get(j) == <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>i) {
+<span data-nosnippet>510</span>            slots[x &amp; mask] = j;
+<span data-nosnippet>511</span>            j += <span class="number">1</span>;
+<span data-nosnippet>512</span>        } <span class="kw">else if </span>x &gt; left {
+<span data-nosnippet>513</span>            <span class="kw">let </span>z = x - left;
+<span data-nosnippet>514</span>            <span class="kw">let </span>pos = slots[z &amp; mask];
+<span data-nosnippet>515</span>            <span class="kw">if </span>pos != usize::MAX &amp;&amp; weights[greedy[pos]] == z {
+<span data-nosnippet>516</span>                greedy[pos] = i;
+<span data-nosnippet>517</span>                <span class="kw">return </span>(limit, greedy);
+<span data-nosnippet>518</span>            }
+<span data-nosnippet>519</span>        }
+<span data-nosnippet>520</span>    }
+<span data-nosnippet>521</span>    <span class="kw">if </span>can_adjust &amp;&amp; <span class="highlight">adjust</span>(weights, limit, left, <span class="kw-2">&amp;mut </span>greedy) {
+<span data-nosnippet>522</span>        <span class="kw">return </span>(limit, greedy);
+<span data-nosnippet>523</span>    }
+<span data-nosnippet>524</span>    <span class="kw">let </span><span class="kw-2">mut </span>order = eligible(weights, limit);
+<span data-nosnippet>525</span>    order.sort_unstable_by_key(|<span class="kw-2">&amp;</span>i| weights[i]);
+<span data-nosnippet>526</span>    <span class="kw">if let </span><span class="prelude-val">Some</span>(answer) = cardinality(weights, <span class="kw-2">&amp;</span>order, limit) {
+<span data-nosnippet>527</span>        <span class="kw">return </span>answer;
+<span data-nosnippet>528</span>    }
+<span data-nosnippet>529</span>    <span class="kw">let </span>complement = s != usize::MAX &amp;&amp; s - limit + left &lt; limit;
+<span data-nosnippet>530</span>    <span class="kw">let </span>size = <span class="kw">if </span>complement { s - limit + left } <span class="kw">else </span>{ limit };
+<span data-nosnippet>531</span>    <span class="kw">if </span>order
+<span data-nosnippet>532</span>        .chunk_by(|<span class="kw-2">&amp;</span>i, <span class="kw-2">&amp;</span>j| weights[i] == weights[j])
+<span data-nosnippet>533</span>        .nth(usize::BITS <span class="kw">as </span>usize)
+<span data-nosnippet>534</span>        .is_none()
+<span data-nosnippet>535</span>    {
+<span data-nosnippet>536</span>        <span class="kw">let </span>(bundled, ranges) = bundles(weights, limit, scale, <span class="kw-2">&amp;</span>order);
+<span data-nosnippet>537</span>        <span class="kw">if </span>prefer_halves(bundled.len(), size / scale / <span class="number">16</span>) {
+<span data-nosnippet>538</span>            <span class="kw">let </span>limit = limit / scale;
+<span data-nosnippet>539</span>            <span class="kw">let </span>(sum, mask) = Halves::new(<span class="kw-2">&amp;</span>bundled, limit).best(limit);
+<span data-nosnippet>540</span>            <span class="kw">return </span>(sum * scale, expand(mask, <span class="kw-2">&amp;</span>ranges, <span class="kw-2">&amp;</span>order));
+<span data-nosnippet>541</span>        }
+<span data-nosnippet>542</span>    }
+<span data-nosnippet>543</span>    <span class="kw">if </span>count &gt;= <span class="number">128 </span>&amp;&amp; s &lt;= limit.saturating_mul(<span class="number">3</span>) &amp;&amp; s &lt; usize::MAX {
+<span data-nosnippet>544</span>        <span class="comment">// Leave about one quarter of the total for the table. Only an
+<span data-nosnippet>545</span>        // exact hit certifies optimality after fixing the heavier items.
+<span data-nosnippet>546</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>cut = <span class="number">0</span>;
+<span data-nosnippet>547</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = <span class="number">0</span>;
+<span data-nosnippet>548</span>        <span class="kw">while </span>sum &lt; s / <span class="number">4 </span>{
+<span data-nosnippet>549</span>            sum += weights[order[cut]];
+<span data-nosnippet>550</span>            cut += <span class="number">1</span>;
+<span data-nosnippet>551</span>        }
+<span data-nosnippet>552</span>        <span class="kw">let </span>(light, heavy) = order.split_at(cut);
+<span data-nosnippet>553</span>        <span class="kw">let </span><span class="kw-2">mut </span>chosen = Vec::new();
+<span data-nosnippet>554</span>        <span class="kw">let </span><span class="kw-2">mut </span>goal = limit;
+<span data-nosnippet>555</span>        <span class="kw">let </span><span class="kw-2">mut </span>remaining = s;
+<span data-nosnippet>556</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>i <span class="kw">in </span>heavy.iter().rev() {
+<span data-nosnippet>557</span>            <span class="kw">if </span>goal &gt;= remaining / <span class="number">2 </span>&amp;&amp; weights[i] &lt;= goal {
+<span data-nosnippet>558</span>                chosen.push(i);
+<span data-nosnippet>559</span>                goal -= weights[i];
+<span data-nosnippet>560</span>            }
+<span data-nosnippet>561</span>            remaining -= weights[i];
+<span data-nosnippet>562</span>        }
+<span data-nosnippet>563</span>        <span class="kw">if </span>goal &lt;= remaining {
+<span data-nosnippet>564</span>            <span class="kw">let </span>trial = UnorderedSubsetSum::bounded(weights, goal, scale, light.to_vec());
+<span data-nosnippet>565</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">mut </span>ids) = trial.restore(goal) {
+<span data-nosnippet>566</span>                ids.extend(chosen);
+<span data-nosnippet>567</span>                <span class="kw">return </span>(limit, ids);
+<span data-nosnippet>568</span>            }
+<span data-nosnippet>569</span>        }
+<span data-nosnippet>570</span>    }
+<span data-nosnippet>571</span>    <span class="comment">// The greedy solution bounds the weight to discard. Every improvement
+<span data-nosnippet>572</span>    // discards at least s - limit and at most that bound.
+<span data-nosnippet>573</span>    </span><span class="kw">if </span>complement {
+<span data-nosnippet>574</span>        <span class="kw">let </span>gap = s - limit;
+<span data-nosnippet>575</span>        <span class="kw">let </span>table = UnorderedSubsetSum::bounded(weights, gap + left, scale, order);
+<span data-nosnippet>576</span>        <span class="kw">let </span>x = (gap / scale..=(gap + left) / scale)
+<span data-nosnippet>577</span>            .map(|x| x * scale)
+<span data-nosnippet>578</span>            .find(|<span class="kw-2">&amp;</span>x| table.contains(x))
+<span data-nosnippet>579</span>            .unwrap();
+<span data-nosnippet>580</span>        <span class="kw">let </span><span class="kw-2">mut </span>omit = <span class="macro">vec!</span>[<span class="bool-val">false</span>; weights.len()];
+<span data-nosnippet>581</span>        <span class="kw">for </span>i <span class="kw">in </span>table.restore(x).unwrap() {
+<span data-nosnippet>582</span>            omit[i] = <span class="bool-val">true</span>;
+<span data-nosnippet>583</span>        }
+<span data-nosnippet>584</span>        <span class="kw">let </span><span class="kw-2">mut </span>chosen = eligible(weights, limit);
+<span data-nosnippet>585</span>        chosen.retain(|<span class="kw-2">&amp;</span>i| !omit[i]);
+<span data-nosnippet>586</span>        <span class="kw">return </span>(s - x, chosen);
+<span data-nosnippet>587</span>    }
+<span data-nosnippet>588</span>    <span class="kw">let </span>table = UnorderedSubsetSum::bounded(weights, limit, scale, order);
+<span data-nosnippet>589</span>    <span class="kw">let </span>x = (<span class="number">1</span>..=limit / scale)
+<span data-nosnippet>590</span>        .rev()
+<span data-nosnippet>591</span>        .map(|x| x * scale)
+<span data-nosnippet>592</span>        .find(|<span class="kw-2">&amp;</span>x| table.contains(x))
+<span data-nosnippet>593</span>        .unwrap_or(<span class="number">0</span>);
+<span data-nosnippet>594</span>    (x, table.restore(x).unwrap())
+<span data-nosnippet>595</span>}
+<span data-nosnippet>596</span>
+<span data-nosnippet>597</span><span class="attr">#[derive(Debug, Clone)]
+<span data-nosnippet>598</span></span><span class="kw">enum </span>Subsets {
+<span data-nosnippet>599</span>    Layers(Vec&lt;BitSet&gt;),
+<span data-nosnippet>600</span>    Halves(Halves),
+<span data-nosnippet>601</span>    Table {
+<span data-nosnippet>602</span>        weights: Vec&lt;usize&gt;,
+<span data-nosnippet>603</span>        times: Table,
+<span data-nosnippet>604</span>        coverage: <span class="prelude-ty">Option</span>&lt;Coverage&gt;,
+<span data-nosnippet>605</span>    },
+<span data-nosnippet>606</span>}
+<span data-nosnippet>607</span>
+<span data-nosnippet>608</span><span class="kw">impl </span>Subsets {
+<span data-nosnippet>609</span>    <span class="kw">fn </span>new(weights: Vec&lt;usize&gt;, max_sum: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>610</span>        <span class="kw">let </span>sum = weights.iter().fold(<span class="number">0usize</span>, |s, <span class="kw-2">&amp;</span>x| s.saturating_add(x));
+<span data-nosnippet>611</span>        <span class="comment">// A bitset for each prefix replaces the 16-bit times. Accept up to
+<span data-nosnippet>612</span>        // 20 bits per sum over all prefixes.
+<span data-nosnippet>613</span>        </span><span class="kw">if </span>weights.len() &lt;= <span class="number">64
+<span data-nosnippet>614</span>            </span>&amp;&amp; sum &lt;= max_sum
+<span data-nosnippet>615</span>            &amp;&amp; sum != usize::MAX
+<span data-nosnippet>616</span>            &amp;&amp; weights
+<span data-nosnippet>617</span>                .iter()
+<span data-nosnippet>618</span>                .enumerate()
+<span data-nosnippet>619</span>                .map(|(i, <span class="kw-2">&amp;</span>x)| x <span class="kw">as </span>u128 * (weights.len() - i) <span class="kw">as </span>u128)
+<span data-nosnippet>620</span>                .sum::&lt;u128&gt;()
+<span data-nosnippet>621</span>                &lt;= <span class="number">20 </span>* sum <span class="kw">as </span>u128
+<span data-nosnippet>622</span>        {
+<span data-nosnippet>623</span>            <span class="kw">let </span><span class="kw-2">mut </span>states = <span class="macro">vec!</span>[BitSet::ones(<span class="number">1</span>)];
+<span data-nosnippet>624</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>x <span class="kw">in </span><span class="kw-2">&amp;</span>weights {
+<span data-nosnippet>625</span>                <span class="kw">let </span>prev = states.last().unwrap();
+<span data-nosnippet>626</span>                <span class="kw">let </span><span class="kw-2">mut </span>next = BitSet::new(prev.len() + x);
+<span data-nosnippet>627</span>                next.words_mut()[..prev.words().len()].copy_from_slice(prev.words());
+<span data-nosnippet>628</span>                next.shl_bitor_assign(x);
+<span data-nosnippet>629</span>                states.push(next);
+<span data-nosnippet>630</span>            }
+<span data-nosnippet>631</span>            <span class="kw">return </span><span class="self">Self</span>::Layers(states);
+<span data-nosnippet>632</span>        }
+<span data-nosnippet>633</span>        <span class="comment">// A long probe needs a second pass for witnesses. Only pay for
+<span data-nosnippet>634</span>        // it when the uncovered edges are a small part of the total.
+<span data-nosnippet>635</span>        </span><span class="kw">let </span>(times, coverage) = <span class="kw">if </span>sum &lt;= max_sum
+<span data-nosnippet>636</span>            &amp;&amp; sum != usize::MAX
+<span data-nosnippet>637</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>((<span class="kw-2">mut </span>dp, edge, cut)) = middle(<span class="kw-2">&amp;</span>weights, sum / <span class="number">2</span>, sum, <span class="number">256</span>)
+<span data-nosnippet>638</span>            &amp;&amp; (cut &lt;= <span class="number">128 </span>|| edge &lt;= sum / <span class="number">8</span>)
+<span data-nosnippet>639</span>        {
+<span data-nosnippet>640</span>            <span class="kw">let </span>top = dp.len() - <span class="number">1 </span>- edge;
+<span data-nosnippet>641</span>            <span class="kw">let </span>table = <span class="kw">if </span>weights.len() &lt; u16::MAX <span class="kw">as </span>usize {
+<span data-nosnippet>642</span>                Table::Short(cover(<span class="kw-2">&amp;</span>weights, <span class="kw-2">&amp;mut </span>dp, edge, cut, <span class="number">0u16</span>, |t| !(t <span class="kw">as </span>u16)))
+<span data-nosnippet>643</span>            } <span class="kw">else </span>{
+<span data-nosnippet>644</span>                Table::Wide(cover(<span class="kw-2">&amp;</span>weights, <span class="kw-2">&amp;mut </span>dp, edge, cut, <span class="number">0u32</span>, |t| !t))
+<span data-nosnippet>645</span>            };
+<span data-nosnippet>646</span>            (
+<span data-nosnippet>647</span>                table,
+<span data-nosnippet>648</span>                <span class="prelude-val">Some</span>(Coverage {
+<span data-nosnippet>649</span>                    sum,
+<span data-nosnippet>650</span>                    edge,
+<span data-nosnippet>651</span>                    top,
+<span data-nosnippet>652</span>                    cut,
+<span data-nosnippet>653</span>                }),
+<span data-nosnippet>654</span>            )
+<span data-nosnippet>655</span>        } <span class="kw">else </span>{
+<span data-nosnippet>656</span>            (Table::new(<span class="kw-2">&amp;</span>weights, sum, max_sum, <span class="bool-val">true</span>), <span class="prelude-val">None</span>)
+<span data-nosnippet>657</span>        };
+<span data-nosnippet>658</span>        <span class="self">Self</span>::Table {
+<span data-nosnippet>659</span>            weights,
+<span data-nosnippet>660</span>            times,
+<span data-nosnippet>661</span>            coverage,
+<span data-nosnippet>662</span>        }
+<span data-nosnippet>663</span>    }
+<span data-nosnippet>664</span>}
+<span data-nosnippet>665</span>
+<span data-nosnippet>666</span><span class="attr">#[derive(Debug, Clone)]
+<span data-nosnippet>667</span></span><span class="kw">struct </span>Coverage {
+<span data-nosnippet>668</span>    sum: usize,
+<span data-nosnippet>669</span>    edge: usize,
+<span data-nosnippet>670</span>    top: usize,
+<span data-nosnippet>671</span>    cut: usize,
+<span data-nosnippet>672</span>}
+<span data-nosnippet>673</span>
+<span data-nosnippet>674</span><span class="comment">// Once the middle is full, adding x extends it by x if the two intervals
+<span data-nosnippet>675</span>// touch. Only smaller sums need additional witnesses. The upper edge is
+<span data-nosnippet>676</span>// obtained by complementing the subset at the lower edge.
+<span data-nosnippet>677</span></span><span class="kw">fn </span>cover&lt;T&gt;(
+<span data-nosnippet>678</span>    a: <span class="kw-2">&amp;</span>[usize],
+<span data-nosnippet>679</span>    dp: <span class="kw-2">&amp;mut </span>BitSet,
+<span data-nosnippet>680</span>    edge: usize,
+<span data-nosnippet>681</span>    cut: usize,
+<span data-nosnippet>682</span>    never: T,
+<span data-nosnippet>683</span>    time: <span class="kw">impl </span>Fn(u32) -&gt; T,
+<span data-nosnippet>684</span>) -&gt; Vec&lt;T&gt;
+<span data-nosnippet>685</span><span class="kw">where
+<span data-nosnippet>686</span>    </span>T: Copy,
+<span data-nosnippet>687</span>{
+<span data-nosnippet>688</span>    <span class="kw">let </span>m = dp.len() - <span class="number">1</span>;
+<span data-nosnippet>689</span>    <span class="kw">let </span>bits = dp.words_mut();
+<span data-nosnippet>690</span>    <span class="kw">let </span><span class="kw-2">mut </span>first = <span class="macro">vec!</span>[never; m + <span class="number">1</span>];
+<span data-nosnippet>691</span>    first[<span class="number">0</span>] = time(<span class="number">0</span>);
+<span data-nosnippet>692</span>    build(<span class="kw-2">&amp;</span>a[..cut], m, |t, k, d| {
+<span data-nosnippet>693</span>        record_word(<span class="kw-2">&amp;mut </span>first, k, d, time(t))
+<span data-nosnippet>694</span>    });
+<span data-nosnippet>695</span>    <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>w) <span class="kw">in </span>a
+<span data-nosnippet>696</span>        .iter()
+<span data-nosnippet>697</span>        .enumerate()
+<span data-nosnippet>698</span>        .skip(cut)
+<span data-nosnippet>699</span>        .take_while(|<span class="kw-2">&amp;</span>(<span class="kw">_</span>, <span class="kw-2">&amp;</span>w)| w &lt; edge)
+<span data-nosnippet>700</span>    {
+<span data-nosnippet>701</span>        <span class="kw">for </span>k <span class="kw">in </span>(w / <span class="number">64</span>..edge / <span class="number">64</span>).rev() {
+<span data-nosnippet>702</span>            <span class="kw">let </span>d = difference(bits, k, w / <span class="number">64</span>, w % <span class="number">64</span>);
+<span data-nosnippet>703</span>            <span class="kw">if </span>d != <span class="number">0 </span>{
+<span data-nosnippet>704</span>                bits[k] |= d;
+<span data-nosnippet>705</span>                record_word(<span class="kw-2">&amp;mut </span>first, k, d, time(i <span class="kw">as </span>u32 + <span class="number">1</span>));
+<span data-nosnippet>706</span>            }
+<span data-nosnippet>707</span>        }
+<span data-nosnippet>708</span>    }
+<span data-nosnippet>709</span>    first
+<span data-nosnippet>710</span>}
+<span data-nosnippet>711</span>
+<span data-nosnippet>712</span><span class="kw">fn </span>eligible(input: <span class="kw-2">&amp;</span>[usize], limit: usize) -&gt; Vec&lt;usize&gt; {
+<span data-nosnippet>713</span>    (<span class="number">0</span>..input.len())
+<span data-nosnippet>714</span>        .filter(|<span class="kw-2">&amp;</span>i| input[i] != <span class="number">0 </span>&amp;&amp; input[i] &lt;= limit)
+<span data-nosnippet>715</span>        .collect()
+<span data-nosnippet>716</span>}
+<span data-nosnippet>717</span>
+<span data-nosnippet>718</span><span class="comment">// Equal weights are merged into bundles of 1, 2, 4, ... items plus a rest.
+<span data-nosnippet>719</span>// Each range lists the positions of its items in the sorted order.
+<span data-nosnippet>720</span></span><span class="kw">fn </span>bundles(
+<span data-nosnippet>721</span>    input: <span class="kw-2">&amp;</span>[usize],
+<span data-nosnippet>722</span>    max_sum: usize,
+<span data-nosnippet>723</span>    scale: usize,
+<span data-nosnippet>724</span>    order: <span class="kw-2">&amp;</span>[usize],
+<span data-nosnippet>725</span>) -&gt; (Vec&lt;usize&gt;, Vec&lt;Range&lt;usize&gt;&gt;) {
+<span data-nosnippet>726</span>    <span class="kw">let </span><span class="kw-2">mut </span>bundles = Vec::new();
+<span data-nosnippet>727</span>    <span class="kw">let </span><span class="kw-2">mut </span>start = <span class="number">0</span>;
+<span data-nosnippet>728</span>    <span class="kw">for </span>run <span class="kw">in </span>order.chunk_by(|<span class="kw-2">&amp;</span>i, <span class="kw-2">&amp;</span>j| input[i] == input[j]) {
+<span data-nosnippet>729</span>        <span class="kw">let </span>weight = input[run[<span class="number">0</span>]];
+<span data-nosnippet>730</span>        <span class="kw">let </span><span class="kw-2">mut </span>offset = start;
+<span data-nosnippet>731</span>        <span class="kw">for </span>k <span class="kw">in </span>blocks(run.len().min(max_sum / weight)) {
+<span data-nosnippet>732</span>            bundles.push((weight * k / scale, offset..offset + k));
+<span data-nosnippet>733</span>            offset += k;
+<span data-nosnippet>734</span>        }
+<span data-nosnippet>735</span>        start += run.len();
+<span data-nosnippet>736</span>    }
+<span data-nosnippet>737</span>    bundles.sort_unstable_by_key(|p| p.<span class="number">0</span>);
+<span data-nosnippet>738</span>    bundles.into_iter().unzip()
+<span data-nosnippet>739</span>}
+<span data-nosnippet>740</span>
+<span data-nosnippet>741</span><span class="kw">fn </span>spacing(<span class="kw-2">mut </span>values: <span class="kw">impl </span>Iterator&lt;Item = usize&gt;) -&gt; usize {
+<span data-nosnippet>742</span>    <span class="kw">let </span><span class="kw-2">mut </span>prev = values.next().unwrap();
+<span data-nosnippet>743</span>    divisor(values.map(|x| replace(<span class="kw-2">&amp;mut </span>prev, x).abs_diff(x)))
+<span data-nosnippet>744</span>}
+<span data-nosnippet>745</span>
+<span data-nosnippet>746</span><span class="kw">fn </span>divisor(values: <span class="kw">impl </span>Iterator&lt;Item = usize&gt;) -&gt; usize {
+<span data-nosnippet>747</span>    <span class="kw">let </span><span class="kw-2">mut </span>g = <span class="number">0u64</span>;
+<span data-nosnippet>748</span>    <span class="kw">for </span>x <span class="kw">in </span>values {
+<span data-nosnippet>749</span>        <span class="kw">if </span>g != <span class="number">0 </span>&amp;&amp; x.is_multiple_of(g <span class="kw">as </span>usize) {
+<span data-nosnippet>750</span>            <span class="kw">continue</span>;
+<span data-nosnippet>751</span>        }
+<span data-nosnippet>752</span>        g = gcd(g, x <span class="kw">as </span>u64);
+<span data-nosnippet>753</span>        <span class="kw">if </span>g == <span class="number">1 </span>{
+<span data-nosnippet>754</span>            <span class="kw">break</span>;
+<span data-nosnippet>755</span>        }
+<span data-nosnippet>756</span>    }
+<span data-nosnippet>757</span>    g <span class="kw">as </span>usize
+<span data-nosnippet>758</span>}
+<span data-nosnippet>759</span>
+<span data-nosnippet>760</span><span class="comment">// Keep one or two copies of x so every count is still possible after
+<span data-nosnippet>761</span>// pairing the other copies. Both input queues stay sorted.
+<span data-nosnippet>762</span></span><span class="kw">fn </span>group(a: <span class="kw-2">&amp;mut </span>Vec&lt;usize&gt;, cap: usize) -&gt; usize {
+<span data-nosnippet>763</span>    <span class="kw">if </span>cap &lt;= a.len().saturating_mul(<span class="number">6</span>) {
+<span data-nosnippet>764</span>        <span class="kw">let </span><span class="kw-2">mut </span>counts = <span class="macro">vec!</span>[<span class="number">0u32</span>; <a href="../algebra/magma.rs.html#155">cap</a> + <span class="number">1</span>];
+<span data-nosnippet>765</span>        <span class="kw">for </span>x <span class="kw">in </span>a.drain(..) {
+<span data-nosnippet>766</span>            counts[x] += <span class="number">1</span>;
+<span data-nosnippet>767</span>        }
+<span data-nosnippet>768</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="number">1</span>..=cap {
+<span data-nosnippet>769</span>            <span class="kw">let </span>count = counts[x];
+<span data-nosnippet>770</span>            <span class="kw">if </span>count == <span class="number">0 </span>{
+<span data-nosnippet>771</span>                <span class="kw">continue</span>;
+<span data-nosnippet>772</span>            }
+<span data-nosnippet>773</span>            <span class="kw">if </span>count &gt; <span class="number">2 </span>&amp;&amp; x &lt;= cap / <span class="number">2 </span>{
+<span data-nosnippet>774</span>                counts[<span class="number">2 </span>* x] += (count - <span class="number">1</span>) / <span class="number">2</span>;
+<span data-nosnippet>775</span>            }
+<span data-nosnippet>776</span>            a.extend(std::iter::repeat_n(x, <span class="number">2 </span>- count <span class="kw">as </span>usize % <span class="number">2</span>));
+<span data-nosnippet>777</span>        }
+<span data-nosnippet>778</span>        <span class="kw">return </span><span class="number">1</span>;
+<span data-nosnippet>779</span>    }
+<span data-nosnippet>780</span>    a.sort_unstable();
+<span data-nosnippet>781</span>    <span class="comment">// Pairing doubles residues. Estimate the period before that happens
+<span data-nosnippet>782</span>    // from the first distinct weights, allowing two interleaved progressions.
+<span data-nosnippet>783</span>    </span><span class="kw">let </span><span class="kw-2">mut </span>pitch = <span class="number">1</span>;
+<span data-nosnippet>784</span>    <span class="kw">let </span><span class="kw-2">mut </span>distinct = a.chunk_by(|x, y| x == y).map(|w| w[<span class="number">0</span>]).skip(<span class="number">1</span>);
+<span data-nosnippet>785</span>    <span class="kw">if let </span>(<span class="prelude-val">Some</span>(y), <span class="prelude-val">Some</span>(z)) = (distinct.next(), distinct.next()) {
+<span data-nosnippet>786</span>        <span class="kw">for </span>p <span class="kw">in </span>[y - a[<span class="number">0</span>], z - a[<span class="number">0</span>]] {
+<span data-nosnippet>787</span>            <span class="kw">if </span>(<span class="number">7</span>..=<span class="number">4096</span>).contains(<span class="kw-2">&amp;</span>p)
+<span data-nosnippet>788</span>                &amp;&amp; p &lt;= cap / <span class="number">128
+<span data-nosnippet>789</span>                </span>&amp;&amp; distinct
+<span data-nosnippet>790</span>                    .clone()
+<span data-nosnippet>791</span>                    .take(<span class="number">64</span>)
+<span data-nosnippet>792</span>                    .all(|x| (x - a[<span class="number">0</span>]).is_multiple_of(p) || (x - y).is_multiple_of(p))
+<span data-nosnippet>793</span>            {
+<span data-nosnippet>794</span>                pitch = p;
+<span data-nosnippet>795</span>                <span class="kw">break</span>;
+<span data-nosnippet>796</span>            }
+<span data-nosnippet>797</span>        }
+<span data-nosnippet>798</span>    }
+<span data-nosnippet>799</span>    <span class="kw">let </span><span class="kw-2">mut </span>made = VecDeque::new();
+<span data-nosnippet>800</span>    <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<span data-nosnippet>801</span>    <span class="kw">let </span><span class="kw-2">mut </span>w = <span class="number">0</span>;
+<span data-nosnippet>802</span>    <span class="kw">while let </span><span class="prelude-val">Some</span>(x) = a.get(i).into_iter().chain(made.front()).copied().min() {
+<span data-nosnippet>803</span>        <span class="kw">let </span>start = i;
+<span data-nosnippet>804</span>        <span class="kw">while </span>i &lt; a.len() &amp;&amp; a[i] == x {
+<span data-nosnippet>805</span>            i += <span class="number">1</span>;
+<span data-nosnippet>806</span>        }
+<span data-nosnippet>807</span>        <span class="kw">let </span><span class="kw-2">mut </span>count = i - start;
+<span data-nosnippet>808</span>        <span class="kw">while </span>made.front() == <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>x) {
+<span data-nosnippet>809</span>            made.pop_front();
+<span data-nosnippet>810</span>            count += <span class="number">1</span>;
+<span data-nosnippet>811</span>        }
+<span data-nosnippet>812</span>        <span class="kw">let </span>keep = <span class="number">2 </span>- (count &amp; <span class="number">1</span>);
+<span data-nosnippet>813</span>        a[w..w + keep].fill(x);
+<span data-nosnippet>814</span>        w += keep;
+<span data-nosnippet>815</span>        <span class="kw">if </span>count &gt; <span class="number">2 </span>&amp;&amp; x &lt;= cap / <span class="number">2 </span>{
+<span data-nosnippet>816</span>            made.extend(std::iter::repeat_n(x * <span class="number">2</span>, (count - <span class="number">1</span>) / <span class="number">2</span>));
+<span data-nosnippet>817</span>        }
+<span data-nosnippet>818</span>    }
+<span data-nosnippet>819</span>    a.truncate(w);
+<span data-nosnippet>820</span>    pitch
+<span data-nosnippet>821</span>}
+<span data-nosnippet>822</span>
+<span data-nosnippet>823</span><span class="kw">fn </span>fringe(a: <span class="kw-2">&amp;</span>[usize]) -&gt; (usize, usize, u64) {
+<span data-nosnippet>824</span>    <span class="kw">let </span><span class="kw-2">mut </span>bits = <span class="number">1u64</span>;
+<span data-nosnippet>825</span>    <span class="kw">let </span><span class="kw-2">mut </span>m = <span class="number">0</span>;
+<span data-nosnippet>826</span>    <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<span data-nosnippet>827</span>    <span class="kw">while </span>i &lt; a.len() &amp;&amp; a[i] &lt; <span class="number">64 </span>- m {
+<span data-nosnippet>828</span>        bits |= bits &lt;&lt; a[i];
+<span data-nosnippet>829</span>        m += a[i];
+<span data-nosnippet>830</span>        i += <span class="number">1</span>;
+<span data-nosnippet>831</span>    }
+<span data-nosnippet>832</span>    <span class="kw">let </span>holes = !bits &amp; ((<span class="number">1u64 </span>&lt;&lt; (m / <span class="number">2 </span>+ <span class="number">1</span>)) - <span class="number">1</span>);
+<span data-nosnippet>833</span>    (i, m, holes)
+<span data-nosnippet>834</span>}
+<span data-nosnippet>835</span>
+<span data-nosnippet>836</span><span class="comment">// When [edge,m-edge] is full, shifting by x preserves a full middle
+<span data-nosnippet>837</span>// if the two intervals touch. A sorted suffix can stop at the query cap.
+<span data-nosnippet>838</span></span><span class="kw">fn </span>spans(a: <span class="kw-2">&amp;</span>[usize], <span class="kw-2">mut </span>m: usize, edge: usize, cap: usize, min: usize) -&gt; bool {
+<span data-nosnippet>839</span>    <span class="kw">if </span>edge &gt; m / <span class="number">2 </span>{
+<span data-nosnippet>840</span>        <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>841</span>    }
+<span data-nosnippet>842</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>x <span class="kw">in </span>a {
+<span data-nosnippet>843</span>        <span class="kw">if </span>x &lt; min || x &gt; m - <span class="number">2 </span>* edge + <span class="number">1 </span>{
+<span data-nosnippet>844</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>845</span>        }
+<span data-nosnippet>846</span>        m = m.saturating_add(x);
+<span data-nosnippet>847</span>        <span class="kw">if </span>m - edge &gt;= cap {
+<span data-nosnippet>848</span>            <span class="kw">break</span>;
+<span data-nosnippet>849</span>        }
+<span data-nosnippet>850</span>    }
+<span data-nosnippet>851</span>    <span class="bool-val">true
+<span data-nosnippet>852</span></span>}
+<span data-nosnippet>853</span>
+<span data-nosnippet>854</span><span class="kw">fn </span>middle(
+<span data-nosnippet>855</span>    a: <span class="kw-2">&amp;</span>[usize],
+<span data-nosnippet>856</span>    max_prefix: usize,
+<span data-nosnippet>857</span>    cap: usize,
+<span data-nosnippet>858</span>    probes: usize,
+<span data-nosnippet>859</span>) -&gt; <span class="prelude-ty">Option</span>&lt;(BitSet, usize, usize)&gt; {
+<span data-nosnippet>860</span>    <span class="comment">// Probing the middle only pays off if a long suffix can reuse it.
+<span data-nosnippet>861</span>    // Require room for at least one word's worth of light weights.
+<span data-nosnippet>862</span>    </span><span class="kw">if </span>a.len() &lt; <span class="number">64 </span>|| a[<span class="number">0</span>] &gt; max_prefix / <span class="number">64 </span>{
+<span data-nosnippet>863</span>        <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>864</span>    }
+<span data-nosnippet>865</span>    <span class="kw">let </span><span class="kw-2">mut </span>dp = BitSet::ones(<span class="number">1</span>);
+<span data-nosnippet>866</span>    <span class="kw">let </span><span class="kw-2">mut </span>m = <span class="number">0</span>;
+<span data-nosnippet>867</span>    <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>a.iter().take(probes).enumerate() {
+<span data-nosnippet>868</span>        <span class="kw">if </span>x &gt; max_prefix - m {
+<span data-nosnippet>869</span>            <span class="kw">break</span>;
+<span data-nosnippet>870</span>        }
+<span data-nosnippet>871</span>        m += x;
+<span data-nosnippet>872</span>        dp.resize(m + <span class="number">1</span>);
+<span data-nosnippet>873</span>        dp.shl_bitor_assign(x);
+<span data-nosnippet>874</span>        <span class="kw">let </span>cut = i + <span class="number">1</span>;
+<span data-nosnippet>875</span>        <span class="kw">if </span>!cut.is_power_of_two() &amp;&amp; a.get(cut).is_none_or(|<span class="kw-2">&amp;</span>v| v &lt;= max_prefix - m) {
+<span data-nosnippet>876</span>            <span class="kw">continue</span>;
+<span data-nosnippet>877</span>        }
+<span data-nosnippet>878</span>        <span class="kw">let </span>edge = dp.words()[..=m / <span class="number">128</span>]
+<span data-nosnippet>879</span>            .iter()
+<span data-nosnippet>880</span>            .rposition(|<span class="kw-2">&amp;</span>x| x != !<span class="number">0</span>)
+<span data-nosnippet>881</span>            .map_or(<span class="number">0</span>, |i| <span class="number">64 </span>* (i + <span class="number">1</span>));
+<span data-nosnippet>882</span>        <span class="kw">if </span>spans(<span class="kw-2">&amp;</span>a[cut..], m, edge, cap, <span class="number">0</span>) {
+<span data-nosnippet>883</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((dp, edge, cut));
+<span data-nosnippet>884</span>        }
+<span data-nosnippet>885</span>    }
+<span data-nosnippet>886</span>    <span class="prelude-val">None
+<span data-nosnippet>887</span></span>}
+<span data-nosnippet>888</span>
+<span data-nosnippet>889</span><span class="kw">fn </span>interval(a: <span class="kw-2">&amp;</span>[usize], cap: usize, total: usize) -&gt; <span class="prelude-ty">Option</span>&lt;BitSet&gt; {
+<span data-nosnippet>890</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>dp, edge, cut) = middle(a, cap, cap, <span class="number">128</span>)<span class="question-mark">?</span>;
+<span data-nosnippet>891</span>    dp.resize(edge);
+<span data-nosnippet>892</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>v <span class="kw">in </span>a[cut..].iter().take_while(|&amp;&amp;v| v &lt; edge) {
+<span data-nosnippet>893</span>        dp.shl_bitor_assign(v);
+<span data-nosnippet>894</span>    }
+<span data-nosnippet>895</span>    <span class="kw">let </span><span class="kw-2">mut </span>out = BitSet::ones(cap + <span class="number">1</span>);
+<span data-nosnippet>896</span>    out.words_mut()[..edge / <span class="number">64</span>].copy_from_slice(dp.words());
+<span data-nosnippet>897</span>    <span class="kw">for </span>j <span class="kw">in </span>total - cap..edge {
+<span data-nosnippet>898</span>        out.set(total - j, dp.get(j));
+<span data-nosnippet>899</span>    }
+<span data-nosnippet>900</span>    <span class="prelude-val">Some</span>(out)
+<span data-nosnippet>901</span>}
+<span data-nosnippet>902</span>
+<span data-nosnippet>903</span><span class="comment">// For each cardinality, the two extreme sums and the common residue
+<span data-nosnippet>904</span>// bound the answer. Return only if the bound can actually be attained.
+<span data-nosnippet>905</span></span><span class="kw">fn </span>cardinality(a: <span class="kw-2">&amp;</span>[usize], ids: <span class="kw-2">&amp;</span>[usize], limit: usize) -&gt; <span class="prelude-ty">Option</span>&lt;(usize, Vec&lt;usize&gt;)&gt; {
+<span data-nosnippet>906</span>    <span class="kw">let </span>pitch = spacing(ids.iter().map(|<span class="kw-2">&amp;</span>i| a[i])).max(<span class="number">1</span>);
+<span data-nosnippet>907</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>lower, <span class="kw-2">mut </span>upper) = (<span class="number">0usize</span>, <span class="number">0usize</span>);
+<span data-nosnippet>908</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>best, <span class="kw-2">mut </span>count, <span class="kw-2">mut </span>slack) = (<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>);
+<span data-nosnippet>909</span>    <span class="kw">for </span>(k, (<span class="kw-2">&amp;</span>i, <span class="kw-2">&amp;</span>j)) <span class="kw">in </span>ids.iter().zip(ids.iter().rev()).enumerate() {
+<span data-nosnippet>910</span>        <span class="kw">if </span>a[i] &gt; limit - lower {
+<span data-nosnippet>911</span>            <span class="kw">break</span>;
+<span data-nosnippet>912</span>        }
+<span data-nosnippet>913</span>        lower += a[i];
+<span data-nosnippet>914</span>        upper = upper.saturating_add(a[j]).min(limit);
+<span data-nosnippet>915</span>        <span class="kw">let </span>bound = upper - (upper - lower) % pitch;
+<span data-nosnippet>916</span>        <span class="kw">if </span>bound &gt; best {
+<span data-nosnippet>917</span>            best = bound;
+<span data-nosnippet>918</span>            count = k + <span class="number">1</span>;
+<span data-nosnippet>919</span>            slack = best - lower;
+<span data-nosnippet>920</span>            <span class="kw">if </span>best == limit {
+<span data-nosnippet>921</span>                <span class="kw">break</span>;
+<span data-nosnippet>922</span>            }
+<span data-nosnippet>923</span>        }
+<span data-nosnippet>924</span>    }
+<span data-nosnippet>925</span>    <span class="kw">let </span><span class="kw-2">mut </span>chosen = ids[..count].to_vec();
+<span data-nosnippet>926</span>    <span class="kw">let </span><span class="kw-2">mut </span>end = ids.len();
+<span data-nosnippet>927</span>    <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..count).rev() {
+<span data-nosnippet>928</span>        <span class="kw">if </span>slack == <span class="number">0 </span>{
+<span data-nosnippet>929</span>            <span class="kw">break</span>;
+<span data-nosnippet>930</span>        }
+<span data-nosnippet>931</span>        <span class="kw">let </span>x = a[chosen[j]];
+<span data-nosnippet>932</span>        end -= <span class="number">1</span>;
+<span data-nosnippet>933</span>        <span class="kw">while </span>a[ids[end]] - x &gt; slack {
+<span data-nosnippet>934</span>            end -= <span class="number">1</span>;
+<span data-nosnippet>935</span>        }
+<span data-nosnippet>936</span>        chosen[j] = ids[end];
+<span data-nosnippet>937</span>        slack -= a[chosen[j]] - x;
+<span data-nosnippet>938</span>    }
+<span data-nosnippet>939</span>    <span class="kw">if </span>slack != <span class="number">0 </span>{
+<span data-nosnippet>940</span>        chosen.clear();
+<span data-nosnippet>941</span>        slack = best;
+<span data-nosnippet>942</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>i <span class="kw">in </span>ids.iter().rev() {
+<span data-nosnippet>943</span>            <span class="kw">if </span>a[i] &lt;= slack {
+<span data-nosnippet>944</span>                chosen.push(i);
+<span data-nosnippet>945</span>                slack -= a[i];
+<span data-nosnippet>946</span>                <span class="kw">if </span>slack == <span class="number">0 </span>{
+<span data-nosnippet>947</span>                    <span class="kw">break</span>;
+<span data-nosnippet>948</span>                }
+<span data-nosnippet>949</span>            }
+<span data-nosnippet>950</span>        }
+<span data-nosnippet>951</span>    }
+<span data-nosnippet>952</span>    (slack == <span class="number">0</span>).then_some((best, chosen))
+<span data-nosnippet>953</span>}
+<span data-nosnippet>954</span>
+<span data-nosnippet>955</span><span class="kw">fn </span>residue_sum(
+<span data-nosnippet>956</span>    a: <span class="kw-2">&amp;</span>[usize],
+<span data-nosnippet>957</span>    limit: usize,
+<span data-nosnippet>958</span>    max_count: usize,
+<span data-nosnippet>959</span>    pitch: usize,
+<span data-nosnippet>960</span>    residue: usize,
+<span data-nosnippet>961</span>) -&gt; <span class="prelude-ty">Option</span>&lt;(usize, Vec&lt;usize&gt;)&gt; {
+<span data-nosnippet>962</span>    <span class="kw">let </span><span class="kw-2">mut </span>ids = Vec::new();
+<span data-nosnippet>963</span>    <span class="kw">let </span><span class="kw-2">mut </span>best = <span class="number">0</span>;
+<span data-nosnippet>964</span>    <span class="kw">let </span><span class="kw-2">mut </span>goal = <span class="number">0</span>;
+<span data-nosnippet>965</span>    <span class="kw">if </span>residue == <span class="number">0 </span>{
+<span data-nosnippet>966</span>        <span class="kw">let </span><span class="kw-2">mut </span>exceptions = Vec::new();
+<span data-nosnippet>967</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>a.iter().enumerate() {
+<span data-nosnippet>968</span>            <span class="kw">if </span>x &lt;= limit &amp;&amp; !x.is_multiple_of(pitch) {
+<span data-nosnippet>969</span>                <span class="kw">if </span>exceptions.len() == a.len().ilog2() <span class="kw">as </span>usize {
+<span data-nosnippet>970</span>                    <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>971</span>                }
+<span data-nosnippet>972</span>                exceptions.push(i);
+<span data-nosnippet>973</span>            }
+<span data-nosnippet>974</span>        }
+<span data-nosnippet>975</span>        <span class="kw">let </span><span class="kw-2">mut </span>mask = <span class="number">0</span>;
+<span data-nosnippet>976</span>        <span class="lifetime">'subsets</span>: <span class="kw">for </span>bits <span class="kw">in </span><span class="number">0</span>..<span class="number">1usize </span>&lt;&lt; exceptions.len() {
+<span data-nosnippet>977</span>            <span class="kw">let </span><span class="kw-2">mut </span>left = limit;
+<span data-nosnippet>978</span>            <span class="kw">for </span>(j, <span class="kw-2">&amp;</span>i) <span class="kw">in </span>exceptions.iter().enumerate() {
+<span data-nosnippet>979</span>                <span class="kw">if </span>bits &gt;&gt; j &amp; <span class="number">1 </span>!= <span class="number">0 </span>{
+<span data-nosnippet>980</span>                    <span class="kw">if </span>a[i] &gt; left {
+<span data-nosnippet>981</span>                        <span class="kw">continue </span><span class="lifetime">'subsets</span>;
+<span data-nosnippet>982</span>                    }
+<span data-nosnippet>983</span>                    left -= a[i];
+<span data-nosnippet>984</span>                }
+<span data-nosnippet>985</span>            }
+<span data-nosnippet>986</span>            <span class="kw">let </span>value = limit - left % pitch;
+<span data-nosnippet>987</span>            <span class="kw">if </span>value &gt; best {
+<span data-nosnippet>988</span>                best = value;
+<span data-nosnippet>989</span>                goal = left - left % pitch;
+<span data-nosnippet>990</span>                mask = bits;
+<span data-nosnippet>991</span>            }
+<span data-nosnippet>992</span>        }
+<span data-nosnippet>993</span>        ids.extend(
+<span data-nosnippet>994</span>            exceptions
+<span data-nosnippet>995</span>                .into_iter()
+<span data-nosnippet>996</span>                .enumerate()
+<span data-nosnippet>997</span>                .filter_map(|(i, j)| (mask &gt;&gt; i &amp; <span class="number">1 </span>!= <span class="number">0</span>).then_some(j)),
+<span data-nosnippet>998</span>        );
+<span data-nosnippet>999</span>    } <span class="kw">else </span>{
+<span data-nosnippet>1000</span>        <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
+<span data-nosnippet>1001</span>        <span class="kw">for </span>k <span class="kw">in </span><span class="number">1</span>..=max_count.min(<span class="number">256</span>) {
+<span data-nosnippet>1002</span>            <span class="kw">let </span>r = (residue <span class="kw">as </span>u128 * k <span class="kw">as </span>u128 % pitch <span class="kw">as </span>u128) <span class="kw">as </span>usize;
+<span data-nosnippet>1003</span>            <span class="kw">if </span>r &gt; limit {
+<span data-nosnippet>1004</span>                <span class="kw">continue</span>;
+<span data-nosnippet>1005</span>            }
+<span data-nosnippet>1006</span>            <span class="kw">let </span>value = limit - (limit - r) % pitch;
+<span data-nosnippet>1007</span>            <span class="kw">if </span>value &gt; best || value == best &amp;&amp; count &lt; <span class="number">3 </span>{
+<span data-nosnippet>1008</span>                best = value;
+<span data-nosnippet>1009</span>                count = k;
+<span data-nosnippet>1010</span>            }
+<span data-nosnippet>1011</span>            <span class="kw">if </span>best == limit &amp;&amp; count &gt; <span class="number">2 </span>{
+<span data-nosnippet>1012</span>                <span class="kw">break</span>;
+<span data-nosnippet>1013</span>            }
+<span data-nosnippet>1014</span>        }
+<span data-nosnippet>1015</span>        <span class="kw">if </span>count &lt; <span class="number">2
+<span data-nosnippet>1016</span>            </span>|| (best != limit
+<span data-nosnippet>1017</span>                &amp;&amp; (max_count &gt; <span class="number">256 </span>|| a.iter().any(|<span class="kw-2">&amp;</span>x| x &lt;= limit &amp;&amp; x % pitch != residue)))
+<span data-nosnippet>1018</span>        {
+<span data-nosnippet>1019</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>1020</span>        }
+<span data-nosnippet>1021</span>        goal = best;
+<span data-nosnippet>1022</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>a.iter().enumerate() {
+<span data-nosnippet>1023</span>            <span class="kw">if </span>ids.len() == count - <span class="number">2 </span>{
+<span data-nosnippet>1024</span>                <span class="kw">break</span>;
+<span data-nosnippet>1025</span>            }
+<span data-nosnippet>1026</span>            <span class="kw">if </span>x &gt; <span class="number">0 </span>&amp;&amp; x &lt;= best / count {
+<span data-nosnippet>1027</span>                ids.push(i);
+<span data-nosnippet>1028</span>                goal -= x;
+<span data-nosnippet>1029</span>            }
+<span data-nosnippet>1030</span>        }
+<span data-nosnippet>1031</span>    }
+<span data-nosnippet>1032</span>    <span class="comment">// Keep the search disjoint from the items already used.
+<span data-nosnippet>1033</span>    </span><span class="kw">let </span><span class="kw-2">mut </span>begin = <span class="number">0</span>;
+<span data-nosnippet>1034</span>    <span class="kw">let </span><span class="kw-2">mut </span>gap = <span class="number">0</span>..<span class="number">0</span>;
+<span data-nosnippet>1035</span>    <span class="kw">for </span>end <span class="kw">in </span>ids.iter().copied().chain([a.len()]) {
+<span data-nosnippet>1036</span>        <span class="kw">if </span>end - begin &gt; gap.len() {
+<span data-nosnippet>1037</span>            gap = begin..end;
+<span data-nosnippet>1038</span>        }
+<span data-nosnippet>1039</span>        begin = end + <span class="number">1</span>;
+<span data-nosnippet>1040</span>    }
+<span data-nosnippet>1041</span>    <span class="kw">if </span>residue == <span class="number">0 </span>&amp;&amp; goal != <span class="number">0 </span>{
+<span data-nosnippet>1042</span>        <span class="kw">let </span>n = ids.len();
+<span data-nosnippet>1043</span>        <span class="kw">let </span><span class="kw-2">mut </span>remaining = goal;
+<span data-nosnippet>1044</span>        <span class="kw">for </span>i <span class="kw">in </span>gap.clone() {
+<span data-nosnippet>1045</span>            <span class="kw">let </span>x = a[i];
+<span data-nosnippet>1046</span>            <span class="kw">if </span>x != <span class="number">0 </span>&amp;&amp; x &lt;= remaining &amp;&amp; x.is_multiple_of(pitch) {
+<span data-nosnippet>1047</span>                ids.push(i);
+<span data-nosnippet>1048</span>                remaining -= x;
+<span data-nosnippet>1049</span>                <span class="kw">if </span>remaining == <span class="number">0 </span>{
+<span data-nosnippet>1050</span>                    <span class="kw">return </span><span class="prelude-val">Some</span>((best, ids));
+<span data-nosnippet>1051</span>                }
+<span data-nosnippet>1052</span>            }
+<span data-nosnippet>1053</span>        }
+<span data-nosnippet>1054</span>        <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html#method.min">ids</a>.truncate(n);
+<span data-nosnippet>1055</span>    }
+<span data-nosnippet>1056</span>    <span class="kw">let </span><span class="kw-2">mut </span>tail = Vec::new();
+<span data-nosnippet>1057</span>    <span class="kw">if </span>goal != <span class="number">0 </span>&amp;&amp; (gap.is_empty() || !<span class="highlight">adjust</span>(<span class="kw-2">&amp;</span>a[gap.clone()], limit, goal, <span class="kw-2">&amp;mut </span>tail)) {
+<span data-nosnippet>1058</span>        <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>1059</span>    }
+<span data-nosnippet>1060</span>    ids.extend(tail.into_iter().map(|i| gap.start + i));
+<span data-nosnippet>1061</span>    <span class="prelude-val">Some</span>((best, ids))
+<span data-nosnippet>1062</span>}</code></pre></div></div></div></section></div></main></body></html>

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["SubsetSumProblem"]};
+window.SIDEBAR_ITEMS = {"enum":["Subsets","Table"],"fn":["adjust","band","blocks","build","bundles","cardinality","cover","dense","difference","divisor","eligible","expand","extend_prefix","fringe","group","half_sums","interval","max_subset_sum","middle","ones","prefer_halves","prefix","record_word","residue_sum","shifted_words","spacing","spans","sweep","total","truncated","two_weights","visit"],"struct":["Columns","Coverage","Halves","PrefixSubsetSum","SubsetSumProblem","UnorderedSubsetSum"]};
