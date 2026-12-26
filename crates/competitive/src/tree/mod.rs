@@ -7,8 +7,7 @@ use crate::{
     },
     algorithm::CartesianTree,
     data_structure::{
-        Allocator, BinaryIndexedTree, MemoryPool, RangeMinimumQuery, avl_rope, binary_search_tree,
-        splay_operations,
+        Allocator, MemoryPool, RangeMinimumQuery, avl_rope, binary_search_tree, splay_operations,
     },
     graph::{Graph, UndirectedSparseGraph},
     math::{Convolve998244353, ConvolveSteps, U64Convolve},
@@ -16,14 +15,24 @@ use crate::{
     tools::{MarkedScan, RandomSpec, Scan, ScanSource, Xorshift},
 };
 
-#[codesnip::entry("centroid_decomposition")]
-pub use self::centroid_decomposition::{ContourQueryPointAdd, ContourQueryRange};
+#[codesnip::entry("CentroidDecomposition")]
+pub use self::centroid_decomposition::{CentroidBranch, CentroidDecomposition};
+#[codesnip::entry("common_interval_decomposition")]
+pub use self::common_interval_decomposition::{
+    CommonInterval, CommonIntervalKind, common_interval_decomposition,
+};
+#[codesnip::entry("contour_query")]
+pub use self::contour_query::{
+    ContourAddQuery, ContourFoldQuery, ContourQueryPointAdd, ContourQueryRange,
+};
 #[codesnip::entry("EulerTour")]
 pub use self::euler_tour::LowestCommonAncestor;
 #[codesnip::entry("tree_generator")]
 pub use self::generator::*;
 #[codesnip::entry("HeavyLightDecomposition")]
 pub use self::heavy_light_decomposition::{HeavyLightDecomposition, HeavyLightPathFold};
+#[codesnip::entry("TreeJump")]
+pub use self::jump::TreeJump;
 #[codesnip::entry("LevelAncestor")]
 pub use self::level_ancestor::LevelAncestor;
 #[codesnip::entry("LinkCutTree")]
@@ -37,7 +46,7 @@ pub use self::offline_dynamic_forest_component_fold::OfflineDynamicForestCompone
 pub use self::offline_dynamic_tree_path_fold::OfflineDynamicTreePathFold;
 pub use self::rerooting::ReRooting;
 #[codesnip::entry("StaticTopTree")]
-pub use self::static_top_tree::{Cluster, MonoidCluster, StaticTopTree, StaticTopTreeDp};
+pub use self::static_top_tree::{Cluster, StaticTopTree, StaticTopTreeDp};
 #[codesnip::entry("TopTree")]
 pub use self::top_tree::{NoTopTreeAction, TopTree, TopTreeAction, TopTreeSpec};
 pub use self::tree_center::*;
@@ -45,11 +54,12 @@ pub use self::tree_hash::TreeHasher;
 #[codesnip::entry("XorLinkedRootedTree")]
 pub use self::xor_linked_tree::*;
 
-#[codesnip::entry(
-    "centroid_decomposition",
-    include("SparseGraph", "tree_order", "BinaryIndexedTree")
-)]
+#[codesnip::entry("CentroidDecomposition", include("XorLinkedRootedTree"))]
 mod centroid_decomposition;
+#[codesnip::entry("common_interval_decomposition")]
+mod common_interval_decomposition;
+#[codesnip::entry("contour_query", include("XorLinkedRootedTree", "algebra"))]
+mod contour_query;
 mod depth;
 #[codesnip::entry(
     "distance_frequencies",
@@ -65,6 +75,8 @@ mod generator;
     include("algebra", "SparseGraph", "CartesianTree")
 )]
 mod heavy_light_decomposition;
+#[codesnip::entry("TreeJump")]
+mod jump;
 #[codesnip::entry("LevelAncestor", include("SparseGraph", "tree_order"))]
 mod level_ancestor;
 #[codesnip::entry(
@@ -77,7 +89,7 @@ mod offline_dynamic_forest_component_fold;
 #[codesnip::entry("OfflineDynamicTreePathFold", include("LinkCutTree", "_avl_rope"))]
 mod offline_dynamic_tree_path_fold;
 mod rerooting;
-#[codesnip::entry("StaticTopTree", include("algebra", "SparseGraph"))]
+#[codesnip::entry("StaticTopTree", include("XorLinkedRootedTree"))]
 mod static_top_tree;
 #[codesnip::entry("TopTree", include("_splay_operations", "Allocator", "algebra"))]
 mod top_tree;

@@ -17,7 +17,7 @@ use crate::{
     tools::{
         DecimalField, MarkedScan, PartialIgnoredOrd, Scan, ScanSource, comparator, prefetch_block,
     },
-    tree::{Cluster, StaticTopTreeDp, XorLinkedRootedTree},
+    tree::{Cluster, StaticTopTree, StaticTopTreeDp, XorLinkedRootedTree},
 };
 
 #[codesnip::entry("AdjacencyListGraph")]

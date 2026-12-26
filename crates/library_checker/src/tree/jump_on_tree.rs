@@ -1,8 +1,22 @@
 use competitive::graph::TreeGraphScanner;
 use competitive::prelude::*;
+use competitive::tree::TreeJump;
+
+#[verify::library_checker("jump_on_tree", include("TreeJump"), huge_pages)]
+pub fn jump_on_tree(reader: impl Read, writer: impl Write) {
+    prepare_io!(reader, writer);
+    sc!(n, q, edges: [(BoundedInt<usize, 499_999>, BoundedInt<usize, 499_999>); iter n - 1]);
+    let tree = TreeJump::from_edges(n, edges);
+    sc!(queries: [(BoundedInt<u32, 499_999>, BoundedInt<u32, 499_999>, BoundedInt<u32, 499_999>); q]);
+    let answers: Vec<_> = queries
+        .into_iter()
+        .map(|(s, t, i)| tree.jump(s as usize, t as usize, i as usize).unwrap_or(!0) as i32)
+        .collect();
+    pp!(@lf @it answers);
+}
 
 #[verify::library_checker("jump_on_tree", include("HeavyLightDecomposition"))]
-pub fn jump_on_tree(reader: impl Read, writer: impl Write) {
+pub fn jump_on_tree_hld(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, (g, _): @TreeGraphScanner::<BoundedInt<usize, 499_999>>::new(n));
     let hld = g.hld(0);

@@ -1,4 +1,5 @@
 pub mod cartesian_tree;
+pub mod common_interval_decomposition_tree;
 pub mod dynamic_tree_subtree_add_subtree_sum;
 pub mod dynamic_tree_vertex_add_path_sum;
 pub mod dynamic_tree_vertex_add_subtree_sum;

@@ -1,844 +1,447 @@
-use super::{Graph, Magma, Monoid, UndirectedSparseGraph, Unital};
-use std::{borrow::Cow, mem::MaybeUninit};
+use super::XorLinkedRootedTree;
 
-pub trait MonoidCluster {
+/// A path from the parent of its first vertex to its last vertex.
+/// `compress` concatenates paths in that order and must be associative.
+/// `close` turns a path into a contribution at its upper endpoint. Closed
+/// contributions at the same vertex must commute under `compress`.
+/// Closing twice, or closing the lower path before closing a concatenation,
+/// must have the same effect as closing the result once. Closing a concatenation
+/// whose upper part is closed must be the same as closing only the lower part.
+pub trait Cluster: Sized {
     type Vertex;
     type Edge;
-    type PathMonoid: Monoid;
-    type PointMonoid: Monoid;
 
-    fn add_edge(
-        path: &<<Self as MonoidCluster>::PathMonoid as Magma>::T,
-    ) -> <<Self as MonoidCluster>::PointMonoid as Magma>::T;
-    fn add_vertex(
-        point: &<<Self as MonoidCluster>::PointMonoid as Magma>::T,
-        vertex: &Self::Vertex,
-        parent_edge: Option<&Self::Edge>,
-    ) -> <<Self as MonoidCluster>::PathMonoid as Magma>::T;
-}
-
-pub trait Cluster {
-    type Vertex;
-    type Edge;
-    type Path: Clone;
-    type Point: Clone;
-
-    fn unit_path() -> Self::Path;
-    fn unit_point() -> Self::Point;
-    fn compress(left: &Self::Path, right: &Self::Path) -> Self::Path;
-    fn rake(left: &Self::Point, right: &Self::Point) -> Self::Point;
-    fn add_edge(path: &Self::Path) -> Self::Point;
-    fn add_vertex(
-        point: &Self::Point,
-        vertex: &Self::Vertex,
-        parent_edge: Option<&Self::Edge>,
-    ) -> Self::Path;
-
-    fn vertex(vertex: &Self::Vertex, parent_edge: Option<&Self::Edge>) -> Self::Path {
-        Self::add_vertex(&Self::unit_point(), vertex, parent_edge)
-    }
-}
-
-impl<C> Cluster for C
-where
-    C: MonoidCluster,
-{
-    type Vertex = C::Vertex;
-    type Edge = C::Edge;
-    type Path = <<C as MonoidCluster>::PathMonoid as Magma>::T;
-    type Point = <<C as MonoidCluster>::PointMonoid as Magma>::T;
-
-    fn unit_path() -> Self::Path {
-        <C::PathMonoid as Unital>::unit()
-    }
-
-    fn unit_point() -> Self::Point {
-        <C::PointMonoid as Unital>::unit()
-    }
-
-    fn compress(left: &Self::Path, right: &Self::Path) -> Self::Path {
-        <C::PathMonoid as Magma>::operate(left, right)
-    }
-
-    fn rake(left: &Self::Point, right: &Self::Point) -> Self::Point {
-        <C::PointMonoid as Magma>::operate(left, right)
-    }
-
-    fn add_edge(path: &Self::Path) -> Self::Point {
-        <C as MonoidCluster>::add_edge(path)
-    }
-
-    fn add_vertex(
-        point: &Self::Point,
-        vertex: &Self::Vertex,
-        parent_edge: Option<&Self::Edge>,
-    ) -> Self::Path {
-        <C as MonoidCluster>::add_vertex(point, vertex, parent_edge)
-    }
+    /// A single vertex with its incoming edge (absent at the root).
+    /// `size` is its subtree size and `n` is the size of the entire tree.
+    fn vertex(vertex: &Self::Vertex, edge: Option<&Self::Edge>, size: usize, n: usize) -> Self;
+    fn compress(upper: &Self, lower: &Self) -> Self;
+    fn close(path: Self) -> Self;
 }
 
 #[derive(Clone)]
 pub struct StaticTopTree {
-    root: usize,
-    n: usize,
-    edge_child: Vec<usize>,
-    parent_edge: Vec<usize>,
-    compressed: Vec<InnerNode>,
-    raked: Vec<InnerNode>,
-    vertex_links: Vec<VertexLinks>,
-    compress_roots: Vec<Option<Slot>>,
-    rake_roots: Vec<Option<Slot>>,
+    vertices: Vec<Vertex>,
+    children: Vec<[Node; 2]>,
+    root: Node,
 }
 
-#[derive(Clone)]
-struct InnerNode {
-    left: Slot,
-    right: Slot,
-    parent: usize,
-}
-
-#[derive(Clone)]
-struct InnerValue<T> {
-    parent: usize,
-    left: T,
-    right: T,
-}
-
-pub struct StaticTopTreeDp<'a, C>
+pub struct StaticTopTreeDp<C>
 where
     C: Cluster,
 {
-    tree: Cow<'a, StaticTopTree>,
-    vertices: Vec<<C as Cluster>::Vertex>,
-    edges: Vec<<C as Cluster>::Edge>,
-    compressed: Vec<InnerValue<<C as Cluster>::Path>>,
-    raked: Vec<InnerValue<<C as Cluster>::Point>>,
-    light_points: Vec<<C as Cluster>::Point>,
-    all_point: <C as Cluster>::Point,
-}
-
-#[derive(Debug, Clone, Copy)]
-struct VertexLinks {
-    heavy_parent: usize,
-    compress_parent: usize,
-    rake_parent: usize,
-}
-
-#[derive(Debug)]
-struct Node {
-    depth: usize,
-    slot: Slot,
-}
-
-#[derive(Debug, Clone, Copy)]
-enum Slot {
-    CompressLeaf(usize),
-    CompressInner(usize),
-    RakeLeaf(usize),
-    RakeInner(usize),
-}
-
-struct RootedInfo {
-    order: Vec<usize>,
-    children_start: Vec<usize>,
-    children: Vec<usize>,
-    edge_child: Vec<usize>,
-    parent_edge: Vec<usize>,
-}
-
-impl UndirectedSparseGraph {
-    pub fn static_top_tree(&self, root: usize) -> StaticTopTree {
-        StaticTopTree::new(root, self)
-    }
+    leaves: Vec<Leaf<C>>,
+    edge_child: Vec<u32>,
+    parents: Vec<Link>,
+    pairs: Vec<[C; 2]>,
+    all: C,
 }
 
 impl StaticTopTree {
-    pub fn new(root: usize, graph: &UndirectedSparseGraph) -> Self {
-        let n = graph.vertices_size();
-        assert!(n > 0);
-        assert!(root < n);
-        assert_eq!(graph.edges_size() + 1, n);
-
-        let RootedInfo {
-            order,
-            children_start,
-            children,
-            edge_child,
-            parent_edge,
-        } = rooted_children(graph, root);
-        let mut this = Self {
-            root,
-            n,
-            edge_child,
-            parent_edge,
-            compressed: Vec::with_capacity(n.saturating_sub(1)),
-            raked: Vec::with_capacity(n.saturating_sub(1)),
-            vertex_links: vec![
-                VertexLinks {
-                    heavy_parent: usize::MAX,
-                    compress_parent: usize::MAX,
-                    rake_parent: usize::MAX,
-                };
-                n
-            ],
-            compress_roots: vec![None; n],
-            rake_roots: vec![None; n],
+    /// Takes a nonempty tree. Edge indices follow the input order.
+    pub fn from_edges(
+        n: usize,
+        root: usize,
+        edges: impl IntoIterator<Item = (usize, usize)>,
+    ) -> Self {
+        let mut vertices = vec![
+            Vertex {
+                size: 1,
+                edge: NONE
+            };
+            n
+        ];
+        let mut branches = vec![
+            Branch {
+                heavy: NONE,
+                light: NONE,
+                next: NONE
+            };
+            n
+        ];
+        XorLinkedRootedTree::builder(n)
+            .with_eindexed()
+            .run(root, edges, |v, p, e| {
+                vertices[v].edge = e as u32;
+                vertices[p].size += vertices[v].size;
+                let mut child = v as u32;
+                let heavy = branches[p].heavy;
+                if heavy == NONE || vertices[v].size > vertices[heavy as usize].size {
+                    std::mem::swap(&mut child, &mut branches[p].heavy);
+                }
+                if child != NONE {
+                    branches[child as usize].next = branches[p].light;
+                    branches[p].light = child;
+                }
+            });
+        assert_eq!(vertices[root].size as usize, n);
+        let mut builder = Builder {
+            vertices: &vertices,
+            branches,
+            path: Vec::new(),
+            children: Vec::with_capacity(n - 1),
         };
-
-        let mut heavy_child = vec![usize::MAX; n];
-        let mut mask = vec![1u64; n];
-        let mut buckets: [Vec<Node>; 64] = std::array::from_fn(|_| Vec::new());
-
-        for &u in order.iter().rev() {
-            let children = &children[children_start[u]..children_start[u + 1]];
-            let mut sum_rake = 0u64;
-            for &v in children {
-                sum_rake += bit_ceil(mask[v]) << 1;
-            }
-            mask[u] = bit_ceil(sum_rake);
-            for &v in children {
-                let child = bit_ceil(mask[v]) << 1;
-                let depth = bit_ceil(sum_rake - child).trailing_zeros() as usize;
-                let step = 1u64 << depth;
-                let cand = ((mask[v] + step - 1) >> depth << depth) + step;
-                if cand <= mask[u] {
-                    mask[u] = cand;
-                    heavy_child[u] = v;
-                }
-            }
-
-            let mut has = 0u64;
-            let mut num_light = 0usize;
-            for &v in children {
-                if v == heavy_child[u] {
-                    continue;
-                }
-                num_light += 1;
-                let child = bit_ceil(mask[v]) << 1;
-                let depth = bit_ceil(sum_rake - child).trailing_zeros() as usize;
-                this.build_compress(v, &heavy_child, &mask);
-                buckets[depth].push(Node {
-                    depth,
-                    slot: Slot::RakeLeaf(v),
-                });
-                has |= 1u64 << depth;
-            }
-            if num_light == 0 {
-                continue;
-            }
-
-            while num_light > 1 {
-                let left = pop_bucket(&mut buckets, &mut has);
-                let right = pop_bucket(&mut buckets, &mut has);
-                let node = this.merge_rake(left, right);
-                let depth = node.depth;
-                buckets[depth].push(node);
-                has |= 1u64 << depth;
-                num_light -= 1;
-            }
-
-            let root = pop_bucket(&mut buckets, &mut has);
-            this.rake_roots[u] = Some(root.slot);
-            for &v0 in children {
-                if v0 == heavy_child[u] {
-                    continue;
-                }
-                let rake_parent = this.vertex_links[v0].rake_parent;
-                let mut v = v0;
-                while v != usize::MAX {
-                    this.vertex_links[v].heavy_parent = u;
-                    this.vertex_links[v].rake_parent = rake_parent;
-                    v = heavy_child[v];
-                }
-            }
+        let root = builder.build_path(root as u32);
+        Self {
+            children: builder.children,
+            vertices,
+            root,
         }
-
-        this.build_compress(root, &heavy_child, &mask);
-        this
     }
 
     pub fn vertices_size(&self) -> usize {
-        self.n
+        self.vertices.len()
     }
 
     pub fn edges_size(&self) -> usize {
-        self.edge_child.len()
+        self.children.len()
     }
 
     pub fn dp<C>(
         &self,
-        vertices: Vec<<C as Cluster>::Vertex>,
-        edges: Vec<<C as Cluster>::Edge>,
-    ) -> StaticTopTreeDp<'_, C>
+        vertices: impl IntoIterator<Item = C::Vertex>,
+        edges: impl IntoIterator<Item = C::Edge>,
+    ) -> StaticTopTreeDp<C>
     where
         C: Cluster,
     {
-        StaticTopTreeDp::new(self, vertices, edges)
+        let n = self.vertices_size();
+        let mut edge_child = vec![0; n - 1];
+        let mut leaves: Vec<_> = vertices
+            .into_iter()
+            .enumerate()
+            .map(|(v, vertex)| {
+                let Vertex { size, edge } = self.vertices[v];
+                if edge != NONE {
+                    edge_child[edge as usize] = v as u32;
+                }
+                Leaf {
+                    vertex,
+                    edge: None,
+                    size,
+                    parent: Link::ROOT,
+                }
+            })
+            .collect();
+        assert_eq!(leaves.len(), n);
+        let mut edges = edges.into_iter();
+        for &v in &edge_child {
+            leaves[v as usize].edge = Some(edges.next().unwrap());
+        }
+        assert!(edges.next().is_none());
+
+        let mut parents = Vec::with_capacity(n - 1);
+        let mut pairs = Vec::with_capacity(n - 1);
+        let all = self.evaluate(
+            self.root,
+            Link::ROOT,
+            &mut |v, parent| {
+                leaves[v].parent = parent;
+                leaves[v].cluster(n)
+            },
+            &mut |pair, parent| {
+                let path = C::compress(&pair[0], &pair[1]);
+                parents.push(parent);
+                pairs.push(pair);
+                path
+            },
+        );
+        StaticTopTreeDp {
+            leaves,
+            edge_child,
+            parents,
+            pairs,
+            all: C::close(all),
+        }
     }
 
-    pub fn into_dp<C>(
-        self,
-        vertices: Vec<<C as Cluster>::Vertex>,
-        edges: Vec<<C as Cluster>::Edge>,
-    ) -> StaticTopTreeDp<'static, C>
-    where
-        C: Cluster,
-    {
-        StaticTopTreeDp::from_tree(Cow::Owned(self), vertices, edges)
-    }
-
-    pub fn fold_all<C>(
-        &self,
-        vertices: &[<C as Cluster>::Vertex],
-        edges: &[<C as Cluster>::Edge],
-    ) -> <C as Cluster>::Point
+    pub fn fold_all<C>(&self, vertices: &[C::Vertex], edges: &[C::Edge]) -> C
     where
         C: Cluster,
     {
         assert_eq!(vertices.len(), self.vertices_size());
         assert_eq!(edges.len(), self.edges_size());
-        let path = self.fold_compress::<C>(
-            vertices,
-            edges,
-            self.compress_roots[self.root].expect("root compress tree must exist"),
-        );
-        C::add_edge(&path)
-    }
-
-    fn build_compress(&mut self, mut vertex: usize, heavy_child: &[usize], mask: &[u64]) -> Node {
-        let start = vertex;
-        let mut stack = Vec::new();
-        while vertex != usize::MAX {
-            stack.push(Node {
-                depth: bit_ceil(mask[vertex]).trailing_zeros() as usize,
-                slot: Slot::CompressLeaf(vertex),
-            });
-            loop {
-                let len = stack.len();
-                if len >= 3
-                    && (stack[len - 3].depth == stack[len - 2].depth
-                        || stack[len - 3].depth <= stack[len - 1].depth)
-                {
-                    let tail = stack.pop().unwrap();
-                    let right = stack.pop().unwrap();
-                    let left = stack.pop().unwrap();
-                    let node = self.merge_compress(left, right);
-                    stack.push(node);
-                    stack.push(tail);
-                } else if len >= 2 && stack[len - 2].depth <= stack[len - 1].depth {
-                    let right = stack.pop().unwrap();
-                    let left = stack.pop().unwrap();
-                    stack.push(self.merge_compress(left, right));
-                } else {
-                    break;
-                }
-            }
-            vertex = heavy_child[vertex];
-        }
-        while stack.len() > 1 {
-            let right = stack.pop().unwrap();
-            let left = stack.pop().unwrap();
-            stack.push(self.merge_compress(left, right));
-        }
-        let root = stack.pop().unwrap();
-        self.compress_roots[start] = Some(root.slot);
-        root
-    }
-
-    fn merge_compress(&mut self, left: Node, right: Node) -> Node {
-        let id = self.compressed.len();
-        self.set_parent(left.slot, id << 1);
-        self.set_parent(right.slot, id << 1 | 1);
-        self.compressed.push(InnerNode {
-            left: left.slot,
-            right: right.slot,
-            parent: usize::MAX,
-        });
-        Node {
-            depth: left.depth.max(right.depth) + 1,
-            slot: Slot::CompressInner(id),
-        }
-    }
-
-    fn merge_rake(&mut self, left: Node, right: Node) -> Node {
-        let id = self.raked.len();
-        self.set_parent(left.slot, id << 1);
-        self.set_parent(right.slot, id << 1 | 1);
-        self.raked.push(InnerNode {
-            left: left.slot,
-            right: right.slot,
-            parent: usize::MAX,
-        });
-        Node {
-            depth: left.depth.max(right.depth) + 1,
-            slot: Slot::RakeInner(id),
-        }
-    }
-
-    fn set_parent(&mut self, slot: Slot, parent: usize) {
-        match slot {
-            Slot::CompressLeaf(v) => self.vertex_links[v].compress_parent = parent,
-            Slot::CompressInner(i) => self.compressed[i].parent = parent,
-            Slot::RakeLeaf(v) => self.vertex_links[v].rake_parent = parent,
-            Slot::RakeInner(i) => self.raked[i].parent = parent,
-        }
-    }
-
-    fn init_compress<C>(
-        &self,
-        data: &mut StaticTopTreeDataBuilder<C>,
-        vertices: &[<C as Cluster>::Vertex],
-        edges: &[<C as Cluster>::Edge],
-        slot: Slot,
-    ) -> <C as Cluster>::Path
-    where
-        C: Cluster,
-    {
-        match slot {
-            Slot::CompressLeaf(vertex) => {
-                let point = self.init_point(data, vertices, edges, vertex);
-                C::add_vertex(
-                    &point,
-                    &vertices[vertex],
-                    self.parent_edge_ref(edges, vertex),
+        C::close(self.evaluate(
+            self.root,
+            Link::ROOT,
+            &mut |v, _| {
+                let Vertex { size, edge } = self.vertices[v];
+                C::vertex(
+                    &vertices[v],
+                    edges.get(edge as usize),
+                    size as usize,
+                    vertices.len(),
                 )
-            }
-            Slot::CompressInner(id) => {
-                let node = &self.compressed[id];
-                let left = self.init_compress(data, vertices, edges, node.left);
-                let right = self.init_compress(data, vertices, edges, node.right);
-                data.compressed[id].write(InnerValue {
-                    parent: node.parent,
-                    left: left.clone(),
-                    right: right.clone(),
-                });
-                C::compress(&left, &right)
-            }
-            Slot::RakeLeaf(_) | Slot::RakeInner(_) => unreachable!(),
-        }
+            },
+            &mut |[left, right], _| C::compress(&left, &right),
+        ))
     }
 
-    fn fold_compress<C>(
+    fn evaluate<C>(
         &self,
-        vertices: &[<C as Cluster>::Vertex],
-        edges: &[<C as Cluster>::Edge],
-        slot: Slot,
-    ) -> <C as Cluster>::Path
+        node: Node,
+        parent: Link,
+        leaf: &mut impl FnMut(usize, Link) -> C,
+        merge: &mut impl FnMut([C; 2], Link) -> C,
+    ) -> C
     where
         C: Cluster,
     {
-        match slot {
-            Slot::CompressLeaf(vertex) => {
-                let point = self.fold_point::<C>(vertices, edges, vertex);
-                C::add_vertex(
-                    &point,
-                    &vertices[vertex],
-                    self.parent_edge_ref(edges, vertex),
-                )
-            }
-            Slot::CompressInner(id) => {
-                let node = &self.compressed[id];
-                let left = self.fold_compress::<C>(vertices, edges, node.left);
-                let right = self.fold_compress::<C>(vertices, edges, node.right);
-                C::compress(&left, &right)
-            }
-            Slot::RakeLeaf(_) | Slot::RakeInner(_) => unreachable!(),
-        }
-    }
-
-    fn init_point<C>(
-        &self,
-        data: &mut StaticTopTreeDataBuilder<C>,
-        vertices: &[<C as Cluster>::Vertex],
-        edges: &[<C as Cluster>::Edge],
-        vertex: usize,
-    ) -> <C as Cluster>::Point
-    where
-        C: Cluster,
-    {
-        let point = if let Some(slot) = self.rake_roots[vertex] {
-            self.init_rake(data, vertices, edges, slot)
+        let i = node.index();
+        let path = if node.is_leaf() {
+            leaf(i, parent)
         } else {
-            C::unit_point()
+            let [left, right] = self.children[i];
+            let a = self.evaluate(left, Link::new(i, 0, left), leaf, merge);
+            let b = self.evaluate(right, Link::new(i, 1, right), leaf, merge);
+            merge([a, b], parent)
         };
-        data.light_points[vertex] = point.clone();
-        point
-    }
-
-    fn fold_point<C>(
-        &self,
-        vertices: &[<C as Cluster>::Vertex],
-        edges: &[<C as Cluster>::Edge],
-        vertex: usize,
-    ) -> <C as Cluster>::Point
-    where
-        C: Cluster,
-    {
-        if let Some(slot) = self.rake_roots[vertex] {
-            self.fold_rake::<C>(vertices, edges, slot)
-        } else {
-            C::unit_point()
-        }
-    }
-
-    fn init_rake<C>(
-        &self,
-        data: &mut StaticTopTreeDataBuilder<C>,
-        vertices: &[<C as Cluster>::Vertex],
-        edges: &[<C as Cluster>::Edge],
-        slot: Slot,
-    ) -> <C as Cluster>::Point
-    where
-        C: Cluster,
-    {
-        match slot {
-            Slot::RakeLeaf(vertex) => {
-                let path = self.init_compress(
-                    data,
-                    vertices,
-                    edges,
-                    self.compress_roots[vertex].expect("light child path must exist"),
-                );
-                C::add_edge(&path)
-            }
-            Slot::RakeInner(id) => {
-                let node = &self.raked[id];
-                let left = self.init_rake(data, vertices, edges, node.left);
-                let right = self.init_rake(data, vertices, edges, node.right);
-                data.raked[id].write(InnerValue {
-                    parent: node.parent,
-                    left: left.clone(),
-                    right: right.clone(),
-                });
-                C::rake(&left, &right)
-            }
-            Slot::CompressLeaf(_) | Slot::CompressInner(_) => unreachable!(),
-        }
-    }
-
-    fn fold_rake<C>(
-        &self,
-        vertices: &[<C as Cluster>::Vertex],
-        edges: &[<C as Cluster>::Edge],
-        slot: Slot,
-    ) -> <C as Cluster>::Point
-    where
-        C: Cluster,
-    {
-        match slot {
-            Slot::RakeLeaf(vertex) => {
-                let path = self.fold_compress::<C>(
-                    vertices,
-                    edges,
-                    self.compress_roots[vertex].expect("light child path must exist"),
-                );
-                C::add_edge(&path)
-            }
-            Slot::RakeInner(id) => {
-                let node = &self.raked[id];
-                let left = self.fold_rake::<C>(vertices, edges, node.left);
-                let right = self.fold_rake::<C>(vertices, edges, node.right);
-                C::rake(&left, &right)
-            }
-            Slot::CompressLeaf(_) | Slot::CompressInner(_) => unreachable!(),
-        }
-    }
-
-    fn parent_edge_ref<'a, T>(&self, edges: &'a [T], vertex: usize) -> Option<&'a T> {
-        let edge = self.parent_edge[vertex];
-        if edge == usize::MAX {
-            None
-        } else {
-            Some(&edges[edge])
-        }
+        if node.closed() { C::close(path) } else { path }
     }
 }
 
-impl<'a, C> StaticTopTreeDp<'a, C>
+impl<C> StaticTopTreeDp<C>
 where
     C: Cluster,
 {
-    pub fn new(
-        tree: &'a StaticTopTree,
-        vertices: Vec<<C as Cluster>::Vertex>,
-        edges: Vec<<C as Cluster>::Edge>,
-    ) -> Self {
-        Self::from_tree(Cow::Borrowed(tree), vertices, edges)
-    }
-
-    pub fn get_vertex(&self, vertex: usize) -> &<C as Cluster>::Vertex {
-        &self.vertices[vertex]
+    pub fn get_vertex(&self, vertex: usize) -> &C::Vertex {
+        &self.leaves[vertex].vertex
     }
 
     pub fn apply_vertex<F>(&mut self, vertex: usize, f: F)
     where
-        F: FnOnce(&mut <C as Cluster>::Vertex),
+        F: FnOnce(&mut C::Vertex),
     {
-        assert!(vertex < self.vertices.len());
-        f(&mut self.vertices[vertex]);
-        self.update_from_vertex(vertex);
+        f(&mut self.leaves[vertex].vertex);
+        self.update(vertex);
     }
 
-    pub fn set_vertex(&mut self, vertex: usize, value: <C as Cluster>::Vertex) {
+    pub fn set_vertex(&mut self, vertex: usize, value: C::Vertex) {
         self.apply_vertex(vertex, |x| *x = value);
     }
 
-    pub fn get_edge(&self, edge: usize) -> &<C as Cluster>::Edge {
-        &self.edges[edge]
+    pub fn get_edge(&self, edge: usize) -> &C::Edge {
+        self.leaves[self.edge_child[edge] as usize]
+            .edge
+            .as_ref()
+            .unwrap()
     }
 
     pub fn apply_edge<F>(&mut self, edge: usize, f: F)
     where
-        F: FnOnce(&mut <C as Cluster>::Edge),
+        F: FnOnce(&mut C::Edge),
     {
-        assert!(edge < self.edges.len());
-        f(&mut self.edges[edge]);
-        self.update_from_vertex(self.tree.edge_child[edge]);
+        let v = self.edge_child[edge] as usize;
+        f(self.leaves[v].edge.as_mut().unwrap());
+        self.update(v);
     }
 
-    pub fn set_edge(&mut self, edge: usize, value: <C as Cluster>::Edge) {
+    pub fn set_edge(&mut self, edge: usize, value: C::Edge) {
         self.apply_edge(edge, |x| *x = value);
     }
 
-    pub fn fold_all(&self) -> &<C as Cluster>::Point {
-        &self.all_point
+    pub fn fold_all(&self) -> &C {
+        &self.all
     }
 
-    #[inline(always)]
-    pub fn fold_path(&self, mut vertex: usize) -> <C as Cluster>::Path {
-        assert!(vertex < self.tree.n);
-        let mut path = C::unit_path();
-        let mut point = self.light_points[vertex].clone();
-        loop {
-            let links = self.tree.vertex_links[vertex];
-            let mut left = C::unit_path();
-            let mut right = C::unit_path();
-            let mut compress_parent = links.compress_parent;
-            while compress_parent != usize::MAX {
-                let inner = &self.compressed[compress_parent / 2];
-                if compress_parent & 1 == 0 {
-                    right = C::compress(&right, &inner.right);
-                } else {
-                    left = C::compress(&inner.left, &left);
-                }
-                compress_parent = inner.parent;
+    /// Exposes the path from the original root to `vertex`, including all side branches.
+    pub fn fold_path(&self, vertex: usize) -> C
+    where
+        C: Clone,
+    {
+        fn concat<C>(upper: Option<C>, lower: Option<C>) -> Option<C>
+        where
+            C: Cluster,
+        {
+            match (upper, lower) {
+                (Some(a), Some(b)) => Some(C::compress(&a, &b)),
+                (a, b) => a.or(b),
             }
-            let right_point = C::add_edge(&right);
-            point = C::rake(&point, &right_point);
-            let mid = C::add_vertex(
-                &point,
-                &self.vertices[vertex],
-                self.tree.parent_edge_ref(&self.edges, vertex),
-            );
-            let mid = C::compress(&mid, &path);
-            path = C::compress(&left, &mid);
-            if links.heavy_parent == usize::MAX {
-                return path;
-            }
-
-            point = C::unit_point();
-            let mut rake_parent = links.rake_parent;
-            while rake_parent != usize::MAX {
-                let inner = &self.raked[rake_parent / 2];
-                if rake_parent & 1 == 0 {
-                    point = C::rake(&point, &inner.right);
-                } else {
-                    point = C::rake(&inner.left, &point);
-                }
-                rake_parent = inner.parent;
-            }
-            vertex = links.heavy_parent;
         }
-    }
 
-    fn from_tree(
-        tree: Cow<'a, StaticTopTree>,
-        vertices: Vec<<C as Cluster>::Vertex>,
-        edges: Vec<<C as Cluster>::Edge>,
-    ) -> Self {
-        assert_eq!(vertices.len(), tree.vertices_size());
-        assert_eq!(edges.len(), tree.edges_size());
-
-        let mut data: StaticTopTreeDataBuilder<C> = StaticTopTreeDataBuilder::new(&tree);
-        let path = tree.init_compress(
-            &mut data,
-            &vertices,
-            &edges,
-            tree.compress_roots[tree.root].expect("root compress tree must exist"),
-        );
-        let all_point = C::add_edge(&path);
-        Self {
-            tree,
-            vertices,
-            edges,
-            compressed: unsafe { assume_init_vec(data.compressed) },
-            raked: unsafe { assume_init_vec(data.raked) },
-            light_points: data.light_points,
-            all_point,
-        }
-    }
-
-    fn update_from_vertex(&mut self, mut vertex: usize) {
-        assert!(vertex < self.tree.n);
-        while vertex != usize::MAX {
-            let links = self.tree.vertex_links[vertex];
-            let base = C::add_vertex(
-                &self.light_points[vertex],
-                &self.vertices[vertex],
-                self.tree.parent_edge_ref(&self.edges, vertex),
-            );
-            let path = self.update_compress(links.compress_parent, base);
-            let point = C::add_edge(&path);
-            let point = self.update_rake(links.rake_parent, point);
-            if links.heavy_parent == usize::MAX {
-                self.all_point = point;
+        let leaf = &self.leaves[vertex];
+        let mut upper = Some(leaf.cluster(self.leaves.len()));
+        let mut lower = None;
+        let mut tail = None;
+        let mut link = leaf.parent;
+        while link != Link::ROOT {
+            // At a light edge the lower suffix leaves the exposed path.
+            if link.closed() {
+                tail = concat(concat(upper.take(), lower.take().map(C::close)), tail);
+            }
+            let pair = &self.pairs[link.index()];
+            if link.side() == 0 {
+                lower = Some(lower.map_or_else(|| pair[1].clone(), |x| C::compress(&x, &pair[1])));
             } else {
-                self.light_points[links.heavy_parent] = point;
+                upper = Some(upper.map_or_else(|| pair[0].clone(), |x| C::compress(&pair[0], &x)));
             }
-            vertex = links.heavy_parent;
+            link = self.parents[link.index()];
         }
+        concat(concat(upper, lower.map(C::close)), tail).unwrap()
     }
 
-    fn update_compress(
-        &mut self,
-        mut id: usize,
-        mut path: <C as Cluster>::Path,
-    ) -> <C as Cluster>::Path {
-        while id != usize::MAX {
-            let inner = &mut self.compressed[id / 2];
-            if id & 1 == 0 {
-                inner.left = path;
-            } else {
-                inner.right = path;
+    fn update(&mut self, v: usize) {
+        let leaf = &self.leaves[v];
+        let mut path = leaf.cluster(self.leaves.len());
+        let mut link = leaf.parent;
+        while link != Link::ROOT {
+            if link.closed() {
+                path = C::close(path);
             }
-            path = C::compress(&inner.left, &inner.right);
-            id = inner.parent;
-        }
-        path
-    }
-
-    fn update_rake(
-        &mut self,
-        mut id: usize,
-        mut point: <C as Cluster>::Point,
-    ) -> <C as Cluster>::Point {
-        while id != usize::MAX {
-            let inner = &mut self.raked[id / 2];
-            if id & 1 == 0 {
-                inner.left = point;
+            let pair = &mut self.pairs[link.index()];
+            let next = if link.side() == 0 {
+                C::compress(&path, &pair[1])
             } else {
-                inner.right = point;
-            }
-            point = C::rake(&inner.left, &inner.right);
-            id = inner.parent;
+                C::compress(&pair[0], &path)
+            };
+            pair[link.side()] = path;
+            path = next;
+            link = self.parents[link.index()];
         }
-        point
+        self.all = C::close(path);
     }
 }
 
-struct StaticTopTreeDataBuilder<C>
+const NONE: u32 = u32::MAX;
+
+#[derive(Clone, Copy)]
+struct Vertex {
+    size: u32,
+    edge: u32,
+}
+
+struct Leaf<C>
 where
     C: Cluster,
 {
-    compressed: Vec<MaybeUninit<InnerValue<<C as Cluster>::Path>>>,
-    raked: Vec<MaybeUninit<InnerValue<<C as Cluster>::Point>>>,
-    light_points: Vec<<C as Cluster>::Point>,
+    vertex: C::Vertex,
+    edge: Option<C::Edge>,
+    size: u32,
+    parent: Link,
 }
 
-impl<C> StaticTopTreeDataBuilder<C>
+impl<C> Leaf<C>
 where
     C: Cluster,
 {
-    fn new(tree: &StaticTopTree) -> Self {
-        let mut compressed = Vec::with_capacity(tree.compressed.len());
-        compressed.resize_with(tree.compressed.len(), MaybeUninit::uninit);
-        let mut raked = Vec::with_capacity(tree.raked.len());
-        raked.resize_with(tree.raked.len(), MaybeUninit::uninit);
-        Self {
-            compressed,
-            raked,
-            light_points: vec![C::unit_point(); tree.n],
-        }
+    fn cluster(&self, n: usize) -> C {
+        C::vertex(&self.vertex, self.edge.as_ref(), self.size as usize, n)
     }
 }
 
-unsafe fn assume_init_vec<T>(mut vec: Vec<MaybeUninit<T>>) -> Vec<T> {
-    let len = vec.len();
-    let cap = vec.capacity();
-    let ptr = vec.as_mut_ptr() as *mut T;
-    std::mem::forget(vec);
-    unsafe { Vec::from_raw_parts(ptr, len, cap) }
+// Child references use the high bit for leaves and the low bit for light paths.
+#[derive(Clone, Copy)]
+struct Node(u32);
+
+impl Node {
+    const LEAF: u32 = 1 << 31;
+
+    fn index(self) -> usize {
+        ((self.0 & !Self::LEAF) >> 1) as usize
+    }
+
+    fn is_leaf(self) -> bool {
+        self.0 & Self::LEAF != 0
+    }
+
+    fn closed(self) -> bool {
+        self.0 & 1 != 0
+    }
 }
 
-fn bit_ceil(x: u64) -> u64 {
-    if x <= 1 { 1 } else { x.next_power_of_two() }
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct Link(u32);
+
+impl Link {
+    const ROOT: Self = Self(NONE);
+
+    fn new(index: usize, side: u32, child: Node) -> Self {
+        Self((index as u32) << 2 | side << 1 | (child.0 & 1))
+    }
+
+    fn index(self) -> usize {
+        (self.0 >> 2) as usize
+    }
+
+    fn side(self) -> usize {
+        (self.0 >> 1 & 1) as usize
+    }
+
+    fn closed(self) -> bool {
+        self.0 & 1 != 0
+    }
 }
 
-fn rooted_children(graph: &UndirectedSparseGraph, root: usize) -> RootedInfo {
-    let n = graph.vertices_size();
-    let mut order = Vec::with_capacity(n);
-    let mut parent = vec![usize::MAX; n];
-    let mut parent_edge = vec![usize::MAX; n];
-    let mut edge_child = vec![0; graph.edges_size()];
-    order.push(root);
-    parent[root] = usize::MAX;
-    for i in 0..n {
-        let u = order[i];
-        for a in graph.neighbors(u) {
-            if a.to == parent[u] {
-                continue;
+#[derive(Clone, Copy)]
+struct Branch {
+    heavy: u32,
+    light: u32,
+    next: u32,
+}
+
+struct Builder<'a> {
+    vertices: &'a [Vertex],
+    branches: Vec<Branch>,
+    path: Vec<(u32, u32)>,
+    children: Vec<[Node; 2]>,
+}
+
+impl Builder<'_> {
+    fn build_path(&mut self, mut v: u32) -> Node {
+        let start = self.path.len();
+        while v != NONE {
+            // Each vertex and each light subtree occupy one position.
+            // The second field is the total weight remaining on this path.
+            let mut weight = self.vertices[v as usize].size;
+            self.path.push((v | Node::LEAF, weight));
+            let branch = self.branches[v as usize];
+            weight -= 1;
+            let mut light = branch.light;
+            while light != NONE {
+                self.path.push((light, weight));
+                weight -= self.vertices[light as usize].size;
+                light = self.branches[light as usize].next;
             }
-            parent[a.to] = u;
-            parent_edge[a.to] = a.label;
-            edge_child[a.label] = a.to;
-            order.push(a.to);
+            v = branch.heavy;
         }
+        let root = self.merge(start, self.path.len(), 0);
+        self.path.truncate(start);
+        root
     }
-    let mut children_start = vec![0usize; n + 1];
-    for &v in order.iter().skip(1) {
-        children_start[parent[v] + 1] += 1;
-    }
-    for i in 1..=n {
-        children_start[i] += children_start[i - 1];
-    }
-    let mut children = vec![0; n.saturating_sub(1)];
-    let mut child_pos = children_start.clone();
-    for &v in order.iter().skip(1) {
-        let pos = child_pos[parent[v]];
-        children[pos] = v;
-        child_pos[parent[v]] += 1;
-    }
-    RootedInfo {
-        order,
-        children_start,
-        children,
-        edge_child,
-        parent_edge,
-    }
-}
 
-fn pop_bucket(buckets: &mut [Vec<Node>; 64], has: &mut u64) -> Node {
-    let depth = has.trailing_zeros() as usize;
-    let node = buckets[depth].pop().unwrap();
-    if buckets[depth].is_empty() {
-        *has &= !(1u64 << depth);
+    fn merge(&mut self, l: usize, r: usize, end: u32) -> Node {
+        let (v, start) = self.path[l];
+        if l + 1 == r {
+            return if v & Node::LEAF != 0 {
+                Node(Node::LEAF | v << 1)
+            } else {
+                Node(self.build_path(v).0 | 1)
+            };
+        }
+        // Split at the internal boundary closest to half the total weight.
+        let mid = (start + end) / 2;
+        let mut m = l + 1 + self.path[l + 1..r].partition_point(|&(_, w)| w > mid);
+        if m == r || (m > l + 1 && self.path[m - 1].1 + self.path[m].1 <= start + end) {
+            m -= 1;
+        }
+        let a = self.merge(l, m, self.path[m].1);
+        let b = self.merge(m, r, end);
+        // Postorder is also the order in which evaluate appends sibling pairs.
+        let id = self.children.len() as u32;
+        self.children.push([a, b]);
+        Node(id << 1)
     }
-    node
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{
-        algebra::{Associative, Magma, Unital},
-        graph::UndirectedSparseGraph,
-        num::{One, Zero, mint_basic::MInt998244353},
+        graph::{Graph, UndirectedSparseGraph},
+        num::{One, Zero, mint_basic::MInt998244353 as MInt},
         tools::Xorshift,
         tree::{MixedTree, PathTree, StarTree},
     };
     use std::array;
-
-    type MInt = MInt998244353;
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq)]
     struct Point {
@@ -860,162 +463,72 @@ mod tests {
         reverse: Path,
     }
 
-    struct PointMonoid;
-    impl Magma for PointMonoid {
-        type T = Point;
-        fn operate(x: &Self::T, y: &Self::T) -> Self::T {
+    impl Path {
+        fn point(self) -> Point {
             Point {
-                sum: x.sum + y.sum,
-                cnt: x.cnt + y.cnt,
+                sum: self.sum,
+                cnt: self.cnt,
             }
         }
-    }
-    impl Unital for PointMonoid {
-        fn unit() -> Self::T {
-            Point {
-                sum: MInt::zero(),
-                cnt: MInt::zero(),
-            }
-        }
-    }
-    impl Associative for PointMonoid {}
 
-    struct PathMonoid;
-    impl Magma for PathMonoid {
-        type T = Path;
-        fn operate(x: &Self::T, y: &Self::T) -> Self::T {
-            Path {
-                a: x.a * y.a,
-                b: x.b + x.a * y.b,
-                sum: x.sum + x.a * y.sum + x.b * y.cnt,
-                cnt: x.cnt + y.cnt,
+        fn compose(self, other: Self) -> Self {
+            Self {
+                a: self.a * other.a,
+                b: self.b + self.a * other.b,
+                sum: self.sum + self.a * other.sum + self.b * other.cnt,
+                cnt: self.cnt + other.cnt,
             }
         }
     }
-    impl Unital for PathMonoid {
-        fn unit() -> Self::T {
-            Path {
-                a: MInt::one(),
-                b: MInt::zero(),
-                sum: MInt::zero(),
-                cnt: MInt::zero(),
-            }
-        }
-    }
-    impl Associative for PathMonoid {}
 
-    struct PathPairMonoid;
-    impl Magma for PathPairMonoid {
-        type T = PathPair;
-        fn operate(x: &Self::T, y: &Self::T) -> Self::T {
-            PathPair {
-                forward: PathMonoid::operate(&x.forward, &y.forward),
-                reverse: PathMonoid::operate(&y.reverse, &x.reverse),
-            }
-        }
-    }
-    impl Unital for PathPairMonoid {
-        fn unit() -> Self::T {
-            PathPair {
-                forward: PathMonoid::unit(),
-                reverse: PathMonoid::unit(),
-            }
-        }
-    }
-    impl Associative for PathPairMonoid {}
-
-    struct FixedCluster;
-    impl MonoidCluster for FixedCluster {
+    impl Cluster for PathPair {
         type Vertex = MInt;
         type Edge = (MInt, MInt);
-        type PointMonoid = PointMonoid;
-        type PathMonoid = PathMonoid;
 
-        fn add_vertex(point: &Point, vertex: &MInt, parent_edge: Option<&(MInt, MInt)>) -> Path {
-            let cnt = point.cnt + MInt::one();
-            let subtotal = point.sum + *vertex;
-            let (a, b) = parent_edge.copied().unwrap_or((MInt::one(), MInt::zero()));
-            Path {
+        fn vertex(&v: &MInt, edge: Option<&Self::Edge>, _: usize, _: usize) -> Self {
+            let (a, b) = edge.copied().unwrap_or((MInt::one(), MInt::zero()));
+            let reverse = Path {
                 a,
                 b,
-                sum: a * subtotal + b * cnt,
-                cnt,
-            }
-        }
-
-        fn add_edge(path: &Path) -> Point {
-            Point {
-                sum: path.sum,
-                cnt: path.cnt,
-            }
-        }
-    }
-
-    struct RerootCluster;
-    impl MonoidCluster for RerootCluster {
-        type Vertex = MInt;
-        type Edge = (MInt, MInt);
-        type PointMonoid = PointMonoid;
-        type PathMonoid = PathPairMonoid;
-
-        fn add_vertex(
-            point: &Point,
-            vertex: &MInt,
-            parent_edge: Option<&(MInt, MInt)>,
-        ) -> PathPair {
-            let cnt = point.cnt + MInt::one();
-            let subtotal = point.sum + *vertex;
-            let (a, b) = parent_edge.copied().unwrap_or((MInt::one(), MInt::zero()));
-            PathPair {
+                sum: v,
+                cnt: MInt::one(),
+            };
+            Self {
                 forward: Path {
-                    a,
-                    b,
-                    sum: a * subtotal + b * cnt,
-                    cnt,
+                    sum: a * v + b,
+                    ..reverse
                 },
-                reverse: Path {
-                    a,
-                    b,
-                    sum: subtotal,
-                    cnt,
-                },
+                reverse,
             }
         }
 
-        fn add_edge(path: &PathPair) -> Point {
-            Point {
-                sum: path.forward.sum,
-                cnt: path.forward.cnt,
+        fn compress(x: &Self, y: &Self) -> Self {
+            Self {
+                forward: x.forward.compose(y.forward),
+                reverse: y.reverse.compose(x.reverse),
+            }
+        }
+
+        fn close(path: Self) -> Self {
+            let forward = Path {
+                a: MInt::one(),
+                b: MInt::zero(),
+                ..path.forward
+            };
+            Self {
+                forward,
+                reverse: forward,
             }
         }
     }
 
     const MATCHING_NEG_INF: i64 = i64::MIN / 4;
 
-    struct MatchingCluster;
+    // Best weight for each matching size, from whether the last vertex is already
+    // matched to whether the parent of the first vertex becomes matched.
+    struct MatchingCluster([[Vec<i64>; 2]; 2]);
 
     impl MatchingCluster {
-        fn point() -> [Vec<i64>; 2] {
-            array::from_fn(|_| Vec::new())
-        }
-
-        fn path() -> [[Vec<i64>; 2]; 2] {
-            array::from_fn(|_| Self::point())
-        }
-
-        fn relax(dst: &mut Vec<i64>, src: &[i64], shift: usize, add: i64) {
-            for (i, &x) in src.iter().enumerate() {
-                if x == MATCHING_NEG_INF {
-                    continue;
-                }
-                let j = i + shift;
-                if dst.len() <= j {
-                    dst.resize(j + 1, MATCHING_NEG_INF);
-                }
-                dst[j] = dst[j].max(x + add);
-            }
-        }
-
         fn convolve(dst: &mut Vec<i64>, a: &[i64], b: &[i64]) {
             if a.is_empty() || b.is_empty() {
                 return;
@@ -1040,74 +553,27 @@ mod tests {
     impl Cluster for MatchingCluster {
         type Vertex = ();
         type Edge = i64;
-        type Path = [[Vec<i64>; 2]; 2];
-        type Point = [Vec<i64>; 2];
 
-        fn unit_path() -> Self::Path {
-            let mut path = Self::path();
-            path[0][0] = vec![0];
-            path
+        fn vertex(_: &(), edge: Option<&i64>, _: usize, _: usize) -> Self {
+            let matched = edge.map_or(vec![], |&weight| vec![MATCHING_NEG_INF, weight]);
+            Self([[vec![0], matched], [vec![0], vec![]]])
         }
 
-        fn unit_point() -> Self::Point {
-            let mut point = Self::point();
-            point[0] = vec![0];
-            point
-        }
-
-        fn compress(left: &Self::Path, right: &Self::Path) -> Self::Path {
-            let mut path = Self::path();
-            for (lt, left_row) in left.iter().enumerate() {
-                for (lb, left_seq) in left_row.iter().enumerate() {
-                    for (rt, right_row) in right.iter().enumerate() {
-                        if lb == 1 && rt == 1 {
-                            continue;
-                        }
-                        for (rb, right_seq) in right_row.iter().enumerate() {
-                            Self::convolve(&mut path[lt][rb], left_seq, right_seq);
-                        }
+        fn compress(upper: &Self, lower: &Self) -> Self {
+            Self(array::from_fn(|bottom| {
+                array::from_fn(|top| {
+                    let mut dst = Vec::new();
+                    for (a, b) in lower.0[bottom].iter().zip(&upper.0) {
+                        Self::convolve(&mut dst, a, &b[top]);
                     }
-                }
-            }
-            path
+                    dst
+                })
+            }))
         }
 
-        fn rake(left: &Self::Point, right: &Self::Point) -> Self::Point {
-            let mut point = Self::point();
-            for (lu, left_seq) in left.iter().enumerate() {
-                for (ru, right_seq) in right.iter().enumerate() {
-                    if lu == 1 && ru == 1 {
-                        continue;
-                    }
-                    Self::convolve(&mut point[lu | ru], left_seq, right_seq);
-                }
-            }
-            point
-        }
-
-        fn add_edge(path: &Self::Path) -> Self::Point {
-            let mut point = Self::point();
-            for (top, row) in path.iter().enumerate() {
-                for seq in row {
-                    Self::relax(&mut point[top], seq, 0, 0);
-                }
-            }
-            point
-        }
-
-        fn add_vertex(
-            point: &Self::Point,
-            _vertex: &Self::Vertex,
-            parent_edge: Option<&Self::Edge>,
-        ) -> Self::Path {
-            let mut path = Self::path();
-            for (used, seq) in point.iter().enumerate() {
-                Self::relax(&mut path[0][used], seq, 0, 0);
-            }
-            if let Some(&w) = parent_edge {
-                Self::relax(&mut path[1][1], &point[0], 1, w);
-            }
-            path
+        fn close(path: Self) -> Self {
+            let [[free, matched], _] = path.0;
+            Self([[free.clone(), matched], [vec![], free]])
         }
     }
 
@@ -1125,13 +591,15 @@ mod tests {
             p: usize,
             in_edge: Option<usize>,
         ) -> Point {
-            let mut point = PointMonoid::unit();
+            let mut point = Point {
+                sum: MInt::zero(),
+                cnt: MInt::zero(),
+            };
             for a in graph.neighbors(u) {
                 if a.to != p {
-                    point = PointMonoid::operate(
-                        &point,
-                        &dfs(graph, vertices, edges, a.to, u, Some(a.label)),
-                    );
+                    let child = dfs(graph, vertices, edges, a.to, u, Some(a.label));
+                    point.sum += child.sum;
+                    point.cnt += child.cnt;
                 }
             }
             let cnt = point.cnt + MInt::one();
@@ -1166,13 +634,17 @@ mod tests {
         let n = graph.vertices_size();
         let m = graph.edges_size();
         let (mut vertices, mut edges) = gen_weights(rng, n, m);
-        let tree = graph.static_top_tree(0);
+        let root = rng.random(0..n);
+        let tree = StaticTopTree::from_edges(n, root, graph.edges.iter().copied());
         assert_eq!(
-            tree.fold_all::<FixedCluster>(&vertices, &edges),
-            naive_rooted(graph, &vertices, &edges, 0)
+            tree.fold_all::<PathPair>(&vertices, &edges).reverse.point(),
+            naive_rooted(graph, &vertices, &edges, root)
         );
-        let mut dp = tree.dp::<FixedCluster>(vertices.clone(), edges.clone());
-        assert_eq!(*dp.fold_all(), naive_rooted(graph, &vertices, &edges, 0));
+        let mut dp = tree.dp::<PathPair>(vertices.clone(), edges.clone());
+        assert_eq!(
+            dp.fold_all().reverse.point(),
+            naive_rooted(graph, &vertices, &edges, root)
+        );
         for (v, &vertex) in vertices.iter().enumerate() {
             assert_eq!(*dp.get_vertex(v), vertex);
         }
@@ -1181,13 +653,13 @@ mod tests {
         }
 
         for _ in 0..rounds {
-            if rng.random(0u32..2) == 0 {
+            if m == 0 || rng.random(0u32..2) == 0 {
                 let v = rng.random(0..n);
                 let x = MInt::from(rng.random(0u32..20));
                 vertices[v] += x;
                 dp.apply_vertex(v, |value| *value += x);
                 assert_eq!(*dp.get_vertex(v), vertices[v]);
-            } else if m > 0 {
+            } else {
                 let eid = rng.random(0..m);
                 let edge = (
                     MInt::from(rng.random(0u32..20)),
@@ -1201,7 +673,10 @@ mod tests {
                 });
                 assert_eq!(*dp.get_edge(eid), edges[eid]);
             }
-            assert_eq!(*dp.fold_all(), naive_rooted(graph, &vertices, &edges, 0));
+            assert_eq!(
+                dp.fold_all().reverse.point(),
+                naive_rooted(graph, &vertices, &edges, root)
+            );
         }
     }
 
@@ -1209,20 +684,21 @@ mod tests {
         let n = graph.vertices_size();
         let m = graph.edges_size();
         let (mut vertices, mut edges) = gen_weights(rng, n, m);
-        let tree = graph.static_top_tree(0);
-        let mut dp = tree.dp::<RerootCluster>(vertices.clone(), edges.clone());
+        let root = rng.random(0..n);
+        let tree = StaticTopTree::from_edges(n, root, graph.edges.iter().copied());
+        let mut dp = tree.dp::<PathPair>(vertices.clone(), edges.clone());
         assert_eq!(
-            dp.fold_all().sum,
-            naive_rooted(graph, &vertices, &edges, 0).sum
+            dp.fold_all().forward.point(),
+            naive_rooted(graph, &vertices, &edges, root)
         );
 
         for _ in 0..rounds {
-            if rng.random(0u32..2) == 0 {
+            if m == 0 || rng.random(0u32..2) == 0 {
                 let v = rng.random(0..n);
                 let x = MInt::from(rng.random(0u32..20));
                 vertices[v] = x;
                 dp.set_vertex(v, x);
-            } else if m > 0 {
+            } else {
                 let eid = rng.random(0..m);
                 let edge = (
                     MInt::from(rng.random(0u32..20)),
@@ -1230,11 +706,6 @@ mod tests {
                 );
                 edges[eid] = edge;
                 dp.set_edge(eid, edge);
-            } else {
-                let v = rng.random(0..n);
-                let x = MInt::from(rng.random(0u32..20));
-                vertices[v] = x;
-                dp.set_vertex(v, x);
             }
             for root in 0..n {
                 let got = dp.fold_path(root).reverse.sum;
@@ -1245,9 +716,9 @@ mod tests {
     }
 
     #[test]
-    fn static_top_tree_fixed_random() {
+    fn static_top_tree_fixed() {
         let mut rng = Xorshift::default();
-        for n in 1..=16 {
+        for n in 1..=256 {
             for graph in [
                 rng.random(PathTree(n)),
                 rng.random(StarTree(n)),
@@ -1256,16 +727,16 @@ mod tests {
                 run_fixed_case(&graph, 30, &mut rng);
             }
         }
-        for _ in 0..30 {
-            let graph = rng.random(MixedTree(1..=14usize));
+        for _ in 0..200 {
+            let graph = rng.random(MixedTree(1..=256usize));
             run_fixed_case(&graph, 40, &mut rng);
         }
     }
 
     #[test]
-    fn static_top_tree_reroot_random() {
+    fn static_top_tree_reroot() {
         let mut rng = Xorshift::default();
-        for n in 1..=16 {
+        for n in 1..=56 {
             for graph in [
                 rng.random(PathTree(n)),
                 rng.random(StarTree(n)),
@@ -1274,8 +745,8 @@ mod tests {
                 run_reroot_case(&graph, 30, &mut rng);
             }
         }
-        for _ in 0..20 {
-            let graph = rng.random(MixedTree(1..=12usize));
+        for _ in 0..100 {
+            let graph = rng.random(MixedTree(1..=56usize));
             run_reroot_case(&graph, 30, &mut rng);
         }
     }
@@ -1312,23 +783,24 @@ mod tests {
 
         let mut rng = Xorshift::default();
         let mut graphs = Vec::new();
-        for n in 1..=11 {
+        for n in 1..=20 {
             graphs.extend([
                 rng.random(PathTree(n)),
                 rng.random(StarTree(n)),
                 UndirectedSparseGraph::from_edges(n, (1..n).map(|v| ((v - 1) / 2, v)).collect()),
             ]);
         }
-        graphs.extend((0..100).map(|_| rng.random(MixedTree(1..=11usize))));
+        graphs.extend((0..100).map(|_| rng.random(MixedTree(1..=20usize))));
         for (case, graph) in graphs.into_iter().enumerate() {
             let weights = rng
                 .random_iter(-20i64..=20)
                 .take(graph.edges_size())
                 .collect::<Vec<_>>();
-            let tree = graph.static_top_tree(0);
-            let mut got = tree
-                .fold_all::<MatchingCluster>(&vec![(); graph.vertices_size()], &weights)[0]
-                .clone();
+            let tree =
+                StaticTopTree::from_edges(graph.vertices_size(), 0, graph.edges.iter().copied());
+            let cluster =
+                tree.fold_all::<MatchingCluster>(&vec![(); graph.vertices_size()], &weights);
+            let [_, [_, mut got]] = cluster.0;
             got.resize(graph.vertices_size(), MATCHING_NEG_INF);
             assert_eq!(got, brute_matching(&graph, &weights), "case={case}");
         }

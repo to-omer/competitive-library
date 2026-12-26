@@ -1,9 +1,9 @@
-use super::{Cluster, StaticTopTreeDp, UndirectedSparseGraph, extreme_set_tree};
+use super::{Cluster, StaticTopTree, StaticTopTreeDp, extreme_set_tree};
 
 /// Global minimum cut of an undirected graph with mutable edges to an extra vertex.
 pub struct DynamicStarMinimumCut {
     n: usize,
-    cuts: StaticTopTreeDp<'static, CutCluster>,
+    cuts: StaticTopTreeDp<CutCluster>,
 }
 
 impl DynamicStarMinimumCut {
@@ -13,20 +13,16 @@ impl DynamicStarMinimumCut {
         let n = star.len();
         let (parent, boundary) = extreme_set_tree(n, edges);
         let root = parent.len();
-        let graph =
-            UndirectedSparseGraph::from_edges(root + 1, parent.into_iter().enumerate().collect());
+        let tree = StaticTopTree::from_edges(root + 1, root, parent.into_iter().enumerate());
         let vertices = boundary
             .into_iter()
-            .zip(star.into_iter().chain(std::iter::repeat(0)))
-            .collect();
-        let cuts = graph
-            .static_top_tree(root)
-            .into_dp(vertices, vec![(); root]);
+            .zip(star.into_iter().chain(std::iter::repeat(0)));
+        let cuts = tree.dp(vertices, std::iter::repeat_n((), root));
         Self { n, cuts }
     }
 
     pub fn minimum_cut(&self) -> u128 {
-        self.cuts.fold_all().1
+        self.cuts.fold_all().off_path
     }
 
     /// Replaces the weight of the edge from vertex `v` to the extra vertex in O(log n) time.
@@ -36,10 +32,7 @@ impl DynamicStarMinimumCut {
     }
 }
 
-struct CutCluster;
-
-#[derive(Clone, Copy)]
-struct CutPath {
+struct CutCluster {
     sum: u128,
     on_path: u128,
     off_path: u128,
@@ -48,39 +41,29 @@ struct CutPath {
 impl Cluster for CutCluster {
     type Vertex = (u128, u64);
     type Edge = ();
-    type Path = CutPath;
-    type Point = (u128, u128);
 
-    fn unit_path() -> CutPath {
-        CutPath {
-            sum: 0,
-            on_path: u128::MAX,
+    fn vertex(&(cut, star): &Self::Vertex, _: Option<&()>, _: usize, _: usize) -> Self {
+        let sum = u128::from(star);
+        Self {
+            sum,
+            on_path: cut.saturating_add(sum),
             off_path: u128::MAX,
         }
     }
-    fn unit_point() -> Self::Point {
-        (0, u128::MAX)
-    }
-    fn compress(upper: &CutPath, lower: &CutPath) -> CutPath {
+    fn compress(upper: &Self, lower: &Self) -> Self {
         // All leaves below the joining edge contribute to every candidate on the upper path.
-        CutPath {
+        Self {
             sum: upper.sum + lower.sum,
             on_path: lower.on_path.min(upper.on_path.saturating_add(lower.sum)),
             off_path: upper.off_path.min(lower.off_path),
         }
     }
-    fn rake(left: &Self::Point, right: &Self::Point) -> Self::Point {
-        (left.0 + right.0, left.1.min(right.1))
-    }
-    fn add_edge(path: &CutPath) -> Self::Point {
-        (path.sum, path.on_path.min(path.off_path))
-    }
-    fn add_vertex(point: &Self::Point, &(cut, star): &Self::Vertex, _: Option<&()>) -> CutPath {
-        let sum = point.0 + u128::from(star);
-        CutPath {
-            sum,
-            on_path: cut.saturating_add(sum),
-            off_path: point.1,
+    fn close(path: Self) -> Self {
+        // Further merges can only increase this on-path candidate, so the
+        // off-path minimum dominates it even if we leave it in place.
+        Self {
+            off_path: path.on_path.min(path.off_path),
+            ..path
         }
     }
 }
