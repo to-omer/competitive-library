@@ -1,5 +1,6 @@
 use super::{
-    FormalPowerSeriesCoefficient, MIntConvert, Recurrence, SimdBackend, montgomery_simd,
+    FormalPowerSeriesCoefficient, MIntConvert, Recurrence, SimdBackend,
+    montgomery_simd::{self, Montgomery},
     simd_backend,
 };
 
@@ -246,41 +247,6 @@ where
             9..=10 => blocks!(10),
             _ => blocks!(16),
         }
-    }
-}
-
-#[derive(Clone, Copy)]
-struct Montgomery {
-    modulus: u32,
-    neg_inverse: u32,
-}
-
-impl Montgomery {
-    fn new(modulus: u32) -> Self {
-        let mut inverse = modulus;
-        for _ in 0..5 {
-            inverse = inverse.wrapping_mul(2u32.wrapping_sub(inverse.wrapping_mul(modulus)));
-        }
-        Self {
-            modulus,
-            neg_inverse: inverse.wrapping_neg(),
-        }
-    }
-
-    fn encode(self, residue: usize) -> u32 {
-        (((residue as u64) << 32) % u64::from(self.modulus)) as u32
-    }
-
-    fn add(self, a: u32, b: u32) -> u32 {
-        let v = a + b;
-        v.min(v.wrapping_sub(self.modulus))
-    }
-
-    fn multiply(self, a: u32, b: u32) -> u32 {
-        let product = u64::from(a) * u64::from(b);
-        let correction = (product as u32).wrapping_mul(self.neg_inverse);
-        let high = ((product + u64::from(correction) * u64::from(self.modulus)) >> 32) as u32;
-        high.min(high.wrapping_sub(self.modulus))
     }
 }
 

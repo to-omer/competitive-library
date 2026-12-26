@@ -11,6 +11,15 @@ pub trait MIntDotProduct: MIntBase + Sized {
     /// Returns the inverse of two for odd moduli greater than one.
     fn inverse_two() -> Option<MInt<Self>>;
 
+    /// Returns the modulus, the representation of one, and both slices as reduced residues.
+    /// One is represented by 1 or by 2^32 modulo the modulus.
+    fn residue_view<'a>(
+        _input: &'a [MInt<Self>],
+        _output: &'a mut [MInt<Self>],
+    ) -> Option<(u32, u32, &'a [u32], &'a mut [u32])> {
+        None
+    }
+
     fn dot_product(x: &[MInt<Self>], y: &[MInt<Self>]) -> MInt<Self> {
         assert_eq!(x.len(), y.len());
         x.iter()
@@ -72,6 +81,14 @@ where
     }
 
     #[inline]
+    fn residue_view<'a>(
+        input: &'a [Self],
+        output: &'a mut [Self],
+    ) -> Option<(u32, u32, &'a [u32], &'a mut [u32])> {
+        M::residue_view(input, output)
+    }
+
+    #[inline]
     fn dot_product(x: &[Self], y: &[Self]) -> Self {
         assert_eq!(x.len(), y.len());
         M::dot_product(x, y)
@@ -90,6 +107,27 @@ where
     #[inline]
     fn add_scaled_assign(x: &mut [Self], y: &[Self], a: &Self) {
         M::add_scaled_assign(x, y, a);
+    }
+}
+
+impl<M> MInt<M>
+where
+    M: MIntBase<Inner = u32>,
+{
+    /// Returns the modulus, the representation of one, and both slices as reduced residues.
+    /// Values written to the output must stay below the modulus.
+    pub fn as_residues<'a>(
+        input: &'a [Self],
+        output: &'a mut [Self],
+    ) -> (u32, u32, &'a [u32], &'a mut [u32]) {
+        // SAFETY: MInt is transparent over u32, and every u32 is a valid bit pattern.
+        let (input, output) = unsafe {
+            (
+                std::slice::from_raw_parts(input.as_ptr().cast(), input.len()),
+                std::slice::from_raw_parts_mut(output.as_mut_ptr().cast(), output.len()),
+            )
+        };
+        (M::get_mod(), M::mod_one(), input, output)
     }
 }
 

@@ -1,3 +1,5 @@
+#[cfg(target_arch = "x86_64")]
+use super::bitwise_simd;
 use super::{ConvolveSteps, Field, Group, Invertible};
 use std::{fmt::Debug, marker::PhantomData};
 
@@ -117,17 +119,21 @@ where
         }
     }
 
-    fn convolve(a: Self::T, b: Self::T) -> Self::T {
+    fn convolve(mut a: Self::T, mut b: Self::T) -> Self::T {
         assert_eq!(a.len(), b.len());
+        #[cfg(target_arch = "x86_64")]
+        if bitwise_simd::convolve::<R, { bitwise_simd::XOR }>(&mut a, &mut b).is_some() {
+            return a;
+        }
         let len = a.len();
         let same = a == b;
-        let mut a = Self::transform(a, len);
+        a = Self::transform(a, len);
         if same {
             for a in a.iter_mut() {
                 *a = R::mul(a, a);
             }
         } else {
-            let b = Self::transform(b, len);
+            b = Self::transform(b, len);
             Self::multiply(&mut a, &b);
         }
         Self::inverse_transform(a, len)
@@ -137,7 +143,13 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{algebra::AddMulOperation, rand, tools::Xorshift};
+    use crate::{
+        algebra::AddMulOperation,
+        math::{BitwiseandConvolve, BitwiseorConvolve},
+        num::{MInt, MIntConvert, MIntDotProduct, Zero, mint_basic::DynModuloU32, montgomery},
+        rand,
+        tools::{Xorshift, testutil::sample_residue},
+    };
 
     const A: i64 = 100_000;
 
@@ -157,5 +169,67 @@ mod tests {
             let i = BitwisexorConvolve::<AddMulOperation<i64>, true>::convolve(f, g);
             assert_eq!(h, i);
         }
+    }
+
+    #[test]
+    fn modular_bitwise_products() {
+        fn check<M>(rng: &mut Xorshift)
+        where
+            M: MIntDotProduct<Inner = u32> + MIntConvert<u32> + MIntConvert<usize>,
+        {
+            for bits in 0..=13 {
+                let n = 1 << bits;
+                for maximum in [false, true] {
+                    let a: Vec<_> = (0..n).map(|_| sample_residue::<M>(rng, maximum)).collect();
+                    let mut b: Vec<_> = (0..n).map(|_| sample_residue(rng, maximum)).collect();
+                    if bits > 9 && !maximum {
+                        b.fill(MInt::zero());
+                        for _ in 0..16 {
+                            b[rng.random(..n)] = sample_residue(rng, maximum);
+                        }
+                    }
+                    let mut and = vec![MInt::zero(); n];
+                    let mut or = and.clone();
+                    let mut xor = and.clone();
+                    if maximum {
+                        for i in 0..n {
+                            or[i] = MInt::from(3usize.pow(i.count_ones()));
+                            and[i] = MInt::from(3usize.pow((n - 1 - i).count_ones()));
+                            xor[i] = MInt::from(n);
+                        }
+                    } else {
+                        for (j, &y) in b.iter().enumerate().filter(|&(_, y)| *y != MInt::zero()) {
+                            for (i, &x) in a.iter().enumerate() {
+                                let z = x * y;
+                                and[i & j] += z;
+                                or[i | j] += z;
+                                xor[i ^ j] += z;
+                            }
+                        }
+                    }
+                    assert_eq!(
+                        BitwiseandConvolve::<AddMulOperation<_>>::convolve(a.clone(), b.clone()),
+                        and
+                    );
+                    assert_eq!(
+                        BitwiseorConvolve::<AddMulOperation<_>>::convolve(a.clone(), b.clone()),
+                        or
+                    );
+                    if M::get_mod() % 2 == 1 {
+                        assert_eq!(
+                            BitwisexorConvolve::<AddMulOperation<_>>::convolve(a, b),
+                            xor
+                        );
+                    }
+                }
+            }
+        }
+        let mut rng = Xorshift::default();
+        for p in [8, 9, (1 << 30) - 1] {
+            DynModuloU32::set_mod(p);
+            check::<DynModuloU32>(&mut rng);
+        }
+        DynModuloU32::set_mod(1_000_000_007);
+        check::<montgomery::Modulo998244353>(&mut rng);
     }
 }

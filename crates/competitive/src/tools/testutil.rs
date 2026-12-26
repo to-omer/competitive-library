@@ -1,12 +1,13 @@
 use super::{RandomSpec, Xorshift};
 use crate::{
     algebra::{
-        ConcatenateOperation, LastOperation, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct,
-        MapAgg, MapMonoid, MonoidAct, ReversibleMapMonoid, UpdateAct,
+        AdditiveOperation, ArrayOperation, Associative, ConcatenateOperation, DotProduct,
+        LastOperation, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma, MapAgg,
+        MapMonoid, MonoidAct, ReversibleMapMonoid, SemiRing, Unital, UpdateAct,
     },
-    num::IntBase,
+    num::{IntBase, MInt, MIntBase, MIntConvert, One},
 };
-use std::ops::RangeInclusive;
+use std::{marker::PhantomData, ops::RangeInclusive};
 
 pub fn grid_subsets() -> impl Iterator<Item = Vec<crate::num::Complex<i128>>> {
     use crate::num::Complex;
@@ -390,6 +391,39 @@ impl LazyMapMonoidWithKeyAct for ConcatUpdate {
     }
 }
 
+/// The noncommutative ring of upper triangular 2x2 matrices.
+pub struct Triangular<T>(PhantomData<T>);
+
+impl<T> Magma for Triangular<T>
+where
+    T: DotProduct + One + Copy,
+{
+    type T = [T; 3];
+    fn operate(x: &Self::T, y: &Self::T) -> Self::T {
+        [x[0] * y[0], x[0] * y[1] + x[1] * y[2], x[2] * y[2]]
+    }
+}
+impl<T> Unital for Triangular<T>
+where
+    T: DotProduct + One + Copy,
+{
+    fn unit() -> Self::T {
+        [T::one(), T::zero(), T::one()]
+    }
+}
+impl<T> Associative for Triangular<T> where T: DotProduct + One + Copy {}
+impl<T> SemiRing for Triangular<T>
+where
+    T: DotProduct + One + Copy,
+{
+    type T = [T; 3];
+    type Additive = ArrayOperation<AdditiveOperation<T>, 3>;
+    type Multiplicative = Self;
+    fn inverse_two() -> Option<Self::T> {
+        T::inverse_two().map(|half| [half, T::zero(), half])
+    }
+}
+
 // Covers every small value, binary/decimal boundaries and the range endpoints before
 // adding random values. Random repetitions never replace coverage.
 pub fn sample_usize(
@@ -416,6 +450,18 @@ pub fn sample_usize(
     values.dedup();
     values.extend(rng.random_iter(range).take(random_cases));
     values
+}
+
+/// Returns -1 if `maximum` is set and a random residue otherwise.
+pub fn sample_residue<M>(rng: &mut Xorshift, maximum: bool) -> MInt<M>
+where
+    M: MIntBase<Inner = u32> + MIntConvert<u32>,
+{
+    if maximum {
+        -MInt::one()
+    } else {
+        rng.random(..)
+    }
 }
 
 fn generate_sequence<T>(

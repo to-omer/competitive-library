@@ -19,6 +19,12 @@ where
         let modulus = Self::MOD;
         (modulus > 1 && modulus % 2 == 1).then(|| MInt::new(modulus / 2 + 1))
     }
+    fn residue_view<'a>(
+        input: &'a [MInt<Self>],
+        output: &'a mut [MInt<Self>],
+    ) -> Option<(u32, u32, &'a [u32], &'a mut [u32])> {
+        Some(MInt::as_residues(input, output))
+    }
     fn dot_product(x: &[MInt<Self>], y: &[MInt<Self>]) -> MInt<Self> {
         dot_product::<Self, false>(x, y)
     }

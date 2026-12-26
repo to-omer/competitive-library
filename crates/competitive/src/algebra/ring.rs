@@ -47,6 +47,16 @@ pub trait SemiRing {
         None
     }
 
+    /// Returns the modulus, the representation of one, and both slices as reduced residues.
+    /// One is represented by 1 or by 2^32 modulo the modulus. Values written to the output
+    /// must stay below the modulus.
+    fn residue_view<'a>(
+        _input: &'a [Self::T],
+        _output: &'a mut [Self::T],
+    ) -> Option<(u32, u32, &'a [u32], &'a mut [u32])> {
+        None
+    }
+
     fn dot_product(x: &[Self::T], y: &[Self::T]) -> Self::T {
         assert_eq!(x.len(), y.len());
         x.iter().zip(y).fold(Self::zero(), |mut sum, (x, y)| {
@@ -132,6 +142,15 @@ pub trait DotProduct: Sized + Clone + Zero + Add<Output = Self> + Mul<Output = S
 
     /// Returns the multiplicative inverse of two when available.
     fn inverse_two() -> Option<Self> {
+        None
+    }
+
+    /// Returns the modulus, the representation of one, and both slices as reduced residues.
+    /// One is represented by 1 or by 2^32 modulo the modulus.
+    fn residue_view<'a>(
+        _input: &'a [Self],
+        _output: &'a mut [Self],
+    ) -> Option<(u32, u32, &'a [u32], &'a mut [u32])> {
         None
     }
 
@@ -231,6 +250,14 @@ where
     #[inline]
     fn inverse_two() -> Option<Self::T> {
         T::inverse_two()
+    }
+
+    #[inline]
+    fn residue_view<'a>(
+        input: &'a [T],
+        output: &'a mut [T],
+    ) -> Option<(u32, u32, &'a [u32], &'a mut [u32])> {
+        T::residue_view(input, output)
     }
 
     #[inline]

@@ -1,6 +1,6 @@
-use super::{BitwisexorConvolve, ConvolveSteps, Invertible, Ring, advise_huge_pages};
+use super::{BitwisexorConvolve, ConvolveSteps, Field, Invertible, Ring, advise_huge_pages};
 #[cfg(target_arch = "x86_64")]
-use super::{SimdBackend, simd_backend};
+use super::{SemiRing, SimdBackend, bitwise_simd, montgomery_simd, simd_backend};
 use std::{borrow::Cow, marker::PhantomData};
 
 pub struct SubsetConvolve<M> {
@@ -24,6 +24,142 @@ where
             result.extend(upper);
         }
         result
+    }
+
+    /// Logarithm of a set series with constant term one over a commutative ring.
+    pub fn log(series: &[R::T]) -> Vec<R::T> {
+        assert!(series.len().is_power_of_two() && series[0] == R::one());
+        let mut inverse = Vec::with_capacity(series.len() / 2);
+        inverse.push(R::one());
+        let mut result = Vec::with_capacity(series.len());
+        result.push(R::zero());
+        while result.len() < series.len() {
+            let half = result.len();
+            // The coefficient of x in log(A + xB) is B/A.
+            let quotient =
+                Self::convolve_impl(inverse.as_slice().into(), (&series[half..2 * half]).into());
+            if 2 * half < series.len() {
+                Self::extend_inverse(&mut inverse, &quotient);
+            }
+            result.extend(quotient);
+        }
+        result
+    }
+
+    /// Inverse under subset convolution over a commutative ring. The constant term must be a unit.
+    pub fn inv(series: &[R::T]) -> Vec<R::T>
+    where
+        R: Field<Multiplicative: Invertible>,
+    {
+        assert!(series.len().is_power_of_two());
+        let mut result = Vec::with_capacity(series.len());
+        result.push(R::inv(&series[0]));
+        while result.len() < series.len() {
+            let half = result.len();
+            let quotient =
+                Self::convolve_impl(result.as_slice().into(), (&series[half..2 * half]).into());
+            Self::extend_inverse(&mut result, &quotient);
+        }
+        result
+    }
+
+    /// Evaluates a polynomial (ascending powers) at a set series over a commutative ring.
+    pub fn compose(polynomial: &[R::T], series: &[R::T]) -> Vec<R::T> {
+        let n = series.len().ilog2() as usize;
+        let mut derivatives = Self::taylor_shift(polynomial, &series[0], n + 1);
+        Self::scale_factorials(&mut derivatives);
+        Self::compose_derivatives(&derivatives, series)
+    }
+
+    /// Evaluates f at a set series over a commutative ring,
+    /// given f^(j)(series[0]) for j = 0 through log2(len).
+    pub fn compose_derivatives(derivatives: &[R::T], series: &[R::T]) -> Vec<R::T> {
+        assert!(series.len().is_power_of_two());
+        let n = series.len().ilog2() as usize;
+        let mut values: Vec<_> = derivatives[..=n].iter().map(|d| vec![d.clone()]).collect();
+        // For a new variable x, f(A + xB) = f(A) + x B f'(A).
+        for bit in 0..n {
+            let half = 1 << bit;
+            let block = &series[half..2 * half];
+            for j in 0..n - bit {
+                let high = Self::convolve_impl(values[j + 1].as_slice().into(), block.into());
+                values[j].extend(high);
+            }
+            values.pop();
+        }
+        values.pop().unwrap()
+    }
+
+    /// Returns the dot products of weights with series^i for i in 0..count over a commutative ring.
+    pub fn power_projection(series: &[R::T], mut weights: Vec<R::T>, count: usize) -> Vec<R::T> {
+        assert!(series.len().is_power_of_two());
+        assert_eq!(series.len(), weights.len());
+        let n = series.len().ilog2() as usize;
+        // Complementing the masks turns the transpose of multiplication into multiplication.
+        weights.reverse();
+        let mut values = vec![weights];
+        for bit in (0..n).rev() {
+            let half = 1 << bit;
+            let block = &series[half..2 * half];
+            let mut carry = None;
+            for v in &mut values {
+                let next = Self::convolve_impl((&v[..half]).into(), block.into());
+                *v = v.split_off(half);
+                if let Some(previous) = carry {
+                    for (x, y) in v.iter_mut().zip(previous) {
+                        R::add_assign(x, &y);
+                    }
+                }
+                carry = Some(next);
+            }
+            values.push(carry.unwrap());
+        }
+        let mut row: Vec<_> = values.into_iter().flatten().collect();
+        Self::scale_factorials(&mut row);
+        #[cfg(target_arch = "x86_64")]
+        if let Some(result) = simd::taylor_shift::<R, true>(&row, &series[0], count) {
+            return result;
+        }
+        let mut result = Vec::with_capacity(count);
+        for _ in 0..count {
+            result.push(row[0].clone());
+            for j in 0..n {
+                row[j] = R::add(&R::mul(&row[j], &series[0]), &row[j + 1]);
+            }
+            R::mul_assign(&mut row[n], &series[0]);
+        }
+        result
+    }
+
+    fn taylor_shift(polynomial: &[R::T], constant: &R::T, count: usize) -> Vec<R::T> {
+        #[cfg(target_arch = "x86_64")]
+        if let Some(result) = simd::taylor_shift::<R, false>(polynomial, constant, count) {
+            return result;
+        }
+        let mut result = vec![R::zero(); count];
+        for a in polynomial.iter().rev() {
+            for j in (1..count).rev() {
+                result[j] = R::add(&R::mul(&result[j], constant), &result[j - 1]);
+            }
+            result[0] = R::add(&R::mul(&result[0], constant), a);
+        }
+        result
+    }
+
+    fn scale_factorials(values: &mut [R::T]) {
+        let mut index = R::zero();
+        let mut factor = R::one();
+        for value in &mut values[1..] {
+            R::add_assign(&mut index, &R::one());
+            R::mul_assign(&mut factor, &index);
+            R::mul_assign(value, &factor);
+        }
+    }
+
+    /// Extends 1/A to 1/(A + xB) = 1/A - xB/A², given B/A.
+    fn extend_inverse(inverse: &mut Vec<R::T>, quotient: &[R::T]) {
+        let high = Self::convolve_impl(quotient.into(), inverse.as_slice().into());
+        inverse.extend(high.iter().map(R::neg));
     }
 
     fn ranked(t: Vec<R::T>, len: usize) -> (Vec<R::T>, usize) {
@@ -68,6 +204,12 @@ where
         const BATCH: usize = 128;
         assert_eq!(a.len(), b.len());
         let len = a.len();
+        #[cfg(target_arch = "x86_64")]
+        if len >= 8
+            && let Some(product) = simd::convolve::<R>(&a, &b)
+        {
+            return product;
+        }
         if len >= 8 * BATCH
             && let Some(inverse_two) = R::inverse_two()
         {
@@ -346,16 +488,47 @@ where
     }
 }
 
+#[cfg(target_arch = "x86_64")]
+mod simd;
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{
-        algebra::AddMulOperation,
+        algebra::{AddMulOperation, SemiRing},
+        num::{
+            MInt, MIntConvert, MIntDotProduct, One, Zero,
+            mint_basic::{DynModuloU32, MInt998244353 as M},
+            montgomery,
+        },
         rand,
-        tools::{Xorshift, testutil::sequence_cases},
+        tools::{
+            Xorshift,
+            testutil::{Triangular, sample_residue, sequence_cases},
+        },
     };
 
     const A: i64 = 100_000;
+
+    fn naive_product<R>(a: &[R::T], b: &[R::T]) -> Vec<R::T>
+    where
+        R: SemiRing,
+    {
+        (0..a.len())
+            .map(|mask| {
+                let mut sum = R::zero();
+                let mut sub = mask;
+                loop {
+                    R::add_assign(&mut sum, &R::mul(&a[sub], &b[mask ^ sub]));
+                    if sub == 0 {
+                        break;
+                    }
+                    sub = (sub - 1) & mask;
+                }
+                sum
+            })
+            .collect()
+    }
 
     #[test]
     fn test_subset_convolve() {
@@ -384,8 +557,6 @@ mod tests {
 
     #[test]
     fn set_partitions() {
-        use crate::num::{One, Zero, mint_basic::MInt998244353 as M};
-
         let mut rng = Xorshift::default();
         for k in 0..=12 {
             let len = 1 << k;
@@ -416,40 +587,34 @@ mod tests {
 
     #[test]
     fn modular_subset_products() {
-        use crate::num::{MInt, MIntConvert, MIntDotProduct, mint_basic::DynModuloU32, montgomery};
-
         fn check<M>(rng: &mut Xorshift)
         where
             M: MIntDotProduct<Inner = u32> + MIntConvert<u32>,
         {
-            let modulus = M::get_mod();
-            for bits in 0..=11 {
-                let n = 1 << bits;
-                let mut coefficient = || MInt::<M>::new(rng.random(..modulus));
-                let a: Vec<_> = (0..n).map(|_| coefficient()).collect();
-                let b: Vec<_> = (0..n).map(|_| coefficient()).collect();
-                let expected: Vec<_> = (0..n)
-                    .map(|mask| {
-                        let mut sub = mask;
-                        let mut sum = 0u128;
-                        loop {
-                            sum += u128::from(a[sub].inner()) * u128::from(b[mask ^ sub].inner());
-                            if sub == 0 {
-                                break;
-                            }
-                            sub = (sub - 1) & mask;
-                        }
-                        MInt::<M>::new((sum % u128::from(modulus)) as u32)
-                    })
-                    .collect();
-                assert_eq!(
-                    SubsetConvolve::<AddMulOperation<_>>::convolve(a, b),
-                    expected
-                );
+            for bits in 0..=13 {
+                for maximum in [false, true] {
+                    let a: Vec<_> = (0..1 << bits)
+                        .map(|_| sample_residue(rng, maximum))
+                        .collect();
+                    let b: Vec<_> = (0..1 << bits)
+                        .map(|_| sample_residue(rng, maximum))
+                        .collect();
+                    let expected = if maximum {
+                        (0..1u32 << bits)
+                            .map(|mask| MInt::from(1u32 << mask.count_ones()))
+                            .collect()
+                    } else {
+                        naive_product::<AddMulOperation<_>>(&a, &b)
+                    };
+                    assert_eq!(
+                        SubsetConvolve::<AddMulOperation<MInt<M>>>::convolve(a, b),
+                        expected
+                    );
+                }
             }
         }
         let mut rng = Xorshift::default();
-        for modulus in [1, 2, 9, 1 << 31, u32::MAX] {
+        for modulus in [1, 2, 9, (1 << 30) - 3, (1 << 31) - 1, 1 << 31, u32::MAX] {
             DynModuloU32::set_mod(modulus);
             check::<DynModuloU32>(&mut rng);
         }
@@ -459,45 +624,107 @@ mod tests {
 
     #[test]
     fn subset_product_order() {
-        use crate::{
-            algebra::{AdditiveOperation, ArrayOperation, Associative, Magma, SemiRing, Unital},
-            num::{One, Zero, montgomery::MInt998244353 as M},
-        };
-        crate::define_monoid!(
-            Triangular,
-            [M; 3],
-            |a, b| [a[0] * b[0], a[0] * b[1] + a[1] * b[2], a[2] * b[2]],
-            [M::one(), M::zero(), M::one()]
-        );
-        impl SemiRing for Triangular {
-            type T = [M; 3];
-            type Additive = ArrayOperation<AdditiveOperation<M>, 3>;
-            type Multiplicative = Self;
-            fn inverse_two() -> Option<Self::T> {
-                let half = M::one() / M::from(2);
-                Some([half, M::zero(), half])
-            }
+        type R = Triangular<montgomery::MInt998244353>;
+        let mut rng = Xorshift::default();
+        for bits in 0..=11 {
+            let mut value = || std::array::from_fn(|_| rng.random(..));
+            let a: Vec<_> = (0..1 << bits).map(|_| value()).collect();
+            let b: Vec<_> = (0..1 << bits).map(|_| value()).collect();
+            let expected = naive_product::<R>(&a, &b);
+            assert_eq!(SubsetConvolve::<R>::convolve(a, b), expected);
         }
+    }
 
-        let n = 1024;
-        let a = (1..=n)
-            .map(|i| [M::zero(), M::from(i), M::zero()])
-            .collect();
-        let b = (1..=n)
-            .map(|i| [M::zero(), M::zero(), M::from(i)])
-            .collect();
-        let result = SubsetConvolve::<Triangular>::convolve(a, b);
-        for (mask, actual) in result.into_iter().enumerate() {
-            let mut expected = 0usize;
-            let mut sub = mask;
-            loop {
-                expected += (sub + 1) * ((mask ^ sub) + 1);
-                if sub == 0 {
-                    break;
+    #[test]
+    fn exponential_of_logarithm() {
+        type R = AddMulOperation<MInt<DynModuloU32>>;
+        let mut rng = Xorshift::default();
+        for p in [8, 9, 998_244_353] {
+            DynModuloU32::set_mod(p);
+            for n in 0..=11 {
+                for maximum in [false, true] {
+                    let mut f: Vec<_> = (0..1 << n)
+                        .map(|_| sample_residue(&mut rng, maximum))
+                        .collect();
+                    f[0] = MInt::one();
+                    let log = SubsetConvolve::<R>::log(&f);
+                    assert_eq!(SubsetConvolve::<R>::exp(&log), f);
                 }
-                sub = (sub - 1) & mask;
             }
-            assert_eq!(actual, [M::zero(), M::from(expected), M::zero()]);
         }
+        DynModuloU32::set_mod(1_000_000_007);
+    }
+
+    #[test]
+    fn subset_inverse() {
+        type R = AddMulOperation<MInt<DynModuloU32>>;
+        let mut rng = Xorshift::default();
+        for p in [8, 9, 998_244_353] {
+            DynModuloU32::set_mod(p);
+            for n in 0..=11 {
+                for maximum in [false, true] {
+                    let mut f: Vec<_> = (0..1 << n)
+                        .map(|_| sample_residue(&mut rng, maximum))
+                        .collect();
+                    if !maximum {
+                        f[0] = MInt::from(5);
+                    }
+                    let inverse = SubsetConvolve::<R>::inv(&f);
+                    let mut unit = vec![MInt::zero(); f.len()];
+                    unit[0] = MInt::one();
+                    assert_eq!(naive_product::<R>(&f, &inverse), unit);
+                }
+            }
+        }
+        DynModuloU32::set_mod(1_000_000_007);
+    }
+
+    #[test]
+    fn composition_and_projection() {
+        fn check<M>(rng: &mut Xorshift)
+        where
+            M: MIntDotProduct<Inner = u32> + MIntConvert<u32>,
+        {
+            for n in 0..=8 {
+                for maximum in [false, true] {
+                    let mut sample = || sample_residue(rng, maximum);
+                    let f: Vec<_> = (0..1 << n).map(|_| sample()).collect();
+                    let w: Vec<_> = (0..1 << n).map(|_| sample()).collect();
+                    let poly: Vec<_> = (0..n + 3).map(|_| sample()).collect();
+                    let mut power = vec![MInt::zero(); f.len()];
+                    power[0] = MInt::one();
+                    let mut composition = vec![MInt::zero(); f.len()];
+                    let mut projection: Vec<MInt<M>> = Vec::new();
+                    for len in 0..=poly.len() {
+                        assert_eq!(
+                            SubsetConvolve::<AddMulOperation<_>>::compose(&poly[..len], &f),
+                            composition
+                        );
+                        assert_eq!(
+                            SubsetConvolve::<AddMulOperation<_>>::power_projection(
+                                &f,
+                                w.clone(),
+                                len
+                            ),
+                            projection
+                        );
+                        if let Some(&c) = poly.get(len) {
+                            projection.push(power.iter().zip(&w).map(|(x, y)| x * y).sum());
+                            for (x, y) in composition.iter_mut().zip(&power) {
+                                *x += c * y;
+                            }
+                            power = naive_product::<AddMulOperation<_>>(&power, &f);
+                        }
+                    }
+                }
+            }
+        }
+        let mut rng = Xorshift::default();
+        for p in [8, 9, (1 << 30) - 1, (1 << 31) - 1] {
+            DynModuloU32::set_mod(p);
+            check::<DynModuloU32>(&mut rng);
+        }
+        DynModuloU32::set_mod(1_000_000_007);
+        check::<montgomery::Modulo998244353>(&mut rng);
     }
 }

@@ -1,3 +1,5 @@
+#[cfg(target_arch = "x86_64")]
+use super::bitwise_simd;
 use super::{ConvolveSteps, Group, Invertible, Monoid, Ring, bitwise_transform};
 use std::marker::PhantomData;
 
@@ -61,17 +63,21 @@ where
         }
     }
 
-    fn convolve(a: Self::T, b: Self::T) -> Self::T {
+    fn convolve(mut a: Self::T, mut b: Self::T) -> Self::T {
         assert_eq!(a.len(), b.len());
+        #[cfg(target_arch = "x86_64")]
+        if bitwise_simd::convolve::<R, { bitwise_simd::OR }>(&mut a, &mut b).is_some() {
+            return a;
+        }
         let len = a.len();
         let same = a == b;
-        let mut a = Self::transform(a, len);
+        a = Self::transform(a, len);
         if same {
             for a in a.iter_mut() {
                 *a = R::mul(a, a);
             }
         } else {
-            let b = Self::transform(b, len);
+            b = Self::transform(b, len);
             Self::multiply(&mut a, &b);
         }
         Self::inverse_transform(a, len)
@@ -190,17 +196,65 @@ where
     }
 }
 
+pub struct OnlineBitwiseorConvolve<R>
+where
+    R: Ring<Additive: Invertible>,
+{
+    data: Vec<[R::T; 3]>,
+}
+
+impl<R> OnlineBitwiseorConvolve<R>
+where
+    R: Ring<Additive: Invertible>,
+{
+    pub fn new(size: usize) -> Self {
+        Self {
+            data: Vec::with_capacity(size),
+        }
+    }
+
+    /// Appends a pair of coefficients and returns the OR product at the same index.
+    pub fn push(&mut self, a: R::T, b: R::T) -> R::T {
+        let i = self.data.len();
+        let mut x = a.clone();
+        let mut y = b.clone();
+        let mut z = R::zero();
+        // Each set bit selects the completed block containing the subsets
+        // whose highest difference from i is that bit.
+        let mut bits = i;
+        while bits != 0 {
+            let bit = bits & bits.wrapping_neg();
+            let [u, v, w] = &self.data[i ^ bit];
+            R::add_assign(&mut x, u);
+            R::add_assign(&mut y, v);
+            R::add_assign(&mut z, w);
+            bits ^= bit;
+        }
+        let c = R::sub(&R::mul(&x, &y), &z);
+        self.data.push([a, b, c.clone()]);
+        for bit in 0..i.trailing_ones() {
+            let half = 1 << bit;
+            let (low, high) = self.data[i + 1 - 2 * half..].split_at_mut(half);
+            for (x, y) in low.iter().flatten().zip(high.iter_mut().flatten()) {
+                R::add_assign(y, x);
+            }
+        }
+        c
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{
-        algebra::{AddMulOperation, AdditiveOperation, FixedPermutationOperation},
+        algebra::{AddMulOperation, AdditiveOperation, FixedPermutationOperation, SemiRing},
         rand,
         tools::{
             Xorshift,
-            testutil::{exhaustive_sequences, sequence_cases},
+            testutil::{Triangular, exhaustive_sequences, sequence_cases},
         },
     };
+    use std::num::Wrapping;
 
     const A: i64 = 100_000;
     const PERMUTATIONS: [[usize; 3]; 6] = [
@@ -325,6 +379,26 @@ mod tests {
                     PERMUTATIONS[value.rem_euclid(6) as usize]
                 );
             }
+        }
+    }
+
+    #[test]
+    fn test_online_bitwiseor_convolve() {
+        type R = Triangular<Wrapping<u32>>;
+        let mut rng = Xorshift::default();
+        let n = 2048;
+        let mut value = || std::array::from_fn(|_| Wrapping(rng.random(..)));
+        let a: Vec<_> = (0..n).map(|_| value()).collect();
+        let b: Vec<_> = (0..n).map(|_| value()).collect();
+        let mut expected = vec![R::zero(); n];
+        for (i, x) in a.iter().enumerate() {
+            for (j, y) in b.iter().enumerate() {
+                R::add_assign(&mut expected[i | j], &R::mul(x, y));
+            }
+        }
+        let mut online = OnlineBitwiseorConvolve::<R>::new(0);
+        for i in 0..n {
+            assert_eq!(online.push(a[i], b[i]), expected[i]);
         }
     }
 }

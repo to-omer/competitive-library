@@ -1,3 +1,5 @@
+#[cfg(target_arch = "x86_64")]
+use super::bitwise_simd;
 use super::{ConvolveSteps, Group, Invertible, Monoid, Ring};
 use std::marker::PhantomData;
 
@@ -93,17 +95,21 @@ where
         }
     }
 
-    fn convolve(a: Self::T, b: Self::T) -> Self::T {
+    fn convolve(mut a: Self::T, mut b: Self::T) -> Self::T {
         assert_eq!(a.len(), b.len());
+        #[cfg(target_arch = "x86_64")]
+        if bitwise_simd::convolve::<R, { bitwise_simd::AND }>(&mut a, &mut b).is_some() {
+            return a;
+        }
         let len = a.len();
         let same = a == b;
-        let mut a = Self::transform(a, len);
+        a = Self::transform(a, len);
         if same {
             for a in a.iter_mut() {
                 *a = R::mul(a, a);
             }
         } else {
-            let b = Self::transform(b, len);
+            b = Self::transform(b, len);
             Self::multiply(&mut a, &b);
         }
         Self::inverse_transform(a, len)

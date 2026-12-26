@@ -76,6 +76,11 @@ macro_rules! impl_basic_mint_dot_product {
     }};
     (@batch scalar, $name:ident) => {};
     (@batch simd32, $name:ident) => {
+        fn residue_view<'a>(
+            input: &'a [MInt<Self>], output: &'a mut [MInt<Self>],
+        ) -> Option<(u32, u32, &'a [u32], &'a mut [u32])> {
+            Some(MInt::as_residues(input, output))
+        }
         fn dot_product_batch<const N: usize>(
             x: &[[MInt<Self>; N]], y: &[[MInt<Self>; N]],
         ) -> [MInt<Self>; N] {

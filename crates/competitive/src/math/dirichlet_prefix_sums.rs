@@ -1519,15 +1519,17 @@ mod tests {
     use super::*;
     use crate::{
         algebra::{
-            AddMulOperation, AdditiveOperation, ArrayOperation, Associative, Magma,
-            MultiplicativeOperation, SemiRing, Unital,
+            AddMulOperation, AdditiveOperation, ArrayOperation, MultiplicativeOperation, SemiRing,
         },
         math::{PrimeTable, divisor_count_sum},
         num::{
             MInt, One,
             montgomery::{MInt469762049 as M, MontgomeryReduction32},
         },
-        tools::{Xorshift, testutil::sample_usize},
+        tools::{
+            Xorshift,
+            testutil::{Triangular, sample_usize},
+        },
     };
 
     fn inputs(max: usize, samples: usize) -> Vec<usize> {
@@ -1667,18 +1669,6 @@ mod tests {
         }
     }
 
-    crate::define_monoid!(
-        Triangular,
-        [M; 3],
-        |a, b| [a[0] * b[0], a[0] * b[1] + a[1] * b[2], a[2] * b[2]],
-        [M::one(), M::zero(), M::one()]
-    );
-    impl SemiRing for Triangular {
-        type T = [M; 3];
-        type Additive = ArrayOperation<AdditiveOperation<M>, 3>;
-        type Multiplicative = Self;
-    }
-
     fn prefix_sums<R>(values: &mut [R::T])
     where
         R: SemiRing,
@@ -1718,7 +1708,7 @@ mod tests {
         }
         let mut rng = Xorshift::default();
         check::<AddMulOperation<i64>>(|| rng.random(-40..=40));
-        check::<Triangular>(|| std::array::from_fn(|_| M::from(rng.random(..1000u32))));
+        check::<Triangular<M>>(|| std::array::from_fn(|_| M::from(rng.random(..1000u32))));
         check::<AddMulOperation<MInt<Modulo<{ (1 << 31) - 1 }>>>>(|| {
             MInt::new_unchecked((1 << 31) - 1 - rng.random(1..=32u32))
         });
@@ -1762,7 +1752,7 @@ mod tests {
         let mut rng = Xorshift::default();
         let a = M::from(3u32);
         check::<AddMulOperation<M>>(a, a.inv(), || M::from(rng.random(..1000u32)));
-        check::<Triangular>([a, a, M::one()], [a.inv(), -M::one(), M::one()], || {
+        check::<Triangular<M>>([a, a, M::one()], [a.inv(), -M::one(), M::one()], || {
             std::array::from_fn(|_| M::from(rng.random(..1000u32)))
         });
     }

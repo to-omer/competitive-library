@@ -33,7 +33,8 @@ pub use self::bitwiseand_convolve::{
 };
 #[codesnip::entry("BitwiseorConvolve")]
 pub use self::bitwiseor_convolve::{
-    BitwiseorConvolve, OnlineSubsetMobiusTransform, OnlineSubsetZetaTransform,
+    BitwiseorConvolve, OnlineBitwiseorConvolve, OnlineSubsetMobiusTransform,
+    OnlineSubsetZetaTransform,
 };
 #[codesnip::entry("BitwisexorConvolve")]
 pub use self::bitwisexor_convolve::BitwisexorConvolve;
@@ -156,13 +157,19 @@ mod array_vec;
 mod binomial_prefix_sum;
 #[codesnip::entry("BitMatrix", include("BitSet", "avx_helper"))]
 mod bit_matrix;
+#[cfg(target_arch = "x86_64")]
+#[codesnip::entry("_bitwise_simd", include("ring", "montgomery_simd"))]
+pub mod bitwise_simd;
 #[codesnip::entry("bitwise_transform")]
 mod bitwise_transform;
-#[codesnip::entry("BitwiseandConvolve", include("_zeta_transform", "bitwise_transform"))]
+#[codesnip::entry("BitwiseandConvolve", include("_zeta_transform", "_bitwise_simd"))]
 mod bitwiseand_convolve;
-#[codesnip::entry("BitwiseorConvolve", include("_zeta_transform", "bitwise_transform"))]
+#[codesnip::entry(
+    "BitwiseorConvolve",
+    include("_zeta_transform", "bitwise_transform", "_bitwise_simd")
+)]
 mod bitwiseor_convolve;
-#[codesnip::entry("BitwisexorConvolve", include("_zeta_transform", "bitwise_transform"))]
+#[codesnip::entry("BitwisexorConvolve", include("_zeta_transform", "_bitwise_simd"))]
 mod bitwisexor_convolve;
 #[codesnip::entry("BlackBoxMatrix", include("Matrix"))]
 mod black_box_matrix;
@@ -197,6 +204,11 @@ mod dirichlet_prefix_sums;
     )
 )]
 mod discrete_logarithm;
+#[codesnip::entry(
+    "division_free_xor_convolution",
+    include("SubsetConvolve", "BitwiseandConvolve")
+)]
+mod division_free_xor_convolution;
 #[codesnip::entry("divisor_count_sum")]
 mod divisor_count_sum;
 #[codesnip::entry("euler_phi_sum", include("PrimeList"))]
