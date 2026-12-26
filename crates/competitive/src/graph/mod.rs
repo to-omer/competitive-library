@@ -4,19 +4,16 @@
 use crate::tools::{SimdBackend, simd_backend};
 use crate::{
     algebra::{
-        AddMulOperation, AdditiveOperation, Associative, DotProduct, Field, Group, Invertible,
-        Magma, Monoid, MonoidAct, Ring, SemiRing, Unital,
+        AbelianGroup, AddMulOperation, AdditiveOperation, Associative, DotProduct, Field,
+        Invertible, Magma, Monoid, Ring, SemiRing, Unital,
     },
-    algorithm::BitDpExt,
+    algorithm::{BitDpExt, SliceSortExt},
     data_structure::{
-        FibHashMap, MergingUnionFind, PairingHeap, RadixHeapU64, RangeMinimumQuery, SegmentTree,
-        UnionFind, WaveletMatrix,
+        FibHashMap, RadixHeapU64, RangeMinimumQuery, SegmentTree, UnionFind, WaveletMatrix,
     },
     math::Matrix,
     num::{Bounded, One, Zero},
-    tools::{
-        DecimalField, MarkedScan, PartialIgnoredOrd, Scan, ScanSource, comparator, prefetch_block,
-    },
+    tools::{DecimalField, MarkedScan, PartialIgnoredOrd, Scan, ScanSource, prefetch_block},
     tree::{Cluster, StaticTopTree, StaticTopTreeDp, XorLinkedRootedTree},
 };
 
@@ -24,10 +21,18 @@ use crate::{
 pub use self::adjacency_list::{AdjacencyListGraph, AdjacencyListGraphScanner};
 #[codesnip::entry("minimum_assignment")]
 pub use self::assignment::minimum_assignment;
+#[codesnip::entry("biconnected_components")]
+pub use self::biconnected_components::{
+    UndirectedComponents, biconnected_components, two_edge_connected_components,
+};
 #[codesnip::entry("BipartiteMatching")]
 pub use self::bipartite_matching::BipartiteMatching;
+#[codesnip::entry("block_cut_tree")]
+pub use self::block_cut_tree::block_cut_tree;
 #[codesnip::entry("ClosureGraph")]
 pub use self::closure::{ClosureGraph, UsizeGraph};
+#[codesnip::entry("dominator_tree")]
+pub use self::dominator_tree::dominator_tree;
 #[codesnip::entry("dulmage_mendelsohn_decomposition")]
 pub use self::dulmage_mendelsohn_decomposition::dulmage_mendelsohn_decomposition;
 #[codesnip::entry("DynamicStarMinimumCut")]
@@ -56,6 +61,8 @@ pub use self::network_simplex::NetworkSimplex;
 pub use self::order::GraphOrderExt;
 #[codesnip::entry("PathWeightedMatching")]
 pub use self::path_weighted_matching::{PathWeightedMatching, path_weighted_matching_queries};
+#[codesnip::entry("is_planar")]
+pub use self::planarity::is_planar;
 #[codesnip::entry("ProjectSelectionProblem")]
 pub use self::project_selection_problem::ProjectSelectionProblem;
 #[codesnip::entry("regular_bipartite_edge_coloring")]
@@ -76,16 +83,22 @@ pub use self::two_satisfiability::TwoSatisfiability;
 mod adjacency_list;
 #[codesnip::entry("minimum_assignment")]
 mod assignment;
+#[codesnip::entry("biconnected_components", include("_undirected_dfs"))]
+mod biconnected_components;
 #[codesnip::entry("bipartite_coloring", include("SparseGraph"))]
 mod bipartite_coloring;
 #[codesnip::entry("BipartiteMatching")]
 mod bipartite_matching;
+#[codesnip::entry("block_cut_tree", include("biconnected_components", "SparseGraph"))]
+mod block_cut_tree;
 #[codesnip::entry("ClosureGraph", include("Graph"))]
 mod closure;
 #[codesnip::entry("count_spanning_tree", include("EdgeListGraph", "Matrix"))]
 mod count_spanning_tree;
 #[codesnip::entry(when("shortest_path", "RadixHeap"))]
 mod dijkstra_radix;
+#[codesnip::entry("dominator_tree")]
+mod dominator_tree;
 #[codesnip::entry(
     "dulmage_mendelsohn_decomposition",
     include("BipartiteMatching", "SparseGraph", "StronglyConnectedComponent")
@@ -113,10 +126,7 @@ mod low_link;
 mod maximum_flow;
 #[codesnip::entry("PrimalDual", include("SparseGraph"))]
 mod minimum_cost_flow;
-#[codesnip::entry(
-    "minimum_spanning_arborescence",
-    include("EdgeListGraph", "PairingHeap", "UnionFind")
-)]
+#[codesnip::entry("minimum_spanning_arborescence", include("EdgeListGraph", "algebra"))]
 mod minimum_spanning_arborescence;
 #[codesnip::entry("minimum_spanning_tree", include("EdgeListGraph", "UnionFind"))]
 mod minimum_spanning_tree;
@@ -129,6 +139,8 @@ mod order;
     include("zero_one", "SegmentTree", "RangeMinimumQuery", "WaveletMatrix")
 )]
 mod path_weighted_matching;
+#[codesnip::entry("is_planar", include("_undirected_dfs", "sort"))]
+mod planarity;
 #[codesnip::entry("ProjectSelectionProblem", include("Dinic"))]
 mod project_selection_problem;
 #[codesnip::entry("regular_bipartite_edge_coloring", include("BipartiteMatching"))]
@@ -155,3 +167,5 @@ mod topological_sort;
 mod tree_diameter;
 #[codesnip::entry("TwoSatisfiability", include("avx_helper"))]
 mod two_satisfiability;
+#[codesnip::entry("_undirected_dfs")]
+pub mod undirected_dfs;

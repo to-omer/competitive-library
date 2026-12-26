@@ -1,10 +1,12 @@
 pub mod assignment;
+pub mod biconnected_components;
 pub mod bipartitematching;
 pub mod chromatic_number;
 pub mod counting_eulerian_circuits;
 pub mod counting_spanning_tree_directed;
 pub mod counting_spanning_tree_undirected;
 pub mod directedmst;
+pub mod dominatortree;
 pub mod general_matching;
 pub mod general_weighted_matching;
 pub mod global_minimum_cut_of_dynamic_star_augmented_graph;
