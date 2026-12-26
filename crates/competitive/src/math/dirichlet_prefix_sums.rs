@@ -27,6 +27,18 @@ impl<T> DirichletPrefixSums<T> {
         }
     }
 
+    /// Takes one prefix sum per distinct quotient of positive `n`, in increasing order.
+    pub fn from_vec(n: u64, data: Vec<T>) -> Self {
+        assert!(n > 0);
+        let root = n.isqrt();
+        assert_eq!(data.len() as u64, root + n / (root + 1));
+        Self {
+            n,
+            root: root as usize,
+            data,
+        }
+    }
+
     pub fn zeros(n: u64) -> Self
     where
         T: Zero,
@@ -126,6 +138,14 @@ impl<T> DirichletPrefixSums<T> {
         R: Ring<T = T, Additive: Invertible>,
     {
         assert_eq!(self.n, rhs.n);
+        #[cfg(target_arch = "x86_64")]
+        if let Some(data) = self.modular_prefixes::<R, false>(&rhs.data, std::convert::identity) {
+            return Self {
+                n: self.n,
+                root: self.root,
+                data,
+            };
+        }
         let f = self.dense_coefficients::<R>();
         let g = rhs.dense_coefficients::<R>();
         let mut result = vec![R::zero(); self.root];
@@ -165,6 +185,17 @@ impl<T> DirichletPrefixSums<T> {
             }
             R::add_assign(&mut sum, weight);
             result.push(sum.clone());
+        }
+        #[cfg(target_arch = "x86_64")]
+        if let Some(tail) =
+            self.modular_prefixes::<R, true>(&result, |v| R::mul(&first_inverse, &R::neg(&v)))
+        {
+            result.extend(tail);
+            return Self {
+                n: self.n,
+                root: self.root,
+                data: result,
+            };
         }
         self.dirichlet_prefixes::<R>(DirichletOperand::Inverse(first_inverse), f, g, result)
     }
@@ -601,22 +632,7 @@ impl<T> DirichletPrefixSums<T> {
         result.resize(len, R::zero());
         let mut changes: Vec<_> = (0..large).map(|_| R::product_sum()).collect();
         let mut direct: Vec<_> = (0..large).map(|_| R::product_sum()).collect();
-        #[cfg(target_arch = "x86_64")]
-        let use_avx2 = self.n < 1 << 51
-            && is_x86_feature_detected!("avx2")
-            && ProductSum::modular_view(weights.as_flattened(), &mut direct)
-                .is_some_and(|(m, _, _)| (2..=1 << 31).contains(&m));
-        #[cfg(not(target_arch = "x86_64"))]
-        let use_avx2 = false;
-        let reciprocals: Vec<_> = (2..=root)
-            .map(|i| {
-                if !use_avx2 {
-                    u64::MAX / i as u64 + 1
-                } else {
-                    (1.0 / i as f64).next_up().to_bits()
-                }
-            })
-            .collect();
+        let reciprocals: Vec<_> = (2..=root).map(|i| u64::MAX / i as u64 + 1).collect();
         // Block by d so the scattered updates to changes stay in cache.
         const BLOCK: usize = 16384;
         for lo in (1..=large).step_by(BLOCK) {
@@ -640,25 +656,6 @@ impl<T> DirichletPrefixSums<T> {
                 let start = i.max(root / i).max(first) + 1;
                 let last = (m / lo as u64).min(split as u64) as usize;
                 let row = (m / (split as u64 + 1)) as usize;
-                #[cfg(target_arch = "x86_64")]
-                let start = if use_avx2 && start + 4 <= last.min(row) + 1 {
-                    let (modulus, w, sums) =
-                        ProductSum::modular_view(weights.as_flattened(), &mut direct).unwrap();
-                    let (_, p, diff) =
-                        ProductSum::modular_view(prefixes.as_flattened(), &mut changes).unwrap();
-                    let mut batch = ModularRow {
-                        modulus: u64::from(modulus),
-                        weights: w.as_chunks::<2>().0,
-                        prefixes: p.as_chunks::<2>().0,
-                        sums,
-                        changes: diff,
-                        reciprocals: &reciprocals,
-                    };
-                    // SAFETY: AVX2 was detected before the row loop.
-                    unsafe { batch.scatter(i, m, start, last.min(row)) }
-                } else {
-                    start
-                };
                 let mut total = std::mem::replace(&mut direct[i - 1], R::product_sum());
                 // For i < j <= d = floor(n / (ij)), visit all three choices of
                 // the output divisor together. The tie j = d belongs only to row i
@@ -678,11 +675,7 @@ impl<T> DirichletPrefixSums<T> {
                 } else {
                     last
                 };
-                let fast = if !use_avx2 {
-                    quotient_reciprocals(m, start, last, &reciprocals)
-                } else {
-                    &[]
-                };
+                let fast = quotient_reciprocals(m, start, last, &reciprocals);
                 for (j, &r) in (start..).zip(fast) {
                     scatter(j, quotient(m, r), true);
                 }
@@ -731,6 +724,47 @@ impl<T> DirichletPrefixSums<T> {
             root,
             data: result,
         }
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    fn modular_prefixes<R, const INVERSE: bool>(
+        &self,
+        other: &[T],
+        map: impl Fn(T) -> T,
+    ) -> Option<Vec<T>>
+    where
+        R: Ring<T = T, Additive: Invertible>,
+    {
+        if self.n >= 1 << 56
+            || !is_x86_feature_detected!("avx2")
+            || !is_x86_feature_detected!("bmi2")
+        {
+            return None;
+        }
+        let mut left = [R::product_sum()];
+        let mut right = [R::product_sum()];
+        let (modulus, f, _) = ProductSum::modular_view(&self.data, &mut left)?;
+        let (_, g, _) = ProductSum::modular_view(other, &mut right)?;
+        if !(2..=1 << 31).contains(&modulus) {
+            return None;
+        }
+        let finish = |v| {
+            let mut sum = R::product_sum();
+            ProductSum::modular_view(&[], std::slice::from_mut(&mut sum))
+                .unwrap()
+                .2[0] = v;
+            map(sum.finish())
+        };
+        let raw = |x: &T| {
+            ProductSum::modular_view(std::slice::from_ref(x), &mut [R::product_sum()])
+                .unwrap()
+                .1[0]
+        };
+        // SAFETY: n is positive, and we checked n < 2^56, modulus <= 2^31,
+        // and support for both AVX2 and BMI2 above.
+        Some(unsafe {
+            modular::product::<_, INVERSE>(self.n, f, g, u64::from(modulus), finish, raw)
+        })
     }
 }
 
@@ -951,81 +985,401 @@ where
 }
 
 #[cfg(target_arch = "x86_64")]
-struct ModularRow<'a> {
-    modulus: u64,
-    weights: &'a [[u32; 2]],
-    prefixes: &'a [[u32; 2]],
-    sums: &'a mut [u64],
-    changes: &'a mut [u64],
-    reciprocals: &'a [u64],
-}
+mod modular {
+    use std::{arch::x86_64::*, mem::transmute, ops::Range};
 
-#[cfg(target_arch = "x86_64")]
-impl ModularRow<'_> {
-    #[target_feature(enable = "avx2")]
-    fn scatter(&mut self, i: usize, m: u64, mut j: usize, last: usize) -> usize {
-        use std::arch::x86_64::*;
-        use std::mem::transmute;
-        let [f, g] = self.weights[i - 1];
-        let (f, g) = (
-            _mm256_set1_epi64x(i64::from(f)),
-            _mm256_set1_epi64x(i64::from(g)),
-        );
-        let correction = (1u64 << 63) / self.modulus * self.modulus;
-        let multiple = _mm256_set1_epi64x(correction as i64);
-        let fold = |x, correction| {
-            let high = _mm256_cmpgt_epi64(_mm256_setzero_si256(), x);
-            _mm256_sub_epi64(x, _mm256_and_si256(high, correction))
+    // Requires 0 < n < 2^56 and one residue per quotient modulo m <= 2^31. For
+    // inversion g only contains the first floor(sqrt(n)) prefix sums.
+    #[target_feature(enable = "avx2,bmi2")]
+    pub unsafe fn product<T, const INVERSE: bool>(
+        n: u64,
+        f: &[u32],
+        g: &[u32],
+        modulus: u64,
+        finish: impl Fn(u64) -> T,
+        raw: impl Fn(&T) -> u32,
+    ) -> Vec<T> {
+        let root = n.isqrt() as usize;
+        let large = (n / (root + 1) as u64) as usize;
+        let len = root + large;
+        let mut cube = 1usize;
+        while (cube + 1).pow(3) <= n as usize {
+            cube += 1;
+        }
+        // Each dot product is at most 2(m-1)² < K = 2^32 m.
+        // Adding it to a folded value stays below 2K <= 2^64.
+        let multiple = modulus << 32;
+        let fold = |x: u64| x.min(x.wrapping_sub(multiple));
+        let pack = |x: u32, y: u32| u64::from(x) | (u64::from(y) << 32);
+        let prefix = |i: usize| pack(g[i - 1], f[i - 1]);
+        let diff = |x: u32, y: u32| x.wrapping_sub(y).min(x + modulus as u32 - y);
+        // Reversing f and g in the prefix pairs lets one dot product
+        // handle the two orders of a pair of distinct factors.
+        let mut weights = vec![0; root + 1];
+        weights[1] = prefix(1).rotate_left(32);
+        for ((x, y), slot) in f[..root]
+            .windows(2)
+            .zip(g[..root].windows(2))
+            .zip(&mut weights[2..])
+        {
+            *slot = pack(diff(x[1], x[0]), diff(y[1], y[0]));
+        }
+        let mut partial = vec![0; root + 1];
+        const BLOCK: usize = 8192;
+        let mut cells = vec![Cell::default(); len.min(BLOCK)];
+        let mut result = Vec::with_capacity(if INVERSE { large } else { len });
+        let mut known = if INVERSE {
+            vec![0; large + 1]
+        } else {
+            Vec::new()
         };
-        let mut total = _mm256_set1_epi64x(0);
-        let cross = |a, b, c, d| _mm256_add_epi64(_mm256_mul_epu32(a, d), _mm256_mul_epu32(b, c));
-        let sums = self.sums[j - 1..last].as_chunks_mut::<4>().0;
-        let weights = self.weights[j - 1..last].as_chunks::<4>().0;
-        let reciprocals = self.reciprocals[j - 2..last - 1].as_chunks::<4>().0;
-        let bound = self.prefixes.len().min(self.changes.len());
-        for ((direct, &weights), &r) in sums.iter_mut().zip(weights).zip(reciprocals) {
-            // m < 2^50. Rounding 1/j up and then multiplying by m cannot
-            // round an integer down or bridge a gap of at least 1/j.
-            // SAFETY: all conversions preserve the size and lane order.
-            let quotients: [u32; 4] = unsafe {
-                transmute(_mm256_cvttpd_epi32(_mm256_mul_pd(
-                    _mm256_set1_pd(m as f64),
-                    transmute::<[u64; 4], __m256d>(r),
-                )))
-            };
-            let ids = quotients.map(|d| d as usize - 1);
-            // One check against the shorter slice replaces the bounds checks on both slices.
-            assert!(ids.iter().all(|&d| d < bound));
-            let prefix = ids.map(|d| self.prefixes[d]);
-            // SAFETY: each 64-bit lane holds a pair of u32s or one u64.
-            let (w, p, old) = unsafe {
+        let mut emit = |d: usize, mut value: u64| {
+            if INVERSE {
+                if d > large {
+                    return;
+                }
+                // The dense inverse already contributes 1 to every prefix. For
+                // d <= cbrt(n) the hyperbola formula starts from scratch instead.
+                if d <= cube {
+                    value = fold(value + modulus * modulus - diagonal(weights[1]));
+                }
+                value = fold(value + (weights[1] >> 32) * u64::from(f[len - d]));
+                for (i, &w) in weights.iter().enumerate().take(large / d + 1).skip(2) {
+                    value = fold(value + dot(w, known[d * i]));
+                }
+            }
+            let x = finish(value);
+            if INVERSE {
+                known[d] = pack(raw(&x), f[len - d]);
+            }
+            result.push(x);
+        };
+        // The pipeline reads four reciprocals ahead.
+        let mut reciprocals = vec![0; root + 5];
+        for (b, r) in reciprocals.iter_mut().enumerate().skip(2) {
+            *r = u64::MAX / b as u64 + 1;
+        }
+        let mut rows: Vec<_> = (1..=cube)
+            .map(|a| {
+                let m = n / a as u64;
                 (
-                    transmute::<[[u32; 2]; 4], __m256i>(weights),
-                    transmute::<[[u32; 2]; 4], __m256i>(prefix),
-                    transmute::<[u64; 4], __m256i>(*direct),
+                    m,
+                    m.isqrt() as usize,
+                    if INVERSE { a.max(large / a + 1) } else { a },
+                )
+            })
+            .collect();
+        let mut removed = 0;
+        let mut running = 0;
+        let mut upper = if INVERSE { root } else { len };
+        while upper >= cube {
+            let high = upper > root;
+            let lower = upper
+                .saturating_sub(BLOCK - 1)
+                .max(if high { root + 1 } else { cube });
+            for ((slot, &x), &y) in cells
+                .iter_mut()
+                .zip(&f[lower - 1..upper])
+                .zip(&g[lower - 1..upper])
+            {
+                *slot = Cell {
+                    prefix: pack(y, x),
+                    sum: 0,
+                };
+            }
+            // For a <= b <= q = floor(n/ab), process the three possible
+            // output divisors together. Above sqrt(n), q has rank len+1-ab.
+            let limit = if high {
+                (len + 1 - lower) as u64
+            } else {
+                n / lower as u64
+            };
+            let start = if high {
+                1
+            } else {
+                (n / (upper as u64 * (upper + 1) as u64)) as usize + 1
+            };
+            let stop = cube.min(limit.isqrt() as usize);
+            let mut tile = Tile {
+                weights: &weights,
+                reciprocals: &reciprocals,
+                partial: &mut partial,
+                cells: &mut cells,
+                lower,
+                len,
+                multiple,
+            };
+            for a in start..=stop {
+                let (m, last, b) = &mut rows[a - 1];
+                let end = (*last).min((limit / a as u64) as usize);
+                if end < *b {
+                    continue;
+                }
+                if *b == a {
+                    let j = if high {
+                        len + 1 - a * a
+                    } else {
+                        (*m / a as u64) as usize
+                    };
+                    let cell = &mut tile.cells[j - lower];
+                    tile.partial[a] = fold(tile.partial[a] + dot(weights[a], cell.prefix));
+                    cell.sum = fold(cell.sum + diagonal(weights[a]));
+                    *b += 1;
+                    if *b > end {
+                        continue;
+                    }
+                }
+                // SAFETY: b starts after the preceding tile (or the diagonal),
+                // and end caps it at both sqrt(m) and the last rank in this tile.
+                unsafe {
+                    if high {
+                        tile.row::<true>(a, *b..end + 1, *m);
+                    } else {
+                        tile.row::<false>(a, *b..end + 1, *m);
+                    }
+                }
+                *b = end + 1;
+            }
+            if high {
+                for cell in cells[..=upper - lower].iter().rev() {
+                    running = fold(running + cell.sum);
+                    emit(0, running);
+                }
+            } else {
+                // At d > cbrt(n), partial[d] covers the strips a <= n/d².
+                // Remove their full rows from the suffix, including the
+                // diagonal overlap of the two strips, at d = floor(sqrt(n/a)).
+                for d in (lower.max(cube + 1)..=upper).rev() {
+                    running = fold(running + cells[d - lower].sum);
+                    while removed < cube && rows[removed].1 == d {
+                        let sub = 2 * modulus * modulus - dot(weights[removed + 1], prefix(d));
+                        running = fold(running + sub);
+                        removed += 1;
+                    }
+                    emit(d, fold(running + partial[d]));
+                }
+            }
+            upper = lower - 1;
+        }
+        for d in (1..=cube).rev() {
+            emit(
+                d,
+                fold(partial[d] + modulus * modulus - diagonal(prefix(rows[d - 1].1))),
+            );
+        }
+        result
+    }
+
+    #[derive(Clone, Copy, Default)]
+    #[repr(C, align(16))]
+    struct Cell {
+        prefix: u64,
+        sum: u64,
+    }
+
+    struct Tile<'a> {
+        weights: &'a [u64],
+        reciprocals: &'a [u64],
+        partial: &'a mut [u64],
+        cells: &'a mut [Cell],
+        lower: usize,
+        len: usize,
+        multiple: u64,
+    }
+
+    #[inline]
+    fn dot(x: u64, y: u64) -> u64 {
+        u64::from(x as u32) * u64::from(y as u32) + (x >> 32) * (y >> 32)
+    }
+
+    #[inline]
+    fn diagonal(x: u64) -> u64 {
+        u64::from(x as u32) * (x >> 32)
+    }
+
+    impl Tile<'_> {
+        // Requires a < b <= sqrt(m) < 2^28 for every b in range, with m = n/a.
+        // All ranks of floor(m/b) must lie in the current tile.
+        #[inline]
+        #[target_feature(enable = "avx2,bmi2")]
+        unsafe fn row<const HIGH: bool>(&mut self, a: usize, range: Range<usize>, m: u64) {
+            let mut b = range.start;
+            let end = range.end;
+            let x = self.weights[a];
+            let y = x.rotate_left(32);
+            let multiple = self.multiple;
+            let fold = |v: u64| v.min(v.wrapping_sub(multiple));
+            let xx = _mm256_set1_epi64x(x as i64);
+            let yy = _mm256_set1_epi64x(y as i64);
+            let kk = _mm256_set1_epi64x(self.multiple as i64);
+            let reduce = |v| _mm256_min_epu32(v, _mm256_sub_epi32(v, kk));
+            let mul = |v, u| {
+                _mm256_add_epi64(
+                    _mm256_mul_epu32(v, u),
+                    _mm256_mul_epu32(_mm256_srli_epi64::<32>(v), _mm256_srli_epi64::<32>(u)),
                 )
             };
-            let (wh, ph) = (_mm256_srli_epi64::<32>(w), _mm256_srli_epi64::<32>(p));
-            // A folded sum is below 2^63 + modulus. Two products of residues
-            // below modulus <= 2^31 fit in the remaining range.
-            total = _mm256_add_epi64(fold(total, multiple), cross(w, wh, p, ph));
-            let next = _mm256_add_epi64(fold(old, multiple), cross(f, g, p, ph));
-            // SAFETY: each vector holds exactly 4 u64 sums.
-            let delta: [u64; 4] = unsafe {
-                *direct = transmute::<__m256i, [u64; 4]>(next);
-                transmute(cross(f, g, w, wh))
-            };
-            for (d, x) in ids.into_iter().zip(delta) {
-                let sum = &mut self.changes[d];
-                *sum = (*sum - if *sum >= 1 << 63 { correction } else { 0 }) + x;
+            let mut sum = _mm256_setzero_si256();
+            // The high half of m*ceil(2^64/i) gives floor(m/i) if m*i < 2^64.
+            let fast = m.checked_mul((end - 1) as u64).is_some();
+            if !HIGH && fast && b + 16 <= end {
+                let stop = b + (end - b) / 16 * 16;
+                // SAFETY: the row bounds give distinct indices in this tile,
+                // and the reciprocals give exact quotients.
+                sum = unsafe { self.accumulate(b..stop, m, xx, yy) };
+                b = stop;
             }
-            j += 4;
+            let index = |i: usize| {
+                if HIGH {
+                    self.len + 1 - a * i
+                } else if fast {
+                    super::quotient(m, self.reciprocals[i])
+                } else {
+                    (m / i as u64) as usize
+                }
+            };
+            while b + 4 <= end {
+                let ids = [b, b + 1, b + 2, b + 3].map(|i| index(i) - self.lower);
+                let [i, j, l, r] = ids;
+                let z = self.cells.as_mut_ptr();
+                // SAFETY: the four cells lie in this tile and are 16-byte aligned.
+                let read = |i: usize| unsafe { _mm_load_si128(z.add(i).cast()) };
+                let even = _mm256_inserti128_si256::<1>(_mm256_castsi128_si256(read(i)), read(l));
+                let odd = _mm256_inserti128_si256::<1>(_mm256_castsi128_si256(read(j)), read(r));
+                let p = _mm256_unpacklo_epi64(even, odd);
+                let old = _mm256_unpackhi_epi64(even, odd);
+                // SAFETY: b..b+4 is within both weights and partial.
+                let ptr = self.partial.as_mut_ptr().wrapping_add(b).cast();
+                let v = unsafe { _mm256_loadu_si256(self.weights.as_ptr().add(b).cast()) };
+                let d = unsafe { _mm256_loadu_si256(ptr) };
+                let tail = reduce(_mm256_add_epi64(old, mul(v, yy)));
+                sum = reduce(_mm256_add_epi64(sum, mul(v, p)));
+                let value = reduce(_mm256_add_epi64(d, mul(xx, p)));
+                // SAFETY: write back to the same entries. Each lane is a u64.
+                unsafe { _mm256_storeu_si256(ptr, value) };
+                let values: [u64; 4] = unsafe { transmute(tail) };
+                for (idx, v) in ids.into_iter().zip(values) {
+                    unsafe { (*z.add(idx)).sum = v };
+                }
+                b += 4;
+            }
+            // SAFETY: one u64 per lane.
+            let [s, t, u, v]: [u64; 4] = unsafe { transmute(sum) };
+            let mut total = fold(fold(s + t) + fold(u + v));
+            for i in b..end {
+                let cell = &mut self.cells[index(i) - self.lower];
+                total = fold(total + dot(self.weights[i], cell.prefix));
+                self.partial[i] = fold(self.partial[i] + dot(x, cell.prefix));
+                cell.sum = fold(cell.sum + dot(y, self.weights[i]));
+            }
+            self.partial[a] = fold(self.partial[a] + total);
         }
-        // SAFETY: same vector and lane layout as above.
-        let lanes: [u64; 4] = unsafe { transmute(total) };
-        let sum = lanes.into_iter().map(u128::from).sum::<u128>() + u128::from(self.sums[i - 1]);
-        self.sums[i - 1] = (sum % u128::from(self.modulus)) as u64;
-        j
+
+        // A nonempty multiple of 16 entries, with four more reciprocals for
+        // lookahead. Quotients must be exact, below 2^28 and address distinct
+        // cells of this tile.
+        #[inline]
+        #[target_feature(enable = "avx2,bmi2")]
+        unsafe fn accumulate(
+            &mut self,
+            range: Range<usize>,
+            m: u64,
+            xx: __m256i,
+            yy: __m256i,
+        ) -> __m256i {
+            // Compute the next four quotient offsets while using the current
+            // four. Each lane adds two products between reductions.
+            macro_rules! step {
+                ($offset:literal, $cur:literal, $next:literal) => {
+                    concat! {
+                        "vmovdqu ymm0, [{ip}+{wd}+", $offset, "]\n",
+                        "vmovdqa xmm1, [{base}+{", $cur, "0}]\n",
+                        "mulx {", $next, "0}, {", $next, "0}, [{ip}+", $offset, "+32]\n",
+                        "vmovdqa xmm2, [{base}+{", $cur, "1}]\n",
+                        "vpsrlq ymm3, ymm0, 32\n",
+                        "vinserti128 ymm1, ymm1, [{base}+{", $cur, "2}], 1\n",
+                        "vpmuludq ymm4, ymm0, {hi}\n",
+                        "mulx {", $next, "1}, {", $next, "1}, [{ip}+", $offset, "+40]\n",
+                        "vinserti128 ymm2, ymm2, [{base}+{", $cur, "3}], 1\n",
+                        "vpmuludq ymm5, ymm3, {lo}\n",
+                        "vpunpcklqdq ymm6, ymm1, ymm2\n",
+                        "vpunpckhqdq ymm7, ymm1, ymm2\n",
+                        "mulx {", $next, "2}, {", $next, "2}, [{ip}+", $offset, "+48]\n",
+                        "vpsrlq ymm8, ymm6, 32\n",
+                        "vpmuludq ymm9, ymm6, {lo}\n",
+                        "vpaddq ymm4, ymm4, ymm5\n",
+                        "vpmuludq ymm0, ymm0, ymm6\n",
+                        "mulx {", $next, "3}, {", $next, "3}, [{ip}+", $offset, "+56]\n",
+                        "vpaddq ymm4, ymm4, ymm7\n",
+                        "vpmuludq ymm5, ymm8, {hi}\n",
+                        "vpaddq ymm9, ymm9, [{ip}+{md}+", $offset, "]\n",
+                        "shl {", $next, "0:e}, 4\n",
+                        "vpmuludq ymm3, ymm3, ymm8\n",
+                        "vpaddd ymm7, ymm4, {neg}\n",
+                        "vpminud ymm4, ymm7, ymm4\n",
+                        "shl {", $next, "1:e}, 4\n",
+                        "vpaddq ymm9, ymm9, ymm5\n",
+                        "vpunpcklqdq ymm1, ymm1, ymm4\n",
+                        "vpblendd ymm2, ymm2, ymm4, 204\n",
+                        "vpaddq ymm3, ymm0, ymm3\n",
+                        "shl {", $next, "2:e}, 4\n",
+                        "vmovdqa [{base}+{", $cur, "0}], xmm1\n",
+                        "vpaddd ymm5, ymm9, {neg}\n",
+                        "vpminud ymm9, ymm9, ymm5\n",
+                        "vmovdqa [{base}+{", $cur, "1}], xmm2\n",
+                        "shl {", $next, "3:e}, 4\n",
+                        "vextracti128 [{base}+{", $cur, "2}], ymm1, 1\n",
+                        "vpaddq {sum}, {sum}, ymm3\n",
+                        "vpaddd ymm10, {sum}, {neg}\n",
+                        "vpminud {sum}, ymm10, {sum}\n",
+                        "vextracti128 [{base}+{", $cur, "3}], ymm2, 1\n",
+                        "vmovdqu [{ip}+{md}+", $offset, "], ymm9\n",
+                    }
+                };
+            }
+            let mut sum = _mm256_setzero_si256();
+            // SAFETY: each Cell is 16-byte aligned and indexed by a quotient
+            // below 2^28, so its byte offset fits in 32 bits.
+            unsafe {
+                let ptr = self.reciprocals.as_ptr().add(range.start);
+                let base = self.cells.as_mut_ptr().wrapping_sub(self.lower);
+                std::arch::asm!(
+                    "mulx {i0}, {i0}, [{ip}]",
+                    "mulx {i1}, {i1}, [{ip}+8]",
+                    "mulx {i2}, {i2}, [{ip}+16]",
+                    "mulx {i3}, {i3}, [{ip}+24]",
+                    "shl {i0:e}, 4",
+                    "shl {i1:e}, 4",
+                    "shl {i2:e}, 4",
+                    "shl {i3:e}, 4",
+                    ".p2align 5",
+                    "2:",
+                    step!(0, "i", "j"),
+                    step!(32, "j", "i"),
+                    step!(64, "i", "j"),
+                    step!(96, "j", "i"),
+                    "add {ip}, 128",
+                    "cmp {ip},{stop}",
+                    "jb 2b",
+                    ip = inout(reg) ptr => _,
+                    stop = in(reg) self.reciprocals.as_ptr().add(range.end),
+                    base = in(reg) base,
+                    wd = in(reg) (self.weights.as_ptr() as usize).wrapping_sub(self.reciprocals.as_ptr() as usize),
+                    md = in(reg) (self.partial.as_mut_ptr() as usize).wrapping_sub(self.reciprocals.as_ptr() as usize),
+                    in("rdx") m,
+                    i0 = out(reg) _, i1 = out(reg) _, i2 = out(reg) _, i3 = out(reg) _,
+                    j0 = out(reg) _, j1 = out(reg) _, j2 = out(reg) _, j3 = out(reg) _,
+                    lo = in(ymm_reg) xx,
+                    hi = in(ymm_reg) yy,
+                    neg = in(ymm_reg) _mm256_set1_epi64x(self.multiple.wrapping_neg() as i64),
+                    sum = inout(ymm_reg) sum,
+                    out("ymm0") _, out("ymm1") _, out("ymm2") _, out("ymm3") _, out("ymm4") _,
+                    out("ymm5") _, out("ymm6") _, out("ymm7") _, out("ymm8") _, out("ymm9") _, out("ymm10") _,
+                    options(nostack)
+                );
+            }
+            sum
+        }
     }
 }
 
@@ -1043,6 +1397,7 @@ fn quotient_reciprocals(x: u64, first: usize, end: usize, reciprocals: &[u64]) -
     }
 }
 
+#[inline]
 fn quotient(x: u64, reciprocal: u64) -> usize {
     ((u128::from(x) * u128::from(reciprocal)) >> 64) as usize
 }
@@ -1066,8 +1421,8 @@ mod tests {
     use super::*;
     use crate::{
         algebra::{
-            AddMulOperation, AdditiveOperation, ArrayOperation, Associative, Magma, SemiRing,
-            Unital,
+            AddMulOperation, AdditiveOperation, ArrayOperation, Associative, Magma,
+            MultiplicativeOperation, SemiRing, Unital,
         },
         math::{PrimeTable, divisor_count_sum},
         num::{
@@ -1087,6 +1442,37 @@ mod tests {
         cases.sort_unstable();
         cases.dedup();
         cases
+    }
+
+    enum Modulo<const P: u32> {}
+    impl<const P: u32> MontgomeryReduction32 for Modulo<P> {
+        const MOD: u32 = P;
+    }
+
+    // The default product sum keeps the reference on the generic path.
+    impl<const P: u32> SemiRing for Modulo<P> {
+        type T = MInt<Self>;
+        type Additive = AdditiveOperation<Self::T>;
+        type Multiplicative = MultiplicativeOperation<Self::T>;
+    }
+
+    fn modular_tables<const P: u32, const N: usize>(
+        mut check: impl FnMut([DirichletPrefixSums<MInt<Modulo<P>>>; N]),
+    ) {
+        let mut rng = Xorshift::default();
+        // The number of outputs first exceeds 8192 above sqrt(n) at
+        // 8193 * 8194, and between cbrt(n) and sqrt(n) at (8192 + 420 + 1)^2.
+        for boundary in [8193 * 8194, 8613u64.pow(2)] {
+            for n in boundary - 1..=boundary {
+                for low in [0, P - 32] {
+                    check(std::array::from_fn(|_| {
+                        DirichletPrefixSums::from_fn(n, |q| {
+                            MInt::new_unchecked(rng.random(low.max(u32::from(q == 1))..P))
+                        })
+                    }));
+                }
+            }
+        }
     }
 
     #[test]
@@ -1230,12 +1616,8 @@ mod tests {
         let mut rng = Xorshift::default();
         check::<AddMulOperation<i64>>(|| rng.random(-40..=40));
         check::<Triangular>(|| std::array::from_fn(|_| M::from(rng.random(..1000u32))));
-        enum Modulo2147483647 {}
-        impl MontgomeryReduction32 for Modulo2147483647 {
-            const MOD: u32 = (1 << 31) - 1;
-        }
-        check::<AddMulOperation<MInt<Modulo2147483647>>>(|| {
-            MInt::new_unchecked(Modulo2147483647::MOD - rng.random(1..=32u32))
+        check::<AddMulOperation<MInt<Modulo<{ (1 << 31) - 1 }>>>>(|| {
+            MInt::new_unchecked((1 << 31) - 1 - rng.random(1..=32u32))
         });
         let n = 20_000u64.pow(2);
         let ones = DirichletPrefixSums::from_fn(n, M::from);
@@ -1315,5 +1697,24 @@ mod tests {
                 assert_eq!(values[q], table[q as usize]);
             }
         }
+    }
+
+    #[test]
+    fn modular_convolve() {
+        modular_tables(|[f, g]| {
+            let actual = f.dirichlet_convolve::<AddMulOperation<_>>(&g);
+            let expected = f.dirichlet_convolve::<Modulo<{ (1 << 31) - 1 }>>(&g);
+            assert_eq!(actual.as_slice(), expected.as_slice(), "n = {}", f.n);
+        });
+    }
+
+    #[test]
+    fn modular_inverse() {
+        modular_tables(|[f]| {
+            let inv = f[1].inv();
+            let actual = f.dirichlet_inverse::<AddMulOperation<_>>(inv);
+            let expected = f.dirichlet_inverse::<Modulo<{ (1 << 31) - 1 }>>(inv);
+            assert_eq!(actual.as_slice(), expected.as_slice(), "n = {}", f.n);
+        });
     }
 }

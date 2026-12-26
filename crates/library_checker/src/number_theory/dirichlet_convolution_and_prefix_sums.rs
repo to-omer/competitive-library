@@ -12,8 +12,10 @@ pub fn dirichlet_convolution_and_prefix_sums(reader: impl Read, writer: impl Wri
     sc!(t);
     for _ in 0..t {
         sc!(n: BoundedInt<u64, 1_000_000_000_000>);
-        let f = DirichletPrefixSums::from_fn(n, |_| sv!(M));
-        let g = DirichletPrefixSums::from_fn(n, |_| sv!(M));
+        let len = DirichletPrefixSums::<M>::quotients(n).count();
+        sc!(f: [M; len], g: [M; len]);
+        let f = DirichletPrefixSums::from_vec(n, f);
+        let g = DirichletPrefixSums::from_vec(n, g);
         let h = f.dirichlet_convolve::<AddMulOperation<_>>(&g);
         pp!(@words h.as_slice());
     }

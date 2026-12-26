@@ -12,7 +12,9 @@ pub fn dirichlet_inverse_and_prefix_sums(reader: impl Read, writer: impl Write) 
     sc!(t);
     for _ in 0..t {
         sc!(n: BoundedInt<u64, 1_000_000_000_000>);
-        let f = DirichletPrefixSums::from_fn(n, |_| sv!(M));
+        let len = DirichletPrefixSums::<M>::quotients(n).count();
+        sc!(f: [M; len]);
+        let f = DirichletPrefixSums::from_vec(n, f);
         let g = f.dirichlet_inverse::<AddMulOperation<_>>(f[1].inv());
         pp!(@words g.as_slice());
     }
