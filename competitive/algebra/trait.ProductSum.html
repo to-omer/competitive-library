@@ -93,45 +93,286 @@
     _sums: &amp;'a mut [Self],
 ) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, &amp;'a [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>], &amp;'a mut [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>])&gt;</h4></section></summary><div class="docblock"><p>Exposes a modulus, reduced factors and deferred accumulators when products
 of the raw factors can be added directly modulo that modulus.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[16,16],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#746&#34;,&#34;line 746&#34;],[[17,17],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#747&#34;,&#34;line 747&#34;],[[23,23],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#753&#34;,&#34;line 753&#34;],[[29,29],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#759&#34;,&#34;line 759&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/dirichlet_prefix_sums.rs (<a href="../../src/competitive/math/dirichlet_prefix_sums.rs.html#746">line 746</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>730</span>    <span class="kw">fn </span>modular_prefixes&lt;R, <span class="kw">const </span>INVERSE: bool&gt;(
-<span data-nosnippet>731</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
-<span data-nosnippet>732</span>        other: <span class="kw-2">&amp;</span>[T],
-<span data-nosnippet>733</span>        map: <span class="kw">impl </span>Fn(T) -&gt; T,
-<span data-nosnippet>734</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;Vec&lt;T&gt;&gt;
-<span data-nosnippet>735</span>    <span class="kw">where
-<span data-nosnippet>736</span>        </span>R: Ring&lt;T = T, Additive: Invertible&gt;,
-<span data-nosnippet>737</span>    {
-<span data-nosnippet>738</span>        <span class="kw">if </span><span class="self">self</span>.n &gt;= <span class="number">1 </span>&lt;&lt; <span class="number">56
-<span data-nosnippet>739</span>            </span>|| !<span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>)
-<span data-nosnippet>740</span>            || !<span class="macro">is_x86_feature_detected!</span>(<span class="string">"bmi2"</span>)
-<span data-nosnippet>741</span>        {
-<span data-nosnippet>742</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>743</span>        }
-<span data-nosnippet>744</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = [R::product_sum()];
-<span data-nosnippet>745</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = [R::product_sum()];
-<span data-nosnippet>746</span>        <span class="kw">let </span>(modulus, f, <span class="kw">_</span>) = <span class="highlight focus">ProductSum::modular_view</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.data, <span class="kw-2">&amp;mut </span>left)<span class="question-mark">?</span>;
-<span data-nosnippet>747</span>        <span class="kw">let </span>(<span class="kw">_</span>, g, <span class="kw">_</span>) = <span class="highlight">ProductSum::modular_view</span>(other, <span class="kw-2">&amp;mut </span>right)<span class="question-mark">?</span>;
-<span data-nosnippet>748</span>        <span class="kw">if </span>!(<span class="number">2</span>..=<span class="number">1 </span>&lt;&lt; <span class="number">31</span>).contains(<span class="kw-2">&amp;</span>modulus) {
-<span data-nosnippet>749</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>750</span>        }
-<span data-nosnippet>751</span>        <span class="kw">let </span>finish = |v| {
-<span data-nosnippet>752</span>            <span class="kw">let </span><span class="kw-2">mut </span>sum = R::product_sum();
-<span data-nosnippet>753</span>            <span class="highlight">ProductSum::modular_view</span>(<span class="kw-2">&amp;</span>[], std::slice::from_mut(<span class="kw-2">&amp;mut </span>sum))
-<span data-nosnippet>754</span>                .unwrap()
-<span data-nosnippet>755</span>                .<span class="number">2</span>[<span class="number">0</span>] = v;
-<span data-nosnippet>756</span>            map(sum.finish())
-<span data-nosnippet>757</span>        };
-<span data-nosnippet>758</span>        <span class="kw">let </span>raw = |x: <span class="kw-2">&amp;</span>T| {
-<span data-nosnippet>759</span>            <span class="highlight">ProductSum::modular_view</span>(std::slice::from_ref(x), <span class="kw-2">&amp;mut </span>[R::product_sum()])
-<span data-nosnippet>760</span>                .unwrap()
-<span data-nosnippet>761</span>                .<span class="number">1</span>[<span class="number">0</span>]
-<span data-nosnippet>762</span>        };
-<span data-nosnippet>763</span>        <span class="comment">// SAFETY: n is positive, and we checked n &lt; 2^56, modulus &lt;= 2^31,
-<span data-nosnippet>764</span>        // and support for both AVX2 and BMI2 above.
-<span data-nosnippet>765</span>        </span><span class="prelude-val">Some</span>(<span class="kw">unsafe </span>{
-<span data-nosnippet>766</span>            modular::product::&lt;<span class="kw">_</span>, INVERSE&gt;(<span class="self">self</span>.n, f, g, u64::from(modulus), finish, raw)
-<span data-nosnippet>767</span>        })
-<span data-nosnippet>768</span>    }</code></pre></div></div></div></details></div><h2 id="dyn-compatibility" class="section-header">Dyn Compatibility<a href="#dyn-compatibility" class="anchor">§</a></h2><div class="dyn-compatibility-info"><p>This trait is <b>not</b> <a href="https://doc.rust-lang.org/nightly/reference/items/traits.html#dyn-compatibility">dyn compatible</a>.</p><p><i>In older versions of Rust, dyn compatibility was called "object safety".</i></p></div><h2 id="implementors" class="section-header">Implementors<a href="#implementors" class="anchor">§</a></h2><div id="implementors-list"><div class="negative-marker"></div><section id="impl-ProductSum%3CMInt%3CM%3E%3E-for-MontgomeryProductSum" class="impl"><a class="src rightside" href="../../src/competitive/num/mint/montgomery_dot_product.rs.html#84-123">Source</a><a href="#impl-ProductSum%3CMInt%3CM%3E%3E-for-MontgomeryProductSum" class="anchor">§</a><h3 class="code-header">impl&lt;M&gt; <a class="trait" href="trait.ProductSum.html" title="trait competitive::algebra::ProductSum">ProductSum</a>&lt;<a class="struct" href="../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt; for <a class="struct" href="../num/montgomery_dot_product/struct.MontgomeryProductSum.html" title="struct competitive::num::montgomery_dot_product::MontgomeryProductSum">MontgomeryProductSum</a><div class="where">where
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[13,13],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#973&#34;,&#34;line 973&#34;],[[14,14],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#974&#34;,&#34;line 974&#34;],[[21,21],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#981&#34;,&#34;line 981&#34;],[[31,31],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#991&#34;,&#34;line 991&#34;],[[139,139],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#1099&#34;,&#34;line 1099&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/dirichlet_prefix_sums.rs (<a href="../../src/competitive/math/dirichlet_prefix_sums.rs.html#973">line 973</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>960</span>    <span class="kw">pub fn </span>product&lt;R, <span class="kw">const </span>INVERSE: bool&gt;(
+<span data-nosnippet>961</span>        n: u64,
+<span data-nosnippet>962</span>        input: <span class="kw-2">&amp;</span>[R::T],
+<span data-nosnippet>963</span>        other: <span class="kw-2">&amp;</span>[R::T],
+<span data-nosnippet>964</span>    ) -&gt; <span class="prelude-ty">Option</span>&lt;Vec&lt;R::T&gt;&gt;
+<span data-nosnippet>965</span>    <span class="kw">where
+<span data-nosnippet>966</span>        </span>R: Ring&lt;Additive: Invertible&gt;,
+<span data-nosnippet>967</span>    {
+<span data-nosnippet>968</span>        <span class="kw">if </span>n &gt;= <span class="number">1 </span>&lt;&lt; <span class="number">56 </span>{
+<span data-nosnippet>969</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>970</span>        }
+<span data-nosnippet>971</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = [R::product_sum()];
+<span data-nosnippet>972</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = [R::product_sum()];
+<span data-nosnippet>973</span>        <span class="kw">let </span>(modulus, f, <span class="kw">_</span>) = <span class="highlight focus">ProductSum::modular_view</span>(input, <span class="kw-2">&amp;mut </span>left)<span class="question-mark">?</span>;
+<span data-nosnippet>974</span>        <span class="kw">let </span>(<span class="kw">_</span>, g, <span class="kw">_</span>) = <span class="highlight">ProductSum::modular_view</span>(other, <span class="kw-2">&amp;mut </span>right)<span class="question-mark">?</span>;
+<span data-nosnippet>975</span>        <span class="kw">if </span>!(<span class="number">2</span>..=<span class="number">1 </span>&lt;&lt; <span class="number">31</span>).contains(<span class="kw-2">&amp;</span>modulus) {
+<span data-nosnippet>976</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>977</span>        }
+<span data-nosnippet>978</span>        <span class="kw">let </span>modulus = u64::from(modulus);
+<span data-nosnippet>979</span>        <span class="kw">let </span>finish = |v| {
+<span data-nosnippet>980</span>            <span class="kw">let </span><span class="kw-2">mut </span>sum = R::product_sum();
+<span data-nosnippet>981</span>            <span class="highlight">ProductSum::modular_view</span>(<span class="kw-2">&amp;</span>[], std::slice::from_mut(<span class="kw-2">&amp;mut </span>sum))
+<span data-nosnippet>982</span>                .unwrap()
+<span data-nosnippet>983</span>                .<span class="number">2</span>[<span class="number">0</span>] = v;
+<span data-nosnippet>984</span>            <span class="kw">if </span>INVERSE {
+<span data-nosnippet>985</span>                R::mul(<span class="kw-2">&amp;</span>other[<span class="number">0</span>], <span class="kw-2">&amp;</span>R::neg(<span class="kw-2">&amp;</span>sum.finish()))
+<span data-nosnippet>986</span>            } <span class="kw">else </span>{
+<span data-nosnippet>987</span>                sum.finish()
+<span data-nosnippet>988</span>            }
+<span data-nosnippet>989</span>        };
+<span data-nosnippet>990</span>        <span class="kw">let </span>raw = |x: <span class="kw-2">&amp;</span>R::T| {
+<span data-nosnippet>991</span>            <span class="highlight">ProductSum::modular_view</span>(std::slice::from_ref(x), <span class="kw-2">&amp;mut </span>[R::product_sum()])
+<span data-nosnippet>992</span>                .unwrap()
+<span data-nosnippet>993</span>                .<span class="number">1</span>[<span class="number">0</span>]
+<span data-nosnippet>994</span>        };
+<span data-nosnippet>995</span>        <span class="kw">let </span>root = n.isqrt() <span class="kw">as </span>usize;
+<span data-nosnippet>996</span>        <span class="kw">let </span>large = (n / (root + <span class="number">1</span>) <span class="kw">as </span>u64) <span class="kw">as </span>usize;
+<span data-nosnippet>997</span>        <span class="kw">let </span>len = root + large;
+<span data-nosnippet>998</span>        <span class="kw">let </span><span class="kw-2">mut </span>cube = <span class="number">1usize</span>;
+<span data-nosnippet>999</span>        <span class="kw">while </span>(cube + <span class="number">1</span>).pow(<span class="number">3</span>) &lt;= n <span class="kw">as </span>usize {
+<span data-nosnippet>1000</span>            cube += <span class="number">1</span>;
+<span data-nosnippet>1001</span>        }
+<span data-nosnippet>1002</span>        <span class="comment">// Each dot product is at most 2(m-1)² &lt; K = 2^32 m.
+<span data-nosnippet>1003</span>        // Adding it to a folded value stays below 2K &lt;= 2^64.
+<span data-nosnippet>1004</span>        </span><span class="kw">let </span>multiple = modulus &lt;&lt; <span class="number">32</span>;
+<span data-nosnippet>1005</span>        <span class="kw">let </span>fold = |x: u64| x.min(x.wrapping_sub(multiple));
+<span data-nosnippet>1006</span>        <span class="kw">let </span>pack = |x: u32, y: u32| u64::from(x) | (u64::from(y) &lt;&lt; <span class="number">32</span>);
+<span data-nosnippet>1007</span>        <span class="kw">let </span>diff = |x: u32, y: u32| x.wrapping_sub(y).min(x + modulus <span class="kw">as </span>u32 - y);
+<span data-nosnippet>1008</span>        <span class="comment">// Reversing f and g in the prefix pairs lets one dot product
+<span data-nosnippet>1009</span>        // handle the two orders of a pair of distinct factors.
+<span data-nosnippet>1010</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>weights = <span class="macro">vec!</span>[<span class="number">0</span>; root + <span class="number">1</span>];
+<span data-nosnippet>1011</span>        advise_huge_pages(<span class="kw-2">&amp;mut </span>weights);
+<span data-nosnippet>1012</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = Vec::with_capacity(len);
+<span data-nosnippet>1013</span>        advise_huge_pages(<span class="kw-2">&amp;mut </span>result);
+<span data-nosnippet>1014</span>        <span class="comment">// Four extra slots for the quotient pipeline.
+<span data-nosnippet>1015</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>reciprocals = <span class="macro">vec!</span>[<span class="number">0</span>; root + <span class="number">5</span>];
+<span data-nosnippet>1016</span>        advise_huge_pages(<span class="kw-2">&amp;mut </span>reciprocals);
+<span data-nosnippet>1017</span>
+<span data-nosnippet>1018</span>        <span class="kw">const </span>BLOCK: usize = <span class="number">8192</span>;
+<span data-nosnippet>1019</span>        weights[<span class="number">1</span>] = pack(f[<span class="number">0</span>], g[<span class="number">0</span>]);
+<span data-nosnippet>1020</span>        <span class="kw">if </span>INVERSE {
+<span data-nosnippet>1021</span>            result.push(other[<span class="number">0</span>].clone());
+<span data-nosnippet>1022</span>            <span class="comment">// For lo &lt;= ab &lt; 2*lo and a,b &gt;= 2, both inverse coefficients
+<span data-nosnippet>1023</span>            // are known before the block starts. Use the reciprocal space as scratch.
+<span data-nosnippet>1024</span>            </span><span class="kw">let </span><span class="kw-2">mut </span>lo = <span class="number">2</span>;
+<span data-nosnippet>1025</span>            <span class="kw">while </span>lo &lt;= root {
+<span data-nosnippet>1026</span>                <span class="kw">let </span>hi = (root + <span class="number">1</span>).min(<span class="number">2 </span>* lo).min(lo + BLOCK);
+<span data-nosnippet>1027</span>                <span class="kw">let </span>sums = <span class="kw-2">&amp;mut </span>reciprocals[..hi - lo];
+<span data-nosnippet>1028</span>                sums.fill(<span class="number">0</span>);
+<span data-nosnippet>1029</span>                <span class="kw">for </span>a <span class="kw">in </span><span class="number">2</span>..=(hi - <span class="number">1</span>).isqrt() {
+<span data-nosnippet>1030</span>                    <span class="kw">let </span><span class="kw-2">mut </span>b = a.max(lo.div_ceil(a));
+<span data-nosnippet>1031</span>                    <span class="kw">if </span>a == b {
+<span data-nosnippet>1032</span>                        <span class="kw">let </span>j = a * a - lo;
+<span data-nosnippet>1033</span>                        sums[j] = fold(sums[j] + diagonal(weights[a]));
+<span data-nosnippet>1034</span>                        b += <span class="number">1</span>;
+<span data-nosnippet>1035</span>                    }
+<span data-nosnippet>1036</span>                    <span class="kw">let </span>x = weights[a].rotate_left(<span class="number">32</span>);
+<span data-nosnippet>1037</span>                    <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>w) <span class="kw">in </span>(a * b..hi).step_by(a).zip(<span class="kw-2">&amp;</span>weights[b..]) {
+<span data-nosnippet>1038</span>                        sums[i - lo] = fold(sums[i - lo] + dot(x, w));
+<span data-nosnippet>1039</span>                    }
+<span data-nosnippet>1040</span>                }
+<span data-nosnippet>1041</span>                <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>v) <span class="kw">in </span>(lo..hi).zip(<span class="kw-2">&amp;*</span>sums) {
+<span data-nosnippet>1042</span>                    <span class="kw">let </span>x = diff(f[i - <span class="number">1</span>], f[i - <span class="number">2</span>]);
+<span data-nosnippet>1043</span>                    <span class="kw">let </span>y = finish(fold(v + u64::from(x) * u64::from(g[<span class="number">0</span>])));
+<span data-nosnippet>1044</span>                    weights[i] = pack(x, raw(<span class="kw-2">&amp;</span>y));
+<span data-nosnippet>1045</span>                    result.push(R::add(<span class="kw-2">&amp;</span>result[i - <span class="number">2</span>], <span class="kw-2">&amp;</span>y));
+<span data-nosnippet>1046</span>                }
+<span data-nosnippet>1047</span>                lo = hi;
+<span data-nosnippet>1048</span>            }
+<span data-nosnippet>1049</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1050</span>            <span class="kw">for </span>((x, y), slot) <span class="kw">in </span>f[..root]
+<span data-nosnippet>1051</span>                .windows(<span class="number">2</span>)
+<span data-nosnippet>1052</span>                .zip(g[..root].windows(<span class="number">2</span>))
+<span data-nosnippet>1053</span>                .zip(<span class="kw-2">&amp;mut </span>weights[<span class="number">2</span>..])
+<span data-nosnippet>1054</span>            {
+<span data-nosnippet>1055</span>                <span class="kw-2">*</span>slot = pack(diff(x[<span class="number">1</span>], x[<span class="number">0</span>]), diff(y[<span class="number">1</span>], y[<span class="number">0</span>]));
+<span data-nosnippet>1056</span>            }
+<span data-nosnippet>1057</span>        }
+<span data-nosnippet>1058</span>
+<span data-nosnippet>1059</span>        <span class="kw">let </span><span class="kw-2">mut </span>partial = <span class="macro">vec!</span>[<span class="number">0</span>; root + <span class="number">1</span>];
+<span data-nosnippet>1060</span>        advise_huge_pages(<span class="kw-2">&amp;mut </span>partial);
+<span data-nosnippet>1061</span>        <span class="kw">let </span><span class="kw-2">mut </span>cells = <span class="macro">vec!</span>[Cell::default(); len.min(BLOCK)];
+<span data-nosnippet>1062</span>        <span class="kw">for </span>(b, r) <span class="kw">in </span>reciprocals.iter_mut().enumerate().skip(<span class="number">2</span>) {
+<span data-nosnippet>1063</span>            <span class="kw-2">*</span>r = u64::MAX / b <span class="kw">as </span>u64 + <span class="number">1</span>;
+<span data-nosnippet>1064</span>        }
+<span data-nosnippet>1065</span>        <span class="kw">let </span><span class="kw-2">mut </span>rows: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">1</span>..=cube)
+<span data-nosnippet>1066</span>            .map(|a| {
+<span data-nosnippet>1067</span>                <span class="kw">let </span>m = n / a <span class="kw">as </span>u64;
+<span data-nosnippet>1068</span>                (
+<span data-nosnippet>1069</span>                    m,
+<span data-nosnippet>1070</span>                    m.isqrt() <span class="kw">as </span>usize,
+<span data-nosnippet>1071</span>                    <span class="kw">if </span>INVERSE { a.max(large / a + <span class="number">1</span>) } <span class="kw">else </span>{ a },
+<span data-nosnippet>1072</span>                )
+<span data-nosnippet>1073</span>            })
+<span data-nosnippet>1074</span>            .collect();
+<span data-nosnippet>1075</span>        <span class="kw">let </span><span class="kw-2">mut </span>tile = Tile {
+<span data-nosnippet>1076</span>            weights: <span class="kw-2">&amp;</span>weights,
+<span data-nosnippet>1077</span>            reciprocals: <span class="kw-2">&amp;</span>reciprocals,
+<span data-nosnippet>1078</span>            partial: <span class="kw-2">&amp;mut </span>partial,
+<span data-nosnippet>1079</span>            cells: <span class="kw-2">&amp;mut </span>cells,
+<span data-nosnippet>1080</span>            lower: <span class="number">0</span>,
+<span data-nosnippet>1081</span>            len,
+<span data-nosnippet>1082</span>            multiple,
+<span data-nosnippet>1083</span>        };
+<span data-nosnippet>1084</span>        <span class="kw">let </span><span class="kw-2">mut </span>removed = <span class="number">0</span>;
+<span data-nosnippet>1085</span>        <span class="kw">let </span><span class="kw-2">mut </span>running = <span class="number">0</span>;
+<span data-nosnippet>1086</span>        <span class="kw">let </span><span class="kw-2">mut </span>upper = <span class="kw">if </span>INVERSE { root } <span class="kw">else </span>{ len };
+<span data-nosnippet>1087</span>        <span class="kw">while </span>upper &gt;= cube {
+<span data-nosnippet>1088</span>            <span class="kw">let </span>high = upper &gt; root;
+<span data-nosnippet>1089</span>            <span class="kw">let </span>width = <span class="kw">if </span>high {
+<span data-nosnippet>1090</span>                BLOCK
+<span data-nosnippet>1091</span>            } <span class="kw">else </span>{
+<span data-nosnippet>1092</span>                (upper / <span class="number">64</span>).clamp(<span class="number">1024</span>, BLOCK)
+<span data-nosnippet>1093</span>            };
+<span data-nosnippet>1094</span>            <span class="kw">let </span>lower = upper
+<span data-nosnippet>1095</span>                .saturating_sub(width - <span class="number">1</span>)
+<span data-nosnippet>1096</span>                .max(<span class="kw">if </span>high { root + <span class="number">1 </span>} <span class="kw">else </span>{ cube });
+<span data-nosnippet>1097</span>            <span class="kw">let </span><span class="kw-2">mut </span>sums = [R::product_sum()];
+<span data-nosnippet>1098</span>            <span class="kw">let </span>g = <span class="kw">if </span>INVERSE {
+<span data-nosnippet>1099</span>                <span class="highlight">ProductSum::modular_view</span>(<span class="kw-2">&amp;</span>result, <span class="kw-2">&amp;mut </span>sums)<span class="question-mark">?</span>.<span class="number">1
+<span data-nosnippet>1100</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>1101</span>                g
+<span data-nosnippet>1102</span>            };
+<span data-nosnippet>1103</span>            tile.lower = lower;
+<span data-nosnippet>1104</span>            <span class="kw">for </span>((slot, <span class="kw-2">&amp;</span>x), <span class="kw-2">&amp;</span>y) <span class="kw">in </span>tile
+<span data-nosnippet>1105</span>                .cells
+<span data-nosnippet>1106</span>                .iter_mut()
+<span data-nosnippet>1107</span>                .zip(<span class="kw-2">&amp;</span>f[lower - <span class="number">1</span>..upper])
+<span data-nosnippet>1108</span>                .zip(<span class="kw-2">&amp;</span>g[lower - <span class="number">1</span>..upper])
+<span data-nosnippet>1109</span>            {
+<span data-nosnippet>1110</span>                <span class="kw-2">*</span>slot = Cell {
+<span data-nosnippet>1111</span>                    prefix: pack(y, x),
+<span data-nosnippet>1112</span>                    sum: <span class="number">0</span>,
+<span data-nosnippet>1113</span>                };
+<span data-nosnippet>1114</span>            }
+<span data-nosnippet>1115</span>            <span class="comment">// For a &lt;= b &lt;= q = floor(n/ab), process the three possible
+<span data-nosnippet>1116</span>            // output divisors together. Above sqrt(n), q has rank len+1-ab.
+<span data-nosnippet>1117</span>            </span><span class="kw">let </span>limit = <span class="kw">if </span>high {
+<span data-nosnippet>1118</span>                (len + <span class="number">1 </span>- lower) <span class="kw">as </span>u64
+<span data-nosnippet>1119</span>            } <span class="kw">else </span>{
+<span data-nosnippet>1120</span>                n / lower <span class="kw">as </span>u64
+<span data-nosnippet>1121</span>            };
+<span data-nosnippet>1122</span>            <span class="kw">let </span>start = <span class="kw">if </span>high {
+<span data-nosnippet>1123</span>                <span class="number">1
+<span data-nosnippet>1124</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>1125</span>                (n / (upper <span class="kw">as </span>u64 * (upper + <span class="number">1</span>) <span class="kw">as </span>u64)) <span class="kw">as </span>usize + <span class="number">1
+<span data-nosnippet>1126</span>            </span>};
+<span data-nosnippet>1127</span>            <span class="kw">let </span>stop = cube.min(limit.isqrt() <span class="kw">as </span>usize);
+<span data-nosnippet>1128</span>            <span class="kw">for </span>a <span class="kw">in </span>start..=stop {
+<span data-nosnippet>1129</span>                <span class="kw">let </span>(m, last, b) = <span class="kw-2">&amp;mut </span>rows[a - <span class="number">1</span>];
+<span data-nosnippet>1130</span>                <span class="kw">let </span>end = (<span class="kw-2">*</span>last).min((limit / a <span class="kw">as </span>u64) <span class="kw">as </span>usize);
+<span data-nosnippet>1131</span>                <span class="kw">if </span>end &lt; <span class="kw-2">*</span>b {
+<span data-nosnippet>1132</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>1133</span>                }
+<span data-nosnippet>1134</span>                <span class="kw">if </span><span class="kw-2">*</span>b == a {
+<span data-nosnippet>1135</span>                    <span class="kw">let </span>j = <span class="kw">if </span>high {
+<span data-nosnippet>1136</span>                        len + <span class="number">1 </span>- a * a
+<span data-nosnippet>1137</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>1138</span>                        (<span class="kw-2">*</span>m / a <span class="kw">as </span>u64) <span class="kw">as </span>usize
+<span data-nosnippet>1139</span>                    };
+<span data-nosnippet>1140</span>                    <span class="kw">let </span>cell = <span class="kw-2">&amp;mut </span>tile.cells[j - lower];
+<span data-nosnippet>1141</span>                    tile.partial[a] = fold(fold(tile.partial[a]) + dot(weights[a], cell.prefix));
+<span data-nosnippet>1142</span>                    cell.sum = fold(cell.sum + diagonal(weights[a]));
+<span data-nosnippet>1143</span>                    <span class="kw-2">*</span>b += <span class="number">1</span>;
+<span data-nosnippet>1144</span>                    <span class="kw">if </span><span class="kw-2">*</span>b &gt; end {
+<span data-nosnippet>1145</span>                        <span class="kw">continue</span>;
+<span data-nosnippet>1146</span>                    }
+<span data-nosnippet>1147</span>                }
+<span data-nosnippet>1148</span>                <span class="comment">// SAFETY: b starts after the preceding tile (or the diagonal),
+<span data-nosnippet>1149</span>                // and end caps it at both sqrt(m) and the last rank in this tile.
+<span data-nosnippet>1150</span>                </span><span class="kw">unsafe </span>{
+<span data-nosnippet>1151</span>                    <span class="kw">if </span>high {
+<span data-nosnippet>1152</span>                        tile.row::&lt;<span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(a, <span class="kw-2">*</span>b..end + <span class="number">1</span>, <span class="kw-2">*</span>m);
+<span data-nosnippet>1153</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>1154</span>                        tile.row::&lt;<span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(a, <span class="kw-2">*</span>b..end + <span class="number">1</span>, <span class="kw-2">*</span>m);
+<span data-nosnippet>1155</span>                    }
+<span data-nosnippet>1156</span>                }
+<span data-nosnippet>1157</span>                <span class="kw-2">*</span>b = end + <span class="number">1</span>;
+<span data-nosnippet>1158</span>            }
+<span data-nosnippet>1159</span>            <span class="kw">if </span>high {
+<span data-nosnippet>1160</span>                result.extend(tile.cells[..=upper - lower].iter().rev().map(|cell| {
+<span data-nosnippet>1161</span>                    running = fold(running + cell.sum);
+<span data-nosnippet>1162</span>                    finish(running)
+<span data-nosnippet>1163</span>                }));
+<span data-nosnippet>1164</span>            } <span class="kw">else </span>{
+<span data-nosnippet>1165</span>                <span class="comment">// At d &gt; cbrt(n), partial[d] covers the strips a &lt;= n/d². At
+<span data-nosnippet>1166</span>                // d = floor(sqrt(n/a)), remove the full row a from the suffix
+<span data-nosnippet>1167</span>                // and the diagonal overlap of the two strips from partial[a].
+<span data-nosnippet>1168</span>                </span><span class="kw">while </span>removed &lt; cube &amp;&amp; rows[removed].<span class="number">1 </span>&gt;= lower {
+<span data-nosnippet>1169</span>                    <span class="kw">let </span>cell = <span class="kw-2">&amp;mut </span>tile.cells[rows[removed].<span class="number">1 </span>- lower];
+<span data-nosnippet>1170</span>                    <span class="kw">let </span>sub = <span class="number">2 </span>* modulus * modulus - dot(weights[removed + <span class="number">1</span>], cell.prefix);
+<span data-nosnippet>1171</span>                    cell.sum = fold(cell.sum + sub);
+<span data-nosnippet>1172</span>                    <span class="kw">let </span>v = <span class="kw-2">&amp;mut </span>tile.partial[removed + <span class="number">1</span>];
+<span data-nosnippet>1173</span>                    <span class="kw-2">*</span>v = fold(fold(<span class="kw-2">*</span>v) + modulus * modulus - diagonal(cell.prefix));
+<span data-nosnippet>1174</span>                    removed += <span class="number">1</span>;
+<span data-nosnippet>1175</span>                }
+<span data-nosnippet>1176</span>                <span class="kw">let </span>skip = usize::from(lower == cube);
+<span data-nosnippet>1177</span>                <span class="kw">let </span>range = lower + skip..upper + <span class="number">1</span>;
+<span data-nosnippet>1178</span>                <span class="kw">let </span><a href="../algebra/magma.rs.html#83-86">changes</a> = tile.cells[skip..upper - lower + <span class="number">1</span>].iter().rev();
+<span data-nosnippet>1179</span>                <span class="kw">let </span><span class="kw-2">mut </span>value = |cell: <span class="kw-2">&amp;</span>Cell, v: u64| {
+<span data-nosnippet>1180</span>                    running = fold(running + cell.sum);
+<span data-nosnippet>1181</span>                    fold(running + fold(v))
+<span data-nosnippet>1182</span>                };
+<span data-nosnippet>1183</span>                <span class="kw">if </span>INVERSE {
+<span data-nosnippet>1184</span>                    <span class="kw">for </span>(x, cell) <span class="kw">in </span>tile.partial[range].iter_mut().rev().zip(changes) {
+<span data-nosnippet>1185</span>                        <span class="kw-2">*</span>x = value(cell, <span class="kw-2">*</span>x);
+<span data-nosnippet>1186</span>                    }
+<span data-nosnippet>1187</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1188</span>                    result.extend(
+<span data-nosnippet>1189</span>                        tile.partial[range]
+<span data-nosnippet>1190</span>                            .iter()
+<span data-nosnippet>1191</span>                            .rev()
+<span data-nosnippet>1192</span>                            .zip(changes)
+<span data-nosnippet>1193</span>                            .map(|(<span class="kw-2">&amp;</span>x, cell)| finish(value(cell, x))),
+<span data-nosnippet>1194</span>                    );
+<span data-nosnippet>1195</span>                }
+<span data-nosnippet>1196</span>            }
+<span data-nosnippet>1197</span>            upper = lower - <span class="number">1</span>;
+<span data-nosnippet>1198</span>        }
+<span data-nosnippet>1199</span>        <span class="kw">if </span>!INVERSE {
+<span data-nosnippet>1200</span>            result.extend(tile.partial[<span class="number">1</span>..=cube].iter().rev().copied().map(finish));
+<span data-nosnippet>1201</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(result);
+<span data-nosnippet>1202</span>        }
+<span data-nosnippet>1203</span>        <span class="comment">// The dense inverse already contributes 1 to the suffix sums above.
+<span data-nosnippet>1204</span>        // For d &lt;= cbrt(n) the hyperbola formula starts from scratch instead.
+<span data-nosnippet>1205</span>        </span><span class="kw">for </span>v <span class="kw">in </span><span class="kw-2">&amp;mut </span>tile.partial[<span class="number">1</span>..=cube] {
+<span data-nosnippet>1206</span>            <span class="kw-2">*</span>v = fold(<span class="kw-2">*</span>v + modulus * modulus - diagonal(weights[<span class="number">1</span>]));
+<span data-nosnippet>1207</span>        }
+<span data-nosnippet>1208</span>        <span class="comment">// The prefix solved at index ab contributes to the sums at a and b.
+<span data-nosnippet>1209</span>        // Proper divisors of the indices in a block lie below it, so these
+<span data-nosnippet>1210</span>        // updates can wait until the whole block is solved.
+<span data-nosnippet>1211</span>        </span>upper = large;
+<span data-nosnippet>1212</span>        <span class="kw">while </span>upper &gt; <span class="number">0 </span>{
+<span data-nosnippet>1213</span>            <span class="kw">let </span>lower = upper.saturating_sub(BLOCK - <span class="number">1</span>).max(upper / <span class="number">2 </span>+ <span class="number">1</span>);
+<span data-nosnippet>1214</span>            tile.lower = lower;
+<span data-nosnippet>1215</span>            <span class="kw">for </span>d <span class="kw">in </span>(lower..=upper).rev() {
+<span data-nosnippet>1216</span>                <span class="kw">let </span>v = fold(tile.partial[d] + (weights[<span class="number">1</span>] &gt;&gt; <span class="number">32</span>) * u64::from(f[len - d]));
+<span data-nosnippet>1217</span>                <span class="kw">let </span>x = finish(v);
+<span data-nosnippet>1218</span>                tile.cells[d - lower].prefix = pack(raw(<span class="kw-2">&amp;</span>x), f[len - d]);
+<span data-nosnippet>1219</span>                result.push(x);
+<span data-nosnippet>1220</span>            }
+<span data-nosnippet>1221</span>            <span class="kw">for </span>(a, <span class="kw-2">&amp;</span>w) <span class="kw">in </span>weights.iter().enumerate().take(upper.isqrt() + <span class="number">1</span>).skip(<span class="number">1</span>) {
+<span data-nosnippet>1222</span>                <span class="kw">let </span><span class="kw-2">mut </span>b = a.max(lower.div_ceil(a)).max(<span class="number">2</span>);
+<span data-nosnippet>1223</span>                <span class="kw">if </span>a == b {
+<span data-nosnippet>1224</span>                    tile.partial[a] =
+<span data-nosnippet>1225</span>                        fold(tile.partial[a] + dot(w, tile.cells[a * a - lower].prefix));
+<span data-nosnippet>1226</span>                    b += <span class="number">1</span>;
+<span data-nosnippet>1227</span>                }
+<span data-nosnippet>1228</span>                <span class="kw">let </span>end = upper / a;
+<span data-nosnippet>1229</span>                <span class="kw">if </span>b &lt;= end {
+<span data-nosnippet>1230</span>                    <span class="comment">// SAFETY: a &lt; b and lower &lt;= ab &lt;= upper &lt;= large.
+<span data-nosnippet>1231</span>                    </span><span class="kw">unsafe </span>{
+<span data-nosnippet>1232</span>                        tile.row::&lt;<span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(a, b..end + <span class="number">1</span>, <span class="number">0</span>);
+<span data-nosnippet>1233</span>                    }
+<span data-nosnippet>1234</span>                }
+<span data-nosnippet>1235</span>            }
+<span data-nosnippet>1236</span>            upper = lower - <span class="number">1</span>;
+<span data-nosnippet>1237</span>        }
+<span data-nosnippet>1238</span>        <span class="prelude-val">Some</span>(result)
+<span data-nosnippet>1239</span>    }</code></pre></div></div></div></details></div><h2 id="dyn-compatibility" class="section-header">Dyn Compatibility<a href="#dyn-compatibility" class="anchor">§</a></h2><div class="dyn-compatibility-info"><p>This trait is <b>not</b> <a href="https://doc.rust-lang.org/nightly/reference/items/traits.html#dyn-compatibility">dyn compatible</a>.</p><p><i>In older versions of Rust, dyn compatibility was called "object safety".</i></p></div><h2 id="implementors" class="section-header">Implementors<a href="#implementors" class="anchor">§</a></h2><div id="implementors-list"><div class="negative-marker"></div><section id="impl-ProductSum%3CMInt%3CM%3E%3E-for-MontgomeryProductSum" class="impl"><a class="src rightside" href="../../src/competitive/num/mint/montgomery_dot_product.rs.html#84-123">Source</a><a href="#impl-ProductSum%3CMInt%3CM%3E%3E-for-MontgomeryProductSum" class="anchor">§</a><h3 class="code-header">impl&lt;M&gt; <a class="trait" href="trait.ProductSum.html" title="trait competitive::algebra::ProductSum">ProductSum</a>&lt;<a class="struct" href="../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt; for <a class="struct" href="../num/montgomery_dot_product/struct.MontgomeryProductSum.html" title="struct competitive::num::montgomery_dot_product::MontgomeryProductSum">MontgomeryProductSum</a><div class="where">where
     M: <a class="trait" href="../num/montgomery/trait.MontgomeryReduction32.html" title="trait competitive::num::montgomery::MontgomeryReduction32">MontgomeryReduction32</a>,</div></h3></section><section id="impl-ProductSum%3C%3CR+as+SemiRing%3E::T%3E-for-RingProductSum%3CR%3E" class="impl"><a class="src rightside" href="../../src/competitive/algebra/ring.rs.html#261-273">Source</a><a href="#impl-ProductSum%3C%3CR+as+SemiRing%3E::T%3E-for-RingProductSum%3CR%3E" class="anchor">§</a><h3 class="code-header">impl&lt;R&gt; <a class="trait" href="trait.ProductSum.html" title="trait competitive::algebra::ProductSum">ProductSum</a>&lt;&lt;R as <a class="trait" href="trait.SemiRing.html" title="trait competitive::algebra::SemiRing">SemiRing</a>&gt;::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>&gt; for <a class="struct" href="struct.RingProductSum.html" title="struct competitive::algebra::RingProductSum">RingProductSum</a>&lt;R&gt;<div class="where">where
     R: <a class="trait" href="trait.SemiRing.html" title="trait competitive::algebra::SemiRing">SemiRing</a>,</div></h3></section><section id="impl-ProductSum%3CT%3E-for-T" class="impl"><a class="src rightside" href="../../src/competitive/algebra/ring.rs.html#197-209">Source</a><a href="#impl-ProductSum%3CT%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="trait.ProductSum.html" title="trait competitive::algebra::ProductSum">ProductSum</a>&lt;T&gt; for T<div class="where">where
     T: <a class="trait" href="trait.DotProduct.html" title="trait competitive::algebra::DotProduct">DotProduct</a>,</div></h3></section></div><script src="../../trait.impl/competitive/algebra/ring/trait.ProductSum.js" async></script></section></div></main></body></html>
