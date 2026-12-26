@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["GROUP","MASK","RESIDUES","SHIFT","STEP"],"fn":["horizontal","masked","moments","sieve","slot","sum","value","wheel"],"struct":["Rough","Rows"]};

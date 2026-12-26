@@ -173,131 +173,131 @@
 <span data-nosnippet>60</span>            }
 <span data-nosnippet>61</span>        }
 <span data-nosnippet>62</span>        (<span class="self">self</span>, factors)
-<span data-nosnippet>63</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[40,40],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#48&#34;,&#34;line 48&#34;],[[94,94],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#102&#34;,&#34;line 102&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/discrete_logarithm.rs (<a href="../../../src/competitive/math/discrete_logarithm.rs.html#48">line 48</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>8</span><span class="kw">pub fn </span>discrete_logarithm(a: u64, b: u64, n: u64) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
-<span data-nosnippet>9</span>    <span class="kw">let </span>a = a % n;
-<span data-nosnippet>10</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>b, <span class="kw-2">mut </span>n) = (b % n, n);
-<span data-nosnippet>11</span>    <span class="kw">let </span><span class="kw-2">mut </span>start = <span class="number">1 </span>% n;
-<span data-nosnippet>12</span>    <span class="kw">let </span><span class="kw-2">mut </span>offset = <span class="number">0</span>;
-<span data-nosnippet>13</span>    <span class="kw">loop </span>{
-<span data-nosnippet>14</span>        <span class="kw">if </span>start == b {
-<span data-nosnippet>15</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(offset);
-<span data-nosnippet>16</span>        }
-<span data-nosnippet>17</span>        <span class="kw">let </span>g = gcd(a, n);
-<span data-nosnippet>18</span>        <span class="kw">if </span>g == <span class="number">1 </span>{
-<span data-nosnippet>19</span>            <span class="kw">break</span>;
-<span data-nosnippet>20</span>        }
-<span data-nosnippet>21</span>        <span class="kw">if </span>!b.is_multiple_of(g) {
-<span data-nosnippet>22</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>23</span>        }
-<span data-nosnippet>24</span>        n /= g;
-<span data-nosnippet>25</span>        b /= g;
-<span data-nosnippet>26</span>        start = start.mod_mul(a / g, n);
-<span data-nosnippet>27</span>        offset += <span class="number">1</span>;
-<span data-nosnippet>28</span>    }
-<span data-nosnippet>29</span>    <span class="kw">if </span>gcd(b, n) != <span class="number">1 </span>{
-<span data-nosnippet>30</span>        <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>31</span>    }
-<span data-nosnippet>32</span>    <span class="kw">if </span>start != <span class="number">1 </span>{
-<span data-nosnippet>33</span>        b = b.mod_mul(start.mod_inv(n), n);
-<span data-nosnippet>34</span>    }
-<span data-nosnippet>35</span>
-<span data-nosnippet>36</span>    <span class="kw">let </span><span class="kw-2">mut </span>value = <span class="number">1</span>;
-<span data-nosnippet>37</span>    <span class="kw">for </span>k <span class="kw">in </span><span class="number">1</span>..=n.ilog2() {
-<span data-nosnippet>38</span>        value = value.mod_mul(a, n);
-<span data-nosnippet>39</span>        <span class="kw">if </span>value == b {
-<span data-nosnippet>40</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(offset + u64::from(k));
-<span data-nosnippet>41</span>        }
-<span data-nosnippet>42</span>        <span class="kw">if </span>value == <span class="number">1 </span>{
-<span data-nosnippet>43</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>44</span>        }
-<span data-nosnippet>45</span>    }
-<span data-nosnippet>46</span>
-<span data-nosnippet>47</span>    <span class="kw">let </span><span class="kw-2">mut </span>residues = Vec::new();
-<span data-nosnippet>48</span>    <span class="kw">for </span>(p, e) <span class="kw">in </span><span class="highlight focus">prime_factors</span>(n) {
-<span data-nosnippet>49</span>        <span class="kw">let </span>m = p.pow(e);
-<span data-nosnippet>50</span>        <span class="kw">let </span>(x, period) = discrete_logarithm_prime_power(a % m, b % m, p, e)<span class="question-mark">?</span>;
-<span data-nosnippet>51</span>        residues.push((<span class="number">1</span>, x, period));
-<span data-nosnippet>52</span>    }
-<span data-nosnippet>53</span>    solve_simultaneous_linear_congruence(residues).map(|(x, <span class="kw">_</span>)| offset + x)
-<span data-nosnippet>54</span>}
-<span data-nosnippet>55</span>
-<span data-nosnippet>56</span><span class="doccomment">/// Least nonnegative x such that a^x ≡ b (mod p), for a prime p.
-<span data-nosnippet>57</span></span><span class="kw">pub fn </span>discrete_logarithm_prime_mod(a: u64, b: u64, p: u64) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
-<span data-nosnippet>58</span>    <span class="kw">let </span>(a, b) = (a % p, b % p);
-<span data-nosnippet>59</span>    <span class="kw">if </span>b == <span class="number">1 </span>{
-<span data-nosnippet>60</span>        <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="number">0</span>);
-<span data-nosnippet>61</span>    }
-<span data-nosnippet>62</span>    <span class="kw">if </span>a == b {
-<span data-nosnippet>63</span>        <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="number">1</span>);
-<span data-nosnippet>64</span>    }
-<span data-nosnippet>65</span>    <span class="kw">if </span>a == <span class="number">0 </span>|| b == <span class="number">0 </span>{
-<span data-nosnippet>66</span>        <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>67</span>    }
-<span data-nosnippet>68</span>    prime_field_log(a, b, p).map(|(x, <span class="kw">_</span>)| x)
-<span data-nosnippet>69</span>}
-<span data-nosnippet>70</span>
-<span data-nosnippet>71</span><span class="kw">fn </span>power(<span class="kw-2">mut </span>a: u64, <span class="kw-2">mut </span>e: u64, mul: <span class="kw">impl </span>Fn(u64, u64) -&gt; u64) -&gt; u64 {
-<span data-nosnippet>72</span>    <span class="kw">let </span><span class="kw-2">mut </span>x = <span class="number">1</span>;
-<span data-nosnippet>73</span>    <span class="kw">while </span>e &gt; <span class="number">0 </span>{
-<span data-nosnippet>74</span>        <span class="kw">if </span>e &amp; <span class="number">1 </span>== <span class="number">1 </span>{
-<span data-nosnippet>75</span>            x = mul(x, a);
-<span data-nosnippet>76</span>        }
-<span data-nosnippet>77</span>        a = mul(a, a);
-<span data-nosnippet>78</span>        e &gt;&gt;= <span class="number">1</span>;
-<span data-nosnippet>79</span>    }
-<span data-nosnippet>80</span>    x
-<span data-nosnippet>81</span>}
-<span data-nosnippet>82</span>
-<span data-nosnippet>83</span><span class="kw">fn </span>prime_field_log(a: u64, b: u64, p: u64) -&gt; <span class="prelude-ty">Option</span>&lt;(u64, u64)&gt; {
-<span data-nosnippet>84</span>    <span class="kw">if </span>p &lt;= u32::MAX.into() {
-<span data-nosnippet>85</span>        <span class="kw">let </span>br = BarrettReduction::&lt;u64&gt;::new(p);
-<span data-nosnippet>86</span>        pohlig_hellman::&lt;<span class="number">4</span>&gt;(a, b, p, |x, y| br.rem(x * y))
-<span data-nosnippet>87</span>    } <span class="kw">else </span>{
-<span data-nosnippet>88</span>        <span class="kw">let </span>br = BarrettReduction::&lt;u128&gt;::new(p <span class="kw">as _</span>);
-<span data-nosnippet>89</span>        pohlig_hellman::&lt;<span class="number">16</span>&gt;(a, b, p, |x, y| br.rem(x <span class="kw">as </span>u128 * y <span class="kw">as </span>u128) <span class="kw">as </span>u64)
-<span data-nosnippet>90</span>    }
-<span data-nosnippet>91</span>}
-<span data-nosnippet>92</span>
-<span data-nosnippet>93</span><span class="kw">fn </span>pohlig_hellman&lt;<span class="kw">const </span>LANES: usize&gt;(
-<span data-nosnippet>94</span>    <span class="kw-2">mut </span>a: u64,
-<span data-nosnippet>95</span>    <span class="kw-2">mut </span>b: u64,
-<span data-nosnippet>96</span>    p: u64,
-<span data-nosnippet>97</span>    mul: <span class="kw">impl </span>Fn(u64, u64) -&gt; u64 + Copy,
-<span data-nosnippet>98</span>) -&gt; <span class="prelude-ty">Option</span>&lt;(u64, u64)&gt; {
-<span data-nosnippet>99</span>    <span class="kw">let </span><span class="kw-2">mut </span>order = p - <span class="number">1</span>;
-<span data-nosnippet>100</span>    <span class="kw">let </span><span class="kw-2">mut </span>x = <span class="number">0</span>;
-<span data-nosnippet>101</span>    <span class="kw">let </span><span class="kw-2">mut </span>period = <span class="number">1</span>;
-<span data-nosnippet>102</span>    <span class="kw">for </span>(q, e) <span class="kw">in </span><span class="highlight">prime_factors</span>(order) {
-<span data-nosnippet>103</span>        <span class="kw">for _ in </span><span class="number">0</span>..e {
-<span data-nosnippet>104</span>            order /= q;
-<span data-nosnippet>105</span>            <span class="kw">let </span>(g, h) = <span class="kw">if </span>order == <span class="number">1 </span>{
-<span data-nosnippet>106</span>                (a, b)
-<span data-nosnippet>107</span>            } <span class="kw">else </span>{
-<span data-nosnippet>108</span>                (power(a, order, mul), power(b, order, mul))
-<span data-nosnippet>109</span>            };
-<span data-nosnippet>110</span>            <span class="kw">if </span>g == <span class="number">1 </span>{
-<span data-nosnippet>111</span>                <span class="kw">if </span>h != <span class="number">1 </span>{
-<span data-nosnippet>112</span>                    <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>113</span>                }
-<span data-nosnippet>114</span>                <span class="kw">continue</span>;
-<span data-nosnippet>115</span>            }
-<span data-nosnippet>116</span>            <span class="kw">let </span>digit = <span class="kw">if </span>h == <span class="number">1 </span>{
-<span data-nosnippet>117</span>                <span class="number">0
-<span data-nosnippet>118</span>            </span>} <span class="kw">else </span>{
-<span data-nosnippet>119</span>                prime_order_log::&lt;LANES&gt;(g, h, p, q, mul)
-<span data-nosnippet>120</span>            };
-<span data-nosnippet>121</span>            x += period * digit;
-<span data-nosnippet>122</span>            period <span class="kw-2">*</span>= q;
-<span data-nosnippet>123</span>            <span class="kw">if </span>order != <span class="number">1 </span>{
-<span data-nosnippet>124</span>                <span class="kw">if </span>digit != <span class="number">0 </span>{
-<span data-nosnippet>125</span>                    b = mul(b, power(a, digit, mul).mod_inv(p));
-<span data-nosnippet>126</span>                }
-<span data-nosnippet>127</span>                a = power(a, q, mul);
-<span data-nosnippet>128</span>            }
-<span data-nosnippet>129</span>        }
-<span data-nosnippet>130</span>    }
-<span data-nosnippet>131</span>    <span class="prelude-val">Some</span>((x, period))
-<span data-nosnippet>132</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[64,64],&#34;../../../src/competitive/math/carmichael_lambda.rs.html#67&#34;,&#34;line 67&#34;],[[79,79],&#34;../../../src/competitive/math/carmichael_lambda.rs.html#82&#34;,&#34;line 82&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/carmichael_lambda.rs (<a href="../../../src/competitive/math/carmichael_lambda.rs.html#67">line 67</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>3</span><span class="kw">pub fn </span>carmichael_lambda(m: u64) -&gt; u64 {
+<span data-nosnippet>63</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[40,40],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#50&#34;,&#34;line 50&#34;],[[94,94],&#34;../../../src/competitive/math/discrete_logarithm.rs.html#104&#34;,&#34;line 104&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/discrete_logarithm.rs (<a href="../../../src/competitive/math/discrete_logarithm.rs.html#50">line 50</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>10</span><span class="kw">pub fn </span>discrete_logarithm(a: u64, b: u64, n: u64) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
+<span data-nosnippet>11</span>    <span class="kw">let </span>a = a % n;
+<span data-nosnippet>12</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>b, <span class="kw-2">mut </span>n) = (b % n, n);
+<span data-nosnippet>13</span>    <span class="kw">let </span><span class="kw-2">mut </span>start = <span class="number">1 </span>% n;
+<span data-nosnippet>14</span>    <span class="kw">let </span><span class="kw-2">mut </span>offset = <span class="number">0</span>;
+<span data-nosnippet>15</span>    <span class="kw">loop </span>{
+<span data-nosnippet>16</span>        <span class="kw">if </span>start == b {
+<span data-nosnippet>17</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(offset);
+<span data-nosnippet>18</span>        }
+<span data-nosnippet>19</span>        <span class="kw">let </span>g = gcd(a, n);
+<span data-nosnippet>20</span>        <span class="kw">if </span>g == <span class="number">1 </span>{
+<span data-nosnippet>21</span>            <span class="kw">break</span>;
+<span data-nosnippet>22</span>        }
+<span data-nosnippet>23</span>        <span class="kw">if </span>!b.is_multiple_of(g) {
+<span data-nosnippet>24</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>25</span>        }
+<span data-nosnippet>26</span>        n /= g;
+<span data-nosnippet>27</span>        b /= g;
+<span data-nosnippet>28</span>        start = start.mod_mul(a / g, n);
+<span data-nosnippet>29</span>        offset += <span class="number">1</span>;
+<span data-nosnippet>30</span>    }
+<span data-nosnippet>31</span>    <span class="kw">if </span>gcd(b, n) != <span class="number">1 </span>{
+<span data-nosnippet>32</span>        <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>33</span>    }
+<span data-nosnippet>34</span>    <span class="kw">if </span>start != <span class="number">1 </span>{
+<span data-nosnippet>35</span>        b = b.mod_mul(start.mod_inv(n), n);
+<span data-nosnippet>36</span>    }
+<span data-nosnippet>37</span>
+<span data-nosnippet>38</span>    <span class="kw">let </span><span class="kw-2">mut </span>value = <span class="number">1</span>;
+<span data-nosnippet>39</span>    <span class="kw">for </span>k <span class="kw">in </span><span class="number">1</span>..=n.ilog2() {
+<span data-nosnippet>40</span>        value = value.mod_mul(a, n);
+<span data-nosnippet>41</span>        <span class="kw">if </span>value == b {
+<span data-nosnippet>42</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(offset + u64::from(k));
+<span data-nosnippet>43</span>        }
+<span data-nosnippet>44</span>        <span class="kw">if </span>value == <span class="number">1 </span>{
+<span data-nosnippet>45</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>46</span>        }
+<span data-nosnippet>47</span>    }
+<span data-nosnippet>48</span>
+<span data-nosnippet>49</span>    <span class="kw">let </span><span class="kw-2">mut </span>residues = Vec::new();
+<span data-nosnippet>50</span>    <span class="kw">for </span>(p, e) <span class="kw">in </span><span class="highlight focus">prime_factors</span>(n) {
+<span data-nosnippet>51</span>        <span class="kw">let </span>m = p.pow(e);
+<span data-nosnippet>52</span>        <span class="kw">let </span>(x, period) = discrete_logarithm_prime_power(a % m, b % m, p, e)<span class="question-mark">?</span>;
+<span data-nosnippet>53</span>        residues.push((<span class="number">1</span>, x, period));
+<span data-nosnippet>54</span>    }
+<span data-nosnippet>55</span>    solve_simultaneous_linear_congruence(residues).map(|(x, <span class="kw">_</span>)| offset + x)
+<span data-nosnippet>56</span>}
+<span data-nosnippet>57</span>
+<span data-nosnippet>58</span><span class="doccomment">/// Least nonnegative x such that a^x ≡ b (mod p), for a prime p.
+<span data-nosnippet>59</span></span><span class="kw">pub fn </span>discrete_logarithm_prime_mod(a: u64, b: u64, p: u64) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
+<span data-nosnippet>60</span>    <span class="kw">let </span>(a, b) = (a % p, b % p);
+<span data-nosnippet>61</span>    <span class="kw">if </span>b == <span class="number">1 </span>{
+<span data-nosnippet>62</span>        <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="number">0</span>);
+<span data-nosnippet>63</span>    }
+<span data-nosnippet>64</span>    <span class="kw">if </span>a == b {
+<span data-nosnippet>65</span>        <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="number">1</span>);
+<span data-nosnippet>66</span>    }
+<span data-nosnippet>67</span>    <span class="kw">if </span>a == <span class="number">0 </span>|| b == <span class="number">0 </span>{
+<span data-nosnippet>68</span>        <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>69</span>    }
+<span data-nosnippet>70</span>    prime_field_log(a, b, p).map(|(x, <span class="kw">_</span>)| x)
+<span data-nosnippet>71</span>}
+<span data-nosnippet>72</span>
+<span data-nosnippet>73</span><span class="kw">fn </span>power(<span class="kw-2">mut </span>a: u64, <span class="kw-2">mut </span>e: u64, mul: <span class="kw">impl </span>Fn(u64, u64) -&gt; u64) -&gt; u64 {
+<span data-nosnippet>74</span>    <span class="kw">let </span><span class="kw-2">mut </span>x = <span class="number">1</span>;
+<span data-nosnippet>75</span>    <span class="kw">while </span>e &gt; <span class="number">0 </span>{
+<span data-nosnippet>76</span>        <span class="kw">if </span>e &amp; <span class="number">1 </span>== <span class="number">1 </span>{
+<span data-nosnippet>77</span>            x = mul(x, a);
+<span data-nosnippet>78</span>        }
+<span data-nosnippet>79</span>        a = mul(a, a);
+<span data-nosnippet>80</span>        e &gt;&gt;= <span class="number">1</span>;
+<span data-nosnippet>81</span>    }
+<span data-nosnippet>82</span>    x
+<span data-nosnippet>83</span>}
+<span data-nosnippet>84</span>
+<span data-nosnippet>85</span><span class="kw">fn </span>prime_field_log(a: u64, b: u64, p: u64) -&gt; <span class="prelude-ty">Option</span>&lt;(u64, u64)&gt; {
+<span data-nosnippet>86</span>    <span class="kw">if </span>p &lt;= u32::MAX.into() {
+<span data-nosnippet>87</span>        <span class="kw">let </span>br = BarrettReduction::&lt;u64&gt;::new(p);
+<span data-nosnippet>88</span>        pohlig_hellman::&lt;<span class="number">4</span>&gt;(a, b, p, |x, y| br.rem(x * y))
+<span data-nosnippet>89</span>    } <span class="kw">else </span>{
+<span data-nosnippet>90</span>        <span class="kw">let </span>br = BarrettReduction::&lt;u128&gt;::new(p <span class="kw">as _</span>);
+<span data-nosnippet>91</span>        pohlig_hellman::&lt;<span class="number">16</span>&gt;(a, b, p, |x, y| br.rem(x <span class="kw">as </span>u128 * y <span class="kw">as </span>u128) <span class="kw">as </span>u64)
+<span data-nosnippet>92</span>    }
+<span data-nosnippet>93</span>}
+<span data-nosnippet>94</span>
+<span data-nosnippet>95</span><span class="kw">fn </span>pohlig_hellman&lt;<span class="kw">const </span>LANES: usize&gt;(
+<span data-nosnippet>96</span>    <span class="kw-2">mut </span>a: u64,
+<span data-nosnippet>97</span>    <span class="kw-2">mut </span>b: u64,
+<span data-nosnippet>98</span>    p: u64,
+<span data-nosnippet>99</span>    mul: <span class="kw">impl </span>Fn(u64, u64) -&gt; u64 + Copy,
+<span data-nosnippet>100</span>) -&gt; <span class="prelude-ty">Option</span>&lt;(u64, u64)&gt; {
+<span data-nosnippet>101</span>    <span class="kw">let </span><span class="kw-2">mut </span>order = p - <span class="number">1</span>;
+<span data-nosnippet>102</span>    <span class="kw">let </span><span class="kw-2">mut </span>x = <span class="number">0</span>;
+<span data-nosnippet>103</span>    <span class="kw">let </span><span class="kw-2">mut </span>period = <span class="number">1</span>;
+<span data-nosnippet>104</span>    <span class="kw">for </span>(q, e) <span class="kw">in </span><span class="highlight">prime_factors</span>(order) {
+<span data-nosnippet>105</span>        <span class="kw">for _ in </span><span class="number">0</span>..e {
+<span data-nosnippet>106</span>            order /= q;
+<span data-nosnippet>107</span>            <span class="kw">let </span>(g, h) = <span class="kw">if </span>order == <span class="number">1 </span>{
+<span data-nosnippet>108</span>                (a, b)
+<span data-nosnippet>109</span>            } <span class="kw">else </span>{
+<span data-nosnippet>110</span>                (power(a, order, mul), power(b, order, mul))
+<span data-nosnippet>111</span>            };
+<span data-nosnippet>112</span>            <span class="kw">if </span>g == <span class="number">1 </span>{
+<span data-nosnippet>113</span>                <span class="kw">if </span>h != <span class="number">1 </span>{
+<span data-nosnippet>114</span>                    <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>115</span>                }
+<span data-nosnippet>116</span>                <span class="kw">continue</span>;
+<span data-nosnippet>117</span>            }
+<span data-nosnippet>118</span>            <span class="kw">let </span>digit = <span class="kw">if </span>h == <span class="number">1 </span>{
+<span data-nosnippet>119</span>                <span class="number">0
+<span data-nosnippet>120</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>121</span>                prime_order_log::&lt;LANES&gt;(g, h, p, q, mul)
+<span data-nosnippet>122</span>            };
+<span data-nosnippet>123</span>            x += period * digit;
+<span data-nosnippet>124</span>            period <span class="kw-2">*</span>= q;
+<span data-nosnippet>125</span>            <span class="kw">if </span>order != <span class="number">1 </span>{
+<span data-nosnippet>126</span>                <span class="kw">if </span>digit != <span class="number">0 </span>{
+<span data-nosnippet>127</span>                    b = mul(b, power(a, digit, mul).mod_inv(p));
+<span data-nosnippet>128</span>                }
+<span data-nosnippet>129</span>                a = power(a, q, mul);
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>        }
+<span data-nosnippet>132</span>    }
+<span data-nosnippet>133</span>    <span class="prelude-val">Some</span>((x, period))
+<span data-nosnippet>134</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[64,64],&#34;../../../src/competitive/math/carmichael_lambda.rs.html#67&#34;,&#34;line 67&#34;],[[79,79],&#34;../../../src/competitive/math/carmichael_lambda.rs.html#82&#34;,&#34;line 82&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/carmichael_lambda.rs (<a href="../../../src/competitive/math/carmichael_lambda.rs.html#67">line 67</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>3</span><span class="kw">pub fn </span>carmichael_lambda(m: u64) -&gt; u64 {
 <span data-nosnippet>4</span>    <span class="macro">assert!</span>(m &gt; <span class="number">0</span>);
 <span data-nosnippet>5</span>    <span class="kw">if </span>m &lt;= u32::MAX <span class="kw">as </span>u64 {
 <span data-nosnippet>6</span>        <span class="kw">struct </span>Block {

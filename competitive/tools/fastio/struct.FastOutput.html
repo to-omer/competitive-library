@@ -326,7 +326,37 @@
 <span data-nosnippet>1741</span>                <span class="self">self</span>.<span class="highlight focus">words</span>(values);
 <span data-nosnippet>1742</span>            }
 <span data-nosnippet>1743</span>        }
-<span data-nosnippet>1744</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.sized_words" class="method"><a class="src rightside" href="../../../src/competitive/tools/fastio.rs.html#1727-1744">Source</a><h4 class="code-header">pub fn <a href="#method.sized_words" class="fn">sized_words</a>&lt;T: <a class="trait" href="../fast_print/trait.FastPrint.html" title="trait competitive::tools::fast_print::FastPrint">FastPrint</a>&gt;(&amp;mut self, values: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.slice.html">[T]</a>)</h4></section></summary><div class="docblock"><p>Writes a length-prefixed row. The caller supplies the row terminator.</p>
+<span data-nosnippet>1744</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[25,25],&#34;../../../src/competitive/tools/increasing.rs.html#51&#34;,&#34;line 51&#34;]]"><div class="scraped-example-title">crates/competitive/src/tools/increasing.rs (<a href="../../../src/competitive/tools/increasing.rs.html#51">line 51</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>26</span>    <span class="kw">fn </span>fast_print&lt;W: Write&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, out: <span class="kw-2">&amp;mut </span>FastOutput&lt;W&gt;) {
+<span data-nosnippet>27</span>        <span class="kw">if </span><span class="self">self</span>.len == <span class="number">0 </span>{
+<span data-nosnippet>28</span>            <span class="kw">return</span>;
+<span data-nosnippet>29</span>        }
+<span data-nosnippet>30</span>        <span class="comment">// Equal widths avoid padding in words. Keep the last value for the
+<span data-nosnippet>31</span>        // iterator so the trailing space of each block separates two values.
+<span data-nosnippet>32</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>first = <span class="number">0</span>;
+<span data-nosnippet>33</span>        <span class="kw">let </span><span class="kw-2">mut </span>block = [<span class="number">0u32</span>; <span class="number">1024</span>];
+<span data-nosnippet>34</span>        <span class="kw">for </span>digits <span class="kw">in </span><span class="number">1</span>..=<span class="number">9 </span>{
+<span data-nosnippet>35</span>            <span class="kw">let </span>cutoff = <span class="number">10usize</span>.pow(digits);
+<span data-nosnippet>36</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>lo, <span class="kw-2">mut </span>hi) = (first, <span class="self">self</span>.len - <span class="number">1</span>);
+<span data-nosnippet>37</span>            <span class="kw">while </span>lo &lt; hi {
+<span data-nosnippet>38</span>                <span class="kw">let </span>mid = lo + (hi - lo) / <span class="number">2</span>;
+<span data-nosnippet>39</span>                <span class="kw">if </span>(<span class="self">self</span>.values)(mid..mid + <span class="number">1</span>).next().unwrap() &lt; cutoff {
+<span data-nosnippet>40</span>                    lo = mid + <span class="number">1</span>;
+<span data-nosnippet>41</span>                } <span class="kw">else </span>{
+<span data-nosnippet>42</span>                    hi = mid;
+<span data-nosnippet>43</span>                }
+<span data-nosnippet>44</span>            }
+<span data-nosnippet>45</span>            <span class="kw">while </span>first &lt; lo {
+<span data-nosnippet>46</span>                <span class="kw">let </span>end = first + (lo - first).min(block.len());
+<span data-nosnippet>47</span>                <span class="kw">let </span>len = (<span class="self">self</span>.values)(first..end).fold(<span class="number">0</span>, |len, x| {
+<span data-nosnippet>48</span>                    block[len] = x <span class="kw">as </span>u32;
+<span data-nosnippet>49</span>                    len + <span class="number">1
+<span data-nosnippet>50</span>                </span>});
+<span data-nosnippet>51</span>                out.<span class="highlight focus">words</span>(<span class="kw-2">&amp;</span>block[..len]);
+<span data-nosnippet>52</span>                first = end;
+<span data-nosnippet>53</span>            }
+<span data-nosnippet>54</span>        }
+<span data-nosnippet>55</span>        usize::fast_print_iter((<span class="self">self</span>.values)(first..<span class="self">self</span>.len), out, <span class="string">b' '</span>, <span class="bool-val">true</span>);
+<span data-nosnippet>56</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.sized_words" class="method"><a class="src rightside" href="../../../src/competitive/tools/fastio.rs.html#1727-1744">Source</a><h4 class="code-header">pub fn <a href="#method.sized_words" class="fn">sized_words</a>&lt;T: <a class="trait" href="../fast_print/trait.FastPrint.html" title="trait competitive::tools::fast_print::FastPrint">FastPrint</a>&gt;(&amp;mut self, values: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.slice.html">[T]</a>)</h4></section></summary><div class="docblock"><p>Writes a length-prefixed row. The caller supplies the row terminator.</p>
 </div></details><details class="toggle method-toggle" open><summary><section id="method.write_sep_loop" class="method"><a class="src rightside" href="../../../src/competitive/tools/fastio.rs.html#1746-1765">Source</a><h4 class="code-header">fn <a href="#method.write_sep_loop" class="fn">write_sep_loop</a>&lt;T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a>&gt;(
     &amp;mut self,
     values: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.slice.html">[T]</a>,

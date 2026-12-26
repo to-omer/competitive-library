@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BIG_GEOM_BITS","BIG_GEOM_MAX_D","DIRECT_LIMIT","FAREY_MIN_QUERIES","SMALL_GEOM_BITS","SMALL_GEOM_MAX_D","SMALL_GEOM_P_LIMIT","UNKNOWN"],"enum":["Strategy"],"fn":["build_small_logs","extend_odd_scalar","reduce","reduced_log"],"mod":["farey_simd"],"struct":["FareyGeometry","FareyTable","FixedMul32","PrimeDiscreteLogarithm"]};

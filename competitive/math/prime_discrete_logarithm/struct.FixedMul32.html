@@ -1,0 +1,785 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `FixedMul32` struct in crate `competitive`."><title>FixedMul32 in competitive::math::prime_discrete_logarithm - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (6f5af70d5 2026-12-25)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc struct"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">FixedMul32</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Fixed<wbr>Mul32</a></h2><h3><a href="#fields">Fields</a></h3><ul class="block structfield"><li><a href="#structfield.factor" title="factor">factor</a></li><li><a href="#structfield.modulus" title="modulus">modulus</a></li><li><a href="#structfield.reciprocal" title="reciprocal">reciprocal</a></li></ul><h3><a href="#implementations">Associated Functions</a></h3><ul class="block method"><li><a href="#method.new" title="new">new</a></li></ul><h3><a href="#implementations">Methods</a></h3><ul class="block method"><li><a href="#method.mul" title="mul">mul</a></li></ul><h3><a href="#trait-implementations">Trait Implementations</a></h3><ul class="block trait-implementation"><li><a href="#impl-Clone-for-FixedMul32" title="Clone">Clone</a></li><li><a href="#impl-Copy-for-FixedMul32" title="Copy">Copy</a></li><li><a href="#impl-Debug-for-FixedMul32" title="Debug">Debug</a></li></ul><h3><a href="#synthetic-implementations">Auto Trait Implementations</a></h3><ul class="block synthetic-implementation"><li><a href="#impl-Forget-for-FixedMul32" title="Forget">Forget</a></li><li><a href="#impl-Freeze-for-FixedMul32" title="Freeze">Freeze</a></li><li><a href="#impl-Move-for-FixedMul32" title="Move">Move</a></li><li><a href="#impl-RefUnwindSafe-for-FixedMul32" title="RefUnwindSafe">RefUnwindSafe</a></li><li><a href="#impl-Send-for-FixedMul32" title="Send">Send</a></li><li><a href="#impl-Sync-for-FixedMul32" title="Sync">Sync</a></li><li><a href="#impl-Unpin-for-FixedMul32" title="Unpin">Unpin</a></li><li><a href="#impl-UnsafeUnpin-for-FixedMul32" title="UnsafeUnpin">UnsafeUnpin</a></li><li><a href="#impl-UnwindSafe-for-FixedMul32" title="UnwindSafe">UnwindSafe</a></li></ul><h3><a href="#blanket-implementations">Blanket Implementations</a></h3><ul class="block blanket-implementation"><li><a href="#impl-Any-for-T" title="Any">Any</a></li><li><a href="#impl-Borrow%3CT%3E-for-T" title="Borrow&#60;T&#62;">Borrow&#60;T&#62;</a></li><li><a href="#impl-BorrowMut%3CT%3E-for-T" title="BorrowMut&#60;T&#62;">BorrowMut&#60;T&#62;</a></li><li><a href="#impl-CloneToUninit-for-T" title="CloneToUninit">CloneToUninit</a></li><li><a href="#impl-From%3CT%3E-for-T" title="From&#60;T&#62;">From&#60;T&#62;</a></li><li><a href="#impl-Into%3CU%3E-for-T" title="Into&#60;U&#62;">Into&#60;U&#62;</a></li><li><a href="#impl-ToArrayVecScalar-for-T" title="ToArrayVecScalar">ToArrayVecScalar</a></li><li><a href="#impl-ToOwned-for-T" title="ToOwned">ToOwned</a></li><li><a href="#impl-TryFrom%3CU%3E-for-T" title="TryFrom&#60;U&#62;">TryFrom&#60;U&#62;</a></li><li><a href="#impl-TryInto%3CU%3E-for-T" title="TryInto&#60;U&#62;">TryInto&#60;U&#62;</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>prime_<wbr>discrete_<wbr>logarithm</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">prime_discrete_logarithm</a></div><h1>Struct <span class="struct">Fixed<wbr>Mul32</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/prime_discrete_logarithm.rs.html#112-116">Source</a> </span></div><pre class="rust item-decl"><code>struct FixedMul32 {
+    factor: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
+    modulus: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
+    reciprocal: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
+}</code></pre><h2 id="fields" class="fields section-header">Fields<a href="#fields" class="anchor">§</a></h2><span id="structfield.factor" class="structfield section-header"><a href="#structfield.factor" class="anchor field">§</a><code>factor: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></code></span><span id="structfield.modulus" class="structfield section-header"><a href="#structfield.modulus" class="anchor field">§</a><code>modulus: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></code></span><span id="structfield.reciprocal" class="structfield section-header"><a href="#structfield.reciprocal" class="anchor field">§</a><code>reciprocal: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></code></span><h2 id="implementations" class="section-header">Implementations<a href="#implementations" class="anchor">§</a></h2><div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-FixedMul32" class="impl"><a class="src rightside" href="../../../src/competitive/math/prime_discrete_logarithm.rs.html#118-140">Source</a><a href="#impl-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.new" class="method"><a class="src rightside" href="../../../src/competitive/math/prime_discrete_logarithm.rs.html#120-126">Source</a><h4 class="code-header">fn <a href="#method.new" class="fn">new</a>(factor: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, modulus: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; Self</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/math/prime_discrete_logarithm.rs.html#32&#34;,&#34;line 32&#34;],[[174,177],&#34;../../../src/competitive/math/prime_discrete_logarithm.rs.html#199-202&#34;,&#34;lines 199-202&#34;],[[200,200],&#34;../../../src/competitive/math/prime_discrete_logarithm.rs.html#225&#34;,&#34;line 225&#34;],[[233,233],&#34;../../../src/competitive/math/prime_discrete_logarithm.rs.html#258&#34;,&#34;line 258&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/prime_discrete_logarithm.rs (<a href="../../../src/competitive/math/prime_discrete_logarithm.rs.html#32">line 32</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>25</span>    <span class="kw">pub fn </span>new(p: u32, g: u32, expected_queries: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>26</span>        <span class="macro">assert!</span>((<span class="number">2</span>..<span class="number">1 </span>&lt;&lt; <span class="number">31</span>).contains(<span class="kw-2">&amp;</span>p), <span class="string">"p must satisfy 2 &lt;= p &lt; 2^31"</span>);
+<span data-nosnippet>27</span>        <span class="macro">assert!</span>(is_prime(u64::from(p)), <span class="string">"p must be prime"</span>);
+<span data-nosnippet>28</span>        <span class="macro">assert!</span>((<span class="number">1</span>..p).contains(<span class="kw-2">&amp;</span>g), <span class="string">"g must satisfy 1 &lt;= g &lt; p"</span>);
+<span data-nosnippet>29</span>        <span class="kw">if </span>p &lt;= DIRECT_LIMIT &amp;&amp; expected_queries &gt;= p <span class="kw">as </span>usize / <span class="number">4 </span>{
+<span data-nosnippet>30</span>            <span class="kw">let </span>m = p - <span class="number">1</span>;
+<span data-nosnippet>31</span>            <span class="kw">let </span><span class="kw-2">mut </span>table = <span class="macro">vec!</span>[<span class="number">0u32</span>; p <span class="kw">as </span>usize];
+<span data-nosnippet>32</span>            <span class="kw">let </span>step = <span class="highlight focus">FixedMul32::new</span>(g, p);
+<span data-nosnippet>33</span>            <span class="kw">let </span><span class="kw-2">mut </span>x = <span class="number">1u32</span>;
+<span data-nosnippet>34</span>            <span class="kw">for </span>e <span class="kw">in </span><span class="number">0</span>..m {
+<span data-nosnippet>35</span>                table[x <span class="kw">as </span>usize] = e;
+<span data-nosnippet>36</span>                x = step.mul(x);
+<span data-nosnippet>37</span>            }
+<span data-nosnippet>38</span>            <span class="kw">return </span><span class="self">Self </span>{
+<span data-nosnippet>39</span>                p,
+<span data-nosnippet>40</span>                strategy: Strategy::Direct(table),
+<span data-nosnippet>41</span>            };
+<span data-nosnippet>42</span>        }
+<span data-nosnippet>43</span>        <span class="kw">let </span>s = p.isqrt();
+<span data-nosnippet>44</span>        <span class="kw">let </span>small_logs = build_small_logs(p, g, s);
+<span data-nosnippet>45</span>        <span class="kw">if </span>expected_queries &gt;= FAREY_MIN_QUERIES {
+<span data-nosnippet>46</span>            <span class="kw">let </span>geom = <span class="kw">if </span>p &gt;= SMALL_GEOM_P_LIMIT {
+<span data-nosnippet>47</span>                FareyGeometry::big()
+<span data-nosnippet>48</span>            } <span class="kw">else </span>{
+<span data-nosnippet>49</span>                FareyGeometry::small()
+<span data-nosnippet>50</span>            };
+<span data-nosnippet>51</span>            <span class="kw">if </span>s &gt;= geom.order {
+<span data-nosnippet>52</span>                <span class="kw">let </span>farey = FareyTable::new(p, geom, <span class="kw-2">&amp;</span>small_logs);
+<span data-nosnippet>53</span>                <span class="kw">return </span><span class="self">Self </span>{
+<span data-nosnippet>54</span>                    p,
+<span data-nosnippet>55</span>                    strategy: Strategy::Farey(farey),
+<span data-nosnippet>56</span>                };
+<span data-nosnippet>57</span>            }
+<span data-nosnippet>58</span>        }
+<span data-nosnippet>59</span>        <span class="self">Self </span>{
+<span data-nosnippet>60</span>            p,
+<span data-nosnippet>61</span>            strategy: Strategy::Reduced { s, small_logs },
+<span data-nosnippet>62</span>        }
+<span data-nosnippet>63</span>    }
+<span data-nosnippet>64</span>
+<span data-nosnippet>65</span>    <span class="doccomment">/// Unique `x` in `0..p - 1` such that `g^x ≡ a (mod p)`, for `1 &lt;= a &lt; p`.
+<span data-nosnippet>66</span>    </span><span class="attr">#[inline]
+<span data-nosnippet>67</span>    </span><span class="kw">pub fn </span>log(<span class="kw-2">&amp;</span><span class="self">self</span>, a: u32) -&gt; u32 {
+<span data-nosnippet>68</span>        <span class="macro">assert!</span>((<span class="number">1</span>..<span class="self">self</span>.p).contains(<span class="kw-2">&amp;</span>a), <span class="string">"a must satisfy 1 &lt;= a &lt; p"</span>);
+<span data-nosnippet>69</span>        <span class="kw">match </span><span class="kw-2">&amp;</span><span class="self">self</span>.strategy {
+<span data-nosnippet>70</span>            Strategy::Direct(table) =&gt; table[a <span class="kw">as </span>usize],
+<span data-nosnippet>71</span>            Strategy::Reduced { s, small_logs } =&gt; reduced_log(a, <span class="self">self</span>.p, <span class="kw-2">*</span>s, small_logs),
+<span data-nosnippet>72</span>            Strategy::Farey(farey) =&gt; farey.log_scalar(a),
+<span data-nosnippet>73</span>        }
+<span data-nosnippet>74</span>    }
+<span data-nosnippet>75</span>
+<span data-nosnippet>76</span>    <span class="doccomment">/// Discrete logarithms of `values`, matching [`Self::log`] for each element.
+<span data-nosnippet>77</span>    </span><span class="kw">pub fn </span>log_batch(<span class="kw-2">&amp;</span><span class="self">self</span>, values: <span class="kw">impl </span>IntoIterator&lt;Item = u32&gt;) -&gt; Vec&lt;u32&gt; {
+<span data-nosnippet>78</span>        <span class="kw">match </span><span class="kw-2">&amp;</span><span class="self">self</span>.strategy {
+<span data-nosnippet>79</span>            Strategy::Direct(table) =&gt; {
+<span data-nosnippet>80</span>                <span class="kw">let </span>p = table.len() <span class="kw">as </span>u32;
+<span data-nosnippet>81</span>                values
+<span data-nosnippet>82</span>                    .into_iter()
+<span data-nosnippet>83</span>                    .map(|a| {
+<span data-nosnippet>84</span>                        <span class="macro">assert!</span>((<span class="number">1</span>..p).contains(<span class="kw-2">&amp;</span>a), <span class="string">"a must satisfy 1 &lt;= a &lt; p"</span>);
+<span data-nosnippet>85</span>                        table[a <span class="kw">as </span>usize]
+<span data-nosnippet>86</span>                    })
+<span data-nosnippet>87</span>                    .collect()
+<span data-nosnippet>88</span>            }
+<span data-nosnippet>89</span>            Strategy::Reduced { s, small_logs } =&gt; {
+<span data-nosnippet>90</span>                <span class="kw">let </span>(p, s) = (<span class="self">self</span>.p, <span class="kw-2">*</span>s);
+<span data-nosnippet>91</span>                values
+<span data-nosnippet>92</span>                    .into_iter()
+<span data-nosnippet>93</span>                    .map(|a| {
+<span data-nosnippet>94</span>                        <span class="macro">assert!</span>((<span class="number">1</span>..p).contains(<span class="kw-2">&amp;</span>a), <span class="string">"a must satisfy 1 &lt;= a &lt; p"</span>);
+<span data-nosnippet>95</span>                        reduced_log(a, p, s, small_logs)
+<span data-nosnippet>96</span>                    })
+<span data-nosnippet>97</span>                    .collect()
+<span data-nosnippet>98</span>            }
+<span data-nosnippet>99</span>            Strategy::Farey(farey) =&gt; farey.log_batch(values),
+<span data-nosnippet>100</span>        }
+<span data-nosnippet>101</span>    }
+<span data-nosnippet>102</span>}
+<span data-nosnippet>103</span>
+<span data-nosnippet>104</span><span class="attr">#[derive(Debug, Clone)]
+<span data-nosnippet>105</span></span><span class="kw">enum </span>Strategy {
+<span data-nosnippet>106</span>    Direct(Vec&lt;u32&gt;),
+<span data-nosnippet>107</span>    Reduced { s: u32, small_logs: Vec&lt;u32&gt; },
+<span data-nosnippet>108</span>    Farey(FareyTable),
+<span data-nosnippet>109</span>}
+<span data-nosnippet>110</span>
+<span data-nosnippet>111</span><span class="attr">#[derive(Clone, Copy, Debug)]
+<span data-nosnippet>112</span></span><span class="kw">struct </span>FixedMul32 {
+<span data-nosnippet>113</span>    factor: u32,
+<span data-nosnippet>114</span>    modulus: u32,
+<span data-nosnippet>115</span>    reciprocal: u32,
+<span data-nosnippet>116</span>}
+<span data-nosnippet>117</span>
+<span data-nosnippet>118</span><span class="kw">impl </span>FixedMul32 {
+<span data-nosnippet>119</span>    <span class="attr">#[inline]
+<span data-nosnippet>120</span>    </span><span class="kw">fn </span>new(factor: u32, modulus: u32) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>121</span>        <span class="self">Self </span>{
+<span data-nosnippet>122</span>            factor,
+<span data-nosnippet>123</span>            modulus,
+<span data-nosnippet>124</span>            reciprocal: (((factor <span class="kw">as </span>u64) &lt;&lt; <span class="number">32</span>) / modulus <span class="kw">as </span>u64) <span class="kw">as </span>u32,
+<span data-nosnippet>125</span>        }
+<span data-nosnippet>126</span>    }
+<span data-nosnippet>127</span>
+<span data-nosnippet>128</span>    <span class="attr">#[inline(always)]
+<span data-nosnippet>129</span>    </span><span class="kw">fn </span>mul(<span class="self">self</span>, x: u32) -&gt; u32 {
+<span data-nosnippet>130</span>        <span class="kw">let </span>q = ((x <span class="kw">as </span>u64 * <span class="self">self</span>.reciprocal <span class="kw">as </span>u64) &gt;&gt; <span class="number">32</span>) <span class="kw">as </span>u32;
+<span data-nosnippet>131</span>        <span class="kw">let </span>r = x
+<span data-nosnippet>132</span>            .wrapping_mul(<span class="self">self</span>.factor)
+<span data-nosnippet>133</span>            .wrapping_sub(q.wrapping_mul(<span class="self">self</span>.modulus));
+<span data-nosnippet>134</span>        <span class="kw">if </span>r &gt;= <span class="self">self</span>.modulus {
+<span data-nosnippet>135</span>            r - <span class="self">self</span>.modulus
+<span data-nosnippet>136</span>        } <span class="kw">else </span>{
+<span data-nosnippet>137</span>            r
+<span data-nosnippet>138</span>        }
+<span data-nosnippet>139</span>    }
+<span data-nosnippet>140</span>}
+<span data-nosnippet>141</span>
+<span data-nosnippet>142</span><span class="comment">// Rational reconstruction: returns (r, b) with r ≡ b * x (mod p) and 1 &lt;= r, |b| &lt;= s.
+<span data-nosnippet>143</span></span><span class="attr">#[inline]
+<span data-nosnippet>144</span></span><span class="kw">fn </span>reduce(x: u32, p: u32, s: u32) -&gt; (u32, i32) {
+<span data-nosnippet>145</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>r0, <span class="kw-2">mut </span>r1) = (p, x);
+<span data-nosnippet>146</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>b0, <span class="kw-2">mut </span>b1) = (<span class="number">0i32</span>, <span class="number">1i32</span>);
+<span data-nosnippet>147</span>    <span class="kw">while </span>r1 &gt; s {
+<span data-nosnippet>148</span>        <span class="kw">let </span>q = r0 / r1;
+<span data-nosnippet>149</span>        <span class="kw">let </span>r = r0 - q * r1;
+<span data-nosnippet>150</span>        <span class="kw">let </span>b = b0 - (q <span class="kw">as </span>i32) * b1;
+<span data-nosnippet>151</span>        r0 = r1;
+<span data-nosnippet>152</span>        r1 = r;
+<span data-nosnippet>153</span>        b0 = b1;
+<span data-nosnippet>154</span>        b1 = b;
+<span data-nosnippet>155</span>    }
+<span data-nosnippet>156</span>    (r1, b1)
+<span data-nosnippet>157</span>}
+<span data-nosnippet>158</span>
+<span data-nosnippet>159</span><span class="attr">#[inline]
+<span data-nosnippet>160</span></span><span class="kw">fn </span>reduced_log(x: u32, p: u32, s: u32, small_logs: <span class="kw-2">&amp;</span>[u32]) -&gt; u32 {
+<span data-nosnippet>161</span>    <span class="kw">let </span>m = p - <span class="number">1</span>;
+<span data-nosnippet>162</span>    <span class="kw">let </span>(a, b) = reduce(x, p, s);
+<span data-nosnippet>163</span>    <span class="kw">let </span><span class="kw-2">mut </span>ans = small_logs[a <span class="kw">as </span>usize].mod_sub(small_logs[b.unsigned_abs() <span class="kw">as </span>usize], m);
+<span data-nosnippet>164</span>    <span class="kw">if </span>b &lt; <span class="number">0 </span>{
+<span data-nosnippet>165</span>        ans = ans.mod_add(m / <span class="number">2</span>, m);
+<span data-nosnippet>166</span>    }
+<span data-nosnippet>167</span>    ans
+<span data-nosnippet>168</span>}
+<span data-nosnippet>169</span>
+<span data-nosnippet>170</span><span class="kw">fn </span>build_small_logs(p: u32, g: u32, s: u32) -&gt; Vec&lt;u32&gt; {
+<span data-nosnippet>171</span>    <span class="kw">const </span>MAX_SEEDS: usize = <span class="number">21</span>;
+<span data-nosnippet>172</span>    <span class="kw">let </span>m = p - <span class="number">1</span>;
+<span data-nosnippet>173</span>    <span class="kw">let </span>half = m / <span class="number">2</span>;
+<span data-nosnippet>174</span>    <span class="kw">let </span><span class="kw-2">mut </span>log = <span class="macro">vec!</span>[UNKNOWN; s <span class="kw">as </span>usize + <span class="number">1</span>];
+<span data-nosnippet>175</span>    log[<span class="number">1</span>] = <span class="number">0</span>;
+<span data-nosnippet>176</span>
+<span data-nosnippet>177</span>    <span class="kw">let </span>prime_list = PrimeList::new(s);
+<span data-nosnippet>178</span>    <span class="kw">let </span><span class="kw-2">mut </span>seed_primes = [<span class="number">0u32</span>; MAX_SEEDS];
+<span data-nosnippet>179</span>    <span class="kw">let </span><span class="kw-2">mut </span>seeds = <span class="number">0usize</span>;
+<span data-nosnippet>180</span>    <span class="kw">for </span>q <span class="kw">in </span>prime_list.primes().take_while(|<span class="kw-2">&amp;</span>q| q &lt;= <span class="number">73</span>) {
+<span data-nosnippet>181</span>        seed_primes[seeds] = q;
+<span data-nosnippet>182</span>        seeds += <span class="number">1</span>;
+<span data-nosnippet>183</span>    }
+<span data-nosnippet>184</span>    <span class="kw">let </span>direct = |x: u32| -&gt; u32 {
+<span data-nosnippet>185</span>        discrete_logarithm_prime_mod(u64::from(g), u64::from(x), u64::from(p))
+<span data-nosnippet>186</span>            .expect(<span class="string">"g must be a primitive root modulo p"</span>) <span class="kw">as </span>u32
+<span data-nosnippet>187</span>    };
+<span data-nosnippet>188</span>
+<span data-nosnippet>189</span>    <span class="kw">let </span><span class="kw-2">mut </span>step = <span class="number">8191 </span>% m;
+<span data-nosnippet>190</span>    <span class="kw">if </span>step == <span class="number">0 </span>{
+<span data-nosnippet>191</span>        step = <span class="number">1</span>;
+<span data-nosnippet>192</span>    }
+<span data-nosnippet>193</span>    <span class="kw">while </span>step.gcd(m) != <span class="number">1 </span>{
+<span data-nosnippet>194</span>        step += <span class="number">1</span>;
+<span data-nosnippet>195</span>        <span class="kw">if </span>step == m {
+<span data-nosnippet>196</span>            step = <span class="number">1</span>;
+<span data-nosnippet>197</span>        }
+<span data-nosnippet>198</span>    }
+<span data-nosnippet>199</span>    <span class="kw">let </span>next = <span class="highlight">FixedMul32::new</span>(
+<span data-nosnippet>200</span>        mod_pow(u64::from(g), u64::from(step), u64::from(p)) <span class="kw">as </span>u32,
+<span data-nosnippet>201</span>        p,
+<span data-nosnippet>202</span>    );
+<span data-nosnippet>203</span>    <span class="kw">if </span>g &lt;= s {
+<span data-nosnippet>204</span>        log[g <span class="kw">as </span>usize] = <span class="number">1</span>;
+<span data-nosnippet>205</span>    }
+<span data-nosnippet>206</span>
+<span data-nosnippet>207</span>    <span class="kw">let </span><span class="kw-2">mut </span>factor = <span class="macro">vec!</span>[<span class="number">0u8</span>; s <span class="kw">as </span>usize + <span class="number">1</span>];
+<span data-nosnippet>208</span>    factor[<span class="number">1</span>] = <span class="number">255</span>;
+<span data-nosnippet>209</span>    <span class="kw">for </span>(j, <span class="kw-2">&amp;</span>pj) <span class="kw">in </span>seed_primes[..seeds].iter().enumerate() {
+<span data-nosnippet>210</span>        <span class="kw">let </span>pj = pj <span class="kw">as </span>usize;
+<span data-nosnippet>211</span>        <span class="kw">let </span><span class="kw-2">mut </span>x = pj;
+<span data-nosnippet>212</span>        <span class="kw">while </span>x &lt;= s <span class="kw">as </span>usize {
+<span data-nosnippet>213</span>            <span class="kw">if </span>factor[x / pj] != <span class="number">0 </span>{
+<span data-nosnippet>214</span>                factor[x] = (j + <span class="number">1</span>) <span class="kw">as </span>u8;
+<span data-nosnippet>215</span>            }
+<span data-nosnippet>216</span>            x += pj;
+<span data-nosnippet>217</span>        }
+<span data-nosnippet>218</span>    }
+<span data-nosnippet>219</span>
+<span data-nosnippet>220</span>    <span class="kw">let </span><span class="kw-2">mut </span>rows = [[<span class="number">0u32</span>; MAX_SEEDS + <span class="number">1</span>]; MAX_SEEDS];
+<span data-nosnippet>221</span>    <span class="kw">let </span><span class="kw-2">mut </span>pivot = [<span class="bool-val">false</span>; MAX_SEEDS];
+<span data-nosnippet>222</span>    <span class="kw">let </span><span class="kw-2">mut </span>rank = <span class="number">0usize</span>;
+<span data-nosnippet>223</span>
+<span data-nosnippet>224</span>    <span class="kw">let </span>subtract = |a: <span class="kw-2">&amp;mut </span>[u32; MAX_SEEDS + <span class="number">1</span>], b: <span class="kw-2">&amp;</span>[u32; MAX_SEEDS + <span class="number">1</span>], c: u32| {
+<span data-nosnippet>225</span>        <span class="kw">let </span>scale = <span class="highlight">FixedMul32::new</span>(c, m);
+<span data-nosnippet>226</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..=seeds {
+<span data-nosnippet>227</span>            a[j] = a[j].mod_sub(scale.mul(b[j]), m);
+<span data-nosnippet>228</span>        }
+<span data-nosnippet>229</span>    };
+<span data-nosnippet>230</span>
+<span data-nosnippet>231</span>    <span class="kw">let </span><span class="kw-2">mut </span>add_relation = |<span class="kw-2">mut </span>a: u32, <span class="kw-2">mut </span>b: u32, rhs: u32| -&gt; bool {
+<span data-nosnippet>232</span>        <span class="kw">let </span><span class="kw-2">mut </span>row = [<span class="number">0u32</span>; MAX_SEEDS + <span class="number">1</span>];
+<span data-nosnippet>233</span>        <span class="kw">while </span>a &gt; <span class="number">1 </span>{
+<span data-nosnippet>234</span>            <span class="kw">let </span>j = factor[a <span class="kw">as </span>usize] <span class="kw">as </span>usize - <span class="number">1</span>;
+<span data-nosnippet>235</span>            row[j] += <span class="number">1</span>;
+<span data-nosnippet>236</span>            a /= seed_primes[j];
+<span data-nosnippet>237</span>        }
+<span data-nosnippet>238</span>        <span class="kw">while </span>b &gt; <span class="number">1 </span>{
+<span data-nosnippet>239</span>            <span class="kw">let </span>j = factor[b <span class="kw">as </span>usize] <span class="kw">as </span>usize - <span class="number">1</span>;
+<span data-nosnippet>240</span>            row[j] = <span class="kw">if </span>row[j] == <span class="number">0 </span>{ m - <span class="number">1 </span>} <span class="kw">else </span>{ row[j] - <span class="number">1 </span>};
+<span data-nosnippet>241</span>            b /= seed_primes[j];
+<span data-nosnippet>242</span>        }
+<span data-nosnippet>243</span>        row[seeds] = rhs;
+<span data-nosnippet>244</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..seeds {
+<span data-nosnippet>245</span>            <span class="kw">if </span>pivot[j] &amp;&amp; row[j] != <span class="number">0 </span>{
+<span data-nosnippet>246</span>                <span class="kw">let </span>coef = row[j];
+<span data-nosnippet>247</span>                subtract(<span class="kw-2">&amp;mut </span>row, <span class="kw-2">&amp;</span>rows[j], coef);
+<span data-nosnippet>248</span>            }
+<span data-nosnippet>249</span>        }
+<span data-nosnippet>250</span>        <span class="kw">let </span><span class="kw-2">mut </span>c = <span class="number">0</span>;
+<span data-nosnippet>251</span>        <span class="kw">while </span>c &lt; seeds &amp;&amp; (pivot[c] || row[c].gcd(m) != <span class="number">1</span>) {
+<span data-nosnippet>252</span>            c += <span class="number">1</span>;
+<span data-nosnippet>253</span>        }
+<span data-nosnippet>254</span>        <span class="kw">if </span>c == seeds {
+<span data-nosnippet>255</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>256</span>        }
+<span data-nosnippet>257</span>        <span class="kw">let </span>inv = row[c].mod_inv(m);
+<span data-nosnippet>258</span>        <span class="kw">let </span>scale = <span class="highlight">FixedMul32::new</span>(inv, m);
+<span data-nosnippet>259</span>        <span class="kw">for </span>z <span class="kw">in </span><span class="kw-2">&amp;mut </span>row[..=seeds] {
+<span data-nosnippet>260</span>            <span class="kw-2">*</span>z = scale.mul(<span class="kw-2">*</span>z);
+<span data-nosnippet>261</span>        }
+<span data-nosnippet>262</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..seeds {
+<span data-nosnippet>263</span>            <span class="kw">if </span>pivot[j] &amp;&amp; rows[j][c] != <span class="number">0 </span>{
+<span data-nosnippet>264</span>                <span class="kw">let </span>coef = rows[j][c];
+<span data-nosnippet>265</span>                subtract(<span class="kw-2">&amp;mut </span>rows[j], <span class="kw-2">&amp;</span>row, coef);
+<span data-nosnippet>266</span>            }
+<span data-nosnippet>267</span>        }
+<span data-nosnippet>268</span>        rows[c] = row;
+<span data-nosnippet>269</span>        pivot[c] = <span class="bool-val">true</span>;
+<span data-nosnippet>270</span>        <span class="bool-val">true
+<span data-nosnippet>271</span>    </span>};
+<span data-nosnippet>272</span>
+<span data-nosnippet>273</span>    <span class="kw">if </span>g &lt;= s &amp;&amp; factor[g <span class="kw">as </span>usize] != <span class="number">0 </span>&amp;&amp; add_relation(g, <span class="number">1</span>, <span class="number">1</span>) {
+<span data-nosnippet>274</span>        rank += <span class="number">1</span>;
+<span data-nosnippet>275</span>    }
+<span data-nosnippet>276</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>x, <span class="kw-2">mut </span>e) = (<span class="number">1u32</span>, <span class="number">0u32</span>);
+<span data-nosnippet>277</span>    <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">4096 </span>{
+<span data-nosnippet>278</span>        <span class="kw">if </span>rank == seeds {
+<span data-nosnippet>279</span>            <span class="kw">break</span>;
+<span data-nosnippet>280</span>        }
+<span data-nosnippet>281</span>        x = next.mul(x);
+<span data-nosnippet>282</span>        e = e.mod_add(step, m);
+<span data-nosnippet>283</span>        <span class="kw">let </span>(a, b) = reduce(x, p, s);
+<span data-nosnippet>284</span>        <span class="kw">let </span>abs_b = b.unsigned_abs();
+<span data-nosnippet>285</span>        <span class="kw">if </span>factor[a <span class="kw">as </span>usize] != <span class="number">0 </span>&amp;&amp; factor[abs_b <span class="kw">as </span>usize] != <span class="number">0 </span>{
+<span data-nosnippet>286</span>            <span class="kw">let </span>rhs = <span class="kw">if </span>b &lt; <span class="number">0 </span>{ e.mod_add(half, m) } <span class="kw">else </span>{ e };
+<span data-nosnippet>287</span>            <span class="kw">if </span>add_relation(a, abs_b, rhs) {
+<span data-nosnippet>288</span>                rank += <span class="number">1</span>;
+<span data-nosnippet>289</span>            }
+<span data-nosnippet>290</span>        }
+<span data-nosnippet>291</span>    }
+<span data-nosnippet>292</span>
+<span data-nosnippet>293</span>    <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..seeds {
+<span data-nosnippet>294</span>        <span class="kw">if </span>!pivot[j] {
+<span data-nosnippet>295</span>            log[seed_primes[j] <span class="kw">as </span>usize] = direct(seed_primes[j]);
+<span data-nosnippet>296</span>        }
+<span data-nosnippet>297</span>    }
+<span data-nosnippet>298</span>    <span class="kw">for </span>c <span class="kw">in </span><span class="number">0</span>..seeds {
+<span data-nosnippet>299</span>        <span class="kw">if </span>pivot[c] {
+<span data-nosnippet>300</span>            <span class="kw">let </span><span class="kw-2">mut </span>val = rows[c][seeds];
+<span data-nosnippet>301</span>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..seeds {
+<span data-nosnippet>302</span>                <span class="kw">if </span>!pivot[j] &amp;&amp; rows[c][j] != <span class="number">0 </span>{
+<span data-nosnippet>303</span>                    <span class="kw">let </span>prod =
+<span data-nosnippet>304</span>                        (rows[c][j] <span class="kw">as </span>u64 * log[seed_primes[j] <span class="kw">as </span>usize] <span class="kw">as </span>u64 % m <span class="kw">as </span>u64) <span class="kw">as </span>u32;
+<span data-nosnippet>305</span>                    val = val.mod_sub(prod, m);
+<span data-nosnippet>306</span>                }
+<span data-nosnippet>307</span>            }
+<span data-nosnippet>308</span>            log[seed_primes[c] <span class="kw">as </span>usize] = val;
+<span data-nosnippet>309</span>        }
+<span data-nosnippet>310</span>    }
+<span data-nosnippet>311</span>
+<span data-nosnippet>312</span>    <span class="kw">for </span>l <span class="kw">in </span>prime_list.primes() {
+<span data-nosnippet>313</span>        <span class="kw">if </span>log[l <span class="kw">as </span>usize] == UNKNOWN {
+<span data-nosnippet>314</span>            <span class="kw">let </span>first = (s + l) / l;
+<span data-nosnippet>315</span>            <span class="kw">for </span>t <span class="kw">in </span>first..first + <span class="number">8 </span>{
+<span data-nosnippet>316</span>                <span class="kw">if </span>t &gt; s || t <span class="kw">as </span>u64 * l <span class="kw">as </span>u64 &gt;= p <span class="kw">as </span>u64 {
+<span data-nosnippet>317</span>                    <span class="kw">break</span>;
+<span data-nosnippet>318</span>                }
+<span data-nosnippet>319</span>                <span class="kw">let </span>product = t * l;
+<span data-nosnippet>320</span>                <span class="kw">let </span>q = ((p <span class="kw">as </span>u64 + product <span class="kw">as </span>u64 / <span class="number">2</span>) / product <span class="kw">as </span>u64) <span class="kw">as </span>u32;
+<span data-nosnippet>321</span>                <span class="kw">let </span>r = p <span class="kw">as </span>i64 - q <span class="kw">as </span>i64 * product <span class="kw">as </span>i64;
+<span data-nosnippet>322</span>                <span class="kw">let </span>abs_r = r.unsigned_abs() <span class="kw">as </span>u32;
+<span data-nosnippet>323</span>                <span class="kw">if </span>q &gt; s
+<span data-nosnippet>324</span>                    || abs_r &gt; s
+<span data-nosnippet>325</span>                    || log[t <span class="kw">as </span>usize] == UNKNOWN
+<span data-nosnippet>326</span>                    || log[q <span class="kw">as </span>usize] == UNKNOWN
+<span data-nosnippet>327</span>                    || log[abs_r <span class="kw">as </span>usize] == UNKNOWN
+<span data-nosnippet>328</span>                {
+<span data-nosnippet>329</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>330</span>                }
+<span data-nosnippet>331</span>                <span class="kw">let </span><span class="kw-2">mut </span>val = log[abs_r <span class="kw">as </span>usize].mod_sub(log[q <span class="kw">as </span>usize], m);
+<span data-nosnippet>332</span>                val = val.mod_sub(log[t <span class="kw">as </span>usize], m);
+<span data-nosnippet>333</span>                <span class="kw">if </span>r &gt; <span class="number">0 </span>{
+<span data-nosnippet>334</span>                    val = val.mod_add(half, m);
+<span data-nosnippet>335</span>                }
+<span data-nosnippet>336</span>                log[l <span class="kw">as </span>usize] = val;
+<span data-nosnippet>337</span>                <span class="kw">break</span>;
+<span data-nosnippet>338</span>            }
+<span data-nosnippet>339</span>        }
+<span data-nosnippet>340</span>        <span class="kw">if </span>log[l <span class="kw">as </span>usize] == UNKNOWN {
+<span data-nosnippet>341</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>x, <span class="kw-2">mut </span>e) = (l, <span class="number">0u32</span>);
+<span data-nosnippet>342</span>            <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">1024 </span>{
+<span data-nosnippet>343</span>                x = next.mul(x);
+<span data-nosnippet>344</span>                e = e.mod_add(step, m);
+<span data-nosnippet>345</span>                <span class="kw">let </span>(a, b) = reduce(x, p, s);
+<span data-nosnippet>346</span>                <span class="kw">let </span>abs_b = b.unsigned_abs();
+<span data-nosnippet>347</span>                <span class="kw">if </span>log[a <span class="kw">as </span>usize] == UNKNOWN || log[abs_b <span class="kw">as </span>usize] == UNKNOWN {
+<span data-nosnippet>348</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>349</span>                }
+<span data-nosnippet>350</span>                <span class="kw">let </span><span class="kw-2">mut </span>z = <a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">log</a>[a <span class="kw">as </span>usize].mod_sub(log[abs_b <span class="kw">as </span>usize], m);
+<span data-nosnippet>351</span>                <span class="kw">if </span>b &lt; <span class="number">0 </span>{
+<span data-nosnippet>352</span>                    z = z.mod_add(half, m);
+<span data-nosnippet>353</span>                }
+<span data-nosnippet>354</span>                log[l <span class="kw">as </span>usize] = z.mod_sub(e, m);
+<span data-nosnippet>355</span>                <span class="kw">break</span>;
+<span data-nosnippet>356</span>            }
+<span data-nosnippet>357</span>        }
+<span data-nosnippet>358</span>        <span class="kw">if </span>log[l <span class="kw">as </span>usize] == UNKNOWN {
+<span data-nosnippet>359</span>            log[l <span class="kw">as </span>usize] = direct(l);
+<span data-nosnippet>360</span>        }
+<span data-nosnippet>361</span>        <span class="kw">let </span>log_l = log[l <span class="kw">as </span>usize];
+<span data-nosnippet>362</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">2</span>..=s / l {
+<span data-nosnippet>363</span>            <span class="kw">let </span>lj = log[j <span class="kw">as </span>usize];
+<span data-nosnippet>364</span>            <span class="kw">if </span>lj != UNKNOWN {
+<span data-nosnippet>365</span>                log[(j * l) <span class="kw">as </span>usize] = lj.mod_add(log_l, m);
+<span data-nosnippet>366</span>            }
+<span data-nosnippet>367</span>        }
+<span data-nosnippet>368</span>    }
+<span data-nosnippet>369</span>    log
+<span data-nosnippet>370</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.mul" class="method"><a class="src rightside" href="../../../src/competitive/math/prime_discrete_logarithm.rs.html#129-139">Source</a><h4 class="code-header">fn <a href="#method.mul" class="fn">mul</a>(self, x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/competitive/math/prime_discrete_logarithm.rs.html#36&#34;,&#34;line 36&#34;],[[202,202],&#34;../../../src/competitive/math/prime_discrete_logarithm.rs.html#227&#34;,&#34;line 227&#34;],[[235,235],&#34;../../../src/competitive/math/prime_discrete_logarithm.rs.html#260&#34;,&#34;line 260&#34;],[[256,256],&#34;../../../src/competitive/math/prime_discrete_logarithm.rs.html#281&#34;,&#34;line 281&#34;],[[318,318],&#34;../../../src/competitive/math/prime_discrete_logarithm.rs.html#343&#34;,&#34;line 343&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/prime_discrete_logarithm.rs (<a href="../../../src/competitive/math/prime_discrete_logarithm.rs.html#36">line 36</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>25</span>    <span class="kw">pub fn </span>new(p: u32, g: u32, expected_queries: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>26</span>        <span class="macro">assert!</span>((<span class="number">2</span>..<span class="number">1 </span>&lt;&lt; <span class="number">31</span>).contains(<span class="kw-2">&amp;</span>p), <span class="string">"p must satisfy 2 &lt;= p &lt; 2^31"</span>);
+<span data-nosnippet>27</span>        <span class="macro">assert!</span>(is_prime(u64::from(p)), <span class="string">"p must be prime"</span>);
+<span data-nosnippet>28</span>        <span class="macro">assert!</span>((<span class="number">1</span>..p).contains(<span class="kw-2">&amp;</span>g), <span class="string">"g must satisfy 1 &lt;= g &lt; p"</span>);
+<span data-nosnippet>29</span>        <span class="kw">if </span>p &lt;= DIRECT_LIMIT &amp;&amp; expected_queries &gt;= p <span class="kw">as </span>usize / <span class="number">4 </span>{
+<span data-nosnippet>30</span>            <span class="kw">let </span>m = p - <span class="number">1</span>;
+<span data-nosnippet>31</span>            <span class="kw">let </span><span class="kw-2">mut </span>table = <span class="macro">vec!</span>[<span class="number">0u32</span>; p <span class="kw">as </span>usize];
+<span data-nosnippet>32</span>            <span class="kw">let </span>step = FixedMul32::new(g, p);
+<span data-nosnippet>33</span>            <span class="kw">let </span><span class="kw-2">mut </span>x = <span class="number">1u32</span>;
+<span data-nosnippet>34</span>            <span class="kw">for </span>e <span class="kw">in </span><span class="number">0</span>..m {
+<span data-nosnippet>35</span>                table[x <span class="kw">as </span>usize] = e;
+<span data-nosnippet>36</span>                x = step.<span class="highlight focus">mul</span>(x);
+<span data-nosnippet>37</span>            }
+<span data-nosnippet>38</span>            <span class="kw">return </span><span class="self">Self </span>{
+<span data-nosnippet>39</span>                p,
+<span data-nosnippet>40</span>                strategy: Strategy::Direct(table),
+<span data-nosnippet>41</span>            };
+<span data-nosnippet>42</span>        }
+<span data-nosnippet>43</span>        <span class="kw">let </span>s = p.isqrt();
+<span data-nosnippet>44</span>        <span class="kw">let </span>small_logs = build_small_logs(p, g, s);
+<span data-nosnippet>45</span>        <span class="kw">if </span>expected_queries &gt;= FAREY_MIN_QUERIES {
+<span data-nosnippet>46</span>            <span class="kw">let </span>geom = <span class="kw">if </span>p &gt;= SMALL_GEOM_P_LIMIT {
+<span data-nosnippet>47</span>                FareyGeometry::big()
+<span data-nosnippet>48</span>            } <span class="kw">else </span>{
+<span data-nosnippet>49</span>                FareyGeometry::small()
+<span data-nosnippet>50</span>            };
+<span data-nosnippet>51</span>            <span class="kw">if </span>s &gt;= geom.order {
+<span data-nosnippet>52</span>                <span class="kw">let </span>farey = FareyTable::new(p, geom, <span class="kw-2">&amp;</span>small_logs);
+<span data-nosnippet>53</span>                <span class="kw">return </span><span class="self">Self </span>{
+<span data-nosnippet>54</span>                    p,
+<span data-nosnippet>55</span>                    strategy: Strategy::Farey(farey),
+<span data-nosnippet>56</span>                };
+<span data-nosnippet>57</span>            }
+<span data-nosnippet>58</span>        }
+<span data-nosnippet>59</span>        <span class="self">Self </span>{
+<span data-nosnippet>60</span>            p,
+<span data-nosnippet>61</span>            strategy: Strategy::Reduced { s, small_logs },
+<span data-nosnippet>62</span>        }
+<span data-nosnippet>63</span>    }
+<span data-nosnippet>64</span>
+<span data-nosnippet>65</span>    <span class="doccomment">/// Unique `x` in `0..p - 1` such that `g^x ≡ a (mod p)`, for `1 &lt;= a &lt; p`.
+<span data-nosnippet>66</span>    </span><span class="attr">#[inline]
+<span data-nosnippet>67</span>    </span><span class="kw">pub fn </span>log(<span class="kw-2">&amp;</span><span class="self">self</span>, a: u32) -&gt; u32 {
+<span data-nosnippet>68</span>        <span class="macro">assert!</span>((<span class="number">1</span>..<span class="self">self</span>.p).contains(<span class="kw-2">&amp;</span>a), <span class="string">"a must satisfy 1 &lt;= a &lt; p"</span>);
+<span data-nosnippet>69</span>        <span class="kw">match </span><span class="kw-2">&amp;</span><span class="self">self</span>.strategy {
+<span data-nosnippet>70</span>            Strategy::Direct(table) =&gt; table[a <span class="kw">as </span>usize],
+<span data-nosnippet>71</span>            Strategy::Reduced { s, small_logs } =&gt; reduced_log(a, <span class="self">self</span>.p, <span class="kw-2">*</span>s, small_logs),
+<span data-nosnippet>72</span>            Strategy::Farey(farey) =&gt; farey.log_scalar(a),
+<span data-nosnippet>73</span>        }
+<span data-nosnippet>74</span>    }
+<span data-nosnippet>75</span>
+<span data-nosnippet>76</span>    <span class="doccomment">/// Discrete logarithms of `values`, matching [`Self::log`] for each element.
+<span data-nosnippet>77</span>    </span><span class="kw">pub fn </span>log_batch(<span class="kw-2">&amp;</span><span class="self">self</span>, values: <span class="kw">impl </span>IntoIterator&lt;Item = u32&gt;) -&gt; Vec&lt;u32&gt; {
+<span data-nosnippet>78</span>        <span class="kw">match </span><span class="kw-2">&amp;</span><span class="self">self</span>.strategy {
+<span data-nosnippet>79</span>            Strategy::Direct(table) =&gt; {
+<span data-nosnippet>80</span>                <span class="kw">let </span>p = table.len() <span class="kw">as </span>u32;
+<span data-nosnippet>81</span>                values
+<span data-nosnippet>82</span>                    .into_iter()
+<span data-nosnippet>83</span>                    .map(|a| {
+<span data-nosnippet>84</span>                        <span class="macro">assert!</span>((<span class="number">1</span>..p).contains(<span class="kw-2">&amp;</span>a), <span class="string">"a must satisfy 1 &lt;= a &lt; p"</span>);
+<span data-nosnippet>85</span>                        table[a <span class="kw">as </span>usize]
+<span data-nosnippet>86</span>                    })
+<span data-nosnippet>87</span>                    .collect()
+<span data-nosnippet>88</span>            }
+<span data-nosnippet>89</span>            Strategy::Reduced { s, small_logs } =&gt; {
+<span data-nosnippet>90</span>                <span class="kw">let </span>(p, s) = (<span class="self">self</span>.p, <span class="kw-2">*</span>s);
+<span data-nosnippet>91</span>                values
+<span data-nosnippet>92</span>                    .into_iter()
+<span data-nosnippet>93</span>                    .map(|a| {
+<span data-nosnippet>94</span>                        <span class="macro">assert!</span>((<span class="number">1</span>..p).contains(<span class="kw-2">&amp;</span>a), <span class="string">"a must satisfy 1 &lt;= a &lt; p"</span>);
+<span data-nosnippet>95</span>                        reduced_log(a, p, s, small_logs)
+<span data-nosnippet>96</span>                    })
+<span data-nosnippet>97</span>                    .collect()
+<span data-nosnippet>98</span>            }
+<span data-nosnippet>99</span>            Strategy::Farey(farey) =&gt; farey.log_batch(values),
+<span data-nosnippet>100</span>        }
+<span data-nosnippet>101</span>    }
+<span data-nosnippet>102</span>}
+<span data-nosnippet>103</span>
+<span data-nosnippet>104</span><span class="attr">#[derive(Debug, Clone)]
+<span data-nosnippet>105</span></span><span class="kw">enum </span>Strategy {
+<span data-nosnippet>106</span>    Direct(Vec&lt;u32&gt;),
+<span data-nosnippet>107</span>    Reduced { s: u32, small_logs: Vec&lt;u32&gt; },
+<span data-nosnippet>108</span>    Farey(FareyTable),
+<span data-nosnippet>109</span>}
+<span data-nosnippet>110</span>
+<span data-nosnippet>111</span><span class="attr">#[derive(Clone, Copy, Debug)]
+<span data-nosnippet>112</span></span><span class="kw">struct </span>FixedMul32 {
+<span data-nosnippet>113</span>    factor: u32,
+<span data-nosnippet>114</span>    modulus: u32,
+<span data-nosnippet>115</span>    reciprocal: u32,
+<span data-nosnippet>116</span>}
+<span data-nosnippet>117</span>
+<span data-nosnippet>118</span><span class="kw">impl </span>FixedMul32 {
+<span data-nosnippet>119</span>    <span class="attr">#[inline]
+<span data-nosnippet>120</span>    </span><span class="kw">fn </span>new(factor: u32, modulus: u32) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>121</span>        <span class="self">Self </span>{
+<span data-nosnippet>122</span>            factor,
+<span data-nosnippet>123</span>            modulus,
+<span data-nosnippet>124</span>            reciprocal: (((factor <span class="kw">as </span>u64) &lt;&lt; <span class="number">32</span>) / modulus <span class="kw">as </span>u64) <span class="kw">as </span>u32,
+<span data-nosnippet>125</span>        }
+<span data-nosnippet>126</span>    }
+<span data-nosnippet>127</span>
+<span data-nosnippet>128</span>    <span class="attr">#[inline(always)]
+<span data-nosnippet>129</span>    </span><span class="kw">fn </span>mul(<span class="self">self</span>, x: u32) -&gt; u32 {
+<span data-nosnippet>130</span>        <span class="kw">let </span>q = ((x <span class="kw">as </span>u64 * <span class="self">self</span>.reciprocal <span class="kw">as </span>u64) &gt;&gt; <span class="number">32</span>) <span class="kw">as </span>u32;
+<span data-nosnippet>131</span>        <span class="kw">let </span>r = x
+<span data-nosnippet>132</span>            .wrapping_mul(<span class="self">self</span>.factor)
+<span data-nosnippet>133</span>            .wrapping_sub(q.wrapping_mul(<span class="self">self</span>.modulus));
+<span data-nosnippet>134</span>        <span class="kw">if </span>r &gt;= <span class="self">self</span>.modulus {
+<span data-nosnippet>135</span>            r - <span class="self">self</span>.modulus
+<span data-nosnippet>136</span>        } <span class="kw">else </span>{
+<span data-nosnippet>137</span>            r
+<span data-nosnippet>138</span>        }
+<span data-nosnippet>139</span>    }
+<span data-nosnippet>140</span>}
+<span data-nosnippet>141</span>
+<span data-nosnippet>142</span><span class="comment">// Rational reconstruction: returns (r, b) with r ≡ b * x (mod p) and 1 &lt;= r, |b| &lt;= s.
+<span data-nosnippet>143</span></span><span class="attr">#[inline]
+<span data-nosnippet>144</span></span><span class="kw">fn </span>reduce(x: u32, p: u32, s: u32) -&gt; (u32, i32) {
+<span data-nosnippet>145</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>r0, <span class="kw-2">mut </span>r1) = (p, x);
+<span data-nosnippet>146</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>b0, <span class="kw-2">mut </span>b1) = (<span class="number">0i32</span>, <span class="number">1i32</span>);
+<span data-nosnippet>147</span>    <span class="kw">while </span>r1 &gt; s {
+<span data-nosnippet>148</span>        <span class="kw">let </span>q = r0 / r1;
+<span data-nosnippet>149</span>        <span class="kw">let </span>r = r0 - q * r1;
+<span data-nosnippet>150</span>        <span class="kw">let </span>b = b0 - (q <span class="kw">as </span>i32) * b1;
+<span data-nosnippet>151</span>        r0 = r1;
+<span data-nosnippet>152</span>        r1 = r;
+<span data-nosnippet>153</span>        b0 = b1;
+<span data-nosnippet>154</span>        b1 = b;
+<span data-nosnippet>155</span>    }
+<span data-nosnippet>156</span>    (r1, b1)
+<span data-nosnippet>157</span>}
+<span data-nosnippet>158</span>
+<span data-nosnippet>159</span><span class="attr">#[inline]
+<span data-nosnippet>160</span></span><span class="kw">fn </span>reduced_log(x: u32, p: u32, s: u32, small_logs: <span class="kw-2">&amp;</span>[u32]) -&gt; u32 {
+<span data-nosnippet>161</span>    <span class="kw">let </span>m = p - <span class="number">1</span>;
+<span data-nosnippet>162</span>    <span class="kw">let </span>(a, b) = reduce(x, p, s);
+<span data-nosnippet>163</span>    <span class="kw">let </span><span class="kw-2">mut </span>ans = small_logs[a <span class="kw">as </span>usize].mod_sub(small_logs[b.unsigned_abs() <span class="kw">as </span>usize], m);
+<span data-nosnippet>164</span>    <span class="kw">if </span>b &lt; <span class="number">0 </span>{
+<span data-nosnippet>165</span>        ans = ans.mod_add(m / <span class="number">2</span>, m);
+<span data-nosnippet>166</span>    }
+<span data-nosnippet>167</span>    ans
+<span data-nosnippet>168</span>}
+<span data-nosnippet>169</span>
+<span data-nosnippet>170</span><span class="kw">fn </span>build_small_logs(p: u32, g: u32, s: u32) -&gt; Vec&lt;u32&gt; {
+<span data-nosnippet>171</span>    <span class="kw">const </span>MAX_SEEDS: usize = <span class="number">21</span>;
+<span data-nosnippet>172</span>    <span class="kw">let </span>m = p - <span class="number">1</span>;
+<span data-nosnippet>173</span>    <span class="kw">let </span>half = m / <span class="number">2</span>;
+<span data-nosnippet>174</span>    <span class="kw">let </span><span class="kw-2">mut </span>log = <span class="macro">vec!</span>[UNKNOWN; s <span class="kw">as </span>usize + <span class="number">1</span>];
+<span data-nosnippet>175</span>    log[<span class="number">1</span>] = <span class="number">0</span>;
+<span data-nosnippet>176</span>
+<span data-nosnippet>177</span>    <span class="kw">let </span>prime_list = PrimeList::new(s);
+<span data-nosnippet>178</span>    <span class="kw">let </span><span class="kw-2">mut </span>seed_primes = [<span class="number">0u32</span>; MAX_SEEDS];
+<span data-nosnippet>179</span>    <span class="kw">let </span><span class="kw-2">mut </span>seeds = <span class="number">0usize</span>;
+<span data-nosnippet>180</span>    <span class="kw">for </span>q <span class="kw">in </span>prime_list.primes().take_while(|<span class="kw-2">&amp;</span>q| q &lt;= <span class="number">73</span>) {
+<span data-nosnippet>181</span>        seed_primes[seeds] = q;
+<span data-nosnippet>182</span>        seeds += <span class="number">1</span>;
+<span data-nosnippet>183</span>    }
+<span data-nosnippet>184</span>    <span class="kw">let </span>direct = |x: u32| -&gt; u32 {
+<span data-nosnippet>185</span>        discrete_logarithm_prime_mod(u64::from(g), u64::from(x), u64::from(p))
+<span data-nosnippet>186</span>            .expect(<span class="string">"g must be a primitive root modulo p"</span>) <span class="kw">as </span>u32
+<span data-nosnippet>187</span>    };
+<span data-nosnippet>188</span>
+<span data-nosnippet>189</span>    <span class="kw">let </span><span class="kw-2">mut </span>step = <span class="number">8191 </span>% m;
+<span data-nosnippet>190</span>    <span class="kw">if </span>step == <span class="number">0 </span>{
+<span data-nosnippet>191</span>        step = <span class="number">1</span>;
+<span data-nosnippet>192</span>    }
+<span data-nosnippet>193</span>    <span class="kw">while </span>step.gcd(m) != <span class="number">1 </span>{
+<span data-nosnippet>194</span>        step += <span class="number">1</span>;
+<span data-nosnippet>195</span>        <span class="kw">if </span>step == m {
+<span data-nosnippet>196</span>            step = <span class="number">1</span>;
+<span data-nosnippet>197</span>        }
+<span data-nosnippet>198</span>    }
+<span data-nosnippet>199</span>    <span class="kw">let </span>next = FixedMul32::new(
+<span data-nosnippet>200</span>        mod_pow(u64::from(g), u64::from(step), u64::from(p)) <span class="kw">as </span>u32,
+<span data-nosnippet>201</span>        p,
+<span data-nosnippet>202</span>    );
+<span data-nosnippet>203</span>    <span class="kw">if </span>g &lt;= s {
+<span data-nosnippet>204</span>        log[g <span class="kw">as </span>usize] = <span class="number">1</span>;
+<span data-nosnippet>205</span>    }
+<span data-nosnippet>206</span>
+<span data-nosnippet>207</span>    <span class="kw">let </span><span class="kw-2">mut </span>factor = <span class="macro">vec!</span>[<span class="number">0u8</span>; s <span class="kw">as </span>usize + <span class="number">1</span>];
+<span data-nosnippet>208</span>    factor[<span class="number">1</span>] = <span class="number">255</span>;
+<span data-nosnippet>209</span>    <span class="kw">for </span>(j, <span class="kw-2">&amp;</span>pj) <span class="kw">in </span>seed_primes[..seeds].iter().enumerate() {
+<span data-nosnippet>210</span>        <span class="kw">let </span>pj = pj <span class="kw">as </span>usize;
+<span data-nosnippet>211</span>        <span class="kw">let </span><span class="kw-2">mut </span>x = pj;
+<span data-nosnippet>212</span>        <span class="kw">while </span>x &lt;= s <span class="kw">as </span>usize {
+<span data-nosnippet>213</span>            <span class="kw">if </span>factor[x / pj] != <span class="number">0 </span>{
+<span data-nosnippet>214</span>                factor[x] = (j + <span class="number">1</span>) <span class="kw">as </span>u8;
+<span data-nosnippet>215</span>            }
+<span data-nosnippet>216</span>            x += pj;
+<span data-nosnippet>217</span>        }
+<span data-nosnippet>218</span>    }
+<span data-nosnippet>219</span>
+<span data-nosnippet>220</span>    <span class="kw">let </span><span class="kw-2">mut </span>rows = [[<span class="number">0u32</span>; MAX_SEEDS + <span class="number">1</span>]; MAX_SEEDS];
+<span data-nosnippet>221</span>    <span class="kw">let </span><span class="kw-2">mut </span>pivot = [<span class="bool-val">false</span>; MAX_SEEDS];
+<span data-nosnippet>222</span>    <span class="kw">let </span><span class="kw-2">mut </span>rank = <span class="number">0usize</span>;
+<span data-nosnippet>223</span>
+<span data-nosnippet>224</span>    <span class="kw">let </span>subtract = |a: <span class="kw-2">&amp;mut </span>[u32; MAX_SEEDS + <span class="number">1</span>], b: <span class="kw-2">&amp;</span>[u32; MAX_SEEDS + <span class="number">1</span>], c: u32| {
+<span data-nosnippet>225</span>        <span class="kw">let </span>scale = FixedMul32::new(c, m);
+<span data-nosnippet>226</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..=seeds {
+<span data-nosnippet>227</span>            a[j] = a[j].mod_sub(scale.<span class="highlight">mul</span>(b[j]), m);
+<span data-nosnippet>228</span>        }
+<span data-nosnippet>229</span>    };
+<span data-nosnippet>230</span>
+<span data-nosnippet>231</span>    <span class="kw">let </span><span class="kw-2">mut </span>add_relation = |<span class="kw-2">mut </span>a: u32, <span class="kw-2">mut </span>b: u32, rhs: u32| -&gt; bool {
+<span data-nosnippet>232</span>        <span class="kw">let </span><span class="kw-2">mut </span>row = [<span class="number">0u32</span>; MAX_SEEDS + <span class="number">1</span>];
+<span data-nosnippet>233</span>        <span class="kw">while </span>a &gt; <span class="number">1 </span>{
+<span data-nosnippet>234</span>            <span class="kw">let </span>j = factor[a <span class="kw">as </span>usize] <span class="kw">as </span>usize - <span class="number">1</span>;
+<span data-nosnippet>235</span>            row[j] += <span class="number">1</span>;
+<span data-nosnippet>236</span>            a /= seed_primes[j];
+<span data-nosnippet>237</span>        }
+<span data-nosnippet>238</span>        <span class="kw">while </span>b &gt; <span class="number">1 </span>{
+<span data-nosnippet>239</span>            <span class="kw">let </span>j = factor[b <span class="kw">as </span>usize] <span class="kw">as </span>usize - <span class="number">1</span>;
+<span data-nosnippet>240</span>            row[j] = <span class="kw">if </span>row[j] == <span class="number">0 </span>{ m - <span class="number">1 </span>} <span class="kw">else </span>{ row[j] - <span class="number">1 </span>};
+<span data-nosnippet>241</span>            b /= seed_primes[j];
+<span data-nosnippet>242</span>        }
+<span data-nosnippet>243</span>        row[seeds] = rhs;
+<span data-nosnippet>244</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..seeds {
+<span data-nosnippet>245</span>            <span class="kw">if </span>pivot[j] &amp;&amp; row[j] != <span class="number">0 </span>{
+<span data-nosnippet>246</span>                <span class="kw">let </span>coef = row[j];
+<span data-nosnippet>247</span>                subtract(<span class="kw-2">&amp;mut </span>row, <span class="kw-2">&amp;</span>rows[j], coef);
+<span data-nosnippet>248</span>            }
+<span data-nosnippet>249</span>        }
+<span data-nosnippet>250</span>        <span class="kw">let </span><span class="kw-2">mut </span>c = <span class="number">0</span>;
+<span data-nosnippet>251</span>        <span class="kw">while </span>c &lt; seeds &amp;&amp; (pivot[c] || row[c].gcd(m) != <span class="number">1</span>) {
+<span data-nosnippet>252</span>            c += <span class="number">1</span>;
+<span data-nosnippet>253</span>        }
+<span data-nosnippet>254</span>        <span class="kw">if </span>c == seeds {
+<span data-nosnippet>255</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>256</span>        }
+<span data-nosnippet>257</span>        <span class="kw">let </span>inv = row[c].mod_inv(m);
+<span data-nosnippet>258</span>        <span class="kw">let </span>scale = FixedMul32::new(inv, m);
+<span data-nosnippet>259</span>        <span class="kw">for </span>z <span class="kw">in </span><span class="kw-2">&amp;mut </span>row[..=seeds] {
+<span data-nosnippet>260</span>            <span class="kw-2">*</span>z = scale.<span class="highlight">mul</span>(<span class="kw-2">*</span>z);
+<span data-nosnippet>261</span>        }
+<span data-nosnippet>262</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..seeds {
+<span data-nosnippet>263</span>            <span class="kw">if </span>pivot[j] &amp;&amp; rows[j][c] != <span class="number">0 </span>{
+<span data-nosnippet>264</span>                <span class="kw">let </span>coef = rows[j][c];
+<span data-nosnippet>265</span>                subtract(<span class="kw-2">&amp;mut </span>rows[j], <span class="kw-2">&amp;</span>row, coef);
+<span data-nosnippet>266</span>            }
+<span data-nosnippet>267</span>        }
+<span data-nosnippet>268</span>        rows[c] = row;
+<span data-nosnippet>269</span>        pivot[c] = <span class="bool-val">true</span>;
+<span data-nosnippet>270</span>        <span class="bool-val">true
+<span data-nosnippet>271</span>    </span>};
+<span data-nosnippet>272</span>
+<span data-nosnippet>273</span>    <span class="kw">if </span>g &lt;= s &amp;&amp; factor[g <span class="kw">as </span>usize] != <span class="number">0 </span>&amp;&amp; add_relation(g, <span class="number">1</span>, <span class="number">1</span>) {
+<span data-nosnippet>274</span>        rank += <span class="number">1</span>;
+<span data-nosnippet>275</span>    }
+<span data-nosnippet>276</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>x, <span class="kw-2">mut </span>e) = (<span class="number">1u32</span>, <span class="number">0u32</span>);
+<span data-nosnippet>277</span>    <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">4096 </span>{
+<span data-nosnippet>278</span>        <span class="kw">if </span>rank == seeds {
+<span data-nosnippet>279</span>            <span class="kw">break</span>;
+<span data-nosnippet>280</span>        }
+<span data-nosnippet>281</span>        x = next.<span class="highlight">mul</span>(x);
+<span data-nosnippet>282</span>        e = e.mod_add(step, m);
+<span data-nosnippet>283</span>        <span class="kw">let </span>(a, b) = reduce(x, p, s);
+<span data-nosnippet>284</span>        <span class="kw">let </span>abs_b = b.unsigned_abs();
+<span data-nosnippet>285</span>        <span class="kw">if </span>factor[a <span class="kw">as </span>usize] != <span class="number">0 </span>&amp;&amp; factor[abs_b <span class="kw">as </span>usize] != <span class="number">0 </span>{
+<span data-nosnippet>286</span>            <span class="kw">let </span>rhs = <span class="kw">if </span>b &lt; <span class="number">0 </span>{ e.mod_add(half, m) } <span class="kw">else </span>{ e };
+<span data-nosnippet>287</span>            <span class="kw">if </span>add_relation(a, abs_b, rhs) {
+<span data-nosnippet>288</span>                rank += <span class="number">1</span>;
+<span data-nosnippet>289</span>            }
+<span data-nosnippet>290</span>        }
+<span data-nosnippet>291</span>    }
+<span data-nosnippet>292</span>
+<span data-nosnippet>293</span>    <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..seeds {
+<span data-nosnippet>294</span>        <span class="kw">if </span>!pivot[j] {
+<span data-nosnippet>295</span>            log[seed_primes[j] <span class="kw">as </span>usize] = direct(seed_primes[j]);
+<span data-nosnippet>296</span>        }
+<span data-nosnippet>297</span>    }
+<span data-nosnippet>298</span>    <span class="kw">for </span>c <span class="kw">in </span><span class="number">0</span>..seeds {
+<span data-nosnippet>299</span>        <span class="kw">if </span>pivot[c] {
+<span data-nosnippet>300</span>            <span class="kw">let </span><span class="kw-2">mut </span>val = rows[c][seeds];
+<span data-nosnippet>301</span>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..seeds {
+<span data-nosnippet>302</span>                <span class="kw">if </span>!pivot[j] &amp;&amp; rows[c][j] != <span class="number">0 </span>{
+<span data-nosnippet>303</span>                    <span class="kw">let </span>prod =
+<span data-nosnippet>304</span>                        (rows[c][j] <span class="kw">as </span>u64 * log[seed_primes[j] <span class="kw">as </span>usize] <span class="kw">as </span>u64 % m <span class="kw">as </span>u64) <span class="kw">as </span>u32;
+<span data-nosnippet>305</span>                    val = val.mod_sub(prod, m);
+<span data-nosnippet>306</span>                }
+<span data-nosnippet>307</span>            }
+<span data-nosnippet>308</span>            log[seed_primes[c] <span class="kw">as </span>usize] = val;
+<span data-nosnippet>309</span>        }
+<span data-nosnippet>310</span>    }
+<span data-nosnippet>311</span>
+<span data-nosnippet>312</span>    <span class="kw">for </span>l <span class="kw">in </span>prime_list.primes() {
+<span data-nosnippet>313</span>        <span class="kw">if </span>log[l <span class="kw">as </span>usize] == UNKNOWN {
+<span data-nosnippet>314</span>            <span class="kw">let </span>first = (s + l) / l;
+<span data-nosnippet>315</span>            <span class="kw">for </span>t <span class="kw">in </span>first..first + <span class="number">8 </span>{
+<span data-nosnippet>316</span>                <span class="kw">if </span>t &gt; s || t <span class="kw">as </span>u64 * l <span class="kw">as </span>u64 &gt;= p <span class="kw">as </span>u64 {
+<span data-nosnippet>317</span>                    <span class="kw">break</span>;
+<span data-nosnippet>318</span>                }
+<span data-nosnippet>319</span>                <span class="kw">let </span>product = t * l;
+<span data-nosnippet>320</span>                <span class="kw">let </span>q = ((p <span class="kw">as </span>u64 + product <span class="kw">as </span>u64 / <span class="number">2</span>) / product <span class="kw">as </span>u64) <span class="kw">as </span>u32;
+<span data-nosnippet>321</span>                <span class="kw">let </span>r = p <span class="kw">as </span>i64 - q <span class="kw">as </span>i64 * product <span class="kw">as </span>i64;
+<span data-nosnippet>322</span>                <span class="kw">let </span>abs_r = r.unsigned_abs() <span class="kw">as </span>u32;
+<span data-nosnippet>323</span>                <span class="kw">if </span>q &gt; s
+<span data-nosnippet>324</span>                    || abs_r &gt; s
+<span data-nosnippet>325</span>                    || log[t <span class="kw">as </span>usize] == UNKNOWN
+<span data-nosnippet>326</span>                    || log[q <span class="kw">as </span>usize] == UNKNOWN
+<span data-nosnippet>327</span>                    || log[abs_r <span class="kw">as </span>usize] == UNKNOWN
+<span data-nosnippet>328</span>                {
+<span data-nosnippet>329</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>330</span>                }
+<span data-nosnippet>331</span>                <span class="kw">let </span><span class="kw-2">mut </span>val = log[abs_r <span class="kw">as </span>usize].mod_sub(log[q <span class="kw">as </span>usize], m);
+<span data-nosnippet>332</span>                val = val.mod_sub(log[t <span class="kw">as </span>usize], m);
+<span data-nosnippet>333</span>                <span class="kw">if </span>r &gt; <span class="number">0 </span>{
+<span data-nosnippet>334</span>                    val = val.mod_add(half, m);
+<span data-nosnippet>335</span>                }
+<span data-nosnippet>336</span>                log[l <span class="kw">as </span>usize] = val;
+<span data-nosnippet>337</span>                <span class="kw">break</span>;
+<span data-nosnippet>338</span>            }
+<span data-nosnippet>339</span>        }
+<span data-nosnippet>340</span>        <span class="kw">if </span>log[l <span class="kw">as </span>usize] == UNKNOWN {
+<span data-nosnippet>341</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>x, <span class="kw-2">mut </span>e) = (l, <span class="number">0u32</span>);
+<span data-nosnippet>342</span>            <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">1024 </span>{
+<span data-nosnippet>343</span>                x = next.<span class="highlight">mul</span>(x);
+<span data-nosnippet>344</span>                e = e.mod_add(step, m);
+<span data-nosnippet>345</span>                <span class="kw">let </span>(a, b) = reduce(x, p, s);
+<span data-nosnippet>346</span>                <span class="kw">let </span>abs_b = b.unsigned_abs();
+<span data-nosnippet>347</span>                <span class="kw">if </span>log[a <span class="kw">as </span>usize] == UNKNOWN || log[abs_b <span class="kw">as </span>usize] == UNKNOWN {
+<span data-nosnippet>348</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>349</span>                }
+<span data-nosnippet>350</span>                <span class="kw">let </span><span class="kw-2">mut </span>z = <a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">log</a>[a <span class="kw">as </span>usize].mod_sub(log[abs_b <span class="kw">as </span>usize], m);
+<span data-nosnippet>351</span>                <span class="kw">if </span>b &lt; <span class="number">0 </span>{
+<span data-nosnippet>352</span>                    z = z.mod_add(half, m);
+<span data-nosnippet>353</span>                }
+<span data-nosnippet>354</span>                log[l <span class="kw">as </span>usize] = z.mod_sub(e, m);
+<span data-nosnippet>355</span>                <span class="kw">break</span>;
+<span data-nosnippet>356</span>            }
+<span data-nosnippet>357</span>        }
+<span data-nosnippet>358</span>        <span class="kw">if </span>log[l <span class="kw">as </span>usize] == UNKNOWN {
+<span data-nosnippet>359</span>            log[l <span class="kw">as </span>usize] = direct(l);
+<span data-nosnippet>360</span>        }
+<span data-nosnippet>361</span>        <span class="kw">let </span>log_l = log[l <span class="kw">as </span>usize];
+<span data-nosnippet>362</span>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">2</span>..=s / l {
+<span data-nosnippet>363</span>            <span class="kw">let </span>lj = log[j <span class="kw">as </span>usize];
+<span data-nosnippet>364</span>            <span class="kw">if </span>lj != UNKNOWN {
+<span data-nosnippet>365</span>                log[(j * l) <span class="kw">as </span>usize] = lj.mod_add(log_l, m);
+<span data-nosnippet>366</span>            }
+<span data-nosnippet>367</span>        }
+<span data-nosnippet>368</span>    }
+<span data-nosnippet>369</span>    log
+<span data-nosnippet>370</span>}</code></pre></div></div></div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-FixedMul32" class="impl"><a class="src rightside" href="../../../src/competitive/math/prime_discrete_logarithm.rs.html#111">Source</a><a href="#impl-Clone-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/math/prime_discrete_logarithm.rs.html#111">Source</a><a href="#method.clone" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone" class="fn">clone</a>(&amp;self) -&gt; Self</h4></section></summary><div class='docblock'>Returns a duplicate of the value. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_from" class="method trait-impl"><span class="rightside"><span class="since" title="Stable since Rust version 1.0.0, const unstable">1.0.0 (const: <a href="https://github.com/rust-lang/rust/issues/142757" title="Tracking issue for const_clone">unstable</a>)</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#245-247">Source</a></span><a href="#method.clone_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from" class="fn">clone_from</a>(&amp;mut self, source: &amp;Self)</h4></section></summary><div class='docblock'>Performs copy-assignment from <code>source</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from">Read more</a></div></details></div></details><section id="impl-Copy-for-FixedMul32" class="impl"><a class="src rightside" href="../../../src/competitive/math/prime_discrete_logarithm.rs.html#111">Source</a><a href="#impl-Copy-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section><details class="toggle implementors-toggle" open><summary><section id="impl-Debug-for-FixedMul32" class="impl"><a class="src rightside" href="../../../src/competitive/math/prime_discrete_logarithm.rs.html#111">Source</a><a href="#impl-Debug-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html" title="trait core::fmt::Debug">Debug</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.fmt" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/math/prime_discrete_logarithm.rs.html#111">Source</a><a href="#method.fmt" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt" class="fn">fmt</a>(&amp;self, f: &amp;mut <a class="struct" href="https://doc.rust-lang.org/nightly/core/fmt/struct.Formatter.html" title="struct core::fmt::Formatter">Formatter</a>&lt;'_&gt;) -&gt; <a class="type" href="https://doc.rust-lang.org/nightly/core/fmt/type.Result.html" title="type core::fmt::Result">Result</a></h4></section></summary><div class='docblock'>Formats the value using the given formatter. <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt">Read more</a></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-FixedMul32" class="impl"><a href="#impl-Forget-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section><section id="impl-Freeze-for-FixedMul32" class="impl"><a href="#impl-Freeze-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section><section id="impl-Move-for-FixedMul32" class="impl"><a href="#impl-Move-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Move.html" title="trait core::marker::Move">Move</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section><section id="impl-RefUnwindSafe-for-FixedMul32" class="impl"><a href="#impl-RefUnwindSafe-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section><section id="impl-Send-for-FixedMul32" class="impl"><a href="#impl-Send-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Send.html" title="trait core::marker::Send">Send</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section><section id="impl-Sync-for-FixedMul32" class="impl"><a href="#impl-Sync-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sync.html" title="trait core::marker::Sync">Sync</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section><section id="impl-Unpin-for-FixedMul32" class="impl"><a href="#impl-Unpin-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Unpin.html" title="trait core::marker::Unpin">Unpin</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section><section id="impl-UnsafeUnpin-for-FixedMul32" class="impl"><a href="#impl-UnsafeUnpin-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.UnsafeUnpin.html" title="trait core::marker::UnsafeUnpin">UnsafeUnpin</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section><section id="impl-UnwindSafe-for-FixedMul32" class="impl"><a href="#impl-UnwindSafe-for-FixedMul32" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.UnwindSafe.html" title="trait core::panic::unwind_safe::UnwindSafe">UnwindSafe</a> for <a class="struct" href="struct.FixedMul32.html" title="struct competitive::math::prime_discrete_logarithm::FixedMul32">FixedMul32</a></h3></section></div><h2 id="blanket-implementations" class="section-header">Blanket Implementations<a href="#blanket-implementations" class="anchor">§</a></h2><div id="blanket-implementations-list"><details class="toggle implementors-toggle"><summary><section id="impl-Any-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/any.rs.html#142">Source</a><a href="#impl-Any-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/any/trait.Any.html" title="trait core::any::Any">Any</a> for T<div class="where">where
+    T: 'static + ?<a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.type_id" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/any.rs.html#143">Source</a><a href="#method.type_id" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/any/trait.Any.html#tymethod.type_id" class="fn">type_id</a>(&amp;self) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/core/any/struct.TypeId.html" title="struct core::any::TypeId">TypeId</a></h4></section></summary><div class='docblock'>Gets the <code>TypeId</code> of <code>self</code>. <a href="https://doc.rust-lang.org/nightly/core/any/trait.Any.html#tymethod.type_id">Read more</a></div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-Borrow%3CT%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#212">Source</a><a href="#impl-Borrow%3CT%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/borrow/trait.Borrow.html" title="trait core::borrow::Borrow">Borrow</a>&lt;T&gt; for T<div class="where">where
+    T: ?<a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.borrow" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#214">Source</a><a href="#method.borrow" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.Borrow.html#tymethod.borrow" class="fn">borrow</a>(&amp;self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;T</a></h4></section></summary><div class='docblock'>Immutably borrows from an owned value. <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.Borrow.html#tymethod.borrow">Read more</a></div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-BorrowMut%3CT%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#221">Source</a><a href="#impl-BorrowMut%3CT%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/borrow/trait.BorrowMut.html" title="trait core::borrow::BorrowMut">BorrowMut</a>&lt;T&gt; for T<div class="where">where
+    T: ?<a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Sized.html" title="trait core::marker::Sized">Sized</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.borrow_mut" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/borrow.rs.html#222">Source</a><a href="#method.borrow_mut" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.BorrowMut.html#tymethod.borrow_mut" class="fn">borrow_mut</a>(&amp;mut self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;mut T</a></h4></section></summary><div class='docblock'>Mutably borrows from an owned value. <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.BorrowMut.html#tymethod.borrow_mut">Read more</a></div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-CloneToUninit-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#648">Source</a><a href="#impl-CloneToUninit-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.CloneToUninit.html" title="trait core::clone::CloneToUninit">CloneToUninit</a> for T<div class="where">where
+    T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone_to_uninit" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#650">Source</a><a href="#method.clone_to_uninit" class="anchor">§</a><h4 class="code-header">unsafe fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.CloneToUninit.html#tymethod.clone_to_uninit" class="fn">clone_to_uninit</a>(&amp;self, dest: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*mut </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>)</h4></section></summary><span class="item-info"><div class="stab unstable"><span class="emoji">🔬</span><span>This is a nightly-only experimental API. (<code>clone_to_uninit</code>)</span></div></span><div class='docblock'>Performs copy-assignment from <code>self</code> to <code>dest</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.CloneToUninit.html#tymethod.clone_to_uninit">Read more</a></div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-From%3CT%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#787">Source</a><a href="#impl-From%3CT%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html" title="trait core::convert::From">From</a>&lt;T&gt; for T</h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.from" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#790">Source</a><a href="#method.from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html#tymethod.from" class="fn">from</a>(t: T) -&gt; T</h4></section></summary><div class="docblock"><p>Returns the argument unchanged.</p>
+</div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-Into%3CU%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#769-771">Source</a><a href="#impl-Into%3CU%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T, U&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;U&gt; for T<div class="where">where
+    U: <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html" title="trait core::convert::From">From</a>&lt;T&gt;,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.into" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#779">Source</a><a href="#method.into" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html#tymethod.into" class="fn">into</a>(self) -&gt; U</h4></section></summary><div class="docblock"><p>Calls <code>U::from(self)</code>.</p>
+<p>That is, this conversion is whatever the implementation of
+<code><a href="https://doc.rust-lang.org/nightly/core/convert/trait.From.html" title="trait core::convert::From">From</a>&lt;T&gt; for U</code> chooses to do.</p>
+</div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-ToArrayVecScalar-for-T" class="impl"><a class="src rightside" href="../../../src/competitive/math/array_vec.rs.html#20-24">Source</a><a href="#impl-ToArrayVecScalar-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="../array_vec/trait.ToArrayVecScalar.html" title="trait competitive::math::array_vec::ToArrayVecScalar">ToArrayVecScalar</a> for T</h3></section></summary><div class="impl-items"><section id="method.to_array_vec_scalar" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/math/array_vec.rs.html#21-23">Source</a><a href="#method.to_array_vec_scalar" class="anchor">§</a><h4 class="code-header">fn <a href="../array_vec/trait.ToArrayVecScalar.html#tymethod.to_array_vec_scalar" class="fn">to_array_vec_scalar</a>(self) -&gt; <a class="struct" href="../array_vec/struct.ArrayVecScalar.html" title="struct competitive::math::array_vec::ArrayVecScalar">ArrayVecScalar</a>&lt;T&gt;</h4></section></div></details><details class="toggle implementors-toggle"><summary><section id="impl-ToOwned-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/alloc/borrow.rs.html#72-74">Source</a><a href="#impl-ToOwned-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/alloc/borrow/trait.ToOwned.html" title="trait alloc::borrow::ToOwned">ToOwned</a> for T<div class="where">where
+    T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle" open><summary><section id="associatedtype.Owned" class="associatedtype trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/alloc/borrow.rs.html#76">Source</a><a href="#associatedtype.Owned" class="anchor">§</a><h4 class="code-header">type <a href="https://doc.rust-lang.org/nightly/alloc/borrow/trait.ToOwned.html#associatedtype.Owned" class="associatedtype">Owned</a> = T</h4></section></summary><div class='docblock'>The resulting type after obtaining ownership.</div></details><details class="toggle method-toggle" open><summary><section id="method.to_owned" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/alloc/borrow.rs.html#77">Source</a><a href="#method.to_owned" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/alloc/borrow/trait.ToOwned.html#tymethod.to_owned" class="fn">to_owned</a>(&amp;self) -&gt; T</h4></section></summary><div class='docblock'>Creates owned data from borrowed data, usually by cloning. <a href="https://doc.rust-lang.org/nightly/alloc/borrow/trait.ToOwned.html#tymethod.to_owned">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_into" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/alloc/borrow.rs.html#81">Source</a><a href="#method.clone_into" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/alloc/borrow/trait.ToOwned.html#method.clone_into" class="fn">clone_into</a>(&amp;self, target: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;mut T</a>)</h4></section></summary><div class='docblock'>Uses borrowed data to replace owned data, usually by cloning. <a href="https://doc.rust-lang.org/nightly/alloc/borrow/trait.ToOwned.html#method.clone_into">Read more</a></div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TryFrom%3CU%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#814-816">Source</a><a href="#impl-TryFrom%3CU%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T, U&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;U&gt; for T<div class="where">where
+    U: <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html" title="trait core::convert::Into">Into</a>&lt;T&gt;,</div></h3></section></summary><div class="impl-items"><details class="toggle" open><summary><section id="associatedtype.Error" class="associatedtype trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#818">Source</a><a href="#associatedtype.Error" class="anchor">§</a><h4 class="code-header">type <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#associatedtype.Error" class="associatedtype">Error</a> = <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.never.html">!</a></h4></section></summary><div class='docblock'>The type returned in the event of a conversion error.</div></details><details class="toggle method-toggle" open><summary><section id="method.try_from" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#821">Source</a><a href="#method.try_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#tymethod.try_from" class="fn">try_from</a>(value: U) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;T, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.never.html">!</a>&gt;</h4></section></summary><div class='docblock'>Performs the conversion.</div></details></div></details><details class="toggle implementors-toggle"><summary><section id="impl-TryInto%3CU%3E-for-T" class="impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#798-800">Source</a><a href="#impl-TryInto%3CU%3E-for-T" class="anchor">§</a><h3 class="code-header">impl&lt;T, U&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryInto.html" title="trait core::convert::TryInto">TryInto</a>&lt;U&gt; for T<div class="where">where
+    U: <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;T&gt;,</div></h3></section></summary><div class="impl-items"><details class="toggle" open><summary><section id="associatedtype.Error-1" class="associatedtype trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#802">Source</a><a href="#associatedtype.Error-1" class="anchor">§</a><h4 class="code-header">type <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryInto.html#associatedtype.Error" class="associatedtype">Error</a> = &lt;U as <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;T&gt;&gt;::<a class="associatedtype" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#associatedtype.Error" title="type core::convert::TryFrom::Error">Error</a></h4></section></summary><div class='docblock'>The type returned in the event of a conversion error.</div></details><details class="toggle method-toggle" open><summary><section id="method.try_into" class="method trait-impl"><a class="src rightside" href="https://doc.rust-lang.org/nightly/src/core/convert/mod.rs.html#805">Source</a><a href="#method.try_into" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/convert/trait.TryInto.html#tymethod.try_into" class="fn">try_into</a>(self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/result/enum.Result.html" title="enum core::result::Result">Result</a>&lt;U, &lt;U as <a class="trait" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html" title="trait core::convert::TryFrom">TryFrom</a>&lt;T&gt;&gt;::<a class="associatedtype" href="https://doc.rust-lang.org/nightly/core/convert/trait.TryFrom.html#associatedtype.Error" title="type core::convert::TryFrom::Error">Error</a>&gt;</h4></section></summary><div class='docblock'>Performs the conversion.</div></details></div></details></div></section></div></main></body></html>

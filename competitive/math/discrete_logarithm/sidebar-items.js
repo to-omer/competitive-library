@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["LOGS"],"fn":["discrete_logarithm","discrete_logarithm_prime_mod","discrete_logarithm_prime_power","pohlig_hellman","power","power_blocks","prime_field_log","prime_order_log"],"struct":["FactorBasePrime","IndexCalculus","LogCache"]};
+window.SIDEBAR_ITEMS = {"constant":["LOGS"],"fn":["discrete_logarithm","discrete_logarithm_prime_mod","discrete_logarithm_prime_power","pohlig_hellman","power","power_blocks","prime_field_log","prime_order_log"],"mod":["rho_simd"],"struct":["FactorBasePrime","IndexCalculus","LogCache"]};

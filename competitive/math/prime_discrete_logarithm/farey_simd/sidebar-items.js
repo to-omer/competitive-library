@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["answer_avx2","extend_odd_avx2"]};

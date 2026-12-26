@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["discrete_logarithm_fixed_mod","test_discrete_logarithm_fixed_mod"]};
