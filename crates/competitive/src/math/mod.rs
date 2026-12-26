@@ -122,6 +122,8 @@ pub use self::polynomial::*;
 pub use self::pow_prec::PowPrec;
 #[codesnip::entry("is_prime")]
 pub use self::primality::is_prime;
+#[codesnip::entry("PrimeDiscreteLogarithm")]
+pub use self::prime_discrete_logarithm::PrimeDiscreteLogarithm;
 #[codesnip::entry("prime_factors")]
 pub use self::prime_factors::{
     divisors, euler_phi, moebius, prime_factors, prime_factors_flatten, prime_factors_flatten_batch,
@@ -189,7 +191,9 @@ mod dirichlet_prefix_sums;
         "linear_congruence",
         "primitive_root",
         "PrimeList",
-        "Xorshift"
+        "Xorshift",
+        "avx_helper",
+        "montgomery_simd"
     )
 )]
 mod discrete_logarithm;
@@ -310,6 +314,19 @@ mod polynomial;
 mod pow_prec;
 #[codesnip::entry("is_prime")]
 mod primality;
+#[codesnip::entry(
+    "PrimeDiscreteLogarithm",
+    include(
+        "_huge_pages",
+        "discrete_logarithm",
+        "integer",
+        "is_prime",
+        "mod_pow",
+        "montgomery_simd",
+        "PrimeList"
+    )
+)]
+mod prime_discrete_logarithm;
 #[codesnip::entry("prime_factors", include("is_prime", "gcd", "Xorshift"))]
 mod prime_factors;
 #[codesnip::entry("PrimeList", include("BitVector"))]

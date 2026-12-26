@@ -2,6 +2,8 @@ use super::{
     BarrettReduction, PrimeList, Unsigned, Xorshift, gcd, prime_factors, primitive_root,
     solve_linear_congruence, solve_simultaneous_linear_congruence,
 };
+#[cfg(target_arch = "x86_64")]
+use super::{SimdBackend, montgomery_simd, simd_backend};
 use std::{cell::RefCell, collections::HashMap};
 
 /// Least nonnegative x such that a^x ≡ b (mod n), for n > 0.
@@ -154,7 +156,11 @@ fn prime_order_log<const LANES: usize>(
     if order > sqrt
         && let Some(digit) = LOGS.with_borrow_mut(|cache| {
             let entry = cache.entry(p).or_insert_with(|| LogCache {
-                remaining_searches: ((sqrt << 12) / order).isqrt(),
+                remaining_searches: if p < 1 << 31 {
+                    6
+                } else {
+                    ((sqrt << 12) / order).isqrt()
+                },
                 table: None,
             });
             if entry.remaining_searches > 0 {
@@ -166,6 +172,14 @@ fn prime_order_log<const LANES: usize>(
                 .get_or_insert_with(|| Box::new(IndexCalculus::new(p, order)));
             Some(ic.log(h).mod_mul(ic.log(g).mod_inv(order), order))
         })
+    {
+        return digit;
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    if p < 1 << 31
+        && order >= 1 << 15
+        && let Some(digit) = rho_simd::rho_dlog_simd(p as u32, order as u32, g as u32, h as u32)
     {
         return digit;
     }
@@ -237,6 +251,389 @@ fn discrete_logarithm_prime_power(a: u64, b: u64, p: u64, e: u32) -> Option<(u64
         m = next;
     }
     Some((x, period))
+}
+
+#[cfg(target_arch = "x86_64")]
+mod rho_simd {
+    use super::{SimdBackend, Unsigned, Xorshift, montgomery_simd, simd_backend};
+    use std::arch::x86_64::*;
+
+    const DP_BITS: u32 = 10;
+    const DP_TABLE_LEN: usize = 1 << DP_BITS;
+    const DP_MASK: usize = DP_TABLE_LEN - 1;
+    const DP_HASH_MUL: u32 = 0x9E37_79B1;
+
+    struct DpTable {
+        keys: [u32; DP_TABLE_LEN],
+        a: [u32; DP_TABLE_LEN],
+        b: [u32; DP_TABLE_LEN],
+        count: usize,
+    }
+
+    impl DpTable {
+        fn new() -> Self {
+            Self {
+                keys: [0; DP_TABLE_LEN],
+                a: [0; DP_TABLE_LEN],
+                b: [0; DP_TABLE_LEN],
+                count: 0,
+            }
+        }
+    }
+
+    #[derive(Clone, Copy)]
+    struct Mont32 {
+        p: u32,
+        r: u32,
+        one: u32,
+        r2: u32,
+    }
+
+    impl Mont32 {
+        #[inline]
+        fn new(p: u32) -> Self {
+            let mut inv = p;
+            for _ in 0..4 {
+                inv = inv.wrapping_mul(2u32.wrapping_sub(p.wrapping_mul(inv)));
+            }
+            let one = ((1u64 << 32) % p as u64) as u32;
+            let r2 = ((one as u64 * one as u64) % p as u64) as u32;
+            Self {
+                p,
+                r: inv.wrapping_neg(),
+                one,
+                r2,
+            }
+        }
+
+        #[inline(always)]
+        fn mul(self, a: u32, b: u32) -> u32 {
+            let t = a as u64 * b as u64;
+            let m = (t as u32).wrapping_mul(self.r);
+            let res = ((t + m as u64 * self.p as u64) >> 32) as u32;
+            if res >= self.p { res - self.p } else { res }
+        }
+
+        #[inline(always)]
+        fn to_mont(self, x: u32) -> u32 {
+            self.mul(x, self.r2)
+        }
+    }
+
+    struct RhoContext {
+        mont: Mont32,
+        q: u32,
+        hm: u32,
+        gp: [u32; 30],
+    }
+
+    impl RhoContext {
+        #[inline]
+        fn pow_g(&self, mut e: u32) -> u32 {
+            let mut r = self.mont.one;
+            let mut j = 0;
+            while e != 0 {
+                if e & 1 != 0 {
+                    r = self.mont.mul(r, self.gp[j]);
+                }
+                e >>= 1;
+                j += 1;
+            }
+            r
+        }
+    }
+
+    #[cold]
+    #[inline]
+    fn solve_collision(ctx: &RhoContext, a0: u32, b0: u32, a: u32, b: u32) -> Option<u32> {
+        let db = b0.mod_sub(b, ctx.q);
+        if db == 0 {
+            return None;
+        }
+        let d = a.mod_sub(a0, ctx.q).mod_mul(db.mod_inv(ctx.q), ctx.q);
+        (ctx.pow_g(d) == ctx.hm).then_some(d)
+    }
+
+    pub fn rho_dlog_simd(p: u32, q: u32, g: u32, h: u32) -> Option<u64> {
+        let mut dp = DpTable::new();
+        let mut rng = Xorshift::default();
+        match simd_backend() {
+            // SAFETY: AVX-512 support was verified by simd_backend().
+            SimdBackend::Avx512 => unsafe { rho_avx512(&mut dp, &mut rng, p, q, g, h) },
+            // SAFETY: AVX2 support was verified by simd_backend().
+            SimdBackend::Avx2 => unsafe { rho_avx2(&mut dp, &mut rng, p, q, g, h) },
+            SimdBackend::Scalar => None,
+        }
+    }
+
+    macro_rules! define_rho_kernel {
+        (
+            $fn_name:ident,
+            $feature:literal,
+            $lanes:literal,
+            $vecs:literal,
+            $set1:ident,
+            $load:ident,
+            $store:ident,
+            $add_mod:path,
+            $mont_mul:path,
+            $perm:ident,
+            $dp_lt_fn:ident,
+            $vpow_fn:ident
+        ) => {
+            #[target_feature(enable = $feature)]
+            fn $fn_name(
+                dp: &mut DpTable,
+                rng: &mut Xorshift,
+                p: u32,
+                q: u32,
+                g: u32,
+                h: u32,
+            ) -> Option<u64> {
+                const R: usize = $lanes;
+                const V: usize = $vecs;
+                const W: usize = R * V;
+
+                let mont = Mont32::new(p);
+                let gm = mont.to_mont(g);
+                let hm = mont.to_mont(h);
+                let nbits = (32 - q.leading_zeros()) as usize;
+                let mut gp = [0u32; 30];
+                gp[0] = gm;
+                for j in 1..nbits {
+                    gp[j] = mont.mul(gp[j - 1], gp[j - 1]);
+                }
+                let ctx = RhoContext { mont, q, hm, gp };
+
+                let vp = $set1(p as i32);
+                let vr = $set1(mont.r as i32);
+                let vq = $set1(q as i32);
+                let vone = $set1(mont.one as i32);
+                let vhm = $set1(hm as i32);
+
+                let mut alpha = [0u32; R];
+                for slot in &mut alpha {
+                    *slot = rng.rand(u64::from(q - 1)) as u32 + 1;
+                }
+                // SAFETY: alpha has R u32 elements matching the vector width.
+                let step_add = unsafe { $load(alpha.as_ptr().cast()) };
+                let step_mul = $mont_mul(
+                    $vpow_fn(step_add, &ctx.gp[..nbits], vone, vr, vp),
+                    vhm,
+                    vr,
+                    vp,
+                );
+
+                let c0 = rng.rand(u64::from(q)) as u32;
+                let s = rng.rand(u64::from(q - 1)) as u32 + 1;
+                let step = mont.mul(ctx.pow_g(s), hm);
+                if step == mont.one {
+                    return Some((q - s) as u64);
+                }
+                let mut cur_x = ctx.pow_g(c0);
+                let mut cur_a = c0;
+                let mut x0 = [0u32; R];
+                let mut a0 = [0u32; R];
+                for l in 0..R {
+                    x0[l] = cur_x;
+                    a0[l] = cur_a;
+                    cur_x = mont.mul(cur_x, step);
+                    cur_a = cur_a.mod_add(s, q);
+                }
+                let mut jump_x = step;
+                let mut jump_a = s;
+                for _ in 0..R.trailing_zeros() {
+                    jump_x = mont.mul(jump_x, jump_x);
+                    jump_a = jump_a.mod_add(jump_a, q);
+                }
+                let vjump_x = $set1(jump_x as i32);
+                let vjump_a = $set1(jump_a as i32);
+
+                // SAFETY: x0 and a0 each have R u32 elements matching the vector width.
+                let mut x = [unsafe { $load(x0.as_ptr().cast()) }; V];
+                let mut a = [unsafe { $load(a0.as_ptr().cast()) }; V];
+                for v in 1..V {
+                    x[v] = $mont_mul(x[v - 1], vjump_x, vr, vp);
+                    a[v] = $add_mod(a[v - 1], vjump_a, vq);
+                }
+
+                let sq = q.isqrt() + 1;
+                let mut dpbits = 1u32;
+                while (2u32 << dpbits) * W as u32 <= sq {
+                    dpbits += 1;
+                }
+                let thresh = (p >> dpbits).max(2);
+                let vthresh = $set1(thresh as i32);
+
+                let t_max = (24 * sq as u64 / W as u64 + 64 * (1u64 << dpbits)) as u32;
+
+                for t in 1..=t_max {
+                    let mut hit_all = 0u64;
+                    for v in 0..V {
+                        let m = $perm(step_mul, x[v]);
+                        let add = $perm(step_add, x[v]);
+                        x[v] = $mont_mul(x[v], m, vr, vp);
+                        a[v] = $add_mod(a[v], add, vq);
+                        hit_all |= ($dp_lt_fn(vthresh, x[v]) as u64) << (R * v);
+                    }
+                    if hit_all != 0 {
+                        let mut xs = [0u32; W];
+                        let mut exps = [0u32; W];
+                        for v in 0..V {
+                            // SAFETY: R * v + R <= W == xs.len() == exps.len().
+                            unsafe {
+                                $store(xs.as_mut_ptr().add(R * v).cast(), x[v]);
+                                $store(exps.as_mut_ptr().add(R * v).cast(), a[v]);
+                            }
+                        }
+                        while hit_all != 0 {
+                            let l = hit_all.trailing_zeros() as usize;
+                            hit_all &= hit_all - 1;
+                            let key = xs[l];
+                            let exp = exps[l];
+                            let b = t.wrapping_add(l as u32);
+                            let mut idx =
+                                (key.wrapping_mul(DP_HASH_MUL) >> (32 - DP_BITS)) as usize;
+                            while dp.keys[idx] != 0 && dp.keys[idx] != key {
+                                idx = (idx + 1) & DP_MASK;
+                            }
+                            if dp.keys[idx] == 0 {
+                                dp.count += 1;
+                                if dp.count > DP_TABLE_LEN * 3 / 4 {
+                                    return None;
+                                }
+                                dp.keys[idx] = key;
+                                dp.a[idx] = exp;
+                                dp.b[idx] = b;
+                            } else if let Some(d) =
+                                solve_collision(&ctx, dp.a[idx], dp.b[idx], exp, b)
+                            {
+                                return Some(d as u64);
+                            }
+                        }
+                    }
+                }
+                None
+            }
+        };
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx2")]
+    fn select_bit_avx2(e: __m256i, bit: usize, vone: __m256i, val: u32) -> __m256i {
+        let sel = _mm256_castsi256_ps(_mm256_sllv_epi32(e, _mm256_set1_epi32(31 - bit as i32)));
+        _mm256_castps_si256(_mm256_blendv_ps(
+            _mm256_castsi256_ps(vone),
+            _mm256_castsi256_ps(_mm256_set1_epi32(val as i32)),
+            sel,
+        ))
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
+    fn select_bit_avx512(e: __m512i, bit: usize, vone: __m512i, val: u32) -> __m512i {
+        let mask = _mm512_test_epi32_mask(e, _mm512_set1_epi32(1i32 << bit));
+        _mm512_mask_blend_epi32(mask, vone, _mm512_set1_epi32(val as i32))
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx2")]
+    fn perm_avx2(tbl: __m256i, idx: __m256i) -> __m256i {
+        _mm256_permutevar8x32_epi32(tbl, idx)
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx2")]
+    fn dp_lt_avx2(vthresh: __m256i, x: __m256i) -> u32 {
+        _mm256_movemask_ps(_mm256_castsi256_ps(_mm256_cmpgt_epi32(vthresh, x))) as u32
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
+    fn perm_avx512(tbl: __m512i, idx: __m512i) -> __m512i {
+        _mm512_permutexvar_epi32(idx, tbl)
+    }
+
+    #[inline]
+    #[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
+    fn dp_lt_avx512(vthresh: __m512i, x: __m512i) -> u32 {
+        _mm512_cmpgt_epi32_mask(vthresh, x) as u32
+    }
+
+    macro_rules! define_vpow {
+        ($fn_name:ident, $feature:literal, $reg:ty, $mont_mul:path, $select_fn:ident) => {
+            #[inline]
+            #[target_feature(enable = $feature)]
+            fn $fn_name(e: $reg, gp: &[u32], vone: $reg, vr: $reg, vp: $reg) -> $reg {
+                let n = gp.len();
+                let (m1, m2) = (n / 3, (2 * n) / 3);
+                let (mut acc0, mut acc1, mut acc2) = (vone, vone, vone);
+                let len = (n - m2).max(m2 - m1).max(m1);
+                for k in 0..len {
+                    if k < m1 {
+                        let f = $select_fn(e, k, vone, gp[k]);
+                        acc0 = $mont_mul(acc0, f, vr, vp);
+                    }
+                    if m1 + k < m2 {
+                        let j = m1 + k;
+                        let f = $select_fn(e, j, vone, gp[j]);
+                        acc1 = $mont_mul(acc1, f, vr, vp);
+                    }
+                    if m2 + k < n {
+                        let j = m2 + k;
+                        let f = $select_fn(e, j, vone, gp[j]);
+                        acc2 = $mont_mul(acc2, f, vr, vp);
+                    }
+                }
+                $mont_mul($mont_mul(acc0, acc1, vr, vp), acc2, vr, vp)
+            }
+        };
+    }
+
+    define_vpow!(
+        vpow_avx2,
+        "avx2",
+        __m256i,
+        montgomery_simd::montgomery_mul_256_canon,
+        select_bit_avx2
+    );
+    define_vpow!(
+        vpow_avx512,
+        "avx512f,avx512dq,avx512cd,avx512bw,avx512vl",
+        __m512i,
+        montgomery_simd::montgomery_mul_512_canon,
+        select_bit_avx512
+    );
+
+    define_rho_kernel!(
+        rho_avx2,
+        "avx2",
+        8,
+        4,
+        _mm256_set1_epi32,
+        _mm256_loadu_si256,
+        _mm256_storeu_si256,
+        montgomery_simd::add_mod_256,
+        montgomery_simd::montgomery_mul_256_canon,
+        perm_avx2,
+        dp_lt_avx2,
+        vpow_avx2
+    );
+
+    define_rho_kernel!(
+        rho_avx512,
+        "avx512f,avx512dq,avx512cd,avx512bw,avx512vl",
+        16,
+        4,
+        _mm512_set1_epi32,
+        _mm512_loadu_si512,
+        _mm512_storeu_si512,
+        montgomery_simd::add_mod_512,
+        montgomery_simd::montgomery_mul_512_canon,
+        perm_avx512,
+        dp_lt_avx512,
+        vpow_avx512
+    );
 }
 
 #[derive(Debug)]
@@ -484,6 +881,29 @@ mod tests {
                 check(a, b, p, l, i >= Q - 20);
             }
         }
+        // The largest prime factor of p - 1 is 2, just below and above 2^15, 100_193,
+        // (p - 1) / 2 and 331.
+        for &p in &[
+            65_537,
+            327_491,
+            65_543,
+            3_606_949,
+            2_147_483_579,
+            2_147_483_647,
+        ] {
+            let g = primitive_root(p);
+            for _ in 0..8 {
+                let x = rng.random(0..p - 1);
+                let b = pow(g, x, p);
+                assert_eq!(discrete_logarithm_prime_mod(g, b, p), Some(x));
+            }
+            let a = pow(g, 2, p);
+            let x = rng.random(0..(p - 1) / 2);
+            let b = pow(a, x, p);
+            assert_eq!(discrete_logarithm_prime_mod(a, b, p), Some(x));
+            let unsolvable = pow(g, 2 * x + 1, p);
+            assert_eq!(discrete_logarithm_prime_mod(a, unsolvable, p), None);
+        }
     }
 
     #[test]
@@ -652,6 +1072,43 @@ mod tests {
             let l = discrete_logarithm(a, b, n);
             assert!(l.is_some(), "constructed reachable target");
             check(a, b, n, l, false);
+        }
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn test_rho_dlog_simd() {
+        let mut rng = Xorshift::default();
+        // Primes with prime factor q >= 2^15 of p - 1, including primes near 2^31.
+        let cases: &[(u32, u32)] = &[
+            (65_543, 32_771),
+            (999_999_503, 499_999_751),
+            (2_147_483_563, 81_031),
+            (2_147_483_629, 59_652_323),
+            (2_147_483_579, 1_073_741_789),
+        ];
+        if simd_backend() == SimdBackend::Scalar {
+            return;
+        }
+        for &(p, q) in cases {
+            let root = primitive_root(u64::from(p));
+            let g = pow(root, u64::from((p - 1) / q), u64::from(p)) as u32;
+            assert_ne!(g, 1);
+            assert_eq!(pow(u64::from(g), u64::from(q), u64::from(p)), 1);
+            for x in [
+                1,
+                q - 1,
+                rng.random(1..q),
+                rng.random(1..q),
+                rng.random(1..q),
+            ] {
+                let h = pow(u64::from(g), u64::from(x), u64::from(p)) as u32;
+                assert_eq!(
+                    rho_simd::rho_dlog_simd(p, q, g, h),
+                    Some(u64::from(x)),
+                    "p={p} q={q} g={g} h={h}"
+                );
+            }
         }
     }
 }
