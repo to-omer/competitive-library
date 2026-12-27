@@ -4,7 +4,7 @@
 use crate::tools::{SimdBackend, simd_backend};
 use crate::{
     algebra::{
-        AbelianGroup, AddMulOperation, AdditiveOperation, Associative, DotProduct, Field,
+        AbelianGroup, AddMulOperation, AdditiveOperation, Associative, DotProduct, Field, Group,
         Invertible, Magma, Monoid, Ring, SemiRing, Unital,
     },
     algorithm::{BitDpExt, SliceSortExt},
@@ -17,7 +17,7 @@ use crate::{
         DecimalField, MarkedScan, PartialIgnoredOrd, Scan, ScanSource, advise_huge_pages,
         prefetch_block,
     },
-    tree::{Cluster, StaticTopTree, StaticTopTreeDp, XorLinkedRootedTree},
+    tree::{Cluster, LevelAncestor, StaticTopTree, StaticTopTreeDp, XorLinkedRootedTree},
 };
 
 #[codesnip::entry("AdjacencyListGraph")]
@@ -40,6 +40,8 @@ pub use self::dynamic_star_minimum_cut::DynamicStarMinimumCut;
 pub use self::edge_list::*;
 #[codesnip::entry("EdgeListGraphScanner")]
 pub use self::edge_list_scanner::*;
+#[codesnip::entry("FunctionalGraph")]
+pub use self::functional_graph::FunctionalGraph;
 #[codesnip::entry("GeneralMatching")]
 pub use self::general_matching::GeneralMatching;
 #[codesnip::entry("GeneralWeightedMatching")]
@@ -131,6 +133,17 @@ mod eulerian_trail;
     include("EdgeListGraph", "FibonacciHash", "UnionFind")
 )]
 mod extreme_set_tree;
+#[codesnip::entry(
+    "FunctionalGraph",
+    include(
+        "algebra",
+        "TupleOperation",
+        "SparseGraph",
+        "LevelAncestor",
+        "_huge_pages"
+    )
+)]
+mod functional_graph;
 #[codesnip::entry("GeneralMatching")]
 mod general_matching;
 #[codesnip::entry("GeneralWeightedMatching", include("GeneralMatching"))]

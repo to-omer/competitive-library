@@ -1,19 +1,16 @@
 //! algorithm
 
-use crate::algebra::{Field, Group, Invertible, Magma, Monoid, Unital};
+use crate::algebra::{Field, Invertible, Magma, Monoid, Unital};
 use crate::data_structure::{
     BitSet, FibonacciHasheru64, RankSelectBitSet, RankSelectDictionaries, UnionFind, UnionFindBase,
     union_find,
 };
-use crate::graph::{
-    Graph, Neighbor, TopologicalSortExt, UndirectedSparseGraph, UsizeGraph, VertexMap,
-};
+use crate::graph::{Graph, Neighbor, TopologicalSortExt, UsizeGraph, VertexMap};
 use crate::math::{Convolve998244353, ConvolveSteps, Matrix};
 use crate::num::{
     Dyadic, MInt, MIntBase, One, RangeBoundsExt, URational, Unsigned, Zero, montgomery,
 };
 use crate::tools::{RandomSpec, SerdeByteStr, Xorshift, prefetch_block};
-use crate::tree::LevelAncestor;
 
 #[codesnip::entry("automata_learning")]
 pub use self::automata_learning::*;
@@ -32,7 +29,7 @@ pub use self::combinations::SliceCombinationsExt;
 #[codesnip::entry("ConvexHullTrick")]
 pub use self::convex_hull_trick::ConvexHullTrick;
 #[codesnip::entry("Doubling")]
-pub use self::doubling::{Doubling, FunctionalGraphDoubling};
+pub use self::doubling::Doubling;
 #[codesnip::entry("dyadic_ranges")]
 pub use self::dyadic_ranges::dyadic_ranges;
 #[codesnip::entry("esper")]
@@ -98,7 +95,7 @@ mod chromatic_number;
 mod combinations;
 #[codesnip::entry("ConvexHullTrick")]
 mod convex_hull_trick;
-#[codesnip::entry("Doubling", include("LevelAncestor", "SparseGraph", "algebra"))]
+#[codesnip::entry("Doubling", include("algebra"))]
 mod doubling;
 #[codesnip::entry("dyadic_ranges")]
 mod dyadic_ranges;
