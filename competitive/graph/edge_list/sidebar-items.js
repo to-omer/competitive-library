@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["EdgeListGraph","EdgeListGraphScanner"]};
+window.SIDEBAR_ITEMS = {"enum":["DirectedEdge","UndirectedEdge"],"struct":["EdgeListGraph"],"type":["DirectedEdgeListGraph","UndirectedEdgeListGraph"]};

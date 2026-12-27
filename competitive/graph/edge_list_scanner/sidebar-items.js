@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["EdgeListGraphScanner"],"type":["DirectedEdgeListGraphScanner","Marker","UndirectedEdgeListGraphScanner"]};

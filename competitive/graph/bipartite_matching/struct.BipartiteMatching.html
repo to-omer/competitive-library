@@ -88,98 +88,14 @@
 <span data-nosnippet>29</span>            bm.add_edge(l, r);
 <span data-nosnippet>30</span>        }
 <span data-nosnippet>31</span>        bm
-<span data-nosnippet>32</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[22,22],&#34;../../../src/competitive/graph/regular_bipartite_edge_coloring.rs.html#26&#34;,&#34;line 26&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/regular_bipartite_edge_coloring.rs (<a href="../../../src/competitive/graph/regular_bipartite_edge_coloring.rs.html#26">line 26</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>4</span><span class="kw">pub fn </span>regular_bipartite_edge_coloring(
-<span data-nosnippet>5</span>    size: usize,
-<span data-nosnippet>6</span>    edges: <span class="kw-2">&amp;</span>[(usize, usize)],
-<span data-nosnippet>7</span>) -&gt; <span class="prelude-ty">Option</span>&lt;Vec&lt;usize&gt;&gt; {
-<span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>left_degree = <span class="macro">vec!</span>[<span class="number">0</span>; size];
-<span data-nosnippet>9</span>    <span class="kw">let </span><span class="kw-2">mut </span>right_degree = <span class="macro">vec!</span>[<span class="number">0</span>; size];
-<span data-nosnippet>10</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>(l, r) <span class="kw">in </span>edges {
-<span data-nosnippet>11</span>        left_degree[l] += <span class="number">1</span>;
-<span data-nosnippet>12</span>        right_degree[r] += <span class="number">1</span>;
-<span data-nosnippet>13</span>    }
-<span data-nosnippet>14</span>    <span class="kw">let </span>degree = left_degree.first().copied().unwrap_or(<span class="number">0</span>);
-<span data-nosnippet>15</span>    <span class="kw">if </span>left_degree
-<span data-nosnippet>16</span>        .iter()
-<span data-nosnippet>17</span>        .chain(<span class="kw-2">&amp;</span>right_degree)
-<span data-nosnippet>18</span>        .any(|<span class="kw-2">&amp;</span>d| d != degree)
-<span data-nosnippet>19</span>    {
-<span data-nosnippet>20</span>        <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>21</span>    }
-<span data-nosnippet>22</span>    <span class="kw">let </span><span class="kw-2">mut </span>colors = <span class="macro">vec!</span>[!<span class="number">0</span>; edges.len()];
-<span data-nosnippet>23</span>    <span class="kw">let </span><span class="kw-2">mut </span>remaining: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..edges.len()).collect();
-<span data-nosnippet>24</span>    <span class="kw">let </span><span class="kw-2">mut </span>selected = <span class="macro">vec!</span>[!<span class="number">0</span>; size];
-<span data-nosnippet>25</span>    <span class="kw">for </span>color <span class="kw">in </span><span class="number">0</span>..degree {
-<span data-nosnippet>26</span>        <span class="kw">let </span><span class="kw-2">mut </span>matching = <span class="highlight focus">BipartiteMatching::new</span>(size, size);
-<span data-nosnippet>27</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>eid <span class="kw">in </span><span class="kw-2">&amp;</span>remaining {
-<span data-nosnippet>28</span>            <span class="kw">let </span>(l, r) = edges[eid];
-<span data-nosnippet>29</span>            matching.add_edge(l, r);
-<span data-nosnippet>30</span>        }
-<span data-nosnippet>31</span>        <span class="kw">for </span>(l, r) <span class="kw">in </span>matching.maximum_matching() {
-<span data-nosnippet>32</span>            selected[l] = r;
-<span data-nosnippet>33</span>        }
-<span data-nosnippet>34</span>        remaining.retain(|<span class="kw-2">&amp;</span>eid| {
-<span data-nosnippet>35</span>            <span class="kw">let </span>(l, r) = edges[eid];
-<span data-nosnippet>36</span>            <span class="kw">if </span>selected[l] == r {
-<span data-nosnippet>37</span>                colors[eid] = color;
-<span data-nosnippet>38</span>                selected[l] = !<span class="number">0</span>;
-<span data-nosnippet>39</span>                <span class="bool-val">false
-<span data-nosnippet>40</span>            </span>} <span class="kw">else </span>{
-<span data-nosnippet>41</span>                <span class="bool-val">true
-<span data-nosnippet>42</span>            </span>}
-<span data-nosnippet>43</span>        });
-<span data-nosnippet>44</span>    }
-<span data-nosnippet>45</span>    <span class="prelude-val">Some</span>(colors)
-<span data-nosnippet>46</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.add_edge" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#20-24">Source</a><h4 class="code-header">pub fn <a href="#method.add_edge" class="fn">add_edge</a>(&amp;mut self, l: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, r: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[4,4],&#34;../../../src/competitive/graph/bipartite_matching.rs.html#29&#34;,&#34;line 29&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/bipartite_matching.rs (<a href="../../../src/competitive/graph/bipartite_matching.rs.html#29">line 29</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>25</span>    <span class="kw">pub fn </span>from_edges(left_size: usize, right_size: usize, lr: <span class="kw-2">&amp;</span>[(usize, usize)]) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>32</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.add_edge" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#20-24">Source</a><h4 class="code-header">pub fn <a href="#method.add_edge" class="fn">add_edge</a>(&amp;mut self, l: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, r: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[4,4],&#34;../../../src/competitive/graph/bipartite_matching.rs.html#29&#34;,&#34;line 29&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/bipartite_matching.rs (<a href="../../../src/competitive/graph/bipartite_matching.rs.html#29">line 29</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>25</span>    <span class="kw">pub fn </span>from_edges(left_size: usize, right_size: usize, lr: <span class="kw-2">&amp;</span>[(usize, usize)]) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>26</span>        <span class="kw">let </span><span class="kw-2">mut </span>bm = <span class="self">Self</span>::new(left_size, right_size);
 <span data-nosnippet>27</span>        bm.edges.reserve(lr.len());
 <span data-nosnippet>28</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>(l, r) <span class="kw">in </span>lr {
 <span data-nosnippet>29</span>            bm.<span class="highlight focus">add_edge</span>(l, r);
 <span data-nosnippet>30</span>        }
 <span data-nosnippet>31</span>        bm
-<span data-nosnippet>32</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[25,25],&#34;../../../src/competitive/graph/regular_bipartite_edge_coloring.rs.html#29&#34;,&#34;line 29&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/regular_bipartite_edge_coloring.rs (<a href="../../../src/competitive/graph/regular_bipartite_edge_coloring.rs.html#29">line 29</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>4</span><span class="kw">pub fn </span>regular_bipartite_edge_coloring(
-<span data-nosnippet>5</span>    size: usize,
-<span data-nosnippet>6</span>    edges: <span class="kw-2">&amp;</span>[(usize, usize)],
-<span data-nosnippet>7</span>) -&gt; <span class="prelude-ty">Option</span>&lt;Vec&lt;usize&gt;&gt; {
-<span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>left_degree = <span class="macro">vec!</span>[<span class="number">0</span>; size];
-<span data-nosnippet>9</span>    <span class="kw">let </span><span class="kw-2">mut </span>right_degree = <span class="macro">vec!</span>[<span class="number">0</span>; size];
-<span data-nosnippet>10</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>(l, r) <span class="kw">in </span>edges {
-<span data-nosnippet>11</span>        left_degree[l] += <span class="number">1</span>;
-<span data-nosnippet>12</span>        right_degree[r] += <span class="number">1</span>;
-<span data-nosnippet>13</span>    }
-<span data-nosnippet>14</span>    <span class="kw">let </span>degree = left_degree.first().copied().unwrap_or(<span class="number">0</span>);
-<span data-nosnippet>15</span>    <span class="kw">if </span>left_degree
-<span data-nosnippet>16</span>        .iter()
-<span data-nosnippet>17</span>        .chain(<span class="kw-2">&amp;</span>right_degree)
-<span data-nosnippet>18</span>        .any(|<span class="kw-2">&amp;</span>d| d != degree)
-<span data-nosnippet>19</span>    {
-<span data-nosnippet>20</span>        <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>21</span>    }
-<span data-nosnippet>22</span>    <span class="kw">let </span><span class="kw-2">mut </span>colors = <span class="macro">vec!</span>[!<span class="number">0</span>; edges.len()];
-<span data-nosnippet>23</span>    <span class="kw">let </span><span class="kw-2">mut </span>remaining: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..edges.len()).collect();
-<span data-nosnippet>24</span>    <span class="kw">let </span><span class="kw-2">mut </span>selected = <span class="macro">vec!</span>[!<span class="number">0</span>; size];
-<span data-nosnippet>25</span>    <span class="kw">for </span>color <span class="kw">in </span><span class="number">0</span>..degree {
-<span data-nosnippet>26</span>        <span class="kw">let </span><span class="kw-2">mut </span>matching = BipartiteMatching::new(size, size);
-<span data-nosnippet>27</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>eid <span class="kw">in </span><span class="kw-2">&amp;</span>remaining {
-<span data-nosnippet>28</span>            <span class="kw">let </span>(l, r) = edges[eid];
-<span data-nosnippet>29</span>            matching.<span class="highlight focus">add_edge</span>(l, r);
-<span data-nosnippet>30</span>        }
-<span data-nosnippet>31</span>        <span class="kw">for </span>(l, r) <span class="kw">in </span>matching.maximum_matching() {
-<span data-nosnippet>32</span>            selected[l] = r;
-<span data-nosnippet>33</span>        }
-<span data-nosnippet>34</span>        remaining.retain(|<span class="kw-2">&amp;</span>eid| {
-<span data-nosnippet>35</span>            <span class="kw">let </span>(l, r) = edges[eid];
-<span data-nosnippet>36</span>            <span class="kw">if </span>selected[l] == r {
-<span data-nosnippet>37</span>                colors[eid] = color;
-<span data-nosnippet>38</span>                selected[l] = !<span class="number">0</span>;
-<span data-nosnippet>39</span>                <span class="bool-val">false
-<span data-nosnippet>40</span>            </span>} <span class="kw">else </span>{
-<span data-nosnippet>41</span>                <span class="bool-val">true
-<span data-nosnippet>42</span>            </span>}
-<span data-nosnippet>43</span>        });
-<span data-nosnippet>44</span>    }
-<span data-nosnippet>45</span>    <span class="prelude-val">Some</span>(colors)
-<span data-nosnippet>46</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.from_edges" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#25-32">Source</a><h4 class="code-header">pub fn <a href="#method.from_edges" class="fn">from_edges</a>(
+<span data-nosnippet>32</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.from_edges" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#25-32">Source</a><h4 class="code-header">pub fn <a href="#method.from_edges" class="fn">from_edges</a>(
     left_size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     right_size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     lr: &amp;[(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)],
@@ -189,7 +105,14 @@
 <span data-nosnippet>34</span>    <span class="kw">let </span><span class="kw-2">mut </span>bm = <span class="highlight focus">BipartiteMatching::from_edges</span>(l, r, <span class="kw-2">&amp;</span>ab);
 <span data-nosnippet>35</span>    <span class="kw">let </span>matching = bm.maximum_matching();
 <span data-nosnippet>36</span>    <span class="macro">pp!</span>(matching.len(); @ittup matching);
-<span data-nosnippet>37</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/graph/dulmage_mendelsohn_decomposition.rs.html#10&#34;,&#34;line 10&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/dulmage_mendelsohn_decomposition.rs (<a href="../../../src/competitive/graph/dulmage_mendelsohn_decomposition.rs.html#10">line 10</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>3</span><span class="kw">pub fn </span>dulmage_mendelsohn_decomposition(
+<span data-nosnippet>37</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example expanded" data-locs="[[[3,3],&#34;../../../src/library_checker/graph/bipartite_independent_set.rs.html#8&#34;,&#34;line 8&#34;]]"><div class="scraped-example-title">crates/library_checker/src/graph/bipartite_independent_set.rs (<a href="../../../src/library_checker/graph/bipartite_independent_set.rs.html#8">line 8</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>bipartite_independent_set(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>6</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>7</span>    <span class="macro">sc!</span>(l, r, m, ab: [(BoundedInt&lt;usize, <span class="number">99_999</span>&gt;, BoundedInt&lt;usize, <span class="number">99_999</span>&gt;); m]);
+<span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>bm = <span class="highlight focus">BipartiteMatching::from_edges</span>(l, r, <span class="kw-2">&amp;</span>ab);
+<span data-nosnippet>9</span>    <span class="kw">let </span>(left, right) = bm.maximum_independent_set();
+<span data-nosnippet>10</span>    <span class="kw">let </span>size = left.len() + right.len();
+<span data-nosnippet>11</span>    <span class="macro">pp!</span>(size; @it left.into_iter().chain(right.into_iter().map(|v| v + l)));
+<span data-nosnippet>12</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/graph/dulmage_mendelsohn_decomposition.rs.html#10&#34;,&#34;line 10&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/dulmage_mendelsohn_decomposition.rs (<a href="../../../src/competitive/graph/dulmage_mendelsohn_decomposition.rs.html#10">line 10</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>3</span><span class="kw">pub fn </span>dulmage_mendelsohn_decomposition(
 <span data-nosnippet>4</span>    l: usize,
 <span data-nosnippet>5</span>    r: usize,
 <span data-nosnippet>6</span>    edges: <span class="kw-2">&amp;</span>[(usize, usize)],
@@ -295,49 +218,7 @@
 <span data-nosnippet>52</span>            }
 <span data-nosnippet>53</span>        }
 <span data-nosnippet>54</span>        cover
-<span data-nosnippet>55</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[27,27],&#34;../../../src/competitive/graph/regular_bipartite_edge_coloring.rs.html#31&#34;,&#34;line 31&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/regular_bipartite_edge_coloring.rs (<a href="../../../src/competitive/graph/regular_bipartite_edge_coloring.rs.html#31">line 31</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>4</span><span class="kw">pub fn </span>regular_bipartite_edge_coloring(
-<span data-nosnippet>5</span>    size: usize,
-<span data-nosnippet>6</span>    edges: <span class="kw-2">&amp;</span>[(usize, usize)],
-<span data-nosnippet>7</span>) -&gt; <span class="prelude-ty">Option</span>&lt;Vec&lt;usize&gt;&gt; {
-<span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>left_degree = <span class="macro">vec!</span>[<span class="number">0</span>; size];
-<span data-nosnippet>9</span>    <span class="kw">let </span><span class="kw-2">mut </span>right_degree = <span class="macro">vec!</span>[<span class="number">0</span>; size];
-<span data-nosnippet>10</span>    <span class="kw">for </span><span class="kw-2">&amp;</span>(l, r) <span class="kw">in </span>edges {
-<span data-nosnippet>11</span>        left_degree[l] += <span class="number">1</span>;
-<span data-nosnippet>12</span>        right_degree[r] += <span class="number">1</span>;
-<span data-nosnippet>13</span>    }
-<span data-nosnippet>14</span>    <span class="kw">let </span>degree = left_degree.first().copied().unwrap_or(<span class="number">0</span>);
-<span data-nosnippet>15</span>    <span class="kw">if </span>left_degree
-<span data-nosnippet>16</span>        .iter()
-<span data-nosnippet>17</span>        .chain(<span class="kw-2">&amp;</span>right_degree)
-<span data-nosnippet>18</span>        .any(|<span class="kw-2">&amp;</span>d| d != degree)
-<span data-nosnippet>19</span>    {
-<span data-nosnippet>20</span>        <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>21</span>    }
-<span data-nosnippet>22</span>    <span class="kw">let </span><span class="kw-2">mut </span>colors = <span class="macro">vec!</span>[!<span class="number">0</span>; edges.len()];
-<span data-nosnippet>23</span>    <span class="kw">let </span><span class="kw-2">mut </span>remaining: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..edges.len()).collect();
-<span data-nosnippet>24</span>    <span class="kw">let </span><span class="kw-2">mut </span>selected = <span class="macro">vec!</span>[!<span class="number">0</span>; size];
-<span data-nosnippet>25</span>    <span class="kw">for </span>color <span class="kw">in </span><span class="number">0</span>..degree {
-<span data-nosnippet>26</span>        <span class="kw">let </span><span class="kw-2">mut </span>matching = BipartiteMatching::new(size, size);
-<span data-nosnippet>27</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>eid <span class="kw">in </span><span class="kw-2">&amp;</span>remaining {
-<span data-nosnippet>28</span>            <span class="kw">let </span>(l, r) = edges[eid];
-<span data-nosnippet>29</span>            matching.add_edge(l, r);
-<span data-nosnippet>30</span>        }
-<span data-nosnippet>31</span>        <span class="kw">for </span>(l, r) <span class="kw">in </span>matching.<span class="highlight focus">maximum_matching</span>() {
-<span data-nosnippet>32</span>            selected[l] = r;
-<span data-nosnippet>33</span>        }
-<span data-nosnippet>34</span>        remaining.retain(|<span class="kw-2">&amp;</span>eid| {
-<span data-nosnippet>35</span>            <span class="kw">let </span>(l, r) = edges[eid];
-<span data-nosnippet>36</span>            <span class="kw">if </span>selected[l] == r {
-<span data-nosnippet>37</span>                colors[eid] = color;
-<span data-nosnippet>38</span>                selected[l] = !<span class="number">0</span>;
-<span data-nosnippet>39</span>                <span class="bool-val">false
-<span data-nosnippet>40</span>            </span>} <span class="kw">else </span>{
-<span data-nosnippet>41</span>                <span class="bool-val">true
-<span data-nosnippet>42</span>            </span>}
-<span data-nosnippet>43</span>        });
-<span data-nosnippet>44</span>    }
-<span data-nosnippet>45</span>    <span class="prelude-val">Some</span>(colors)
-<span data-nosnippet>46</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/graph/dulmage_mendelsohn_decomposition.rs.html#10&#34;,&#34;line 10&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/dulmage_mendelsohn_decomposition.rs (<a href="../../../src/competitive/graph/dulmage_mendelsohn_decomposition.rs.html#10">line 10</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>3</span><span class="kw">pub fn </span>dulmage_mendelsohn_decomposition(
+<span data-nosnippet>55</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[7,7],&#34;../../../src/competitive/graph/dulmage_mendelsohn_decomposition.rs.html#10&#34;,&#34;line 10&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/dulmage_mendelsohn_decomposition.rs (<a href="../../../src/competitive/graph/dulmage_mendelsohn_decomposition.rs.html#10">line 10</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>3</span><span class="kw">pub fn </span>dulmage_mendelsohn_decomposition(
 <span data-nosnippet>4</span>    l: usize,
 <span data-nosnippet>5</span>    r: usize,
 <span data-nosnippet>6</span>    edges: <span class="kw-2">&amp;</span>[(usize, usize)],
@@ -425,12 +306,19 @@
 <span data-nosnippet>88</span>        }
 <span data-nosnippet>89</span>    }
 <span data-nosnippet>90</span>    groups
-<span data-nosnippet>91</span>}</code></pre></div></div></div></details></div></details><section id="method.minimum_edge_cover" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#43-55">Source</a><h4 class="code-header">pub fn <a href="#method.minimum_edge_cover" class="fn">minimum_edge_cover</a>(&amp;mut self) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)&gt;</h4></section><section id="method.minimum_vertex_cover" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#56-58">Source</a><h4 class="code-header">pub fn <a href="#method.minimum_vertex_cover" class="fn">minimum_vertex_cover</a>(&amp;mut self) -&gt; (<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;, <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;)</h4></section><section id="method.maximum_independent_set" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#59-61">Source</a><h4 class="code-header">pub fn <a href="#method.maximum_independent_set" class="fn">maximum_independent_set</a>(&amp;mut self) -&gt; (<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;, <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;)</h4></section><details class="toggle method-toggle" open><summary><section id="method.vertex_set" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#62-95">Source</a><h4 class="code-header">fn <a href="#method.vertex_set" class="fn">vertex_set</a>(&amp;mut self, independent: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>) -&gt; (<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;, <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-4"><a href="#scraped-examples-4">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/graph/bipartite_matching.rs.html#57&#34;,&#34;line 57&#34;],[[4,4],&#34;../../../src/competitive/graph/bipartite_matching.rs.html#60&#34;,&#34;line 60&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/bipartite_matching.rs (<a href="../../../src/competitive/graph/bipartite_matching.rs.html#57">line 57</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>56</span>    <span class="kw">pub fn </span>minimum_vertex_cover(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; (Vec&lt;usize&gt;, Vec&lt;usize&gt;) {
+<span data-nosnippet>91</span>}</code></pre></div></div></div></details></div></details><section id="method.minimum_edge_cover" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#43-55">Source</a><h4 class="code-header">pub fn <a href="#method.minimum_edge_cover" class="fn">minimum_edge_cover</a>(&amp;mut self) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)&gt;</h4></section><section id="method.minimum_vertex_cover" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#56-58">Source</a><h4 class="code-header">pub fn <a href="#method.minimum_vertex_cover" class="fn">minimum_vertex_cover</a>(&amp;mut self) -&gt; (<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;, <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;)</h4></section><details class="toggle method-toggle" open><summary><section id="method.maximum_independent_set" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#59-61">Source</a><h4 class="code-header">pub fn <a href="#method.maximum_independent_set" class="fn">maximum_independent_set</a>(&amp;mut self) -&gt; (<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;, <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-4"><a href="#scraped-examples-4">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[4,4],&#34;../../../src/library_checker/graph/bipartite_independent_set.rs.html#9&#34;,&#34;line 9&#34;]]"><div class="scraped-example-title">crates/library_checker/src/graph/bipartite_independent_set.rs (<a href="../../../src/library_checker/graph/bipartite_independent_set.rs.html#9">line 9</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>bipartite_independent_set(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>6</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>7</span>    <span class="macro">sc!</span>(l, r, m, ab: [(BoundedInt&lt;usize, <span class="number">99_999</span>&gt;, BoundedInt&lt;usize, <span class="number">99_999</span>&gt;); m]);
+<span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>bm = BipartiteMatching::from_edges(l, r, <span class="kw-2">&amp;</span>ab);
+<span data-nosnippet>9</span>    <span class="kw">let </span>(left, right) = bm.<span class="highlight focus">maximum_independent_set</span>();
+<span data-nosnippet>10</span>    <span class="kw">let </span>size = left.len() + right.len();
+<span data-nosnippet>11</span>    <span class="macro">pp!</span>(size; @it left.into_iter().chain(right.into_iter().map(|v| v + l)));
+<span data-nosnippet>12</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.vertex_set" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#62-95">Source</a><h4 class="code-header">fn <a href="#method.vertex_set" class="fn">vertex_set</a>(&amp;mut self, independent: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>) -&gt; (<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;, <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-5"><a href="#scraped-examples-5">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/graph/bipartite_matching.rs.html#57&#34;,&#34;line 57&#34;],[[4,4],&#34;../../../src/competitive/graph/bipartite_matching.rs.html#60&#34;,&#34;line 60&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/bipartite_matching.rs (<a href="../../../src/competitive/graph/bipartite_matching.rs.html#57">line 57</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>56</span>    <span class="kw">pub fn </span>minimum_vertex_cover(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; (Vec&lt;usize&gt;, Vec&lt;usize&gt;) {
 <span data-nosnippet>57</span>        <span class="self">self</span>.<span class="highlight focus">vertex_set</span>(<span class="bool-val">false</span>)
 <span data-nosnippet>58</span>    }
 <span data-nosnippet>59</span>    <span class="kw">pub fn </span>maximum_independent_set(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; (Vec&lt;usize&gt;, Vec&lt;usize&gt;) {
 <span data-nosnippet>60</span>        <span class="self">self</span>.<span class="highlight">vertex_set</span>(<span class="bool-val">true</span>)
-<span data-nosnippet>61</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.solve" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#96-116">Source</a><h4 class="code-header">fn <a href="#method.solve" class="fn">solve</a>(&amp;mut self)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-5"><a href="#scraped-examples-5">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/graph/bipartite_matching.rs.html#34&#34;,&#34;line 34&#34;],[[30,30],&#34;../../../src/competitive/graph/bipartite_matching.rs.html#63&#34;,&#34;line 63&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/bipartite_matching.rs (<a href="../../../src/competitive/graph/bipartite_matching.rs.html#34">line 34</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>33</span>    <span class="kw">pub fn </span>maximum_matching(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; Vec&lt;(usize, usize)&gt; {
+<span data-nosnippet>61</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.solve" class="method"><a class="src rightside" href="../../../src/competitive/graph/bipartite_matching.rs.html#96-116">Source</a><h4 class="code-header">fn <a href="#method.solve" class="fn">solve</a>(&amp;mut self)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-6"><a href="#scraped-examples-6">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/graph/bipartite_matching.rs.html#34&#34;,&#34;line 34&#34;],[[30,30],&#34;../../../src/competitive/graph/bipartite_matching.rs.html#63&#34;,&#34;line 63&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/bipartite_matching.rs (<a href="../../../src/competitive/graph/bipartite_matching.rs.html#34">line 34</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>33</span>    <span class="kw">pub fn </span>maximum_matching(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; Vec&lt;(usize, usize)&gt; {
 <span data-nosnippet>34</span>        <span class="self">self</span>.<span class="highlight focus">solve</span>();
 <span data-nosnippet>35</span>        <span class="kw">let </span><span class="kw-2">mut </span>res = Vec::with_capacity(<span class="self">self</span>.left_size.min(<span class="self">self</span>.mate.len() - <span class="self">self</span>.left_size));
 <span data-nosnippet>36</span>        <span class="kw">for </span>(l, <span class="kw-2">&amp;</span>r) <span class="kw">in </span><span class="self">self</span>.mate[..<span class="self">self</span>.left_size].iter().enumerate() {

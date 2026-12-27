@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["enumerate_triangles","test_enumerate_triangles"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"trait":["TopologicalSortExt"]};
+window.SIDEBAR_ITEMS = {"fn":["kahn"],"trait":["TopologicalSortExt"]};

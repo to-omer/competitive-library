@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["dominator_tree","eval"],"struct":["Jump","Node"]};
+window.SIDEBAR_ITEMS = {"fn":["eval"],"struct":["Jump","Node"]};

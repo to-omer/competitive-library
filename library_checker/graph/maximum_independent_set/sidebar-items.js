@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["maximum_independent_set","test_maximum_independent_set"]};

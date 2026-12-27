@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["Dinic","DinicBuilder"]};
+window.SIDEBAR_ITEMS = {"fn":["maximum_flow_with_lower_bounds"],"struct":["Dinic","DinicBuilder"]};

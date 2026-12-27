@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["bipartite_edge_coloring","cubic","paths"],"struct":["Palette"]};

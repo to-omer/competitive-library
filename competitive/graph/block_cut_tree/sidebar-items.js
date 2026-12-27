@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["block_cut_tree"]};
+window.SIDEBAR_ITEMS = {};

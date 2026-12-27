@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["chromatic_polynomial","test_chromatic_polynomial"]};

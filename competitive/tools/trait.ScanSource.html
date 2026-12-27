@@ -813,7 +813,41 @@ Checked sources return <code>None</code> at EOF; unchecked sources require avail
 <span data-nosnippet>846</span>            iter.<span class="highlight">skip_whitespace</span>();
 <span data-nosnippet>847</span>        }
 <span data-nosnippet>848</span>        repeat_with(|| &lt;T <span class="kw">as </span>Scan&gt;::scan(iter)).take(size).collect()
-<span data-nosnippet>849</span>    }</code></pre></div></div></div></details><section id="method.read_u8" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#143-146">Source</a><h4 class="code-header">fn <a href="#method.read_u8" class="fn">read_u8</a>(&amp;mut self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>&gt;</h4></section><section id="method.read_u16" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#143-146">Source</a><h4 class="code-header">fn <a href="#method.read_u16" class="fn">read_u16</a>(&amp;mut self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">u16</a>&gt;</h4></section><details class="toggle method-toggle" open><summary><section id="method.read_u32" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#143-146">Source</a><h4 class="code-header">fn <a href="#method.read_u32" class="fn">read_u32</a>(&amp;mut self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[2,2],&#34;../../src/competitive/tools/scanner.rs.html#150&#34;,&#34;line 150&#34;]]"><div class="scraped-example-title">crates/competitive/src/tools/scanner.rs (<a href="../../src/competitive/tools/scanner.rs.html#150">line 150</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>148</span>    <span class="kw">fn </span>read_bounded&lt;<span class="kw">const </span>SIGNED: bool, <span class="kw">const </span>DIGITS: u8&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
+<span data-nosnippet>849</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[2,2],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#35&#34;,&#34;line 35&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/edge_list_scanner.rs (<a href="../../src/competitive/graph/edge_list_scanner.rs.html#35">line 35</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>33</span>    <span class="kw">fn </span>mscan&lt;I: ScanSource&gt;(<span class="self">self</span>, iter: <span class="kw-2">&amp;mut </span>I) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>::Output&gt; {
+<span data-nosnippet>34</span>        <span class="kw">if </span><span class="self">self</span>.esize == <span class="number">0 </span>{
+<span data-nosnippet>35</span>            iter.<span class="highlight focus">skip_whitespace</span>();
+<span data-nosnippet>36</span>        }
+<span data-nosnippet>37</span>        <span class="kw">let </span><span class="kw-2">mut </span>rest = Vec::with_capacity(<span class="self">self</span>.esize);
+<span data-nosnippet>38</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(field) = U::LAYOUT.field()
+<span data-nosnippet>39</span>            &amp;&amp; T::LAYOUT.u32_token_bounds() == <span class="prelude-val">Some</span>((<span class="number">0</span>, <span class="number">0</span>))
+<span data-nosnippet>40</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(edges) =
+<span data-nosnippet>41</span>                iter.try_read_decimal_rows(<span class="self">self</span>.esize, <span class="self">self</span>.esize, field, |[u, v]| {
+<span data-nosnippet>42</span>                    (U::from_decimal(u), U::from_decimal(v))
+<span data-nosnippet>43</span>                })
+<span data-nosnippet>44</span>        {
+<span data-nosnippet>45</span>            <span class="kw">for _ in </span><span class="number">0</span>..<span class="self">self</span>.esize {
+<span data-nosnippet>46</span>                rest.push(T::scan(iter)<span class="question-mark">?</span>);
+<span data-nosnippet>47</span>            }
+<span data-nosnippet>48</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges), rest));
+<span data-nosnippet>49</span>        }
+<span data-nosnippet>50</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::with_capacity(<span class="self">self</span>.esize);
+<span data-nosnippet>51</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(field) = DecimalField::common(<span class="kw-2">&amp;</span>[U::LAYOUT.field(), T::LAYOUT.field()])
+<span data-nosnippet>52</span>            &amp;&amp; iter
+<span data-nosnippet>53</span>                .try_read_decimal_rows(<span class="self">self</span>.esize, <span class="self">self</span>.esize, field, |[u, v, weight]| {
+<span data-nosnippet>54</span>                    edges.push((U::from_decimal(u), U::from_decimal(v)));
+<span data-nosnippet>55</span>                    rest.push(T::from_decimal(weight));
+<span data-nosnippet>56</span>                })
+<span data-nosnippet>57</span>                .is_some()
+<span data-nosnippet>58</span>        {
+<span data-nosnippet>59</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges), rest));
+<span data-nosnippet>60</span>        }
+<span data-nosnippet>61</span>        <span class="kw">for _ in </span><span class="number">0</span>..<span class="self">self</span>.esize {
+<span data-nosnippet>62</span>            edges.push((U::scan(iter)<span class="question-mark">?</span>, U::scan(iter)<span class="question-mark">?</span>));
+<span data-nosnippet>63</span>            rest.push(T::scan(iter)<span class="question-mark">?</span>);
+<span data-nosnippet>64</span>        }
+<span data-nosnippet>65</span>        <span class="kw">let </span>graph = EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges);
+<span data-nosnippet>66</span>        <span class="prelude-val">Some</span>((graph, rest))
+<span data-nosnippet>67</span>    }</code></pre></div></div></div></details></div></details><section id="method.read_u8" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#143-146">Source</a><h4 class="code-header">fn <a href="#method.read_u8" class="fn">read_u8</a>(&amp;mut self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>&gt;</h4></section><section id="method.read_u16" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#143-146">Source</a><h4 class="code-header">fn <a href="#method.read_u16" class="fn">read_u16</a>(&amp;mut self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u16.html">u16</a>&gt;</h4></section><details class="toggle method-toggle" open><summary><section id="method.read_u32" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#143-146">Source</a><h4 class="code-header">fn <a href="#method.read_u32" class="fn">read_u32</a>(&amp;mut self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[2,2],&#34;../../src/competitive/tools/scanner.rs.html#150&#34;,&#34;line 150&#34;]]"><div class="scraped-example-title">crates/competitive/src/tools/scanner.rs (<a href="../../src/competitive/tools/scanner.rs.html#150">line 150</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>148</span>    <span class="kw">fn </span>read_bounded&lt;<span class="kw">const </span>SIGNED: bool, <span class="kw">const </span>DIGITS: u8&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
 <span data-nosnippet>149</span>        <span class="kw">match </span>(SIGNED, DIGITS &lt;= <span class="number">8</span>) {
 <span data-nosnippet>150</span>            (<span class="bool-val">false</span>, <span class="bool-val">true</span>) =&gt; <span class="self">self</span>.<span class="highlight focus">read_u32</span>().map(u64::from),
 <span data-nosnippet>151</span>            (<span class="bool-val">false</span>, <span class="bool-val">false</span>) =&gt; <span class="self">self</span>.read_u64(),
@@ -1245,38 +1279,41 @@ Checked sources return <code>None</code> at EOF; unchecked sources require avail
 <span data-nosnippet>192</span>        <span class="kw">let </span><span class="kw-2">mut </span>rows = Vec::with_capacity(size.max(capacity));
 <span data-nosnippet>193</span>        rows.extend((<span class="number">0</span>..size).map(|<span class="kw">_</span>| std::array::from_fn(|<span class="kw">_</span>| <span class="self">self</span>.scan::&lt;T&gt;())));
 <span data-nosnippet>194</span>        rows
-<span data-nosnippet>195</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[5,7],&#34;../../src/competitive/graph/edge_list.rs.html#72-74&#34;,&#34;lines 72-74&#34;],[[17,20],&#34;../../src/competitive/graph/edge_list.rs.html#84-87&#34;,&#34;lines 84-87&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/edge_list.rs (<a href="../../src/competitive/graph/edge_list.rs.html#72-74">lines 72-74</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>67</span>    <span class="kw">fn </span>mscan&lt;I: ScanSource&gt;(<span class="self">self</span>, iter: <span class="kw-2">&amp;mut </span>I) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>::Output&gt; {
-<span data-nosnippet>68</span>        <span class="kw">let </span><span class="kw-2">mut </span>rest = Vec::with_capacity(<span class="self">self</span>.esize);
-<span data-nosnippet>69</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(field) = U::LAYOUT.field()
-<span data-nosnippet>70</span>            &amp;&amp; T::LAYOUT.u32_token_bounds() == <span class="prelude-val">Some</span>((<span class="number">0</span>, <span class="number">0</span>))
-<span data-nosnippet>71</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(edges) =
-<span data-nosnippet>72</span>                iter.<span class="highlight focus">try_read_decimal_rows</span>(<span class="self">self</span>.esize, <span class="self">self</span>.esize, field, |[u, v]| {
-<span data-nosnippet>73</span>                    (U::from_decimal(u), U::from_decimal(v))
-<span data-nosnippet>74</span>                })
-<span data-nosnippet>75</span>        {
-<span data-nosnippet>76</span>            <span class="kw">for _ in </span><span class="number">0</span>..<span class="self">self</span>.esize {
-<span data-nosnippet>77</span>                rest.push(T::scan(iter)<span class="question-mark">?</span>);
-<span data-nosnippet>78</span>            }
-<span data-nosnippet>79</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges), rest));
-<span data-nosnippet>80</span>        }
-<span data-nosnippet>81</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::with_capacity(<span class="self">self</span>.esize);
-<span data-nosnippet>82</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(field) = DecimalField::common(<span class="kw-2">&amp;</span>[U::LAYOUT.field(), T::LAYOUT.field()])
-<span data-nosnippet>83</span>            &amp;&amp; iter
-<span data-nosnippet>84</span>                .<span class="highlight">try_read_decimal_rows</span>(<span class="self">self</span>.esize, <span class="self">self</span>.esize, field, |[u, v, weight]| {
-<span data-nosnippet>85</span>                    edges.push((U::from_decimal(u), U::from_decimal(v)));
-<span data-nosnippet>86</span>                    rest.push(T::from_decimal(weight));
-<span data-nosnippet>87</span>                })
-<span data-nosnippet>88</span>                .is_some()
-<span data-nosnippet>89</span>        {
-<span data-nosnippet>90</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges), rest));
-<span data-nosnippet>91</span>        }
-<span data-nosnippet>92</span>        <span class="kw">for _ in </span><span class="number">0</span>..<span class="self">self</span>.esize {
-<span data-nosnippet>93</span>            edges.push((U::scan(iter)<span class="question-mark">?</span>, U::scan(iter)<span class="question-mark">?</span>));
-<span data-nosnippet>94</span>            rest.push(T::scan(iter)<span class="question-mark">?</span>);
-<span data-nosnippet>95</span>        }
-<span data-nosnippet>96</span>        <span class="kw">let </span>graph = EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges);
-<span data-nosnippet>97</span>        <span class="prelude-val">Some</span>((graph, rest))
-<span data-nosnippet>98</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.read_records" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#206-208">Source</a><h4 class="code-header">fn <a href="#method.read_records" class="fn">read_records</a>&lt;T: <a class="trait" href="trait.Scan.html" title="trait competitive::tools::Scan">Scan</a>&gt;(
+<span data-nosnippet>195</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[8,10],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#41-43&#34;,&#34;lines 41-43&#34;],[[20,23],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#53-56&#34;,&#34;lines 53-56&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/edge_list_scanner.rs (<a href="../../src/competitive/graph/edge_list_scanner.rs.html#41-43">lines 41-43</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>33</span>    <span class="kw">fn </span>mscan&lt;I: ScanSource&gt;(<span class="self">self</span>, iter: <span class="kw-2">&amp;mut </span>I) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>::Output&gt; {
+<span data-nosnippet>34</span>        <span class="kw">if </span><span class="self">self</span>.esize == <span class="number">0 </span>{
+<span data-nosnippet>35</span>            iter.skip_whitespace();
+<span data-nosnippet>36</span>        }
+<span data-nosnippet>37</span>        <span class="kw">let </span><span class="kw-2">mut </span>rest = Vec::with_capacity(<span class="self">self</span>.esize);
+<span data-nosnippet>38</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(field) = U::LAYOUT.field()
+<span data-nosnippet>39</span>            &amp;&amp; T::LAYOUT.u32_token_bounds() == <span class="prelude-val">Some</span>((<span class="number">0</span>, <span class="number">0</span>))
+<span data-nosnippet>40</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(edges) =
+<span data-nosnippet>41</span>                iter.<span class="highlight focus">try_read_decimal_rows</span>(<span class="self">self</span>.esize, <span class="self">self</span>.esize, field, |[u, v]| {
+<span data-nosnippet>42</span>                    (U::from_decimal(u), U::from_decimal(v))
+<span data-nosnippet>43</span>                })
+<span data-nosnippet>44</span>        {
+<span data-nosnippet>45</span>            <span class="kw">for _ in </span><span class="number">0</span>..<span class="self">self</span>.esize {
+<span data-nosnippet>46</span>                rest.push(T::scan(iter)<span class="question-mark">?</span>);
+<span data-nosnippet>47</span>            }
+<span data-nosnippet>48</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges), rest));
+<span data-nosnippet>49</span>        }
+<span data-nosnippet>50</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::with_capacity(<span class="self">self</span>.esize);
+<span data-nosnippet>51</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(field) = DecimalField::common(<span class="kw-2">&amp;</span>[U::LAYOUT.field(), T::LAYOUT.field()])
+<span data-nosnippet>52</span>            &amp;&amp; iter
+<span data-nosnippet>53</span>                .<span class="highlight">try_read_decimal_rows</span>(<span class="self">self</span>.esize, <span class="self">self</span>.esize, field, |[u, v, weight]| {
+<span data-nosnippet>54</span>                    edges.push((U::from_decimal(u), U::from_decimal(v)));
+<span data-nosnippet>55</span>                    rest.push(T::from_decimal(weight));
+<span data-nosnippet>56</span>                })
+<span data-nosnippet>57</span>                .is_some()
+<span data-nosnippet>58</span>        {
+<span data-nosnippet>59</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges), rest));
+<span data-nosnippet>60</span>        }
+<span data-nosnippet>61</span>        <span class="kw">for _ in </span><span class="number">0</span>..<span class="self">self</span>.esize {
+<span data-nosnippet>62</span>            edges.push((U::scan(iter)<span class="question-mark">?</span>, U::scan(iter)<span class="question-mark">?</span>));
+<span data-nosnippet>63</span>            rest.push(T::scan(iter)<span class="question-mark">?</span>);
+<span data-nosnippet>64</span>        }
+<span data-nosnippet>65</span>        <span class="kw">let </span>graph = EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges);
+<span data-nosnippet>66</span>        <span class="prelude-val">Some</span>((graph, rest))
+<span data-nosnippet>67</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.read_records" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#206-208">Source</a><h4 class="code-header">fn <a href="#method.read_records" class="fn">read_records</a>&lt;T: <a class="trait" href="trait.Scan.html" title="trait competitive::tools::Scan">Scan</a>&gt;(
     &amp;mut self,
     size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     capacity: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
@@ -1288,21 +1325,21 @@ Checked sources return <code>None</code> at EOF; unchecked sources require avail
 <span data-nosnippet>117</span>            <span class="kw">return </span>values;
 <span data-nosnippet>118</span>        }
 <span data-nosnippet>119</span>        source.<span class="highlight focus">read_records</span>::&lt;<span class="self">Self</span>&gt;(size, capacity)
-<span data-nosnippet>120</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.iter" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#210-215">Source</a><h4 class="code-header">fn <a href="#method.iter" class="fn">iter</a>&lt;T: <a class="trait" href="trait.Scan.html" title="trait competitive::tools::Scan">Scan</a>&gt;(&amp;mut self) -&gt; <a class="struct" href="struct.ScannerIter.html" title="struct competitive::tools::ScannerIter">ScannerIter</a>&lt;'_, Self, T&gt; <span tabindex=0 class="tooltip" data-notable-ty="ScannerIter&lt;&#39;_, Self, T&gt;">ⓘ</span></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-10"><a href="#scraped-examples-10">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../src/aizu_online_judge/grl/grl_4_b.rs.html#21&#34;,&#34;line 21&#34;]]"><div class="scraped-example-title">crates/aizu_online_judge/src/grl/grl_4_b.rs (<a href="../../src/aizu_online_judge/grl/grl_4_b.rs.html#21">line 21</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>15</span><span class="kw">pub fn </span>judge_grl_4_b(input: <span class="kw">impl </span>Read, _output: <span class="kw">impl </span>Read, result: <span class="kw">impl </span>Read) -&gt; bool {
-<span data-nosnippet>16</span>    <span class="kw">let </span>(s_in, s_res) = (read_all_unchecked(input), read_all_unchecked(result));
-<span data-nosnippet>17</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>scanner_in, <span class="kw-2">mut </span>scanner_res) = (Scanner::new(<span class="kw-2">&amp;</span>s_in), Scanner::new(<span class="kw-2">&amp;</span>s_res));
-<span data-nosnippet>18</span>    <span class="macro">scan!</span>(scanner_in, vs, es, edges: [(usize, usize); iter es]);
-<span data-nosnippet>19</span>    <span class="kw">let </span><span class="kw-2">mut </span>ord = <span class="macro">vec!</span>[!<span class="number">0usize</span>; vs];
-<span data-nosnippet>20</span>    <span class="kw">let </span><span class="kw-2">mut </span>is_ac = <span class="bool-val">true</span>;
-<span data-nosnippet>21</span>    <span class="kw">for </span>(i, u) <span class="kw">in </span>scanner_res.<span class="highlight focus">iter</span>::&lt;usize&gt;().take(vs).enumerate() {
-<span data-nosnippet>22</span>        is_ac &amp;= ord[u] == !<span class="number">0usize</span>;
-<span data-nosnippet>23</span>        ord[u] = i;
-<span data-nosnippet>24</span>    }
-<span data-nosnippet>25</span>    <span class="kw">for </span>(u, v) <span class="kw">in </span>edges {
-<span data-nosnippet>26</span>        is_ac &amp;= ord[u] &lt; ord[v];
-<span data-nosnippet>27</span>    }
-<span data-nosnippet>28</span>    is_ac
-<span data-nosnippet>29</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.batched_iter" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#218-223">Source</a><h4 class="code-header">fn <a href="#method.batched_iter" class="fn">batched_iter</a>&lt;T: <a class="trait" href="trait.Scan.html" title="trait competitive::tools::Scan">Scan</a>&gt;(
+<span data-nosnippet>120</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.iter" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#210-215">Source</a><h4 class="code-header">fn <a href="#method.iter" class="fn">iter</a>&lt;T: <a class="trait" href="trait.Scan.html" title="trait competitive::tools::Scan">Scan</a>&gt;(&amp;mut self) -&gt; <a class="struct" href="struct.ScannerIter.html" title="struct competitive::tools::ScannerIter">ScannerIter</a>&lt;'_, Self, T&gt; <span tabindex=0 class="tooltip" data-notable-ty="ScannerIter&lt;&#39;_, Self, T&gt;">ⓘ</span></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-10"><a href="#scraped-examples-10">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../src/aizu_online_judge/grl/grl_4_b.rs.html#17&#34;,&#34;line 17&#34;]]"><div class="scraped-example-title">crates/aizu_online_judge/src/grl/grl_4_b.rs (<a href="../../src/aizu_online_judge/grl/grl_4_b.rs.html#17">line 17</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>11</span><span class="kw">pub fn </span>judge_grl_4_b(input: <span class="kw">impl </span>Read, _output: <span class="kw">impl </span>Read, result: <span class="kw">impl </span>Read) -&gt; bool {
+<span data-nosnippet>12</span>    <span class="kw">let </span>(s_in, s_res) = (read_all_unchecked(input), read_all_unchecked(result));
+<span data-nosnippet>13</span>    <span class="kw">let </span>(<span class="kw-2">mut </span>scanner_in, <span class="kw-2">mut </span>scanner_res) = (Scanner::new(<span class="kw-2">&amp;</span>s_in), Scanner::new(<span class="kw-2">&amp;</span>s_res));
+<span data-nosnippet>14</span>    <span class="macro">scan!</span>(scanner_in, vs, es, edges: [(usize, usize); iter es]);
+<span data-nosnippet>15</span>    <span class="kw">let </span><span class="kw-2">mut </span>ord = <span class="macro">vec!</span>[!<span class="number">0usize</span>; vs];
+<span data-nosnippet>16</span>    <span class="kw">let </span><span class="kw-2">mut </span>is_ac = <span class="bool-val">true</span>;
+<span data-nosnippet>17</span>    <span class="kw">for </span>(i, u) <span class="kw">in </span>scanner_res.<span class="highlight focus">iter</span>::&lt;usize&gt;().take(vs).enumerate() {
+<span data-nosnippet>18</span>        is_ac &amp;= ord[u] == !<span class="number">0usize</span>;
+<span data-nosnippet>19</span>        ord[u] = i;
+<span data-nosnippet>20</span>    }
+<span data-nosnippet>21</span>    <span class="kw">for </span>(u, v) <span class="kw">in </span>edges {
+<span data-nosnippet>22</span>        is_ac &amp;= ord[u] &lt; ord[v];
+<span data-nosnippet>23</span>    }
+<span data-nosnippet>24</span>    is_ac
+<span data-nosnippet>25</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.batched_iter" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#218-223">Source</a><h4 class="code-header">fn <a href="#method.batched_iter" class="fn">batched_iter</a>&lt;T: <a class="trait" href="trait.Scan.html" title="trait competitive::tools::Scan">Scan</a>&gt;(
     &amp;mut self,
     size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
 ) -&gt; impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/iter/traits/exact_size/trait.ExactSizeIterator.html" title="trait core::iter::traits::exact_size::ExactSizeIterator">ExactSizeIterator</a>&lt;Item = T::<a class="associatedtype" href="trait.Scan.html#associatedtype.Output" title="type competitive::tools::Scan::Output">Output</a>&gt;</h4></section></summary><div class="docblock"><p>Reads a counted sequence in bounded batches. Consume it fully before

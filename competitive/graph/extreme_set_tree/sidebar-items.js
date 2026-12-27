@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["BLOCK_SIZE"],"enum":["PeelState"],"fn":["extreme_set_tree"],"struct":["ExtremeSetTreeBuilder","MinimumDegreeOrder"]};
+window.SIDEBAR_ITEMS = {"enum":["PeelState"],"fn":["stoer_wagner"],"struct":["ExtremeSetTreeBuilder","MinimumDegreeOrder"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["bipartite_edge_coloring","test_bipartite_edge_coloring"]};

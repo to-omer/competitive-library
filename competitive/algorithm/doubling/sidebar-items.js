@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["Doubling","FunctionalGraphDoubling"]};
+window.SIDEBAR_ITEMS = {"struct":["Doubling"]};

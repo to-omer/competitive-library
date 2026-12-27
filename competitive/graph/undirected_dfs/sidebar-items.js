@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["Neighbors","Row","UndirectedDfs"]};
+window.SIDEBAR_ITEMS = {"struct":["Neighbors","UndirectedDfs"],"trait":["Adjacency"]};

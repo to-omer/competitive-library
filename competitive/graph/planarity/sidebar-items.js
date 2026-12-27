@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["is_planar"],"struct":["Conflicts","Pair","Side"]};
+window.SIDEBAR_ITEMS = {"struct":["Conflicts","Pair","Side"]};
