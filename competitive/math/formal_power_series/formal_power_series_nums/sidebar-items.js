@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"macro":[["impl_fps_binop_addsub",1],["impl_fps_binop_conv",1],["impl_fps_single_binop",1]]};
+window.SIDEBAR_ITEMS = {"macro":[["impl_fps_binop_addsub",1],["impl_fps_binop_conv",1],["impl_fps_binop_divrem_ref",1],["impl_fps_long_division",1],["impl_fps_single_binop",1]]};

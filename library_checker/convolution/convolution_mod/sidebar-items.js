@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["convolution_mod","test_convolution_mod"]};
+window.SIDEBAR_ITEMS = {"fn":["convolution_mod","convolution_mod_online","test_convolution_mod","test_convolution_mod_online"]};

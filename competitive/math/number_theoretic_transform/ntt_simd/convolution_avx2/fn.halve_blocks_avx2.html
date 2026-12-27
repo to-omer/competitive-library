@@ -82,22 +82,22 @@
     odd: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>,
     roots: &amp;mut <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;[<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]&gt;,
 ) -&gt; (<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt;, <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt;)<div class="where">where
-    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[9,9],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1587&#34;,&#34;line 1587&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1587">line 1587</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1578</span>    <span class="kw">fn </span>rational_halver() -&gt; <span class="kw">impl </span>FnMut(<span class="self">Self</span>::F, <span class="self">Self</span>::F, bool) -&gt; (<span class="self">Self</span>::F, <span class="self">Self</span>::F) {
-<span data-nosnippet>1579</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1580</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>roots = Vec::new();
-<span data-nosnippet>1581</span>        <span class="kw">move </span>|p, q, odd| {
-<span data-nosnippet>1582</span>            <span class="macro">assert!</span>(p.len() == q.len() &amp;&amp; p.len() &gt;= <span class="number">2 </span>&amp;&amp; p.len().is_power_of_two());
-<span data-nosnippet>1583</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1584</span>            </span><span class="kw">if </span><span class="self">Self</span>::use_block_halving(p.len() / <span class="number">2</span>) {
-<span data-nosnippet>1585</span>                <span class="comment">// SAFETY: both blocks are equally sized and the half length, modulus
-<span data-nosnippet>1586</span>                // and AVX2 feature were checked by use_block_halving.
-<span data-nosnippet>1587</span>                </span><span class="kw">return unsafe </span>{ <span class="highlight focus">ntt_simd::halve_blocks_avx2</span>(p, q, odd, <span class="kw-2">&amp;mut </span>roots) };
-<span data-nosnippet>1588</span>            }
-<span data-nosnippet>1589</span>            <span class="kw">let </span>numerator = <span class="kw">if </span>odd {
-<span data-nosnippet>1590</span>                <span class="self">Self</span>::odd_mul_normal_neg(<span class="kw-2">&amp;</span>p, <span class="kw-2">&amp;</span>q)
-<span data-nosnippet>1591</span>            } <span class="kw">else </span>{
-<span data-nosnippet>1592</span>                <span class="self">Self</span>::even_mul_normal_neg(<span class="kw-2">&amp;</span>p, <span class="kw-2">&amp;</span>q)
-<span data-nosnippet>1593</span>            };
-<span data-nosnippet>1594</span>            (numerator, <span class="self">Self</span>::even_mul_normal_neg(<span class="kw-2">&amp;</span>q, <span class="kw-2">&amp;</span>q))
-<span data-nosnippet>1595</span>        }
-<span data-nosnippet>1596</span>    }</code></pre></div></div></div></section></div></main></body></html>
+    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[9,9],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1664&#34;,&#34;line 1664&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1664">line 1664</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1655</span>    <span class="kw">fn </span>rational_halver() -&gt; <span class="kw">impl </span>FnMut(<span class="self">Self</span>::F, <span class="self">Self</span>::F, bool) -&gt; (<span class="self">Self</span>::F, <span class="self">Self</span>::F) {
+<span data-nosnippet>1656</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1657</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>roots = Vec::new();
+<span data-nosnippet>1658</span>        <span class="kw">move </span>|p, q, odd| {
+<span data-nosnippet>1659</span>            <span class="macro">assert!</span>(p.len() == q.len() &amp;&amp; p.len() &gt;= <span class="number">2 </span>&amp;&amp; p.len().is_power_of_two());
+<span data-nosnippet>1660</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1661</span>            </span><span class="kw">if </span><span class="self">Self</span>::use_block_halving(p.len() / <span class="number">2</span>) {
+<span data-nosnippet>1662</span>                <span class="comment">// SAFETY: both blocks are equally sized and the half length, modulus
+<span data-nosnippet>1663</span>                // and AVX2 feature were checked by use_block_halving.
+<span data-nosnippet>1664</span>                </span><span class="kw">return unsafe </span>{ <span class="highlight focus">ntt_simd::halve_blocks_avx2</span>(p, q, odd, <span class="kw-2">&amp;mut </span>roots) };
+<span data-nosnippet>1665</span>            }
+<span data-nosnippet>1666</span>            <span class="kw">let </span>numerator = <span class="kw">if </span>odd {
+<span data-nosnippet>1667</span>                <span class="self">Self</span>::odd_mul_normal_neg(<span class="kw-2">&amp;</span>p, <span class="kw-2">&amp;</span>q)
+<span data-nosnippet>1668</span>            } <span class="kw">else </span>{
+<span data-nosnippet>1669</span>                <span class="self">Self</span>::even_mul_normal_neg(<span class="kw-2">&amp;</span>p, <span class="kw-2">&amp;</span>q)
+<span data-nosnippet>1670</span>            };
+<span data-nosnippet>1671</span>            (numerator, <span class="self">Self</span>::even_mul_normal_neg(<span class="kw-2">&amp;</span>q, <span class="kw-2">&amp;</span>q))
+<span data-nosnippet>1672</span>        }
+<span data-nosnippet>1673</span>    }</code></pre></div></div></div></section></div></main></body></html>

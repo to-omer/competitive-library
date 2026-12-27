@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["RelaxedConvolution"]};
+window.SIDEBAR_ITEMS = {"constant":["BLOCK"],"struct":["Inputs","RelaxedConvolution"]};
