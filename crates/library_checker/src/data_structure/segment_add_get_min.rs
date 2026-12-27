@@ -9,11 +9,11 @@ competitive::define_enum_scan! {
     }
 }
 
-#[verify::library_checker("segment_add_get_min", include("LiChaoTree", "Query"))]
+#[verify::library_checker("segment_add_get_min", include("LiChaoTree", "Query"), huge_pages)]
 pub fn segment_add_get_min(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q);
-    let mut tree = OfflineLiChaoTree::new();
+    let mut tree = OfflineLiChaoTree::with_capacity(n + q);
     for (l, r, a, b) in sv!([(i32, i32, i32, i64); iter n]) {
         tree.add_segment(l..r, (a, b));
     }

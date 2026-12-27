@@ -9,7 +9,11 @@ competitive::define_enum_scan! {
     }
 }
 
-#[verify::library_checker("point_set_range_frequency", include("Query", "RangeFrequency"))]
+#[verify::library_checker(
+    "point_set_range_frequency",
+    include("Query", "RangeFrequency"),
+    huge_pages
+)]
 pub fn point_set_range_frequency(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [i32; n]);
@@ -21,7 +25,7 @@ pub fn point_set_range_frequency(reader: impl Read, writer: impl Write) {
                 rf.set(k, v);
             }
             Query::Query { l, r, x } => {
-                rf.query(l, r, x);
+                rf.query(l..r, x);
             }
         }
     }

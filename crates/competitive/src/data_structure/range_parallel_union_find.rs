@@ -6,6 +6,7 @@ use super::{UnionFind, gcd};
 pub struct RangeParallelUnionFind {
     n: usize,
     vertices: UnionFind,
+    components: usize,
     blocks: Vec<UnionFind>,
     periods: Vec<PeriodicRange>,
     recent: usize,
@@ -22,13 +23,14 @@ impl RangeParallelUnionFind {
     /// Creates `n` singleton components, with `n <= i32::MAX`.
     pub fn new(n: usize) -> Self {
         assert!(n <= i32::MAX as usize);
-        let blocks = std::iter::successors(Some(4usize), |w| w.checked_mul(4))
+        let blocks = std::iter::successors(Some(8usize), |w| w.checked_mul(8))
             .take_while(|&w| w < n)
             .map(|w| UnionFind::new(n - w + 1))
             .collect();
         Self {
             n,
             vertices: UnionFind::new(n),
+            components: n,
             blocks,
             periods: (0..n)
                 .step_by(4)
@@ -55,7 +57,7 @@ impl RangeParallelUnionFind {
     pub fn unite(&mut self, a: usize, b: usize, len: usize, mut merge: impl FnMut(usize, usize)) {
         let (first, second) = (a.min(b), a.max(b));
         assert!(len <= self.n && second <= self.n - len);
-        if len == 0 || a == b {
+        if self.components <= 1 || len == 0 || a == b {
             return;
         }
         if len < 4 {
@@ -68,6 +70,13 @@ impl RangeParallelUnionFind {
         let end = second + len;
         let recent = self.periods[self.recent];
         if first >= recent.start && end <= recent.end && distance.is_multiple_of(recent.period) {
+            return;
+        }
+        if distance >= len
+            && self.uniform(first, len)
+            && self.uniform(second, len)
+            && self.vertices.same(first, second)
+        {
             return;
         }
 
@@ -139,7 +148,7 @@ impl RangeParallelUnionFind {
         if len == 0 {
             return;
         }
-        let shift = len.ilog2() & !1;
+        let shift = len.ilog2() / 3 * 3;
         let width = 1 << shift;
         let mut offset = 0;
         while offset < len - width {
@@ -161,6 +170,7 @@ impl RangeParallelUnionFind {
             let y = self.vertices.find_root(b);
             if x != y {
                 self.vertices.unite(x, y);
+                self.components -= 1;
                 if self.vertices.find_root(x) == x {
                     merge(x, y);
                 } else {
@@ -168,17 +178,39 @@ impl RangeParallelUnionFind {
                 }
             }
         } else {
-            let level = (shift / 2 - 1) as usize;
+            let level = (shift / 3 - 1) as usize;
             let x = self.blocks[level].find_root(a);
             let y = self.blocks[level].find_root(b);
             if x != y {
-                for i in 0..4 {
-                    let offset = i << (shift - 2);
-                    self.unite_block(a + offset, b + offset, shift - 2, merge);
+                for i in 0..8 {
+                    let offset = i << (shift - 3);
+                    self.unite_block(a + offset, b + offset, shift - 3, merge);
                 }
                 self.blocks[level].unite(x, y);
             }
         }
+    }
+
+    // Whether the range lies in one component. The period-one interval at each midpoint only
+    // grows, so all calls together extend the intervals O(n log n) times.
+    fn uniform(&mut self, start: usize, len: usize) -> bool {
+        let end = start + len;
+        let shift = (start ^ (end - 1)).ilog2();
+        let mid = (end - 1) >> shift << shift;
+        let range = &mut self.periods[mid / 4];
+        if range.period != 1 {
+            return false;
+        }
+        while range.start > start && self.vertices.same(range.start - 1, range.start) {
+            range.start -= 1;
+        }
+        if range.start > start {
+            return false;
+        }
+        while range.end < end && self.vertices.same(range.end - 1, range.end) {
+            range.end += 1;
+        }
+        range.end >= end
     }
 }
 
@@ -233,6 +265,8 @@ mod tests {
         let mut rng = Xorshift::default();
         check_queries(0, [(0, 0, 0)]);
         for n in 1..=128 {
+            let len = n / 3;
+            check_queries(n, (len.saturating_sub(1)..=len + 1).map(|d| (0, d, len)));
             for period in [1, 2, 4, 8, 16, 32, 64] {
                 if period < n {
                     let len = n - period;
@@ -246,7 +280,7 @@ mod tests {
                     check_queries(n, queries);
                 }
             }
-            for _ in 0..45 {
+            for _ in 0..32 {
                 let queries = (0..48).map(|i| {
                     rand!(rng, exp: 0..=n.ilog2(), delta: 0..3usize);
                     let power = 1usize << exp;
@@ -257,6 +291,7 @@ mod tests {
                         _ => len,
                     };
                     rand!(rng, a: 0..=n - len, b: 0..=n - len);
+                    let b = if i % 4 == 0 { a.max(1) - 1 } else { b };
                     (a, b, len)
                 });
                 check_queries(n, queries);

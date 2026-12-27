@@ -1,24 +1,27 @@
 use competitive::prelude::*;
 use competitive::{
     algebra::AdditiveOperation,
-    data_structure::{RangeFoldWithUpperBound, WaveletMatrix},
+    data_structure::{PointAddRectangleFold, WaveletMatrix},
 };
 
 #[verify::library_checker(
     "static_range_sum_with_upper_bound",
-    include("AdditiveOperation", "RangeFoldWithUpperBound", "TupleOperation")
+    include("AdditiveOperation", "RectangleFold", "TupleOperation"),
+    huge_pages
 )]
 pub fn static_range_sum_with_upper_bound(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, a: [u32; iter n]);
-    type M = (AdditiveOperation<i64>, AdditiveOperation<i64>);
-    let mut fold: RangeFoldWithUpperBound<_, M> =
-        RangeFoldWithUpperBound::new(a.map(|a| (a, (1, i64::from(a)))));
-    for _ in 0..q {
-        sc!(l: BoundedInt<usize, 500_000>, r: BoundedInt<usize, 500_000>, x: u32);
-        fold.query(l..r, x);
+    sc!(n, q, a: [BoundedInt<u32, 1_000_000_000>; iter n]);
+    let mut fold =
+        PointAddRectangleFold::<_, _, (AdditiveOperation<i64>, AdditiveOperation<i64>)>::with_capacity(n, q);
+    for (i, y) in a.enumerate() {
+        fold.add(i as u32, y, (1, i64::from(y)));
     }
-    pp!(@ittup fold.execute());
+    sc!(queries: [(BoundedInt<u32, 500_000>, BoundedInt<u32, 500_000>, BoundedInt<u32, 1_000_000_000>); iter q]);
+    for (l, r, x) in queries {
+        fold.query(l..r, ..=x);
+    }
+    pp!(@ittup fold.execute().into_iter().map(|(count, sum)| (count as u32, sum as u64)));
 }
 
 #[verify::library_checker(

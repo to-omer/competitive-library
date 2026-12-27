@@ -411,6 +411,7 @@ mod simd {
     }
 }
 
+/// Online order statistics and bounded folds on a fixed sequence. For offline additions use `PointAddRectangleFold`.
 #[derive(Debug, Clone)]
 pub struct WaveletMatrix<T> {
     len: usize,

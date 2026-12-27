@@ -6,16 +6,16 @@ use crate::algebra::{
     Magma, MapAgg, MapMonoid, MaxOperation, MinOperation, Monoid, MonoidAct, ReversibleMapMonoid,
     SemiGroup, SemiRing, Unital, UpdateAct,
 };
-use crate::algorithm::{BitDpExt, RadixSortKey, SliceSortExt};
+use crate::algorithm::{BitDpExt, RadixSortKey, SliceSortExt, previous_occurrences};
 use crate::math::{Matrix, gcd};
 #[cfg(target_arch = "x86_64")]
 use crate::num::montgomery_simd;
-use crate::num::{Bounded, IntBase, One, RangeBoundsExt, Saturating, Unsigned, Zero};
+use crate::num::{
+    Bounded, DiscreteSteps, IntBase, One, RangeBoundsExt, Saturating, Unsigned, Zero,
+};
 use crate::num::{MIntBase, MIntConvert, mint_basic, montgomery};
-#[cfg(target_arch = "x86_64")]
-use crate::tools::prefetch_block;
 use crate::tools::{
-    Comparator, SimdBackend, Xorshift, advise_huge_pages, comparator, simd_backend,
+    Comparator, SimdBackend, Xorshift, advise_huge_pages, comparator, prefetch_block, simd_backend,
 };
 
 #[codesnip::entry("Accumulate")]
@@ -97,9 +97,11 @@ pub use self::lazy_segment_tree::LazySegmentTree;
 #[codesnip::entry("LazySegmentTreeMap")]
 pub use self::lazy_segment_tree_map::LazySegmentTreeMap;
 #[codesnip::entry("LiChaoTree")]
-pub use self::li_chao_tree::{LiChaoLine, LiChaoTree, OfflineLiChaoTree};
+pub use self::li_chao_tree::{LiChaoLine, LiChaoTree, OfflineLiChaoTree, RangeLiChaoTree};
 #[codesnip::entry("LineSet")]
 pub use self::line_set::LineSet;
+#[codesnip::entry("LineSet2D")]
+pub use self::line_set_2d::LineSet2D;
 #[codesnip::entry("MinMaxHeap")]
 pub use self::min_max_heap::MinMaxHeap;
 #[codesnip::entry("OfflineDoubleEndedPriorityQueue")]
@@ -108,18 +110,30 @@ pub use self::offline_double_ended_priority_queue::{
 };
 #[codesnip::entry("PairingHeap")]
 pub use self::pairing_heap::PairingHeap;
+#[codesnip::entry("PartiallyPersistentUnionFind")]
+pub use self::partially_persistent_union_find::PartiallyPersistentUnionFind;
 #[codesnip::entry("PartiallyRetroactivePriorityQueue")]
 pub use self::partially_retroactive_priority_queue::PartiallyRetroactivePriorityQueue;
+#[codesnip::entry("PersistentArray")]
+pub use self::persistent_array::{PersistentArray, PersistentArrayVersion};
+#[codesnip::entry("PersistentLazySegmentTree")]
+pub use self::persistent_lazy_segment_tree::{
+    PersistentLazySegmentTree, PersistentLazySegmentTreeVersion,
+};
+#[codesnip::entry("PersistentQueue")]
+pub use self::persistent_queue::{PersistentQueue, PersistentQueueVersion};
 #[codesnip::entry("PersistentSegmentTree")]
 pub use self::persistent_segment_tree::{PersistentSegmentTree, PersistentSegmentTreeVersion};
+#[codesnip::entry("PersistentStack")]
+pub use self::persistent_stack::{PersistentStack, PersistentStackVersion};
+#[codesnip::entry("PersistentUnionFind")]
+pub use self::persistent_union_find::{PersistentUnionFind, PersistentUnionFindVersion};
 #[codesnip::entry("RadixHeap")]
 pub use self::radix_heap::{RadixHeapU32, RadixHeapU64};
 #[codesnip::entry("RangeAddBinaryIndexedTree")]
 pub use self::range_add_binary_indexed_tree::RangeAddBinaryIndexedTree;
 #[codesnip::entry("RangeArithmeticProgressionAdd")]
 pub use self::range_ap_add::RangeArithmeticProgressionAdd;
-#[codesnip::entry("RangeFoldWithUpperBound")]
-pub use self::range_fold_with_upper_bound::RangeFoldWithUpperBound;
 #[codesnip::entry("RangeFrequency")]
 pub use self::range_frequency::RangeFrequency;
 #[codesnip::entry("RangeLinearAddRangeMin")]
@@ -134,6 +148,8 @@ pub use self::range_minimum_subset_size::RangeMinimumSubsetSize;
 pub use self::range_parallel_union_find::RangeParallelUnionFind;
 #[codesnip::entry("RankSelectBitSet")]
 pub use self::rank_select_bitset::RankSelectBitSet;
+#[codesnip::entry("RectangleFold")]
+pub use self::rectangle_fold::{PointAddRectangleFold, RectangleAddPointGet, dominance_fold_3d};
 #[codesnip::entry("RemovableHeap")]
 pub use self::removable_heap::{RemovableHeap, RemovableHeapBackend};
 #[codesnip::entry("SegmentTree")]
@@ -151,6 +167,8 @@ pub use self::simd_operations::SimdAddI64;
 pub use self::sliding_window_aggregation::{DequeAggregation, QueueAggregation};
 #[codesnip::entry("slope_trick")]
 pub use self::slope_trick::SlopeTrick;
+#[codesnip::entry("SortableSegmentTree")]
+pub use self::sortable_segment_tree::SortableSegmentTree;
 #[codesnip::entry("SparseSet")]
 pub use self::sparse_set::SparseSet;
 #[codesnip::entry("SplayTree")]
@@ -178,6 +196,7 @@ pub use self::trie::Trie;
 #[codesnip::entry("UnionFind")]
 pub use self::union_find::{
     MergingUnionFind, PotentializedUnionFind, UndoableUnionFind, UnionFind, UnionFindBase,
+    UnionFindWithMembers,
 };
 #[codesnip::entry("VecMap")]
 pub use self::vec_map::VecMap;
@@ -252,7 +271,10 @@ mod implicit_splay_tree;
 mod implicit_treap;
 #[codesnip::entry("Static2DTree")]
 mod kdtree;
-#[codesnip::entry("LazySegmentTree", include("LazyMapMonoid", "discrete_steps"))]
+#[codesnip::entry(
+    "LazySegmentTree",
+    include("LazyMapMonoid", "discrete_steps", "avx_helper")
+)]
 mod lazy_segment_tree;
 #[codesnip::entry(
     "LazySegmentTreeMap",
@@ -261,35 +283,56 @@ mod lazy_segment_tree;
 mod lazy_segment_tree_map;
 #[codesnip::entry("LiChaoTree", include("bounded", "integer", "sort", "zero_one"))]
 mod li_chao_tree;
-#[codesnip::entry("LineSet", include("bounded"))]
+#[codesnip::entry("LineSet", include("bounded", "zero_one"))]
 mod line_set;
+#[codesnip::entry("LineSet2D", include("zero_one"))]
+mod line_set_2d;
 #[codesnip::entry("MinMaxHeap")]
 mod min_max_heap;
 #[codesnip::entry("OfflineDoubleEndedPriorityQueue", include("sort"))]
 mod offline_double_ended_priority_queue;
 #[codesnip::entry("PairingHeap", include("Comparator", "MonoidAct"))]
 mod pairing_heap;
+#[codesnip::entry("PartiallyPersistentUnionFind")]
+mod partially_persistent_union_find;
 #[codesnip::entry(
     "PartiallyRetroactivePriorityQueue",
     include("bounded", "SegmentTree", "MaxOperation", "MinOperation")
 )]
 pub mod partially_retroactive_priority_queue;
+#[codesnip::entry("PersistentArray")]
+mod persistent_array;
+#[codesnip::entry(
+    "PersistentLazySegmentTree",
+    include("StaticRangeProduct", "LazyMapMonoid", "discrete_steps")
+)]
+mod persistent_lazy_segment_tree;
+#[codesnip::entry("PersistentQueue")]
+mod persistent_queue;
 #[codesnip::entry(
     "PersistentSegmentTree",
     include("Allocator", "algebra", "discrete_steps")
 )]
 mod persistent_segment_tree;
+#[codesnip::entry("PersistentStack")]
+mod persistent_stack;
+#[codesnip::entry("PersistentUnionFind", include("PersistentArray"))]
+mod persistent_union_find;
 #[codesnip::entry("RadixHeap")]
 mod radix_heap;
 #[codesnip::entry("RangeAddBinaryIndexedTree", include("zero_one"))]
 mod range_add_binary_indexed_tree;
 #[codesnip::entry("RangeArithmeticProgressionAdd")]
 mod range_ap_add;
-#[codesnip::entry("RangeFoldWithUpperBound", include("BinaryIndexedTree", "sort"))]
-mod range_fold_with_upper_bound;
 #[codesnip::entry(
     "RangeFrequency",
-    include("BinaryIndexedTree", "AdditiveOperation", "FibonacciHash")
+    include(
+        "BitVector",
+        "FibonacciHash",
+        "RankSelectBitSet",
+        "discrete_steps",
+        "previous_occurrences"
+    )
 )]
 mod range_frequency;
 #[codesnip::entry("RangeLinearAddRangeMin", include("discrete_steps"))]
@@ -310,6 +353,11 @@ mod range_parallel_union_find;
     include("BitSet", "BitVector", "DaryPrefixSumTree")
 )]
 mod rank_select_bitset;
+#[codesnip::entry(
+    "RectangleFold",
+    include("BinaryIndexedTree", "sort", "discrete_steps", "avx_helper")
+)]
+mod rectangle_fold;
 #[codesnip::entry(when("RemovableHeap", "DaryHeap"))]
 mod removable_dary_heap;
 #[codesnip::entry("RemovableHeap")]
@@ -332,6 +380,8 @@ mod simd_operations;
 mod sliding_window_aggregation;
 #[codesnip::entry("slope_trick")]
 mod slope_trick;
+#[codesnip::entry("SortableSegmentTree", include("DaryBitSet", "SegmentTree", "integer"))]
+mod sortable_segment_tree;
 #[codesnip::entry("SparseSet")]
 mod sparse_set;
 #[codesnip::entry("_splay_operations", include("binary_search_tree"))]

@@ -1,4 +1,4 @@
-use super::Bounded;
+use super::{Bounded, One};
 use std::{
     borrow::Borrow,
     cmp::Ordering,
@@ -107,6 +107,8 @@ impl<T> Line<T> {
     }
 }
 
+/// Online line minima without a predefined x domain. Use `LineSet2D` for dot products.
+/// Differences of coefficients and the evaluated lines must fit in the signed integer type.
 #[derive(Debug, Clone)]
 pub struct LineSet<T> {
     map: BTreeSet<Line<T>>,
@@ -125,18 +127,26 @@ where
 
 impl<T> LineSet<T>
 where
-    T: Copy + Bounded + Ord + Add<Output = T> + Sub<Output = T> + Mul<Output = T> + Div<Output = T>,
+    T: Ord,
 {
     pub fn new() -> Self {
         Default::default()
     }
-    pub fn insert(&mut self, a: T, b: T) {
+    pub fn insert(&mut self, a: T, b: T)
+    where
+        T: Copy + Bounded + One + Add<Output = T> + Sub<Output = T> + Div<Output = T>,
+    {
         fn f<T>(la: T, lb: T, ra: T, rb: T) -> T
         where
-            T: Copy + Ord + Sub<Output = T> + Div<Output = T>,
+            T: Copy + One + Ord + Add<Output = T> + Sub<Output = T> + Div<Output = T>,
         {
             debug_assert!(la > ra);
-            (rb - lb) / (la - ra)
+            // The last integer won by the left line is floor((rb - lb) / (la - ra)).
+            if rb < lb {
+                (rb - lb + T::one()) / (la - ra) - T::one()
+            } else {
+                (rb - lb) / (la - ra)
+            }
         }
         let left = self.map.range(..Slope(a)).next_back().cloned();
         let mut right = self.map.range(Slope(a)..).next().cloned();
@@ -186,8 +196,35 @@ where
             self.map.insert(Line::new(l.a.0, l.b, lq));
         }
     }
-    pub fn query_min(&self, x: T) -> Option<T> {
+    pub fn query_min(&self, x: T) -> Option<T>
+    where
+        T: Copy + Mul<Output = T> + Add<Output = T>,
+    {
         let Line { a, b, .. } = self.map.range(Query(x)..).next().cloned()?;
         Some(a.0 * x + b)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{rand, tools::Xorshift};
+
+    #[test]
+    fn test_line_set() {
+        let mut rng = Xorshift::default();
+        for limit in [3i64, 16, 1000000000] {
+            let mut lines = Vec::new();
+            let mut set = LineSet::new();
+            for _ in 0..4096 {
+                rand!(rng, x: -limit..=limit, a: -limit..=limit, b: -limit..=limit);
+                assert_eq!(
+                    set.query_min(x),
+                    lines.iter().map(|&(a, b)| a * x + b).min()
+                );
+                set.insert(a, b);
+                lines.push((a, b));
+            }
+        }
     }
 }

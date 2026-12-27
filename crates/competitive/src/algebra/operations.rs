@@ -1205,6 +1205,9 @@ mod tuple_operation_impl {
                 fn inverse(x: &Self::T) -> Self::T {
                     ($(<$T as Invertible>::inverse(&x.$i),)*)
                 }
+                fn rinv_operate(x: &Self::T, y: &Self::T) -> Self::T {
+                    ($(<$T as Invertible>::rinv_operate(&x.$i, &y.$i),)*)
+                }
             }
         };
         (@inner $($T:ident $i:tt)*; $U:ident $j:tt $($t:tt)*) => {

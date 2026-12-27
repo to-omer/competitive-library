@@ -1,10 +1,11 @@
-use super::{LazyMapAct, LazyMapMonoid, MapAgg, RangeBoundsExt};
+use super::{LazyMapAct, LazyMapMonoid, MapAgg, RangeBoundsExt, prefetch_block};
 use std::{
     fmt::{self, Debug, Formatter},
     mem::replace,
     ops::RangeBounds,
 };
 
+/// Range actions and folds. If an action cannot update an aggregate, the tree descends to its children.
 pub struct LazySegmentTree<M>
 where
     M: LazyMapMonoid,
@@ -49,83 +50,18 @@ impl<M> LazySegmentTree<M>
 where
     M: LazyMapMonoid,
 {
+    /// Fills with the aggregate identity. Use `from_keys` for length-dependent aggregates.
     pub fn new(len: usize) -> Self {
         let n = len.next_power_of_two();
-        let seg = vec![M::agg_unit(); 2 * n];
-        let lazy = vec![M::act_unit(); n];
-        Self { len, n, seg, lazy }
+        Self::from_nodes(len, vec![M::agg_unit(); 2 * n])
     }
     pub fn from_vec(v: Vec<MapAgg<M>>) -> Self {
-        let len = v.len();
-        let n = len.next_power_of_two();
-        let mut seg = vec![M::agg_unit(); 2 * n];
-        for (i, x) in v.into_iter().enumerate() {
-            seg[i + n] = x;
-        }
-        for i in (1..n).rev() {
-            seg[i] = M::agg_operate(&seg[2 * i], &seg[2 * i + 1]);
-        }
-        let lazy = vec![M::act_unit(); n];
-        Self { len, n, seg, lazy }
+        Self::from_values(v.into_iter())
     }
     pub fn from_keys(keys: impl ExactSizeIterator<Item = M::Key>) -> Self {
-        let len = keys.len();
-        let n = len.next_power_of_two();
-        let mut seg = vec![M::agg_unit(); 2 * n];
-        for (i, key) in keys.enumerate() {
-            seg[i + n] = M::single_agg(&key);
-        }
-        for i in (1..n).rev() {
-            seg[i] = M::agg_operate(&seg[2 * i], &seg[2 * i + 1]);
-        }
-        let lazy = vec![M::act_unit(); n];
-        Self { len, n, seg, lazy }
+        Self::from_values(keys.map(|key| M::single_agg(&key)))
     }
     #[inline]
-    fn update_at(&mut self, k: usize, x: &LazyMapAct<M>) {
-        if M::is_act_unit(x) {
-            return;
-        }
-        let nx = M::act_agg(&self.seg[k], x);
-        if k < self.n {
-            self.lazy[k] = M::act_operate(&self.lazy[k], x);
-        }
-        if let Some(nx) = nx {
-            self.seg[k] = nx;
-        } else if k < self.n {
-            self.propagate_at(k);
-            self.recalc_at(k);
-        } else {
-            panic!("act failed on leaf");
-        }
-    }
-    #[inline]
-    fn recalc_at(&mut self, k: usize) {
-        self.seg[k] = M::agg_operate(&self.seg[2 * k], &self.seg[2 * k + 1]);
-    }
-    #[inline]
-    fn propagate_at(&mut self, k: usize) {
-        debug_assert!(k < self.n);
-        let x = replace(&mut self.lazy[k], M::act_unit());
-        if M::is_act_unit(&x) {
-            return;
-        }
-        self.update_at(2 * k, &x);
-        self.update_at(2 * k + 1, &x);
-    }
-    #[inline]
-    fn propagate(&mut self, k: usize) {
-        for i in (1..=self.n.trailing_zeros()).rev() {
-            self.propagate_at(k >> i);
-        }
-    }
-    #[inline]
-    fn recalc(&mut self, mut k: usize) {
-        while k > 1 {
-            k >>= 1;
-            self.recalc_at(k);
-        }
-    }
     pub fn update<R>(&mut self, range: R, x: LazyMapAct<M>)
     where
         R: RangeBounds<usize>,
@@ -134,39 +70,45 @@ where
         if range.is_empty() || M::is_act_unit(&x) {
             return;
         }
-        let mut a = range.start + self.n;
-        let mut b = range.end + self.n;
-        for i in (1..=self.n.trailing_zeros()).rev() {
-            if (a >> i) << i != a {
-                self.propagate_at(a >> i);
+        if range.len() == self.len {
+            if self.n == self.len || M::PUSH.is_some() {
+                self.update_at(1, &x);
+            } else {
+                // Ancestors crossing the padding never have a pending action.
+                let mut k = (self.n + self.len) >> self.len.trailing_zeros();
+                while k > 1 {
+                    if k & 1 != 0 {
+                        self.update_at(k - 1, &x);
+                    }
+                    k /= 2;
+                    self.recalc_at(k);
+                }
             }
-            if (b >> i) << i != b {
-                self.propagate_at((b - 1) >> i);
-            }
+            return;
         }
-        while a < b {
-            if a & 1 != 0 {
-                self.update_at(a, &x);
-                a += 1;
-            }
-            if b & 1 != 0 {
-                b -= 1;
-                self.update_at(b, &x);
-            }
-            a /= 2;
-            b /= 2;
+        // Combine updates with rebuilding each boundary path while its children are hot.
+        let mut l = self.n + range.start;
+        let mut r = self.n + range.end - 1;
+        self.propagate_range(l, r);
+        self.update_at(l, &x);
+        if l != r {
+            self.update_at(r, &x);
         }
-        let a = range.start + self.n;
-        let b = range.end + self.n;
-        for i in 1..=self.n.trailing_zeros() {
-            if (a >> i) << i != a {
-                self.recalc_at(a >> i);
+        while l / 2 != r / 2 {
+            if l & 1 == 0 {
+                self.update_at(l + 1, &x);
             }
-            if (b >> i) << i != b {
-                self.recalc_at((b - 1) >> i);
+            if r & 1 == 1 {
+                self.update_at(r - 1, &x);
             }
+            l /= 2;
+            r /= 2;
+            self.recalc_at(l);
+            self.recalc_at(r);
         }
+        self.recalc(l);
     }
+    #[inline]
     pub fn fold<R>(&mut self, range: R) -> MapAgg<M>
     where
         R: RangeBounds<usize>,
@@ -175,44 +117,48 @@ where
         if range.is_empty() {
             return M::agg_unit();
         }
-        if let Some(result) = (|| {
-            let mut left_index = range.start + self.n - 1;
-            let mut right_index = range.end + self.n;
-            let mut left = M::agg_unit();
-            let mut right = M::agg_unit();
-            let mut has_left = false;
-            let mut has_right = false;
-            for _ in 0..(left_index ^ right_index).ilog2() {
-                if left_index & 1 == 0 {
-                    left = M::agg_operate(&left, &self.seg[left_index ^ 1]);
-                    has_left = true;
+        if range.len() == self.len {
+            return self.fold_all();
+        }
+        if M::PUSH.is_none()
+            && let Some(result) = (|| {
+                let mut left_index = range.start + self.n - 1;
+                let mut right_index = range.end + self.n;
+                let mut left = M::agg_unit();
+                let mut right = M::agg_unit();
+                let mut has_left = false;
+                let mut has_right = false;
+                for _ in 0..(left_index ^ right_index).ilog2() {
+                    if left_index & 1 == 0 {
+                        left = M::agg_operate(&left, &self.seg[left_index ^ 1]);
+                        has_left = true;
+                    }
+                    if right_index & 1 != 0 {
+                        right = M::agg_operate(&self.seg[right_index ^ 1], &right);
+                        has_right = true;
+                    }
+                    left_index >>= 1;
+                    right_index >>= 1;
+                    if has_left {
+                        left = M::act_agg(&left, &self.lazy[left_index])?;
+                    }
+                    if has_right {
+                        right = M::act_agg(&right, &self.lazy[right_index])?;
+                    }
                 }
-                if right_index & 1 != 0 {
-                    right = M::agg_operate(&self.seg[right_index ^ 1], &right);
-                    has_right = true;
+                let mut result = M::agg_operate(&left, &right);
+                while left_index > 1 {
+                    left_index >>= 1;
+                    result = M::act_agg(&result, &self.lazy[left_index])?;
                 }
-                left_index >>= 1;
-                right_index >>= 1;
-                if has_left {
-                    left = M::act_agg(&left, &self.lazy[left_index])?;
-                }
-                if has_right && right_index < self.n {
-                    right = M::act_agg(&right, &self.lazy[right_index])?;
-                }
-            }
-            let mut result = M::agg_operate(&left, &right);
-            while left_index > 1 {
-                left_index >>= 1;
-                result = M::act_agg(&result, &self.lazy[left_index])?;
-            }
-            Some(result)
-        })() {
+                Some(result)
+            })()
+        {
             return result;
         }
         let mut l = range.start + self.n;
         let mut r = range.end + self.n;
-        self.propagate(l);
-        self.propagate(r - 1);
+        self.propagate_range(l, r - 1);
         let mut vl = M::agg_unit();
         let mut vr = M::agg_unit();
         while l < r {
@@ -310,6 +256,108 @@ where
             }
         }
     }
+
+    fn from_nodes(len: usize, seg: Vec<MapAgg<M>>) -> Self {
+        let n = seg.len() / 2;
+        let lazy = vec![M::act_unit(); if M::PUSH.is_some() { 0 } else { n }];
+        Self { len, n, seg, lazy }
+    }
+    fn from_values(values: impl ExactSizeIterator<Item = MapAgg<M>>) -> Self {
+        let len = values.len();
+        let n = len.next_power_of_two();
+        let mut seg = vec![M::agg_unit(); 2 * n];
+        for (i, x) in values.enumerate() {
+            seg[i + n] = x;
+        }
+        let mut tree = Self::from_nodes(len, seg);
+        for i in (1..tree.n).rev() {
+            tree.recalc_at(i);
+        }
+        tree
+    }
+    #[inline]
+    fn update_at(&mut self, k: usize, x: &LazyMapAct<M>) {
+        if M::PUSH.is_some() {
+            if !M::try_act_agg(&mut self.seg[k], x) {
+                self.propagate_at(k);
+                self.update_at(2 * k, x);
+                self.update_at(2 * k + 1, x);
+                self.recalc_at(k);
+            }
+            return;
+        }
+        if M::is_act_unit(x) {
+            return;
+        }
+        let applied = M::try_act_agg(&mut self.seg[k], x);
+        if k < self.n {
+            self.lazy[k] = M::act_operate(&self.lazy[k], x);
+        }
+        if applied {
+            return;
+        }
+        if k < self.n {
+            self.propagate_at(k);
+            self.recalc_at(k);
+        } else {
+            panic!("act failed on leaf");
+        }
+    }
+    #[inline]
+    fn recalc_at(&mut self, k: usize) {
+        self.seg[k] = M::agg_operate(&self.seg[2 * k], &self.seg[2 * k + 1]);
+    }
+    #[inline]
+    fn propagate_at(&mut self, k: usize) {
+        debug_assert!(k < self.n);
+        if let Some(push) = M::PUSH {
+            let (parents, children) = self.seg.split_at_mut(2 * k);
+            push(&mut parents[k], children.first_chunk_mut().unwrap());
+            return;
+        }
+        let x = replace(&mut self.lazy[k], M::act_unit());
+        if M::is_act_unit(&x) {
+            return;
+        }
+        self.update_at(2 * k, &x);
+        self.update_at(2 * k + 1, &x);
+    }
+    #[inline]
+    fn propagate(&mut self, k: usize) {
+        for i in (1..=self.n.trailing_zeros()).rev() {
+            self.propagate_at(k >> i);
+        }
+    }
+    #[inline]
+    fn recalc(&mut self, mut k: usize) {
+        while k > 1 {
+            k >>= 1;
+            self.recalc_at(k);
+        }
+    }
+    #[inline]
+    fn prefetch(&self, l: usize, r: usize) {
+        for d in 0..5 {
+            for k in [l >> d, r >> d] {
+                prefetch_block(&self.seg[k]);
+                prefetch_block(&self.seg[k ^ 1]);
+            }
+        }
+    }
+    #[inline]
+    fn propagate_range(&mut self, l: usize, r: usize) {
+        if M::PUSH.is_some() {
+            self.prefetch(l, r);
+        }
+        let common = usize::BITS - (l ^ r).leading_zeros();
+        for h in (common.max(1)..=self.n.trailing_zeros()).rev() {
+            self.propagate_at(l >> h);
+        }
+        for h in (1..common).rev() {
+            self.propagate_at(l >> h);
+            self.propagate_at(r >> h);
+        }
+    }
 }
 
 #[cfg(test)]
@@ -320,9 +368,11 @@ mod tests {
             AdditiveOperation, ArrayOperation, Associative, Magma, MapMonoid, RangeChminChmaxAdd,
             RangeMaxRangeUpdate, RangeSumRangeAdd, RangeSumRangeChminChmaxAdd, Unital,
         },
-        num::Saturating,
         rand,
-        tools::{NotEmptySegment, Xorshift, testutil::sequence_cases},
+        tools::{
+            NotEmptySegment, WithEmptySegment, Xorshift,
+            testutil::{DescendAffine, sequence_cases},
+        },
     };
 
     const N: usize = 1_000;
@@ -355,6 +405,21 @@ mod tests {
             let &[n, current, history] = x;
             let &[a, b, c, d] = act;
             Some([n, a * current + b * n, history + c * current + d * n])
+        }
+    }
+
+    struct SeparateAction;
+    impl MapMonoid for SeparateAction {
+        type Key = i64;
+        type AggMonoid = RangeSumRangeChminChmaxAdd<i64>;
+        fn single_agg(key: &i64) -> MapAgg<Self> {
+            Self::AggMonoid::single_agg(key)
+        }
+    }
+    impl LazyMapMonoid for SeparateAction {
+        type ActMonoid = RangeChminChmaxAdd<i64>;
+        fn act_agg(x: &MapAgg<Self>, a: &LazyMapAct<Self>) -> Option<MapAgg<Self>> {
+            Self::AggMonoid::act_agg(x, a)
         }
     }
 
@@ -494,35 +559,152 @@ mod tests {
             assert_eq!(seg.get(k), arr[k]);
             assert_eq!(seg.fold_all(), *arr.iter().max().unwrap());
         }
+    }
 
-        // Range Sum Query & Range Chmin/Chmax/Add Query
-        let mut arr = rng
-            .random_iter(-1_000..=1_000)
-            .map(Saturating)
-            .take(N)
-            .collect::<Vec<_>>();
-        let mut seg =
-            LazySegmentTree::<RangeSumRangeChminChmaxAdd<_>>::from_keys(arr.iter().copied());
-        for _ in 0..Q {
-            rand!(rng, ty: 0..4, (l, r): NotEmptySegment(N), x: -1_000..=1_000);
-            let x = Saturating(x);
-            match ty {
-                0 => {
-                    seg.update(l..r, RangeChminChmaxAdd::chmin(x));
-                    arr[l..r].iter_mut().for_each(|a| *a = (*a).min(x));
+    #[test]
+    fn test_range_clamps_and_add() {
+        let mut rng = Xorshift::default();
+        let inputs: Vec<_> =
+            sequence_cases(&mut rng, -1_000_000i64..=1_000_000, 0..=1025).collect();
+        for values in inputs {
+            let n = values.len();
+            let mut tree =
+                LazySegmentTree::<RangeSumRangeChminChmaxAdd<_>>::from_keys(values.iter().copied());
+            let mut separate = LazySegmentTree::<SeparateAction>::from_keys(values.iter().copied());
+            // An absent element is the unit, which every action keeps.
+            let mut values: Vec<_> = values.into_iter().map(Some).collect();
+            for i in 0..768 {
+                let (l, r) = rng.random(WithEmptySegment(n));
+                let range = if i % 15 == 0 { 0..n } else { l..r };
+                let mut x = rng.random(-1_000_000..=1_000_000);
+                if i % 3 == 0 && n != 0 {
+                    x = values[rng.random(0..n)].unwrap_or(x);
                 }
-                1 => {
-                    seg.update(l..r, RangeChminChmaxAdd::chmax(x));
-                    arr[l..r].iter_mut().for_each(|a| *a = (*a).max(x));
+                let mut act = match i % 8 {
+                    0..=2 => {
+                        for y in values[range.clone()].iter_mut().flatten() {
+                            *y += x;
+                        }
+                        RangeChminChmaxAdd::add(x)
+                    }
+                    3 | 4 => {
+                        for y in values[range.clone()].iter_mut().flatten() {
+                            *y = (*y).min(x);
+                        }
+                        RangeChminChmaxAdd::chmin(x)
+                    }
+                    _ => {
+                        for y in values[range.clone()].iter_mut().flatten() {
+                            *y = (*y).max(x);
+                        }
+                        RangeChminChmaxAdd::chmax(x)
+                    }
+                };
+                if i % 4 == 3 {
+                    let add = rng.random(-1000..=1000);
+                    act = RangeChminChmaxAdd::operate(&act, &RangeChminChmaxAdd::add(add));
+                    for y in values[range.clone()].iter_mut().flatten() {
+                        *y += add;
+                    }
                 }
-                2 => {
-                    seg.update(l..r, RangeChminChmaxAdd::add(x));
-                    arr[l..r].iter_mut().for_each(|a| *a += x);
+                tree.update(range.clone(), act);
+                separate.update(range, act);
+                if n != 0 {
+                    let j = rng.random(0..n);
+                    if i % 32 == 0 {
+                        tree.set(j, RangeSumRangeChminChmaxAdd::single(x, 1));
+                        separate.set(j, RangeSumRangeChminChmaxAdd::single(x, 1));
+                        values[j] = Some(x);
+                    } else if i % 32 == 1 {
+                        tree.set(j, RangeSumRangeChminChmaxAdd::unit());
+                        separate.set(j, RangeSumRangeChminChmaxAdd::unit());
+                        values[j] = None;
+                    }
                 }
-                _ => assert_eq!(
-                    seg.fold(l..r).sum,
-                    arr[l..r].iter().copied().sum::<Saturating<i64>>()
-                ),
+                let (a, b) = rng.random(WithEmptySegment(n));
+                let result = tree.fold(a..b);
+                assert_eq!(result, separate.fold(a..b));
+                assert_eq!(result.sum, values[a..b].iter().flatten().sum());
+                assert_eq!(
+                    result.min,
+                    values[a..b]
+                        .iter()
+                        .flatten()
+                        .copied()
+                        .min()
+                        .unwrap_or(i64::MAX)
+                );
+                assert_eq!(
+                    result.max,
+                    values[a..b]
+                        .iter()
+                        .flatten()
+                        .copied()
+                        .max()
+                        .unwrap_or(i64::MIN)
+                );
+                assert_eq!(tree.fold_all().sum, values.iter().flatten().sum());
+                if n != 0 {
+                    let j = rng.random(0..n);
+                    assert_eq!(tree.get(j).sum, values[j].unwrap_or(0));
+                }
+            }
+        }
+        for n in 1..=32 {
+            let mut values: Vec<u64> = (0..n).collect();
+            values[0] = u64::MAX - values.iter().sum::<u64>();
+            let mut tree =
+                LazySegmentTree::<RangeSumRangeChminChmaxAdd<_>>::from_keys(values.iter().copied());
+            tree.update(.., RangeChminChmaxAdd::chmin(n));
+            tree.update(.., RangeChminChmaxAdd::add(n));
+            for x in &mut values {
+                *x = (*x).min(n) + n;
+            }
+            assert_eq!(tree.get(0).sum, values[0]);
+            for i in 0..=n {
+                let add = rng.random(0..=n);
+                let cap = rng.random(0..=2 * n);
+                let floor = rng.random(0..=cap);
+                let clamp = RangeChminChmaxAdd::operate(
+                    &RangeChminChmaxAdd::chmin(cap),
+                    &RangeChminChmaxAdd::chmax(floor),
+                );
+                let action = RangeChminChmaxAdd::operate(&RangeChminChmaxAdd::add(add), &clamp);
+                tree.update(i as usize.., action);
+                for x in &mut values[i as usize..] {
+                    *x = (*x + add).clamp(floor, cap);
+                }
+                assert_eq!(tree.fold_all().sum, values.iter().sum());
+            }
+        }
+    }
+
+    #[test]
+    fn test_noncommutative() {
+        let mut rng = Xorshift::default();
+        let inputs: Vec<_> = sequence_cases(&mut rng, -5i64..=5, 0..=65).collect();
+        for mut values in inputs {
+            let n = values.len();
+            let mut seg = LazySegmentTree::<DescendAffine>::from_keys(values.iter().copied());
+            for _ in 0..64 {
+                let (l, r) = rng.random(WithEmptySegment(n));
+                let act = (rng.random(-1..=1), rng.random(-5..=5));
+                seg.update(l..r, act);
+                for x in &mut values[l..r] {
+                    *x = act.0 * *x + act.1;
+                }
+                let (l, r) = rng.random(WithEmptySegment(n));
+                assert_eq!(seg.fold(l..r), values[l..r]);
+                assert_eq!(seg.fold_all(), values);
+                let len = r - l;
+                assert_eq!(
+                    seg.partition_point_acc(l, |x| x.len() <= len && values[l..].starts_with(x)),
+                    r
+                );
+                assert_eq!(
+                    seg.rpartition_point_acc(r, |x| x.len() <= len && values[..r].ends_with(x)),
+                    l
+                );
             }
         }
     }

@@ -533,6 +533,7 @@ impl<T> Bounded for Saturating<T>
 where
     T: Bounded,
 {
+    const ADD_SATURATES: bool = true;
     fn maximum() -> Self {
         Self(T::maximum())
     }

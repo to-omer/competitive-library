@@ -34,7 +34,7 @@ pub fn majority_voting(reader: impl Read, writer: impl Write) {
             Query::Query { l, r } => {
                 let x = seg.fold(l..r).0.unwrap_or(-1);
                 out.push((x, r - l));
-                rf.query(l, r, x);
+                rf.query(l..r, x);
             }
         }
     }

@@ -1,8 +1,7 @@
 use competitive::prelude::*;
 use competitive::{
     algebra::AdditiveOperation,
-    algorithm::SliceSortExt,
-    data_structure::{CompressedSegmentTree2d, WaveletMatrix, WaveletMatrixPointAdd},
+    data_structure::{CompressedSegmentTree2d, PointAddRectangleFold},
 };
 
 #[codesnip::entry("Query")]
@@ -16,47 +15,26 @@ competitive::define_enum_scan! {
 
 #[verify::library_checker(
     "point_add_rectangle_sum",
-    include("AdditiveOperation", "Query", "WaveletMatrix", "sort")
+    include("AdditiveOperation", "Query", "RectangleFold"),
+    huge_pages
 )]
 pub fn point_add_rectangle_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, xyw: [(u32, u32, BoundedInt<u64, 1_000_000_000>); iter n]);
-    let mut points: Vec<_> = xyw.map(|(x, y, w)| (x, y, w as i64)).collect();
-    sc!(queries: [Query; q]);
-    points.extend(queries.iter().filter_map(|&query| match query {
-        Query::Add { x, y, .. } => Some((x, y, 0)),
-        Query::Sum { .. } => None,
-    }));
-    let mut order: Vec<_> = (0..points.len()).collect();
-    order.radix_sort_by_key(|&i| points[i].0);
-    let mut positions = vec![0; points.len()];
-    let mut xs = Vec::with_capacity(points.len());
-    let mut ys = Vec::with_capacity(points.len());
-    let mut weights = Vec::with_capacity(points.len());
-    for (i, &point) in order.iter().enumerate() {
-        positions[point] = i;
-        let (x, y, w) = points[point];
-        xs.push(x);
-        ys.push(y);
-        weights.push(w);
+    sc!(n, q, xyw: [(u32, u32, BoundedInt<i64, 1_000_000_000>); iter n]);
+    let mut fold = PointAddRectangleFold::<_, _, AdditiveOperation<i64>>::with_capacity(n, q);
+    for (x, y, w) in xyw {
+        fold.add(x, y, w);
     }
-    let wm = WaveletMatrix::new(ys);
-    let mut fold: WaveletMatrixPointAdd<_, AdditiveOperation<i64>> = wm.build_point_add(&weights);
-
-    let mut point = n;
+    sc!(queries: [Query; iter q]);
     for query in queries {
         match query {
-            Query::Add { w, .. } => {
-                fold.update(positions[point], w as i64);
-                point += 1;
-            }
+            Query::Add { x, y, w } => fold.add(x, y, w as i64),
             Query::Sum { l, d, r, u } => {
-                let l = xs.partition_point(|&x| x < l);
-                let r = xs.partition_point(|&x| x < r);
-                pp!(fold.fold_range(d..u, l..r));
+                fold.query(l..r, d..u);
             }
         }
     }
+    pp!(@lf @it fold.execute());
 }
 
 #[verify::library_checker(

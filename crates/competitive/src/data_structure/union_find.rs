@@ -6,27 +6,28 @@ use std::{
     mem::{MaybeUninit, needs_drop, swap},
 };
 
-pub struct UnionFindBase<U, F, M, P, H>
+pub struct UnionFindBase<U, F, M, P, H, L = ()>
 where
     U: UnionStrategy,
     F: FindStrategy,
     M: UfMergeSpec,
     P: Monoid,
-    H: UndoStrategy<UfCell<M::Data, P>>,
+    H: UndoStrategy<UfCell<M::Data, P, L>>,
 {
-    cells: Vec<UfCell<M::Data, P>>,
+    cells: Vec<UfCell<M::Data, P, L>>,
     merger: M,
     history: H::History,
     _marker: PhantomData<fn() -> (U, F)>,
 }
 
-impl<U, F, M, P, H> Clone for UnionFindBase<U, F, M, P, H>
+impl<U, F, M, P, H, L> Clone for UnionFindBase<U, F, M, P, H, L>
 where
     U: UnionStrategy,
     F: FindStrategy,
     M: UfMergeSpec<Data: Clone> + Clone,
+    L: Clone,
     P: Monoid,
-    H: UndoStrategy<UfCell<M::Data, P>, History: Clone>,
+    H: UndoStrategy<UfCell<M::Data, P, L>, History: Clone>,
 {
     fn clone(&self) -> Self {
         Self {
@@ -38,13 +39,13 @@ where
     }
 }
 
-impl<U, F, M, P, H> Debug for UnionFindBase<U, F, M, P, H>
+impl<U, F, M, P, H, L> Debug for UnionFindBase<U, F, M, P, H, L>
 where
     U: UnionStrategy,
     F: FindStrategy,
     M: UfMergeSpec<Data: Debug>,
     P: Monoid<T: Debug>,
-    H: UndoStrategy<UfCell<M::Data, P>, History: Debug>,
+    H: UndoStrategy<UfCell<M::Data, P, L>, History: Debug>,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("UnionFindBase")
@@ -54,19 +55,21 @@ where
     }
 }
 
-pub struct UfCell<D, P>
+pub struct UfCell<D, P, L = ()>
 where
     P: Monoid,
 {
     // Roots store `!info` and initialized data; children store a parent and no data.
     parent_or_info: i32,
+    next: L,
     data: MaybeUninit<D>,
     potential: P::T,
 }
 
-impl<D, P> Clone for UfCell<D, P>
+impl<D, P, L> Clone for UfCell<D, P, L>
 where
     D: Clone,
+    L: Clone,
     P: Monoid,
 {
     fn clone(&self) -> Self {
@@ -78,6 +81,7 @@ where
         };
         Self {
             parent_or_info: self.parent_or_info,
+            next: self.next.clone(),
             data: if is_root {
                 MaybeUninit::new(self.data().clone())
             } else {
@@ -88,7 +92,7 @@ where
     }
 }
 
-impl<D, P> Debug for UfCell<D, P>
+impl<D, P, L> Debug for UfCell<D, P, L>
 where
     D: Debug,
     P: Monoid<T: Debug>,
@@ -104,14 +108,18 @@ where
     }
 }
 
-impl<D, P> UfCell<D, P>
+impl<D, P, L> UfCell<D, P, L>
 where
     P: Monoid,
 {
-    fn root(info: u32, data: D) -> Self {
+    fn root(i: usize, info: u32, data: D) -> Self
+    where
+        L: MemberStrategy,
+    {
         let potential = P::unit();
         Self {
             parent_or_info: !(info as i32),
+            next: L::singleton(i),
             data: MaybeUninit::new(data),
             potential,
         }
@@ -152,7 +160,7 @@ where
     }
 }
 
-impl<D, P> Drop for UfCell<D, P>
+impl<D, P, L> Drop for UfCell<D, P, L>
 where
     P: Monoid,
 {
@@ -160,6 +168,23 @@ where
         if needs_drop::<D>() && self.is_root() {
             unsafe { self.data.assume_init_drop() };
         }
+    }
+}
+
+pub trait MemberStrategy {
+    fn singleton(index: usize) -> Self;
+}
+
+impl MemberStrategy for () {
+    fn singleton(_: usize) {}
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct MemberLink(u32);
+
+impl MemberStrategy for MemberLink {
+    fn singleton(index: usize) -> Self {
+        Self(index as u32)
     }
 }
 
@@ -301,15 +326,18 @@ impl<T> UndoStrategy<T> for () {
     fn undo_unite(_history: &mut Self::History, _cells: &mut [T]) {}
 }
 
-impl<U, F, P, H> UnionFindBase<U, F, (), P, H>
+impl<U, F, P, H, L> UnionFindBase<U, F, (), P, H, L>
 where
     U: UnionStrategy,
     F: FindStrategy,
     P: Monoid,
-    H: UndoStrategy<UfCell<(), P>>,
+    H: UndoStrategy<UfCell<(), P, L>>,
+    L: MemberStrategy,
 {
     pub fn new(n: usize) -> Self {
-        let cells: Vec<_> = (0..n).map(|_| UfCell::root(U::single_info(), ())).collect();
+        let cells: Vec<_> = (0..n)
+            .map(|i| UfCell::root(i, U::single_info(), ()))
+            .collect();
         Self {
             cells,
             merger: (),
@@ -318,21 +346,23 @@ where
         }
     }
     pub fn push(&mut self) {
-        self.cells.push(UfCell::root(U::single_info(), ()));
+        self.cells
+            .push(UfCell::root(self.cells.len(), U::single_info(), ()));
     }
 }
 
-impl<U, F, T, Merge, P, H> UnionFindBase<U, F, FnMerger<T, Merge>, P, H>
+impl<U, F, T, Merge, P, H, L> UnionFindBase<U, F, FnMerger<T, Merge>, P, H, L>
 where
     U: UnionStrategy,
     F: FindStrategy,
     Merge: FnMut(&mut T, &mut T),
     P: Monoid,
-    H: UndoStrategy<UfCell<T, P>>,
+    H: UndoStrategy<UfCell<T, P, L>>,
+    L: MemberStrategy,
 {
     pub fn new_with_merger(n: usize, mut init: impl FnMut(usize) -> T, merge: Merge) -> Self {
         let cells: Vec<_> = (0..n)
-            .map(|i| UfCell::root(U::single_info(), init(i)))
+            .map(|i| UfCell::root(i, U::single_info(), init(i)))
             .collect();
         Self {
             cells,
@@ -346,12 +376,12 @@ where
     }
 }
 
-impl<F, M, P, H> UnionFindBase<UnionBySize, F, M, P, H>
+impl<F, M, P, H, L> UnionFindBase<UnionBySize, F, M, P, H, L>
 where
     F: FindStrategy,
     M: UfMergeSpec,
     P: Monoid,
-    H: UndoStrategy<UfCell<M::Data, P>>,
+    H: UndoStrategy<UfCell<M::Data, P, L>>,
 {
     pub fn size(&mut self, x: usize) -> usize {
         let root = self.find_root(x);
@@ -359,22 +389,14 @@ where
     }
 }
 
-impl<U, F, M, P, H> UnionFindBase<U, F, M, P, H>
+impl<U, F, M, P, H, L> UnionFindBase<U, F, M, P, H, L>
 where
     U: UnionStrategy,
     F: FindStrategy,
     M: UfMergeSpec,
     P: Monoid,
-    H: UndoStrategy<UfCell<M::Data, P>>,
+    H: UndoStrategy<UfCell<M::Data, P, L>>,
 {
-    fn root_info(&self, x: usize) -> Option<u32> {
-        self.cells[x].root_info()
-    }
-
-    fn set_root_info(&mut self, x: usize, info: u32) {
-        self.cells[x].set_root_info(info);
-    }
-
     pub fn same(&mut self, x: usize, y: usize) -> bool {
         self.find_root(x) == self.find_root(y)
     }
@@ -403,17 +425,18 @@ where
     }
 
     pub fn find(&mut self, x: usize) -> (usize, P::T) {
-        let mut current = x;
-        let mut potential = P::unit();
+        let Some(mut current) = self.cells[x].parent() else {
+            return (x, P::unit());
+        };
+        let mut potential = self.cells[x].potential.clone();
+        let mut child = x;
         while let Some(parent) = self.cells[current].parent() {
-            let current_potential = self.cells[current].potential.clone();
-            potential = P::operate(&current_potential, &potential);
-            if F::CHENGE_ROOT
-                && let Some(parent_parent) = self.cells[parent].parent()
-            {
-                let potential = P::operate(&self.cells[parent].potential, &current_potential);
-                self.cells[current].set_child(parent_parent, potential);
+            potential = P::operate(&self.cells[current].potential, &potential);
+            if F::CHENGE_ROOT {
+                let step = P::operate(&self.cells[current].potential, &self.cells[child].potential);
+                self.cells[child].set_child(parent, step);
             }
+            child = current;
             current = parent;
         }
         (current, potential)
@@ -442,26 +465,37 @@ where
         if rx == ry || y != ry {
             return false;
         }
-        H::unite(&mut self.history, rx, ry, &self.cells);
-        {
-            let ptr = self.cells.as_mut_ptr();
-            let (cx, cy) = unsafe { (&mut *ptr.add(rx), &mut *ptr.add(ry)) };
-            self.merger.merge(cx.data_mut(), cy.data_mut());
-        }
+        self.merge_roots(rx, ry);
         let info = U::unite(&self.root_info(rx).unwrap(), &self.root_info(ry).unwrap());
         self.set_root_info(rx, info);
         self.cells[ry].set_child(rx, P::operate(&potx, &potential));
         true
     }
+
+    fn merge_roots(&mut self, x: usize, y: usize) {
+        H::unite(&mut self.history, x, y, &self.cells);
+        let [a, b] = self.cells.get_disjoint_mut([x, y]).unwrap();
+        self.merger.merge(a.data_mut(), b.data_mut());
+        // Joining the two cycles only changes the roots saved for undo.
+        swap(&mut a.next, &mut b.next);
+    }
+
+    fn root_info(&self, x: usize) -> Option<u32> {
+        self.cells[x].root_info()
+    }
+
+    fn set_root_info(&mut self, x: usize, info: u32) {
+        self.cells[x].set_root_info(info);
+    }
 }
 
-impl<U, F, M, P, H> UnionFindBase<U, F, M, P, H>
+impl<U, F, M, P, H, L> UnionFindBase<U, F, M, P, H, L>
 where
     U: UnionStrategy,
     F: FindStrategy,
     M: UfMergeSpec,
     P: Group,
-    H: UndoStrategy<UfCell<M::Data, P>>,
+    H: UndoStrategy<UfCell<M::Data, P, L>>,
 {
     pub fn difference(&mut self, x: usize, y: usize) -> Option<P::T> {
         let (rx, potx) = self.find(x);
@@ -491,12 +525,7 @@ where
             swap(&mut rx, &mut ry);
             swap(&mut xinfo, &mut yinfo);
         }
-        H::unite(&mut self.history, rx, ry, &self.cells);
-        {
-            let ptr = self.cells.as_mut_ptr();
-            let (cx, cy) = unsafe { (&mut *ptr.add(rx), &mut *ptr.add(ry)) };
-            self.merger.merge(cx.data_mut(), cy.data_mut());
-        }
+        self.merge_roots(rx, ry);
         self.set_root_info(rx, U::unite(&xinfo, &yinfo));
         self.cells[ry].set_child(rx, potential);
         true
@@ -507,22 +536,45 @@ where
     }
 }
 
-impl<U, M, P, H> UnionFindBase<U, (), M, P, H>
+impl<U, M, P, H, L> UnionFindBase<U, (), M, P, H, L>
 where
     U: UnionStrategy,
     M: UfMergeSpec,
     P: Monoid,
-    H: UndoStrategy<UfCell<M::Data, P>>,
+    H: UndoStrategy<UfCell<M::Data, P, L>>,
 {
     pub fn undo(&mut self) {
         H::undo_unite(&mut self.history, &mut self.cells);
     }
 }
 
+impl<U, F, M, P, H> UnionFindBase<U, F, M, P, H, MemberLink>
+where
+    U: UnionStrategy,
+    F: FindStrategy,
+    M: UfMergeSpec,
+    P: Monoid,
+    H: UndoStrategy<UfCell<M::Data, P, MemberLink>>,
+{
+    /// Enumerates the component of x in time proportional to its size.
+    pub fn members(&self, x: usize) -> impl Iterator<Item = usize> + '_ {
+        std::iter::successors(Some(x), move |&v| {
+            let next = self.cells[v].next.0 as usize;
+            (next != x).then_some(next)
+        })
+    }
+}
+
+/// Component membership and size. Use `UnionFindWithMembers` to enumerate a component.
 pub type UnionFind = UnionFindBase<UnionBySize, PathCompression, (), (), ()>;
+/// Links the members of each component for enumeration.
+pub type UnionFindWithMembers = UnionFindBase<UnionBySize, PathCompression, (), (), (), MemberLink>;
+/// Merges user data when two components join.
 pub type MergingUnionFind<T, M> =
     UnionFindBase<UnionBySize, PathCompression, FnMerger<T, M>, (), ()>;
+/// Maintains differences between vertices in the same component.
 pub type PotentializedUnionFind<P> = UnionFindBase<UnionBySize, PathCompression, (), P, ()>;
+/// Undoes successful unions in reverse order.
 pub type UndoableUnionFind = UnionFindBase<UnionBySize, (), (), (), Undoable>;
 
 #[cfg(test)]
@@ -581,6 +633,7 @@ mod tests {
                     for &(x, y) in &edges {
                         uf.unite(x, y);
                     }
+                    let mut uf = uf.clone();
                     let g = UndirectedSparseGraph::from_edges(n, edges.to_vec());
                     let mut id = vec![!0; n];
                     {
@@ -673,6 +726,7 @@ mod tests {
                     for (i, &(u, v)) in g.edges.iter().enumerate().take(k) {
                         uf.unite_with(u, v, p[i]);
                     }
+                    let mut uf = uf.clone();
                     for x in 0..n {
                         let mut vis = vec![false; n];
                         let mut dp = vec![None; n];
@@ -776,6 +830,59 @@ mod tests {
             test_uf!(UnionBySize, ());
             test_uf!(UnionByRank, ());
             test_uf!((), ());
+        }
+    }
+
+    #[test]
+    fn test_members() {
+        for rollback in [false, true] {
+            let mut rng = Xorshift::default();
+            for n in [0, 1, 2, 7, 32, 129] {
+                let mut uf = UnionFindBase::<
+                    UnionBySize,
+                    (),
+                    (),
+                    LinearOperation<M>,
+                    Undoable,
+                    MemberLink,
+                >::new(n);
+                let mut history = Vec::new();
+                let mut labels: Vec<_> = (0..n).collect();
+                for i in 0..n * 4 {
+                    let x = rng.random(0..n);
+                    let y = if i % 5 == 0 { x } else { rng.random(0..n) };
+                    let (a, b) = (labels[x], labels[y]);
+                    if rollback && i % 7 == 6 && !history.is_empty() {
+                        uf.undo();
+                        labels = history.pop().unwrap();
+                    } else {
+                        assert_eq!(uf.unite_with(x, y, (M::from(1u32), M::from(i))), a != b);
+                        if a != b {
+                            history.push(labels.clone());
+                            for id in &mut labels {
+                                if *id == b {
+                                    *id = a;
+                                }
+                            }
+                        }
+                    }
+                    for v in 0..n {
+                        let mut actual: Vec<_> = uf.members(v).take(n + 1).collect();
+                        actual.sort_unstable();
+                        assert!(
+                            actual
+                                .iter()
+                                .copied()
+                                .eq((0..n).filter(|&w| labels[w] == labels[v]))
+                        );
+                        assert_eq!(uf.size(v), actual.len());
+                        assert_eq!(uf.same(v, x), labels[x] == labels[v]);
+                        assert_eq!(labels[uf.find_root(v)], labels[v]);
+                    }
+                }
+                uf.push();
+                assert!(uf.members(n).eq([n]));
+            }
         }
     }
 }

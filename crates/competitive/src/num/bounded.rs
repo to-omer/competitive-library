@@ -1,5 +1,7 @@
 /// Trait for max/min bounds
 pub trait Bounded: Sized + PartialOrd {
+    /// Whether addition already saturates at these bounds.
+    const ADD_SATURATES: bool = false;
     fn maximum() -> Self;
     fn minimum() -> Self;
     fn is_maximum(&self) -> bool {

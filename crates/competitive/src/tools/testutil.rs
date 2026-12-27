@@ -2,8 +2,8 @@ use super::{RandomSpec, Xorshift};
 use crate::{
     algebra::{
         AdditiveOperation, ArrayOperation, Associative, ConcatenateOperation, DotProduct,
-        LastOperation, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma, MapAgg,
-        MapMonoid, MonoidAct, ReversibleMapMonoid, SemiRing, Unital, UpdateAct,
+        LastOperation, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, LinearOperation, Magma,
+        MapAgg, MapMonoid, MonoidAct, ReversibleMapMonoid, SemiRing, Unital, UpdateAct,
     },
     num::{IntBase, MInt, MIntBase, MIntConvert, One},
 };
@@ -585,6 +585,24 @@ where
     let a = rng.random(values.clone());
     let b = rng.random(*values.start()..=*values.end() - T::one());
     (a, if b >= a { b + T::one() } else { b })
+}
+
+pub struct DescendAffine;
+impl MapMonoid for DescendAffine {
+    type Key = i64;
+    type AggMonoid = ConcatenateOperation<i64>;
+    fn single_agg(key: &Self::Key) -> MapAgg<Self> {
+        vec![*key]
+    }
+}
+impl LazyMapMonoid for DescendAffine {
+    type ActMonoid = LinearOperation<i64>;
+
+    fn act_agg(x: &MapAgg<Self>, a: &LazyMapAct<Self>) -> Option<MapAgg<Self>> {
+        // A node can accept an action that some of its parts reject.
+        (x.len() <= 1 || x.len().is_multiple_of(4) || a.0 != 0)
+            .then(|| x.iter().map(|&v| LinearOperation::apply(a, &v)).collect())
+    }
 }
 
 #[cfg(test)]

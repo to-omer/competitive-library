@@ -1,6 +1,7 @@
 use std::{cmp::Ordering, ptr::copy_nonoverlapping};
 
-pub trait RadixSortKey: Copy {
+/// The byte order must agree with `Ord`.
+pub trait RadixSortKey: Copy + Ord {
     const BYTES: usize;
     fn radix_byte(self, byte: usize) -> usize;
 }
@@ -113,7 +114,12 @@ impl<T> SliceSortExt<T> for [T] {
         K: RadixSortKey,
     {
         if K::BYTES != 8 {
-            radix_sort_by_key::<256, _, _>(self, key, K::BYTES, K::radix_byte);
+            // On short slices, clearing and scanning the histograms costs more than a comparison sort.
+            if self.len() <= 8 * K::BYTES * K::BYTES {
+                self.sort_by_key(key);
+            } else {
+                radix_sort_by_key::<256, _, _>(self, key, K::BYTES, K::radix_byte);
+            }
             return;
         }
         let mut key = key;
@@ -159,9 +165,6 @@ fn radix_sort_by_key<const R: usize, T, K>(
     T: Clone,
     K: Copy,
 {
-    if values.len() <= 1 {
-        return;
-    }
     let mut histograms = vec![[0usize; R]; passes];
     for value in values.iter() {
         let key = key(value);
@@ -444,7 +447,7 @@ mod tests {
         macro_rules! test_types {
             ($($t:ty),* $(,)?) => {
                 $(
-                    let lengths = [0, 1, 2, 255, 256, 257, 1023, 1024, 1025, 2047, 2048, 2049, 4096];
+                    let lengths = [0, 1, 2, 8, 9, 32, 33, 128, 129, 255, 256, 257, 1023, 1024, 1025, 2047, 2048, 2049, 4096];
                     let random: [usize; 20] = std::array::from_fn(|_| rng.random(0..1000));
                     let edges: Vec<_> = integer_cases(<$t>::MIN..=<$t>::MAX).collect();
                     for n in lengths.into_iter().chain(random) {

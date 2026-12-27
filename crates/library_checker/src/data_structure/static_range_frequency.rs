@@ -1,14 +1,14 @@
 use competitive::data_structure::{RangeFrequency, WaveletMatrix};
 use competitive::prelude::*;
 
-#[verify::library_checker("static_range_frequency", include("RangeFrequency"))]
+#[verify::library_checker("static_range_frequency", include("RangeFrequency"), huge_pages)]
 pub fn static_range_frequency(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [u32; n]);
     let mut range_frequency = RangeFrequency::new(a);
     sc!(queries: [(BoundedInt<usize, 500_000>, BoundedInt<usize, 500_000>, u32); iter q]);
     for (l, r, x) in queries {
-        range_frequency.query(l, r, x);
+        range_frequency.query(l..r, x);
     }
     pp!(@lf @it range_frequency.execute());
 }

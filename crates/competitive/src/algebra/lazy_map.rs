@@ -1,11 +1,12 @@
 use super::*;
 use std::{
-    cmp::Ordering,
     marker::PhantomData,
     ops::{Add, Mul, Sub},
 };
 
 pub type LazyMapAct<L> = <<L as LazyMapMonoid>::ActMonoid as Magma>::T;
+
+pub type LazyMapPush<T> = fn(&mut T, &mut [T; 2]);
 
 pub trait LazyMapMonoid: MapMonoid {
     type ActMonoid: Monoid<T: PartialEq>;
@@ -15,6 +16,22 @@ pub trait LazyMapMonoid: MapMonoid {
     }
     /// Returns `None` when descent is needed; must succeed on single-key aggregates.
     fn act_agg(x: &MapAgg<Self>, a: &LazyMapAct<Self>) -> Option<MapAgg<Self>>;
+
+    /// When present, `try_act_agg` stores the pending action in the node.
+    /// Push it into the two children and clear it in the parent. Padded aggregates must stay empty.
+    /// `act_agg` must return a value with no pending action, even for the identity.
+    const PUSH: Option<LazyMapPush<MapAgg<Self>>> = None;
+
+    /// Returns false without changing the aggregate if descent is needed.
+    #[inline]
+    fn try_act_agg(x: &mut MapAgg<Self>, a: &LazyMapAct<Self>) -> bool {
+        if let Some(y) = Self::act_agg(x, a) {
+            *x = y;
+            true
+        } else {
+            false
+        }
+    }
 
     #[inline]
     fn act_unit() -> LazyMapAct<Self> {
@@ -599,21 +616,24 @@ where
 }
 impl<T> Magma for RangeChminChmaxAdd<T>
 where
-    T: Copy + Zero + Ord + Bounded + Add<Output = T>,
+    T: Copy + Zero + Ord + Bounded + Add<Output = T> + Sub<Output = T>,
 {
     type T = Self;
     fn operate(x: &Self::T, y: &Self::T) -> Self::T {
         Self {
-            lb: (x.lb + y.bias).max(y.lb).min(y.ub),
-            ub: (x.ub + y.bias).max(y.lb).min(y.ub),
+            lb: Self::act(&x.lb, y),
+            ub: Self::act(&x.ub, y),
             bias: x.bias + y.bias,
         }
     }
 }
-impl<T> Associative for RangeChminChmaxAdd<T> where T: Copy + Zero + Ord + Bounded + Add<Output = T> {}
+impl<T> Associative for RangeChminChmaxAdd<T> where
+    T: Copy + Zero + Ord + Bounded + Add<Output = T> + Sub<Output = T>
+{
+}
 impl<T> Unital for RangeChminChmaxAdd<T>
 where
-    T: Copy + Zero + Ord + Bounded + Add<Output = T>,
+    T: Copy + Zero + Ord + Bounded + Add<Output = T> + Sub<Output = T>,
 {
     fn unit() -> Self::T {
         Self {
@@ -624,16 +644,36 @@ where
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// Range sums with chmin, chmax and addition. Sums, products with counts,
+/// differences and accumulated additions must fit in T.
+#[derive(Debug, Clone, Eq)]
 pub struct RangeSumRangeChminChmaxAdd<T> {
-    min: T,
-    max: T,
+    pub min: T,
+    pub max: T,
     min2: T,
     max2: T,
     pub sum: T,
     size: T,
     n_min: T,
     n_max: T,
+    add: T,
+}
+
+impl<T> PartialEq for RangeSumRangeChminChmaxAdd<T>
+where
+    T: PartialEq,
+{
+    fn eq(&self, other: &Self) -> bool {
+        // The pending addition is part of the propagation state only.
+        self.min == other.min
+            && self.max == other.max
+            && self.min2 == other.min2
+            && self.max2 == other.max2
+            && self.sum == other.sum
+            && self.size == other.size
+            && self.n_min == other.n_min
+            && self.n_max == other.n_max
+    }
 }
 
 impl<T> RangeSumRangeChminChmaxAdd<T>
@@ -658,7 +698,42 @@ where
             size,
             n_min: size,
             n_max: size,
+            add: T::zero(),
         }
+    }
+
+    #[inline]
+    fn shift(&mut self, x: T) {
+        self.sum = self.sum + self.size * x;
+        if self.min != self.max {
+            self.min2 = self.min2 + x;
+            self.max2 = self.max2 + x;
+            self.add = self.add + x;
+        }
+        self.min = self.min + x;
+        self.max = self.max + x;
+    }
+
+    #[inline]
+    fn lower(&mut self, x: T) {
+        self.sum = self.sum - (self.max - x) * self.n_max;
+        if self.min == self.max {
+            self.min = x;
+        } else if self.min2 == self.max {
+            self.min2 = x;
+        }
+        self.max = x;
+    }
+
+    #[inline]
+    fn raise(&mut self, x: T) {
+        self.sum = self.sum + (x - self.min) * self.n_min;
+        if self.max == self.min {
+            self.max = x;
+        } else if self.max2 == self.min {
+            self.max2 = x;
+        }
+        self.min = x;
     }
 }
 impl<T> Magma for RangeSumRangeChminChmaxAdd<T>
@@ -674,40 +749,32 @@ where
         + PartialEq,
 {
     type T = Self;
-    fn operate(x: &Self::T, y: &Self::T) -> Self::T {
+    #[inline]
+    fn operate(a: &Self::T, b: &Self::T) -> Self::T {
+        let (min, min2, n_min) = if a.min < b.min {
+            (a.min, a.min2.min(b.min), a.n_min)
+        } else if b.min < a.min {
+            (b.min, b.min2.min(a.min), b.n_min)
+        } else {
+            (a.min, a.min2.min(b.min2), a.n_min + b.n_min)
+        };
+        let (max, max2, n_max) = if a.max > b.max {
+            (a.max, a.max2.max(b.max), a.n_max)
+        } else if b.max > a.max {
+            (b.max, b.max2.max(a.max), b.n_max)
+        } else {
+            (a.max, a.max2.max(b.max2), a.n_max + b.n_max)
+        };
         Self {
-            min: x.min.min(y.min),
-            max: x.max.max(y.max),
-            min2: if x.min == y.min {
-                x.min2.min(y.min2)
-            } else if x.min2 <= y.min {
-                x.min2
-            } else if y.min2 <= x.min {
-                y.min2
-            } else {
-                x.min.max(y.min)
-            },
-            max2: if x.max == y.max {
-                x.max2.max(y.max2)
-            } else if x.max2 >= y.max {
-                x.max2
-            } else if y.max2 >= x.max {
-                y.max2
-            } else {
-                x.max.min(y.max)
-            },
-            sum: x.sum + y.sum,
-            size: x.size + y.size,
-            n_min: match x.min.cmp(&y.min) {
-                Ordering::Less => x.n_min,
-                Ordering::Equal => x.n_min + y.n_min,
-                Ordering::Greater => y.n_min,
-            },
-            n_max: match x.max.cmp(&y.max) {
-                Ordering::Less => y.n_max,
-                Ordering::Equal => x.n_max + y.n_max,
-                Ordering::Greater => x.n_max,
-            },
+            min,
+            max,
+            min2,
+            max2,
+            n_min,
+            n_max,
+            sum: a.sum + b.sum,
+            size: a.size + b.size,
+            add: T::zero(),
         }
     }
 }
@@ -745,19 +812,28 @@ where
             size: T::zero(),
             n_min: T::zero(),
             n_max: T::zero(),
+            add: T::zero(),
         }
     }
 }
 
 impl<T> MonoidAct for RangeChminChmaxAdd<T>
 where
-    T: Copy + Zero + Ord + Bounded + Add<Output = T>,
+    T: Copy + Zero + Ord + Bounded + Add<Output = T> + Sub<Output = T>,
 {
     type Key = T;
     type Act = RangeChminChmaxAdd<T>;
     type ActMonoid = RangeChminChmaxAdd<T>;
     fn act(x: &Self::Key, a: &Self::Act) -> Self::Key {
-        (*x + a.bias).max(a.lb).min(a.ub)
+        // Bounds can be the type extrema even if every stored value fits.
+        let value = if T::ADD_SATURATES {
+            *x
+        } else {
+            let lo = T::minimum() - a.bias.min(T::zero());
+            let hi = T::maximum() - a.bias.max(T::zero());
+            (*x).max(lo).min(hi)
+        };
+        (value + a.bias).max(a.lb).min(a.ub)
     }
 }
 
@@ -807,40 +883,108 @@ where
 {
     type ActMonoid = RangeChminChmaxAdd<T>;
 
+    #[inline]
     fn act_agg(x: &MapAgg<Self>, a: &LazyMapAct<Self>) -> Option<MapAgg<Self>> {
-        if Self::is_act_unit(a) {
-            return Some(x.clone());
-        }
-        if x.size.is_zero() {
-            return Some(Self::unit());
-        }
-        let lb = a.lb - a.bias;
-        let ub = a.ub - a.bias;
-        let min = x.min.max(lb);
-        let max = x.max.min(ub);
-        Some(if min >= max {
-            Self::single(RangeChminChmaxAdd::act(&x.min, a), x.size)
-        } else if x.min2 == x.max {
-            let mut x = x.clone();
-            let min = min + a.bias;
-            let max = max + a.bias;
-            x.min = min;
-            x.max2 = min;
-            x.max = max;
-            x.min2 = max;
-            x.sum = min * x.n_min + max * x.n_max;
-            x
-        } else if lb < x.min2 && x.max2 < ub {
-            let mut x = x.clone();
-            x.sum = x.sum + (min - x.min) * x.n_min + (max - x.max) * x.n_max + a.bias * x.size;
-            x.min = min + a.bias;
-            x.max = max + a.bias;
-            x.min2 = x.min2 + a.bias;
-            x.max2 = x.max2 + a.bias;
-            x
-        } else {
+        let mut value = x.clone();
+        if !Self::try_act_agg(&mut value, a) {
             return None;
-        })
+        }
+        value.add = T::zero();
+        Some(value)
+    }
+
+    const PUSH: Option<LazyMapPush<Self>> = Some(|parent, children| {
+        // The extrema encode all pending clamps after addition.
+        let add = std::mem::replace(&mut parent.add, T::zero());
+        if parent.min == parent.max {
+            for x in children {
+                if !x.size.is_zero() {
+                    *x = Self::single(parent.min, x.size);
+                }
+            }
+            return;
+        }
+        // Distinct extrema have preimages before addition. Clamp first so
+        // shifting an old extremum outside the new bounds cannot overflow.
+        let min = parent.min - add;
+        let max = parent.max - add;
+        for x in &mut *children {
+            if x.max > max {
+                x.lower(max);
+            }
+            if x.min < min {
+                x.raise(min);
+            }
+        }
+        if !add.is_zero() {
+            for x in children {
+                if !x.size.is_zero() {
+                    x.shift(add);
+                }
+            }
+        }
+    });
+
+    #[inline]
+    fn try_act_agg(x: &mut MapAgg<Self>, a: &LazyMapAct<Self>) -> bool {
+        if x.size.is_zero() {
+            return true;
+        }
+        if !a.bias.is_zero() {
+            if *a == RangeChminChmaxAdd::add(a.bias) {
+                x.shift(a.bias);
+                return true;
+            }
+            if x.min == x.max {
+                *x = Self::single(RangeChminChmaxAdd::act(&x.min, a), x.size);
+                return true;
+            }
+            let min = RangeChminChmaxAdd::act(&x.min, a);
+            let max = RangeChminChmaxAdd::act(&x.max, a);
+            if min == max {
+                *x = Self::single(min, x.size);
+                return true;
+            }
+            if x.min2 == x.max {
+                x.min = min;
+                x.max2 = min;
+                x.max = max;
+                x.min2 = max;
+                x.add = x.add + a.bias;
+                x.sum = min * x.n_min + max * x.n_max;
+                return true;
+            }
+            let min2 = x.min2 + a.bias;
+            let max2 = x.max2 + a.bias;
+            if min >= min2 || max <= max2 {
+                return false;
+            }
+            let middle = x.sum - x.min * x.n_min - x.max * x.n_max;
+            x.sum = middle + a.bias * (x.size - x.n_min - x.n_max) + min * x.n_min + max * x.n_max;
+            x.min = min;
+            x.max = max;
+            x.min2 = min2;
+            x.max2 = max2;
+            x.add = x.add + a.bias;
+            return true;
+        }
+        if x.max <= a.ub && x.min >= a.lb {
+            return true;
+        }
+        if a.ub <= x.min || a.lb >= x.max || a.lb == a.ub {
+            *x = Self::single(x.min.max(a.lb).min(a.ub), x.size);
+            return true;
+        }
+        if a.ub <= x.max2 || a.lb >= x.min2 {
+            return false;
+        }
+        if x.max > a.ub {
+            x.lower(a.ub);
+        }
+        if x.min < a.lb {
+            x.raise(a.lb);
+        }
+        true
     }
 }
 
@@ -871,6 +1015,13 @@ mod verification {
         let key: i64 = kani::any();
         let value: i64 = kani::any();
         type M = RangeChminChmaxAdd<Saturating<i64>>;
+        type I = RangeChminChmaxAdd<i64>;
+        kani::assert(
+            I::act(&key, &I::chmin(value)) == key.min(value)
+                && I::act(&key, &I::chmax(value)) == key.max(value)
+                && I::act(&key, &I::add(value)) == key.saturating_add(value),
+            "The plain i64 action handles both extrema, including overflow of a shifted bound",
+        );
         kani::assert(
             M::act(&Saturating(key), &M::chmin(Saturating(value))).0 == key.min(value)
                 && M::act(&Saturating(key), &M::chmax(Saturating(value))).0 == key.max(value)
@@ -911,6 +1062,16 @@ mod verification {
         kani::assert(
             RangeChminChmaxAdd::act(&Saturating(key), &composed).0 == sequential,
             "For every i64 key and two ordered clamp intervals with arbitrary i64 biases whose sum fits i64, composition agrees with sequential saturating actions",
+        );
+        let plain = |a: RangeChminChmaxAdd<Saturating<i64>>| RangeChminChmaxAdd {
+            lb: a.lb.0,
+            ub: a.ub.0,
+            bias: a.bias.0,
+        };
+        let composed = <RangeChminChmaxAdd<_> as Magma>::operate(&plain(a), &plain(b));
+        kani::assert(
+            RangeChminChmaxAdd::act(&key, &composed) == sequential,
+            "Plain i64 composition agrees with sequential saturation when the sum of biases fits",
         );
         kani::cover!(key == i64::MIN && biases[0] < 0 && biases[1] > 0);
         kani::cover!(bounds[0] == bounds[1]);

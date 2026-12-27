@@ -4,7 +4,11 @@ use competitive::{
     num::{Zero, mint_basic::MInt998244353 as M},
 };
 
-#[verify::library_checker("range_parallel_unionfind", include("RangeParallelUnionFind", "MInt"))]
+#[verify::library_checker(
+    "range_parallel_unionfind",
+    include("MInt", "RangeParallelUnionFind", "zero_one"),
+    huge_pages
+)]
 pub fn range_parallel_unionfind(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, mut sums: [M; n]);

@@ -43,10 +43,9 @@ impl<T> OfflineDoubleEndedPriorityQueueBuilder<T> {
         OfflineDoubleEndedPriorityQueue::from_sorted(self.initial, self.reserved, handles)
     }
 
-    /// The radix order must agree with the key's ordering.
     pub fn build_radix(mut self) -> OfflineDoubleEndedPriorityQueue<T>
     where
-        T: Ord + RadixSortKey,
+        T: RadixSortKey,
     {
         self.initial.radix_sort_by_key(|&x| x);
         let mut handles: Vec<_> = (0..self.reserved.len()).collect();

@@ -4,7 +4,11 @@ use competitive::{
     graph::{DirectedSparseGraph, Graph},
 };
 
-#[verify::library_checker("persistent_unionfind", include("SparseGraph", "UnionFind"))]
+#[verify::library_checker(
+    "persistent_unionfind",
+    include("Graph", "SparseGraph", "UnionFind"),
+    huge_pages
+)]
 pub fn persistent_unionfind(reader: impl Read, writer: impl Write) {
     prepare_io!(buffered; reader, writer);
     sc!(n, q, queries: [(u8, BoundedInt<i32, 199_998>, BoundedInt<u32, 199_999>, BoundedInt<u32, 199_999>); q]);

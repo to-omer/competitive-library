@@ -2,7 +2,8 @@
 
 use crate::algebra::{Field, Group, Invertible, Magma, Monoid, Unital};
 use crate::data_structure::{
-    BitSet, DaryPrefixSumTreeU32, FibHashMap, UnionFind, UnionFindBase, union_find,
+    BitSet, FibonacciHasheru64, RankSelectBitSet, RankSelectDictionaries, UnionFind, UnionFindBase,
+    union_find,
 };
 use crate::graph::{
     Graph, Neighbor, TopologicalSortExt, UndirectedSparseGraph, UsizeGraph, VertexMap,
@@ -11,7 +12,7 @@ use crate::math::{Convolve998244353, ConvolveSteps, Matrix};
 use crate::num::{
     Dyadic, MInt, MIntBase, One, RangeBoundsExt, URational, Unsigned, Zero, montgomery,
 };
-use crate::tools::{RandomSpec, SerdeByteStr, Xorshift};
+use crate::tools::{RandomSpec, SerdeByteStr, Xorshift, prefetch_block};
 use crate::tree::LevelAncestor;
 
 #[codesnip::entry("automata_learning")]
@@ -40,11 +41,15 @@ pub use self::esper::{EsperEstimator, EsperSolver};
 pub use self::game_analyzer::*;
 #[codesnip::entry("HornSatisfiability")]
 pub use self::horn_satisfiability::HornSatisfiability;
+#[codesnip::entry("inversion_count")]
+pub use self::inversion_count::{adjacent_swap_distance, inversion_count};
 #[codesnip::entry("number_of_increasing_sequences_between")]
 pub use self::number_of_increasing_sequences_between::{
     number_of_increasing_sequences_between, number_of_increasing_sequences_between_998244353,
 };
 pub use self::other::*;
+#[codesnip::entry("previous_occurrences")]
+pub use self::previous_occurrences::previous_occurrences;
 #[codesnip::entry("QuotientIndex")]
 pub use self::quotient_index::{CeilQuotientIndex, FloorQuotientIndex};
 #[codesnip::entry("RhoPath")]
@@ -106,6 +111,8 @@ mod esper;
 mod game_analyzer;
 #[codesnip::entry("HornSatisfiability")]
 mod horn_satisfiability;
+#[codesnip::entry("inversion_count", include("RankSelectBitSet", "sort"))]
+mod inversion_count;
 #[cfg_attr(nightly, codesnip::entry)]
 mod mo_algorithm;
 #[codesnip::entry(
@@ -114,6 +121,8 @@ mod mo_algorithm;
 )]
 mod number_of_increasing_sequences_between;
 mod other;
+#[codesnip::entry("previous_occurrences", include("FibonacciHash", "avx_helper"))]
+mod previous_occurrences;
 #[codesnip::entry("QuotientIndex")]
 mod quotient_index;
 #[codesnip::entry("RhoPath")]
@@ -128,7 +137,7 @@ mod sort;
 mod sqrt_decomposition;
 #[codesnip::entry(
     "static_range_count_distinct",
-    include("DaryPrefixSumTree", "FibonacciHash")
+    include("RankSelectBitSet", "previous_occurrences")
 )]
 mod static_range_count_distinct;
 #[codesnip::entry("static_range_inversions", include("BitSet"))]

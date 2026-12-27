@@ -3,41 +3,34 @@ use competitive::{
     algebra::LinearOperation, data_structure::DequeAggregation, num::mint_basic::MInt998244353 as M,
 };
 
-#[codesnip::entry("Query", include("MInt"))]
-competitive::define_enum_scan! {
-    enum Query: BoundedInt<usize, 4> {
-        0 => PushFront { ab: (M, M) }
-        1 => PushBack { ab: (M, M) }
-        2 => PopFront
-        3 => PopBack
-        4 => Apply { x: M }
-    }
-}
-
 #[verify::library_checker(
     "deque_operate_all_composite",
-    include("LinearOperation", "Query", "sliding_window_aggregation")
+    include("LinearOperation", "MInt", "sliding_window_aggregation"),
+    huge_pages
 )]
 pub fn deque_operate_all_composite(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(q);
-    let mut deq = DequeAggregation::<LinearOperation<_>>::new();
+    let mut deq = DequeAggregation::<LinearOperation<_>>::with_capacity(q);
     for _ in 0..q {
-        sc!(query: Query);
-        match query {
-            Query::PushFront { ab } => {
-                deq.push_front(ab);
+        sc!(t: BoundedInt<usize, 4>);
+        match t {
+            0 | 1 => {
+                sc!(a: M, b: M);
+                if t == 0 {
+                    deq.push_front((a, b));
+                } else {
+                    deq.push_back((a, b));
+                }
             }
-            Query::PushBack { ab } => {
-                deq.push_back(ab);
-            }
-            Query::PopFront => {
+            2 => {
                 deq.pop_front();
             }
-            Query::PopBack => {
+            3 => {
                 deq.pop_back();
             }
-            Query::Apply { x } => {
+            _ => {
+                sc!(x: M);
                 let (a, b) = deq.fold_all();
                 pp!(a * x + b);
             }

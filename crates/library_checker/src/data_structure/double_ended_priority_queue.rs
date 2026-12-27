@@ -23,7 +23,8 @@ pub fn double_ended_priority_queue(reader: impl Read, writer: impl Write) {
 
 #[verify::library_checker(
     "double_ended_priority_queue",
-    include("OfflineDoubleEndedPriorityQueue")
+    include("OfflineDoubleEndedPriorityQueue"),
+    huge_pages
 )]
 pub fn double_ended_priority_queue_offline(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
@@ -34,7 +35,7 @@ pub fn double_ended_priority_queue_offline(reader: impl Read, writer: impl Write
     }
     let mut queries = Vec::with_capacity(q);
     for _ in 0..q {
-        sc!(kind: u8);
+        sc!(kind: BoundedInt<usize, 2>);
         let handle = if kind == 0 {
             sc!(x: i32);
             builder.reserve(x)

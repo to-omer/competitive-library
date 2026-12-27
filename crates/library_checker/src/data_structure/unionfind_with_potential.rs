@@ -14,7 +14,7 @@ competitive::define_enum_scan! {
 
 #[verify::library_checker(
     "unionfind_with_potential",
-    include("AdditiveOperation", "Query", "UnionFind")
+    include("AdditiveOperation", "Query", "UnionFind", "montgomery")
 )]
 pub fn unionfind_with_potential(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
@@ -24,12 +24,8 @@ pub fn unionfind_with_potential(reader: impl Read, writer: impl Write) {
         sc!(query: Query);
         match query {
             Query::Unite { u, v, x } => {
-                if let Some(diff) = uf.difference(u, v) {
-                    pp!((diff == x) as u8);
-                } else {
-                    uf.unite_with(u, v, x);
-                    pp!("1");
-                }
+                let ok = uf.unite_with(u, v, x) || uf.difference(u, v) == Some(x);
+                pp!(ok as u8);
             }
             Query::Diff { u, v } => {
                 if let Some(diff) = uf.difference(u, v) {

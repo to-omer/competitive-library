@@ -36,6 +36,7 @@ impl PersistentSegmentTreeVersion {
     }
 }
 
+/// Point updates and range folds across versions. Use `PersistentLazySegmentTree` for range updates.
 pub struct PersistentSegmentTree<M>
 where
     M: Monoid,
@@ -68,6 +69,15 @@ where
             version_roots: vec![None],
             allocator: MemoryPool::new(),
         }
+    }
+
+    #[must_use]
+    pub fn from_vec(v: Vec<M::T>) -> Self {
+        let mut tree = Self::new(v.len());
+        if !v.is_empty() {
+            tree.version_roots[0] = tree.build_dfs(0, v.len(), &v);
+        }
+        tree
     }
 
     pub fn base(&self) -> PersistentSegmentTreeVersion {
@@ -281,16 +291,6 @@ where
         self.merge_nodes(children[0], children[1])
     }
 
-    pub fn from_vec(&mut self, v: Vec<M::T>) -> PersistentSegmentTreeVersion {
-        assert_eq!(v.len(), self.len);
-        let root = if self.len == 0 {
-            None
-        } else {
-            self.build_dfs(0, self.len, &v)
-        };
-        self.push_version_root(root)
-    }
-
     pub fn set(
         &mut self,
         version: PersistentSegmentTreeVersion,
@@ -384,8 +384,7 @@ mod tests {
         tools::{WithEmptySegment as Wes, Xorshift},
     };
 
-    const N: usize = 12;
-    const Q: usize = 2_000;
+    const Q: usize = 1_000;
     const SIGMA: u8 = 6;
 
     fn rand_word(rng: &mut Xorshift) -> Vec<u8> {
@@ -394,86 +393,106 @@ mod tests {
     }
 
     #[test]
-    fn test_persistent_segment_tree_random_non_commutative() {
+    fn test_persistent_segment_tree_non_commutative() {
         let mut rng = Xorshift::default();
-        let mut segtree: PersistentSegmentTree<ConcatenateOperation<u8>> =
-            PersistentSegmentTree::new(N);
-        let initial: Vec<_> = (0..N).map(|_| rand_word(&mut rng)).collect();
-        let mut versions = vec![segtree.base(), segtree.from_vec(initial.clone())];
-        let mut states = vec![vec![Vec::new(); N], initial];
-
-        for _ in 0..Q {
-            let base_version = rng.random(0..versions.len());
-            let index = rng.random(0..N);
-            let mut state = states[base_version].clone();
-
-            if rng.gen_bool(0.5) {
-                let value = rand_word(&mut rng);
-                state[index] = value.clone();
-                versions.push(segtree.set(versions[base_version], index, value));
+        for (n, empty) in [0, 1, 2, 12]
+            .into_iter()
+            .flat_map(|n| [(n, false), (n, true)])
+        {
+            let initial: Vec<_> = (0..n)
+                .map(|_| {
+                    if empty {
+                        Vec::new()
+                    } else {
+                        rand_word(&mut rng)
+                    }
+                })
+                .collect();
+            let mut segtree: PersistentSegmentTree<ConcatenateOperation<u8>> = if empty {
+                PersistentSegmentTree::new(n)
             } else {
-                let value = rand_word(&mut rng);
-                state[index].extend_from_slice(&value);
-                versions.push(segtree.update(versions[base_version], index, value));
-            }
-            states.push(state);
+                PersistentSegmentTree::from_vec(initial.clone())
+            };
+            let mut versions = vec![segtree.base()];
+            let mut states = vec![initial];
 
-            let version = rng.random(0..versions.len());
-            let index = rng.random(0..N);
-            let (start, end) = rng.random(Wes(N));
-            let expected: Vec<_> = states[version][start..end]
-                .iter()
-                .flat_map(|word| word.iter().copied())
-                .collect();
-            let expected_all: Vec<_> = states[version]
-                .iter()
-                .flat_map(|word| word.iter().copied())
-                .collect();
+            for _ in 0..Q {
+                let base_version = rng.random(0..versions.len());
+                let mut state = states[base_version].clone();
 
-            assert_eq!(
-                segtree.get(versions[version], index),
-                states[version][index]
-            );
-            assert_eq!(segtree.fold(versions[version], start..end), expected);
-            assert_eq!(segtree.fold_all(versions[version]), expected_all);
-
-            let left = rng.random(0..=N);
-            let limit = rng.random(1..=N * 4);
-            let mut expected_acc = Vec::new();
-            let mut expected_pos = left;
-            while expected_pos < N {
-                let mut nacc = expected_acc.clone();
-                nacc.extend_from_slice(&states[version][expected_pos]);
-                if nacc.len() < limit {
-                    expected_acc = nacc;
-                    expected_pos += 1;
-                } else {
-                    break;
+                if n > 0 {
+                    let index = rng.random(0..n);
+                    if rng.gen_bool(0.5) {
+                        let value = rand_word(&mut rng);
+                        state[index] = value.clone();
+                        versions.push(segtree.set(versions[base_version], index, value));
+                    } else {
+                        let value = rand_word(&mut rng);
+                        state[index].extend_from_slice(&value);
+                        versions.push(segtree.update(versions[base_version], index, value));
+                    }
+                    states.push(state);
                 }
-            }
-            assert_eq!(
-                segtree.partition_point_acc(versions[version], left, |acc| acc.len() < limit),
-                (expected_pos, expected_acc)
-            );
 
-            let right = rng.random(0..=N);
-            let limit = rng.random(1..=N * 4);
-            let mut expected_acc = Vec::new();
-            let mut expected_pos = right;
-            while expected_pos > 0 {
-                let mut nacc = states[version][expected_pos - 1].clone();
-                nacc.extend_from_slice(&expected_acc);
-                if nacc.len() < limit {
-                    expected_acc = nacc;
-                    expected_pos -= 1;
-                } else {
-                    break;
+                let version = rng.random(0..versions.len());
+                let (start, end) = rng.random(Wes(n));
+                let expected: Vec<_> = states[version][start..end]
+                    .iter()
+                    .flat_map(|word| word.iter().copied())
+                    .collect();
+                let expected_all: Vec<_> = states[version]
+                    .iter()
+                    .flat_map(|word| word.iter().copied())
+                    .collect();
+
+                if n > 0 {
+                    let index = rng.random(0..n);
+                    assert_eq!(
+                        segtree.get(versions[version], index),
+                        states[version][index]
+                    );
                 }
+                assert_eq!(segtree.fold(versions[version], start..end), expected);
+                assert_eq!(segtree.fold_all(versions[version]), expected_all);
+
+                let left = rng.random(0..=n);
+                let limit = rng.random(1..=n * 4 + 1);
+                let mut expected_acc = Vec::new();
+                let mut expected_pos = left;
+                while expected_pos < n {
+                    let mut nacc = expected_acc.clone();
+                    nacc.extend_from_slice(&states[version][expected_pos]);
+                    if nacc.len() < limit {
+                        expected_acc = nacc;
+                        expected_pos += 1;
+                    } else {
+                        break;
+                    }
+                }
+                assert_eq!(
+                    segtree.partition_point_acc(versions[version], left, |acc| acc.len() < limit),
+                    (expected_pos, expected_acc)
+                );
+
+                let right = rng.random(0..=n);
+                let limit = rng.random(1..=n * 4 + 1);
+                let mut expected_acc = Vec::new();
+                let mut expected_pos = right;
+                while expected_pos > 0 {
+                    let mut nacc = states[version][expected_pos - 1].clone();
+                    nacc.extend_from_slice(&expected_acc);
+                    if nacc.len() < limit {
+                        expected_acc = nacc;
+                        expected_pos -= 1;
+                    } else {
+                        break;
+                    }
+                }
+                assert_eq!(
+                    segtree.rpartition_point_acc(versions[version], right, |acc| acc.len() < limit),
+                    (expected_pos, expected_acc)
+                );
             }
-            assert_eq!(
-                segtree.rpartition_point_acc(versions[version], right, |acc| acc.len() < limit),
-                (expected_pos, expected_acc)
-            );
         }
     }
 }

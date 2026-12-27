@@ -14,7 +14,8 @@ competitive::define_enum_scan! {
 
 #[verify::library_checker(
     "queue_operate_all_composite",
-    include("LinearOperation", "Query", "sliding_window_aggregation")
+    include("LinearOperation", "Query", "sliding_window_aggregation"),
+    huge_pages
 )]
 pub fn queue_operate_all_composite(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);

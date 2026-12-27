@@ -1,12 +1,17 @@
 use super::Monoid;
-use std::fmt::{self, Debug, Formatter};
+use std::{
+    collections::VecDeque,
+    fmt::{self, Debug, Formatter},
+};
 
+/// FIFO aggregation. Use `DequeAggregation` if either end needs both pushes and pops.
 pub struct QueueAggregation<M>
 where
     M: Monoid,
 {
-    front_stack: Vec<(M::T, M::T)>,
-    back_stack: Vec<(M::T, M::T)>,
+    values: VecDeque<M::T>,
+    front: Vec<M::T>,
+    back: M::T,
 }
 
 impl<M> Clone for QueueAggregation<M>
@@ -15,8 +20,9 @@ where
 {
     fn clone(&self) -> Self {
         Self {
-            front_stack: self.front_stack.clone(),
-            back_stack: self.back_stack.clone(),
+            values: self.values.clone(),
+            front: self.front.clone(),
+            back: self.back.clone(),
         }
     }
 }
@@ -27,8 +33,9 @@ where
 {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.debug_struct("QueueAggregation")
-            .field("front_stack", &self.front_stack)
-            .field("back_stack", &self.back_stack)
+            .field("values", &self.values)
+            .field("front", &self.front)
+            .field("back", &self.back)
             .finish()
     }
 }
@@ -39,8 +46,9 @@ where
 {
     fn default() -> Self {
         Self {
-            front_stack: Vec::new(),
-            back_stack: Vec::new(),
+            values: VecDeque::new(),
+            front: Vec::new(),
+            back: M::unit(),
         }
     }
 }
@@ -53,55 +61,43 @@ where
         Self::default()
     }
     pub fn len(&self) -> usize {
-        self.front_stack.len() + self.back_stack.len()
+        self.values.len()
     }
     pub fn is_empty(&self) -> bool {
-        self.front_stack.is_empty() && self.back_stack.is_empty()
+        self.values.is_empty()
     }
     pub fn fold_all(&self) -> M::T {
-        M::operate(
-            self.front_stack.last().map(|t| &t.0).unwrap_or(&M::unit()),
-            self.back_stack.last().map(|t| &t.0).unwrap_or(&M::unit()),
-        )
+        M::operate(self.front.last().unwrap_or(&M::unit()), &self.back)
     }
     pub fn last(&self) -> Option<&M::T> {
-        self.back_stack
-            .last()
-            .or_else(|| self.front_stack.first())
-            .map(|t| &t.1)
+        self.values.back()
     }
     pub fn push(&mut self, value: M::T) {
-        let x = M::operate(
-            self.back_stack.last().map(|t| &t.0).unwrap_or(&M::unit()),
-            &value,
-        );
-        self.back_stack.push((x, value));
-    }
-    fn push_front(&mut self, value: M::T) {
-        let x = M::operate(
-            &value,
-            self.front_stack.last().map(|t| &t.0).unwrap_or(&M::unit()),
-        );
-        self.front_stack.push((x, value));
+        self.back = M::operate(&self.back, &value);
+        self.values.push_back(value);
     }
     pub fn pop(&mut self) -> Option<M::T> {
-        if self.front_stack.is_empty() {
-            let mut back_stack = std::mem::take(&mut self.back_stack);
-            for x in back_stack.drain(..).map(|t| t.1).rev() {
-                self.push_front(x);
+        let value = self.values.pop_front()?;
+        if self.front.pop().is_none() {
+            self.back = M::unit();
+            self.front.reserve(self.values.len());
+            for x in self.values.iter().rev() {
+                let fold = M::operate(x, self.front.last().unwrap_or(&M::unit()));
+                self.front.push(fold);
             }
-            self.back_stack = back_stack;
         }
-        self.front_stack.pop().map(|t| t.1)
+        Some(value)
     }
 }
 
+/// Aggregation with pushes and pops at both ends. For FIFO use `QueueAggregation`.
 pub struct DequeAggregation<M>
 where
     M: Monoid,
 {
-    front_stack: Vec<(M::T, M::T)>,
-    back_stack: Vec<(M::T, M::T)>,
+    values: VecDeque<(M::T, M::T)>,
+    // The first `front` entries hold suffix folds, the remaining ones prefix folds.
+    front: usize,
 }
 
 impl<M> Clone for DequeAggregation<M>
@@ -110,8 +106,8 @@ where
 {
     fn clone(&self) -> Self {
         Self {
-            front_stack: self.front_stack.clone(),
-            back_stack: self.back_stack.clone(),
+            values: self.values.clone(),
+            front: self.front,
         }
     }
 }
@@ -122,8 +118,8 @@ where
 {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
         f.debug_struct("DequeAggregation")
-            .field("front_stack", &self.front_stack)
-            .field("back_stack", &self.back_stack)
+            .field("values", &self.values)
+            .field("front", &self.front)
             .finish()
     }
 }
@@ -133,10 +129,7 @@ where
     M: Monoid,
 {
     fn default() -> Self {
-        Self {
-            front_stack: Vec::new(),
-            back_stack: Vec::new(),
-        }
+        Self::with_capacity(0)
     }
 }
 
@@ -147,69 +140,81 @@ where
     pub fn new() -> Self {
         Self::default()
     }
+    pub fn with_capacity(capacity: usize) -> Self {
+        Self {
+            values: VecDeque::with_capacity(capacity),
+            front: 0,
+        }
+    }
     pub fn len(&self) -> usize {
-        self.front_stack.len() + self.back_stack.len()
+        self.values.len()
     }
     pub fn is_empty(&self) -> bool {
-        self.front_stack.is_empty() && self.back_stack.is_empty()
+        self.values.is_empty()
     }
     pub fn fold_all(&self) -> M::T {
-        M::operate(
-            self.front_stack.last().map(|t| &t.0).unwrap_or(&M::unit()),
-            self.back_stack.last().map(|t| &t.0).unwrap_or(&M::unit()),
-        )
+        if self.front == 0 {
+            return self.values.back().map_or_else(M::unit, |t| t.1.clone());
+        }
+        let left = &self.values[0].1;
+        if self.front == self.len() {
+            left.clone()
+        } else {
+            M::operate(left, &self.values.back().unwrap().1)
+        }
     }
     pub fn front(&self) -> Option<&M::T> {
-        self.front_stack
-            .last()
-            .or_else(|| self.back_stack.first())
-            .map(|t| &t.1)
+        self.values.front().map(|t| &t.0)
     }
     pub fn back(&self) -> Option<&M::T> {
-        self.back_stack
-            .last()
-            .or_else(|| self.front_stack.first())
-            .map(|t| &t.1)
+        self.values.back().map(|t| &t.0)
     }
     pub fn push_front(&mut self, value: M::T) {
-        let x = M::operate(
-            &value,
-            self.front_stack.last().map(|t| &t.0).unwrap_or(&M::unit()),
-        );
-        self.front_stack.push((x, value));
+        let fold = if self.front == 0 {
+            value.clone()
+        } else {
+            M::operate(&value, &self.values[0].1)
+        };
+        self.values.push_front((value, fold));
+        self.front += 1;
     }
     pub fn push_back(&mut self, value: M::T) {
-        let x = M::operate(
-            self.back_stack.last().map(|t| &t.0).unwrap_or(&M::unit()),
-            &value,
-        );
-        self.back_stack.push((x, value));
+        let fold = if self.front == self.len() {
+            value.clone()
+        } else {
+            M::operate(&self.values.back().unwrap().1, &value)
+        };
+        self.values.push_back((value, fold));
     }
     pub fn pop_front(&mut self) -> Option<M::T> {
-        if self.front_stack.is_empty() {
-            let n = self.back_stack.len();
-            let mut back_stack = std::mem::take(&mut self.back_stack);
-            for x in back_stack.drain(..n.div_ceil(2)).map(|t| t.1).rev() {
-                self.push_front(x);
-            }
-            for x in back_stack.drain(..).map(|t| t.1) {
-                self.push_back(x);
-            }
+        let value = self.values.pop_front()?.0;
+        if self.front == 0 {
+            self.rebuild();
+        } else {
+            self.front -= 1;
         }
-        self.front_stack.pop().map(|t| t.1)
+        Some(value)
     }
     pub fn pop_back(&mut self) -> Option<M::T> {
-        if self.back_stack.is_empty() {
-            let n = self.front_stack.len();
-            let mut front_stack = std::mem::take(&mut self.front_stack);
-            for x in front_stack.drain(..n.div_ceil(2)).map(|t| t.1).rev() {
-                self.push_back(x);
-            }
-            for x in front_stack.drain(..).map(|t| t.1) {
-                self.push_front(x);
-            }
+        let value = self.values.pop_back()?.0;
+        if self.front > self.len() {
+            self.rebuild();
         }
-        self.back_stack.pop().map(|t| t.1)
+        Some(value)
+    }
+
+    fn rebuild(&mut self) {
+        self.front = self.len() / 2;
+        let mut fold = M::unit();
+        for (x, f) in self.values.iter_mut().take(self.front).rev() {
+            fold = M::operate(x, &fold);
+            *f = fold.clone();
+        }
+        fold = M::unit();
+        for (x, f) in self.values.iter_mut().skip(self.front) {
+            fold = M::operate(&fold, x);
+            *f = fold.clone();
+        }
     }
 }
 
@@ -277,7 +282,7 @@ mod verification {
                         "-element deque, length, endpoints and noncommutative aggregate match the logical order"
                     ),
                 );
-                kani::cover!(!deque.front_stack.is_empty() && !deque.back_stack.is_empty());
+                kani::cover!(deque.front != 0 && deque.front != deque.len());
                 kani::cover!(
                     ((input & values[0].0) ^ values[0].1) & values[1].0 ^ values[1].1
                         != ((input & values[1].0) ^ values[1].1) & values[0].0 ^ values[0].1
@@ -286,7 +291,7 @@ mod verification {
         };
     }
 
-    // Odd and even lengths exercise both div_ceil rebalancing boundaries.
+    // The rebuilt lengths cover both parities.
     proof_deque_rebalance!(proof_deque_front_three, 3, push_back, pop_front, false);
     proof_deque_rebalance!(proof_deque_front_four, 4, push_back, pop_front, false);
     proof_deque_rebalance!(proof_deque_back_three, 3, push_front, pop_back, true);
@@ -296,8 +301,10 @@ mod verification {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{algebra::LogicalLinearOperation, tools::testutil::exhaustive_sequences};
-    use std::collections::VecDeque;
+    use crate::{
+        algebra::LogicalLinearOperation,
+        tools::{Xorshift, testutil::exhaustive_sequences},
+    };
 
     #[test]
     fn test_queue_aggregation() {
@@ -333,6 +340,48 @@ mod tests {
                         break;
                     }
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn test_deque_aggregation() {
+        let mut rng = Xorshift::default();
+        let mut deque = DequeAggregation::<LogicalLinearOperation<u8>>::with_capacity(1);
+        let mut expected = VecDeque::new();
+        for i in 0..16384 {
+            let op = match i % 512 {
+                0..=63 => 0,
+                64..=127 => 3,
+                128..=191 => 1,
+                192..=255 => 2,
+                _ => rng.random(0..4),
+            };
+            let x = match i % 5 {
+                0 => (0, u8::MAX),
+                1 => (u8::MAX, u8::MAX),
+                _ => rng.random((.., ..)),
+            };
+            match op {
+                0 => {
+                    deque.push_front(x);
+                    expected.push_front(x);
+                }
+                1 => {
+                    deque.push_back(x);
+                    expected.push_back(x);
+                }
+                2 => assert_eq!(deque.pop_front(), expected.pop_front()),
+                _ => assert_eq!(deque.pop_back(), expected.pop_back()),
+            }
+            assert_eq!(deque.front(), expected.front());
+            assert_eq!(deque.back(), expected.back());
+            assert_eq!(deque.len(), expected.len());
+            assert_eq!(deque.is_empty(), expected.is_empty());
+            let (mask, xor) = deque.fold_all();
+            for input in [0, u8::MAX] {
+                let output = expected.iter().fold(input, |x, &(a, b)| (x & a) ^ b);
+                assert_eq!((input & mask) ^ xor, output);
             }
         }
     }
