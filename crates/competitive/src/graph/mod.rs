@@ -7,7 +7,7 @@ use crate::{
         AbelianGroup, AddMulOperation, AdditiveOperation, Associative, DotProduct, Field, Group,
         Invertible, Magma, Monoid, Ring, SemiRing, Unital,
     },
-    algorithm::{BitDpExt, SliceSortExt},
+    algorithm::{BitDpExt, RadixSortKey, SliceSortExt},
     data_structure::{
         FibHashMap, RadixHeapU64, RangeMinimumQuery, SegmentTree, UnionFind, WaveletMatrix,
     },
@@ -166,7 +166,10 @@ mod maximum_independent_set;
 mod minimum_cost_flow;
 #[codesnip::entry("minimum_spanning_arborescence", include("EdgeListGraph", "algebra"))]
 mod minimum_spanning_arborescence;
-#[codesnip::entry("minimum_spanning_tree", include("EdgeListGraph", "UnionFind"))]
+#[codesnip::entry(
+    "minimum_spanning_tree",
+    include("EdgeListGraph", "sort", "avx_helper")
+)]
 mod minimum_spanning_tree;
 #[codesnip::entry("NetworkSimplex", include("zero_one"))]
 mod network_simplex;

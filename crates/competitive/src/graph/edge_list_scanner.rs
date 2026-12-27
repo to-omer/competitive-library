@@ -47,17 +47,16 @@ where
             }
             return Some((EdgeListGraph::from_edges(self.vsize, edges), rest));
         }
-        let mut edges = Vec::with_capacity(self.esize);
         if let Some(field) = DecimalField::common(&[U::LAYOUT.field(), T::LAYOUT.field()])
-            && iter
-                .try_read_decimal_rows(self.esize, self.esize, field, |[u, v, weight]| {
-                    edges.push((U::from_decimal(u), U::from_decimal(v)));
+            && let Some(edges) =
+                iter.try_read_decimal_rows(self.esize, self.esize, field, |[u, v, weight]| {
                     rest.push(T::from_decimal(weight));
+                    (U::from_decimal(u), U::from_decimal(v))
                 })
-                .is_some()
         {
             return Some((EdgeListGraph::from_edges(self.vsize, edges), rest));
         }
+        let mut edges = Vec::with_capacity(self.esize);
         for _ in 0..self.esize {
             edges.push((U::scan(iter)?, U::scan(iter)?));
             rest.push(T::scan(iter)?);

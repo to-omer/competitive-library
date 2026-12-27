@@ -113,6 +113,15 @@ impl<T> SliceSortExt<T> for [T] {
         T: Clone,
         K: RadixSortKey,
     {
+        // Radix passes keep positions in 32 bits to halve the histograms.
+        if u32::try_from(self.len()).is_err() {
+            self.sort_by_key(key);
+            return;
+        }
+        if K::BYTES == 4 && self.len() >= 1024 {
+            radix_sort_32(self, key);
+            return;
+        }
         if K::BYTES != 8 {
             // On short slices, clearing and scanning the histograms costs more than a comparison sort.
             if self.len() <= 8 * K::BYTES * K::BYTES {
@@ -165,7 +174,7 @@ fn radix_sort_by_key<const R: usize, T, K>(
     T: Clone,
     K: Copy,
 {
-    let mut histograms = vec![[0usize; R]; passes];
+    let mut histograms = vec![[0u32; R]; passes];
     for value in values.iter() {
         let key = key(value);
         for (pass, histogram) in histograms.iter_mut().enumerate() {
@@ -180,7 +189,7 @@ fn radix_sort_by_key<const R: usize, T, K>(
             position = next;
         }
     }
-    let mut ends = [values.len(); R];
+    let mut ends = [values.len() as u32; R];
     ends[..R - 1].copy_from_slice(&histograms[0][1..]);
     let mut buffer = Vec::with_capacity(values.len());
     {
@@ -190,7 +199,7 @@ fn radix_sort_by_key<const R: usize, T, K>(
             let bucket = digit(key(value), 0);
             let position = &mut positions[bucket];
             assert!(*position < ends[bucket]);
-            spare[*position].write(value.clone());
+            spare[*position as usize].write(value.clone());
             *position += 1;
         }
     }
@@ -204,7 +213,7 @@ fn radix_sort_by_key<const R: usize, T, K>(
                 for value in source {
                     let bucket = digit(key(value), pass);
                     let position = &mut positions[bucket];
-                    destination[*position].clone_from(value);
+                    destination[*position as usize].clone_from(value);
                     *position += 1;
                 }
             }};
@@ -218,6 +227,48 @@ fn radix_sort_by_key<const R: usize, T, K>(
     if passes % 2 == 1 {
         values.clone_from_slice(&buffer);
     }
+}
+
+fn radix_sort_32<T, K>(values: &mut [T], mut key: impl FnMut(&T) -> K)
+where
+    T: Clone,
+    K: RadixSortKey,
+{
+    let mut word = |x: &T| {
+        let k = key(x);
+        u32::from_le_bytes(std::array::from_fn(|i| k.radix_byte(i) as u8))
+    };
+    // The fixed three digits keep all histograms within 20 KiB.
+    let mut low = [0u32; 1024];
+    let mut mid = [0u32; 2048];
+    let mut high = [0u32; 2048];
+    for x in values.iter() {
+        let k = word(x) as usize;
+        low[k & 1023] += 1;
+        mid[k >> 10 & 2047] += 1;
+        high[k >> 21] += 1;
+    }
+    for histogram in [&mut low[..], &mut mid[..], &mut high[..]] {
+        let mut pos = 0;
+        for count in histogram {
+            let next = pos + *count;
+            *count = pos;
+            pos = next;
+        }
+    }
+    let mut buffer = values.to_vec();
+    let mut distribute = |src: &[T], dst: &mut [T], positions: &mut [u32], shift: usize| {
+        for x in src {
+            let digit = (word(x) as usize >> shift) & (positions.len() - 1);
+            let pos = &mut positions[digit];
+            dst[*pos as usize].clone_from(x);
+            *pos += 1;
+        }
+    };
+    distribute(values, &mut buffer, &mut low, 0);
+    distribute(&buffer, values, &mut mid, 10);
+    distribute(values, &mut buffer, &mut high, 21);
+    values.clone_from_slice(&buffer);
 }
 
 fn bubble_sort<T, F>(v: &mut [T], mut is_less: F)

@@ -1,19 +1,21 @@
+use competitive::graph::UndirectedEdgeListGraphScanner;
 use competitive::prelude::*;
-use competitive::{algorithm::SliceSortExt, graph::UndirectedEdgeListGraphScanner};
 
-#[verify::library_checker(
-    "minimum_spanning_tree",
-    include("minimum_spanning_tree", "sort"),
-    huge_pages
-)]
+#[verify::library_checker("minimum_spanning_tree", include("minimum_spanning_tree"), huge_pages)]
 pub fn minimum_spanning_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, m, (graph, w): @UndirectedEdgeListGraphScanner::<BoundedInt<usize, 499_999>, u32>::new(n, m));
-    let mut edges: Vec<_> = (0..m).map(|eid| (w[eid], eid as u32)).collect();
-    edges.radix_sort_by_key(|&(weight, _)| weight);
-    let span = graph
-        .minimum_spanning_tree_from_sorted_edges(edges.into_iter().map(|(_, eid)| eid as usize));
-    let ans = (0..m).filter(|&eid| span[eid]);
-    let total: u64 = ans.clone().map(|eid| u64::from(w[eid])).sum();
-    pp!(total; @it ans);
+    let span = graph.minimum_spanning_tree(|&eid| w[eid]);
+    let total: u64 = w
+        .iter()
+        .zip(&span)
+        .map(|(&x, &b)| u64::from(x) * b as u64)
+        .sum();
+    let mut ans = vec![0u32; m];
+    let mut k = 0;
+    for (id, selected) in span.into_iter().enumerate() {
+        ans[k] = id as u32;
+        k += selected as usize;
+    }
+    pp!(total; @words &ans[..k]);
 }
