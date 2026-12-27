@@ -13,6 +13,7 @@ pub mod cycle_detection;
 pub mod cycle_detection_undirected;
 pub mod directedmst;
 pub mod dominatortree;
+pub mod dynamic_graph_vertex_add_component_sum;
 pub mod enumerate_cliques;
 pub mod enumerate_triangles;
 pub mod eulerian_trail_directed;

@@ -9,7 +9,8 @@ use crate::{
     },
     algorithm::{BitDpExt, RadixSortKey, SliceSortExt},
     data_structure::{
-        FibHashMap, RadixHeapU64, RangeMinimumQuery, SegmentTree, UnionFind, WaveletMatrix,
+        FibHashMap, RadixHeapU64, RangeMinimumQuery, SegmentTree, UnionFind, UnionFindBase,
+        WaveletMatrix, union_find,
     },
     math::Matrix,
     num::{Bounded, One, Zero},
@@ -58,6 +59,8 @@ pub use self::maximum_flow::{Dinic, DinicBuilder, maximum_flow_with_lower_bounds
 pub use self::minimum_cost_flow::{PrimalDual, PrimalDualBuilder};
 #[codesnip::entry("NetworkSimplex")]
 pub use self::network_simplex::NetworkSimplex;
+#[codesnip::entry("OfflineDynamicConnectivity")]
+pub use self::offline_dynamic_connectivity::{DynamicComponents, OfflineDynamicConnectivity};
 #[codesnip::entry("graph_order")]
 pub use self::order::GraphOrderExt;
 #[codesnip::entry("PathWeightedMatching")]
@@ -173,6 +176,8 @@ mod minimum_spanning_arborescence;
 mod minimum_spanning_tree;
 #[codesnip::entry("NetworkSimplex", include("zero_one"))]
 mod network_simplex;
+#[codesnip::entry("OfflineDynamicConnectivity", include("UnionFind"))]
+mod offline_dynamic_connectivity;
 #[codesnip::entry("graph_order", include("Graph"))]
 mod order;
 #[codesnip::entry("_packed_neighbors", include("_huge_pages"))]

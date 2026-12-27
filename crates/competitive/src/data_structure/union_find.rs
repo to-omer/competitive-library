@@ -300,18 +300,18 @@ where
 {
     const UNDOABLE: bool = true;
 
-    type History = Vec<[(usize, T); 2]>;
+    type History = Vec<[(u32, T); 2]>;
 
     fn unite(history: &mut Self::History, x: usize, y: usize, cells: &[T]) {
         let cx = cells[x].clone();
         let cy = cells[y].clone();
-        history.push([(x, cx), (y, cy)]);
+        history.push([(x as u32, cx), (y as u32, cy)]);
     }
 
     fn undo_unite(history: &mut Self::History, cells: &mut [T]) {
         if let Some([(x, cx), (y, cy)]) = history.pop() {
-            cells[x] = cx;
-            cells[y] = cy;
+            cells[x as usize] = cx;
+            cells[y as usize] = cy;
         }
     }
 }
@@ -545,6 +545,29 @@ where
 {
     pub fn undo(&mut self) {
         H::undo_unite(&mut self.history, &mut self.cells);
+    }
+
+    pub fn parent(&self, u: usize) -> Option<usize> {
+        self.cells[u].parent()
+    }
+}
+
+impl<U, M, P, L> UnionFindBase<U, (), M, P, Undoable, L>
+where
+    U: UnionStrategy,
+    M: UfMergeSpec<Data: Clone>,
+    P: Monoid,
+    L: Clone,
+{
+    pub fn history_len(&self) -> usize {
+        self.history.len()
+    }
+
+    /// Returns the parent and child roots of the union that `undo` reverts next.
+    pub fn last_union(&self) -> Option<(usize, usize)> {
+        self.history
+            .last()
+            .map(|[(u, _), (v, _)]| (*u as usize, *v as usize))
     }
 }
 
