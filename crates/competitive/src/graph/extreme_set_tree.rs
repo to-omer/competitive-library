@@ -1,57 +1,133 @@
-use super::{FibHashMap, UnionFind};
+use super::{FibHashMap, UndirectedEdgeListGraph, UnionFind};
 use std::{cmp::Reverse, collections::BinaryHeap};
 
-/// Builds the inclusion tree of extreme sets of a nonempty undirected graph.
-/// A set is extreme if every proper nonempty subset has a strictly larger boundary.
-/// Leaves 0..n represent single vertices. The root (all vertices) is always included.
-/// Returns each nonroot node's parent and each node's boundary weight. Parents follow children.
-pub fn extreme_set_tree(
-    n: usize,
-    edges: impl IntoIterator<Item = (usize, usize, u64)>,
-) -> (Vec<usize>, Vec<u128>) {
-    assert!(n > 0);
-    let mut components = UnionFind::new(n);
-    let mut weights = FibHashMap::default();
-    let mut degree = vec![0; n];
-    for (u, v, w) in edges {
-        if u != v && w != 0 {
-            let w = u128::from(w);
-            *weights.entry((u.min(v), u.max(v))).or_default() += w;
-            degree[u] += w;
-            degree[v] += w;
-            components.unite(u, v);
+impl UndirectedEdgeListGraph {
+    /// Builds the inclusion tree of extreme sets of a nonempty undirected graph.
+    /// A set is extreme if every proper nonempty subset has a strictly larger boundary.
+    /// Leaves 0..n represent single vertices. The root (all vertices) is always included.
+    /// Returns each nonroot node's parent and each node's boundary weight. Parents follow children.
+    /// `weight` maps edge indices to weights.
+    pub fn extreme_set_tree(&self, weight: impl Fn(usize) -> u64) -> (Vec<usize>, Vec<u128>) {
+        let n = self.vertices_size();
+        assert!(n > 0);
+        let mut components = UnionFind::new(n);
+        let mut weights = FibHashMap::default();
+        let mut degree = vec![0; n];
+        for (i, &(u, v)) in self.edges().enumerate() {
+            let w = weight(i);
+            if u != v && w != 0 {
+                let w = u128::from(w);
+                *weights.entry((u.min(v), u.max(v))).or_default() += w;
+                degree[u] += w;
+                degree[v] += w;
+                components.unite(u, v);
+            }
         }
-    }
-    let mut members = vec![Vec::new(); n];
-    let mut local = vec![0; n];
-    for (v, index) in local.iter_mut().enumerate() {
-        let group = &mut members[components.find_root(v)];
-        *index = group.len();
-        group.push(v);
-    }
-    let mut groups = vec![Vec::new(); n];
-    for ((u, v), w) in weights {
-        groups[components.find_root(u)].push((local[u], local[v], w));
-    }
-    let mut tree = ExtremeSetTreeBuilder {
-        parent: vec![0; n],
-        min_boundary: degree.clone(),
-        boundary: degree,
-        retained: vec![true; n],
-    };
-    let mut roots = Vec::new();
-    for (vertices, edges) in members.into_iter().zip(groups) {
-        if vertices.is_empty() {
-            continue;
+        let mut members = vec![Vec::new(); n];
+        let mut local = vec![0; n];
+        for (v, index) in local.iter_mut().enumerate() {
+            let group = &mut members[components.find_root(v)];
+            *index = group.len();
+            group.push(v);
         }
-        let root = if edges.len() + 1 == vertices.len() {
-            tree.contract_tree(vertices, edges)
-        } else {
-            tree.contract_graph(vertices, edges)
+        let mut groups = vec![Vec::new(); n];
+        for ((u, v), w) in weights {
+            groups[components.find_root(u)].push((local[u], local[v], w));
+        }
+        let mut tree = ExtremeSetTreeBuilder {
+            parent: vec![0; n],
+            min_boundary: degree.clone(),
+            boundary: degree,
+            retained: vec![true; n],
         };
-        roots.push(root);
+        let mut roots = Vec::new();
+        for (vertices, edges) in members.into_iter().zip(groups) {
+            if vertices.is_empty() {
+                continue;
+            }
+            let root = if edges.len() + 1 == vertices.len() {
+                tree.contract_tree(vertices, edges)
+            } else {
+                tree.contract_graph(vertices, edges)
+            };
+            roots.push(root);
+        }
+        tree.finish(roots)
     }
-    tree.finish(roots)
+
+    /// Returns the weight of a global minimum cut of an undirected graph and one side of it,
+    /// or `None` for fewer than two vertices. `weight` maps edge indices to weights.
+    pub fn global_minimum_cut(&self, weight: impl Fn(usize) -> u64) -> Option<(u128, Vec<bool>)> {
+        let n = self.vertices_size();
+        if n < 2 {
+            return None;
+        }
+        if n <= 20 || n <= 128 && self.edges_size() * 4 >= n * n {
+            return Some(stoer_wagner(self, weight));
+        }
+        let (parent, boundary) = self.extreme_set_tree(weight);
+        // An inclusion-minimal side of a minimum cut is extreme.
+        let best = (0..parent.len()).min_by_key(|&v| boundary[v]).unwrap();
+        let mut side = vec![false; boundary.len()];
+        side[best] = true;
+        for v in (0..best).rev() {
+            side[v] = side[parent[v]];
+        }
+        side.truncate(n);
+        Some((boundary[best], side))
+    }
+}
+
+fn stoer_wagner(
+    graph: &UndirectedEdgeListGraph,
+    weight: impl Fn(usize) -> u64,
+) -> (u128, Vec<bool>) {
+    let n = graph.vertices_size();
+    let mut matrix = vec![0; n * n];
+    for (i, &(u, v)) in graph.edges().enumerate() {
+        let w = weight(i);
+        if u != v {
+            matrix[u * n + v] += u128::from(w);
+            matrix[v * n + u] += u128::from(w);
+        }
+    }
+    let mut members: Vec<u128> = (0..n).map(|v| 1 << v).collect();
+    let mut active: Vec<_> = (0..n).collect();
+    let mut pending = Vec::new();
+    let mut best = (u128::MAX, 0);
+    while active.len() > 1 {
+        // The last vertex of a maximum adjacency order forms a minimum cut between the last two.
+        pending.clear();
+        pending.extend(active[1..].iter().map(|&v| (0, v)));
+        let mut u = active[0];
+        let (cut, v) = loop {
+            let row = &matrix[u * n..][..n];
+            let (mut index, mut max) = (0, 0);
+            for (i, (weight, v)) in pending.iter_mut().enumerate() {
+                *weight += row[*v];
+                if *weight > max {
+                    (index, max) = (i, *weight);
+                }
+            }
+            let next = pending.swap_remove(index);
+            if pending.is_empty() {
+                break next;
+            }
+            u = next.1;
+        };
+        if cut < best.0 {
+            best = (cut, members[v]);
+        }
+        members[u] |= members[v];
+        active.retain(|&x| x != v);
+        for &x in &active {
+            if x != u {
+                matrix[u * n + x] += matrix[v * n + x];
+                matrix[x * n + u] = matrix[u * n + x];
+            }
+        }
+    }
+    (best.0, (0..n).map(|v| best.1 >> v & 1 != 0).collect())
 }
 
 struct ExtremeSetTreeBuilder {
@@ -124,7 +200,7 @@ impl ExtremeSetTreeBuilder {
             let a = order.vertices.pop().unwrap();
             let b = order.vertices.pop().unwrap();
             let a = self.contract(&mut node, &mut adj, a, b);
-            order.push_merged(a, self.boundary[node[a]], &node, &adj);
+            order.push_merged(a, order.removal_degree[b], &node, &adj);
         }
         node[order.vertices[0]]
     }
@@ -196,8 +272,6 @@ impl ExtremeSetTreeBuilder {
     }
 }
 
-const BLOCK_SIZE: usize = 32;
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum PeelState {
     Waiting,
@@ -215,8 +289,6 @@ struct MinimumDegreeOrder {
     state: Vec<PeelState>,
     merged_weight: Vec<u128>,
     suffix: Vec<usize>,
-    block_max: Vec<u128>,
-    block_weight: Vec<u128>,
 }
 
 impl MinimumDegreeOrder {
@@ -251,12 +323,6 @@ impl MinimumDegreeOrder {
             }
         }
         heap.clear();
-        let block_max: Vec<_> = order
-            .chunks(BLOCK_SIZE)
-            .map(|chunk| chunk.iter().map(|&v| removal_degree[v]).max().unwrap())
-            .collect();
-        let block_weight = vec![0; block_max.len()];
-
         Self {
             vertices: order,
             removal_degree,
@@ -267,52 +333,56 @@ impl MinimumDegreeOrder {
             state: vec![PeelState::Waiting; n],
             merged_weight: vec![0; n],
             suffix: Vec::new(),
-            block_max,
-            block_weight,
         }
     }
 
     fn push_merged(
         &mut self,
         a: usize,
-        degree: u128,
+        internal: u128,
         node: &[usize],
         adj: &[FibHashMap<usize, u128>],
     ) {
-        for (&u, &w) in &adj[a] {
-            self.merged_weight[u] = w;
-            self.block_weight[self.position[u] / BLOCK_SIZE] += w;
-        }
-        let mut d = degree;
-        let mut first = None;
-        for (block, chunk) in self.vertices.chunks(BLOCK_SIZE).enumerate() {
-            // The final degree in a block bounds all earlier degrees from below.
-            if d - self.block_weight[block] >= self.block_max[block] {
-                d -= self.block_weight[block];
-                continue;
+        let first = if adj[a].len() < self.vertices.len() / 16 {
+            for (&v, &w) in &adj[a] {
+                self.merged_weight[v] = w;
             }
-            if let Some(i) = chunk.iter().position(|&v| {
-                if d < self.removal_degree[v] {
-                    return true;
-                }
-                d -= self.merged_weight[v];
-                false
-            }) {
-                first = Some(block * BLOCK_SIZE + i);
-                break;
+            let first = self.first_violation(internal, |v| self.merged_weight[v]);
+            for &v in adj[a].keys() {
+                self.merged_weight[v] = 0;
             }
-        }
-        for &u in adj[a].keys() {
-            self.merged_weight[u] = 0;
-            self.block_weight[self.position[u] / BLOCK_SIZE] = 0;
-        }
-        if let Some(first) = first {
-            self.repair(first, a, d, node, adj);
+            first
+        } else {
+            self.first_violation(internal, |v| adj[a].get(&v).copied().unwrap_or(0))
+        };
+        if let Some((i, degree)) = first {
+            self.repair(i, a, degree, node, adj);
         } else {
             self.removal_degree[a] = 0;
             self.position[a] = self.vertices.len();
             self.vertices.push(a);
         }
+    }
+
+    fn first_violation(
+        &self,
+        internal: u128,
+        weight: impl Fn(usize) -> u128,
+    ) -> Option<(usize, u128)> {
+        let mut degree = 0;
+        let mut first = None;
+        for (i, &v) in self.vertices.iter().enumerate().rev() {
+            degree += weight(v);
+            // The old minimum is at most the mean of the last pair's degrees,
+            // i.e. degree / 2 + internal. The merged degree only grows to the left.
+            if degree / 2 >= internal {
+                break;
+            }
+            if degree < self.removal_degree[v] {
+                first = Some((i, degree));
+            }
+        }
+        first
     }
 
     fn repair(
@@ -393,13 +463,6 @@ impl MinimumDegreeOrder {
             self.active_neighbors[v].clear();
             self.state[v] = PeelState::Waiting;
         }
-        let first_block = first / BLOCK_SIZE;
-        for (maximum, chunk) in self.block_max[first_block..]
-            .iter_mut()
-            .zip(self.vertices[first_block * BLOCK_SIZE..].chunks(BLOCK_SIZE))
-        {
-            *maximum = chunk.iter().map(|&v| self.removal_degree[v]).max().unwrap();
-        }
     }
 }
 
@@ -434,7 +497,9 @@ mod tests {
                     .zip(weights)
                     .map(|(&(u, v), w)| (u, v, w))
                     .collect();
-                let (parent, boundary) = extreme_set_tree(n, edges.iter().copied());
+                let (parent, boundary) =
+                    UndirectedEdgeListGraph::from_edges(n, edges.iter().map(|&(u, v, _)| (u, v)))
+                        .extreme_set_tree(|i| edges[i].2);
                 let mut sets = vec![0usize; boundary.len()];
                 for (v, s) in sets.iter_mut().take(n).enumerate() {
                     *s = 1 << v;
@@ -473,59 +538,139 @@ mod tests {
                 assert_eq!(sets, expected);
             }
         }
-        for (groups, size, connected) in [
-            (33, 3, false),
-            (7, 4, true),
-            (8, 4, true),
-            (9, 4, true),
-            (33, 4, true),
-        ] {
-            let n = groups * size;
-            for interleaved in [false, true] {
-                let vertex = |i, j| {
-                    if interleaved {
-                        i + j * groups
+        // Naively contract the last pair of a minimum degree order.
+        for _ in 0..40 {
+            let n = rng.random(33..=128);
+            let extra = rng.random(0..=n);
+            let edges: Vec<_> = (1..n + extra)
+                .map(|v| {
+                    let ends = if v < n {
+                        (rng.random(0..v), v)
                     } else {
-                        size * i + j
-                    }
-                };
-                let mut edges = Vec::new();
-                for i in 0..groups {
-                    for j in 0..size {
-                        for k in 0..j {
-                            edges.push((vertex(i, j), vertex(i, k), 4));
-                        }
-                    }
-                    if connected && i > 0 {
-                        edges.push((vertex(i - 1, 0), vertex(i, 0), 1));
-                    }
-                }
-                let (parent, boundary) = extreme_set_tree(n, edges);
-                let root = n + groups;
-                assert_eq!(parent.len(), root);
-                assert_eq!(boundary[root], 0);
-                for i in 0..groups {
-                    let group = parent[vertex(i, 0)];
-                    let external = if connected {
-                        u128::from(i > 0) + u128::from(i + 1 < groups)
-                    } else {
-                        0
+                        (rng.random(0..n), rng.random(0..n))
                     };
-                    assert_eq!(parent[group], root);
-                    assert_eq!(boundary[group], external);
-                    for j in 0..size {
-                        let v = vertex(i, j);
-                        assert_eq!(parent[v], group);
-                        assert_eq!(
-                            boundary[v],
-                            4 * (size as u128 - 1) + if j == 0 { external } else { 0 }
-                        );
+                    (ends.0, ends.1, rng.random(0..=8u64))
+                })
+                .collect();
+            let (parent, boundary) =
+                UndirectedEdgeListGraph::from_edges(n, edges.iter().map(|&(u, v, _)| (u, v)))
+                    .extreme_set_tree(|i| edges[i].2);
+            let mut sets: Vec<_> = (0..n).map(|v| 1u128 << v).collect();
+            sets.resize(boundary.len(), 0);
+            for (v, p) in parent.into_iter().enumerate() {
+                assert!(v < p);
+                sets[p] |= sets[v];
+            }
+            let mut found: Vec<_> = sets.into_iter().zip(boundary).collect();
+            found.sort_unstable();
+            let mut matrix = vec![vec![0; n]; n];
+            for (u, v, w) in edges {
+                if u != v {
+                    matrix[u][v] += u128::from(w);
+                    matrix[v][u] += u128::from(w);
+                }
+            }
+            let mut sets: Vec<_> = (0..n).map(|v| 1u128 << v).collect();
+            let mut minimum: Vec<u128> = matrix.iter().map(|row| row.iter().sum()).collect();
+            let mut expected: Vec<_> = sets.iter().copied().zip(minimum.clone()).collect();
+            let mut active: Vec<_> = (0..n).collect();
+            while active.len() > 1 {
+                let mut degree = vec![0; n];
+                for &u in &active {
+                    degree[u] = active.iter().map(|&v| matrix[u][v]).sum();
+                }
+                let mut rest = active.clone();
+                while rest.len() > 2 {
+                    let i = (0..rest.len()).min_by_key(|&i| degree[rest[i]]).unwrap();
+                    let v = rest.swap_remove(i);
+                    for &u in &rest {
+                        degree[u] -= matrix[u][v];
                     }
                 }
-                let mut unique: Vec<_> = (0..groups).map(|i| parent[vertex(i, 0)]).collect();
-                unique.sort_unstable();
-                assert!(unique.into_iter().eq(n..root));
+                let (a, b) = (rest[0], rest[1]);
+                active.retain(|&v| v != b);
+                sets[a] |= sets[b];
+                for &v in &active {
+                    if v != a {
+                        matrix[a][v] += matrix[b][v];
+                        matrix[v][a] = matrix[a][v];
+                    }
+                }
+                let cut = active
+                    .iter()
+                    .filter(|&&v| v != a)
+                    .map(|&v| matrix[a][v])
+                    .sum();
+                let below = minimum[a].min(minimum[b]);
+                if cut < below || active.len() == 1 {
+                    expected.push((sets[a], cut));
+                }
+                minimum[a] = cut.min(below);
             }
+            expected.sort_unstable();
+            assert_eq!(found, expected);
+        }
+    }
+
+    #[test]
+    fn global_cut() {
+        let mut rng = Xorshift::default();
+        assert!(
+            UndirectedEdgeListGraph::new(0)
+                .global_minimum_cut(|_| unreachable!())
+                .is_none()
+        );
+        assert!(
+            UndirectedEdgeListGraph::from_edges(1, [(0, 0)])
+                .global_minimum_cut(|_| 1)
+                .is_none()
+        );
+        // Blocks joined by heavy edges leave at most 2^(k - 1) - 1 candidates.
+        for trial in 0..3000 {
+            let k = rng.random(2..=8);
+            let n = match trial % 3 {
+                2 if trial % 60 == 2 => 128 + trial / 60 % 2,
+                0 => k,
+                1 => rng.random(k..=40),
+                _ => rng.random(k..=160),
+            };
+            let block: Vec<_> = (0..n)
+                .map(|v| if v < k { v } else { rng.random(0..k) })
+                .collect();
+            let light = u64::MAX >> rng.random(if n == k { 0..=63 } else { 14..=63 });
+            let mut edges: Vec<_> = (k..n).map(|v| (block[v], v, u64::MAX)).collect();
+            let m = if rng.gen_bool(0.5) {
+                rng.random(0..=2 * n)
+            } else {
+                rng.random(0..=n * n / 2)
+            };
+            edges.extend(
+                (0..m).map(|_| (rng.random(0..n), rng.random(0..n), rng.random(0..=light))),
+            );
+            rng.shuffle(&mut edges);
+            let mut between = [[0; 8]; 8];
+            for &(u, v, w) in &edges {
+                between[block[u]][block[v]] += u128::from(w);
+            }
+            let expected = (1usize..1 << (k - 1))
+                .map(|mask| {
+                    (0..k)
+                        .flat_map(|a| (0..k).map(move |b| (a, b)))
+                        .filter(|&(a, b)| (mask >> a ^ mask >> b) & 1 != 0)
+                        .map(|(a, b)| between[a][b])
+                        .sum()
+                })
+                .min()
+                .unwrap();
+            let (value, side) =
+                UndirectedEdgeListGraph::from_edges(n, edges.iter().map(|&(u, v, _)| (u, v)))
+                    .global_minimum_cut(|i| edges[i].2)
+                    .unwrap();
+            assert_eq!(value, expected);
+            assert_eq!(side.len(), n);
+            assert!(side.contains(&false) && side.contains(&true));
+            let cut = edges.iter().filter(|e| side[e.0] != side[e.1]);
+            assert_eq!(cut.map(|e| u128::from(e.2)).sum::<u128>(), value);
         }
     }
 }

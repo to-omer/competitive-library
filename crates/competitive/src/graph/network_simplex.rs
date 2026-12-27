@@ -4,6 +4,9 @@ use std::{
     ops::{Add, AddAssign, Mul, Neg, Sub, SubAssign},
 };
 
+/// Minimum-cost flow with prescribed supplies, demands and edge bounds.
+/// Supports negative-cost cycles and is suited to many augmentations.
+/// Use `PrimalDual` for an unknown s-t flow, incremental limits or few paths.
 #[derive(Debug, Clone)]
 pub struct NetworkSimplex<F, C> {
     n: usize,

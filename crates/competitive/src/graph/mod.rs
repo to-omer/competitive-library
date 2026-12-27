@@ -38,8 +38,6 @@ pub use self::dynamic_star_minimum_cut::DynamicStarMinimumCut;
 pub use self::edge_list::*;
 #[codesnip::entry("EdgeListGraphScanner")]
 pub use self::edge_list_scanner::*;
-#[codesnip::entry("extreme_set_tree")]
-pub use self::extreme_set_tree::extreme_set_tree;
 #[codesnip::entry("GeneralMatching")]
 pub use self::general_matching::GeneralMatching;
 #[codesnip::entry("GeneralWeightedMatching")]
@@ -51,7 +49,7 @@ pub use self::grid::{Adj4, Adj8, GridAdjacency, GridDirection, GridGraph};
 #[codesnip::entry("LowLink")]
 pub use self::low_link::LowLink;
 #[codesnip::entry("Dinic")]
-pub use self::maximum_flow::{Dinic, DinicBuilder};
+pub use self::maximum_flow::{Dinic, DinicBuilder, maximum_flow_with_lower_bounds};
 #[codesnip::entry("PrimalDual")]
 pub use self::minimum_cost_flow::{PrimalDual, PrimalDualBuilder};
 #[codesnip::entry("NetworkSimplex")]
@@ -105,7 +103,10 @@ mod dominator_tree;
     include("BipartiteMatching", "SparseGraph", "StronglyConnectedComponent")
 )]
 mod dulmage_mendelsohn_decomposition;
-#[codesnip::entry("DynamicStarMinimumCut", include("StaticTopTree", "extreme_set_tree"))]
+#[codesnip::entry(
+    "DynamicStarMinimumCut",
+    include("StaticTopTree", "extreme_set_tree", "bounded", "zero_one")
+)]
 mod dynamic_star_minimum_cut;
 #[codesnip::entry("EdgeListGraph")]
 mod edge_list;
@@ -115,7 +116,10 @@ mod edge_list_scanner;
 mod enumerate_cliques;
 #[codesnip::entry("enumerate_triangles", include("EdgeListGraph", "zero_one"))]
 mod enumerate_triangles;
-#[codesnip::entry("extreme_set_tree", include("FibonacciHash", "UnionFind"))]
+#[codesnip::entry(
+    "extreme_set_tree",
+    include("EdgeListGraph", "FibonacciHash", "UnionFind")
+)]
 mod extreme_set_tree;
 #[codesnip::entry("GeneralMatching")]
 mod general_matching;

@@ -60,6 +60,10 @@ impl Extend<(usize, usize, u64, i64)> for PrimalDualBuilder {
     }
 }
 
+/// Minimum-cost s-t flow, optionally limited or augmented in several calls.
+/// Requires no negative-cost cycle. Prefer this when few augmentations suffice,
+/// or the attainable flow is unknown. For a prescribed flow with many paths,
+/// lower bounds, or negative cycles, use `NetworkSimplex`.
 #[derive(Debug)]
 pub struct PrimalDual<'a> {
     graph: &'a BidirectionalSparseGraph,
@@ -134,6 +138,38 @@ impl PrimalDual<'_> {
     }
     /// Return (flow, cost).
     pub fn minimum_cost_flow_limited(&mut self, s: usize, t: usize, limit: u64) -> (u64, i64) {
+        self.augment(s, t, limit, |_, _, _| {})
+    }
+    /// Return (flow, cost).
+    pub fn minimum_cost_flow(&mut self, s: usize, t: usize) -> (u64, i64) {
+        self.minimum_cost_flow_limited(s, t, u64::MAX)
+    }
+    pub fn get_flow(&self, eid: usize) -> u64 {
+        self.capacities[eid * 2 + 1]
+    }
+    /// Sends up to `limit` more units.
+    /// Returns the breakpoints (flow, cost) of the minimum cost curve.
+    /// Each call starts at (0, 0) and counts only its additional flow and cost.
+    /// Consecutive segments have strictly increasing unit costs, which may be negative.
+    pub fn minimum_cost_slope(&mut self, s: usize, t: usize, limit: u64) -> Vec<(u64, i64)> {
+        let mut points = vec![(0, 0)];
+        let mut previous = None;
+        self.augment(s, t, limit, |flow, cost, unit| {
+            if previous == Some(unit) {
+                points.pop();
+            }
+            points.push((flow, cost));
+            previous = Some(unit);
+        });
+        points
+    }
+    fn augment(
+        &mut self,
+        s: usize,
+        t: usize,
+        limit: u64,
+        mut visit: impl FnMut(u64, i64, i64),
+    ) -> (u64, i64) {
         let mut flow = 0;
         let mut cost = 0;
         if self.has_negedge {
@@ -151,7 +187,9 @@ impl PrimalDual<'_> {
                 v = self.prev_vertex[v];
             }
             flow += f;
-            cost += f as i64 * (self.potential[t] - self.potential[s]);
+            let unit = self.potential[t] - self.potential[s];
+            cost += f as i64 * unit;
+            visit(flow, cost, unit);
             let mut v = t;
             while v != s {
                 self.capacities[self.prev_edge[v]] -= f;
@@ -161,11 +199,100 @@ impl PrimalDual<'_> {
         }
         (flow, cost)
     }
-    /// Return (flow, cost).
-    pub fn minimum_cost_flow(&mut self, s: usize, t: usize) -> (u64, i64) {
-        self.minimum_cost_flow_limited(s, t, u64::MAX)
-    }
-    pub fn get_flow(&self, eid: usize) -> u64 {
-        self.capacities[eid * 2 + 1]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tools::Xorshift;
+
+    #[test]
+    fn minimum_cost_flow() {
+        let mut rng = Xorshift::default();
+        for n in 2..=6 {
+            for _ in 0..24_000 {
+                let spread = [0, 5][rng.random(0..2usize)];
+                let potential: Vec<i64> = (0..n).map(|_| rng.random(-spread..=spread)).collect();
+                // Rerouting flow over a used edge needs these five edges, which are rare otherwise.
+                let detour = [(0, 1), (1, 2), (2, n - 1), (0, 2), (1, n - 1)];
+                let fixed = if n >= 4 && rng.gen_bool(0.1) { 5 } else { 0 };
+                let edges: Vec<_> = (0..rng.random(fixed..=8))
+                    .map(|i| {
+                        let (u, v) = if i < fixed {
+                            detour[i]
+                        } else {
+                            rng.random((0..n, 0..n))
+                        };
+                        let cost = rng.random(0..=4i64) + potential[v] - potential[u];
+                        (u, v, rng.random(u64::from(i < fixed)..=2), cost)
+                    })
+                    .collect();
+                let limit = rng.random(0..=4u64);
+                let mut best = [i64::MAX; 17];
+                let count: u64 = edges.iter().map(|e| e.2 + 1).product();
+                for mut code in 0..count {
+                    let mut net = [0; 6];
+                    let mut cost = 0;
+                    for &(u, v, cap, c) in &edges {
+                        let f = (code % (cap + 1)) as i64;
+                        code /= cap + 1;
+                        net[u] += f;
+                        net[v] -= f;
+                        cost += f * c;
+                    }
+                    if net[0] >= 0 && net[1..n - 1].iter().all(|&x| x == 0) {
+                        let value = &mut best[net[0] as usize];
+                        *value = (*value).min(cost);
+                    }
+                }
+                let mut builder = PrimalDual::builder(n, edges.len());
+                builder.extend(edges.iter().copied());
+                let graph = builder.gen_graph();
+                let maximum = best.iter().rposition(|&c| c != i64::MAX).unwrap() as u64;
+                let mut slope = builder.clone().build(&graph);
+                let mut base = 0;
+                for bound in [limit, 1, u64::MAX] {
+                    let end = bound.saturating_add(base).min(maximum);
+                    let points = slope.minimum_cost_slope(0, n - 1, bound);
+                    assert_eq!(points[0], (0, 0));
+                    assert_eq!(points.last().unwrap().0, end - base);
+                    let mut previous = i64::MIN;
+                    for &[(x, a), (y, b)] in points.array_windows() {
+                        assert!(x < y);
+                        let unit = (b - a) / (y - x) as i64;
+                        assert!(previous < unit);
+                        previous = unit;
+                        for f in x..=y {
+                            assert_eq!(
+                                a + (f - x) as i64 * unit,
+                                best[(base + f) as usize] - best[base as usize]
+                            );
+                        }
+                        assert_eq!(b - a, (y - x) as i64 * unit);
+                    }
+                    base = end;
+                }
+                let mut solver = builder.build(&graph);
+                let (f, c) = solver.minimum_cost_flow_limited(0, n - 1, limit);
+                assert_eq!(f, limit.min(maximum));
+                assert_eq!(c, best[f as usize]);
+                let (g, d) = solver.minimum_cost_flow(0, n - 1);
+                assert_eq!(f + g, maximum);
+                assert_eq!(c + d, best[maximum as usize]);
+                let mut net = vec![0; n];
+                let mut cost = 0;
+                for (i, (u, v, cap, w)) in edges.into_iter().enumerate() {
+                    let flow = solver.get_flow(i);
+                    assert_eq!(solver.capacities[2 * i] + flow, cap);
+                    net[u] += flow as i64;
+                    net[v] -= flow as i64;
+                    cost += flow as i64 * w;
+                }
+                net[0] -= (f + g) as i64;
+                net[n - 1] += (f + g) as i64;
+                assert_eq!(net, vec![0; n]);
+                assert_eq!(cost, c + d);
+            }
+        }
     }
 }
