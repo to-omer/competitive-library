@@ -26,6 +26,8 @@ pub use self::adjacency_list::{AdjacencyListGraph, AdjacencyListGraphScanner};
 pub use self::assignment::minimum_assignment;
 #[codesnip::entry("biconnected_components")]
 pub use self::biconnected_components::UndirectedComponents;
+#[codesnip::entry("bipartite_edge_coloring")]
+pub use self::bipartite_edge_coloring::bipartite_edge_coloring;
 #[codesnip::entry("BipartiteMatching")]
 pub use self::bipartite_matching::BipartiteMatching;
 #[codesnip::entry("ClosureGraph")]
@@ -60,8 +62,6 @@ pub use self::order::GraphOrderExt;
 pub use self::path_weighted_matching::{PathWeightedMatching, path_weighted_matching_queries};
 #[codesnip::entry("ProjectSelectionProblem")]
 pub use self::project_selection_problem::ProjectSelectionProblem;
-#[codesnip::entry("regular_bipartite_edge_coloring")]
-pub use self::regular_bipartite_edge_coloring::regular_bipartite_edge_coloring;
 #[codesnip::entry("shortest_path")]
 pub use self::shortest_path::{ShortestPathExt, ShortestPathSemiRing};
 #[codesnip::entry("SparseGraph")]
@@ -82,10 +82,14 @@ mod assignment;
 mod biconnected_components;
 #[codesnip::entry("bipartite_coloring", include("SparseGraph"))]
 mod bipartite_coloring;
+#[codesnip::entry("bipartite_edge_coloring")]
+mod bipartite_edge_coloring;
 #[codesnip::entry("BipartiteMatching")]
 mod bipartite_matching;
 #[codesnip::entry("block_cut_tree", include("biconnected_components", "SparseGraph"))]
 mod block_cut_tree;
+#[codesnip::entry("cactus_cycles", include("EdgeListGraph", "_undirected_dfs"))]
+mod cactus;
 #[codesnip::entry("chromatic_polynomial", include("EdgeListGraph"))]
 mod chromatic_polynomial;
 #[codesnip::entry("ClosureGraph", include("Graph"))]
@@ -94,6 +98,10 @@ mod closure;
 mod count_four_cycles;
 #[codesnip::entry("count_spanning_tree", include("EdgeListGraph", "Matrix"))]
 mod count_spanning_tree;
+#[codesnip::entry("cycle_detection", include("EdgeListGraph"))]
+mod cycle_detection;
+#[codesnip::entry("cycle_detection_undirected", include("EdgeListGraph"))]
+mod cycle_detection_undirected;
 #[codesnip::entry(when("shortest_path", "RadixHeap"))]
 mod dijkstra_radix;
 #[codesnip::entry("dominator_tree", include("EdgeListGraph"))]
@@ -116,6 +124,8 @@ mod edge_list_scanner;
 mod enumerate_cliques;
 #[codesnip::entry("enumerate_triangles", include("EdgeListGraph", "zero_one"))]
 mod enumerate_triangles;
+#[codesnip::entry("eulerian_trail", include("EdgeListGraph"))]
+mod eulerian_trail;
 #[codesnip::entry(
     "extreme_set_tree",
     include("EdgeListGraph", "FibonacciHash", "UnionFind")
@@ -160,8 +170,6 @@ mod path_weighted_matching;
 mod planarity;
 #[codesnip::entry("ProjectSelectionProblem", include("Dinic"))]
 mod project_selection_problem;
-#[codesnip::entry("regular_bipartite_edge_coloring", include("BipartiteMatching"))]
-mod regular_bipartite_edge_coloring;
 #[codesnip::entry(
     "shortest_path",
     include("Graph", "ring", "PartialIgnoredOrd", "bounded")
