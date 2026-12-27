@@ -5,11 +5,7 @@ use super::{
 
 pub trait BlackBoxMIntMatrix<M>: BlackBoxMatrix<AddMulOperation<MInt<M>>>
 where
-    M: MIntDotProduct<Inner = u32>
-        + MIntConvert<u32>
-        + MIntConvert<u64>
-        + MIntConvert<usize>
-        + MIntConvert<isize>,
+    M: MIntDotProduct<Inner = u32> + MIntConvert<u32> + MIntConvert<u64> + MIntConvert<usize>,
 {
     fn minimal_polynomial(&self) -> Vec<MInt<M>> {
         assert_eq!(self.shape().0, self.shape().1);
@@ -92,11 +88,7 @@ where
 
 impl<M, B> BlackBoxMIntMatrix<M> for B
 where
-    M: MIntDotProduct<Inner = u32>
-        + MIntConvert<u32>
-        + MIntConvert<u64>
-        + MIntConvert<usize>
-        + MIntConvert<isize>,
+    M: MIntDotProduct<Inner = u32> + MIntConvert<u32> + MIntConvert<u64> + MIntConvert<usize>,
     B: BlackBoxMatrix<AddMulOperation<MInt<M>>>,
 {
 }

@@ -1,6 +1,7 @@
 use super::{
-    Convolve998244353, ConvolveSteps, MInt, MIntConvert, MIntConvolve, MemorizedFactorial,
-    NttReuse, One, Zero, factorial::fill_factorials, gcd, montgomery::MInt998244353,
+    Convolve998244353, ConvolveSteps, Karatsuba, MInt, MIntConvert, MIntConvolve,
+    MemorizedFactorial, NttReuse, One, Zero, factorial::fill_factorials, gcd,
+    montgomery::MInt998244353,
 };
 use std::{
     fmt::{self, Debug},
@@ -8,8 +9,17 @@ use std::{
     ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };
 
+/// Polynomial or truncated power series, with coefficients in ascending order.
+///
+/// The default `C` multiplies by Karatsuba's method, where intermediate sums and
+/// products must fit in `T`. Use `Fps998244353` or `Fps<M>` for transform-based
+/// multiplication and fast series operations over modular fields. Use `C = ()` for
+/// quadratic multiplication and long division when subtraction cannot undo addition,
+/// e.g. with floating-point or saturating arithmetic.
+///
+/// Subtraction keeps trailing zeros. Use `trimmed()` before `is_zero()` or `length()`.
 #[derive(Default)]
-pub struct FormalPowerSeries<T, C> {
+pub struct FormalPowerSeries<T, C = Karatsuba> {
     pub data: Vec<T>,
     _marker: PhantomData<C>,
 }
@@ -33,7 +43,6 @@ pub trait FormalPowerSeriesCoefficient:
     + PartialEq
     + One
     + From<usize>
-    + From<isize>
     + Into<usize>
     + Add<Output = Self>
     + Sub<Output = Self>
@@ -53,13 +62,13 @@ pub trait FormalPowerSeriesCoefficient:
     + for<'r> DivAssign<&'r Self>
     + Neg<Output = Self>
 {
-    type Base: MIntConvert<usize> + MIntConvert<isize>;
+    type Base: MIntConvert<usize>;
     fn pow(self, exp: usize) -> Self;
     fn signed_pow(self, exp: isize) -> Self {
         if exp >= 0 {
             self.pow(exp as usize)
         } else {
-            Self::one() / self.pow((-exp) as usize)
+            Self::one() / self.pow(exp.unsigned_abs())
         }
     }
     fn memorized_factorial(n: usize) -> MemorizedFactorial<Self::Base> {
@@ -72,7 +81,7 @@ pub trait FormalPowerSeriesCoefficient:
 
 impl<M> FormalPowerSeriesCoefficient for MInt<M>
 where
-    M: MIntConvert<usize> + MIntConvert<isize>,
+    M: MIntConvert<usize>,
 {
     type Base = M;
     fn pow(self, exp: usize) -> Self {
@@ -95,7 +104,7 @@ pub trait FormalPowerSeriesCoefficientSqrt: FormalPowerSeriesCoefficient {
 
 impl<M> FormalPowerSeriesCoefficientSqrt for MInt<M>
 where
-    M: MIntConvert<u32> + MIntConvert<usize> + MIntConvert<isize>,
+    M: MIntConvert<u32> + MIntConvert<usize>,
 {
     fn sqrt_coefficient(&self) -> Option<Self> {
         self.sqrt()

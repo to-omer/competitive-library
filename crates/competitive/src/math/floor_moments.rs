@@ -25,7 +25,7 @@ pub enum PolygonBoundary {
 
 impl<M, C> FloorMoments<M, C>
 where
-    M: MIntConvert<usize> + MIntConvert<isize> + MIntDotProduct,
+    M: MIntConvert<usize> + MIntDotProduct,
     C: ConvolveSteps<T = Vec<MInt<M>>>,
 {
     pub fn new(degree: usize) -> Self {

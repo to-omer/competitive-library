@@ -231,12 +231,12 @@ where
         }
         let n = input.len();
         let leading_zeros = input.iter().take_while(|value| value.is_zero()).count();
-        let sequence = Self::from_vec(input.to_vec()).trimed();
+        let sequence = Self::from_vec(input.to_vec()).trimmed();
         let mut modulus = Self::zeros(n + 1);
         modulus[n] = T::one();
         let (matrix, _) = half_gcd(&modulus, &sequence, n / 2, (n / 2).next_power_of_two());
         // The second remainder has degree below n, so the term a10 * x^n vanishes.
-        let y = (&matrix.a11 * &sequence).prefix(n).trimed();
+        let y = (&matrix.a11 * &sequence).prefix(n).trimmed();
         let mut recurrence = if y.length() == 0 {
             matrix.a01.clone()
         } else {
@@ -274,7 +274,7 @@ fn add<T, C>(
 where
     T: FormalPowerSeriesCoefficient,
 {
-    (left + right).trimed()
+    (left + right).trimmed()
 }
 
 fn tail<T, C>(fps: &FormalPowerSeries<T, C>, start: isize) -> FormalPowerSeries<T, C>
@@ -417,7 +417,7 @@ where
     p_reduced.extend_from_slice(&p0[length - part_length..]);
     let mut q_reduced = q1[length - part_length..].to_vec();
     q_reduced.extend_from_slice(&q0[length - part_length..]);
-    let mut q_reduced: FormalPowerSeries<T, C> = FormalPowerSeries::from_vec(q_reduced).trimed();
+    let mut q_reduced: FormalPowerSeries<T, C> = FormalPowerSeries::from_vec(q_reduced).trimmed();
 
     let position = d - half as isize + degeneracy;
     let mut leading = T::zero();

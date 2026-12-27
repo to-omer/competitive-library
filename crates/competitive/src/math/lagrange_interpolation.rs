@@ -6,19 +6,34 @@ where
 {
     let n = x.len();
     debug_assert!(n == y.len());
-    x.iter().position(|&x| x == t).map_or_else(
-        || {
-            (0..n)
-                .map(|i| {
-                    y[i] * (0..n)
-                        .filter(|&j| j != i)
-                        .map(|j| (t - x[j]) / (x[i] - x[j]))
-                        .product::<MInt<M>>()
-                })
-                .sum()
-        },
-        |i| y[i],
-    )
+    if let Some(i) = x.iter().position(|&a| a == t) {
+        return y[i];
+    }
+    let mut prefix = Vec::with_capacity(n);
+    let mut product = MInt::one();
+    for &a in x {
+        prefix.push(product);
+        product *= t - a;
+    }
+    let mut suffix = MInt::one();
+    let mut numerator = MInt::zero();
+    let mut denominator = MInt::one();
+    for i in (0..n).rev() {
+        let mut factors = [MInt::one(); 16];
+        for points in [&x[..i], &x[i + 1..]] {
+            for block in points.chunks(factors.len()) {
+                for (p, &b) in factors.iter_mut().zip(block) {
+                    *p *= x[i] - b;
+                }
+            }
+        }
+        // Add fractions before dividing. Only differences of nodes must be units.
+        let d: MInt<M> = factors.into_iter().product();
+        numerator = numerator * d + y[i] * prefix[i] * suffix * denominator;
+        denominator *= d;
+        suffix *= t - x[i];
+    }
+    numerator / denominator
 }
 
 impl<M> MemorizedFactorial<M>
@@ -85,4 +100,29 @@ where
         }
     }
     res
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        num::mint_basic::DynMIntU32 as M,
+        tools::{Xorshift, testutil::sample_usize},
+    };
+
+    #[test]
+    fn test_lagrange_interpolation() {
+        // Differences of i^2 are units, but t - i^2 need not be.
+        M::set_mod(521 * 523);
+        let mut rng = Xorshift::default();
+        for n in sample_usize(&mut rng, 20, 0..=256, 96) {
+            let coefficients: Vec<M> = rng.random_iter(..).take(n).collect();
+            let eval = |t: M| coefficients.iter().rev().fold(M::zero(), |v, a| v * t + a);
+            let x: Vec<M> = (0..n).map(|i| M::from(i * i)).collect();
+            let y: Vec<_> = x.iter().copied().map(eval).collect();
+            for t in [M::zero(), M::from(n * n), rng.random(..)] {
+                assert_eq!(lagrange_interpolation(&x, &y, t), eval(t));
+            }
+        }
+    }
 }

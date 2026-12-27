@@ -48,6 +48,13 @@ pub trait ConvolveSteps {
         Self::multiply(&mut a, &b);
         Self::inverse_transform(a, len)
     }
+    /// Like `convolve`, allowing small products to borrow both inputs.
+    fn convolve_ref(a: &Self::T, b: &Self::T) -> Self::T
+    where
+        Self::T: Clone,
+    {
+        Self::convolve(a.clone(), b.clone())
+    }
 
     /// Maximum length for a cyclic product without splitting the inputs.
     const MAX_CYCLIC_LEN: usize = usize::MAX;

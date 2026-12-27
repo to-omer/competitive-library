@@ -516,6 +516,13 @@ where
     fn convolve(a: Self::T, b: Self::T) -> Self::T {
         Self::convolve_scaled(a, b, M::N1)
     }
+    fn convolve_ref(a: &Self::T, b: &Self::T) -> Self::T {
+        if Self::use_naive(a.len(), b.len()) {
+            convolve_naive(a, b)
+        } else {
+            Self::convolve(a.clone(), b.clone())
+        }
+    }
 }
 
 impl<M> Convolve<M>
@@ -569,6 +576,9 @@ where
         }
     }
 
+    fn use_naive(n: usize, m: usize) -> bool {
+        n.min(m) <= 8 || n + m <= 65
+    }
     fn convolve_scaled(a: MVec<M>, b: MVec<M>, scale: u32) -> MVec<M> {
         let len = (a.len() + b.len()).saturating_sub(1);
         let degree = len.saturating_sub(1);
@@ -580,7 +590,7 @@ where
         } else {
             max_size
         };
-        let mut result = if a.len().min(b.len()) <= 8 || len <= 64 {
+        let mut result = if Self::use_naive(a.len(), b.len()) {
             convolve_naive(&a, &b)
         } else if size > max_size {
             convolve_large_ntt(a, b)
@@ -723,8 +733,8 @@ where
         Convolve::<N3>::multiply(&mut f.2, &g.2);
     }
     fn convolve(a: Self::T, b: Self::T) -> Self::T {
-        if a.is_empty() || b.is_empty() {
-            return convolve_naive(&a, &b);
+        if let Some(c) = short_mint_product(&a, &b) {
+            return c;
         }
         #[cfg(target_arch = "x86_64")]
         if is_x86_feature_detected!("avx512f")
@@ -741,6 +751,69 @@ where
         }
         convolve_mint_crt::<M, N1, N2, N3>(a, b)
     }
+    fn convolve_ref(a: &Self::T, b: &Self::T) -> Self::T {
+        short_mint_product(a, b).unwrap_or_else(|| Self::convolve(a.clone(), b.clone()))
+    }
+}
+
+fn short_mint_product<M>(a: &[MInt<M>], b: &[MInt<M>]) -> Option<MVec<M>>
+where
+    M: MIntConvert<u32>,
+{
+    if a.len().min(b.len()) <= 4 {
+        return Some(convolve_naive(a, b));
+    }
+    if a.len() + b.len() > 48 {
+        return None;
+    }
+    let m = <M as MIntConvert<u32>>::mod_into() as u64;
+    if m >= 1 << 30 {
+        return Some(convolve_naive(a, b));
+    }
+    // SAFETY: simd_backend checks the features enabled by each version.
+    Some(crate::avx_helper!(@dispatch simd_backend, SimdBackend;
+        unsafe { short_mint_product_avx512(a, b, m) },
+        unsafe { short_mint_product_avx2(a, b, m) },
+        short_mint_product_inner(a, b, m)
+    ))
+}
+
+crate::avx_helper!(@versions short_mint_product_avx512, short_mint_product_avx2;
+    <M>(a: &[MInt<M>], b: &[MInt<M>], m: u64) -> MVec<M>
+    where
+        M: MIntConvert<u32>,
+    {
+        short_mint_product_inner(a, b, m)
+    }
+);
+
+#[inline(always)]
+fn short_mint_product_inner<M>(a: &[MInt<M>], b: &[MInt<M>], m: u64) -> MVec<M>
+where
+    M: MIntConvert<u32>,
+{
+    let mut sum = [0u64; 48];
+    let mut row = [0u32; 48];
+    for (d, &y) in row.iter_mut().zip(b) {
+        *d = y.into();
+    }
+    let len = a.len() + b.len() - 1;
+    // As in a dot product, at most eight new products fit above 2^33 m.
+    for (i, &x) in a.iter().enumerate() {
+        let x = u32::from(x) as u64;
+        for (z, &y) in sum[i..i + b.len()].iter_mut().zip(&row) {
+            *z += x * y as u64;
+        }
+        if (i + 1) % 8 == 0 && i + 1 < a.len() {
+            for z in &mut sum[i + 1..len] {
+                *z = (*z).min(z.wrapping_sub(m << 33));
+            }
+        }
+    }
+    sum[..len]
+        .iter()
+        .map(|z| MInt::from((z % m) as u32))
+        .collect()
 }
 
 fn convolve_mint_crt<M, N1, N2, N3>(a: MVec<M>, b: MVec<M>) -> MVec<M>
@@ -2402,6 +2475,20 @@ mod tests {
     #[test]
     fn test_convolve3_large_coefficients() {
         use crate::num::mint_basic::{DynMIntU32, DynModuloU32};
+        for modulus in [1_073_741_789, 2_147_483_647] {
+            DynModuloU32::set_mod(modulus);
+            for n in 4..=44 {
+                let m = 48 - n;
+                let a = vec![-DynMIntU32::one(); n];
+                let b = vec![-DynMIntU32::one(); m];
+                let actual = MIntConvolve::<DynModuloU32>::convolve_ref(&a, &b);
+                assert_eq!(actual.len(), n + m - 1);
+                for (i, x) in actual.into_iter().enumerate() {
+                    let count = (i + 1).min(n).min(m).min(n + m - 1 - i);
+                    assert_eq!(x, DynMIntU32::from(count));
+                }
+            }
+        }
         let mut rng = Xorshift::default();
         for _ in 0..3 {
             let modulus = u32::MAX - rng.random(0u32..65536);

@@ -62,6 +62,9 @@ where
     T: Signed,
 {
     pub fn new(num: T, den: T) -> Self {
+        if den.is_one() {
+            return Self::new_unchecked(num, den);
+        }
         let g = num
             .abs_diff(T::zero())
             .gcd(den.abs_diff(T::zero()))

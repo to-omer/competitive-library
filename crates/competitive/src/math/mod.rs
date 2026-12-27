@@ -87,6 +87,8 @@ pub use self::gcd::*;
 pub use self::gcd_convolve::GcdConvolve;
 #[codesnip::entry("highly_composite_number")]
 pub use self::highly_composite_number::highly_composite_number;
+#[codesnip::entry("Karatsuba")]
+pub use self::karatsuba::Karatsuba;
 #[codesnip::entry("kth_root")]
 pub use self::kth_root::kth_root;
 #[codesnip::entry("lagrange_interpolation")]
@@ -118,7 +120,6 @@ pub use self::mod_sqrt_batch::mod_sqrt_batch;
 pub use self::number_theoretic_transform::{
     Convolve, Convolve998244353, MIntConvolve, NttReuse, U64Convolve,
 };
-pub use self::polynomial::*;
 #[codesnip::entry("PowPrec")]
 pub use self::pow_prec::PowPrec;
 #[codesnip::entry("is_prime")]
@@ -240,6 +241,7 @@ mod floor_sum;
 #[codesnip::entry(
     "FormalPowerSeries",
     include(
+        "Karatsuba",
         "NumberTheoreticTransform",
         "montgomery",
         "mod_sqrt",
@@ -259,6 +261,8 @@ mod gcd_convolve;
 mod hafnian;
 #[codesnip::entry("highly_composite_number")]
 mod highly_composite_number;
+#[codesnip::entry("Karatsuba", include("zero_one"))]
+mod karatsuba;
 #[codesnip::entry("kth_root")]
 mod kth_root;
 #[codesnip::entry("lagrange_interpolation", include("factorial", "MIntBase"))]
@@ -321,7 +325,6 @@ mod multiplicative_sum;
 mod number_theoretic_transform;
 #[codesnip::entry("_partial_fft", include("Complex"))]
 pub mod partial_fft;
-mod polynomial;
 #[codesnip::entry("PowPrec", include("MIntBase", "prime_factors"))]
 mod pow_prec;
 #[codesnip::entry("is_prime")]

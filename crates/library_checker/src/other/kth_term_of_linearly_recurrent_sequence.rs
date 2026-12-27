@@ -12,5 +12,5 @@ pub fn kth_term_of_linearly_recurrent_sequence(reader: impl Read, writer: impl W
     prepare_io!(reader, writer);
     sc!(d, k, a: [M; d], c: [M; d]);
     let q = Fps998244353::one() - (Fps998244353::from_vec(c) << 1);
-    pp!(q.kth_term_of_linearly_recurrence(a, k));
+    pp!(q.kth_term_of_linear_recurrence(a, k));
 }
