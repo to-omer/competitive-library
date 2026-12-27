@@ -697,7 +697,7 @@
 <span data-nosnippet>710</span>    <span class="attr">#[inline]
 <span data-nosnippet>711</span>    </span><span class="kw">fn </span>from_decimal(bits: u64) -&gt; usize {
 <span data-nosnippet>712</span>        <span class="highlight">BoundedInt::&lt;usize, MAX&gt;::from_decimal</span>(bits).wrapping_sub(<span class="number">1</span>)
-<span data-nosnippet>713</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#42&#34;,&#34;line 42&#34;],[[9,9],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#42&#34;,&#34;line 42&#34;],[[21,21],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#54&#34;,&#34;line 54&#34;],[[21,21],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#54&#34;,&#34;line 54&#34;],[[22,22],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#55&#34;,&#34;line 55&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/edge_list_scanner.rs (<a href="../../src/competitive/graph/edge_list_scanner.rs.html#42">line 42</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>33</span>    <span class="kw">fn </span>mscan&lt;I: ScanSource&gt;(<span class="self">self</span>, iter: <span class="kw-2">&amp;mut </span>I) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>::Output&gt; {
+<span data-nosnippet>713</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#42&#34;,&#34;line 42&#34;],[[9,9],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#42&#34;,&#34;line 42&#34;],[[20,20],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#53&#34;,&#34;line 53&#34;],[[21,21],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#54&#34;,&#34;line 54&#34;],[[21,21],&#34;../../src/competitive/graph/edge_list_scanner.rs.html#54&#34;,&#34;line 54&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/edge_list_scanner.rs (<a href="../../src/competitive/graph/edge_list_scanner.rs.html#42">line 42</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>33</span>    <span class="kw">fn </span>mscan&lt;I: ScanSource&gt;(<span class="self">self</span>, iter: <span class="kw-2">&amp;mut </span>I) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>::Output&gt; {
 <span data-nosnippet>34</span>        <span class="kw">if </span><span class="self">self</span>.esize == <span class="number">0 </span>{
 <span data-nosnippet>35</span>            iter.skip_whitespace();
 <span data-nosnippet>36</span>        }
@@ -714,24 +714,23 @@
 <span data-nosnippet>47</span>            }
 <span data-nosnippet>48</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges), rest));
 <span data-nosnippet>49</span>        }
-<span data-nosnippet>50</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::with_capacity(<span class="self">self</span>.esize);
-<span data-nosnippet>51</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(field) = DecimalField::common(<span class="kw-2">&amp;</span>[U::LAYOUT.field(), T::LAYOUT.field()])
-<span data-nosnippet>52</span>            &amp;&amp; iter
-<span data-nosnippet>53</span>                .try_read_decimal_rows(<span class="self">self</span>.esize, <span class="self">self</span>.esize, field, |[u, v, weight]| {
-<span data-nosnippet>54</span>                    edges.push((<span class="highlight">U::from_decimal</span>(u), <span class="highlight">U::from_decimal</span>(v)));
-<span data-nosnippet>55</span>                    rest.push(<span class="highlight">T::from_decimal</span>(weight));
-<span data-nosnippet>56</span>                })
-<span data-nosnippet>57</span>                .is_some()
-<span data-nosnippet>58</span>        {
-<span data-nosnippet>59</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges), rest));
-<span data-nosnippet>60</span>        }
-<span data-nosnippet>61</span>        <span class="kw">for _ in </span><span class="number">0</span>..<span class="self">self</span>.esize {
-<span data-nosnippet>62</span>            edges.push((U::scan(iter)<span class="question-mark">?</span>, U::scan(iter)<span class="question-mark">?</span>));
-<span data-nosnippet>63</span>            rest.push(T::scan(iter)<span class="question-mark">?</span>);
-<span data-nosnippet>64</span>        }
-<span data-nosnippet>65</span>        <span class="kw">let </span>graph = EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges);
-<span data-nosnippet>66</span>        <span class="prelude-val">Some</span>((graph, rest))
-<span data-nosnippet>67</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.scan_vec" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#112-120">Source</a><h4 class="code-header">fn <a href="#method.scan_vec" class="fn">scan_vec</a>&lt;S: <a class="trait" href="trait.ScanSource.html" title="trait competitive::tools::ScanSource">ScanSource</a>&gt;(
+<span data-nosnippet>50</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(field) = DecimalField::common(<span class="kw-2">&amp;</span>[U::LAYOUT.field(), T::LAYOUT.field()])
+<span data-nosnippet>51</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(edges) =
+<span data-nosnippet>52</span>                iter.try_read_decimal_rows(<span class="self">self</span>.esize, <span class="self">self</span>.esize, field, |[u, v, weight]| {
+<span data-nosnippet>53</span>                    rest.push(<span class="highlight">T::from_decimal</span>(weight));
+<span data-nosnippet>54</span>                    (<span class="highlight">U::from_decimal</span>(u), <span class="highlight">U::from_decimal</span>(v))
+<span data-nosnippet>55</span>                })
+<span data-nosnippet>56</span>        {
+<span data-nosnippet>57</span>            <span class="kw">return </span><span class="prelude-val">Some</span>((EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges), rest));
+<span data-nosnippet>58</span>        }
+<span data-nosnippet>59</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::with_capacity(<span class="self">self</span>.esize);
+<span data-nosnippet>60</span>        <span class="kw">for _ in </span><span class="number">0</span>..<span class="self">self</span>.esize {
+<span data-nosnippet>61</span>            edges.push((U::scan(iter)<span class="question-mark">?</span>, U::scan(iter)<span class="question-mark">?</span>));
+<span data-nosnippet>62</span>            rest.push(T::scan(iter)<span class="question-mark">?</span>);
+<span data-nosnippet>63</span>        }
+<span data-nosnippet>64</span>        <span class="kw">let </span>graph = EdgeListGraph::from_edges(<span class="self">self</span>.vsize, edges);
+<span data-nosnippet>65</span>        <span class="prelude-val">Some</span>((graph, rest))
+<span data-nosnippet>66</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.scan_vec" class="method"><a class="src rightside" href="../../src/competitive/tools/scanner.rs.html#112-120">Source</a><h4 class="code-header">fn <a href="#method.scan_vec" class="fn">scan_vec</a>&lt;S: <a class="trait" href="trait.ScanSource.html" title="trait competitive::tools::ScanSource">ScanSource</a>&gt;(
     source: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;mut S</a>,
     size: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     capacity: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
