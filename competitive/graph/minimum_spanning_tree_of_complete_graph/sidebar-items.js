@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["minimum_spanning_tree_of_complete_graph"]};
