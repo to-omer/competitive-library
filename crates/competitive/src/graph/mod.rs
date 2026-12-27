@@ -88,8 +88,12 @@ mod bipartite_coloring;
 mod bipartite_matching;
 #[codesnip::entry("block_cut_tree", include("biconnected_components", "SparseGraph"))]
 mod block_cut_tree;
+#[codesnip::entry("chromatic_polynomial", include("EdgeListGraph"))]
+mod chromatic_polynomial;
 #[codesnip::entry("ClosureGraph", include("Graph"))]
 mod closure;
+#[codesnip::entry("count_four_cycles", include("EdgeListGraph"))]
+mod count_four_cycles;
 #[codesnip::entry("count_spanning_tree", include("EdgeListGraph", "Matrix"))]
 mod count_spanning_tree;
 #[codesnip::entry(when("shortest_path", "RadixHeap"))]
@@ -107,6 +111,10 @@ mod dynamic_star_minimum_cut;
 mod edge_list;
 #[codesnip::entry("EdgeListGraphScanner", when("EdgeListGraph", "scanner"))]
 mod edge_list_scanner;
+#[codesnip::entry("enumerate_cliques", include("EdgeListGraph"))]
+mod enumerate_cliques;
+#[codesnip::entry("enumerate_triangles", include("EdgeListGraph", "zero_one"))]
+mod enumerate_triangles;
 #[codesnip::entry("extreme_set_tree", include("FibonacciHash", "UnionFind"))]
 mod extreme_set_tree;
 #[codesnip::entry("GeneralMatching")]
@@ -125,6 +133,8 @@ mod low_link;
 pub mod low_link_dfs;
 #[codesnip::entry("Dinic", include("SparseGraph", "bounded", "zero_one"))]
 mod maximum_flow;
+#[codesnip::entry("maximum_independent_set", include("EdgeListGraph", "zero_one"))]
+mod maximum_independent_set;
 #[codesnip::entry("PrimalDual", include("SparseGraph"))]
 mod minimum_cost_flow;
 #[codesnip::entry("minimum_spanning_arborescence", include("EdgeListGraph", "algebra"))]
