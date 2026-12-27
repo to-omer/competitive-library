@@ -57,6 +57,8 @@ pub use self::low_link::LowLink;
 pub use self::maximum_flow::{Dinic, DinicBuilder, maximum_flow_with_lower_bounds};
 #[codesnip::entry("PrimalDual")]
 pub use self::minimum_cost_flow::{PrimalDual, PrimalDualBuilder};
+#[codesnip::entry("minimum_spanning_tree_of_complete_graph")]
+pub use self::minimum_spanning_tree_of_complete_graph::minimum_spanning_tree_of_complete_graph;
 #[codesnip::entry("NetworkSimplex")]
 pub use self::network_simplex::NetworkSimplex;
 #[codesnip::entry("OfflineDynamicConnectivity")]
@@ -174,6 +176,8 @@ mod minimum_spanning_arborescence;
     include("EdgeListGraph", "sort", "avx_helper")
 )]
 mod minimum_spanning_tree;
+#[codesnip::entry("minimum_spanning_tree_of_complete_graph")]
+mod minimum_spanning_tree_of_complete_graph;
 #[codesnip::entry("NetworkSimplex", include("zero_one"))]
 mod network_simplex;
 #[codesnip::entry("OfflineDynamicConnectivity", include("UnionFind"))]
