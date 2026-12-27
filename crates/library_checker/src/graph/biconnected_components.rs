@@ -1,4 +1,4 @@
-use competitive::graph::biconnected_components as biconnected_components_library;
+use competitive::graph::UndirectedEdgeListGraphScanner;
 use competitive::prelude::*;
 
 #[verify::library_checker(
@@ -8,8 +8,8 @@ use competitive::prelude::*;
 )]
 pub fn biconnected_components(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, m, edges: [(BoundedInt<usize, 499_999>, BoundedInt<usize, 499_999>); iter m]);
-    let blocks = biconnected_components_library(n, edges);
+    sc!(n, m, (graph, _): @UndirectedEdgeListGraphScanner::<BoundedInt<usize, 499_999>>::new(n, m));
+    let blocks = graph.biconnected_components();
     pp!(blocks.size());
     for block in blocks.components() {
         pp!(@sized_words block);

@@ -1,6 +1,6 @@
-use super::{EdgeListGraph, UnionFind};
+use super::{UndirectedEdgeListGraph, UnionFind};
 
-impl EdgeListGraph {
+impl UndirectedEdgeListGraph {
     pub fn minimum_spanning_tree<T>(&self, weight: impl Fn(&usize) -> T) -> Vec<bool>
     where
         T: Ord,

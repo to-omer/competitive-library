@@ -1,6 +1,6 @@
-use super::{EdgeListGraph, XorLinkedRootedTree, Zero};
+use super::{UndirectedEdgeListGraph, XorLinkedRootedTree, Zero};
 
-impl EdgeListGraph {
+impl UndirectedEdgeListGraph {
     /// `(diameter, vertex_path)` for a nonempty undirected tree; `weight` maps edge IDs to nonnegative values.
     pub fn tree_diameter<T>(&self, weight: impl Fn(&usize) -> T) -> (T, Vec<usize>)
     where
@@ -66,7 +66,7 @@ mod tests {
                     let last: Vec<_> = (0..n).filter(|&u| degree[u] == 1).collect();
                     edges.push((last[0], last[1]));
                 }
-                let graph = EdgeListGraph::from_edges(n, edges);
+                let graph = UndirectedEdgeListGraph::from_edges(n, edges);
                 let edges = graph.edges().as_slice();
                 for weights in exhaustive_sequences(0..3u64, edges.len()..=edges.len())
                     .chain([vec![u64::MAX / edges.len().max(1) as u64; edges.len()]])

@@ -1,4 +1,4 @@
-use super::undirected_dfs::UndirectedDfs;
+use super::{UndirectedEdgeListGraph, low_link_dfs::LowLinkDfs};
 
 #[derive(Debug, Clone)]
 pub struct UndirectedComponents {
@@ -18,76 +18,76 @@ impl UndirectedComponents {
     }
 }
 
-/// Vertex sets of the blocks, including each bridge and each isolated vertex.
-/// Parallel edges are allowed and self-loops are ignored.
-pub fn biconnected_components(
-    n: usize,
-    edges: impl IntoIterator<Item = (usize, usize)>,
-) -> UndirectedComponents {
-    decompose::<true>(n, edges)
-}
+impl UndirectedEdgeListGraph {
+    /// Vertex sets of the blocks, including each bridge and each isolated vertex.
+    /// Parallel edges are allowed and self-loops are ignored.
+    pub fn biconnected_components(&self) -> UndirectedComponents {
+        self.decompose::<true>()
+    }
 
-/// Components after deleting all bridges. Parallel edges and self-loops are allowed.
-pub fn two_edge_connected_components(
-    n: usize,
-    edges: impl IntoIterator<Item = (usize, usize)>,
-) -> UndirectedComponents {
-    decompose::<false>(n, edges)
-}
+    /// Components after deleting all bridges. Parallel edges and self-loops are allowed.
+    pub fn two_edge_connected_components(&self) -> UndirectedComponents {
+        self.decompose::<false>()
+    }
 
-fn decompose<const BLOCKS: bool>(
-    n: usize,
-    edges: impl IntoIterator<Item = (usize, usize)>,
-) -> UndirectedComponents {
-    let mut graph = UndirectedDfs::new(n, edges);
-    let mut vertices = Vec::with_capacity(if BLOCKS { 2 * n } else { n });
-    let mut starts = Vec::with_capacity(n + 1);
-    starts.push(0);
-    let mut path = Vec::with_capacity(n);
-    let mut active = Vec::with_capacity(n);
-    for root in 1..=n as u32 {
-        let Ok(mut neighbors) = graph.visit(root, 0, 1) else {
-            continue;
+    fn decompose<const BLOCKS: bool>(&self) -> UndirectedComponents {
+        let n = self.vertices_size();
+        let mut starts = Vec::with_capacity(n + 1);
+        starts.push(0);
+        let mut dfs = Decomposition::<BLOCKS> {
+            vertices: Vec::with_capacity(if BLOCKS { 2 * n } else { n }),
+            starts,
+            active: Vec::with_capacity(n),
         };
-        let before = starts.len();
-        let mut u = root;
-        let mut low = 1;
-        let mut start = 0;
-        active.push(root - 1);
-        loop {
-            if let Some(v) = graph.next(&mut neighbors) {
-                let depth = path.len() as u32 + 2;
-                match graph.visit(v, u, depth) {
-                    Ok(next) => {
-                        path.push((u, neighbors, low, start));
-                        (u, neighbors, low, start) = (v, next, depth, active.len());
-                        active.push(v - 1);
-                    }
-                    Err(d) => low = low.min(d),
-                }
-            } else if let Some((p, rest, parent_low, parent_start)) = path.pop() {
-                // Reaching only the parent still closes a block, but does not make a bridge.
-                let parent_depth = path.len() as u32 + 1;
-                if low > parent_depth || (BLOCKS && low == parent_depth) {
-                    vertices.extend_from_slice(&active[start..]);
-                    if BLOCKS {
-                        vertices.push(p - 1);
-                    }
-                    starts.push(vertices.len() as u32);
-                    active.truncate(start);
-                }
-                (u, neighbors, low, start) = (p, rest, low.min(parent_low), parent_start);
-            } else {
-                if !BLOCKS || starts.len() == before {
-                    vertices.extend_from_slice(&active);
-                    starts.push(vertices.len() as u32);
-                }
-                active.clear();
-                break;
-            }
+        dfs.traverse(n, self.edges().copied());
+        UndirectedComponents {
+            vertices: dfs.vertices,
+            starts: dfs.starts,
         }
     }
-    UndirectedComponents { vertices, starts }
+}
+
+struct Decomposition<const BLOCKS: bool> {
+    vertices: Vec<u32>,
+    starts: Vec<u32>,
+    active: Vec<u32>,
+}
+
+impl<const BLOCKS: bool> LowLinkDfs for Decomposition<BLOCKS> {
+    fn number(_: u32, depth: u32) -> u32 {
+        depth
+    }
+
+    fn enter(&mut self, u: u32, _: u32) -> u32 {
+        let start = self.active.len() as u32;
+        self.active.push(u);
+        start
+    }
+
+    fn exit(&mut self, u: u32, low: u32, start: u32, parent: Option<(u32, u32, &mut u32)>) {
+        match parent {
+            // Reaching only the parent still closes a block, but does not make a bridge.
+            Some((_, depth, _)) if low < depth || (!BLOCKS && low == depth) => return,
+            // A non-isolated root already ends its last child's block.
+            None if BLOCKS && self.vertices.last() == Some(&u) => {
+                self.active.clear();
+                return;
+            }
+            _ => {}
+        }
+        let start = start as usize;
+        let component = &self.active[start..];
+        if component.len() == 1 {
+            self.vertices.push(u);
+        } else {
+            self.vertices.extend_from_slice(component);
+        }
+        if BLOCKS && let Some((p, _, _)) = parent {
+            self.vertices.push(p);
+        }
+        self.starts.push(self.vertices.len() as u32);
+        self.active.truncate(start);
+    }
 }
 
 #[cfg(test)]
@@ -163,7 +163,10 @@ mod tests {
                     }
                 }
             }
-            check(biconnected_components(n, edges), expected);
+            check(
+                UndirectedEdgeListGraph::from_edges(n, edges).biconnected_components(),
+                expected,
+            );
         }
     }
 
@@ -176,7 +179,10 @@ mod tests {
                     *set &= reach;
                 }
             }
-            check(two_edge_connected_components(n, edges), expected);
+            check(
+                UndirectedEdgeListGraph::from_edges(n, edges).two_edge_connected_components(),
+                expected,
+            );
         }
     }
 }

@@ -1,6 +1,6 @@
-use super::{AbelianGroup, EdgeListGraph};
+use super::{AbelianGroup, DirectedEdgeListGraph};
 
-impl EdgeListGraph {
+impl DirectedEdgeListGraph {
     /// Returns the total weight and parents of a minimum arborescence directed away
     /// from `root`, or `None` if some vertex is unreachable. The root is its own parent.
     /// Sums and differences of the weights must fit.
@@ -243,7 +243,7 @@ mod tests {
                 }
             }
         }
-        let graph = EdgeListGraph::from_edges(n, edges.iter().map(|&(u, v, _)| (u, v)).collect());
+        let graph = DirectedEdgeListGraph::from_edges(n, edges.iter().map(|&(u, v, _)| (u, v)));
         let res =
             graph.minimum_spanning_arborescence::<AdditiveOperation<_>, _>(root, |i| edges[i].2);
         let expected = dp[dp.len() - 1];

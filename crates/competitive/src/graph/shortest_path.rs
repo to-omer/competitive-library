@@ -459,10 +459,9 @@ where
         &self,
         sources: I,
         weight: &M,
-        check: bool,
     ) -> Option<ShortestPathWithParent<G, S, P>>
     where
-        G: VertexMap<S::T>,
+        G: VertexMap<S::T> + VertexMap<u8>,
         M: Fn(G::Label) -> S::T + ?Sized,
         I: IntoIterator<Item = G::Vertex>,
         P: ParentPolicy<G>,
@@ -470,40 +469,147 @@ where
         let graph = self.graph;
         let mut dist = graph.construct_vmap(S::inf);
         let mut parent = P::init(graph);
-        for source in sources.into_iter() {
-            *graph.vmap_get_mut(&mut dist, source) = S::source();
+        let mut relax = |dist: &mut _, u, d: &S::T, edge: Neighbor<G::Vertex, G::Label>| {
+            let nd = S::mul(d, &weight(edge.label));
+            S::add_assign(graph.vmap_get_mut(dist, edge.to), &nd).then(|| {
+                P::save_parent(graph, &mut parent, u, edge.to);
+                nd
+            })
+        };
+
+        const UNSEEN: u8 = 0;
+        const IDLE: u8 = 1;
+        const QUEUED: u8 = 2;
+        const ACTIVE: u8 = 3;
+        const DONE: u8 = 4;
+        const UPDATED: u8 = 5;
+        let n = graph.vsize();
+        let mut state = graph.construct_vmap(|| UNSEEN);
+        let mut fresh = VecDeque::with_capacity(n);
+        let mut retry = VecDeque::with_capacity(n);
+        for u in sources {
+            let status: &mut u8 = graph.vmap_get_mut(&mut state, u);
+            if *status == UNSEEN {
+                *status = QUEUED;
+                fresh.push_back(u);
+                graph.vmap_set(&mut dist, u, S::source());
+            }
         }
-        let vsize = graph.vsize();
-        for _ in 1..vsize {
-            let mut updated = false;
-            for u in graph.vertices() {
-                for neighbor in graph.neighbors(u) {
-                    let v = neighbor.to;
-                    let weight = weight(neighbor.label);
-                    let nd = S::mul(graph.vmap_get(&dist, u), &weight);
-                    if S::add_assign(graph.vmap_get_mut(&mut dist, v), &nd) {
-                        P::save_parent(graph, &mut parent, u, v);
-                        updated = true;
-                    }
+
+        // After each level of first visits, propagate improvements through the
+        // explored region. The queue alone is slow on some graphs, so leave the
+        // rest to the rounds below once rescans cost too much.
+        let mut roots = Vec::new();
+        let mut left = 0;
+        let mut seen = 0;
+        let mut rescans = 0;
+        loop {
+            if left == 0 && retry.is_empty() {
+                left = fresh.len();
+            }
+            let first = left != 0;
+            let u = if first {
+                left -= 1;
+                seen += 1;
+                fresh.pop_front().unwrap()
+            } else {
+                let Some(u) = retry.pop_front() else { break };
+                let limit = if fresh.is_empty() {
+                    2
+                } else {
+                    (n / 32).min(256)
+                };
+                if rescans > limit * seen {
+                    roots.push(u);
+                    continue;
+                }
+                u
+            };
+            let d: &S::T = graph.vmap_get(&dist, u);
+            let d = d.clone();
+            for neighbor in graph.neighbors(u) {
+                rescans += usize::from(!first);
+                let v = neighbor.to;
+                let Some(nd) = relax(&mut dist, u, &d, neighbor) else {
+                    continue;
+                };
+                if u == v {
+                    return None;
+                }
+                let status: &mut u8 = graph.vmap_get_mut(&mut state, v);
+                let unseen = *status == UNSEEN;
+                if !unseen && *status != IDLE {
+                    continue;
+                }
+                *status = QUEUED;
+                let prioritize = if unseen { nd >= d } else { !fresh.is_empty() };
+                let queue = if unseen { &mut fresh } else { &mut retry };
+                let closer = |&x| &nd < graph.vmap_get(&dist, x);
+                if prioritize && queue.front().is_some_and(closer) {
+                    queue.push_front(v);
+                } else {
+                    queue.push_back(v);
                 }
             }
-            if !updated {
+            graph.vmap_set(&mut state, u, IDLE);
+        }
+
+        // Scan each vertex at most once per round. Revisit improved vertices
+        // in reverse finishing order in the next round. Each round fixes one more
+        // vertex of every shortest path, so n rounds suffice.
+        let mut order = Vec::new();
+        let mut path = Vec::new();
+        for _ in 0..n {
+            if roots.is_empty() {
                 break;
             }
-        }
-        if check {
-            for u in graph.vertices() {
-                for neighbor in graph.neighbors(u) {
-                    let v = neighbor.to;
-                    let weight = weight(neighbor.label);
-                    let nd = S::mul(graph.vmap_get(&dist, u), &weight);
-                    if S::add_assign(graph.vmap_get_mut(&mut dist, v), &nd) {
-                        return None;
+            while let Some(mut u) = roots.pop() {
+                let status: &mut u8 = graph.vmap_get_mut(&mut state, u);
+                if *status != QUEUED {
+                    continue;
+                }
+                *status = ACTIVE;
+                let mut neighbors = graph.neighbors(u);
+                let d: &S::T = graph.vmap_get(&dist, u);
+                let mut d = d.clone();
+                'visit: loop {
+                    for neighbor in neighbors.by_ref() {
+                        let v = neighbor.to;
+                        let Some(nd) = relax(&mut dist, u, &d, neighbor) else {
+                            continue;
+                        };
+                        let status: &mut u8 = graph.vmap_get_mut(&mut state, v);
+                        match *status {
+                            // Every edge on the active path just improved its target.
+                            ACTIVE => return None,
+                            DONE | UPDATED => *status = UPDATED,
+                            _ => {
+                                *status = ACTIVE;
+                                path.push((u, neighbors, d));
+                                (u, neighbors, d) = (v, graph.neighbors(v), nd);
+                                continue 'visit;
+                            }
+                        }
                     }
+                    graph.vmap_set(&mut state, u, DONE);
+                    order.push(u);
+                    let Some(frame) = path.pop() else { break };
+                    (u, neighbors, d) = frame;
+                }
+            }
+            for u in order.drain(..) {
+                let status: &mut u8 = graph.vmap_get_mut(&mut state, u);
+                if *status == UPDATED {
+                    roots.push(u);
+                    *status = QUEUED;
+                } else {
+                    *status = IDLE;
                 }
             }
         }
-        Some(ShortestPathWithParent { dist, parent })
+        roots
+            .is_empty()
+            .then_some(ShortestPathWithParent { dist, parent })
     }
 }
 
@@ -522,6 +628,8 @@ where
         }
     }
 
+    /// 0-1 BFS, in linear time if every weight is zero or one. Otherwise use
+    /// `dijkstra`, or `bellman_ford` for negative weights.
     pub fn bfs_distance<M, I>(&self, sources: I, weight: M) -> <G as VertexMap<S::T>>::Vmap
     where
         G: VertexMap<S::T>,
@@ -541,19 +649,15 @@ where
         self.dijkstra_core(sources, &weight, |_| false).dist
     }
 
-    pub fn bellman_ford<M, I>(
-        &self,
-        sources: I,
-        weight: M,
-        check: bool,
-    ) -> Option<<G as VertexMap<S::T>>::Vmap>
+    /// SPFA with an O(nm) worst case, for weights that may be negative.
+    /// Returns `None` if a negative cycle is reachable.
+    pub fn bellman_ford<M, I>(&self, sources: I, weight: M) -> Option<<G as VertexMap<S::T>>::Vmap>
     where
-        G: VertexMap<S::T>,
+        G: VertexMap<S::T> + VertexMap<u8>,
         M: Fn(G::Label) -> S::T,
         I: IntoIterator<Item = G::Vertex>,
     {
-        self.bellman_ford_core(sources, &weight, check)
-            .map(|sp| sp.dist)
+        self.bellman_ford_core(sources, &weight).map(|sp| sp.dist)
     }
 
     pub fn warshall_floyd_ap<M>(
@@ -627,6 +731,8 @@ where
     G: Graph + VertexMap<Option<<G as Graph>::Vertex>> + VertexMap<usize>,
     S: ShortestPathSemiRing,
 {
+    /// 0-1 BFS, in linear time if every weight is zero or one. Otherwise use
+    /// `dijkstra`, or `bellman_ford` for negative weights.
     pub fn bfs_distance<M, I>(&self, sources: I, weight: M) -> ShortestPathWithParent<G, S>
     where
         G: VertexMap<S::T>,
@@ -650,18 +756,15 @@ where
         self.dijkstra_core(sources, &weight, |_| false)
     }
 
-    pub fn bellman_ford<M, I>(
-        &self,
-        sources: I,
-        weight: M,
-        check: bool,
-    ) -> Option<ShortestPathWithParent<G, S>>
+    /// SPFA with an O(nm) worst case, for weights that may be negative.
+    /// Returns `None` if a negative cycle is reachable.
+    pub fn bellman_ford<M, I>(&self, sources: I, weight: M) -> Option<ShortestPathWithParent<G, S>>
     where
-        G: VertexMap<S::T>,
+        G: VertexMap<S::T> + VertexMap<u8>,
         M: Fn(G::Label) -> S::T,
         I: IntoIterator<Item = G::Vertex>,
     {
-        self.bellman_ford_core(sources, &weight, check)
+        self.bellman_ford_core(sources, &weight)
     }
 }
 
@@ -694,9 +797,9 @@ mod tests {
     use crate::{
         num::Saturating,
         rand,
-        tools::{PartialOrdExt, Xorshift},
+        tools::{PartialOrdExt, Xorshift, testutil::simple_graphs},
     };
-    use std::collections::HashMap;
+    use std::{collections::HashMap, iter::once};
 
     #[test]
     fn test_shortest_path() {
@@ -736,7 +839,7 @@ mod tests {
             let bellman_ford: Vec<_> = (0..n)
                 .map(|src| {
                     g.option_sp_additive()
-                        .bellman_ford([src], |eid| Some(w[eid]), false)
+                        .bellman_ford([src], |eid| Some(w[eid]))
                         .unwrap()
                 })
                 .collect();
@@ -779,7 +882,7 @@ mod tests {
     }
 
     #[test]
-    fn test_spfa() {
+    fn test_bfs_distance() {
         let mut rng = Xorshift::default();
         for _ in 0..100 {
             rand!(rng, n: 1..100, m: 1..200, edges: [(0..n, 0..n); m], ub: 0..=1i64, w: [0..=ub * 100_000i64; m]);
@@ -817,7 +920,7 @@ mod tests {
                 let bellman_ford = g
                     .option_sp_additive()
                     .with_parent()
-                    .bellman_ford([src], |eid| Some(w[eid]), false)
+                    .bellman_ford([src], |eid| Some(w[eid]))
                     .unwrap();
                 let dist = g.option_sp_additive().dijkstra([src], |eid| Some(w[eid]));
                 assert_eq!(bfs.dist, dist);
@@ -890,15 +993,7 @@ mod tests {
     fn test_path_folding() {
         const N: usize = 5;
         for n in 1..=N {
-            let all_edges: Vec<_> = (0..n)
-                .flat_map(|u| (u + 1..n).map(move |v| (u, v)))
-                .collect();
-            for bits in 0..1 << all_edges.len() {
-                let edges: Vec<_> = all_edges
-                    .iter()
-                    .enumerate()
-                    .filter_map(|(eid, &edge)| ((bits >> eid) & 1 == 1).then_some(edge))
-                    .collect();
+            for edges in simple_graphs(n) {
                 let graph = DirectedSparseGraph::from_edges(n, edges.clone());
                 for src in 0..n {
                     let mut expected = vec![(usize::MAX, 0u64); n];
@@ -965,6 +1060,91 @@ mod tests {
             for (actual, expected) in actual.iter().zip(expected) {
                 assert_eq!(actual.0, Saturating(expected.0));
                 assert_eq!(actual.1, expected.1);
+            }
+        }
+    }
+
+    #[test]
+    fn test_bellman_ford() {
+        let mut rng = Xorshift::default();
+        // Takes four rounds after the queue gives up.
+        let edges = vec![
+            (0, 3, 0),
+            (2, 3, 1),
+            (0, 5, -4),
+            (5, 1, 0),
+            (4, 2, -1),
+            (3, 4, 0),
+            (4, 2, 0),
+            (3, 2, 1),
+            (0, 2, -2),
+            (0, 1, 1),
+            (1, 3, 0),
+            (2, 1, 1),
+            (2, 4, 1),
+        ];
+        let sampled = (0..100_000).map(|i| {
+            // From 32 vertices on, rescans are allowed while unvisited vertices remain.
+            let n: usize = rng.random(if i % 100 == 0 { 32..=40 } else { 0..=10 });
+            rand!(
+                rng, m: 0..=4 * n, k: 0..=n.min(3), sources: [0..n; k], low: -2..=0i64, large: 0..=1i64,
+                potential: [0..=20 + 2000 * large; n], edges: [(0..n, 0..n, low..=10 + 1000 * large); m],
+            );
+            // Potentials make edges negative without changing the cycle weights.
+            let edges: Vec<_> = edges
+                .into_iter()
+                .map(|(u, v, w)| (u, v, w + potential[v] - potential[u]))
+                .collect();
+            (n, sources, edges)
+        });
+        for (n, sources, edges) in once((6, vec![0], edges)).chain(sampled) {
+            let mut dist = vec![i64::MAX; n];
+            for &s in &sources {
+                dist[s] = 0;
+            }
+            let mut changed = false;
+            for _ in 0..n {
+                let prev = dist.clone();
+                for &(u, v, w) in &edges {
+                    if prev[u] != i64::MAX {
+                        dist[v] = dist[v].min(prev[u] + w);
+                    }
+                }
+                changed = dist != prev;
+                if !changed {
+                    break;
+                }
+            }
+            let g =
+                DirectedSparseGraph::from_edges(n, edges.iter().map(|&(u, v, _)| (u, v)).collect());
+            let sp = g.standard_sp_additive();
+            let actual = sp.bellman_ford(sources.iter().copied(), |i| edges[i].2);
+            assert_eq!(actual, (!changed).then_some(dist));
+            let paths = sp
+                .with_parent()
+                .bellman_ford(sources.iter().copied(), |i| edges[i].2);
+            assert_eq!(paths.is_none(), changed);
+            if let Some(paths) = paths {
+                for (v, &d) in actual.unwrap().iter().enumerate() {
+                    let Some(path) = paths.path_to(&g, v) else {
+                        assert_eq!(d, i64::MAX);
+                        continue;
+                    };
+                    assert!(sources.contains(&path[0]));
+                    assert_eq!(path.last(), Some(&v));
+                    let cost: i64 = path
+                        .windows(2)
+                        .map(|p| {
+                            edges
+                                .iter()
+                                .filter(|&&(a, b, _)| [a, b] == p)
+                                .map(|e| e.2)
+                                .min()
+                                .unwrap()
+                        })
+                        .sum();
+                    assert_eq!(cost, d);
+                }
             }
         }
     }

@@ -1,14 +1,10 @@
 use super::{
-    DirectedGraph, EdgeListGraphScanner, EdgeMap, Graph, MarkedScan, Neighbor, Scan, ScanSource,
-    VertexMap,
+    DirectedEdge, DirectedGraph, EdgeListGraphScanner, EdgeMap, Graph, MarkedScan, Neighbor, Scan,
+    ScanSource, UndirectedEdge, VertexMap,
 };
 use std::{marker::PhantomData, ops, slice};
 
 type Marker<T> = PhantomData<fn() -> T>;
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-pub enum DirectedEdge {}
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-pub enum UndirectedEdge {}
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub enum BidirectionalEdge {}
 
@@ -156,7 +152,8 @@ where
 {
     type Output = (SparseGraph<D>, Vec<<T as Scan>::Output>);
     fn mscan<I: ScanSource>(self, iter: &mut I) -> Option<Self::Output> {
-        let (list, rest) = EdgeListGraphScanner::<U, T>::new(self.vsize, self.esize).mscan(iter)?;
+        let (list, rest) =
+            EdgeListGraphScanner::<U, T, D>::new(self.vsize, self.esize).mscan(iter)?;
         Some((SparseGraph::from_edges(self.vsize, list.into_edges()), rest))
     }
 }

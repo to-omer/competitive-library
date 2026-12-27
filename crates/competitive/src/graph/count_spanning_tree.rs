@@ -1,6 +1,8 @@
-use super::{EdgeListGraph, Field, Invertible, Matrix, Ring};
+use super::{
+    DirectedEdgeListGraph, EdgeListGraph, Field, Invertible, Matrix, Ring, UndirectedEdgeListGraph,
+};
 
-impl EdgeListGraph {
+impl UndirectedEdgeListGraph {
     /// Nonempty undirected graph; parallel edges are distinct.
     pub fn count_spanning_trees<R>(&self) -> R::T
     where
@@ -8,7 +10,9 @@ impl EdgeListGraph {
     {
         laplacian_cofactor::<R>(self, self.vertices_size() - 1, false).determinant()
     }
+}
 
+impl DirectedEdgeListGraph {
     /// Directed away from `root`; parallel edges are distinct.
     pub fn count_spanning_arborescences<R>(&self, root: usize) -> R::T
     where
@@ -59,7 +63,11 @@ impl EdgeListGraph {
     }
 }
 
-fn laplacian_cofactor<R>(graph: &EdgeListGraph, root: usize, directed: bool) -> Matrix<R>
+fn laplacian_cofactor<R>(
+    graph: &EdgeListGraph<impl Sized>,
+    root: usize,
+    directed: bool,
+) -> Matrix<R>
 where
     R: Ring<Additive: Invertible>,
 {
@@ -89,11 +97,12 @@ where
 mod tests {
     use super::*;
     use crate::{
-        algebra::AddMulOperation, num::mint_basic::MInt998244353 as M,
-        tools::testutil::exhaustive_sequences,
+        algebra::AddMulOperation,
+        num::mint_basic::MInt998244353 as M,
+        tools::testutil::{exhaustive_sequences, simple_graphs},
     };
 
-    fn brute_tree(graph: &EdgeListGraph, root: Option<usize>) -> usize {
+    fn brute_tree(graph: &EdgeListGraph<impl Sized>, root: Option<usize>) -> usize {
         let n = graph.vertices_size();
         let mut result = 0;
         for mask in 0usize..1 << graph.edges_size() {
@@ -135,18 +144,8 @@ mod tests {
     #[test]
     fn test_count_spanning_trees() {
         for n in 1..=4 {
-            let possible: Vec<_> = (0..n)
-                .flat_map(|u| (u + 1..n).map(move |v| (u, v)))
-                .collect();
-            for mask in 0usize..1 << possible.len() {
-                let graph = EdgeListGraph::from_edges(
-                    n,
-                    possible
-                        .iter()
-                        .enumerate()
-                        .filter_map(|(i, &e)| (mask >> i & 1 != 0).then_some(e))
-                        .collect(),
-                );
+            for edges in simple_graphs(n) {
+                let graph = UndirectedEdgeListGraph::from_edges(n, edges);
                 assert_eq!(
                     graph.count_spanning_trees::<AddMulOperation<M>>(),
                     M::from(brute_tree(&graph, None))
@@ -156,13 +155,12 @@ mod tests {
         for n in 1..=3 {
             let possible: Vec<_> = (0..n).flat_map(|u| (u..n).map(move |v| (u, v))).collect();
             for counts in exhaustive_sequences(0..3, possible.len()..=possible.len()) {
-                let graph = EdgeListGraph::from_edges(
+                let graph = UndirectedEdgeListGraph::from_edges(
                     n,
                     possible
                         .iter()
                         .zip(counts)
-                        .flat_map(|(&edge, count)| std::iter::repeat_n(edge, count))
-                        .collect(),
+                        .flat_map(|(&edge, count)| std::iter::repeat_n(edge, count)),
                 );
                 assert_eq!(
                     graph.count_spanning_trees::<AddMulOperation<M>>(),
@@ -178,13 +176,12 @@ mod tests {
             let possible: Vec<_> = (0..n).flat_map(|u| (0..n).map(move |v| (u, v))).collect();
             let multiplicities = if n <= 2 { 0..3 } else { 0..2 };
             for counts in exhaustive_sequences(multiplicities, possible.len()..=possible.len()) {
-                let graph = EdgeListGraph::from_edges(
+                let graph = DirectedEdgeListGraph::from_edges(
                     n,
                     possible
                         .iter()
                         .zip(counts)
-                        .flat_map(|(&edge, count)| std::iter::repeat_n(edge, count))
-                        .collect(),
+                        .flat_map(|(&edge, count)| std::iter::repeat_n(edge, count)),
                 );
                 for root in 0..n {
                     assert_eq!(
@@ -219,13 +216,12 @@ mod tests {
         for n in 0..=3 {
             let possible: Vec<_> = (0..n).flat_map(|u| (0..n).map(move |v| (u, v))).collect();
             for mask in 0usize..1 << possible.len() {
-                let graph = EdgeListGraph::from_edges(
+                let graph = DirectedEdgeListGraph::from_edges(
                     n,
                     possible
                         .iter()
                         .enumerate()
-                        .filter_map(|(i, &e)| (mask >> i & 1 != 0).then_some(e))
-                        .collect(),
+                        .filter_map(|(i, &e)| (mask >> i & 1 != 0).then_some(e)),
                 );
                 assert_eq!(
                     graph.count_eulerian_circuits::<AddMulOperation<M>>(),
@@ -237,9 +233,8 @@ mod tests {
             let edges = (0..2)
                 .flat_map(|u| (0..2).map(move |v| (u, v)))
                 .zip(counts)
-                .flat_map(|(edge, count)| std::iter::repeat_n(edge, count))
-                .collect();
-            let graph = EdgeListGraph::from_edges(2, edges);
+                .flat_map(|(edge, count)| std::iter::repeat_n(edge, count));
+            let graph = DirectedEdgeListGraph::from_edges(2, edges);
             assert_eq!(
                 graph.count_eulerian_circuits::<AddMulOperation<M>>(),
                 M::from(brute_euler(graph.edges().as_slice()))

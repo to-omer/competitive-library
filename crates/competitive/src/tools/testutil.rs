@@ -69,6 +69,17 @@ pub fn point_sets() -> impl Iterator<Item = Vec<crate::num::Complex<i16>>> {
         })
 }
 
+pub fn simple_graphs(n: usize) -> impl Iterator<Item = Vec<(usize, usize)>> {
+    let pairs: Vec<_> = (0..n).flat_map(|v| (0..v).map(move |u| (u, v))).collect();
+    (0..1usize << pairs.len()).map(move |mask| {
+        pairs
+            .iter()
+            .enumerate()
+            .filter_map(|(i, &edge)| (mask >> i & 1 != 0).then_some(edge))
+            .collect()
+    })
+}
+
 pub fn check_spanning_tree(
     n: usize,
     edges: &[(usize, usize)],

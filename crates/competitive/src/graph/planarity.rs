@@ -1,55 +1,59 @@
-use super::{SliceSortExt, undirected_dfs::UndirectedDfs};
+use super::{SliceSortExt, UndirectedEdgeListGraph, undirected_dfs::UndirectedDfs};
 
-/// Left-right planarity test in O(n + m) time and space.
-/// Parallel edges and self-loops are allowed.
-pub fn is_planar(n: usize, edges: impl IntoIterator<Item = (usize, usize)>) -> bool {
-    let mut graph = UndirectedDfs::new(n, edges);
-    let mut path = Vec::with_capacity(n);
-    let mut branches = Vec::new();
-    let mut conflicts = Conflicts {
-        pairs: vec![Pair::default()],
-        links: vec![(0, 0)],
-    };
-    for root in 1..=n as u32 {
-        let Ok(mut neighbors) = graph.visit(root, 0, 1) else {
-            continue;
+impl UndirectedEdgeListGraph {
+    /// Left-right planarity test in O(n + m) time and space.
+    /// Parallel edges and self-loops are allowed.
+    pub fn is_planar(&self) -> bool {
+        let n = self.vertices_size();
+        let mut graph = UndirectedDfs::new(n, self.edges().copied());
+        let mut path = Vec::with_capacity(n);
+        let mut branches = Vec::new();
+        let mut conflicts = Conflicts {
+            pairs: vec![Pair::default()],
+            links: vec![(0, 0)],
         };
-        let mut u = root;
-        let mut start = 0;
-        loop {
-            let depth = path.len() as u32 + 1;
-            if let Some(v) = graph.next(&mut neighbors) {
-                match graph.visit(v, u, depth + 1) {
-                    Ok(next) => {
-                        path.push((u, neighbors, start));
-                        (u, neighbors, start) = (v, next, branches.len());
+        for root in 1..=n as u32 {
+            let Ok(mut neighbors) = graph.visit(root, 0, 1) else {
+                continue;
+            };
+            let mut u = root;
+            let mut start = 0;
+            loop {
+                let depth = path.len() as u32 + 1;
+                if let Some(v) = graph.next(&mut neighbors) {
+                    match graph.visit(v, u, depth + 1) {
+                        Ok(next) => {
+                            path.push((u, neighbors, start));
+                            (u, neighbors, start) = (v, next, branches.len());
+                        }
+                        Err(d) if d < depth => branches.push((d, 0)),
+                        Err(_) => {}
                     }
-                    Err(d) if d < depth => branches.push((d, 0)),
-                    Err(_) => {}
+                } else {
+                    // Each branch keeps its lowest return separate from its conflict stack.
+                    let outgoing = &mut branches[start..];
+                    // On ties a branch with no higher returns must precede those with constraints.
+                    outgoing
+                        .radix_sort_by_key(|&(low, top)| 2 * u64::from(low) + u64::from(top != 0));
+                    if let Some((&(low, mut top), rest)) = outgoing.split_first() {
+                        for &(next_low, next) in rest {
+                            let Some(merged) = conflicts.merge(top, next, low, next_low) else {
+                                return false;
+                            };
+                            top = merged;
+                        }
+                        branches.truncate(start);
+                        if low < depth - 1 {
+                            branches.push((low, conflicts.trim(top, depth - 1)));
+                        }
+                    }
+                    let Some(frame) = path.pop() else { break };
+                    (u, neighbors, start) = frame;
                 }
-            } else {
-                // Each branch keeps its lowest return separate from its conflict stack.
-                let outgoing = &mut branches[start..];
-                // On ties a branch with no higher returns must precede those with constraints.
-                outgoing.radix_sort_by_key(|&(low, top)| 2 * u64::from(low) + u64::from(top != 0));
-                if let Some((&(low, mut top), rest)) = outgoing.split_first() {
-                    for &(next_low, next) in rest {
-                        let Some(merged) = conflicts.merge(top, next, low, next_low) else {
-                            return false;
-                        };
-                        top = merged;
-                    }
-                    branches.truncate(start);
-                    if low < depth - 1 {
-                        branches.push((low, conflicts.trim(top, depth - 1)));
-                    }
-                }
-                let Some(frame) = path.pop() else { break };
-                (u, neighbors, start) = frame;
             }
         }
+        true
     }
-    true
 }
 
 // A pair can flip as a unit. Each side links return depths from deepest to shallowest.
@@ -214,7 +218,11 @@ mod tests {
                     edges.push((0, 0));
                 }
                 let expected = !forbidden(adj, ((1usize << n) - 1) as u8);
-                assert_eq!(is_planar(n, edges.iter().copied()), expected, "{edges:?}");
+                assert_eq!(
+                    UndirectedEdgeListGraph::from_edges(n, edges.iter().copied()).is_planar(),
+                    expected,
+                    "{edges:?}"
+                );
             }
         }
     }

@@ -1,6 +1,7 @@
 use competitive::prelude::*;
 use competitive::{
-    algebra::AddMulOperation, graph::EdgeListGraph, num::mint_basic::MInt998244353 as M,
+    algebra::AddMulOperation, graph::UndirectedEdgeListGraphScanner,
+    num::mint_basic::MInt998244353 as M,
 };
 
 #[verify::library_checker(
@@ -9,7 +10,6 @@ use competitive::{
 )]
 pub fn counting_spanning_tree_undirected(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, m, edges: [(BoundedInt<usize, 499>, BoundedInt<usize, 499>); m]);
-    let graph = EdgeListGraph::from_edges(n, edges);
+    sc!(n, m, (graph, _): @UndirectedEdgeListGraphScanner::<BoundedInt<usize, 499>>::new(n, m));
     pp!(graph.count_spanning_trees::<AddMulOperation<M>>());
 }

@@ -7,7 +7,7 @@ pub fn grl_1_b(reader: impl Read, writer: impl Write) {
     sc!(vs, es, r, (graph, d): @DirectedGraphScanner::<BoundedInt<usize, 999>, BoundedInt<i64, 10_000>>::new(vs, es));
     let cost = graph
         .option_sp_additive()
-        .bellman_ford([r], |eid| Some(d[eid]), true);
+        .bellman_ford([r], |eid| Some(d[eid]));
     if let Some(cost) = cost {
         for u in graph.vertices() {
             match cost[u] {

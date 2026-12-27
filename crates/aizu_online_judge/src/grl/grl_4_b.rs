@@ -1,14 +1,10 @@
-use competitive::graph::{DirectedGraphScanner, TopologicalSortExt};
+use competitive::graph::DirectedEdgeListGraphScanner;
 use competitive::prelude::*;
 
-#[verify::aizu_online_judge(
-    "GRL_4_B",
-    judge = "judge_grl_4_b",
-    include("SparseGraph", "topological_sort")
-)]
+#[verify::aizu_online_judge("GRL_4_B", judge = "judge_grl_4_b", include("topological_sort"))]
 pub fn grl_4_b(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(vs, es, (graph, _): @DirectedGraphScanner::<BoundedInt<usize, 9_999>, ()>::new(vs, es));
+    sc!(vs, es, (graph, _): @DirectedEdgeListGraphScanner::<BoundedInt<usize, 9_999>>::new(vs, es));
     pp!(@lf @it graph.topological_sort());
 }
 

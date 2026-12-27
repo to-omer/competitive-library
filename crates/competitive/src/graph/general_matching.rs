@@ -607,7 +607,10 @@ mod tests {
     use super::*;
     use crate::{
         rand,
-        tools::{Xorshift, testutil::exhaustive_sequences},
+        tools::{
+            Xorshift,
+            testutil::{exhaustive_sequences, simple_graphs},
+        },
     };
 
     fn brute_maximum_matching(n: usize, edges: &[(usize, usize)]) -> usize {
@@ -684,14 +687,7 @@ mod tests {
     #[test]
     fn small_graphs() {
         for n in 0..=6 {
-            let pairs: Vec<_> = (0..n).flat_map(|v| (0..v).map(move |u| (u, v))).collect();
-            for present in exhaustive_sequences([false, true], pairs.len()..=pairs.len()) {
-                let edges: Vec<_> = pairs
-                    .iter()
-                    .copied()
-                    .zip(present)
-                    .filter_map(|(e, p)| p.then_some(e))
-                    .collect();
+            for edges in simple_graphs(n) {
                 let mut g = GeneralMatching::from_edges(n, &edges);
                 for v in 0..n {
                     g.add_edge(v, v);

@@ -1,109 +1,109 @@
-/// Immediate dominators in a directed graph on `0..n`. The root is its own parent,
-/// and unreachable vertices have parent `usize::MAX`.
-pub fn dominator_tree(
-    n: usize,
-    root: usize,
-    edges: impl IntoIterator<Item = (usize, usize)>,
-) -> Vec<usize> {
-    let edges = edges.into_iter();
-    // Store the DFS index beside the first two destinations. A second field above n
-    // links to the previous pair instead. Vertex numbers and links are one-based.
-    let mut rows = vec![(0u32, 0u32, 0u32); n];
-    let mut overflow = Vec::with_capacity(edges.size_hint().0);
-    for (u, v) in edges {
-        let (_, first, next) = &mut rows[u];
-        if *next == 0 {
-            *next = *first;
-        } else {
-            overflow.push((*first, *next));
-            *next = (n + overflow.len()) as u32;
-        }
-        *first = v as u32 + 1;
-    }
+use super::DirectedEdgeListGraph;
 
-    let mut nodes = Vec::with_capacity(n + 1);
-    let mut incoming = Vec::new();
-    let mut pending = Vec::new();
-    nodes.push(Node::default());
-    let mut parent = 0;
-    let mut target = root as u32 + 1;
-    loop {
-        let (index, first, next) = &mut rows[target as usize - 1];
-        if *index == 0 {
-            *index = nodes.len() as u32;
-            nodes.push(Node {
-                vertex: target - 1,
-                parent,
-                semi: parent,
-                ..Node::default()
-            });
-            if *next != 0 {
-                pending.push((*index, *next));
-            }
-            if *first != 0 {
-                parent = *index;
-                target = *first;
-                continue;
-            }
-        } else {
-            let node = &mut nodes[*index as usize];
-            if parent <= *index {
-                node.semi = node.semi.min(parent);
+impl DirectedEdgeListGraph {
+    /// Immediate dominators in a directed graph on `0..n`. The root is its own parent,
+    /// and unreachable vertices have parent `usize::MAX`.
+    pub fn dominator_tree(&self, root: usize) -> Vec<usize> {
+        let n = self.vertices_size();
+        // Store the DFS index beside the first two destinations. A second field above n
+        // links to the previous pair instead. Vertex numbers and links are one-based.
+        let mut rows = vec![(0u32, 0u32, 0u32); n];
+        let mut overflow = Vec::with_capacity(self.edges_size());
+        for &(u, v) in self.edges() {
+            let (_, first, next) = &mut rows[u];
+            if *next == 0 {
+                *next = *first;
             } else {
-                incoming.push((parent, node.incoming));
-                node.incoming = incoming.len() as u32;
+                overflow.push((*first, *next));
+                *next = (n + overflow.len()) as u32;
+            }
+            *first = v as u32 + 1;
+        }
+
+        let mut nodes = Vec::with_capacity(n + 1);
+        let mut incoming = Vec::new();
+        let mut pending = Vec::new();
+        nodes.push(Node::default());
+        let mut parent = 0;
+        let mut target = root as u32 + 1;
+        loop {
+            let (index, first, next) = &mut rows[target as usize - 1];
+            if *index == 0 {
+                *index = nodes.len() as u32;
+                nodes.push(Node {
+                    vertex: target - 1,
+                    parent,
+                    semi: parent,
+                    ..Node::default()
+                });
+                if *next != 0 {
+                    pending.push((*index, *next));
+                }
+                if *first != 0 {
+                    parent = *index;
+                    target = *first;
+                    continue;
+                }
+            } else {
+                let node = &mut nodes[*index as usize];
+                if parent <= *index {
+                    node.semi = node.semi.min(parent);
+                } else {
+                    incoming.push((parent, node.incoming));
+                    node.incoming = incoming.len() as u32;
+                }
+            }
+            let Some((u, edge)) = pending.last_mut() else {
+                break;
+            };
+            parent = *u;
+            if *edge as usize > n {
+                (target, *edge) = overflow[*edge as usize - n - 1];
+            } else {
+                target = *edge;
+                pending.pop();
             }
         }
-        let Some((u, edge)) = pending.last_mut() else {
-            break;
-        };
-        parent = *u;
-        if *edge as usize > n {
-            (target, *edge) = overflow[*edge as usize - n - 1];
-        } else {
-            target = *edge;
-            pending.pop();
-        }
-    }
 
-    // Semi-NCA. Earlier predecessors have already contributed to semi during DFS.
-    // For a later predecessor, minimize over the DFS ancestors numbered above i.
-    let mut links = vec![(0u32, 0u32); nodes.len()];
-    for i in (2..nodes.len()).rev() {
-        let mut edge = nodes[i].incoming;
-        let mut semi = nodes[i].semi;
-        while edge != 0 {
-            let (v, next) = incoming[edge as usize - 1];
-            semi = semi.min(eval(&mut links, v, i as u32));
-            edge = next;
+        // Semi-NCA. Earlier predecessors have already contributed to semi during DFS.
+        // For a later predecessor, minimize over the DFS ancestors numbered above i.
+        let mut links = vec![(0u32, 0u32); nodes.len()];
+        for i in (2..nodes.len()).rev() {
+            let mut edge = nodes[i].incoming;
+            let mut semi = nodes[i].semi;
+            while edge != 0 {
+                let (v, next) = incoming[edge as usize - 1];
+                semi = semi.min(eval(&mut links, v, i as u32));
+                edge = next;
+            }
+            nodes[i].semi = semi;
+            links[i] = (nodes[i].parent, semi);
         }
-        nodes[i].semi = semi;
-        links[i] = (nodes[i].parent, semi);
-    }
 
-    // The immediate dominator is the first dominator of the DFS parent
-    // at or above the semidominator. Equal consecutive jumps combine with one edge.
-    let mut result = vec![usize::MAX; n];
-    result[root] = root;
-    let mut dom = vec![Jump::default(); nodes.len()];
-    dom[1].jump = 1;
-    for (i, node) in nodes.iter().enumerate().skip(2) {
-        let mut parent = node.parent;
-        while parent > node.semi {
-            let d = dom[parent as usize];
-            parent = if d.jump > node.semi { d.jump } else { d.parent };
+        // The immediate dominator is the first dominator of the DFS parent
+        // at or above the semidominator. Equal consecutive jumps combine with one edge.
+        let mut result = vec![usize::MAX; n];
+        result[root] = root;
+        let mut dom = vec![Jump::default(); nodes.len()];
+        dom[1].jump = 1;
+        for (i, node) in nodes.iter().enumerate().skip(2) {
+            let mut parent = node.parent;
+            while parent > node.semi {
+                let d = dom[parent as usize];
+                parent = if d.jump > node.semi { d.jump } else { d.parent };
+            }
+            let up = dom[parent as usize];
+            let mid = dom[up.jump as usize];
+            let (jump, span) = if up.span == mid.span {
+                (mid.jump, 1 + up.span * 2)
+            } else {
+                (parent, 1)
+            };
+            dom[i] = Jump { parent, jump, span };
+            result[node.vertex as usize] = nodes[parent as usize].vertex as usize;
         }
-        let up = dom[parent as usize];
-        let mid = dom[up.jump as usize];
-        let (jump, span) = if up.span == mid.span {
-            (mid.jump, 1 + up.span * 2)
-        } else {
-            (parent, 1)
-        };
-        dom[i] = Jump { parent, jump, span };
-        result[node.vertex as usize] = nodes[parent as usize].vertex as usize;
+        result
     }
-    result
 }
 
 #[derive(Default)]
@@ -179,7 +179,10 @@ mod tests {
                 expected[v] = dominators.iter().position(|&set| set == strict).unwrap();
             }
         }
-        assert_eq!(dominator_tree(n, root, edges.iter().copied()), expected);
+        assert_eq!(
+            DirectedEdgeListGraph::from_edges(n, edges.iter().copied()).dominator_tree(root),
+            expected
+        );
     }
 
     #[test]
