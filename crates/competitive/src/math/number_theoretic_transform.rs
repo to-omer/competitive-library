@@ -685,6 +685,10 @@ where
     N2: Montgomery32NttModulus,
     N3: Montgomery32NttModulus,
 {
+    // The transform length must divide p - 1 for each of the three primes.
+    const MAX_CYCLIC_LEN: usize =
+        1 << ((N1::MOD - 1) | (N2::MOD - 1) | (N3::MOD - 1)).trailing_zeros();
+
     type T = MVec<M>;
     type F = (MVec<N1>, MVec<N2>, MVec<N3>);
     fn length(t: &Self::T) -> usize {
