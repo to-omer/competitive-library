@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/tree/offline_dynamic_forest_component_fold.rs`."><title>offline_dynamic_forest_component_fold.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (6f5af70d5 2026-12-25)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/tree/offline_dynamic_forest_component_fold.rs`."><title>offline_dynamic_forest_component_fold.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (087137af9 2026-12-26)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -76,7 +76,7 @@
   });
 </script>
 
-</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/tree/</div>offline_dynamic_forest_component_fold.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{<a href="../algebra/magma.rs.html#253">AbelianGroup</a>, <a href="../algebra/magma.rs.html#181-220">Invertible</a>, <a href="../algebra/lazy_map.rs.html#8">LazyMapAct</a>, <a href="../algebra/lazy_map.rs.html#10-31">LazyMapMonoid</a>, <a href="../algebra/map_monoid.rs.html#4">MapAgg</a>};
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/tree/</div>offline_dynamic_forest_component_fold.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{<a href="../algebra/magma.rs.html#253">AbelianGroup</a>, <a href="../algebra/magma.rs.html#181-220">Invertible</a>, <a href="../algebra/lazy_map.rs.html#7">LazyMapAct</a>, <a href="../algebra/lazy_map.rs.html#11-48">LazyMapMonoid</a>, <a href="../algebra/map_monoid.rs.html#4">MapAgg</a>};
 <a href=#2 id=2 data-nosnippet>2</a><span class="kw">use </span>std::mem::{<a href="https://doc.rust-lang.org/nightly/core/mem/fn.replace.html">replace</a>, <a href="https://doc.rust-lang.org/nightly/core/mem/fn.swap.html">swap</a>};
 <a href=#3 id=3 data-nosnippet>3</a>
 <a href=#4 id=4 data-nosnippet>4</a><span class="doccomment">/// Records forest operations on vertices numbered in iteration order.
@@ -84,7 +84,7 @@
 <a href=#6 id=6 data-nosnippet>6</a>/// succeed and distribute over aggregation, including inverses.
 <a href=#7 id=7 data-nosnippet>7</a></span><span class="kw">pub struct </span><a href="../../../competitive/tree/offline_dynamic_forest_component_fold/struct.OfflineDynamicForestComponentFold.html">OfflineDynamicForestComponentFold</a>&lt;L&gt;
 <a href=#8 id=8 data-nosnippet>8</a><span class="kw">where
-<a href=#9 id=9 data-nosnippet>9</a>    </span>L: <a href="../algebra/lazy_map.rs.html#10-31">LazyMapMonoid</a>,
+<a href=#9 id=9 data-nosnippet>9</a>    </span>L: <a href="../algebra/lazy_map.rs.html#11-48">LazyMapMonoid</a>,
 <a href=#10 id=10 data-nosnippet>10</a>{
 <a href=#11 id=11 data-nosnippet>11</a>    values: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="../algebra/map_monoid.rs.html#4">MapAgg</a>&lt;L&gt;&gt;,
 <a href=#12 id=12 data-nosnippet>12</a>    events: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="#150-159">Event</a>&lt;L&gt;&gt;,
@@ -92,7 +92,7 @@
 <a href=#14 id=14 data-nosnippet>14</a>
 <a href=#15 id=15 data-nosnippet>15</a><span class="kw">impl</span>&lt;L&gt; <a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.FromIterator.html">FromIterator</a>&lt;L::Key&gt; <span class="kw">for </span><a href="#7-13">OfflineDynamicForestComponentFold</a>&lt;L&gt;
 <a href=#16 id=16 data-nosnippet>16</a><span class="kw">where
-<a href=#17 id=17 data-nosnippet>17</a>    </span>L: <a href="../algebra/lazy_map.rs.html#10-31">LazyMapMonoid</a>,
+<a href=#17 id=17 data-nosnippet>17</a>    </span>L: <a href="../algebra/lazy_map.rs.html#11-48">LazyMapMonoid</a>,
 <a href=#18 id=18 data-nosnippet>18</a>{
 <a href=#19 id=19 data-nosnippet>19</a>    <span class="kw">fn </span>from_iter&lt;I&gt;(iter: I) -&gt; <span class="self">Self
 <a href=#20 id=20 data-nosnippet>20</a>    </span><span class="kw">where
@@ -107,7 +107,7 @@
 <a href=#29 id=29 data-nosnippet>29</a>
 <a href=#30 id=30 data-nosnippet>30</a><span class="kw">impl</span>&lt;L&gt; <a href="#7-13">OfflineDynamicForestComponentFold</a>&lt;L&gt;
 <a href=#31 id=31 data-nosnippet>31</a><span class="kw">where
-<a href=#32 id=32 data-nosnippet>32</a>    </span>L: <a href="../algebra/lazy_map.rs.html#10-31">LazyMapMonoid</a>,
+<a href=#32 id=32 data-nosnippet>32</a>    </span>L: <a href="../algebra/lazy_map.rs.html#11-48">LazyMapMonoid</a>,
 <a href=#33 id=33 data-nosnippet>33</a>{
 <a href=#34 id=34 data-nosnippet>34</a>    <span class="doccomment">/// The edges must form a forest over the vertices in iteration order.
 <a href=#35 id=35 data-nosnippet>35</a>    </span><span class="kw">pub fn </span>from_edges&lt;T, E&gt;(values: T, edges: E) -&gt; <span class="self">Self
@@ -146,7 +146,7 @@
 <a href=#68 id=68 data-nosnippet>68</a>        <a class="self" href="#67">self</a>.events.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(Event::<a href="#156">Add</a>(<a href="#67">u</a>, <a href="#67">delta</a>));
 <a href=#69 id=69 data-nosnippet>69</a>    }
 <a href=#70 id=70 data-nosnippet>70</a>
-<a href=#71 id=71 data-nosnippet>71</a>    <span class="kw">pub fn </span>update_component(<span class="kw-2">&amp;mut </span><span class="self">self</span>, u: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, act: <a href="../algebra/lazy_map.rs.html#8">LazyMapAct</a>&lt;L&gt;) {
+<a href=#71 id=71 data-nosnippet>71</a>    <span class="kw">pub fn </span>update_component(<span class="kw-2">&amp;mut </span><span class="self">self</span>, u: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, act: <a href="../algebra/lazy_map.rs.html#7">LazyMapAct</a>&lt;L&gt;) {
 <a href=#72 id=72 data-nosnippet>72</a>        <a class="self" href="#71">self</a>.events.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(Event::<a href="#157">Update</a>(<a href="#71">u</a>, <a href="#71">act</a>));
 <a href=#73 id=73 data-nosnippet>73</a>    }
 <a href=#74 id=74 data-nosnippet>74</a>
@@ -193,7 +193,7 @@
 <a href=#115 id=115 data-nosnippet>115</a>                    size: <span class="number">1</span>,
 <a href=#116 id=116 data-nosnippet>116</a>                    until: <span class="number">0</span>,
 <a href=#117 id=117 data-nosnippet>117</a>                    <a href="#113">agg</a>,
-<a href=#118 id=118 data-nosnippet>118</a>                    act: L::<a href="../algebra/lazy_map.rs.html#20-22">act_unit</a>(),
+<a href=#118 id=118 data-nosnippet>118</a>                    act: L::<a href="../algebra/lazy_map.rs.html#37-39">act_unit</a>(),
 <a href=#119 id=119 data-nosnippet>119</a>                })
 <a href=#120 id=120 data-nosnippet>120</a>                .<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.collect">collect</a>(),
 <a href=#121 id=121 data-nosnippet>121</a>            owner: <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[n; q + <span class="number">1</span>],
@@ -227,12 +227,12 @@
 <a href=#149 id=149 data-nosnippet>149</a>
 <a href=#150 id=150 data-nosnippet>150</a><span class="kw">enum </span><a href="../../../competitive/tree/offline_dynamic_forest_component_fold/enum.Event.html">Event</a>&lt;L&gt;
 <a href=#151 id=151 data-nosnippet>151</a><span class="kw">where
-<a href=#152 id=152 data-nosnippet>152</a>    </span>L: <a href="../algebra/lazy_map.rs.html#10-31">LazyMapMonoid</a>,
+<a href=#152 id=152 data-nosnippet>152</a>    </span>L: <a href="../algebra/lazy_map.rs.html#11-48">LazyMapMonoid</a>,
 <a href=#153 id=153 data-nosnippet>153</a>{
 <a href=#154 id=154 data-nosnippet>154</a>    Link(<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>),
 <a href=#155 id=155 data-nosnippet>155</a>    Cut(<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>),
 <a href=#156 id=156 data-nosnippet>156</a>    Add(<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="../algebra/map_monoid.rs.html#4">MapAgg</a>&lt;L&gt;),
-<a href=#157 id=157 data-nosnippet>157</a>    Update(<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="../algebra/lazy_map.rs.html#8">LazyMapAct</a>&lt;L&gt;),
+<a href=#157 id=157 data-nosnippet>157</a>    Update(<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="../algebra/lazy_map.rs.html#7">LazyMapAct</a>&lt;L&gt;),
 <a href=#158 id=158 data-nosnippet>158</a>    Fold(<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>),
 <a href=#159 id=159 data-nosnippet>159</a>}
 <a href=#160 id=160 data-nosnippet>160</a>
@@ -240,7 +240,7 @@
 <a href=#162 id=162 data-nosnippet>162</a>// change. Thus the next cut splits the same components in both forests.
 <a href=#163 id=163 data-nosnippet>163</a></span><span class="kw">struct </span><a href="../../../competitive/tree/offline_dynamic_forest_component_fold/struct.AntiMonopolyTree.html">AntiMonopolyTree</a>&lt;L&gt;
 <a href=#164 id=164 data-nosnippet>164</a><span class="kw">where
-<a href=#165 id=165 data-nosnippet>165</a>    </span>L: <a href="../algebra/lazy_map.rs.html#10-31">LazyMapMonoid</a>,
+<a href=#165 id=165 data-nosnippet>165</a>    </span>L: <a href="../algebra/lazy_map.rs.html#11-48">LazyMapMonoid</a>,
 <a href=#166 id=166 data-nosnippet>166</a>{
 <a href=#167 id=167 data-nosnippet>167</a>    nodes: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="#171-180">Node</a>&lt;L&gt;&gt;,
 <a href=#168 id=168 data-nosnippet>168</a>    owner: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
@@ -248,52 +248,52 @@
 <a href=#170 id=170 data-nosnippet>170</a>
 <a href=#171 id=171 data-nosnippet>171</a><span class="kw">struct </span><a href="../../../competitive/tree/offline_dynamic_forest_component_fold/struct.Node.html">Node</a>&lt;L&gt;
 <a href=#172 id=172 data-nosnippet>172</a><span class="kw">where
-<a href=#173 id=173 data-nosnippet>173</a>    </span>L: <a href="../algebra/lazy_map.rs.html#10-31">LazyMapMonoid</a>,
+<a href=#173 id=173 data-nosnippet>173</a>    </span>L: <a href="../algebra/lazy_map.rs.html#11-48">LazyMapMonoid</a>,
 <a href=#174 id=174 data-nosnippet>174</a>{
 <a href=#175 id=175 data-nosnippet>175</a>    parent: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
 <a href=#176 id=176 data-nosnippet>176</a>    size: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
 <a href=#177 id=177 data-nosnippet>177</a>    until: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
 <a href=#178 id=178 data-nosnippet>178</a>    agg: <a href="../algebra/map_monoid.rs.html#4">MapAgg</a>&lt;L&gt;,
-<a href=#179 id=179 data-nosnippet>179</a>    act: <a href="../algebra/lazy_map.rs.html#8">LazyMapAct</a>&lt;L&gt;,
+<a href=#179 id=179 data-nosnippet>179</a>    act: <a href="../algebra/lazy_map.rs.html#7">LazyMapAct</a>&lt;L&gt;,
 <a href=#180 id=180 data-nosnippet>180</a>}
 <a href=#181 id=181 data-nosnippet>181</a>
 <a href=#182 id=182 data-nosnippet>182</a><span class="kw">impl</span>&lt;L&gt; <a href="#171-180">Node</a>&lt;L&gt;
 <a href=#183 id=183 data-nosnippet>183</a><span class="kw">where
-<a href=#184 id=184 data-nosnippet>184</a>    </span>L: <a href="../algebra/lazy_map.rs.html#10-31">LazyMapMonoid</a>,
+<a href=#184 id=184 data-nosnippet>184</a>    </span>L: <a href="../algebra/lazy_map.rs.html#11-48">LazyMapMonoid</a>,
 <a href=#185 id=185 data-nosnippet>185</a>{
-<a href=#186 id=186 data-nosnippet>186</a>    <span class="kw">fn </span>apply(<span class="kw-2">&amp;mut </span><span class="self">self</span>, act: <span class="kw-2">&amp;</span><a href="../algebra/lazy_map.rs.html#8">LazyMapAct</a>&lt;L&gt;) {
-<a href=#187 id=187 data-nosnippet>187</a>        <a class="self" href="#186">self</a>.agg = L::<a href="../algebra/lazy_map.rs.html#17">act_agg</a>(<span class="kw-2">&amp;</span><a class="self" href="#186">self</a>.agg, <a href="#186">act</a>).<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.unwrap">unwrap</a>();
-<a href=#188 id=188 data-nosnippet>188</a>        L::<a href="../algebra/lazy_map.rs.html#28-30">act_operate_assign</a>(<span class="kw-2">&amp;mut </span><a class="self" href="#186">self</a>.act, <a href="#186">act</a>);
+<a href=#186 id=186 data-nosnippet>186</a>    <span class="kw">fn </span>apply(<span class="kw-2">&amp;mut </span><span class="self">self</span>, act: <span class="kw-2">&amp;</span><a href="../algebra/lazy_map.rs.html#7">LazyMapAct</a>&lt;L&gt;) {
+<a href=#187 id=187 data-nosnippet>187</a>        <a class="self" href="#186">self</a>.agg = L::<a href="../algebra/lazy_map.rs.html#18">act_agg</a>(<span class="kw-2">&amp;</span><a class="self" href="#186">self</a>.agg, <a href="#186">act</a>).<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.unwrap">unwrap</a>();
+<a href=#188 id=188 data-nosnippet>188</a>        L::<a href="../algebra/lazy_map.rs.html#45-47">act_operate_assign</a>(<span class="kw-2">&amp;mut </span><a class="self" href="#186">self</a>.act, <a href="#186">act</a>);
 <a href=#189 id=189 data-nosnippet>189</a>    }
 <a href=#190 id=190 data-nosnippet>190</a>}
 <a href=#191 id=191 data-nosnippet>191</a>
 <a href=#192 id=192 data-nosnippet>192</a><span class="comment">// Changes already included at u but not yet in its ancestors.
 <a href=#193 id=193 data-nosnippet>193</a></span><span class="kw">struct </span><a href="../../../competitive/tree/offline_dynamic_forest_component_fold/struct.Cursor.html">Cursor</a>&lt;L&gt;
 <a href=#194 id=194 data-nosnippet>194</a><span class="kw">where
-<a href=#195 id=195 data-nosnippet>195</a>    </span>L: <a href="../algebra/lazy_map.rs.html#10-31">LazyMapMonoid</a>,
+<a href=#195 id=195 data-nosnippet>195</a>    </span>L: <a href="../algebra/lazy_map.rs.html#11-48">LazyMapMonoid</a>,
 <a href=#196 id=196 data-nosnippet>196</a>{
 <a href=#197 id=197 data-nosnippet>197</a>    u: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
-<a href=#198 id=198 data-nosnippet>198</a>    above: <a href="../algebra/lazy_map.rs.html#8">LazyMapAct</a>&lt;L&gt;,
+<a href=#198 id=198 data-nosnippet>198</a>    above: <a href="../algebra/lazy_map.rs.html#7">LazyMapAct</a>&lt;L&gt;,
 <a href=#199 id=199 data-nosnippet>199</a>    size_delta: <a href="https://doc.rust-lang.org/nightly/std/primitive.isize.html">isize</a>,
 <a href=#200 id=200 data-nosnippet>200</a>    delta: <a href="../algebra/map_monoid.rs.html#4">MapAgg</a>&lt;L&gt;,
 <a href=#201 id=201 data-nosnippet>201</a>}
 <a href=#202 id=202 data-nosnippet>202</a>
 <a href=#203 id=203 data-nosnippet>203</a><span class="kw">impl</span>&lt;L&gt; <a href="#163-169">AntiMonopolyTree</a>&lt;L&gt;
 <a href=#204 id=204 data-nosnippet>204</a><span class="kw">where
-<a href=#205 id=205 data-nosnippet>205</a>    </span>L: <a href="../algebra/lazy_map.rs.html#10-31">LazyMapMonoid</a>,
+<a href=#205 id=205 data-nosnippet>205</a>    </span>L: <a href="../algebra/lazy_map.rs.html#11-48">LazyMapMonoid</a>,
 <a href=#206 id=206 data-nosnippet>206</a>    L::AggMonoid: <a href="../algebra/magma.rs.html#253">AbelianGroup</a>,
 <a href=#207 id=207 data-nosnippet>207</a>    L::ActMonoid: <a href="../algebra/magma.rs.html#253">AbelianGroup</a>,
 <a href=#208 id=208 data-nosnippet>208</a>{
-<a href=#209 id=209 data-nosnippet>209</a>    <span class="kw">fn </span>balance(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>u: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; (<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="../algebra/lazy_map.rs.html#8">LazyMapAct</a>&lt;L&gt;) {
+<a href=#209 id=209 data-nosnippet>209</a>    <span class="kw">fn </span>balance(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>u: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; (<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="../algebra/lazy_map.rs.html#7">LazyMapAct</a>&lt;L&gt;) {
 <a href=#210 id=210 data-nosnippet>210</a>        <span class="kw">let </span>nodes = <span class="kw-2">&amp;mut </span><a class="self" href="#209">self</a>.nodes;
-<a href=#211 id=211 data-nosnippet>211</a>        <span class="kw">let </span><span class="kw-2">mut </span>path = L::<a href="../algebra/lazy_map.rs.html#20-22">act_unit</a>();
+<a href=#211 id=211 data-nosnippet>211</a>        <span class="kw">let </span><span class="kw-2">mut </span>path = L::<a href="../algebra/lazy_map.rs.html#37-39">act_unit</a>();
 <a href=#212 id=212 data-nosnippet>212</a>        <span class="kw">loop </span>{
 <a href=#213 id=213 data-nosnippet>213</a>            <span class="kw">let </span>p = <a href="#210">nodes</a>[<a href="#209">u</a>].parent;
 <a href=#214 id=214 data-nosnippet>214</a>            <span class="kw">if </span><a href="#213">p</a> == <a href="#210">nodes</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.len">len</a>() {
-<a href=#215 id=215 data-nosnippet>215</a>                <span class="kw">return </span>(<a href="#209">u</a>, L::<a href="../algebra/lazy_map.rs.html#24-26">act_operate</a>(<span class="kw-2">&amp;</span><a href="#211">path</a>, <span class="kw-2">&amp;</span><a href="#210">nodes</a>[<a href="#209">u</a>].act));
+<a href=#215 id=215 data-nosnippet>215</a>                <span class="kw">return </span>(<a href="#209">u</a>, L::<a href="../algebra/lazy_map.rs.html#41-43">act_operate</a>(<span class="kw-2">&amp;</span><a href="#211">path</a>, <span class="kw-2">&amp;</span><a href="#210">nodes</a>[<a href="#209">u</a>].act));
 <a href=#216 id=216 data-nosnippet>216</a>            }
 <a href=#217 id=217 data-nosnippet>217</a>            <span class="kw">if </span><span class="number">3 </span>* <a href="#210">nodes</a>[<a href="#209">u</a>].size &lt;= <span class="number">2 </span>* <a href="#210">nodes</a>[<a href="#213">p</a>].size {
-<a href=#218 id=218 data-nosnippet>218</a>                L::<a href="../algebra/lazy_map.rs.html#28-30">act_operate_assign</a>(<span class="kw-2">&amp;mut </span><a href="#211">path</a>, <span class="kw-2">&amp;</span><a href="#210">nodes</a>[<a href="#209">u</a>].act);
+<a href=#218 id=218 data-nosnippet>218</a>                L::<a href="../algebra/lazy_map.rs.html#45-47">act_operate_assign</a>(<span class="kw-2">&amp;mut </span><a href="#211">path</a>, <span class="kw-2">&amp;</span><a href="#210">nodes</a>[<a href="#209">u</a>].act);
 <a href=#219 id=219 data-nosnippet>219</a>                <a href="#209">u</a> = <a href="#213">p</a>;
 <a href=#220 id=220 data-nosnippet>220</a>                <span class="kw">continue</span>;
 <a href=#221 id=221 data-nosnippet>221</a>            }
@@ -349,7 +349,7 @@
 <a href=#271 id=271 data-nosnippet>271</a>        <span class="kw">let </span>parent = <span class="kw-2">&amp;mut </span><a class="self" href="#270">self</a>.nodes[<a href="#270">p</a>];
 <a href=#272 id=272 data-nosnippet>272</a>        <a href="#270">cursor</a>.u = <a href="#270">p</a>;
 <a href=#273 id=273 data-nosnippet>273</a>        <a href="#270">cursor</a>.above = L::ActMonoid::<a href="../algebra/magma.rs.html#185-187">rinv_operate</a>(<span class="kw-2">&amp;</span><a href="#270">cursor</a>.above, <span class="kw-2">&amp;</span><a href="#271">parent</a>.act);
-<a href=#274 id=274 data-nosnippet>274</a>        <a href="#270">cursor</a>.delta = L::<a href="../algebra/lazy_map.rs.html#17">act_agg</a>(<span class="kw-2">&amp;</span><a href="#270">cursor</a>.delta, <span class="kw-2">&amp;</span><a href="#271">parent</a>.act).<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.unwrap">unwrap</a>();
+<a href=#274 id=274 data-nosnippet>274</a>        <a href="#270">cursor</a>.delta = L::<a href="../algebra/lazy_map.rs.html#18">act_agg</a>(<span class="kw-2">&amp;</span><a href="#270">cursor</a>.delta, <span class="kw-2">&amp;</span><a href="#271">parent</a>.act).<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.unwrap">unwrap</a>();
 <a href=#275 id=275 data-nosnippet>275</a>        <a href="#271">parent</a>.size = <a href="#271">parent</a>.size.<a href="https://doc.rust-lang.org/nightly/core/primitive.usize.html#method.wrapping_add_signed">wrapping_add_signed</a>(<a href="#270">cursor</a>.size_delta);
 <a href=#276 id=276 data-nosnippet>276</a>        L::<a href="../algebra/map_monoid.rs.html#20-22">agg_operate_assign</a>(<span class="kw-2">&amp;mut </span><a href="#271">parent</a>.agg, <span class="kw-2">&amp;</span><a href="#270">cursor</a>.delta);
 <a href=#277 id=277 data-nosnippet>277</a>    }
@@ -384,7 +384,7 @@
 <a href=#306 id=306 data-nosnippet>306</a>            <span class="comment">// Move x into y's coordinate system without pushing either
 <a href=#307 id=307 data-nosnippet>307</a>            // component's past updates onto newly attached vertices.
 <a href=#308 id=308 data-nosnippet>308</a>            </span><span class="kw">let </span>delta = L::ActMonoid::<a href="../algebra/magma.rs.html#185-187">rinv_operate</a>(<span class="kw-2">&amp;</span><a href="#287">left</a>.above, <span class="kw-2">&amp;</span><a href="#288">right</a>.above);
-<a href=#309 id=309 data-nosnippet>309</a>            <span class="kw">let </span>value = L::<a href="../algebra/lazy_map.rs.html#17">act_agg</a>(<span class="kw-2">&amp;</span><a href="#300">nodes</a>[<a href="#301">x</a>].agg, <span class="kw-2">&amp;</span><a href="#308">delta</a>).<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.unwrap">unwrap</a>();
+<a href=#309 id=309 data-nosnippet>309</a>            <span class="kw">let </span>value = L::<a href="../algebra/lazy_map.rs.html#18">act_agg</a>(<span class="kw-2">&amp;</span><a href="#300">nodes</a>[<a href="#301">x</a>].agg, <span class="kw-2">&amp;</span><a href="#308">delta</a>).<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.unwrap">unwrap</a>();
 <a href=#310 id=310 data-nosnippet>310</a>            <span class="kw">let </span>relative = L::ActMonoid::<a href="../algebra/magma.rs.html#185-187">rinv_operate</a>(<span class="kw-2">&amp;</span><a href="#308">delta</a>, <span class="kw-2">&amp;</span><a href="#300">nodes</a>[<a href="#301">y</a>].act);
 <a href=#311 id=311 data-nosnippet>311</a>            <a href="#300">nodes</a>[<a href="#301">x</a>].<a href="#186-189">apply</a>(<span class="kw-2">&amp;</span><a href="#310">relative</a>);
 <a href=#312 id=312 data-nosnippet>312</a>            <a href="#300">nodes</a>[<a href="#301">x</a>].parent = <a href="#301">y</a>;

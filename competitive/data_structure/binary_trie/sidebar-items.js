@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["BinaryTrie","Node"]};
+window.SIDEBAR_ITEMS = {"constant":["BITMAP","GROWTH","INLINE","INLINE_BITS","LEAF_BITS","LEAF_SIZE","WORDS"],"fn":["clear_blocks","directory","nearest_bit"],"struct":["BinaryTrie","Block","Leaf","Node"]};

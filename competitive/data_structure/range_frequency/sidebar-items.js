@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["RangeFrequencyQuery"],"struct":["RangeFrequency","RangeFrequencyProcessor"]};
+window.SIDEBAR_ITEMS = {"enum":["Operation"],"struct":["RangeFrequency","ValueIndex"]};

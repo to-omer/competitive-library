@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Branch","LiChaoEvent"],"fn":["place_line"],"struct":["IndexedLiChaoTree","LiChaoNode","LiChaoSegment","LiChaoTree","OfflineLiChaoTree"],"trait":["LiChaoLine"]};
+window.SIDEBAR_ITEMS = {"constant":["LEAF_SIZE"],"enum":["Branch"],"fn":["place_line"],"struct":["IndexedLiChaoTree","LiChaoNode","LiChaoSegment","LiChaoTree","OfflineLiChaoTree","RangeLiChaoTree","RangeNode"],"trait":["LiChaoLine"]};

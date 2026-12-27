@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BLOCK","DIRTY","SPARSE"],"struct":["Node","Run","SortableSegmentTree"]};

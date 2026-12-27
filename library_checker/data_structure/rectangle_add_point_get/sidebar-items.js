@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Query"],"fn":["rectangle_add_point_get","test_rectangle_add_point_get"]};

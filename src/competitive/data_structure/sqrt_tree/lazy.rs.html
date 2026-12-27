@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/data_structure/sqrt_tree/lazy.rs`."><title>lazy.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (6f5af70d5 2026-12-25)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-78d45f05.js"></script><script defer src="../../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/data_structure/sqrt_tree/lazy.rs`."><title>lazy.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../../" data-static-root-path="../../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (087137af9 2026-12-26)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../../static.files/src-script-813739b1.js"></script><script defer src="../../../../src-files.js"></script><script defer src="../../../../static.files/main-78d45f05.js"></script><script defer src="../../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -77,7 +77,7 @@
 </script>
 
 </head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/data_structure/sqrt_tree/</div>lazy.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-4"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{
-<a href=#2 id=2 data-nosnippet>2</a>    <a href="../sqrt_tree.rs.html#69-72">Bucket</a>, <a href="../sqrt_tree.rs.html#28-36">BucketOrder</a>, <a href="../sqrt_tree.rs.html#20-26">BucketState</a>, <a href="../sqrt_tree.rs.html#389-419">BucketValue</a>, <a href="../sqrt_tree.rs.html#91-97">Buckets</a>, <a href="../../algebra/lazy_map.rs.html#8">LazyMapAct</a>, <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#2 id=2 data-nosnippet>2</a>    <a href="../sqrt_tree.rs.html#69-72">Bucket</a>, <a href="../sqrt_tree.rs.html#28-36">BucketOrder</a>, <a href="../sqrt_tree.rs.html#20-26">BucketState</a>, <a href="../sqrt_tree.rs.html#389-419">BucketValue</a>, <a href="../sqrt_tree.rs.html#91-97">Buckets</a>, <a href="../../algebra/lazy_map.rs.html#7">LazyMapAct</a>, <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#3 id=3 data-nosnippet>3</a>    <a href="../../algebra/map_monoid.rs.html#4">MapAgg</a>, <a href="../sqrt_tree.rs.html#430">MapValue</a>, <a href="../../num/discrete_steps.rs.html#134-192">RangeBoundsExt</a>, <a href="../sqrt_tree.rs.html#59-61">ReversibleBucketState</a>, <a href="../../algebra/map_monoid.rs.html#36-38">ReversibleMapMonoid</a>, <a href="../sqrt_tree.rs.html#420">SequenceValue</a>,
 <a href=#4 id=4 data-nosnippet>4</a>    <a href="../sqrt_tree.rs.html#373-387">sort_dedup_map</a>,
 <a href=#5 id=5 data-nosnippet>5</a>};
@@ -90,16 +90,16 @@
 <a href=#12 id=12 data-nosnippet>12</a>
 <a href=#13 id=13 data-nosnippet>13</a><span class="kw">struct </span><a href="../../../../competitive/data_structure/sqrt_tree/lazy/struct.LazyState.html">LazyState</a>&lt;L, P, O = ()&gt;
 <a href=#14 id=14 data-nosnippet>14</a><span class="kw">where
-<a href=#15 id=15 data-nosnippet>15</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#15 id=15 data-nosnippet>15</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#16 id=16 data-nosnippet>16</a>{
 <a href=#17 id=17 data-nosnippet>17</a>    agg: <a href="../../algebra/map_monoid.rs.html#4">MapAgg</a>&lt;L&gt;,
-<a href=#18 id=18 data-nosnippet>18</a>    act: <a href="../../algebra/lazy_map.rs.html#8">LazyMapAct</a>&lt;L&gt;,
+<a href=#18 id=18 data-nosnippet>18</a>    act: <a href="../../algebra/lazy_map.rs.html#7">LazyMapAct</a>&lt;L&gt;,
 <a href=#19 id=19 data-nosnippet>19</a>    order: O,
 <a href=#20 id=20 data-nosnippet>20</a>    _marker: <a href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html">PhantomData</a>&lt;<span class="kw">fn</span>() -&gt; P&gt;,
 <a href=#21 id=21 data-nosnippet>21</a>}
 <a href=#22 id=22 data-nosnippet>22</a><span class="kw">impl</span>&lt;T, L, P, O&gt; <a href="../sqrt_tree.rs.html#20-26">BucketState</a>&lt;T&gt; <span class="kw">for </span><a href="#13-21">LazyState</a>&lt;L, P, O&gt;
 <a href=#23 id=23 data-nosnippet>23</a><span class="kw">where
-<a href=#24 id=24 data-nosnippet>24</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#24 id=24 data-nosnippet>24</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#25 id=25 data-nosnippet>25</a>    P: <a href="../sqrt_tree.rs.html#389-419">BucketValue</a>&lt;T, Value = L::Key&gt;,
 <a href=#26 id=26 data-nosnippet>26</a>    O: <a href="../sqrt_tree.rs.html#28-36">BucketOrder</a>,
 <a href=#27 id=27 data-nosnippet>27</a>{
@@ -107,19 +107,19 @@
 <a href=#29 id=29 data-nosnippet>29</a>        <span class="kw">let </span>agg = P::<a href="../sqrt_tree.rs.html#393-418">fold</a>::&lt;L&gt;(L::<a href="../../algebra/map_monoid.rs.html#12-14">agg_unit</a>(), <a href="#28">values</a>, <span class="bool-val">false</span>);
 <a href=#30 id=30 data-nosnippet>30</a>        <span class="self">Self </span>{
 <a href=#31 id=31 data-nosnippet>31</a>            <a href="#29">agg</a>,
-<a href=#32 id=32 data-nosnippet>32</a>            act: L::<a href="../../algebra/lazy_map.rs.html#20-22">act_unit</a>(),
+<a href=#32 id=32 data-nosnippet>32</a>            act: L::<a href="../../algebra/lazy_map.rs.html#37-39">act_unit</a>(),
 <a href=#33 id=33 data-nosnippet>33</a>            order: O::<a href="https://doc.rust-lang.org/nightly/core/default/trait.Default.html#tymethod.default">default</a>(),
 <a href=#34 id=34 data-nosnippet>34</a>            _marker: <a href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html">PhantomData</a>,
 <a href=#35 id=35 data-nosnippet>35</a>        }
 <a href=#36 id=36 data-nosnippet>36</a>    }
 <a href=#37 id=37 data-nosnippet>37</a>    <span class="kw">fn </span>push(<span class="kw-2">&amp;mut </span><span class="self">self</span>, values: <span class="kw-2">&amp;mut </span>[T]) {
 <a href=#38 id=38 data-nosnippet>38</a>        <a class="self" href="#37">self</a>.order.<a href="../sqrt_tree.rs.html#30-35">push</a>(<a href="#37">values</a>);
-<a href=#39 id=39 data-nosnippet>39</a>        <span class="kw">if </span>!L::<a href="../../algebra/lazy_map.rs.html#13-15">is_act_unit</a>(<span class="kw-2">&amp;</span><a class="self" href="#37">self</a>.act) {
+<a href=#39 id=39 data-nosnippet>39</a>        <span class="kw">if </span>!L::<a href="../../algebra/lazy_map.rs.html#14-16">is_act_unit</a>(<span class="kw-2">&amp;</span><a class="self" href="#37">self</a>.act) {
 <a href=#40 id=40 data-nosnippet>40</a>            <span class="kw">for </span>value <span class="kw">in </span>values {
 <a href=#41 id=41 data-nosnippet>41</a>                <span class="kw">let </span>value = P::get_mut(value);
 <a href=#42 id=42 data-nosnippet>42</a>                <span class="kw-2">*</span>value = L::act_key(value, <span class="kw-2">&amp;</span><span class="self">self</span>.act);
 <a href=#43 id=43 data-nosnippet>43</a>            }
-<a href=#44 id=44 data-nosnippet>44</a>            <a class="self" href="#37">self</a>.act = L::<a href="../../algebra/lazy_map.rs.html#20-22">act_unit</a>();
+<a href=#44 id=44 data-nosnippet>44</a>            <a class="self" href="#37">self</a>.act = L::<a href="../../algebra/lazy_map.rs.html#37-39">act_unit</a>();
 <a href=#45 id=45 data-nosnippet>45</a>        }
 <a href=#46 id=46 data-nosnippet>46</a>    }
 <a href=#47 id=47 data-nosnippet>47</a>    <span class="kw">fn </span>is_reversed(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a> {
@@ -129,7 +129,7 @@
 <a href=#51 id=51 data-nosnippet>51</a>
 <a href=#52 id=52 data-nosnippet>52</a><span class="kw">impl</span>&lt;T, L, P&gt; <a href="../sqrt_tree.rs.html#59-61">ReversibleBucketState</a>&lt;T&gt; <span class="kw">for </span><a href="#13-21">LazyState</a>&lt;L, P, <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;
 <a href=#53 id=53 data-nosnippet>53</a><span class="kw">where
-<a href=#54 id=54 data-nosnippet>54</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a> + <a href="../../algebra/map_monoid.rs.html#36-38">ReversibleMapMonoid</a>,
+<a href=#54 id=54 data-nosnippet>54</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a> + <a href="../../algebra/map_monoid.rs.html#36-38">ReversibleMapMonoid</a>,
 <a href=#55 id=55 data-nosnippet>55</a>    P: <a href="../sqrt_tree.rs.html#389-419">BucketValue</a>&lt;T, Value = L::Key&gt;,
 <a href=#56 id=56 data-nosnippet>56</a>{
 <a href=#57 id=57 data-nosnippet>57</a>    <span class="kw">fn </span>toggle(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
@@ -140,7 +140,7 @@
 <a href=#62 id=62 data-nosnippet>62</a>
 <a href=#63 id=63 data-nosnippet>63</a><span class="kw">impl</span>&lt;T, L, P, O&gt; <a href="../sqrt_tree.rs.html#91-97">Buckets</a>&lt;T, <a href="#13-21">LazyState</a>&lt;L, P, O&gt;&gt;
 <a href=#64 id=64 data-nosnippet>64</a><span class="kw">where
-<a href=#65 id=65 data-nosnippet>65</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#65 id=65 data-nosnippet>65</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#66 id=66 data-nosnippet>66</a>    P: <a href="../sqrt_tree.rs.html#389-419">BucketValue</a>&lt;T, Value = L::Key&gt;,
 <a href=#67 id=67 data-nosnippet>67</a>    O: <a href="../sqrt_tree.rs.html#28-36">BucketOrder</a>,
 <a href=#68 id=68 data-nosnippet>68</a>{
@@ -185,9 +185,9 @@
 <a href=#107 id=107 data-nosnippet>107</a>        }
 <a href=#108 id=108 data-nosnippet>108</a>        <a href="#70">result</a>
 <a href=#109 id=109 data-nosnippet>109</a>    }
-<a href=#110 id=110 data-nosnippet>110</a>    <span class="kw">fn </span>update(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: <a href="../../../../competitive/data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html">Range</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;, act: <a href="../../algebra/lazy_map.rs.html#8">LazyMapAct</a>&lt;L&gt;) {
+<a href=#110 id=110 data-nosnippet>110</a>    <span class="kw">fn </span>update(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: <a href="../../../../competitive/data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html">Range</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;, act: <a href="../../algebra/lazy_map.rs.html#7">LazyMapAct</a>&lt;L&gt;) {
 <a href=#111 id=111 data-nosnippet>111</a>        <a href="https://doc.rust-lang.org/nightly/core/macro.assert.html">assert!</a>(range.start &lt;= range.end);
-<a href=#112 id=112 data-nosnippet>112</a>        <span class="kw">if </span><a href="#110">range</a>.<a href="../../../../competitive/data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html#method.is_empty">is_empty</a>() || L::<a href="../../algebra/lazy_map.rs.html#13-15">is_act_unit</a>(<span class="kw-2">&amp;</span><a href="#110">act</a>) {
+<a href=#112 id=112 data-nosnippet>112</a>        <span class="kw">if </span><a href="#110">range</a>.<a href="../../../../competitive/data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html#method.is_empty">is_empty</a>() || L::<a href="../../algebra/lazy_map.rs.html#14-16">is_act_unit</a>(<span class="kw-2">&amp;</span><a href="#110">act</a>) {
 <a href=#113 id=113 data-nosnippet>113</a>            <span class="kw">return</span>;
 <a href=#114 id=114 data-nosnippet>114</a>        }
 <a href=#115 id=115 data-nosnippet>115</a>        <span class="kw">let </span>(start, index) = <a class="self" href="#110">self</a>.<a href="../sqrt_tree.rs.html#140-158">locate</a>(<a href="#110">range</a>.start);
@@ -261,13 +261,13 @@
 <a href=#183 id=183 data-nosnippet>183</a>/// An `act_agg` returning `None` materializes that bucket; updates can then take O(N).
 <a href=#184 id=184 data-nosnippet>184</a></span><span class="kw">pub struct </span><a href="../../../../competitive/data_structure/sqrt_tree/lazy/struct.SqrtLazyVec.html">SqrtLazyVec</a>&lt;L&gt;
 <a href=#185 id=185 data-nosnippet>185</a><span class="kw">where
-<a href=#186 id=186 data-nosnippet>186</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#186 id=186 data-nosnippet>186</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#187 id=187 data-nosnippet>187</a>{
 <a href=#188 id=188 data-nosnippet>188</a>    inner: <a href="../sqrt_tree.rs.html#91-97">Buckets</a>&lt;L::Key, <a href="#13-21">LazyState</a>&lt;L, <a href="../sqrt_tree.rs.html#420">SequenceValue</a>&gt;&gt;,
 <a href=#189 id=189 data-nosnippet>189</a>}
 <a href=#190 id=190 data-nosnippet>190</a><span class="kw">impl</span>&lt;L&gt; <a href="#184-189">SqrtLazyVec</a>&lt;L&gt;
 <a href=#191 id=191 data-nosnippet>191</a><span class="kw">where
-<a href=#192 id=192 data-nosnippet>192</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#192 id=192 data-nosnippet>192</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#193 id=193 data-nosnippet>193</a>{
 <a href=#194 id=194 data-nosnippet>194</a>    <span class="kw">pub fn </span>new() -&gt; <span class="self">Self </span>{
 <a href=#195 id=195 data-nosnippet>195</a>        <span class="self">Self </span>{
@@ -334,7 +334,7 @@
 <a href=#256 id=256 data-nosnippet>256</a>            .<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.expect">expect</a>(<span class="string">"invalid range"</span>);
 <a href=#257 id=257 data-nosnippet>257</a>        <a class="self" href="#250">self</a>.inner.<a href="#69-109">fold</a>(<a href="#254">range</a>)
 <a href=#258 id=258 data-nosnippet>258</a>    }
-<a href=#259 id=259 data-nosnippet>259</a>    <span class="kw">pub fn </span>update&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R, act: <a href="../../algebra/lazy_map.rs.html#8">LazyMapAct</a>&lt;L&gt;)
+<a href=#259 id=259 data-nosnippet>259</a>    <span class="kw">pub fn </span>update&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R, act: <a href="../../algebra/lazy_map.rs.html#7">LazyMapAct</a>&lt;L&gt;)
 <a href=#260 id=260 data-nosnippet>260</a>    <span class="kw">where
 <a href=#261 id=261 data-nosnippet>261</a>        </span>R: <a href="https://doc.rust-lang.org/nightly/core/ops/range/trait.RangeBounds.html">RangeBounds</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
 <a href=#262 id=262 data-nosnippet>262</a>    {
@@ -346,7 +346,7 @@
 <a href=#268 id=268 data-nosnippet>268</a>}
 <a href=#269 id=269 data-nosnippet>269</a><span class="kw">impl</span>&lt;L&gt; <a href="https://doc.rust-lang.org/nightly/core/default/trait.Default.html">Default</a> <span class="kw">for </span><a href="#184-189">SqrtLazyVec</a>&lt;L&gt;
 <a href=#270 id=270 data-nosnippet>270</a><span class="kw">where
-<a href=#271 id=271 data-nosnippet>271</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#271 id=271 data-nosnippet>271</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#272 id=272 data-nosnippet>272</a>{
 <a href=#273 id=273 data-nosnippet>273</a>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
 <a href=#274 id=274 data-nosnippet>274</a>        <span class="self">Self</span>::<a href="#194-198">new</a>()
@@ -354,7 +354,7 @@
 <a href=#276 id=276 data-nosnippet>276</a>}
 <a href=#277 id=277 data-nosnippet>277</a><span class="kw">impl</span>&lt;L&gt; <a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.FromIterator.html">FromIterator</a>&lt;L::Key&gt; <span class="kw">for </span><a href="#184-189">SqrtLazyVec</a>&lt;L&gt;
 <a href=#278 id=278 data-nosnippet>278</a><span class="kw">where
-<a href=#279 id=279 data-nosnippet>279</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#279 id=279 data-nosnippet>279</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#280 id=280 data-nosnippet>280</a>{
 <a href=#281 id=281 data-nosnippet>281</a>    <span class="kw">fn </span>from_iter&lt;I&gt;(iter: I) -&gt; <span class="self">Self
 <a href=#282 id=282 data-nosnippet>282</a>    </span><span class="kw">where
@@ -368,7 +368,7 @@
 <a href=#290 id=290 data-nosnippet>290</a>}
 <a href=#291 id=291 data-nosnippet>291</a><span class="kw">impl</span>&lt;L&gt; <a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.Extend.html">Extend</a>&lt;L::Key&gt; <span class="kw">for </span><a href="#184-189">SqrtLazyVec</a>&lt;L&gt;
 <a href=#292 id=292 data-nosnippet>292</a><span class="kw">where
-<a href=#293 id=293 data-nosnippet>293</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#293 id=293 data-nosnippet>293</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#294 id=294 data-nosnippet>294</a>{
 <a href=#295 id=295 data-nosnippet>295</a>    <span class="kw">fn </span>extend&lt;I&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, iter: I)
 <a href=#296 id=296 data-nosnippet>296</a>    <span class="kw">where
@@ -385,13 +385,13 @@
 <a href=#307 id=307 data-nosnippet>307</a>/// Aggregation and updates have the same costs and fallback as `SqrtLazyVec`.
 <a href=#308 id=308 data-nosnippet>308</a></span><span class="kw">pub struct </span><a href="../../../../competitive/data_structure/sqrt_tree/lazy/struct.SqrtReversibleLazyVec.html">SqrtReversibleLazyVec</a>&lt;L&gt;
 <a href=#309 id=309 data-nosnippet>309</a><span class="kw">where
-<a href=#310 id=310 data-nosnippet>310</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#310 id=310 data-nosnippet>310</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#311 id=311 data-nosnippet>311</a>{
 <a href=#312 id=312 data-nosnippet>312</a>    inner: <a href="../sqrt_tree.rs.html#91-97">Buckets</a>&lt;L::Key, <a href="#13-21">LazyState</a>&lt;L, <a href="../sqrt_tree.rs.html#420">SequenceValue</a>, <a href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;&gt;,
 <a href=#313 id=313 data-nosnippet>313</a>}
 <a href=#314 id=314 data-nosnippet>314</a><span class="kw">impl</span>&lt;L&gt; <a href="#308-313">SqrtReversibleLazyVec</a>&lt;L&gt;
 <a href=#315 id=315 data-nosnippet>315</a><span class="kw">where
-<a href=#316 id=316 data-nosnippet>316</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#316 id=316 data-nosnippet>316</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#317 id=317 data-nosnippet>317</a>{
 <a href=#318 id=318 data-nosnippet>318</a>    <span class="kw">pub fn </span>new() -&gt; <span class="self">Self </span>{
 <a href=#319 id=319 data-nosnippet>319</a>        <span class="self">Self </span>{
@@ -468,7 +468,7 @@
 <a href=#390 id=390 data-nosnippet>390</a>            .<a href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#method.expect">expect</a>(<span class="string">"invalid range"</span>);
 <a href=#391 id=391 data-nosnippet>391</a>        <a class="self" href="#384">self</a>.inner.<a href="#69-109">fold</a>(<a href="#388">range</a>)
 <a href=#392 id=392 data-nosnippet>392</a>    }
-<a href=#393 id=393 data-nosnippet>393</a>    <span class="kw">pub fn </span>update&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R, act: <a href="../../algebra/lazy_map.rs.html#8">LazyMapAct</a>&lt;L&gt;)
+<a href=#393 id=393 data-nosnippet>393</a>    <span class="kw">pub fn </span>update&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R, act: <a href="../../algebra/lazy_map.rs.html#7">LazyMapAct</a>&lt;L&gt;)
 <a href=#394 id=394 data-nosnippet>394</a>    <span class="kw">where
 <a href=#395 id=395 data-nosnippet>395</a>        </span>R: <a href="https://doc.rust-lang.org/nightly/core/ops/range/trait.RangeBounds.html">RangeBounds</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
 <a href=#396 id=396 data-nosnippet>396</a>    {
@@ -480,7 +480,7 @@
 <a href=#402 id=402 data-nosnippet>402</a>}
 <a href=#403 id=403 data-nosnippet>403</a><span class="kw">impl</span>&lt;L&gt; <a href="https://doc.rust-lang.org/nightly/core/default/trait.Default.html">Default</a> <span class="kw">for </span><a href="#308-313">SqrtReversibleLazyVec</a>&lt;L&gt;
 <a href=#404 id=404 data-nosnippet>404</a><span class="kw">where
-<a href=#405 id=405 data-nosnippet>405</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#405 id=405 data-nosnippet>405</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#406 id=406 data-nosnippet>406</a>{
 <a href=#407 id=407 data-nosnippet>407</a>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
 <a href=#408 id=408 data-nosnippet>408</a>        <span class="self">Self</span>::<a href="#318-322">new</a>()
@@ -488,7 +488,7 @@
 <a href=#410 id=410 data-nosnippet>410</a>}
 <a href=#411 id=411 data-nosnippet>411</a><span class="kw">impl</span>&lt;L&gt; <a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.FromIterator.html">FromIterator</a>&lt;L::Key&gt; <span class="kw">for </span><a href="#308-313">SqrtReversibleLazyVec</a>&lt;L&gt;
 <a href=#412 id=412 data-nosnippet>412</a><span class="kw">where
-<a href=#413 id=413 data-nosnippet>413</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#413 id=413 data-nosnippet>413</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#414 id=414 data-nosnippet>414</a>{
 <a href=#415 id=415 data-nosnippet>415</a>    <span class="kw">fn </span>from_iter&lt;I&gt;(iter: I) -&gt; <span class="self">Self
 <a href=#416 id=416 data-nosnippet>416</a>    </span><span class="kw">where
@@ -502,7 +502,7 @@
 <a href=#424 id=424 data-nosnippet>424</a>}
 <a href=#425 id=425 data-nosnippet>425</a><span class="kw">impl</span>&lt;L&gt; <a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.Extend.html">Extend</a>&lt;L::Key&gt; <span class="kw">for </span><a href="#308-313">SqrtReversibleLazyVec</a>&lt;L&gt;
 <a href=#426 id=426 data-nosnippet>426</a><span class="kw">where
-<a href=#427 id=427 data-nosnippet>427</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#427 id=427 data-nosnippet>427</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#428 id=428 data-nosnippet>428</a>{
 <a href=#429 id=429 data-nosnippet>429</a>    <span class="kw">fn </span>extend&lt;I&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, iter: I)
 <a href=#430 id=430 data-nosnippet>430</a>    <span class="kw">where
@@ -519,14 +519,14 @@
 <a href=#441 id=441 data-nosnippet>441</a>/// Range operations have the same costs and `act_agg` fallback as `SqrtLazyVec`.
 <a href=#442 id=442 data-nosnippet>442</a></span><span class="kw">pub struct </span><a href="../../../../competitive/data_structure/sqrt_tree/lazy/struct.SqrtLazyMap.html">SqrtLazyMap</a>&lt;K, L&gt;
 <a href=#443 id=443 data-nosnippet>443</a><span class="kw">where
-<a href=#444 id=444 data-nosnippet>444</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#444 id=444 data-nosnippet>444</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#445 id=445 data-nosnippet>445</a>{
 <a href=#446 id=446 data-nosnippet>446</a>    inner: <a href="../sqrt_tree.rs.html#91-97">Buckets</a>&lt;(K, L::Key), <a href="#13-21">LazyState</a>&lt;L, <a href="../sqrt_tree.rs.html#430">MapValue</a>&gt;&gt;,
 <a href=#447 id=447 data-nosnippet>447</a>}
 <a href=#448 id=448 data-nosnippet>448</a>
 <a href=#449 id=449 data-nosnippet>449</a><span class="kw">impl</span>&lt;K, L&gt; <a href="#442-447">SqrtLazyMap</a>&lt;K, L&gt;
 <a href=#450 id=450 data-nosnippet>450</a><span class="kw">where
-<a href=#451 id=451 data-nosnippet>451</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#451 id=451 data-nosnippet>451</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#452 id=452 data-nosnippet>452</a>{
 <a href=#453 id=453 data-nosnippet>453</a>    <span class="kw">pub fn </span>new() -&gt; <span class="self">Self </span>{
 <a href=#454 id=454 data-nosnippet>454</a>        <span class="self">Self </span>{
@@ -685,7 +685,7 @@
 <a href=#607 id=607 data-nosnippet>607</a>        <a class="self" href="#599">self</a>.inner.<a href="#69-109">fold</a>(<a href="#606">range</a>)
 <a href=#608 id=608 data-nosnippet>608</a>    }
 <a href=#609 id=609 data-nosnippet>609</a>
-<a href=#610 id=610 data-nosnippet>610</a>    <span class="kw">pub fn </span>update&lt;Q, R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R, act: <a href="../../algebra/lazy_map.rs.html#8">LazyMapAct</a>&lt;L&gt;)
+<a href=#610 id=610 data-nosnippet>610</a>    <span class="kw">pub fn </span>update&lt;Q, R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R, act: <a href="../../algebra/lazy_map.rs.html#7">LazyMapAct</a>&lt;L&gt;)
 <a href=#611 id=611 data-nosnippet>611</a>    <span class="kw">where
 <a href=#612 id=612 data-nosnippet>612</a>        </span>K: <a href="https://doc.rust-lang.org/nightly/core/borrow/trait.Borrow.html">Borrow</a>&lt;Q&gt;,
 <a href=#613 id=613 data-nosnippet>613</a>        Q: <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">Ord</a> + <span class="question-mark">?</span><a href="https://doc.rust-lang.org/nightly/core/marker/trait.Sized.html">Sized</a>,
@@ -699,7 +699,7 @@
 <a href=#621 id=621 data-nosnippet>621</a>
 <a href=#622 id=622 data-nosnippet>622</a><span class="kw">impl</span>&lt;K, L&gt; <a href="https://doc.rust-lang.org/nightly/core/default/trait.Default.html">Default</a> <span class="kw">for </span><a href="#442-447">SqrtLazyMap</a>&lt;K, L&gt;
 <a href=#623 id=623 data-nosnippet>623</a><span class="kw">where
-<a href=#624 id=624 data-nosnippet>624</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#624 id=624 data-nosnippet>624</a>    </span>L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#625 id=625 data-nosnippet>625</a>{
 <a href=#626 id=626 data-nosnippet>626</a>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
 <a href=#627 id=627 data-nosnippet>627</a>        <span class="self">Self</span>::<a href="#453-457">new</a>()
@@ -709,7 +709,7 @@
 <a href=#631 id=631 data-nosnippet>631</a><span class="kw">impl</span>&lt;K, L&gt; <a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.FromIterator.html">FromIterator</a>&lt;(K, L::Key)&gt; <span class="kw">for </span><a href="#442-447">SqrtLazyMap</a>&lt;K, L&gt;
 <a href=#632 id=632 data-nosnippet>632</a><span class="kw">where
 <a href=#633 id=633 data-nosnippet>633</a>    </span>K: <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">Ord</a>,
-<a href=#634 id=634 data-nosnippet>634</a>    L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#634 id=634 data-nosnippet>634</a>    L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#635 id=635 data-nosnippet>635</a>{
 <a href=#636 id=636 data-nosnippet>636</a>    <span class="kw">fn </span>from_iter&lt;I&gt;(iter: I) -&gt; <span class="self">Self
 <a href=#637 id=637 data-nosnippet>637</a>    </span><span class="kw">where
@@ -726,7 +726,7 @@
 <a href=#648 id=648 data-nosnippet>648</a><span class="kw">impl</span>&lt;K, L&gt; <a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.Extend.html">Extend</a>&lt;(K, L::Key)&gt; <span class="kw">for </span><a href="#442-447">SqrtLazyMap</a>&lt;K, L&gt;
 <a href=#649 id=649 data-nosnippet>649</a><span class="kw">where
 <a href=#650 id=650 data-nosnippet>650</a>    </span>K: <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">Ord</a>,
-<a href=#651 id=651 data-nosnippet>651</a>    L: <a href="../../algebra/lazy_map.rs.html#33-35">LazyMapMonoidWithKeyAct</a>,
+<a href=#651 id=651 data-nosnippet>651</a>    L: <a href="../../algebra/lazy_map.rs.html#50-52">LazyMapMonoidWithKeyAct</a>,
 <a href=#652 id=652 data-nosnippet>652</a>{
 <a href=#653 id=653 data-nosnippet>653</a>    <span class="kw">fn </span>extend&lt;I&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, iter: I)
 <a href=#654 id=654 data-nosnippet>654</a>    <span class="kw">where

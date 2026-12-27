@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["adjacent_swap_distance","count_crossings","inversion_count","stable_order"]};

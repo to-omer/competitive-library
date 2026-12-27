@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Unites corresponding vertices of two equal-length ranges in an indexed set. Uses O(n log n) space. Excluding callbacks, q range unions take O((n log n + q) α(n)) time."><title>RangeParallelUnionFind in competitive::data_structure::range_parallel_union_find - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (6f5af70d5 2026-12-25)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Unites corresponding vertices of two equal-length ranges in an indexed set. Uses O(n log n) space. Excluding callbacks, q range unions take O((n log n + q) α(n)) time."><title>RangeParallelUnionFind in competitive::data_structure::range_parallel_union_find - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (087137af9 2026-12-26)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -76,30 +76,31 @@
   });
 </script>
 
-</head><body class="rustdoc struct"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">RangeParallelUnionFind</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Range<wbr>Parallel<wbr>Union<wbr>Find</a></h2><h3><a href="#fields">Fields</a></h3><ul class="block structfield"><li><a href="#structfield.blocks" title="blocks">blocks</a></li><li><a href="#structfield.n" title="n">n</a></li><li><a href="#structfield.periods" title="periods">periods</a></li><li><a href="#structfield.recent" title="recent">recent</a></li><li><a href="#structfield.vertices" title="vertices">vertices</a></li></ul><h3><a href="#implementations">Associated Functions</a></h3><ul class="block method"><li><a href="#method.new" title="new">new</a></li></ul><h3><a href="#implementations">Methods</a></h3><ul class="block method"><li><a href="#method.find_root" title="find_root">find_root</a></li><li><a href="#method.same" title="same">same</a></li><li><a href="#method.unite" title="unite">unite</a></li><li><a href="#method.unite_block" title="unite_block">unite_block</a></li><li><a href="#method.unite_blocks" title="unite_blocks">unite_blocks</a></li></ul><h3><a href="#trait-implementations">Trait Implementations</a></h3><ul class="block trait-implementation"><li><a href="#impl-Clone-for-RangeParallelUnionFind" title="Clone">Clone</a></li><li><a href="#impl-Debug-for-RangeParallelUnionFind" title="Debug">Debug</a></li></ul><h3><a href="#synthetic-implementations">Auto Trait Implementations</a></h3><ul class="block synthetic-implementation"><li><a href="#impl-Forget-for-RangeParallelUnionFind" title="Forget">Forget</a></li><li><a href="#impl-Freeze-for-RangeParallelUnionFind" title="Freeze">Freeze</a></li><li><a href="#impl-Move-for-RangeParallelUnionFind" title="Move">Move</a></li><li><a href="#impl-RefUnwindSafe-for-RangeParallelUnionFind" title="RefUnwindSafe">RefUnwindSafe</a></li><li><a href="#impl-Send-for-RangeParallelUnionFind" title="Send">Send</a></li><li><a href="#impl-Sync-for-RangeParallelUnionFind" title="Sync">Sync</a></li><li><a href="#impl-Unpin-for-RangeParallelUnionFind" title="Unpin">Unpin</a></li><li><a href="#impl-UnsafeUnpin-for-RangeParallelUnionFind" title="UnsafeUnpin">UnsafeUnpin</a></li><li><a href="#impl-UnwindSafe-for-RangeParallelUnionFind" title="UnwindSafe">UnwindSafe</a></li></ul><h3><a href="#blanket-implementations">Blanket Implementations</a></h3><ul class="block blanket-implementation"><li><a href="#impl-Any-for-T" title="Any">Any</a></li><li><a href="#impl-Borrow%3CT%3E-for-T" title="Borrow&#60;T&#62;">Borrow&#60;T&#62;</a></li><li><a href="#impl-BorrowMut%3CT%3E-for-T" title="BorrowMut&#60;T&#62;">BorrowMut&#60;T&#62;</a></li><li><a href="#impl-CloneToUninit-for-T" title="CloneToUninit">CloneToUninit</a></li><li><a href="#impl-From%3CT%3E-for-T" title="From&#60;T&#62;">From&#60;T&#62;</a></li><li><a href="#impl-Into%3CU%3E-for-T" title="Into&#60;U&#62;">Into&#60;U&#62;</a></li><li><a href="#impl-ToArrayVecScalar-for-T" title="ToArrayVecScalar">ToArrayVecScalar</a></li><li><a href="#impl-ToOwned-for-T" title="ToOwned">ToOwned</a></li><li><a href="#impl-TryFrom%3CU%3E-for-T" title="TryFrom&#60;U&#62;">TryFrom&#60;U&#62;</a></li><li><a href="#impl-TryInto%3CU%3E-for-T" title="TryInto&#60;U&#62;">TryInto&#60;U&#62;</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>data_<wbr>structure::<wbr>range_<wbr>parallel_<wbr>union_<wbr>find</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">data_structure</a>::<wbr><a href="index.html">range_parallel_union_find</a></div><h1>Struct <span class="struct">Range<wbr>Parallel<wbr>Union<wbr>Find</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#6-12">Source</a> </span></div><pre class="rust item-decl"><code>pub struct RangeParallelUnionFind {
+</head><body class="rustdoc struct"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">RangeParallelUnionFind</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><section id="rustdoc-toc"><h2 class="location"><a href="#">Range<wbr>Parallel<wbr>Union<wbr>Find</a></h2><h3><a href="#fields">Fields</a></h3><ul class="block structfield"><li><a href="#structfield.blocks" title="blocks">blocks</a></li><li><a href="#structfield.components" title="components">components</a></li><li><a href="#structfield.n" title="n">n</a></li><li><a href="#structfield.periods" title="periods">periods</a></li><li><a href="#structfield.recent" title="recent">recent</a></li><li><a href="#structfield.vertices" title="vertices">vertices</a></li></ul><h3><a href="#implementations">Associated Functions</a></h3><ul class="block method"><li><a href="#method.new" title="new">new</a></li></ul><h3><a href="#implementations">Methods</a></h3><ul class="block method"><li><a href="#method.find_root" title="find_root">find_root</a></li><li><a href="#method.same" title="same">same</a></li><li><a href="#method.uniform" title="uniform">uniform</a></li><li><a href="#method.unite" title="unite">unite</a></li><li><a href="#method.unite_block" title="unite_block">unite_block</a></li><li><a href="#method.unite_blocks" title="unite_blocks">unite_blocks</a></li></ul><h3><a href="#trait-implementations">Trait Implementations</a></h3><ul class="block trait-implementation"><li><a href="#impl-Clone-for-RangeParallelUnionFind" title="Clone">Clone</a></li><li><a href="#impl-Debug-for-RangeParallelUnionFind" title="Debug">Debug</a></li></ul><h3><a href="#synthetic-implementations">Auto Trait Implementations</a></h3><ul class="block synthetic-implementation"><li><a href="#impl-Forget-for-RangeParallelUnionFind" title="Forget">Forget</a></li><li><a href="#impl-Freeze-for-RangeParallelUnionFind" title="Freeze">Freeze</a></li><li><a href="#impl-Move-for-RangeParallelUnionFind" title="Move">Move</a></li><li><a href="#impl-RefUnwindSafe-for-RangeParallelUnionFind" title="RefUnwindSafe">RefUnwindSafe</a></li><li><a href="#impl-Send-for-RangeParallelUnionFind" title="Send">Send</a></li><li><a href="#impl-Sync-for-RangeParallelUnionFind" title="Sync">Sync</a></li><li><a href="#impl-Unpin-for-RangeParallelUnionFind" title="Unpin">Unpin</a></li><li><a href="#impl-UnsafeUnpin-for-RangeParallelUnionFind" title="UnsafeUnpin">UnsafeUnpin</a></li><li><a href="#impl-UnwindSafe-for-RangeParallelUnionFind" title="UnwindSafe">UnwindSafe</a></li></ul><h3><a href="#blanket-implementations">Blanket Implementations</a></h3><ul class="block blanket-implementation"><li><a href="#impl-Any-for-T" title="Any">Any</a></li><li><a href="#impl-Borrow%3CT%3E-for-T" title="Borrow&#60;T&#62;">Borrow&#60;T&#62;</a></li><li><a href="#impl-BorrowMut%3CT%3E-for-T" title="BorrowMut&#60;T&#62;">BorrowMut&#60;T&#62;</a></li><li><a href="#impl-CloneToUninit-for-T" title="CloneToUninit">CloneToUninit</a></li><li><a href="#impl-From%3CT%3E-for-T" title="From&#60;T&#62;">From&#60;T&#62;</a></li><li><a href="#impl-Into%3CU%3E-for-T" title="Into&#60;U&#62;">Into&#60;U&#62;</a></li><li><a href="#impl-ToArrayVecScalar-for-T" title="ToArrayVecScalar">ToArrayVecScalar</a></li><li><a href="#impl-ToOwned-for-T" title="ToOwned">ToOwned</a></li><li><a href="#impl-TryFrom%3CU%3E-for-T" title="TryFrom&#60;U&#62;">TryFrom&#60;U&#62;</a></li><li><a href="#impl-TryInto%3CU%3E-for-T" title="TryInto&#60;U&#62;">TryInto&#60;U&#62;</a></li></ul></section><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>data_<wbr>structure::<wbr>range_<wbr>parallel_<wbr>union_<wbr>find</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">data_structure</a>::<wbr><a href="index.html">range_parallel_union_find</a></div><h1>Struct <span class="struct">Range<wbr>Parallel<wbr>Union<wbr>Find</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#6-13">Source</a> </span></div><pre class="rust item-decl"><code>pub struct RangeParallelUnionFind {
     n: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     vertices: <a class="type" href="../union_find/type.UnionFind.html" title="type competitive::data_structure::union_find::UnionFind">UnionFind</a>,
+    components: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     blocks: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="type" href="../union_find/type.UnionFind.html" title="type competitive::data_structure::union_find::UnionFind">UnionFind</a>&gt;,
     periods: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="struct.PeriodicRange.html" title="struct competitive::data_structure::range_parallel_union_find::PeriodicRange">PeriodicRange</a>&gt;,
     recent: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
 }</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Unites corresponding vertices of two equal-length ranges in an indexed set.
 Uses O(n log n) space. Excluding callbacks, q range unions take O((n log n + q) α(n)) time.</p>
-</div></details><h2 id="fields" class="fields section-header">Fields<a href="#fields" class="anchor">§</a></h2><span id="structfield.n" class="structfield section-header"><a href="#structfield.n" class="anchor field">§</a><code>n: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></code></span><span id="structfield.vertices" class="structfield section-header"><a href="#structfield.vertices" class="anchor field">§</a><code>vertices: <a class="type" href="../union_find/type.UnionFind.html" title="type competitive::data_structure::union_find::UnionFind">UnionFind</a></code></span><span id="structfield.blocks" class="structfield section-header"><a href="#structfield.blocks" class="anchor field">§</a><code>blocks: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="type" href="../union_find/type.UnionFind.html" title="type competitive::data_structure::union_find::UnionFind">UnionFind</a>&gt;</code></span><span id="structfield.periods" class="structfield section-header"><a href="#structfield.periods" class="anchor field">§</a><code>periods: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="struct.PeriodicRange.html" title="struct competitive::data_structure::range_parallel_union_find::PeriodicRange">PeriodicRange</a>&gt;</code></span><span id="structfield.recent" class="structfield section-header"><a href="#structfield.recent" class="anchor field">§</a><code>recent: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></code></span><h2 id="implementations" class="section-header">Implementations<a href="#implementations" class="anchor">§</a></h2><div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-RangeParallelUnionFind" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#21-183">Source</a><a href="#impl-RangeParallelUnionFind" class="anchor">§</a><h3 class="code-header">impl <a class="struct" href="struct.RangeParallelUnionFind.html" title="struct competitive::data_structure::range_parallel_union_find::RangeParallelUnionFind">RangeParallelUnionFind</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.new" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#23-43">Source</a><h4 class="code-header">pub fn <a href="#method.new" class="fn">new</a>(n: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; Self</h4></section></summary><div class="docblock"><p>Creates <code>n</code> singleton components, with <code>n &lt;= i32::MAX</code>.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/library_checker/data_structure/range_parallel_unionfind.rs.html#11&#34;,&#34;line 11&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/range_parallel_unionfind.rs (<a href="../../../src/library_checker/data_structure/range_parallel_unionfind.rs.html#11">line 11</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>8</span><span class="kw">pub fn </span>range_parallel_unionfind(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>9</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>10</span>    <span class="macro">sc!</span>(n, q, <span class="kw-2">mut </span>sums: [M; n]);
-<span data-nosnippet>11</span>    <span class="kw">let </span><span class="kw-2">mut </span>uf = <span class="highlight focus">RangeParallelUnionFind::new</span>(n);
-<span data-nosnippet>12</span>    <span class="kw">let </span><span class="kw-2">mut </span>answer = M::zero();
-<span data-nosnippet>13</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>14</span>        <span class="macro">sc!</span>(k: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;, a: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;, b: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;);
-<span data-nosnippet>15</span>        uf.unite(a, b, k, |to, from| {
-<span data-nosnippet>16</span>            <span class="kw">let </span>absorbed = sums[from];
-<span data-nosnippet>17</span>            answer += sums[to] * absorbed;
-<span data-nosnippet>18</span>            sums[to] += absorbed;
-<span data-nosnippet>19</span>        });
-<span data-nosnippet>20</span>        <span class="macro">pp!</span>(answer);
-<span data-nosnippet>21</span>    }
-<span data-nosnippet>22</span>}</code></pre></div></div></div></details><section id="method.find_root" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#45-47">Source</a><h4 class="code-header">pub fn <a href="#method.find_root" class="fn">find_root</a>(&amp;mut self, x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section><section id="method.same" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#49-51">Source</a><h4 class="code-header">pub fn <a href="#method.same" class="fn">same</a>(&amp;mut self, x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, y: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.unite" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#55-130">Source</a><h4 class="code-header">pub fn <a href="#method.unite" class="fn">unite</a>(
+</div></details><h2 id="fields" class="fields section-header">Fields<a href="#fields" class="anchor">§</a></h2><span id="structfield.n" class="structfield section-header"><a href="#structfield.n" class="anchor field">§</a><code>n: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></code></span><span id="structfield.vertices" class="structfield section-header"><a href="#structfield.vertices" class="anchor field">§</a><code>vertices: <a class="type" href="../union_find/type.UnionFind.html" title="type competitive::data_structure::union_find::UnionFind">UnionFind</a></code></span><span id="structfield.components" class="structfield section-header"><a href="#structfield.components" class="anchor field">§</a><code>components: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></code></span><span id="structfield.blocks" class="structfield section-header"><a href="#structfield.blocks" class="anchor field">§</a><code>blocks: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="type" href="../union_find/type.UnionFind.html" title="type competitive::data_structure::union_find::UnionFind">UnionFind</a>&gt;</code></span><span id="structfield.periods" class="structfield section-header"><a href="#structfield.periods" class="anchor field">§</a><code>periods: <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="struct.PeriodicRange.html" title="struct competitive::data_structure::range_parallel_union_find::PeriodicRange">PeriodicRange</a>&gt;</code></span><span id="structfield.recent" class="structfield section-header"><a href="#structfield.recent" class="anchor field">§</a><code>recent: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></code></span><h2 id="implementations" class="section-header">Implementations<a href="#implementations" class="anchor">§</a></h2><div id="implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-RangeParallelUnionFind" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#22-215">Source</a><a href="#impl-RangeParallelUnionFind" class="anchor">§</a><h3 class="code-header">impl <a class="struct" href="struct.RangeParallelUnionFind.html" title="struct competitive::data_structure::range_parallel_union_find::RangeParallelUnionFind">RangeParallelUnionFind</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.new" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#24-45">Source</a><h4 class="code-header">pub fn <a href="#method.new" class="fn">new</a>(n: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; Self</h4></section></summary><div class="docblock"><p>Creates <code>n</code> singleton components, with <code>n &lt;= i32::MAX</code>.</p>
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/library_checker/data_structure/range_parallel_unionfind.rs.html#15&#34;,&#34;line 15&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/range_parallel_unionfind.rs (<a href="../../../src/library_checker/data_structure/range_parallel_unionfind.rs.html#15">line 15</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>12</span><span class="kw">pub fn </span>range_parallel_unionfind(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>13</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>14</span>    <span class="macro">sc!</span>(n, q, <span class="kw-2">mut </span>sums: [M; n]);
+<span data-nosnippet>15</span>    <span class="kw">let </span><span class="kw-2">mut </span>uf = <span class="highlight focus">RangeParallelUnionFind::new</span>(n);
+<span data-nosnippet>16</span>    <span class="kw">let </span><span class="kw-2">mut </span>answer = M::zero();
+<span data-nosnippet>17</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>18</span>        <span class="macro">sc!</span>(k: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;, a: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;, b: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;);
+<span data-nosnippet>19</span>        uf.unite(a, b, k, |to, from| {
+<span data-nosnippet>20</span>            <span class="kw">let </span>absorbed = sums[from];
+<span data-nosnippet>21</span>            answer += sums[to] * absorbed;
+<span data-nosnippet>22</span>            sums[to] += absorbed;
+<span data-nosnippet>23</span>        });
+<span data-nosnippet>24</span>        <span class="macro">pp!</span>(answer);
+<span data-nosnippet>25</span>    }
+<span data-nosnippet>26</span>}</code></pre></div></div></div></details><section id="method.find_root" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#47-49">Source</a><h4 class="code-header">pub fn <a href="#method.find_root" class="fn">find_root</a>(&amp;mut self, x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section><section id="method.same" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#51-53">Source</a><h4 class="code-header">pub fn <a href="#method.same" class="fn">same</a>(&amp;mut self, x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, y: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.unite" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#57-139">Source</a><h4 class="code-header">pub fn <a href="#method.unite" class="fn">unite</a>(
     &amp;mut self,
     a: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     b: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
@@ -107,235 +108,332 @@ Uses O(n log n) space. Excluding callbacks, q range unions take O((n log n + q) 
     merge: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>),
 )</h4></section></summary><div class="docblock"><p>Unites <code>a+i</code> with <code>b+i</code> for <code>0 &lt;= i &lt; len</code>, in increasing offset order.
 Calls <code>merge(surviving_root, absorbed_root)</code> once per successful vertex union.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[7,11],&#34;../../../src/library_checker/data_structure/range_parallel_unionfind.rs.html#15-19&#34;,&#34;lines 15-19&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/range_parallel_unionfind.rs (<a href="../../../src/library_checker/data_structure/range_parallel_unionfind.rs.html#15-19">lines 15-19</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>8</span><span class="kw">pub fn </span>range_parallel_unionfind(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
-<span data-nosnippet>9</span>    <span class="macro">prepare_io!</span>(reader, writer);
-<span data-nosnippet>10</span>    <span class="macro">sc!</span>(n, q, <span class="kw-2">mut </span>sums: [M; n]);
-<span data-nosnippet>11</span>    <span class="kw">let </span><span class="kw-2">mut </span>uf = RangeParallelUnionFind::new(n);
-<span data-nosnippet>12</span>    <span class="kw">let </span><span class="kw-2">mut </span>answer = M::zero();
-<span data-nosnippet>13</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
-<span data-nosnippet>14</span>        <span class="macro">sc!</span>(k: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;, a: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;, b: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;);
-<span data-nosnippet>15</span>        uf.<span class="highlight focus">unite</span>(a, b, k, |to, from| {
-<span data-nosnippet>16</span>            <span class="kw">let </span>absorbed = sums[from];
-<span data-nosnippet>17</span>            answer += sums[to] * absorbed;
-<span data-nosnippet>18</span>            sums[to] += absorbed;
-<span data-nosnippet>19</span>        });
-<span data-nosnippet>20</span>        <span class="macro">pp!</span>(answer);
-<span data-nosnippet>21</span>    }
-<span data-nosnippet>22</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.unite_blocks" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#132-150">Source</a><h4 class="code-header">fn <a href="#method.unite_blocks" class="fn">unite_blocks</a>(
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[7,11],&#34;../../../src/library_checker/data_structure/range_parallel_unionfind.rs.html#19-23&#34;,&#34;lines 19-23&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/range_parallel_unionfind.rs (<a href="../../../src/library_checker/data_structure/range_parallel_unionfind.rs.html#19-23">lines 19-23</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>12</span><span class="kw">pub fn </span>range_parallel_unionfind(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>13</span>    <span class="macro">prepare_io!</span>(reader, writer);
+<span data-nosnippet>14</span>    <span class="macro">sc!</span>(n, q, <span class="kw-2">mut </span>sums: [M; n]);
+<span data-nosnippet>15</span>    <span class="kw">let </span><span class="kw-2">mut </span>uf = RangeParallelUnionFind::new(n);
+<span data-nosnippet>16</span>    <span class="kw">let </span><span class="kw-2">mut </span>answer = M::zero();
+<span data-nosnippet>17</span>    <span class="kw">for _ in </span><span class="number">0</span>..q {
+<span data-nosnippet>18</span>        <span class="macro">sc!</span>(k: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;, a: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;, b: BoundedInt&lt;usize, <span class="number">500_000</span>&gt;);
+<span data-nosnippet>19</span>        uf.<span class="highlight focus">unite</span>(a, b, k, |to, from| {
+<span data-nosnippet>20</span>            <span class="kw">let </span>absorbed = sums[from];
+<span data-nosnippet>21</span>            answer += sums[to] * absorbed;
+<span data-nosnippet>22</span>            sums[to] += absorbed;
+<span data-nosnippet>23</span>        });
+<span data-nosnippet>24</span>        <span class="macro">pp!</span>(answer);
+<span data-nosnippet>25</span>    }
+<span data-nosnippet>26</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.unite_blocks" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#141-159">Source</a><h4 class="code-header">fn <a href="#method.unite_blocks" class="fn">unite_blocks</a>(
     &amp;mut self,
     a: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     b: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     len: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     merge: &amp;mut impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>),
-)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[43,43],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#98&#34;,&#34;line 98&#34;],[[44,44],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#99&#34;,&#34;line 99&#34;],[[46,46],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#101&#34;,&#34;line 101&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/range_parallel_union_find.rs (<a href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#98">line 98</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>55</span>    <span class="kw">pub fn </span>unite(<span class="kw-2">&amp;mut </span><span class="self">self</span>, a: usize, b: usize, len: usize, <span class="kw-2">mut </span>merge: <span class="kw">impl </span>FnMut(usize, usize)) {
-<span data-nosnippet>56</span>        <span class="kw">let </span>(first, second) = (a.min(b), a.max(b));
-<span data-nosnippet>57</span>        <span class="macro">assert!</span>(len &lt;= <span class="self">self</span>.n &amp;&amp; second &lt;= <span class="self">self</span>.n - len);
-<span data-nosnippet>58</span>        <span class="kw">if </span>len == <span class="number">0 </span>|| a == b {
-<span data-nosnippet>59</span>            <span class="kw">return</span>;
-<span data-nosnippet>60</span>        }
-<span data-nosnippet>61</span>        <span class="kw">if </span>len &lt; <span class="number">4 </span>{
-<span data-nosnippet>62</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..len {
-<span data-nosnippet>63</span>                <span class="self">self</span>.unite_block(a + i, b + i, <span class="number">0</span>, <span class="kw-2">&amp;mut </span>merge);
-<span data-nosnippet>64</span>            }
-<span data-nosnippet>65</span>            <span class="kw">return</span>;
-<span data-nosnippet>66</span>        }
-<span data-nosnippet>67</span>        <span class="kw">let </span>distance = second - first;
-<span data-nosnippet>68</span>        <span class="kw">let </span>end = second + len;
-<span data-nosnippet>69</span>        <span class="kw">let </span>recent = <span class="self">self</span>.periods[<span class="self">self</span>.recent];
-<span data-nosnippet>70</span>        <span class="kw">if </span>first &gt;= recent.start &amp;&amp; end &lt;= recent.end &amp;&amp; distance.is_multiple_of(recent.period) {
-<span data-nosnippet>71</span>            <span class="kw">return</span>;
-<span data-nosnippet>72</span>        }
-<span data-nosnippet>73</span>
-<span data-nosnippet>74</span>        <span class="comment">// The enclosing dyadic interval has width at least eight, so its midpoint is divisible by four.
-<span data-nosnippet>75</span>        </span><span class="kw">let </span>shift = (first ^ (end - <span class="number">1</span>)).ilog2();
-<span data-nosnippet>76</span>        <span class="kw">let </span>half = <span class="number">1usize </span>&lt;&lt; shift;
-<span data-nosnippet>77</span>        <span class="kw">let </span>mid = (end - <span class="number">1</span>) &gt;&gt; shift &lt;&lt; shift;
-<span data-nosnippet>78</span>        <span class="kw">let </span>left = mid - half;
-<span data-nosnippet>79</span>        <span class="kw">let </span>right = (mid + half).min(<span class="self">self</span>.n);
-<span data-nosnippet>80</span>        <span class="kw">let </span>slot = mid / <span class="number">4</span>;
-<span data-nosnippet>81</span>        <span class="kw">let </span><span class="kw-2">mut </span>range = <span class="self">self</span>.periods[slot];
-<span data-nosnippet>82</span>        <span class="kw">let </span>remainder = distance % range.period;
-<span data-nosnippet>83</span>        <span class="kw">let </span>aligned = remainder == <span class="number">0</span>;
-<span data-nosnippet>84</span>
-<span data-nosnippet>85</span>        <span class="comment">// Inside the certified interval each vertex is connected to its period-shifted copy.
-<span data-nosnippet>86</span>        </span><span class="kw">let </span>prefix = range.start.saturating_sub(first).min(len);
-<span data-nosnippet>87</span>        <span class="kw">let </span>suffix = range.end.saturating_sub(second).min(len);
-<span data-nosnippet>88</span>        <span class="kw">if </span>aligned &amp;&amp; prefix == <span class="number">0 </span>&amp;&amp; suffix == len {
-<span data-nosnippet>89</span>            <span class="self">self</span>.recent = slot;
-<span data-nosnippet>90</span>            <span class="kw">return</span>;
-<span data-nosnippet>91</span>        }
-<span data-nosnippet>92</span>        <span class="kw">if </span>prefix &lt; suffix {
-<span data-nosnippet>93</span>            <span class="kw">let </span>residues = <span class="kw">if </span>aligned {
-<span data-nosnippet>94</span>                <span class="number">0
-<span data-nosnippet>95</span>            </span>} <span class="kw">else </span>{
-<span data-nosnippet>96</span>                range.period.min(suffix - prefix)
-<span data-nosnippet>97</span>            };
-<span data-nosnippet>98</span>            <span class="self">self</span>.<span class="highlight focus">unite_blocks</span>(a, b, prefix + residues, <span class="kw-2">&amp;mut </span>merge);
-<span data-nosnippet>99</span>            <span class="self">self</span>.<span class="highlight">unite_blocks</span>(a + suffix, b + suffix, len - suffix, <span class="kw-2">&amp;mut </span>merge);
-<span data-nosnippet>100</span>        } <span class="kw">else </span>{
-<span data-nosnippet>101</span>            <span class="self">self</span>.<span class="highlight">unite_blocks</span>(a, b, len, <span class="kw-2">&amp;mut </span>merge);
-<span data-nosnippet>102</span>        }
-<span data-nosnippet>103</span>        <span class="comment">// A full cycle of residue pairs in the overlap identifies residues modulo the gcd.
-<span data-nosnippet>104</span>        </span><span class="kw">let </span>overlap = range.end.min(end) - range.start.max(first);
-<span data-nosnippet>105</span>        <span class="kw">if </span>overlap &gt;= distance &amp;&amp; (aligned || overlap - distance &gt;= range.period) {
-<span data-nosnippet>106</span>            <span class="kw">if </span>!aligned {
-<span data-nosnippet>107</span>                range.period = gcd(range.period <span class="kw">as </span>u64, remainder <span class="kw">as </span>u64) <span class="kw">as </span>usize;
-<span data-nosnippet>108</span>            }
-<span data-nosnippet>109</span>            range.start = range.start.min(first);
-<span data-nosnippet>110</span>            range.end = range.end.max(end);
-<span data-nosnippet>111</span>        } <span class="kw">else if </span>first &lt;= range.start &amp;&amp; range.end &lt;= end &amp;&amp; distance &lt;= len {
-<span data-nosnippet>112</span>            range = PeriodicRange {
-<span data-nosnippet>113</span>                start: first,
-<span data-nosnippet>114</span>                end,
-<span data-nosnippet>115</span>                period: distance,
-<span data-nosnippet>116</span>            };
-<span data-nosnippet>117</span>        }
-<span data-nosnippet>118</span>        <span class="kw">while </span>range.start &gt; left
-<span data-nosnippet>119</span>            &amp;&amp; <span class="self">self
-<span data-nosnippet>120</span>                </span>.vertices
-<span data-nosnippet>121</span>                .same(range.start - <span class="number">1</span>, range.start - <span class="number">1 </span>+ range.period)
-<span data-nosnippet>122</span>        {
-<span data-nosnippet>123</span>            range.start -= <span class="number">1</span>;
-<span data-nosnippet>124</span>        }
-<span data-nosnippet>125</span>        <span class="kw">while </span>range.end &lt; right &amp;&amp; <span class="self">self</span>.vertices.same(range.end - range.period, range.end) {
-<span data-nosnippet>126</span>            range.end += <span class="number">1</span>;
-<span data-nosnippet>127</span>        }
-<span data-nosnippet>128</span>        <span class="self">self</span>.periods[slot] = range;
-<span data-nosnippet>129</span>        <span class="self">self</span>.recent = slot;
-<span data-nosnippet>130</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.unite_block" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#152-182">Source</a><h4 class="code-header">fn <a href="#method.unite_block" class="fn">unite_block</a>(
+)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[50,50],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#107&#34;,&#34;line 107&#34;],[[51,51],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#108&#34;,&#34;line 108&#34;],[[53,53],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#110&#34;,&#34;line 110&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/range_parallel_union_find.rs (<a href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#107">line 107</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>57</span>    <span class="kw">pub fn </span>unite(<span class="kw-2">&amp;mut </span><span class="self">self</span>, a: usize, b: usize, len: usize, <span class="kw-2">mut </span>merge: <span class="kw">impl </span>FnMut(usize, usize)) {
+<span data-nosnippet>58</span>        <span class="kw">let </span>(first, second) = (a.min(b), a.max(b));
+<span data-nosnippet>59</span>        <span class="macro">assert!</span>(len &lt;= <span class="self">self</span>.n &amp;&amp; second &lt;= <span class="self">self</span>.n - len);
+<span data-nosnippet>60</span>        <span class="kw">if </span><span class="self">self</span>.components &lt;= <span class="number">1 </span>|| len == <span class="number">0 </span>|| a == b {
+<span data-nosnippet>61</span>            <span class="kw">return</span>;
+<span data-nosnippet>62</span>        }
+<span data-nosnippet>63</span>        <span class="kw">if </span>len &lt; <span class="number">4 </span>{
+<span data-nosnippet>64</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..len {
+<span data-nosnippet>65</span>                <span class="self">self</span>.unite_block(a + i, b + i, <span class="number">0</span>, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>66</span>            }
+<span data-nosnippet>67</span>            <span class="kw">return</span>;
+<span data-nosnippet>68</span>        }
+<span data-nosnippet>69</span>        <span class="kw">let </span>distance = second - first;
+<span data-nosnippet>70</span>        <span class="kw">let </span>end = second + len;
+<span data-nosnippet>71</span>        <span class="kw">let </span>recent = <span class="self">self</span>.periods[<span class="self">self</span>.recent];
+<span data-nosnippet>72</span>        <span class="kw">if </span>first &gt;= recent.start &amp;&amp; end &lt;= recent.end &amp;&amp; distance.is_multiple_of(recent.period) {
+<span data-nosnippet>73</span>            <span class="kw">return</span>;
+<span data-nosnippet>74</span>        }
+<span data-nosnippet>75</span>        <span class="kw">if </span>distance &gt;= len
+<span data-nosnippet>76</span>            &amp;&amp; <span class="self">self</span>.uniform(first, len)
+<span data-nosnippet>77</span>            &amp;&amp; <span class="self">self</span>.uniform(second, len)
+<span data-nosnippet>78</span>            &amp;&amp; <span class="self">self</span>.vertices.same(first, second)
+<span data-nosnippet>79</span>        {
+<span data-nosnippet>80</span>            <span class="kw">return</span>;
+<span data-nosnippet>81</span>        }
+<span data-nosnippet>82</span>
+<span data-nosnippet>83</span>        <span class="comment">// The enclosing dyadic interval has width at least eight, so its midpoint is divisible by four.
+<span data-nosnippet>84</span>        </span><span class="kw">let </span>shift = (first ^ (end - <span class="number">1</span>)).ilog2();
+<span data-nosnippet>85</span>        <span class="kw">let </span>half = <span class="number">1usize </span>&lt;&lt; shift;
+<span data-nosnippet>86</span>        <span class="kw">let </span>mid = (end - <span class="number">1</span>) &gt;&gt; shift &lt;&lt; shift;
+<span data-nosnippet>87</span>        <span class="kw">let </span>left = mid - half;
+<span data-nosnippet>88</span>        <span class="kw">let </span>right = (mid + half).min(<span class="self">self</span>.n);
+<span data-nosnippet>89</span>        <span class="kw">let </span>slot = mid / <span class="number">4</span>;
+<span data-nosnippet>90</span>        <span class="kw">let </span><span class="kw-2">mut </span>range = <span class="self">self</span>.periods[slot];
+<span data-nosnippet>91</span>        <span class="kw">let </span>remainder = distance % range.period;
+<span data-nosnippet>92</span>        <span class="kw">let </span>aligned = remainder == <span class="number">0</span>;
+<span data-nosnippet>93</span>
+<span data-nosnippet>94</span>        <span class="comment">// Inside the certified interval each vertex is connected to its period-shifted copy.
+<span data-nosnippet>95</span>        </span><span class="kw">let </span>prefix = range.start.saturating_sub(first).min(len);
+<span data-nosnippet>96</span>        <span class="kw">let </span>suffix = range.end.saturating_sub(second).min(len);
+<span data-nosnippet>97</span>        <span class="kw">if </span>aligned &amp;&amp; prefix == <span class="number">0 </span>&amp;&amp; suffix == len {
+<span data-nosnippet>98</span>            <span class="self">self</span>.recent = slot;
+<span data-nosnippet>99</span>            <span class="kw">return</span>;
+<span data-nosnippet>100</span>        }
+<span data-nosnippet>101</span>        <span class="kw">if </span>prefix &lt; suffix {
+<span data-nosnippet>102</span>            <span class="kw">let </span>residues = <span class="kw">if </span>aligned {
+<span data-nosnippet>103</span>                <span class="number">0
+<span data-nosnippet>104</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>105</span>                range.period.min(suffix - prefix)
+<span data-nosnippet>106</span>            };
+<span data-nosnippet>107</span>            <span class="self">self</span>.<span class="highlight focus">unite_blocks</span>(a, b, prefix + residues, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>108</span>            <span class="self">self</span>.<span class="highlight">unite_blocks</span>(a + suffix, b + suffix, len - suffix, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>109</span>        } <span class="kw">else </span>{
+<span data-nosnippet>110</span>            <span class="self">self</span>.<span class="highlight">unite_blocks</span>(a, b, len, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>111</span>        }
+<span data-nosnippet>112</span>        <span class="comment">// A full cycle of residue pairs in the overlap identifies residues modulo the gcd.
+<span data-nosnippet>113</span>        </span><span class="kw">let </span>overlap = range.end.min(end) - range.start.max(first);
+<span data-nosnippet>114</span>        <span class="kw">if </span>overlap &gt;= distance &amp;&amp; (aligned || overlap - distance &gt;= range.period) {
+<span data-nosnippet>115</span>            <span class="kw">if </span>!aligned {
+<span data-nosnippet>116</span>                range.period = gcd(range.period <span class="kw">as </span>u64, remainder <span class="kw">as </span>u64) <span class="kw">as </span>usize;
+<span data-nosnippet>117</span>            }
+<span data-nosnippet>118</span>            range.start = range.start.min(first);
+<span data-nosnippet>119</span>            range.end = range.end.max(end);
+<span data-nosnippet>120</span>        } <span class="kw">else if </span>first &lt;= range.start &amp;&amp; range.end &lt;= end &amp;&amp; distance &lt;= len {
+<span data-nosnippet>121</span>            range = PeriodicRange {
+<span data-nosnippet>122</span>                start: first,
+<span data-nosnippet>123</span>                end,
+<span data-nosnippet>124</span>                period: distance,
+<span data-nosnippet>125</span>            };
+<span data-nosnippet>126</span>        }
+<span data-nosnippet>127</span>        <span class="kw">while </span>range.start &gt; left
+<span data-nosnippet>128</span>            &amp;&amp; <span class="self">self
+<span data-nosnippet>129</span>                </span>.vertices
+<span data-nosnippet>130</span>                .same(range.start - <span class="number">1</span>, range.start - <span class="number">1 </span>+ range.period)
+<span data-nosnippet>131</span>        {
+<span data-nosnippet>132</span>            range.start -= <span class="number">1</span>;
+<span data-nosnippet>133</span>        }
+<span data-nosnippet>134</span>        <span class="kw">while </span>range.end &lt; right &amp;&amp; <span class="self">self</span>.vertices.same(range.end - range.period, range.end) {
+<span data-nosnippet>135</span>            range.end += <span class="number">1</span>;
+<span data-nosnippet>136</span>        }
+<span data-nosnippet>137</span>        <span class="self">self</span>.periods[slot] = range;
+<span data-nosnippet>138</span>        <span class="self">self</span>.recent = slot;
+<span data-nosnippet>139</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.unite_block" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#161-192">Source</a><h4 class="code-header">fn <a href="#method.unite_block" class="fn">unite_block</a>(
     &amp;mut self,
     a: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     b: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     shift: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
     merge: &amp;mut impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>),
-)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#63&#34;,&#34;line 63&#34;],[[91,91],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#146&#34;,&#34;line 146&#34;],[[94,94],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#149&#34;,&#34;line 149&#34;],[[122,122],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#177&#34;,&#34;line 177&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/range_parallel_union_find.rs (<a href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#63">line 63</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>55</span>    <span class="kw">pub fn </span>unite(<span class="kw-2">&amp;mut </span><span class="self">self</span>, a: usize, b: usize, len: usize, <span class="kw-2">mut </span>merge: <span class="kw">impl </span>FnMut(usize, usize)) {
-<span data-nosnippet>56</span>        <span class="kw">let </span>(first, second) = (a.min(b), a.max(b));
-<span data-nosnippet>57</span>        <span class="macro">assert!</span>(len &lt;= <span class="self">self</span>.n &amp;&amp; second &lt;= <span class="self">self</span>.n - len);
-<span data-nosnippet>58</span>        <span class="kw">if </span>len == <span class="number">0 </span>|| a == b {
-<span data-nosnippet>59</span>            <span class="kw">return</span>;
-<span data-nosnippet>60</span>        }
-<span data-nosnippet>61</span>        <span class="kw">if </span>len &lt; <span class="number">4 </span>{
-<span data-nosnippet>62</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..len {
-<span data-nosnippet>63</span>                <span class="self">self</span>.<span class="highlight focus">unite_block</span>(a + i, b + i, <span class="number">0</span>, <span class="kw-2">&amp;mut </span>merge);
-<span data-nosnippet>64</span>            }
-<span data-nosnippet>65</span>            <span class="kw">return</span>;
-<span data-nosnippet>66</span>        }
-<span data-nosnippet>67</span>        <span class="kw">let </span>distance = second - first;
-<span data-nosnippet>68</span>        <span class="kw">let </span>end = second + len;
-<span data-nosnippet>69</span>        <span class="kw">let </span>recent = <span class="self">self</span>.periods[<span class="self">self</span>.recent];
-<span data-nosnippet>70</span>        <span class="kw">if </span>first &gt;= recent.start &amp;&amp; end &lt;= recent.end &amp;&amp; distance.is_multiple_of(recent.period) {
-<span data-nosnippet>71</span>            <span class="kw">return</span>;
-<span data-nosnippet>72</span>        }
-<span data-nosnippet>73</span>
-<span data-nosnippet>74</span>        <span class="comment">// The enclosing dyadic interval has width at least eight, so its midpoint is divisible by four.
-<span data-nosnippet>75</span>        </span><span class="kw">let </span>shift = (first ^ (end - <span class="number">1</span>)).ilog2();
-<span data-nosnippet>76</span>        <span class="kw">let </span>half = <span class="number">1usize </span>&lt;&lt; shift;
-<span data-nosnippet>77</span>        <span class="kw">let </span>mid = (end - <span class="number">1</span>) &gt;&gt; shift &lt;&lt; shift;
-<span data-nosnippet>78</span>        <span class="kw">let </span>left = mid - half;
-<span data-nosnippet>79</span>        <span class="kw">let </span>right = (mid + half).min(<span class="self">self</span>.n);
-<span data-nosnippet>80</span>        <span class="kw">let </span>slot = mid / <span class="number">4</span>;
-<span data-nosnippet>81</span>        <span class="kw">let </span><span class="kw-2">mut </span>range = <span class="self">self</span>.periods[slot];
-<span data-nosnippet>82</span>        <span class="kw">let </span>remainder = distance % range.period;
-<span data-nosnippet>83</span>        <span class="kw">let </span>aligned = remainder == <span class="number">0</span>;
-<span data-nosnippet>84</span>
-<span data-nosnippet>85</span>        <span class="comment">// Inside the certified interval each vertex is connected to its period-shifted copy.
-<span data-nosnippet>86</span>        </span><span class="kw">let </span>prefix = range.start.saturating_sub(first).min(len);
-<span data-nosnippet>87</span>        <span class="kw">let </span>suffix = range.end.saturating_sub(second).min(len);
-<span data-nosnippet>88</span>        <span class="kw">if </span>aligned &amp;&amp; prefix == <span class="number">0 </span>&amp;&amp; suffix == len {
-<span data-nosnippet>89</span>            <span class="self">self</span>.recent = slot;
-<span data-nosnippet>90</span>            <span class="kw">return</span>;
-<span data-nosnippet>91</span>        }
-<span data-nosnippet>92</span>        <span class="kw">if </span>prefix &lt; suffix {
-<span data-nosnippet>93</span>            <span class="kw">let </span>residues = <span class="kw">if </span>aligned {
-<span data-nosnippet>94</span>                <span class="number">0
-<span data-nosnippet>95</span>            </span>} <span class="kw">else </span>{
-<span data-nosnippet>96</span>                range.period.min(suffix - prefix)
-<span data-nosnippet>97</span>            };
-<span data-nosnippet>98</span>            <span class="self">self</span>.unite_blocks(a, b, prefix + residues, <span class="kw-2">&amp;mut </span>merge);
-<span data-nosnippet>99</span>            <span class="self">self</span>.unite_blocks(a + suffix, b + suffix, len - suffix, <span class="kw-2">&amp;mut </span>merge);
-<span data-nosnippet>100</span>        } <span class="kw">else </span>{
-<span data-nosnippet>101</span>            <span class="self">self</span>.unite_blocks(a, b, len, <span class="kw-2">&amp;mut </span>merge);
-<span data-nosnippet>102</span>        }
-<span data-nosnippet>103</span>        <span class="comment">// A full cycle of residue pairs in the overlap identifies residues modulo the gcd.
-<span data-nosnippet>104</span>        </span><span class="kw">let </span>overlap = range.end.min(end) - range.start.max(first);
-<span data-nosnippet>105</span>        <span class="kw">if </span>overlap &gt;= distance &amp;&amp; (aligned || overlap - distance &gt;= range.period) {
-<span data-nosnippet>106</span>            <span class="kw">if </span>!aligned {
-<span data-nosnippet>107</span>                range.period = gcd(range.period <span class="kw">as </span>u64, remainder <span class="kw">as </span>u64) <span class="kw">as </span>usize;
-<span data-nosnippet>108</span>            }
-<span data-nosnippet>109</span>            range.start = range.start.min(first);
-<span data-nosnippet>110</span>            range.end = range.end.max(end);
-<span data-nosnippet>111</span>        } <span class="kw">else if </span>first &lt;= range.start &amp;&amp; range.end &lt;= end &amp;&amp; distance &lt;= len {
-<span data-nosnippet>112</span>            range = PeriodicRange {
-<span data-nosnippet>113</span>                start: first,
-<span data-nosnippet>114</span>                end,
-<span data-nosnippet>115</span>                period: distance,
-<span data-nosnippet>116</span>            };
-<span data-nosnippet>117</span>        }
-<span data-nosnippet>118</span>        <span class="kw">while </span>range.start &gt; left
-<span data-nosnippet>119</span>            &amp;&amp; <span class="self">self
-<span data-nosnippet>120</span>                </span>.vertices
-<span data-nosnippet>121</span>                .same(range.start - <span class="number">1</span>, range.start - <span class="number">1 </span>+ range.period)
-<span data-nosnippet>122</span>        {
-<span data-nosnippet>123</span>            range.start -= <span class="number">1</span>;
-<span data-nosnippet>124</span>        }
-<span data-nosnippet>125</span>        <span class="kw">while </span>range.end &lt; right &amp;&amp; <span class="self">self</span>.vertices.same(range.end - range.period, range.end) {
-<span data-nosnippet>126</span>            range.end += <span class="number">1</span>;
-<span data-nosnippet>127</span>        }
-<span data-nosnippet>128</span>        <span class="self">self</span>.periods[slot] = range;
-<span data-nosnippet>129</span>        <span class="self">self</span>.recent = slot;
-<span data-nosnippet>130</span>    }
-<span data-nosnippet>131</span>
-<span data-nosnippet>132</span>    <span class="kw">fn </span>unite_blocks(
-<span data-nosnippet>133</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
-<span data-nosnippet>134</span>        a: usize,
-<span data-nosnippet>135</span>        b: usize,
-<span data-nosnippet>136</span>        len: usize,
-<span data-nosnippet>137</span>        merge: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>FnMut(usize, usize),
-<span data-nosnippet>138</span>    ) {
-<span data-nosnippet>139</span>        <span class="kw">if </span>len == <span class="number">0 </span>{
-<span data-nosnippet>140</span>            <span class="kw">return</span>;
-<span data-nosnippet>141</span>        }
-<span data-nosnippet>142</span>        <span class="kw">let </span>shift = len.ilog2() &amp; !<span class="number">1</span>;
-<span data-nosnippet>143</span>        <span class="kw">let </span>width = <span class="number">1 </span>&lt;&lt; shift;
-<span data-nosnippet>144</span>        <span class="kw">let </span><span class="kw-2">mut </span>offset = <span class="number">0</span>;
-<span data-nosnippet>145</span>        <span class="kw">while </span>offset &lt; len - width {
-<span data-nosnippet>146</span>            <span class="self">self</span>.<span class="highlight">unite_block</span>(a + offset, b + offset, shift, merge);
-<span data-nosnippet>147</span>            offset += width;
-<span data-nosnippet>148</span>        }
-<span data-nosnippet>149</span>        <span class="self">self</span>.<span class="highlight">unite_block</span>(a + len - width, b + len - width, shift, merge);
-<span data-nosnippet>150</span>    }
-<span data-nosnippet>151</span>
-<span data-nosnippet>152</span>    <span class="kw">fn </span>unite_block(
-<span data-nosnippet>153</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
-<span data-nosnippet>154</span>        a: usize,
-<span data-nosnippet>155</span>        b: usize,
-<span data-nosnippet>156</span>        shift: u32,
-<span data-nosnippet>157</span>        merge: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>FnMut(usize, usize),
-<span data-nosnippet>158</span>    ) {
-<span data-nosnippet>159</span>        <span class="kw">if </span>shift == <span class="number">0 </span>{
-<span data-nosnippet>160</span>            <span class="kw">let </span>x = <span class="self">self</span>.vertices.find_root(a);
-<span data-nosnippet>161</span>            <span class="kw">let </span>y = <span class="self">self</span>.vertices.find_root(b);
-<span data-nosnippet>162</span>            <span class="kw">if </span>x != y {
-<span data-nosnippet>163</span>                <span class="self">self</span>.vertices.unite(x, y);
-<span data-nosnippet>164</span>                <span class="kw">if </span><span class="self">self</span>.vertices.find_root(x) == x {
-<span data-nosnippet>165</span>                    merge(x, y);
-<span data-nosnippet>166</span>                } <span class="kw">else </span>{
-<span data-nosnippet>167</span>                    merge(y, x);
-<span data-nosnippet>168</span>                }
-<span data-nosnippet>169</span>            }
-<span data-nosnippet>170</span>        } <span class="kw">else </span>{
-<span data-nosnippet>171</span>            <span class="kw">let </span>level = (shift / <span class="number">2 </span>- <span class="number">1</span>) <span class="kw">as </span>usize;
-<span data-nosnippet>172</span>            <span class="kw">let </span>x = <span class="self">self</span>.blocks[level].find_root(a);
-<span data-nosnippet>173</span>            <span class="kw">let </span>y = <span class="self">self</span>.blocks[level].find_root(b);
-<span data-nosnippet>174</span>            <span class="kw">if </span>x != y {
-<span data-nosnippet>175</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
-<span data-nosnippet>176</span>                    <span class="kw">let </span>offset = i &lt;&lt; (shift - <span class="number">2</span>);
-<span data-nosnippet>177</span>                    <span class="self">self</span>.<span class="highlight">unite_block</span>(a + offset, b + offset, shift - <span class="number">2</span>, merge);
+)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#65&#34;,&#34;line 65&#34;],[[98,98],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#155&#34;,&#34;line 155&#34;],[[101,101],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#158&#34;,&#34;line 158&#34;],[[130,130],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#187&#34;,&#34;line 187&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/range_parallel_union_find.rs (<a href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#65">line 65</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>57</span>    <span class="kw">pub fn </span>unite(<span class="kw-2">&amp;mut </span><span class="self">self</span>, a: usize, b: usize, len: usize, <span class="kw-2">mut </span>merge: <span class="kw">impl </span>FnMut(usize, usize)) {
+<span data-nosnippet>58</span>        <span class="kw">let </span>(first, second) = (a.min(b), a.max(b));
+<span data-nosnippet>59</span>        <span class="macro">assert!</span>(len &lt;= <span class="self">self</span>.n &amp;&amp; second &lt;= <span class="self">self</span>.n - len);
+<span data-nosnippet>60</span>        <span class="kw">if </span><span class="self">self</span>.components &lt;= <span class="number">1 </span>|| len == <span class="number">0 </span>|| a == b {
+<span data-nosnippet>61</span>            <span class="kw">return</span>;
+<span data-nosnippet>62</span>        }
+<span data-nosnippet>63</span>        <span class="kw">if </span>len &lt; <span class="number">4 </span>{
+<span data-nosnippet>64</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..len {
+<span data-nosnippet>65</span>                <span class="self">self</span>.<span class="highlight focus">unite_block</span>(a + i, b + i, <span class="number">0</span>, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>66</span>            }
+<span data-nosnippet>67</span>            <span class="kw">return</span>;
+<span data-nosnippet>68</span>        }
+<span data-nosnippet>69</span>        <span class="kw">let </span>distance = second - first;
+<span data-nosnippet>70</span>        <span class="kw">let </span>end = second + len;
+<span data-nosnippet>71</span>        <span class="kw">let </span>recent = <span class="self">self</span>.periods[<span class="self">self</span>.recent];
+<span data-nosnippet>72</span>        <span class="kw">if </span>first &gt;= recent.start &amp;&amp; end &lt;= recent.end &amp;&amp; distance.is_multiple_of(recent.period) {
+<span data-nosnippet>73</span>            <span class="kw">return</span>;
+<span data-nosnippet>74</span>        }
+<span data-nosnippet>75</span>        <span class="kw">if </span>distance &gt;= len
+<span data-nosnippet>76</span>            &amp;&amp; <span class="self">self</span>.uniform(first, len)
+<span data-nosnippet>77</span>            &amp;&amp; <span class="self">self</span>.uniform(second, len)
+<span data-nosnippet>78</span>            &amp;&amp; <span class="self">self</span>.vertices.same(first, second)
+<span data-nosnippet>79</span>        {
+<span data-nosnippet>80</span>            <span class="kw">return</span>;
+<span data-nosnippet>81</span>        }
+<span data-nosnippet>82</span>
+<span data-nosnippet>83</span>        <span class="comment">// The enclosing dyadic interval has width at least eight, so its midpoint is divisible by four.
+<span data-nosnippet>84</span>        </span><span class="kw">let </span>shift = (first ^ (end - <span class="number">1</span>)).ilog2();
+<span data-nosnippet>85</span>        <span class="kw">let </span>half = <span class="number">1usize </span>&lt;&lt; shift;
+<span data-nosnippet>86</span>        <span class="kw">let </span>mid = (end - <span class="number">1</span>) &gt;&gt; shift &lt;&lt; shift;
+<span data-nosnippet>87</span>        <span class="kw">let </span>left = mid - half;
+<span data-nosnippet>88</span>        <span class="kw">let </span>right = (mid + half).min(<span class="self">self</span>.n);
+<span data-nosnippet>89</span>        <span class="kw">let </span>slot = mid / <span class="number">4</span>;
+<span data-nosnippet>90</span>        <span class="kw">let </span><span class="kw-2">mut </span>range = <span class="self">self</span>.periods[slot];
+<span data-nosnippet>91</span>        <span class="kw">let </span>remainder = distance % range.period;
+<span data-nosnippet>92</span>        <span class="kw">let </span>aligned = remainder == <span class="number">0</span>;
+<span data-nosnippet>93</span>
+<span data-nosnippet>94</span>        <span class="comment">// Inside the certified interval each vertex is connected to its period-shifted copy.
+<span data-nosnippet>95</span>        </span><span class="kw">let </span>prefix = range.start.saturating_sub(first).min(len);
+<span data-nosnippet>96</span>        <span class="kw">let </span>suffix = range.end.saturating_sub(second).min(len);
+<span data-nosnippet>97</span>        <span class="kw">if </span>aligned &amp;&amp; prefix == <span class="number">0 </span>&amp;&amp; suffix == len {
+<span data-nosnippet>98</span>            <span class="self">self</span>.recent = slot;
+<span data-nosnippet>99</span>            <span class="kw">return</span>;
+<span data-nosnippet>100</span>        }
+<span data-nosnippet>101</span>        <span class="kw">if </span>prefix &lt; suffix {
+<span data-nosnippet>102</span>            <span class="kw">let </span>residues = <span class="kw">if </span>aligned {
+<span data-nosnippet>103</span>                <span class="number">0
+<span data-nosnippet>104</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>105</span>                range.period.min(suffix - prefix)
+<span data-nosnippet>106</span>            };
+<span data-nosnippet>107</span>            <span class="self">self</span>.unite_blocks(a, b, prefix + residues, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>108</span>            <span class="self">self</span>.unite_blocks(a + suffix, b + suffix, len - suffix, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>109</span>        } <span class="kw">else </span>{
+<span data-nosnippet>110</span>            <span class="self">self</span>.unite_blocks(a, b, len, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>111</span>        }
+<span data-nosnippet>112</span>        <span class="comment">// A full cycle of residue pairs in the overlap identifies residues modulo the gcd.
+<span data-nosnippet>113</span>        </span><span class="kw">let </span>overlap = range.end.min(end) - range.start.max(first);
+<span data-nosnippet>114</span>        <span class="kw">if </span>overlap &gt;= distance &amp;&amp; (aligned || overlap - distance &gt;= range.period) {
+<span data-nosnippet>115</span>            <span class="kw">if </span>!aligned {
+<span data-nosnippet>116</span>                range.period = gcd(range.period <span class="kw">as </span>u64, remainder <span class="kw">as </span>u64) <span class="kw">as </span>usize;
+<span data-nosnippet>117</span>            }
+<span data-nosnippet>118</span>            range.start = range.start.min(first);
+<span data-nosnippet>119</span>            range.end = range.end.max(end);
+<span data-nosnippet>120</span>        } <span class="kw">else if </span>first &lt;= range.start &amp;&amp; range.end &lt;= end &amp;&amp; distance &lt;= len {
+<span data-nosnippet>121</span>            range = PeriodicRange {
+<span data-nosnippet>122</span>                start: first,
+<span data-nosnippet>123</span>                end,
+<span data-nosnippet>124</span>                period: distance,
+<span data-nosnippet>125</span>            };
+<span data-nosnippet>126</span>        }
+<span data-nosnippet>127</span>        <span class="kw">while </span>range.start &gt; left
+<span data-nosnippet>128</span>            &amp;&amp; <span class="self">self
+<span data-nosnippet>129</span>                </span>.vertices
+<span data-nosnippet>130</span>                .same(range.start - <span class="number">1</span>, range.start - <span class="number">1 </span>+ range.period)
+<span data-nosnippet>131</span>        {
+<span data-nosnippet>132</span>            range.start -= <span class="number">1</span>;
+<span data-nosnippet>133</span>        }
+<span data-nosnippet>134</span>        <span class="kw">while </span>range.end &lt; right &amp;&amp; <span class="self">self</span>.vertices.same(range.end - range.period, range.end) {
+<span data-nosnippet>135</span>            range.end += <span class="number">1</span>;
+<span data-nosnippet>136</span>        }
+<span data-nosnippet>137</span>        <span class="self">self</span>.periods[slot] = range;
+<span data-nosnippet>138</span>        <span class="self">self</span>.recent = slot;
+<span data-nosnippet>139</span>    }
+<span data-nosnippet>140</span>
+<span data-nosnippet>141</span>    <span class="kw">fn </span>unite_blocks(
+<span data-nosnippet>142</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<span data-nosnippet>143</span>        a: usize,
+<span data-nosnippet>144</span>        b: usize,
+<span data-nosnippet>145</span>        len: usize,
+<span data-nosnippet>146</span>        merge: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>FnMut(usize, usize),
+<span data-nosnippet>147</span>    ) {
+<span data-nosnippet>148</span>        <span class="kw">if </span>len == <span class="number">0 </span>{
+<span data-nosnippet>149</span>            <span class="kw">return</span>;
+<span data-nosnippet>150</span>        }
+<span data-nosnippet>151</span>        <span class="kw">let </span>shift = len.ilog2() / <span class="number">3 </span>* <span class="number">3</span>;
+<span data-nosnippet>152</span>        <span class="kw">let </span>width = <span class="number">1 </span>&lt;&lt; shift;
+<span data-nosnippet>153</span>        <span class="kw">let </span><span class="kw-2">mut </span>offset = <span class="number">0</span>;
+<span data-nosnippet>154</span>        <span class="kw">while </span>offset &lt; len - width {
+<span data-nosnippet>155</span>            <span class="self">self</span>.<span class="highlight">unite_block</span>(a + offset, b + offset, shift, merge);
+<span data-nosnippet>156</span>            offset += width;
+<span data-nosnippet>157</span>        }
+<span data-nosnippet>158</span>        <span class="self">self</span>.<span class="highlight">unite_block</span>(a + len - width, b + len - width, shift, merge);
+<span data-nosnippet>159</span>    }
+<span data-nosnippet>160</span>
+<span data-nosnippet>161</span>    <span class="kw">fn </span>unite_block(
+<span data-nosnippet>162</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<span data-nosnippet>163</span>        a: usize,
+<span data-nosnippet>164</span>        b: usize,
+<span data-nosnippet>165</span>        shift: u32,
+<span data-nosnippet>166</span>        merge: <span class="kw-2">&amp;mut </span><span class="kw">impl </span>FnMut(usize, usize),
+<span data-nosnippet>167</span>    ) {
+<span data-nosnippet>168</span>        <span class="kw">if </span>shift == <span class="number">0 </span>{
+<span data-nosnippet>169</span>            <span class="kw">let </span>x = <span class="self">self</span>.vertices.find_root(a);
+<span data-nosnippet>170</span>            <span class="kw">let </span>y = <span class="self">self</span>.vertices.find_root(b);
+<span data-nosnippet>171</span>            <span class="kw">if </span>x != y {
+<span data-nosnippet>172</span>                <span class="self">self</span>.vertices.unite(x, y);
+<span data-nosnippet>173</span>                <span class="self">self</span>.components -= <span class="number">1</span>;
+<span data-nosnippet>174</span>                <span class="kw">if </span><span class="self">self</span>.vertices.find_root(x) == x {
+<span data-nosnippet>175</span>                    merge(x, y);
+<span data-nosnippet>176</span>                } <span class="kw">else </span>{
+<span data-nosnippet>177</span>                    merge(y, x);
 <span data-nosnippet>178</span>                }
-<span data-nosnippet>179</span>                <span class="self">self</span>.blocks[level].unite(x, y);
-<span data-nosnippet>180</span>            }
-<span data-nosnippet>181</span>        }
-<span data-nosnippet>182</span>    }</code></pre></div></div></div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-RangeParallelUnionFind" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#5">Source</a><a href="#impl-Clone-for-RangeParallelUnionFind" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.RangeParallelUnionFind.html" title="struct competitive::data_structure::range_parallel_union_find::RangeParallelUnionFind">RangeParallelUnionFind</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#5">Source</a><a href="#method.clone" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone" class="fn">clone</a>(&amp;self) -&gt; Self</h4></section></summary><div class='docblock'>Returns a duplicate of the value. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_from" class="method trait-impl"><span class="rightside"><span class="since" title="Stable since Rust version 1.0.0, const unstable">1.0.0 (const: <a href="https://github.com/rust-lang/rust/issues/142757" title="Tracking issue for const_clone">unstable</a>)</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#245-247">Source</a></span><a href="#method.clone_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from" class="fn">clone_from</a>(&amp;mut self, source: &amp;Self)</h4></section></summary><div class='docblock'>Performs copy-assignment from <code>source</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from">Read more</a></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-Debug-for-RangeParallelUnionFind" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#5">Source</a><a href="#impl-Debug-for-RangeParallelUnionFind" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html" title="trait core::fmt::Debug">Debug</a> for <a class="struct" href="struct.RangeParallelUnionFind.html" title="struct competitive::data_structure::range_parallel_union_find::RangeParallelUnionFind">RangeParallelUnionFind</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.fmt" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#5">Source</a><a href="#method.fmt" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt" class="fn">fmt</a>(&amp;self, f: &amp;mut <a class="struct" href="https://doc.rust-lang.org/nightly/core/fmt/struct.Formatter.html" title="struct core::fmt::Formatter">Formatter</a>&lt;'_&gt;) -&gt; <a class="type" href="https://doc.rust-lang.org/nightly/core/fmt/type.Result.html" title="type core::fmt::Result">Result</a></h4></section></summary><div class='docblock'>Formats the value using the given formatter. <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt">Read more</a></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-RangeParallelUnionFind" class="impl"><a href="#impl-Forget-for-RangeParallelUnionFind" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.RangeParallelUnionFind.html" title="struct competitive::data_structure::range_parallel_union_find::RangeParallelUnionFind">RangeParallelUnionFind</a></h3></section><section id="impl-Freeze-for-RangeParallelUnionFind" class="impl"><a href="#impl-Freeze-for-RangeParallelUnionFind" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.RangeParallelUnionFind.html" title="struct competitive::data_structure::range_parallel_union_find::RangeParallelUnionFind">RangeParallelUnionFind</a><div class="where">where
+<span data-nosnippet>179</span>            }
+<span data-nosnippet>180</span>        } <span class="kw">else </span>{
+<span data-nosnippet>181</span>            <span class="kw">let </span>level = (shift / <span class="number">3 </span>- <span class="number">1</span>) <span class="kw">as </span>usize;
+<span data-nosnippet>182</span>            <span class="kw">let </span>x = <span class="self">self</span>.blocks[level].find_root(a);
+<span data-nosnippet>183</span>            <span class="kw">let </span>y = <span class="self">self</span>.blocks[level].find_root(b);
+<span data-nosnippet>184</span>            <span class="kw">if </span>x != y {
+<span data-nosnippet>185</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<span class="number">8 </span>{
+<span data-nosnippet>186</span>                    <span class="kw">let </span>offset = i &lt;&lt; (shift - <span class="number">3</span>);
+<span data-nosnippet>187</span>                    <span class="self">self</span>.<span class="highlight">unite_block</span>(a + offset, b + offset, shift - <span class="number">3</span>, merge);
+<span data-nosnippet>188</span>                }
+<span data-nosnippet>189</span>                <span class="self">self</span>.blocks[level].unite(x, y);
+<span data-nosnippet>190</span>            }
+<span data-nosnippet>191</span>        }
+<span data-nosnippet>192</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.uniform" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#196-214">Source</a><h4 class="code-header">fn <a href="#method.uniform" class="fn">uniform</a>(&amp;mut self, start: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, len: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-4"><a href="#scraped-examples-4">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[19,19],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#76&#34;,&#34;line 76&#34;],[[20,20],&#34;../../../src/competitive/data_structure/range_parallel_union_find.rs.html#77&#34;,&#34;line 77&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/range_parallel_union_find.rs (<a href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#76">line 76</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>57</span>    <span class="kw">pub fn </span>unite(<span class="kw-2">&amp;mut </span><span class="self">self</span>, a: usize, b: usize, len: usize, <span class="kw-2">mut </span>merge: <span class="kw">impl </span>FnMut(usize, usize)) {
+<span data-nosnippet>58</span>        <span class="kw">let </span>(first, second) = (a.min(b), a.max(b));
+<span data-nosnippet>59</span>        <span class="macro">assert!</span>(len &lt;= <span class="self">self</span>.n &amp;&amp; second &lt;= <span class="self">self</span>.n - len);
+<span data-nosnippet>60</span>        <span class="kw">if </span><span class="self">self</span>.components &lt;= <span class="number">1 </span>|| len == <span class="number">0 </span>|| a == b {
+<span data-nosnippet>61</span>            <span class="kw">return</span>;
+<span data-nosnippet>62</span>        }
+<span data-nosnippet>63</span>        <span class="kw">if </span>len &lt; <span class="number">4 </span>{
+<span data-nosnippet>64</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..len {
+<span data-nosnippet>65</span>                <span class="self">self</span>.unite_block(a + i, b + i, <span class="number">0</span>, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>66</span>            }
+<span data-nosnippet>67</span>            <span class="kw">return</span>;
+<span data-nosnippet>68</span>        }
+<span data-nosnippet>69</span>        <span class="kw">let </span>distance = second - first;
+<span data-nosnippet>70</span>        <span class="kw">let </span>end = second + len;
+<span data-nosnippet>71</span>        <span class="kw">let </span>recent = <span class="self">self</span>.periods[<span class="self">self</span>.recent];
+<span data-nosnippet>72</span>        <span class="kw">if </span>first &gt;= recent.start &amp;&amp; end &lt;= recent.end &amp;&amp; distance.is_multiple_of(recent.period) {
+<span data-nosnippet>73</span>            <span class="kw">return</span>;
+<span data-nosnippet>74</span>        }
+<span data-nosnippet>75</span>        <span class="kw">if </span>distance &gt;= len
+<span data-nosnippet>76</span>            &amp;&amp; <span class="self">self</span>.<span class="highlight focus">uniform</span>(first, len)
+<span data-nosnippet>77</span>            &amp;&amp; <span class="self">self</span>.<span class="highlight">uniform</span>(second, len)
+<span data-nosnippet>78</span>            &amp;&amp; <span class="self">self</span>.vertices.same(first, second)
+<span data-nosnippet>79</span>        {
+<span data-nosnippet>80</span>            <span class="kw">return</span>;
+<span data-nosnippet>81</span>        }
+<span data-nosnippet>82</span>
+<span data-nosnippet>83</span>        <span class="comment">// The enclosing dyadic interval has width at least eight, so its midpoint is divisible by four.
+<span data-nosnippet>84</span>        </span><span class="kw">let </span>shift = (first ^ (end - <span class="number">1</span>)).ilog2();
+<span data-nosnippet>85</span>        <span class="kw">let </span>half = <span class="number">1usize </span>&lt;&lt; shift;
+<span data-nosnippet>86</span>        <span class="kw">let </span>mid = (end - <span class="number">1</span>) &gt;&gt; shift &lt;&lt; shift;
+<span data-nosnippet>87</span>        <span class="kw">let </span>left = mid - half;
+<span data-nosnippet>88</span>        <span class="kw">let </span>right = (mid + half).min(<span class="self">self</span>.n);
+<span data-nosnippet>89</span>        <span class="kw">let </span>slot = mid / <span class="number">4</span>;
+<span data-nosnippet>90</span>        <span class="kw">let </span><span class="kw-2">mut </span>range = <span class="self">self</span>.periods[slot];
+<span data-nosnippet>91</span>        <span class="kw">let </span>remainder = distance % range.period;
+<span data-nosnippet>92</span>        <span class="kw">let </span>aligned = remainder == <span class="number">0</span>;
+<span data-nosnippet>93</span>
+<span data-nosnippet>94</span>        <span class="comment">// Inside the certified interval each vertex is connected to its period-shifted copy.
+<span data-nosnippet>95</span>        </span><span class="kw">let </span>prefix = range.start.saturating_sub(first).min(len);
+<span data-nosnippet>96</span>        <span class="kw">let </span>suffix = range.end.saturating_sub(second).min(len);
+<span data-nosnippet>97</span>        <span class="kw">if </span>aligned &amp;&amp; prefix == <span class="number">0 </span>&amp;&amp; suffix == len {
+<span data-nosnippet>98</span>            <span class="self">self</span>.recent = slot;
+<span data-nosnippet>99</span>            <span class="kw">return</span>;
+<span data-nosnippet>100</span>        }
+<span data-nosnippet>101</span>        <span class="kw">if </span>prefix &lt; suffix {
+<span data-nosnippet>102</span>            <span class="kw">let </span>residues = <span class="kw">if </span>aligned {
+<span data-nosnippet>103</span>                <span class="number">0
+<span data-nosnippet>104</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>105</span>                range.period.min(suffix - prefix)
+<span data-nosnippet>106</span>            };
+<span data-nosnippet>107</span>            <span class="self">self</span>.unite_blocks(a, b, prefix + residues, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>108</span>            <span class="self">self</span>.unite_blocks(a + suffix, b + suffix, len - suffix, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>109</span>        } <span class="kw">else </span>{
+<span data-nosnippet>110</span>            <span class="self">self</span>.unite_blocks(a, b, len, <span class="kw-2">&amp;mut </span>merge);
+<span data-nosnippet>111</span>        }
+<span data-nosnippet>112</span>        <span class="comment">// A full cycle of residue pairs in the overlap identifies residues modulo the gcd.
+<span data-nosnippet>113</span>        </span><span class="kw">let </span>overlap = range.end.min(end) - range.start.max(first);
+<span data-nosnippet>114</span>        <span class="kw">if </span>overlap &gt;= distance &amp;&amp; (aligned || overlap - distance &gt;= range.period) {
+<span data-nosnippet>115</span>            <span class="kw">if </span>!aligned {
+<span data-nosnippet>116</span>                range.period = gcd(range.period <span class="kw">as </span>u64, remainder <span class="kw">as </span>u64) <span class="kw">as </span>usize;
+<span data-nosnippet>117</span>            }
+<span data-nosnippet>118</span>            range.start = range.start.min(first);
+<span data-nosnippet>119</span>            range.end = range.end.max(end);
+<span data-nosnippet>120</span>        } <span class="kw">else if </span>first &lt;= range.start &amp;&amp; range.end &lt;= end &amp;&amp; distance &lt;= len {
+<span data-nosnippet>121</span>            range = PeriodicRange {
+<span data-nosnippet>122</span>                start: first,
+<span data-nosnippet>123</span>                end,
+<span data-nosnippet>124</span>                period: distance,
+<span data-nosnippet>125</span>            };
+<span data-nosnippet>126</span>        }
+<span data-nosnippet>127</span>        <span class="kw">while </span>range.start &gt; left
+<span data-nosnippet>128</span>            &amp;&amp; <span class="self">self
+<span data-nosnippet>129</span>                </span>.vertices
+<span data-nosnippet>130</span>                .same(range.start - <span class="number">1</span>, range.start - <span class="number">1 </span>+ range.period)
+<span data-nosnippet>131</span>        {
+<span data-nosnippet>132</span>            range.start -= <span class="number">1</span>;
+<span data-nosnippet>133</span>        }
+<span data-nosnippet>134</span>        <span class="kw">while </span>range.end &lt; right &amp;&amp; <span class="self">self</span>.vertices.same(range.end - range.period, range.end) {
+<span data-nosnippet>135</span>            range.end += <span class="number">1</span>;
+<span data-nosnippet>136</span>        }
+<span data-nosnippet>137</span>        <span class="self">self</span>.periods[slot] = range;
+<span data-nosnippet>138</span>        <span class="self">self</span>.recent = slot;
+<span data-nosnippet>139</span>    }</code></pre></div></div></div></details></div></details></div><h2 id="trait-implementations" class="section-header">Trait Implementations<a href="#trait-implementations" class="anchor">§</a></h2><div id="trait-implementations-list"><details class="toggle implementors-toggle" open><summary><section id="impl-Clone-for-RangeParallelUnionFind" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#5">Source</a><a href="#impl-Clone-for-RangeParallelUnionFind" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a> for <a class="struct" href="struct.RangeParallelUnionFind.html" title="struct competitive::data_structure::range_parallel_union_find::RangeParallelUnionFind">RangeParallelUnionFind</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.clone" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#5">Source</a><a href="#method.clone" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone" class="fn">clone</a>(&amp;self) -&gt; Self</h4></section></summary><div class='docblock'>Returns a duplicate of the value. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">Read more</a></div></details><details class="toggle method-toggle" open><summary><section id="method.clone_from" class="method trait-impl"><span class="rightside"><span class="since" title="Stable since Rust version 1.0.0, const unstable">1.0.0 (const: <a href="https://github.com/rust-lang/rust/issues/142757" title="Tracking issue for const_clone">unstable</a>)</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/core/clone.rs.html#245-247">Source</a></span><a href="#method.clone_from" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from" class="fn">clone_from</a>(&amp;mut self, source: &amp;Self)</h4></section></summary><div class='docblock'>Performs copy-assignment from <code>source</code>. <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#method.clone_from">Read more</a></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-Debug-for-RangeParallelUnionFind" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#5">Source</a><a href="#impl-Debug-for-RangeParallelUnionFind" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html" title="trait core::fmt::Debug">Debug</a> for <a class="struct" href="struct.RangeParallelUnionFind.html" title="struct competitive::data_structure::range_parallel_union_find::RangeParallelUnionFind">RangeParallelUnionFind</a></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.fmt" class="method trait-impl"><a class="src rightside" href="../../../src/competitive/data_structure/range_parallel_union_find.rs.html#5">Source</a><a href="#method.fmt" class="anchor">§</a><h4 class="code-header">fn <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt" class="fn">fmt</a>(&amp;self, f: &amp;mut <a class="struct" href="https://doc.rust-lang.org/nightly/core/fmt/struct.Formatter.html" title="struct core::fmt::Formatter">Formatter</a>&lt;'_&gt;) -&gt; <a class="type" href="https://doc.rust-lang.org/nightly/core/fmt/type.Result.html" title="type core::fmt::Result">Result</a></h4></section></summary><div class='docblock'>Formats the value using the given formatter. <a href="https://doc.rust-lang.org/nightly/core/fmt/trait.Debug.html#tymethod.fmt">Read more</a></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-RangeParallelUnionFind" class="impl"><a href="#impl-Forget-for-RangeParallelUnionFind" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.RangeParallelUnionFind.html" title="struct competitive::data_structure::range_parallel_union_find::RangeParallelUnionFind">RangeParallelUnionFind</a></h3></section><section id="impl-Freeze-for-RangeParallelUnionFind" class="impl"><a href="#impl-Freeze-for-RangeParallelUnionFind" class="anchor">§</a><h3 class="code-header">impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.RangeParallelUnionFind.html" title="struct competitive::data_structure::range_parallel_union_find::RangeParallelUnionFind">RangeParallelUnionFind</a><div class="where">where
     <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a> is !null: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
     <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;<a class="struct" href="../union_find/struct.UfCell.html" title="struct competitive::data_structure::union_find::UfCell">UfCell</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.unit.html">()</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.unit.html">()</a>&gt;&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
     <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.unit.html">()</a>: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"struct":["Hull","LineSet2D"]};

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `shrink_avx2` fn in crate `competitive`."><title>shrink_avx2 in competitive::math::number_theoretic_transform::ntt_simd::convolution_avx2 - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../../../" data-static-root-path="../../../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (6f5af70d5 2026-12-25)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../../../static.files/main-78d45f05.js"></script><script defer src="../../../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `shrink_avx2` fn in crate `competitive`."><title>shrink_avx2 in competitive::math::number_theoretic_transform::ntt_simd::convolution_avx2 - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../../../" data-static-root-path="../../../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (087137af9 2026-12-26)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../../../static.files/main-78d45f05.js"></script><script defer src="../../../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -1616,7 +1616,7 @@
 <span data-nosnippet>1560</span>        }
 <span data-nosnippet>1561</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..levels - <span class="number">1 </span>{
 <span data-nosnippet>1562</span>            <span class="kw">let </span>level = <span class="kw">if </span>TRANSPOSE { levels - <span class="number">2 </span>- i } <span class="kw">else </span>{ i };
-<span data-nosnippet>1563</span>            <span class="kw">let </span>start = <span class="number">2 </span>* n * (<span class="number">4 </span>+ level + level.min(split));
+<span data-nosnippet>1563</span>            <span class="kw">let </span>start = <span class="number">2 </span>* n * (<span class="number">4 </span>+ <a href="../../../algebra/mod.rs.html#46">level</a> + level.min(split));
 <span data-nosnippet>1564</span>            <span class="kw">let </span>layer = table.map(|t| <span class="kw-2">&amp;</span>t[start..]);
 <span data-nosnippet>1565</span>            <span class="kw">let </span>width = <span class="number">16 </span>&lt;&lt; level;
 <span data-nosnippet>1566</span>            <span class="kw">let </span>h = n / width;
@@ -1741,7 +1741,7 @@
 <span data-nosnippet>1685</span>                            store_block_avx2(
 <span data-nosnippet>1686</span>                                input.cast(),
 <span data-nosnippet>1687</span>                                <span class="number">8 </span>* i + j,
-<span data-nosnippet>1688</span>                                _mm256_sub_epi32(modulus, c[j]),
+<span data-nosnippet>1688</span>                                <a href="../../../algebra/operations.rs.html#1509-1511">_mm256_sub_epi32</a>(modulus, c[j]),
 <span data-nosnippet>1689</span>                            );
 <span data-nosnippet>1690</span>                        }
 <span data-nosnippet>1691</span>                        <span class="kw">let </span>z = std::array::from_fn(|j| times(c[j]));
@@ -1857,7 +1857,7 @@
 <span data-nosnippet>1801</span>            <span class="kw">let </span>dst = buf.cast::&lt;u32&gt;();
 <span data-nosnippet>1802</span>            <span class="kw">for </span>i <span class="kw">in </span>[<span class="number">0</span>, <span class="number">8</span>] {
 <span data-nosnippet>1803</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..n / <span class="number">16</span>).step_by(<span class="number">8</span>) {
-<span data-nosnippet>1804</span>                    transpose_eight(src.add(i * n / <span class="number">16 </span>+ j), n / <span class="number">16</span>, dst.add(<span class="number">16 </span>* j + <a href="../../../algebra/operations.rs.html#1705">i</a>), <span class="number">16</span>);
+<span data-nosnippet>1804</span>                    transpose_eight(src.add(i * n / <span class="number">16 </span>+ j), n / <span class="number">16</span>, dst.add(<span class="number">16 </span>* j + i), <span class="number">16</span>);
 <span data-nosnippet>1805</span>                }
 <span data-nosnippet>1806</span>            }
 <span data-nosnippet>1807</span>            std::ptr::copy_nonoverlapping(buf, values.as_mut_ptr(), n);
@@ -1920,7 +1920,7 @@
 <span data-nosnippet>1864</span>        <span class="kw">let </span>offset = level * <span class="number">2 </span>* n;
 <span data-nosnippet>1865</span>        <span class="kw">let </span>a = v.as_mut_ptr();
 <span data-nosnippet>1866</span>        <span class="kw">let </span>dst = <span class="kw">if </span>BUILD {
-<span data-nosnippet>1867</span>            <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">saved</a>.as_mut_ptr().add(offset)
+<span data-nosnippet>1867</span>            saved.as_mut_ptr().add(offset)
 <span data-nosnippet>1868</span>        } <span class="kw">else </span>{
 <span data-nosnippet>1869</span>            a
 <span data-nosnippet>1870</span>        };
@@ -1949,7 +1949,7 @@
 <span data-nosnippet>1893</span>// At WIDTH=0 use Q(x)Q(-x) and keep just the even coefficients.
 <span data-nosnippet>1894</span></span><span class="attr">#[inline]
 <span data-nosnippet>1895</span>#[target_feature(enable = <span class="string">"avx2"</span>)]
-<span data-nosnippet>1896</span></span><span class="kw">fn </span>norm_product&lt;M, <span class="kw">const </span><a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">WIDTH</a>: usize, <span class="kw">const </span>BUILD: bool, <span class="kw">const </span>TRANSPOSE: bool&gt;(
+<span data-nosnippet>1896</span></span><span class="kw">fn </span>norm_product&lt;M, <span class="kw">const </span>WIDTH: usize, <span class="kw">const </span>BUILD: bool, <span class="kw">const </span>TRANSPOSE: bool&gt;(
 <span data-nosnippet>1897</span>    p: [__m256i; <span class="number">8</span>],
 <span data-nosnippet>1898</span>    v: [__m256i; <span class="number">8</span>],
 <span data-nosnippet>1899</span>    z: [__m256i; <span class="number">8</span>],
@@ -2200,7 +2200,7 @@
 <span data-nosnippet>2144</span>        </span><span class="kw">for </span>start <span class="kw">in </span>(<span class="number">0</span>..len).step_by(group) {
 <span data-nosnippet>2145</span>            <span class="kw">let </span><span class="kw-2">mut </span>even = zero;
 <span data-nosnippet>2146</span>            <span class="kw">let </span><span class="kw-2">mut </span>odd = zero;
-<span data-nosnippet>2147</span>            <span class="kw">for </span>k <span class="kw">in </span>start..(start + group).min(len) {
+<span data-nosnippet>2147</span>            <span class="kw">for </span>k <span class="kw">in </span>start..(<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">start</a> + group).min(len) {
 <span data-nosnippet>2148</span>                <span class="kw">let </span>v = <span class="kw">if </span>BUILD &amp;&amp; k != j {
 <span data-nosnippet>2149</span>                    _mm256_add_epi32(x[k], x[k])
 <span data-nosnippet>2150</span>                } <span class="kw">else </span>{
@@ -2578,7 +2578,7 @@
 <span data-nosnippet>2522</span>    <span class="kw">let </span>m = _mm256_set1_epi32(M::MOD <span class="kw">as </span>i32);
 <span data-nosnippet>2523</span>    <span class="kw">let </span>m2 = _mm256_add_epi32(m, m);
 <span data-nosnippet>2524</span>    <span class="kw">let </span>add = |x, y| _mm256_add_epi32(x, y);
-<span data-nosnippet>2525</span>    <span class="kw">let </span>sub = |<a href="../../../algebra/operations.rs.html#2433">x</a>, y| lazy_sub_avx2(x, y, m2);
+<span data-nosnippet>2525</span>    <span class="kw">let </span>sub = |x, y| lazy_sub_avx2(x, y, m2);
 <span data-nosnippet>2526</span>    <span class="kw">let </span>low = |x| <span class="highlight">shrink_avx2</span>(x, m2);
 <span data-nosnippet>2527</span>    <span class="kw">let </span>mul = |x, [w, r]: [u32; <span class="number">2</span>]| {
 <span data-nosnippet>2528</span>        shoup_mul_256(

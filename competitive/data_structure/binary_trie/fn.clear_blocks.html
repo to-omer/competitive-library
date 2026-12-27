@@ -1,0 +1,846 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `clear_blocks` fn in crate `competitive`."><title>clear_blocks in competitive::data_structure::binary_trie - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (087137af9 2026-12-26)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">clear_blocks</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>data_<wbr>structure::<wbr>binary_<wbr>trie</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">data_structure</a>::<wbr><a href="index.html">binary_trie</a></div><h1>Function <span class="fn">clear_<wbr>blocks</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/data_structure/binary_trie.rs.html#890-900">Source</a> </span></div><pre class="rust item-decl"><code>fn clear_blocks(roots: &amp;mut [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>], levels: &amp;mut [<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="struct.Block.html" title="struct competitive::data_structure::binary_trie::Block">Block</a>&gt;], i: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)</code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[3,3],&#34;../../../src/competitive/data_structure/binary_trie.rs.html#136&#34;,&#34;line 136&#34;],[[761,761],&#34;../../../src/competitive/data_structure/binary_trie.rs.html#894&#34;,&#34;line 894&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/binary_trie.rs (<a href="../../../src/competitive/data_structure/binary_trie.rs.html#136">line 136</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>133</span>    <span class="kw">pub fn </span>clear(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<span data-nosnippet>134</span>        <span class="self">self</span>.len = <span class="number">0</span>;
+<span data-nosnippet>135</span>        <span class="self">self</span>.xor_mask = <span class="number">0</span>;
+<span data-nosnippet>136</span>        <span class="highlight focus">clear_blocks</span>(<span class="kw-2">&amp;mut </span><span class="self">self</span>.roots, <span class="kw-2">&amp;mut </span><span class="self">self</span>.levels, <span class="number">0</span>);
+<span data-nosnippet>137</span>        <span class="self">self</span>.nodes.clear();
+<span data-nosnippet>138</span>        <span class="self">self</span>.leaves.clear();
+<span data-nosnippet>139</span>        <span class="self">self</span>.vacant.clear();
+<span data-nosnippet>140</span>        <span class="self">self</span>.free.clear();
+<span data-nosnippet>141</span>        <span class="self">self</span>.pairs.clear();
+<span data-nosnippet>142</span>    }
+<span data-nosnippet>143</span>
+<span data-nosnippet>144</span>    <span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: u64, value: MapAgg&lt;M&gt;) {
+<span data-nosnippet>145</span>        <span class="self">self</span>.modify_or_insert(key, |x| <span class="kw-2">*</span>x = value);
+<span data-nosnippet>146</span>    }
+<span data-nosnippet>147</span>
+<span data-nosnippet>148</span>    <span class="kw">pub fn </span>modify_or_insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: u64, f: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;mut </span>MapAgg&lt;M&gt;)) {
+<span data-nosnippet>149</span>        <span class="self">self</span>.insert_with(key, <span class="bool-val">false</span>, f);
+<span data-nosnippet>150</span>    }
+<span data-nosnippet>151</span>
+<span data-nosnippet>152</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: u64) -&gt; <span class="prelude-ty">Option</span>&lt;MapAgg&lt;M&gt;&gt; {
+<span data-nosnippet>153</span>        <span class="macro">assert!</span>(key &lt;= <span class="self">self</span>.max_key);
+<span data-nosnippet>154</span>        <span class="kw">if </span><span class="self">Self</span>::KEYS_ONLY {
+<span data-nosnippet>155</span>            <span class="kw">return </span><span class="self">self</span>.contains(key).then(M::agg_unit);
+<span data-nosnippet>156</span>        }
+<span data-nosnippet>157</span>        <span class="kw">let </span>key = key ^ <span class="self">self</span>.xor_mask;
+<span data-nosnippet>158</span>        <span class="kw">let </span>root = <span class="self">self</span>.roots[<span class="self">self</span>.bucket(key)];
+<span data-nosnippet>159</span>        <span class="kw">if </span>root == <span class="number">0 </span>{
+<span data-nosnippet>160</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>161</span>        }
+<span data-nosnippet>162</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = root <span class="kw">as </span>usize - <span class="number">1</span>;
+<span data-nosnippet>163</span>        <span class="kw">while </span><span class="self">self</span>.nodes[i].bit != <span class="number">0 </span>{
+<span data-nosnippet>164</span>            <span class="self">self</span>.push_at(i);
+<span data-nosnippet>165</span>            i = <span class="self">self</span>.nodes[i].child(key);
+<span data-nosnippet>166</span>        }
+<span data-nosnippet>167</span>        (<span class="self">self</span>.nodes[i].key == key).then(|| <span class="self">self</span>.nodes[i].agg.clone())
+<span data-nosnippet>168</span>    }
+<span data-nosnippet>169</span>
+<span data-nosnippet>170</span>    <span class="doccomment">/// Removes one occurrence, returning false if the key was absent.
+<span data-nosnippet>171</span>    </span><span class="kw">pub fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: u64) -&gt; bool {
+<span data-nosnippet>172</span>        <span class="macro">assert!</span>(key &lt;= <span class="self">self</span>.max_key);
+<span data-nosnippet>173</span>        <span class="kw">let </span>key = key ^ <span class="self">self</span>.xor_mask;
+<span data-nosnippet>174</span>        <span class="kw">if </span>key &gt; <span class="self">self</span>.covered {
+<span data-nosnippet>175</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>176</span>        }
+<span data-nosnippet>177</span>        <span class="kw">let </span>bucket = <span class="self">self</span>.bucket(key);
+<span data-nosnippet>178</span>        <span class="kw">let </span>root = <span class="self">self</span>.roots[bucket];
+<span data-nosnippet>179</span>        <span class="kw">if </span>root == <span class="number">0 </span>{
+<span data-nosnippet>180</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>181</span>        }
+<span data-nosnippet>182</span>        <span class="kw">if </span>root &gt;= INLINE {
+<span data-nosnippet>183</span>            <span class="kw">if </span>root != <span class="self">self</span>.inline(key) {
+<span data-nosnippet>184</span>                <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>185</span>            }
+<span data-nosnippet>186</span>            <span class="self">self</span>.roots[bucket] = <span class="number">0</span>;
+<span data-nosnippet>187</span>        } <span class="kw">else if </span>root &gt;= BITMAP {
+<span data-nosnippet>188</span>            <span class="kw">let </span>i = (root - BITMAP) <span class="kw">as </span>usize;
+<span data-nosnippet>189</span>            <span class="kw">let </span>leaf = <span class="kw-2">&amp;mut </span><span class="self">self</span>.leaves[i];
+<span data-nosnippet>190</span>            <span class="kw">if </span>!leaf.remove(key) {
+<span data-nosnippet>191</span>                <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>192</span>            }
+<span data-nosnippet>193</span>            <span class="kw">if </span>leaf.len == <span class="number">0 </span>{
+<span data-nosnippet>194</span>                <span class="self">self</span>.vacant.push(i);
+<span data-nosnippet>195</span>                <span class="self">self</span>.roots[bucket] = <span class="number">0</span>;
+<span data-nosnippet>196</span>            }
+<span data-nosnippet>197</span>        } <span class="kw">else </span>{
+<span data-nosnippet>198</span>            <span class="kw">let </span>i = root <span class="kw">as </span>usize - <span class="number">1</span>;
+<span data-nosnippet>199</span>            <span class="kw">if </span>!<span class="self">self</span>.remove_at(i, key) {
+<span data-nosnippet>200</span>                <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>201</span>            }
+<span data-nosnippet>202</span>            <span class="kw">if </span><span class="self">self</span>.nodes[i].count == <span class="number">0 </span>{
+<span data-nosnippet>203</span>                <span class="self">self</span>.roots[bucket] = <span class="number">0</span>;
+<span data-nosnippet>204</span>                <span class="self">self</span>.free.push(root);
+<span data-nosnippet>205</span>            }
+<span data-nosnippet>206</span>        }
+<span data-nosnippet>207</span>        <span class="self">self</span>.len -= <span class="number">1</span>;
+<span data-nosnippet>208</span>        <span class="kw">let </span><span class="kw-2">mut </span>empty = <span class="self">self</span>.roots[bucket] == <span class="number">0</span>;
+<span data-nosnippet>209</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = bucket;
+<span data-nosnippet>210</span>        <span class="kw">for </span>level <span class="kw">in </span><span class="kw-2">&amp;mut </span><span class="self">self</span>.levels {
+<span data-nosnippet>211</span>            <span class="kw">let </span>block = <span class="kw-2">&amp;mut </span>level[i &gt;&gt; <span class="number">6</span>];
+<span data-nosnippet>212</span>            block.count -= <span class="number">1</span>;
+<span data-nosnippet>213</span>            <span class="kw">if </span>empty {
+<span data-nosnippet>214</span>                block.mask ^= <span class="number">1 </span>&lt;&lt; (i &amp; <span class="number">63</span>);
+<span data-nosnippet>215</span>                empty = block.mask == <span class="number">0</span>;
+<span data-nosnippet>216</span>            }
+<span data-nosnippet>217</span>            i &gt;&gt;= <span class="number">6</span>;
+<span data-nosnippet>218</span>        }
+<span data-nosnippet>219</span>        <span class="bool-val">true
+<span data-nosnippet>220</span>    </span>}
+<span data-nosnippet>221</span>
+<span data-nosnippet>222</span>    <span class="kw">pub fn </span>contains(<span class="kw-2">&amp;</span><span class="self">self</span>, key: u64) -&gt; bool {
+<span data-nosnippet>223</span>        <span class="self">self</span>.count(key) != <span class="number">0
+<span data-nosnippet>224</span>    </span>}
+<span data-nosnippet>225</span>
+<span data-nosnippet>226</span>    <span class="kw">pub fn </span>count(<span class="kw-2">&amp;</span><span class="self">self</span>, key: u64) -&gt; usize {
+<span data-nosnippet>227</span>        <span class="macro">assert!</span>(key &lt;= <span class="self">self</span>.max_key);
+<span data-nosnippet>228</span>        <span class="kw">let </span>key = key ^ <span class="self">self</span>.xor_mask;
+<span data-nosnippet>229</span>        <span class="kw">if </span>key &gt; <span class="self">self</span>.covered {
+<span data-nosnippet>230</span>            <span class="kw">return </span><span class="number">0</span>;
+<span data-nosnippet>231</span>        }
+<span data-nosnippet>232</span>        <span class="kw">let </span>root = <span class="self">self</span>.roots[<span class="self">self</span>.bucket(key)];
+<span data-nosnippet>233</span>        <span class="kw">if </span>root == <span class="number">0 </span>|| root &gt;= INLINE {
+<span data-nosnippet>234</span>            <span class="kw">return </span>usize::from(root != <span class="number">0 </span>&amp;&amp; root == <span class="self">self</span>.inline(key));
+<span data-nosnippet>235</span>        }
+<span data-nosnippet>236</span>        <span class="kw">if </span>root &gt;= BITMAP {
+<span data-nosnippet>237</span>            <span class="kw">return </span><span class="self">self</span>.leaves[(root - BITMAP) <span class="kw">as </span>usize].count(key);
+<span data-nosnippet>238</span>        }
+<span data-nosnippet>239</span>        <span class="kw">let </span><span class="kw-2">mut </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[root <span class="kw">as </span>usize - <span class="number">1</span>];
+<span data-nosnippet>240</span>        <span class="kw">while </span>node.bit != <span class="number">0 </span>{
+<span data-nosnippet>241</span>            node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[node.child(key)];
+<span data-nosnippet>242</span>        }
+<span data-nosnippet>243</span>        <span class="kw">if </span>node.left != <span class="number">0 </span>&amp;&amp; node.key ^ key &lt; LEAF_SIZE {
+<span data-nosnippet>244</span>            <span class="self">self</span>.leaves[node.left - <span class="number">1</span>].count(key)
+<span data-nosnippet>245</span>        } <span class="kw">else if </span>node.key == key {
+<span data-nosnippet>246</span>            node.count
+<span data-nosnippet>247</span>        } <span class="kw">else </span>{
+<span data-nosnippet>248</span>            <span class="number">0
+<span data-nosnippet>249</span>        </span>}
+<span data-nosnippet>250</span>    }
+<span data-nosnippet>251</span>
+<span data-nosnippet>252</span>    <span class="kw">pub fn </span>first(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
+<span data-nosnippet>253</span>        <span class="self">self</span>.min_xor(<span class="number">0</span>)
+<span data-nosnippet>254</span>    }
+<span data-nosnippet>255</span>
+<span data-nosnippet>256</span>    <span class="kw">pub fn </span>last(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
+<span data-nosnippet>257</span>        <span class="self">self</span>.max_xor(<span class="number">0</span>)
+<span data-nosnippet>258</span>    }
+<span data-nosnippet>259</span>
+<span data-nosnippet>260</span>    <span class="doccomment">/// Returns the largest xor of the argument with any key.
+<span data-nosnippet>261</span>    </span><span class="kw">pub fn </span>max_xor(<span class="kw-2">&amp;</span><span class="self">self</span>, key: u64) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
+<span data-nosnippet>262</span>        <span class="self">self</span>.min_xor(key ^ <span class="self">self</span>.max_key).map(|x| x ^ <span class="self">self</span>.max_key)
+<span data-nosnippet>263</span>    }
+<span data-nosnippet>264</span>
+<span data-nosnippet>265</span>    <span class="doccomment">/// Returns the smallest xor of the argument with any key.
+<span data-nosnippet>266</span>    </span><span class="kw">pub fn </span>min_xor(<span class="kw-2">&amp;</span><span class="self">self</span>, key: u64) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
+<span data-nosnippet>267</span>        <span class="macro">assert!</span>(key &lt;= <span class="self">self</span>.max_key);
+<span data-nosnippet>268</span>        <span class="kw">if </span><span class="self">self</span>.is_empty() {
+<span data-nosnippet>269</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>270</span>        }
+<span data-nosnippet>271</span>        <span class="kw">let </span>key = key ^ <span class="self">self</span>.xor_mask;
+<span data-nosnippet>272</span>        <span class="kw">let </span>target = <span class="self">self</span>.bucket(key);
+<span data-nosnippet>273</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = target;
+<span data-nosnippet>274</span>        <span class="kw">if </span><span class="self">self</span>.roots[i] == <span class="number">0 </span>{
+<span data-nosnippet>275</span>            <span class="kw">let </span><span class="kw-2">mut </span>d = <span class="number">0</span>;
+<span data-nosnippet>276</span>            <span class="kw">let </span><span class="kw-2">mut </span>word = <span class="self">self</span>.levels[d][i &gt;&gt; <span class="number">6</span>].mask;
+<span data-nosnippet>277</span>            <span class="kw">while </span>word == <span class="number">0 </span>{
+<span data-nosnippet>278</span>                i &gt;&gt;= <span class="number">6</span>;
+<span data-nosnippet>279</span>                d += <span class="number">1</span>;
+<span data-nosnippet>280</span>                word = <span class="self">self</span>.levels[d][i &gt;&gt; <span class="number">6</span>].mask;
+<span data-nosnippet>281</span>            }
+<span data-nosnippet>282</span>            i = (i &amp; !<span class="number">63</span>) + nearest_bit(word, (i &amp; <span class="number">63</span>) <span class="kw">as </span>u32) <span class="kw">as </span>usize;
+<span data-nosnippet>283</span>            <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..d).rev() {
+<span data-nosnippet>284</span>                <span class="kw">let </span>word = <span class="self">self</span>.levels[j][i].mask;
+<span data-nosnippet>285</span>                <span class="kw">let </span>digit = ((target &gt;&gt; (<span class="number">6 </span>* j)) &amp; <span class="number">63</span>) <span class="kw">as </span>u32;
+<span data-nosnippet>286</span>                i = i * <span class="number">64 </span>+ nearest_bit(word, digit) <span class="kw">as </span>usize;
+<span data-nosnippet>287</span>            }
+<span data-nosnippet>288</span>        }
+<span data-nosnippet>289</span>        <span class="kw">let </span>root = <span class="self">self</span>.roots[i];
+<span data-nosnippet>290</span>        <span class="kw">if </span>root &gt;= INLINE {
+<span data-nosnippet>291</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(key ^ <span class="self">self</span>.inline_key(i, root));
+<span data-nosnippet>292</span>        }
+<span data-nosnippet>293</span>        <span class="kw">if </span>root &gt;= BITMAP {
+<span data-nosnippet>294</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(
+<span data-nosnippet>295</span>                key ^ ((i <span class="kw">as </span>u64) &lt;&lt; LEAF_BITS
+<span data-nosnippet>296</span>                    | <span class="self">self</span>.leaves[(root - BITMAP) <span class="kw">as </span>usize].nearest(key)),
+<span data-nosnippet>297</span>            );
+<span data-nosnippet>298</span>        }
+<span data-nosnippet>299</span>        <span class="kw">let </span><span class="kw-2">mut </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[root <span class="kw">as </span>usize - <span class="number">1</span>];
+<span data-nosnippet>300</span>        <span class="kw">while </span>node.bit != <span class="number">0 </span>{
+<span data-nosnippet>301</span>            node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[node.child(key)];
+<span data-nosnippet>302</span>        }
+<span data-nosnippet>303</span>        <span class="kw">let </span>stored = <span class="kw">if </span>node.left == <span class="number">0 </span>{
+<span data-nosnippet>304</span>            node.key
+<span data-nosnippet>305</span>        } <span class="kw">else </span>{
+<span data-nosnippet>306</span>            node.key &amp; !(LEAF_SIZE - <span class="number">1</span>) | <span class="self">self</span>.leaves[node.left - <span class="number">1</span>].nearest(key)
+<span data-nosnippet>307</span>        };
+<span data-nosnippet>308</span>        <span class="prelude-val">Some</span>(stored ^ key)
+<span data-nosnippet>309</span>    }
+<span data-nosnippet>310</span>
+<span data-nosnippet>311</span>    <span class="doccomment">/// Counts keys strictly less than the argument, including repetitions.
+<span data-nosnippet>312</span>    </span><span class="kw">pub fn </span>rank(<span class="kw-2">&amp;</span><span class="self">self</span>, key: u64) -&gt; usize {
+<span data-nosnippet>313</span>        <span class="kw">if </span>key &gt; <span class="self">self</span>.max_key {
+<span data-nosnippet>314</span>            <span class="macro">assert_eq!</span>(key, <span class="self">self</span>.max_key + <span class="number">1</span>);
+<span data-nosnippet>315</span>            <span class="kw">return </span><span class="self">self</span>.len;
+<span data-nosnippet>316</span>        }
+<span data-nosnippet>317</span>        <span class="kw">let </span>stored = key ^ <span class="self">self</span>.xor_mask;
+<span data-nosnippet>318</span>        <span class="kw">if </span>stored &gt; <span class="self">self</span>.covered {
+<span data-nosnippet>319</span>            <span class="kw">return if </span>key &lt; <span class="self">self</span>.xor_mask { <span class="number">0 </span>} <span class="kw">else </span>{ <span class="self">self</span>.len };
+<span data-nosnippet>320</span>        }
+<span data-nosnippet>321</span>        <span class="kw">let </span>index = <span class="self">self</span>.bucket(stored);
+<span data-nosnippet>322</span>        <span class="kw">let </span>xor = <span class="self">self</span>.bucket(<span class="self">self</span>.xor_mask);
+<span data-nosnippet>323</span>        <span class="kw">let </span><span class="kw-2">mut </span>rank = <span class="number">0</span>;
+<span data-nosnippet>324</span>        <span class="kw">for </span>h <span class="kw">in </span><span class="number">0</span>..<span class="self">self</span>.levels.len() {
+<span data-nosnippet>325</span>            <span class="kw">let </span>j = index &gt;&gt; (<span class="number">6 </span>* h);
+<span data-nosnippet>326</span>            <span class="kw">let </span>mask = (xor &gt;&gt; (<span class="number">6 </span>* h)) &amp; <span class="number">63</span>;
+<span data-nosnippet>327</span>            <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..((j ^ mask) &amp; <span class="number">63</span>) {
+<span data-nosnippet>328</span>                rank += <span class="self">self</span>.block_count(h, (j &amp; !<span class="number">63</span>) + (k ^ mask));
+<span data-nosnippet>329</span>            }
+<span data-nosnippet>330</span>        }
+<span data-nosnippet>331</span>        <span class="kw">let </span>root = <span class="self">self</span>.roots[index];
+<span data-nosnippet>332</span>        <span class="kw">if </span>root == <span class="number">0 </span>{
+<span data-nosnippet>333</span>            <span class="kw">return </span>rank;
+<span data-nosnippet>334</span>        }
+<span data-nosnippet>335</span>        <span class="kw">if </span>root &gt;= INLINE {
+<span data-nosnippet>336</span>            <span class="kw">return </span>rank + usize::from(<span class="self">self</span>.inline_key(index, root) ^ <span class="self">self</span>.xor_mask &lt; key);
+<span data-nosnippet>337</span>        }
+<span data-nosnippet>338</span>        <span class="kw">if </span>root &gt;= BITMAP {
+<span data-nosnippet>339</span>            <span class="kw">return </span>rank + <span class="self">self</span>.leaves[(root - BITMAP) <span class="kw">as </span>usize].rank(key, <span class="self">self</span>.xor_mask);
+<span data-nosnippet>340</span>        }
+<span data-nosnippet>341</span>        <span class="kw">let </span><span class="kw-2">mut </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[root <span class="kw">as </span>usize - <span class="number">1</span>];
+<span data-nosnippet>342</span>        <span class="kw">while </span>node.bit != <span class="number">0 </span>&amp;&amp; (node.key ^ stored) &lt;= (node.bit | (node.bit - <span class="number">1</span>)) {
+<span data-nosnippet>343</span>            <span class="kw">let </span>child = node.child(stored);
+<span data-nosnippet>344</span>            <span class="kw">if </span>key &amp; node.bit != <span class="number">0 </span>{
+<span data-nosnippet>345</span>                rank += <span class="self">self</span>.nodes[node.child(!stored)].count;
+<span data-nosnippet>346</span>            }
+<span data-nosnippet>347</span>            node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[child];
+<span data-nosnippet>348</span>        }
+<span data-nosnippet>349</span>        <span class="kw">if </span>node.bit == <span class="number">0 </span>&amp;&amp; node.left != <span class="number">0 </span>&amp;&amp; node.key ^ stored &lt; LEAF_SIZE {
+<span data-nosnippet>350</span>            <span class="kw">return </span>rank + <span class="self">self</span>.leaves[node.left - <span class="number">1</span>].rank(key, <span class="self">self</span>.xor_mask);
+<span data-nosnippet>351</span>        }
+<span data-nosnippet>352</span>        <span class="kw">if </span>node.key ^ <span class="self">self</span>.xor_mask &lt; key {
+<span data-nosnippet>353</span>            rank += node.count;
+<span data-nosnippet>354</span>        }
+<span data-nosnippet>355</span>        rank
+<span data-nosnippet>356</span>    }
+<span data-nosnippet>357</span>
+<span data-nosnippet>358</span>    <span class="kw">pub fn </span>get_at(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;u64&gt; {
+<span data-nosnippet>359</span>        <span class="kw">if </span>index &gt;= <span class="self">self</span>.len {
+<span data-nosnippet>360</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>361</span>        }
+<span data-nosnippet>362</span>        <span class="kw">let </span>xor = <span class="self">self</span>.bucket(<span class="self">self</span>.xor_mask);
+<span data-nosnippet>363</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<span data-nosnippet>364</span>        <span class="kw">for </span>h <span class="kw">in </span>(<span class="number">0</span>..<span class="self">self</span>.levels.len()).rev() {
+<span data-nosnippet>365</span>            <span class="kw">let </span>mask = (xor &gt;&gt; (<span class="number">6 </span>* h)) &amp; <span class="number">63</span>;
+<span data-nosnippet>366</span>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..<span class="number">64 </span>{
+<span data-nosnippet>367</span>                <span class="kw">let </span>child = i * <span class="number">64 </span>+ (j ^ mask);
+<span data-nosnippet>368</span>                <span class="kw">let </span>count = <span class="self">self</span>.block_count(h, child);
+<span data-nosnippet>369</span>                <span class="kw">if </span>index &lt; count {
+<span data-nosnippet>370</span>                    i = child;
+<span data-nosnippet>371</span>                    <span class="kw">break</span>;
+<span data-nosnippet>372</span>                }
+<span data-nosnippet>373</span>                index -= count;
+<span data-nosnippet>374</span>            }
+<span data-nosnippet>375</span>        }
+<span data-nosnippet>376</span>        <span class="kw">let </span>root = <span class="self">self</span>.roots[i];
+<span data-nosnippet>377</span>        <span class="kw">if </span>root &gt;= INLINE {
+<span data-nosnippet>378</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">self</span>.inline_key(i, root) ^ <span class="self">self</span>.xor_mask);
+<span data-nosnippet>379</span>        }
+<span data-nosnippet>380</span>        <span class="kw">if </span>root &gt;= BITMAP {
+<span data-nosnippet>381</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(
+<span data-nosnippet>382</span>                ((i <span class="kw">as </span>u64) &lt;&lt; LEAF_BITS
+<span data-nosnippet>383</span>                    | <span class="self">self</span>.leaves[(root - BITMAP) <span class="kw">as </span>usize].select(index, <span class="self">self</span>.xor_mask))
+<span data-nosnippet>384</span>                    ^ <span class="self">self</span>.xor_mask,
+<span data-nosnippet>385</span>            );
+<span data-nosnippet>386</span>        }
+<span data-nosnippet>387</span>        <span class="kw">let </span><span class="kw-2">mut </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[root <span class="kw">as </span>usize - <span class="number">1</span>];
+<span data-nosnippet>388</span>        <span class="kw">while </span>node.bit != <span class="number">0 </span>{
+<span data-nosnippet>389</span>            <span class="kw">let </span>left = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[node.child(<span class="self">self</span>.xor_mask)];
+<span data-nosnippet>390</span>            <span class="kw">if </span>index &lt; left.count {
+<span data-nosnippet>391</span>                node = left;
+<span data-nosnippet>392</span>            } <span class="kw">else </span>{
+<span data-nosnippet>393</span>                index -= left.count;
+<span data-nosnippet>394</span>                node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[node.child(!<span class="self">self</span>.xor_mask)];
+<span data-nosnippet>395</span>            }
+<span data-nosnippet>396</span>        }
+<span data-nosnippet>397</span>        <span class="kw">let </span>stored = <span class="kw">if </span>node.left == <span class="number">0 </span>{
+<span data-nosnippet>398</span>            node.key
+<span data-nosnippet>399</span>        } <span class="kw">else </span>{
+<span data-nosnippet>400</span>            node.key &amp; !(LEAF_SIZE - <span class="number">1</span>) | <span class="self">self</span>.leaves[node.left - <span class="number">1</span>].select(index, <span class="self">self</span>.xor_mask)
+<span data-nosnippet>401</span>        };
+<span data-nosnippet>402</span>        <span class="prelude-val">Some</span>(stored ^ <span class="self">self</span>.xor_mask)
+<span data-nosnippet>403</span>    }
+<span data-nosnippet>404</span>
+<span data-nosnippet>405</span>    <span class="kw">pub fn </span>xor_all(<span class="kw-2">&amp;mut </span><span class="self">self</span>, mask: u64)
+<span data-nosnippet>406</span>    <span class="kw">where
+<span data-nosnippet>407</span>        </span>M::AggMonoid: AbelianMonoid,
+<span data-nosnippet>408</span>    {
+<span data-nosnippet>409</span>        <span class="macro">assert!</span>(mask &lt;= <span class="self">self</span>.max_key);
+<span data-nosnippet>410</span>        <span class="self">self</span>.xor_mask ^= mask;
+<span data-nosnippet>411</span>    }
+<span data-nosnippet>412</span>
+<span data-nosnippet>413</span>    <span class="kw">pub fn </span>update&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R, act: LazyMapAct&lt;M&gt;)
+<span data-nosnippet>414</span>    <span class="kw">where
+<span data-nosnippet>415</span>        </span>R: RangeBounds&lt;u64&gt;,
+<span data-nosnippet>416</span>    {
+<span data-nosnippet>417</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(bounds) = <span class="self">self</span>.range_to_bounds(range)
+<span data-nosnippet>418</span>            &amp;&amp; !M::is_act_unit(<span class="kw-2">&amp;</span>act)
+<span data-nosnippet>419</span>            &amp;&amp; !<span class="self">self</span>.is_empty()
+<span data-nosnippet>420</span>        {
+<span data-nosnippet>421</span>            <span class="self">self</span>.visit(<span class="self">self</span>.roots[<span class="number">0</span>] <span class="kw">as </span>usize - <span class="number">1</span>, bounds, <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>act));
+<span data-nosnippet>422</span>        }
+<span data-nosnippet>423</span>    }
+<span data-nosnippet>424</span>
+<span data-nosnippet>425</span>    <span class="kw">pub fn </span>fold&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R) -&gt; MapAgg&lt;M&gt;
+<span data-nosnippet>426</span>    <span class="kw">where
+<span data-nosnippet>427</span>        </span>R: RangeBounds&lt;u64&gt;,
+<span data-nosnippet>428</span>    {
+<span data-nosnippet>429</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(bounds) = <span class="self">self</span>.range_to_bounds(range)
+<span data-nosnippet>430</span>            &amp;&amp; !<span class="self">self</span>.is_empty()
+<span data-nosnippet>431</span>            &amp;&amp; !<span class="self">Self</span>::KEYS_ONLY
+<span data-nosnippet>432</span>        {
+<span data-nosnippet>433</span>            <span class="self">self</span>.visit(<span class="self">self</span>.roots[<span class="number">0</span>] <span class="kw">as </span>usize - <span class="number">1</span>, bounds, <span class="prelude-val">None</span>)
+<span data-nosnippet>434</span>        } <span class="kw">else </span>{
+<span data-nosnippet>435</span>            M::agg_unit()
+<span data-nosnippet>436</span>        }
+<span data-nosnippet>437</span>    }
+<span data-nosnippet>438</span>
+<span data-nosnippet>439</span>    <span class="kw">fn </span>bucket(<span class="kw-2">&amp;</span><span class="self">self</span>, key: u64) -&gt; usize {
+<span data-nosnippet>440</span>        (key &gt;&gt; <span class="self">self</span>.shift) <span class="kw">as </span>usize &amp; (<span class="self">self</span>.roots.len() - <span class="number">1</span>)
+<span data-nosnippet>441</span>    }
+<span data-nosnippet>442</span>
+<span data-nosnippet>443</span>    <span class="kw">fn </span>inline(<span class="kw-2">&amp;</span><span class="self">self</span>, key: u64) -&gt; u32 {
+<span data-nosnippet>444</span>        INLINE | (key &amp; ((<span class="number">1 </span>&lt;&lt; <span class="self">self</span>.shift) - <span class="number">1</span>)) <span class="kw">as </span>u32
+<span data-nosnippet>445</span>    }
+<span data-nosnippet>446</span>
+<span data-nosnippet>447</span>    <span class="kw">fn </span>inline_key(<span class="kw-2">&amp;</span><span class="self">self</span>, i: usize, root: u32) -&gt; u64 {
+<span data-nosnippet>448</span>        ((i <span class="kw">as </span>u64) &lt;&lt; <span class="self">self</span>.shift) | u64::from(root ^ INLINE)
+<span data-nosnippet>449</span>    }
+<span data-nosnippet>450</span>
+<span data-nosnippet>451</span>    <span class="kw">fn </span>block_count(<span class="kw-2">&amp;</span><span class="self">self</span>, h: usize, i: usize) -&gt; usize {
+<span data-nosnippet>452</span>        <span class="kw">if </span>h != <span class="number">0 </span>{
+<span data-nosnippet>453</span>            <span class="kw">return </span><span class="self">self</span>.levels[h - <span class="number">1</span>][i].count;
+<span data-nosnippet>454</span>        }
+<span data-nosnippet>455</span>        <span class="kw">match </span><span class="self">self</span>.roots[i] {
+<span data-nosnippet>456</span>            <span class="number">0 </span>=&gt; <span class="number">0</span>,
+<span data-nosnippet>457</span>            root <span class="kw">if </span>root &gt;= INLINE =&gt; <span class="number">1</span>,
+<span data-nosnippet>458</span>            root <span class="kw">if </span>root &gt;= BITMAP =&gt; <span class="self">self</span>.leaves[(root - BITMAP) <span class="kw">as </span>usize].len,
+<span data-nosnippet>459</span>            root =&gt; <span class="self">self</span>.nodes[root <span class="kw">as </span>usize - <span class="number">1</span>].count,
+<span data-nosnippet>460</span>        }
+<span data-nosnippet>461</span>    }
+<span data-nosnippet>462</span>
+<span data-nosnippet>463</span>    <span class="kw">fn </span>increase(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>i: usize, count: usize) {
+<span data-nosnippet>464</span>        <span class="kw">for </span>level <span class="kw">in </span><span class="kw-2">&amp;mut </span><span class="self">self</span>.levels {
+<span data-nosnippet>465</span>            <span class="kw">let </span>block = <span class="kw-2">&amp;mut </span>level[i &gt;&gt; <span class="number">6</span>];
+<span data-nosnippet>466</span>            block.mask |= <span class="number">1 </span>&lt;&lt; (i &amp; <span class="number">63</span>);
+<span data-nosnippet>467</span>            block.count += count;
+<span data-nosnippet>468</span>            i &gt;&gt;= <span class="number">6</span>;
+<span data-nosnippet>469</span>        }
+<span data-nosnippet>470</span>    }
+<span data-nosnippet>471</span>
+<span data-nosnippet>472</span>    <span class="comment">// Split only the compressed edges that cross the new directory boundary.
+<span data-nosnippet>473</span>    </span><span class="kw">fn </span>expand(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: u64, bits: usize) {
+<span data-nosnippet>474</span>        <span class="kw">let </span>shift = <span class="self">self</span>.shift;
+<span data-nosnippet>475</span>        <span class="kw">let </span>width = <span class="number">64 </span>- (key | <span class="self">self</span>.max_xor(<span class="self">self</span>.xor_mask).unwrap()).leading_zeros() <span class="kw">as </span>usize;
+<span data-nosnippet>476</span>        <span class="self">self</span>.covered = ((<span class="number">1u128 </span>&lt;&lt; width) - <span class="number">1</span>) <span class="kw">as </span>u64;
+<span data-nosnippet>477</span>        <span class="kw">let </span>prefix = width.saturating_sub(LEAF_BITS).min(bits);
+<span data-nosnippet>478</span>        <span class="self">self</span>.shift = width - prefix;
+<span data-nosnippet>479</span>        <span class="kw">let </span>(roots, levels) = directory(prefix);
+<span data-nosnippet>480</span>        <span class="kw">let </span>old_levels = replace(<span class="kw-2">&amp;mut </span><span class="self">self</span>.levels, <a href="../algebra/magma.rs.html#54-81">levels</a>);
+<span data-nosnippet>481</span>        <span class="kw">let </span>old = replace(<span class="kw-2">&amp;mut </span><span class="self">self</span>.roots, roots);
+<span data-nosnippet>482</span>        <span class="kw">let </span>masks = old_levels.first().into_iter().flatten().map(|b| b.mask);
+<span data-nosnippet>483</span>        <span class="kw">for </span>(j, <span class="kw-2">mut </span>mask) <span class="kw">in </span>masks.chain((old.len() == <span class="number">1</span>).then_some(<span class="number">1</span>)).enumerate() {
+<span data-nosnippet>484</span>            <span class="kw">while </span>mask != <span class="number">0 </span>{
+<span data-nosnippet>485</span>                <span class="kw">let </span>i = j * <span class="number">64 </span>+ mask.trailing_zeros() <span class="kw">as </span>usize;
+<span data-nosnippet>486</span>                mask &amp;= mask - <span class="number">1</span>;
+<span data-nosnippet>487</span>                <span class="kw">let </span>root = old[i];
+<span data-nosnippet>488</span>                <span class="kw">if </span>root &gt;= INLINE {
+<span data-nosnippet>489</span>                    <span class="kw">let </span>key = ((i <span class="kw">as </span>u64) &lt;&lt; shift) | u64::from(root - INLINE);
+<span data-nosnippet>490</span>                    <span class="kw">let </span>bucket = <span class="self">self</span>.bucket(key);
+<span data-nosnippet>491</span>                    <span class="self">self</span>.roots[bucket] = <span class="self">self</span>.inline(key);
+<span data-nosnippet>492</span>                    <span class="self">self</span>.increase(bucket, <span class="number">1</span>);
+<span data-nosnippet>493</span>                } <span class="kw">else </span>{
+<span data-nosnippet>494</span>                    <span class="self">self</span>.install(root);
+<span data-nosnippet>495</span>                }
+<span data-nosnippet>496</span>            }
+<span data-nosnippet>497</span>        }
+<span data-nosnippet>498</span>    }
+<span data-nosnippet>499</span>
+<span data-nosnippet>500</span>    <span class="comment">// A new high bit can invalidate the shared prefix once per growth. Restore the full key width.
+<span data-nosnippet>501</span>    </span><span class="kw">fn </span>widen(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<span data-nosnippet>502</span>        <span class="kw">let </span>root = <span class="self">self</span>.collapse(<span class="number">0</span>, <span class="self">self</span>.roots.len());
+<span data-nosnippet>503</span>        <span class="kw">let </span>bit_len = <span class="self">self</span>.max_key.count_ones() <span class="kw">as </span>usize;
+<span data-nosnippet>504</span>        <span class="kw">let </span>prefix = bit_len
+<span data-nosnippet>505</span>            .saturating_sub(LEAF_BITS)
+<span data-nosnippet>506</span>            .min(GROWTH[<span class="self">self</span>.growth - <span class="number">1</span>].<span class="number">1</span>);
+<span data-nosnippet>507</span>        <span class="self">self</span>.shift = bit_len - prefix;
+<span data-nosnippet>508</span>        <span class="self">self</span>.covered = u64::MAX;
+<span data-nosnippet>509</span>        (<span class="self">self</span>.roots, <span class="self">self</span>.levels) = directory(prefix);
+<span data-nosnippet>510</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(node) = root {
+<span data-nosnippet>511</span>            <span class="kw">let </span>i = <span class="self">self</span>.new_root(node);
+<span data-nosnippet>512</span>            <span class="self">self</span>.install(i);
+<span data-nosnippet>513</span>        }
+<span data-nosnippet>514</span>    }
+<span data-nosnippet>515</span>
+<span data-nosnippet>516</span>    <span class="kw">fn </span>collapse(<span class="kw-2">&amp;mut </span><span class="self">self</span>, start: usize, len: usize) -&gt; <span class="prelude-ty">Option</span>&lt;Node&lt;MapAgg&lt;M&gt;, LazyMapAct&lt;M&gt;&gt;&gt; {
+<span data-nosnippet>517</span>        <span class="kw">if </span>len == <span class="number">1 </span>{
+<span data-nosnippet>518</span>            <span class="kw">let </span>root = <span class="self">self</span>.roots[start];
+<span data-nosnippet>519</span>            <span class="kw">return match </span>root {
+<span data-nosnippet>520</span>                <span class="number">0 </span>=&gt; <span class="prelude-val">None</span>,
+<span data-nosnippet>521</span>                i <span class="kw">if </span>i &gt;= INLINE =&gt; <span class="prelude-val">Some</span>(Node::leaf(
+<span data-nosnippet>522</span>                    <span class="self">self</span>.inline_key(start, i),
+<span data-nosnippet>523</span>                    M::agg_unit(),
+<span data-nosnippet>524</span>                    M::act_unit(),
+<span data-nosnippet>525</span>                )),
+<span data-nosnippet>526</span>                i <span class="kw">if </span>i &gt;= BITMAP =&gt; {
+<span data-nosnippet>527</span>                    <span class="kw">let </span><span class="kw-2">mut </span>leaf =
+<span data-nosnippet>528</span>                        Node::leaf((start <span class="kw">as </span>u64) &lt;&lt; LEAF_BITS, M::agg_unit(), M::act_unit());
+<span data-nosnippet>529</span>                    leaf.left = (i - BITMAP) <span class="kw">as </span>usize + <span class="number">1</span>;
+<span data-nosnippet>530</span>                    leaf.count = <span class="self">self</span>.leaves[leaf.left - <span class="number">1</span>].len;
+<span data-nosnippet>531</span>                    <span class="prelude-val">Some</span>(leaf)
+<span data-nosnippet>532</span>                }
+<span data-nosnippet>533</span>                <span class="kw">_ </span>=&gt; {
+<span data-nosnippet>534</span>                    <span class="self">self</span>.free.push(root);
+<span data-nosnippet>535</span>                    <span class="prelude-val">Some</span>(<span class="self">self</span>.nodes[root <span class="kw">as </span>usize - <span class="number">1</span>].clone())
+<span data-nosnippet>536</span>                }
+<span data-nosnippet>537</span>            };
+<span data-nosnippet>538</span>        }
+<span data-nosnippet>539</span>        <span class="kw">let </span>l = <span class="self">self</span>.collapse(start, len / <span class="number">2</span>);
+<span data-nosnippet>540</span>        <span class="kw">let </span>r = <span class="self">self</span>.collapse(start + len / <span class="number">2</span>, len / <span class="number">2</span>);
+<span data-nosnippet>541</span>        <span class="kw">match </span>(l, r) {
+<span data-nosnippet>542</span>            (<span class="prelude-val">Some</span>(a), <span class="prelude-val">Some</span>(b)) =&gt; {
+<span data-nosnippet>543</span>                <span class="kw">let </span><span class="kw-2">mut </span>node = Node::leaf(a.key, M::agg_unit(), M::act_unit());
+<span data-nosnippet>544</span>                node.bit = (len <span class="kw">as </span>u64 / <span class="number">2</span>) &lt;&lt; <span class="self">self</span>.shift;
+<span data-nosnippet>545</span>                node.count = a.count + b.count;
+<span data-nosnippet>546</span>                node.left = <span class="self">self</span>.new_pair([a, b]);
+<span data-nosnippet>547</span>                <span class="prelude-val">Some</span>(node)
+<span data-nosnippet>548</span>            }
+<span data-nosnippet>549</span>            (a, b) =&gt; a.or(b),
+<span data-nosnippet>550</span>        }
+<span data-nosnippet>551</span>    }
+<span data-nosnippet>552</span>
+<span data-nosnippet>553</span>    <span class="kw">fn </span>install(<span class="kw-2">&amp;mut </span><span class="self">self</span>, root: u32) {
+<span data-nosnippet>554</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[root <span class="kw">as </span>usize - <span class="number">1</span>];
+<span data-nosnippet>555</span>        <span class="kw">if </span>node.bit &gt;&gt; <span class="self">self</span>.shift != <span class="number">0 </span>{
+<span data-nosnippet>556</span>            <span class="kw">let </span>left = node.left <span class="kw">as </span>u32 + <span class="number">1</span>;
+<span data-nosnippet>557</span>            <span class="self">self</span>.free.push(root);
+<span data-nosnippet>558</span>            <span class="self">self</span>.install(left);
+<span data-nosnippet>559</span>            <span class="self">self</span>.install(left + <span class="number">1</span>);
+<span data-nosnippet>560</span>            <span class="kw">return</span>;
+<span data-nosnippet>561</span>        }
+<span data-nosnippet>562</span>        <span class="kw">let </span>bucket = <span class="self">self</span>.bucket(node.key);
+<span data-nosnippet>563</span>        <span class="kw">let </span>count = node.count;
+<span data-nosnippet>564</span>        <span class="self">self</span>.roots[bucket] =
+<span data-nosnippet>565</span>            <span class="kw">if </span>node.bit == <span class="number">0 </span>&amp;&amp; node.left == <span class="number">0 </span>&amp;&amp; count == <span class="number">1 </span>&amp;&amp; <span class="self">self</span>.shift &lt;= INLINE_BITS {
+<span data-nosnippet>566</span>                <span class="self">self</span>.free.push(root);
+<span data-nosnippet>567</span>                <span class="self">self</span>.inline(node.key)
+<span data-nosnippet>568</span>            } <span class="kw">else if </span><span class="self">self</span>.shift == LEAF_BITS &amp;&amp; node.left != <span class="number">0 </span>{
+<span data-nosnippet>569</span>                <span class="self">self</span>.free.push(root);
+<span data-nosnippet>570</span>                BITMAP + node.left <span class="kw">as </span>u32 - <span class="number">1
+<span data-nosnippet>571</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>572</span>                root
+<span data-nosnippet>573</span>            };
+<span data-nosnippet>574</span>        <span class="self">self</span>.increase(bucket, count);
+<span data-nosnippet>575</span>    }
+<span data-nosnippet>576</span>
+<span data-nosnippet>577</span>    <span class="kw">fn </span>insert_with(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: u64, multi: bool, f: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;mut </span>MapAgg&lt;M&gt;)) -&gt; bool {
+<span data-nosnippet>578</span>        <span class="macro">assert!</span>(key &lt;= <span class="self">self</span>.max_key);
+<span data-nosnippet>579</span>        <span class="kw">if </span><span class="self">Self</span>::KEYS_ONLY &amp;&amp; <span class="self">self</span>.len == <span class="number">0 </span>{
+<span data-nosnippet>580</span>            <span class="self">self</span>.xor_mask = key;
+<span data-nosnippet>581</span>        }
+<span data-nosnippet>582</span>        <span class="kw">let </span>key = key ^ <span class="self">self</span>.xor_mask;
+<span data-nosnippet>583</span>        <span class="kw">if </span><span class="self">Self</span>::KEYS_ONLY {
+<span data-nosnippet>584</span>            <span class="kw">if </span>key &gt; <span class="self">self</span>.covered {
+<span data-nosnippet>585</span>                <span class="self">self</span>.widen();
+<span data-nosnippet>586</span>            }
+<span data-nosnippet>587</span>            <span class="kw">if </span><span class="self">self</span>.growth &lt; GROWTH.len() &amp;&amp; <span class="self">self</span>.len == GROWTH[<span class="self">self</span>.growth].<span class="number">0 </span>{
+<span data-nosnippet>588</span>                <span class="kw">let </span>bits = GROWTH[<span class="self">self</span>.growth].<span class="number">1</span>;
+<span data-nosnippet>589</span>                <span class="self">self</span>.growth += <span class="number">1</span>;
+<span data-nosnippet>590</span>                <span class="kw">if </span><span class="self">self</span>.shift &gt; LEAF_BITS {
+<span data-nosnippet>591</span>                    <span class="self">self</span>.expand(key, bits);
+<span data-nosnippet>592</span>                }
+<span data-nosnippet>593</span>            }
+<span data-nosnippet>594</span>        }
+<span data-nosnippet>595</span>        <span class="kw">let </span>bucket = <span class="self">self</span>.bucket(key);
+<span data-nosnippet>596</span>        <span class="kw">let </span>root = <span class="self">self</span>.roots[bucket];
+<span data-nosnippet>597</span>        <span class="kw">if </span>root == <span class="number">0 </span>{
+<span data-nosnippet>598</span>            <span class="kw">let </span><span class="kw-2">mut </span>agg = M::agg_unit();
+<span data-nosnippet>599</span>            f(<span class="kw-2">&amp;mut </span>agg);
+<span data-nosnippet>600</span>            <span class="self">self</span>.roots[bucket] = <span class="kw">if </span><span class="self">Self</span>::KEYS_ONLY &amp;&amp; <span class="self">self</span>.shift &lt;= INLINE_BITS {
+<span data-nosnippet>601</span>                <span class="self">self</span>.inline(key)
+<span data-nosnippet>602</span>            } <span class="kw">else </span>{
+<span data-nosnippet>603</span>                <span class="self">self</span>.new_root(Node::leaf(key, agg, M::act_unit()))
+<span data-nosnippet>604</span>            };
+<span data-nosnippet>605</span>        } <span class="kw">else if </span>root &gt;= BITMAP &amp;&amp; <span class="self">self</span>.shift &lt;= LEAF_BITS &amp;&amp; root != <span class="self">self</span>.inline(key) {
+<span data-nosnippet>606</span>            f(<span class="kw-2">&amp;mut </span>M::agg_unit());
+<span data-nosnippet>607</span>            <span class="kw">let </span>id = <span class="kw">if </span>root &gt;= INLINE {
+<span data-nosnippet>608</span>                <span class="kw">let </span>old = u64::from(root - INLINE);
+<span data-nosnippet>609</span>                <span class="kw">let </span>id = <span class="self">self</span>.new_leaf(old, <span class="number">1</span>);
+<span data-nosnippet>610</span>                <span class="self">self</span>.roots[bucket] = BITMAP + id <span class="kw">as </span>u32;
+<span data-nosnippet>611</span>                id
+<span data-nosnippet>612</span>            } <span class="kw">else </span>{
+<span data-nosnippet>613</span>                (root - BITMAP) <span class="kw">as </span>usize
+<span data-nosnippet>614</span>            };
+<span data-nosnippet>615</span>            <span class="kw">if </span>!<span class="self">self</span>.leaves[id].insert(key, multi) {
+<span data-nosnippet>616</span>                <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>617</span>            }
+<span data-nosnippet>618</span>        } <span class="kw">else </span>{
+<span data-nosnippet>619</span>            <span class="kw">let </span>id = <span class="kw">if </span>root &gt;= INLINE {
+<span data-nosnippet>620</span>                <span class="kw">if </span>!multi &amp;&amp; root == <span class="self">self</span>.inline(key) {
+<span data-nosnippet>621</span>                    f(<span class="kw-2">&amp;mut </span>M::agg_unit());
+<span data-nosnippet>622</span>                    <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>623</span>                }
+<span data-nosnippet>624</span>                <span class="kw">let </span>id = <span class="self">self</span>.new_root(Node::leaf(
+<span data-nosnippet>625</span>                    <span class="self">self</span>.inline_key(bucket, root),
+<span data-nosnippet>626</span>                    M::agg_unit(),
+<span data-nosnippet>627</span>                    M::act_unit(),
+<span data-nosnippet>628</span>                ));
+<span data-nosnippet>629</span>                <span class="self">self</span>.roots[bucket] = id;
+<span data-nosnippet>630</span>                id
+<span data-nosnippet>631</span>            } <span class="kw">else </span>{
+<span data-nosnippet>632</span>                root
+<span data-nosnippet>633</span>            };
+<span data-nosnippet>634</span>            <span class="kw">if </span>!<span class="self">self</span>.insert_at(id <span class="kw">as </span>usize - <span class="number">1</span>, key, multi, f) {
+<span data-nosnippet>635</span>                <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>636</span>            }
+<span data-nosnippet>637</span>        }
+<span data-nosnippet>638</span>        <span class="self">self</span>.len += <span class="number">1</span>;
+<span data-nosnippet>639</span>        <span class="self">self</span>.increase(bucket, <span class="number">1</span>);
+<span data-nosnippet>640</span>        <span class="bool-val">true
+<span data-nosnippet>641</span>    </span>}
+<span data-nosnippet>642</span>
+<span data-nosnippet>643</span>    <span class="kw">fn </span>new_leaf(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: u64, count: usize) -&gt; usize {
+<span data-nosnippet>644</span>        <span class="kw">let </span>id = <span class="self">self</span>.vacant.pop().unwrap_or_else(|| {
+<span data-nosnippet>645</span>            <span class="self">self</span>.leaves.push(Leaf::default());
+<span data-nosnippet>646</span>            <span class="self">self</span>.leaves.len() - <span class="number">1
+<span data-nosnippet>647</span>        </span>});
+<span data-nosnippet>648</span>        <span class="kw">let </span>leaf = <span class="kw-2">&amp;mut </span><span class="self">self</span>.leaves[id];
+<span data-nosnippet>649</span>        <span class="kw">let </span>j = key <span class="kw">as </span>usize &gt;&gt; <span class="number">6 </span>&amp; (WORDS - <span class="number">1</span>);
+<span data-nosnippet>650</span>        <span class="kw">let </span>mask = <span class="number">1 </span>&lt;&lt; (key &amp; <span class="number">63</span>);
+<span data-nosnippet>651</span>        leaf.words[j] = mask;
+<span data-nosnippet>652</span>        leaf.len = count;
+<span data-nosnippet>653</span>        <span class="kw">let </span><span class="kw-2">mut </span>extra = count - <span class="number">1</span>;
+<span data-nosnippet>654</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = <span class="number">0</span>;
+<span data-nosnippet>655</span>        <span class="kw">while </span>extra != <span class="number">0 </span>{
+<span data-nosnippet>656</span>            <span class="kw">if </span>i == leaf.extra.len() {
+<span data-nosnippet>657</span>                leaf.extra.push([<span class="number">0</span>; WORDS]);
+<span data-nosnippet>658</span>            }
+<span data-nosnippet>659</span>            <span class="kw">if </span>extra &amp; <span class="number">1 </span>!= <span class="number">0 </span>{
+<span data-nosnippet>660</span>                leaf.extra[i][j] = mask;
+<span data-nosnippet>661</span>            }
+<span data-nosnippet>662</span>            i += <span class="number">1</span>;
+<span data-nosnippet>663</span>            extra &gt;&gt;= <span class="number">1</span>;
+<span data-nosnippet>664</span>        }
+<span data-nosnippet>665</span>        id
+<span data-nosnippet>666</span>    }
+<span data-nosnippet>667</span>
+<span data-nosnippet>668</span>    <span class="kw">fn </span>new_pair(<span class="kw-2">&amp;mut </span><span class="self">self</span>, pair: [Node&lt;MapAgg&lt;M&gt;, LazyMapAct&lt;M&gt;&gt;; <span class="number">2</span>]) -&gt; usize {
+<span data-nosnippet>669</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(i) = <span class="self">self</span>.pairs.pop() {
+<span data-nosnippet>670</span>            [<span class="self">self</span>.nodes[i], <span class="self">self</span>.nodes[i + <span class="number">1</span>]] = pair;
+<span data-nosnippet>671</span>            i
+<span data-nosnippet>672</span>        } <span class="kw">else </span>{
+<span data-nosnippet>673</span>            <span class="kw">let </span>i = <span class="self">self</span>.nodes.len();
+<span data-nosnippet>674</span>            <span class="self">self</span>.nodes.extend(pair);
+<span data-nosnippet>675</span>            i
+<span data-nosnippet>676</span>        }
+<span data-nosnippet>677</span>    }
+<span data-nosnippet>678</span>
+<span data-nosnippet>679</span>    <span class="kw">fn </span>new_root(<span class="kw-2">&amp;mut </span><span class="self">self</span>, leaf: Node&lt;MapAgg&lt;M&gt;, LazyMapAct&lt;M&gt;&gt;) -&gt; u32 {
+<span data-nosnippet>680</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(id) = <span class="self">self</span>.free.pop() {
+<span data-nosnippet>681</span>            <span class="self">self</span>.nodes[id <span class="kw">as </span>usize - <span class="number">1</span>] = leaf;
+<span data-nosnippet>682</span>            id
+<span data-nosnippet>683</span>        } <span class="kw">else </span>{
+<span data-nosnippet>684</span>            <span class="self">self</span>.nodes.push(leaf);
+<span data-nosnippet>685</span>            <span class="self">self</span>.nodes.len() <span class="kw">as </span>u32
+<span data-nosnippet>686</span>        }
+<span data-nosnippet>687</span>    }
+<span data-nosnippet>688</span>
+<span data-nosnippet>689</span>    <span class="kw">fn </span>insert_at(
+<span data-nosnippet>690</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
+<span data-nosnippet>691</span>        i: usize,
+<span data-nosnippet>692</span>        key: u64,
+<span data-nosnippet>693</span>        multi: bool,
+<span data-nosnippet>694</span>        f: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;mut </span>MapAgg&lt;M&gt;),
+<span data-nosnippet>695</span>    ) -&gt; bool {
+<span data-nosnippet>696</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nodes[i];
+<span data-nosnippet>697</span>        <span class="kw">let </span>diff = node.key ^ key;
+<span data-nosnippet>698</span>        <span class="kw">if </span><span class="self">Self</span>::KEYS_ONLY &amp;&amp; node.bit == <span class="number">0 </span>&amp;&amp; diff &lt; LEAF_SIZE {
+<span data-nosnippet>699</span>            f(<span class="kw-2">&amp;mut </span>node.agg);
+<span data-nosnippet>700</span>            <span class="kw">if </span>node.left == <span class="number">0 </span>{
+<span data-nosnippet>701</span>                <span class="kw">if </span>diff == <span class="number">0 </span>{
+<span data-nosnippet>702</span>                    node.count += usize::from(multi);
+<span data-nosnippet>703</span>                    <span class="kw">return </span>multi;
+<span data-nosnippet>704</span>                }
+<span data-nosnippet>705</span>                <span class="kw">let </span>(old, count) = (node.key, node.count);
+<span data-nosnippet>706</span>                <span class="kw">let </span>id = <span class="self">self</span>.new_leaf(old, count);
+<span data-nosnippet>707</span>                <span class="self">self</span>.nodes[i].left = id + <span class="number">1</span>;
+<span data-nosnippet>708</span>            }
+<span data-nosnippet>709</span>            <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nodes[i];
+<span data-nosnippet>710</span>            <span class="kw">let </span>inserted = <span class="self">self</span>.leaves[node.left - <span class="number">1</span>].insert(key, multi);
+<span data-nosnippet>711</span>            node.count += usize::from(inserted);
+<span data-nosnippet>712</span>            <span class="kw">return </span>inserted;
+<span data-nosnippet>713</span>        }
+<span data-nosnippet>714</span>        <span class="kw">if </span>diff &gt; (node.bit | node.bit.saturating_sub(<span class="number">1</span>)) {
+<span data-nosnippet>715</span>            <span class="comment">// An earlier differing bit splits this compressed edge.
+<span data-nosnippet>716</span>            </span><span class="kw">let </span>bit = <span class="number">1 </span>&lt;&lt; diff.ilog2();
+<span data-nosnippet>717</span>            <span class="kw">let </span><span class="kw-2">mut </span>agg = M::agg_unit();
+<span data-nosnippet>718</span>            f(<span class="kw-2">&amp;mut </span>agg);
+<span data-nosnippet>719</span>            <span class="kw">let </span>leaf = Node::leaf(key, agg, M::act_unit());
+<span data-nosnippet>720</span>            <span class="kw">let </span>parent = Node {
+<span data-nosnippet>721</span>                key,
+<span data-nosnippet>722</span>                bit,
+<span data-nosnippet>723</span>                left: <span class="number">0</span>,
+<span data-nosnippet>724</span>                count: node.count + <span class="number">1</span>,
+<span data-nosnippet>725</span>                agg: M::agg_unit(),
+<span data-nosnippet>726</span>                lazy: M::act_unit(),
+<span data-nosnippet>727</span>            };
+<span data-nosnippet>728</span>            <span class="kw">let </span>old = replace(node, parent);
+<span data-nosnippet>729</span>            <span class="kw">let </span><span class="kw-2">mut </span>pair = [old, leaf];
+<span data-nosnippet>730</span>            <span class="kw">if </span>key &amp; bit == <span class="number">0 </span>{
+<span data-nosnippet>731</span>                pair.swap(<span class="number">0</span>, <span class="number">1</span>);
+<span data-nosnippet>732</span>            }
+<span data-nosnippet>733</span>            <span class="self">self</span>.nodes[i].left = <span class="self">self</span>.new_pair(pair);
+<span data-nosnippet>734</span>            <span class="self">self</span>.pull(i);
+<span data-nosnippet>735</span>            <span class="kw">return </span><span class="bool-val">true</span>;
+<span data-nosnippet>736</span>        }
+<span data-nosnippet>737</span>        <span class="kw">if </span>node.bit == <span class="number">0 </span>{
+<span data-nosnippet>738</span>            f(<span class="kw-2">&amp;mut </span>node.agg);
+<span data-nosnippet>739</span>            node.count += usize::from(multi);
+<span data-nosnippet>740</span>            <span class="kw">return </span>multi;
+<span data-nosnippet>741</span>        }
+<span data-nosnippet>742</span>        <span class="kw">let </span>child = node.child(key);
+<span data-nosnippet>743</span>        <span class="self">self</span>.push_at(i);
+<span data-nosnippet>744</span>        <span class="kw">let </span>added = <span class="self">self</span>.insert_at(child, key, multi, f);
+<span data-nosnippet>745</span>        <span class="self">self</span>.nodes[i].count += usize::from(added);
+<span data-nosnippet>746</span>        <span class="self">self</span>.pull(i);
+<span data-nosnippet>747</span>        added
+<span data-nosnippet>748</span>    }
+<span data-nosnippet>749</span>
+<span data-nosnippet>750</span>    <span class="kw">fn </span>remove_at(<span class="kw-2">&amp;mut </span><span class="self">self</span>, i: usize, key: u64) -&gt; bool {
+<span data-nosnippet>751</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[i];
+<span data-nosnippet>752</span>        <span class="kw">if </span>node.bit == <span class="number">0 </span>{
+<span data-nosnippet>753</span>            <span class="kw">if </span>node.left != <span class="number">0 </span>{
+<span data-nosnippet>754</span>                <span class="kw">let </span>id = node.left - <span class="number">1</span>;
+<span data-nosnippet>755</span>                <span class="kw">if </span>node.key ^ key &gt;= LEAF_SIZE || !<span class="self">self</span>.leaves[id].remove(key) {
+<span data-nosnippet>756</span>                    <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>757</span>                }
+<span data-nosnippet>758</span>                <span class="kw">if </span>node.count == <span class="number">1 </span>{
+<span data-nosnippet>759</span>                    <span class="self">self</span>.vacant.push(id);
+<span data-nosnippet>760</span>                }
+<span data-nosnippet>761</span>            } <span class="kw">else if </span>node.key != key {
+<span data-nosnippet>762</span>                <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>763</span>            }
+<span data-nosnippet>764</span>        } <span class="kw">else </span>{
+<span data-nosnippet>765</span>            <span class="kw">let </span>child = node.child(key);
+<span data-nosnippet>766</span>            <span class="kw">let </span>other = node.child(!key);
+<span data-nosnippet>767</span>            <span class="self">self</span>.push_at(i);
+<span data-nosnippet>768</span>            <span class="kw">if </span>!<span class="self">self</span>.remove_at(child, key) {
+<span data-nosnippet>769</span>                <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>770</span>            }
+<span data-nosnippet>771</span>            <span class="kw">if </span><span class="self">self</span>.nodes[child].count == <span class="number">0 </span>{
+<span data-nosnippet>772</span>                <span class="self">self</span>.pairs.push(<span class="self">self</span>.nodes[i].left);
+<span data-nosnippet>773</span>                <span class="self">self</span>.nodes.swap(i, other);
+<span data-nosnippet>774</span>                <span class="kw">return </span><span class="bool-val">true</span>;
+<span data-nosnippet>775</span>            }
+<span data-nosnippet>776</span>            <span class="self">self</span>.pull(i);
+<span data-nosnippet>777</span>        }
+<span data-nosnippet>778</span>        <span class="self">self</span>.nodes[i].count -= <span class="number">1</span>;
+<span data-nosnippet>779</span>        <span class="bool-val">true
+<span data-nosnippet>780</span>    </span>}
+<span data-nosnippet>781</span>
+<span data-nosnippet>782</span>    <span class="kw">fn </span>pull(<span class="kw-2">&amp;mut </span><span class="self">self</span>, i: usize) {
+<span data-nosnippet>783</span>        <span class="kw">let </span>l = <span class="self">self</span>.nodes[i].left;
+<span data-nosnippet>784</span>        <span class="self">self</span>.nodes[i].agg = M::agg_operate(<span class="kw-2">&amp;</span><span class="self">self</span>.nodes[l].agg, <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[l + <span class="number">1</span>].agg);
+<span data-nosnippet>785</span>    }
+<span data-nosnippet>786</span>
+<span data-nosnippet>787</span>    <span class="kw">fn </span>push_at(<span class="kw-2">&amp;mut </span><span class="self">self</span>, i: usize) {
+<span data-nosnippet>788</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nodes[i];
+<span data-nosnippet>789</span>        <span class="kw">if </span>!M::is_act_unit(<span class="kw-2">&amp;</span>node.lazy) {
+<span data-nosnippet>790</span>            <span class="kw">let </span>act = replace(<span class="kw-2">&amp;mut </span>node.lazy, M::act_unit());
+<span data-nosnippet>791</span>            <span class="kw">let </span>l = node.left;
+<span data-nosnippet>792</span>            <span class="self">self</span>.apply_at(l, <span class="kw-2">&amp;</span>act);
+<span data-nosnippet>793</span>            <span class="self">self</span>.apply_at(l + <span class="number">1</span>, <span class="kw-2">&amp;</span>act);
+<span data-nosnippet>794</span>        }
+<span data-nosnippet>795</span>    }
+<span data-nosnippet>796</span>
+<span data-nosnippet>797</span>    <span class="kw">fn </span>apply_at(<span class="kw-2">&amp;mut </span><span class="self">self</span>, i: usize, act: <span class="kw-2">&amp;</span>LazyMapAct&lt;M&gt;) {
+<span data-nosnippet>798</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nodes[i];
+<span data-nosnippet>799</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(agg) = M::act_agg(<span class="kw-2">&amp;</span>node.agg, act) {
+<span data-nosnippet>800</span>            node.agg = agg;
+<span data-nosnippet>801</span>            <span class="kw">if </span>node.bit != <span class="number">0 </span>{
+<span data-nosnippet>802</span>                M::act_operate_assign(<span class="kw-2">&amp;mut </span>node.lazy, act);
+<span data-nosnippet>803</span>            }
+<span data-nosnippet>804</span>        } <span class="kw">else </span>{
+<span data-nosnippet>805</span>            <span class="macro">assert_ne!</span>(node.bit, <span class="number">0</span>, <span class="string">"act failed on leaf"</span>);
+<span data-nosnippet>806</span>            <span class="kw">let </span>l = node.left;
+<span data-nosnippet>807</span>            <span class="self">self</span>.push_at(i);
+<span data-nosnippet>808</span>            <span class="self">self</span>.apply_at(l, act);
+<span data-nosnippet>809</span>            <span class="self">self</span>.apply_at(l + <span class="number">1</span>, act);
+<span data-nosnippet>810</span>            <span class="self">self</span>.pull(i);
+<span data-nosnippet>811</span>        }
+<span data-nosnippet>812</span>    }
+<span data-nosnippet>813</span>
+<span data-nosnippet>814</span>    <span class="kw">fn </span>visit(<span class="kw-2">&amp;mut </span><span class="self">self</span>, i: usize, bounds: (u64, u64), act: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>LazyMapAct&lt;M&gt;&gt;) -&gt; MapAgg&lt;M&gt; {
+<span data-nosnippet>815</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[i];
+<span data-nosnippet>816</span>        <span class="kw">let </span>mask = node.bit | node.bit.saturating_sub(<span class="number">1</span>);
+<span data-nosnippet>817</span>        <span class="kw">let </span>key = node.key ^ <span class="self">self</span>.xor_mask;
+<span data-nosnippet>818</span>        <span class="kw">if </span>key &amp; !mask &gt; bounds.<span class="number">1 </span>|| key | mask &lt; bounds.<span class="number">0 </span>{
+<span data-nosnippet>819</span>            <span class="kw">return </span>M::agg_unit();
+<span data-nosnippet>820</span>        }
+<span data-nosnippet>821</span>        <span class="kw">if </span>bounds.<span class="number">0 </span>&lt;= key &amp; !mask &amp;&amp; key | mask &lt;= bounds.<span class="number">1 </span>{
+<span data-nosnippet>822</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(act) = act {
+<span data-nosnippet>823</span>                <span class="self">self</span>.apply_at(i, act);
+<span data-nosnippet>824</span>                <span class="kw">return </span>M::agg_unit();
+<span data-nosnippet>825</span>            }
+<span data-nosnippet>826</span>            <span class="kw">return </span>node.agg.clone();
+<span data-nosnippet>827</span>        }
+<span data-nosnippet>828</span>        <span class="kw">let </span>l = node.child(<span class="self">self</span>.xor_mask);
+<span data-nosnippet>829</span>        <span class="kw">let </span>r = node.child(!<span class="self">self</span>.xor_mask);
+<span data-nosnippet>830</span>        <span class="self">self</span>.push_at(i);
+<span data-nosnippet>831</span>        <span class="kw">let </span>a = <span class="self">self</span>.visit(l, bounds, act);
+<span data-nosnippet>832</span>        <span class="kw">let </span>b = <span class="self">self</span>.visit(r, bounds, act);
+<span data-nosnippet>833</span>        <span class="kw">if </span>act.is_some() {
+<span data-nosnippet>834</span>            <span class="self">self</span>.pull(i);
+<span data-nosnippet>835</span>            M::agg_unit()
+<span data-nosnippet>836</span>        } <span class="kw">else </span>{
+<span data-nosnippet>837</span>            M::agg_operate(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b)
+<span data-nosnippet>838</span>        }
+<span data-nosnippet>839</span>    }
+<span data-nosnippet>840</span>
+<span data-nosnippet>841</span>    <span class="kw">fn </span>range_to_bounds&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; <span class="prelude-ty">Option</span>&lt;(u64, u64)&gt;
+<span data-nosnippet>842</span>    <span class="kw">where
+<span data-nosnippet>843</span>        </span>R: RangeBounds&lt;u64&gt;,
+<span data-nosnippet>844</span>    {
+<span data-nosnippet>845</span>        <span class="kw">let </span>start = <span class="kw">match </span>range.start_bound() {
+<span data-nosnippet>846</span>            Bound::Included(<span class="kw-2">&amp;</span>x) =&gt; {
+<span data-nosnippet>847</span>                <span class="macro">assert!</span>(x &lt;= <span class="self">self</span>.max_key || (<span class="self">self</span>.max_key &lt; u64::MAX &amp;&amp; x == <span class="self">self</span>.max_key + <span class="number">1</span>));
+<span data-nosnippet>848</span>                <span class="kw">if </span>x &lt;= <span class="self">self</span>.max_key { <span class="prelude-val">Some</span>(x) } <span class="kw">else </span>{ <span class="prelude-val">None </span>}
+<span data-nosnippet>849</span>            }
+<span data-nosnippet>850</span>            Bound::Excluded(<span class="kw-2">&amp;</span>x) =&gt; {
+<span data-nosnippet>851</span>                <span class="macro">assert!</span>(x &lt;= <span class="self">self</span>.max_key);
+<span data-nosnippet>852</span>                (x &lt; <span class="self">self</span>.max_key).then(|| x + <span class="number">1</span>)
+<span data-nosnippet>853</span>            }
+<span data-nosnippet>854</span>            Bound::Unbounded =&gt; <span class="prelude-val">Some</span>(<span class="number">0</span>),
+<span data-nosnippet>855</span>        };
+<span data-nosnippet>856</span>        <span class="kw">let </span>end = <span class="kw">match </span>range.end_bound() {
+<span data-nosnippet>857</span>            Bound::Included(<span class="kw-2">&amp;</span>x) =&gt; {
+<span data-nosnippet>858</span>                <span class="macro">assert!</span>(x &lt;= <span class="self">self</span>.max_key);
+<span data-nosnippet>859</span>                <span class="prelude-val">Some</span>(x)
+<span data-nosnippet>860</span>            }
+<span data-nosnippet>861</span>            Bound::Excluded(<span class="kw-2">&amp;</span>x) =&gt; {
+<span data-nosnippet>862</span>                <span class="kw">if </span>x == <span class="number">0 </span>{
+<span data-nosnippet>863</span>                    <span class="prelude-val">None
+<span data-nosnippet>864</span>                </span>} <span class="kw">else </span>{
+<span data-nosnippet>865</span>                    <span class="macro">assert!</span>(<span class="self">self</span>.max_key == u64::MAX || x &lt;= <span class="self">self</span>.max_key + <span class="number">1</span>);
+<span data-nosnippet>866</span>                    <span class="prelude-val">Some</span>((x - <span class="number">1</span>).min(<a class="self" href="../num/zero_one.rs.html#1-14">self</a>.max_key))
+<span data-nosnippet>867</span>                }
+<span data-nosnippet>868</span>            }
+<span data-nosnippet>869</span>            Bound::Unbounded =&gt; <span class="prelude-val">Some</span>(<span class="self">self</span>.max_key),
+<span data-nosnippet>870</span>        };
+<span data-nosnippet>871</span>        <span class="kw">if let </span>(<span class="prelude-val">Some</span>(start), <span class="prelude-val">Some</span>(end)) = (start, end) {
+<span data-nosnippet>872</span>            (start &lt;= end).then_some((start, end))
+<span data-nosnippet>873</span>        } <span class="kw">else </span>{
+<span data-nosnippet>874</span>            <span class="prelude-val">None
+<span data-nosnippet>875</span>        </span>}
+<span data-nosnippet>876</span>    }
+<span data-nosnippet>877</span>}
+<span data-nosnippet>878</span>
+<span data-nosnippet>879</span><span class="kw">fn </span>directory(prefix: usize) -&gt; (Box&lt;[u32]&gt;, Box&lt;[Vec&lt;Block&gt;]&gt;) {
+<span data-nosnippet>880</span>    <span class="kw">let </span><span class="kw-2">mut </span>n = <span class="number">1usize </span>&lt;&lt; prefix;
+<span data-nosnippet>881</span>    <span class="kw">let </span>roots = <span class="macro">vec!</span>[<span class="number">0</span>; n].into_boxed_slice();
+<span data-nosnippet>882</span>    <span class="kw">let </span><span class="kw-2">mut </span>levels = Vec::with_capacity(prefix.div_ceil(<span class="number">6</span>));
+<span data-nosnippet>883</span>    <span class="kw">while </span>n &gt; <span class="number">1 </span>{
+<span data-nosnippet>884</span>        n = n.div_ceil(<span class="number">64</span>);
+<span data-nosnippet>885</span>        levels.push(<span class="macro">vec!</span>[Block::default(); n]);
+<span data-nosnippet>886</span>    }
+<span data-nosnippet>887</span>    (roots, levels.into_boxed_slice())
+<span data-nosnippet>888</span>}
+<span data-nosnippet>889</span>
+<span data-nosnippet>890</span><span class="kw">fn </span>clear_blocks(roots: <span class="kw-2">&amp;mut </span>[u32], levels: <span class="kw-2">&amp;mut </span>[Vec&lt;Block&gt;], i: usize) {
+<span data-nosnippet>891</span>    <span class="kw">if let </span><span class="prelude-val">Some</span>((blocks, children)) = levels.split_last_mut() {
+<span data-nosnippet>892</span>        <span class="kw">let </span><span class="kw-2">mut </span>mask = std::mem::take(<span class="kw-2">&amp;mut </span>blocks[i]).mask;
+<span data-nosnippet>893</span>        <span class="kw">while </span>mask != <span class="number">0 </span>{
+<span data-nosnippet>894</span>            <span class="highlight">clear_blocks</span>(roots, children, i * <span class="number">64 </span>+ mask.trailing_zeros() <span class="kw">as </span>usize);
+<span data-nosnippet>895</span>            mask &amp;= mask - <span class="number">1</span>;
+<span data-nosnippet>896</span>        }
+<span data-nosnippet>897</span>    } <span class="kw">else </span>{
+<span data-nosnippet>898</span>        roots[i] = <span class="number">0</span>;
+<span data-nosnippet>899</span>    }
+<span data-nosnippet>900</span>}</code></pre></div></div></div></section></div></main></body></html>

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["direct","dominance_fold_3d","rectangle","split"],"struct":["Axes","DenseSweep","DifferenceTree","Dominance","Events","PointAddRectangleFold","RectangleAddPointGet","Sweep"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Query"],"fn":["persistent_range_affine_range_sum","test_persistent_range_affine_range_sum"]};
