@@ -54,6 +54,10 @@ where
         let y = ((x.wrapping_mul(Self::R.wrapping_neg()) as u64 * Self::MOD as u64) >> 32) as u32;
         if y == 0 { 0 } else { Self::MOD - y }
     }
+    fn montgomery_words(values: &mut [MInt<Self>]) -> Option<&mut [u32]> {
+        // SAFETY: MInt<Self> is transparent over u32 and the slice remains exclusively borrowed.
+        Some(unsafe { std::slice::from_raw_parts_mut(values.as_mut_ptr().cast(), values.len()) })
+    }
 }
 impl<M> MIntConvert<u32> for M
 where

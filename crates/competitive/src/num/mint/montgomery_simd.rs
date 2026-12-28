@@ -38,6 +38,45 @@ impl Montgomery {
     }
 }
 
+/// # Safety
+/// Both pointers must cover an 8 by 8 tile at the specified row strides.
+#[inline]
+#[target_feature(enable = "avx2")]
+pub unsafe fn transpose_eight(
+    src: *const u32,
+    src_stride: usize,
+    dst: *mut u32,
+    dst_stride: usize,
+) {
+    use std::arch::x86_64::*;
+    unsafe {
+        let v =
+            std::array::from_fn::<_, 8, _>(|i| _mm256_loadu_si256(src.add(i * src_stride).cast()));
+        let mut x = v;
+        let mut y = v;
+        for i in (0..8).step_by(2) {
+            x[i] = _mm256_unpacklo_epi32(v[i], v[i + 1]);
+            x[i + 1] = _mm256_unpackhi_epi32(v[i], v[i + 1]);
+        }
+        for i in [0, 4] {
+            for j in 0..2 {
+                y[i + 2 * j] = _mm256_unpacklo_epi64(x[i + j], x[i + j + 2]);
+                y[i + 2 * j + 1] = _mm256_unpackhi_epi64(x[i + j], x[i + j + 2]);
+            }
+        }
+        for i in 0..4 {
+            _mm256_storeu_si256(
+                dst.add(dst_stride * i).cast(),
+                _mm256_permute2x128_si256::<0x20>(y[i], y[i + 4]),
+            );
+            _mm256_storeu_si256(
+                dst.add(dst_stride * (i + 4)).cast(),
+                _mm256_permute2x128_si256::<0x31>(y[i], y[i + 4]),
+            );
+        }
+    }
+}
+
 macro_rules! montgomery_arithmetic {
     ($feature:literal, $reg:ident; $mul:ident, $fixed:ident, $canonical:ident, $add:ident, $sub:ident, $low:ident) => {
         #[inline]

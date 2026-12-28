@@ -1,6 +1,10 @@
 #[cfg(target_arch = "x86_64")]
 use super::super::{SimdBackend, simd_backend};
-use super::{sparse::SparseOperation, *};
+use super::{
+    super::{factorial::progression_products, number_theoretic_transform::apply_chirp},
+    sparse::SparseOperation,
+    *,
+};
 use std::{
     iter::repeat_with,
     iter::{FromIterator, once},
@@ -870,6 +874,15 @@ where
     }
 
     pub fn quotient_prefix(self, divisor: &Self, n: usize) -> Self {
+        if n > C::MAX_CYCLIC_LEN {
+            let mut result = self.resized(n);
+            if n > 64 && n.div_ceil(8).max(divisor.length() - 1) <= C::MAX_CYCLIC_LEN {
+                result.divide_short(divisor, n);
+            } else {
+                Self::finish_quotient(&mut result.data, divisor, 0);
+            }
+            return result;
+        }
         if n <= 64 {
             return (divisor.inv(n) * self).prefix(n);
         }
@@ -1796,13 +1809,9 @@ where
     }
     /// Bernoulli numbers B(0), ..., B(n), with B(1) = -1/2.
     pub fn bernoulli_numbers(n: usize) -> Self {
-        // x / (exp(x) - 1) + x/2 = cosh(x/2) / (sinh(x/2) / (x/2)).
         let m = n / 2 + 1;
         let f = T::memorized_factorial(2 * m - 1);
-        let inv_fact = T::memorized_inv_fact(&f);
-        let a: Self = inv_fact.iter().step_by(2).cloned().collect();
-        let b: Self = inv_fact.iter().skip(1).step_by(2).cloned().collect();
-        let even = a.quotient_prefix(&b, m);
+        let even = Self::even_bernoulli(T::memorized_inv_fact(&f));
         let mut result = Self::zeros(n + 1);
         let half = T::one() / T::from(2usize);
         let quarter = half.clone() * &half;
@@ -1905,13 +1914,31 @@ where
     }
     /// return F(x) where [x^n] P(x) / Q(x) = [x^d-1] P(x) F(x)
     pub fn bostan_mori_msb(self, n: usize) -> Self {
+        let d = self.length() - 1;
+        if n >= d
+            && let Some(window) =
+                C::inverse_window(&self.data, n - d + 1, |q, n| Self::from_vec(q).inv(n).data)
+        {
+            return Self::from_vec(window);
+        }
         self.bostan_mori_msb_inner(n, &mut Vec::new(), &mut Vec::new())
+            .prefix(d)
     }
 
     fn bostan_mori_msb_inner(mut self, n: usize, work: &mut Vec<T>, out: &mut Vec<T>) -> Self {
         let d = self.length() - 1;
         if n == 0 {
             return (Self::one() << (d - 1)) / self[0].clone();
+        }
+        if d >= C::MAX_CYCLIC_LEN || (!C::CYCLIC && d <= 32) {
+            let neg = self.clone().parity_inversion();
+            let q: Self = (self * &neg).into_iter().step_by(2).collect();
+            let w = q.bostan_mori_msb_inner(n / 2, work, out);
+            let mut expanded = Self::zeros(2 * d + 1);
+            for (x, a) in expanded.iter_mut().skip(1 - n % 2).step_by(2).zip(w) {
+                *x = a;
+            }
+            return expanded.middle_product_inner::<true>(neg);
         }
         // Q(x) Q(-x) = E(x²)² - x² O(x²)². Both squares fit in d + 1 coefficients.
         let even = self.iter().step_by(2).cloned().collect::<Vec<_>>();
@@ -2096,22 +2123,41 @@ where
     }
     #[inline(always)]
     fn evaluate_tree_batched(self, points: &[T], width: usize) -> Vec<T> {
+        let (tree, product) = Self::batched_product_tree::<8, false>(points, width);
+        self.evaluate_with_tree(points, &tree, product)
+    }
+
+    #[inline(always)]
+    fn batched_product_tree<const BASE: usize, const RIGHT_ONLY: bool>(
+        points: &[T],
+        width: usize,
+    ) -> (ProductTree<T, BASE>, Vec<T>) {
         let n = points.len();
         let size = n.next_power_of_two();
         let lane_size = size / width;
-        let base = 8;
-        let leaf = base * width;
+        let leaf = BASE * width;
         let leading = vec![T::one(); width];
-        let mut products = Vec::with_capacity(n.div_ceil(leaf));
-        let mut lanes =
-            Vec::with_capacity(2 * size * (size / leaf).ilog2() as usize + size + width);
+        let mut products = Vec::new();
+        let mut product = Vec::with_capacity(leaf + width);
+        if !RIGHT_ONLY {
+            products.reserve(n.div_ceil(leaf));
+        }
+        let capacity = |height: u32| {
+            if RIGHT_ONLY {
+                2 * size
+            } else {
+                2 * size * height as usize + size + width
+            }
+        };
+        let mut lanes = Vec::with_capacity(capacity((size / leaf).ilog2()));
         let mut roots = vec![T::zero(); leaf];
         for xs in points.chunks(leaf) {
             for (x, p) in roots.iter_mut().zip(xs) {
                 *x = -p.clone();
             }
             roots[xs.len()..].fill(T::zero());
-            let mut product = vec![T::one(); leaf + width];
+            product.clear();
+            product.resize(leaf + width, T::one());
             for (i, xs) in roots.chunks_exact(width).enumerate() {
                 for k in (1..=i).rev() {
                     let (low, high) = product.split_at_mut(k * width);
@@ -2131,11 +2177,14 @@ where
             lanes.extend_from_slice(&product);
             lanes.resize(start + 2 * leaf, T::zero());
             C::transform_interleaved(&mut lanes[start..], width, false);
-            products.push(product);
+            if !RIGHT_ONLY {
+                products.push(std::mem::take(&mut product));
+            }
         }
-        let (lower, product) = Self::build_product_tree(&mut lanes, 2 * leaf, size, &leading);
+        let (lower, product) =
+            Self::build_product_tree::<RIGHT_ONLY>(&mut lanes, 2 * leaf, size, &leading);
         // Each column is a separate product tree until their roots meet.
-        let mut top = Vec::with_capacity(2 * size * width.ilog2() as usize + size + 1);
+        let mut top = Vec::with_capacity(capacity(width.ilog2()));
         for j in 0..width {
             let i = top.len();
             top.extend(product.iter().skip(j).step_by(width).cloned());
@@ -2143,40 +2192,82 @@ where
             C::transform_interleaved(&mut top[i..], 1, false);
         }
         let (upper, product) =
-            Self::build_product_tree(&mut top, 2 * lane_size, size, &leading[..1]);
+            Self::build_product_tree::<RIGHT_ONLY>(&mut top, 2 * lane_size, size, &leading[..1]);
+        (
+            ProductTree {
+                width,
+                products,
+                top,
+                upper,
+                lanes,
+                lower,
+            },
+            product,
+        )
+    }
+
+    // The second vector is a work buffer of the same length.
+    fn tree_root(self, product: Vec<T>) -> (Vec<T>, Vec<T>) {
+        let size = product.len() - 1;
         let m = self.length();
         let divisor = Self::from_vec(product).reversed().prefix(m);
-        let mut root = self
+        let root = self
             .reversed()
             .quotient_prefix(&divisor, m)
             .reversed()
             .resized(size)
             .data;
+        (root, divisor.resized(size).data)
+    }
+
+    #[inline(always)]
+    fn evaluate_with_tree<const BASE: usize>(
+        self,
+        points: &[T],
+        tree: &ProductTree<T, BASE>,
+        product: Vec<T>,
+    ) -> Vec<T> {
+        let ProductTree {
+            width,
+            products,
+            top,
+            upper,
+            lanes,
+            lower,
+        } = tree;
+        let width = *width;
+        let n = points.len();
+        let size = n.next_power_of_two();
+        let lane_size = size / width;
+        let leaf = BASE * width;
+        let (mut root, mut windows) = self.tree_root(product);
         // Every level except the last in each tree extracts twice the high half.
         let scale = (T::one() / (T::one() + T::one())).pow(upper.len() + lower.len() - 2);
         for x in &mut root {
             *x *= &scale;
         }
-        root = Self::descend_product_tree(top, upper, root, 1);
-        let mut windows = vec![T::zero(); size];
+        C::transform_interleaved(&mut root, 1, false);
+        Self::descend_product_tree(top, upper, 0, &mut root, &mut windows, 1);
         for (j, column) in root.chunks_exact(lane_size).enumerate() {
             for (x, y) in windows.iter_mut().skip(j).step_by(width).zip(column) {
                 *x = y.clone();
             }
         }
-        let mut values = Self::descend_product_tree(lanes, lower, windows, width);
-        let mut result = Vec::with_capacity(n.next_multiple_of(leaf));
-        for ((polynomial, product), xs) in values
+        C::transform_interleaved(&mut windows, width, false);
+        Self::descend_product_tree(lanes, lower, 0, &mut windows, &mut root, width);
+        let mut result = root;
+        result.clear();
+        for ((polynomial, product), xs) in windows
             .chunks_exact_mut(leaf)
             .zip(products)
             .zip(points.chunks(leaf))
         {
             // The product is monic, so the diagonal contribution is already in place.
-            for i in 1..base {
+            for i in 1..BASE {
                 let (low, row) = polynomial.split_at_mut(i * width);
                 for (output, coeff) in low
                     .chunks_exact_mut(width)
-                    .zip(product[(base - i) * width..].chunks_exact(width))
+                    .zip(product[(BASE - i) * width..].chunks_exact(width))
                 {
                     for ((a, b), c) in output.iter_mut().zip(coeff).zip(&*row) {
                         *a += b.clone() * c;
@@ -2184,7 +2275,7 @@ where
                 }
             }
             let start = result.len();
-            for _ in 0..base {
+            for _ in 0..BASE {
                 result.extend_from_slice(&polynomial[leaf - width..]);
             }
             for row in polynomial[..leaf - width].rchunks_exact(width) {
@@ -2202,7 +2293,7 @@ where
         result
     }
 
-    fn build_product_tree(
+    fn build_product_tree<const RIGHT_ONLY: bool>(
         tree: &mut Vec<T>,
         mut degree: usize,
         size: usize,
@@ -2210,6 +2301,10 @@ where
     ) -> (Vec<Range<usize>>, Vec<T>) {
         let width = lead.len();
         let mut layers = Vec::new();
+        let mut rights = Vec::new();
+        if RIGHT_ONLY {
+            rights.reserve(size * (2 * size / degree).ilog2() as usize);
+        }
         let mut start = 0;
         loop {
             if !(tree.len() - start).is_multiple_of(2 * degree) {
@@ -2220,20 +2315,43 @@ where
                 C::transform_interleaved(&mut tree[i..], width, false);
             }
             let end = tree.len();
-            layers.push(start..end);
-            for i in (start..end).step_by(2 * degree) {
-                let next = tree.len();
-                tree.extend_from_within(i..i + degree);
-                let (children, parent) = tree.split_at_mut(next);
-                C::multiply_interleaved(parent, &children[i + degree..i + 2 * degree], width);
-                if degree < size {
-                    Self::double_interleaved(tree, next, width, lead);
+            if RIGHT_ONLY {
+                // Newton descent needs only the right product. Overwrite each
+                // pair with the parent's two half-transforms in the same space.
+                let offset = rights.len();
+                for pair in tree.chunks_exact_mut(2 * degree) {
+                    let (a, b) = pair.split_at_mut(degree);
+                    rights.extend_from_slice(b);
+                    C::multiply_interleaved(a, b, width);
+                    if degree < size {
+                        b.clone_from_slice(a);
+                        Self::negacyclic_half(b, width, lead);
+                    }
                 }
+                layers.push(offset..rights.len());
+            } else {
+                layers.push(start..end);
+                for i in (start..end).step_by(2 * degree) {
+                    let next = tree.len();
+                    tree.extend_from_within(i..i + degree);
+                    let (children, parent) = tree.split_at_mut(next);
+                    C::multiply_interleaved(parent, &children[i + degree..i + 2 * degree], width);
+                    if degree < size {
+                        Self::double_interleaved(tree, next, width, lead);
+                    }
+                }
+                start = end;
             }
             if degree == size {
-                let mut root = Vec::with_capacity(size + width);
-                root.extend_from_slice(&tree[end..]);
-                tree.truncate(end);
+                let mut root = if RIGHT_ONLY {
+                    tree.truncate(size);
+                    std::mem::replace(tree, rights)
+                } else {
+                    let mut root = Vec::with_capacity(size + width);
+                    root.extend_from_slice(&tree[end..]);
+                    tree.truncate(end);
+                    root
+                };
                 C::transform_interleaved(&mut root, width, true);
                 for x in &mut root[..width] {
                     *x -= T::one();
@@ -2242,56 +2360,57 @@ where
                 return (layers, root);
             }
             degree *= 2;
-            start = end;
         }
     }
 
     fn descend_product_tree(
-        mut tree: Vec<T>,
-        layers: Vec<Range<usize>>,
-        mut values: Vec<T>,
+        tree: &[T],
+        layers: &[Range<usize>],
+        index: usize,
+        values: &mut [T],
+        scratch: &mut [T],
         width: usize,
-    ) -> Vec<T> {
-        C::transform_interleaved(&mut values, width, false);
-        let mut degree = values.len();
-        for (depth, layer) in layers.into_iter().enumerate().rev() {
-            let half = degree / 2;
-            for (f, pair) in values
-                .chunks_exact_mut(degree)
-                .zip(tree[layer].chunks_exact_mut(2 * degree))
-            {
-                for child in pair.chunks_exact_mut(degree) {
-                    C::multiply_interleaved(child, f, width);
-                }
-                // A child receives the high half of the product with its sibling.
-                for (out, child) in f
-                    .chunks_exact_mut(half)
-                    .rev()
-                    .zip(pair.chunks_exact_mut(degree))
-                {
-                    if depth == 0 {
-                        C::transform_interleaved(child, width, true);
-                        out.clone_from_slice(&child[half..]);
-                    } else {
-                        // Cyclic and negacyclic evaluation give low + high and low − high.
-                        let (low, high) = child.split_at_mut(half);
-                        C::transform_interleaved_negacyclic(high, width, true);
-                        C::transform_interleaved(high, width, false);
-                        for ((x, a), b) in out.iter_mut().zip(low).zip(high) {
-                            *x = a.clone() - &*b;
-                        }
-                    }
+    ) {
+        let Some((layer, lower)) = layers.split_last() else {
+            return;
+        };
+        let degree = values.len();
+        let half = degree / 2;
+        let Some(pair) = tree[layer.clone()].get(index * 2 * degree..(index + 1) * 2 * degree)
+        else {
+            return;
+        };
+        // Each child receives the high half of the product with its sibling.
+        let left = &mut scratch[..degree];
+        left.clone_from_slice(values);
+        C::multiply_interleaved(values, &pair[..degree], width);
+        C::multiply_interleaved(left, &pair[degree..], width);
+        for child in [&mut *values, &mut *left] {
+            if lower.is_empty() {
+                C::transform_interleaved(child, width, true);
+            } else {
+                // Cyclic and negacyclic evaluation give low + high and low − high.
+                let (low, high) = child.split_at_mut(half);
+                C::transform_interleaved_negacyclic(high, width, true);
+                C::transform_interleaved(high, width, false);
+                for (x, y) in high.iter_mut().zip(low) {
+                    *x = y.clone() - &*x;
                 }
             }
-            degree = half;
         }
-        values
+        values[..half].clone_from_slice(&left[half..]);
+        for (i, child) in values.chunks_exact_mut(half).enumerate() {
+            Self::descend_product_tree(tree, lower, 2 * index + i, child, scratch, width);
+        }
     }
 
     fn double_interleaved(f: &mut Vec<T>, start: usize, width: usize, leading: &[T]) {
         let n = f.len();
         f.extend_from_within(start..);
-        let upper = &mut f[n..];
+        Self::negacyclic_half(&mut f[n..], width, leading);
+    }
+
+    fn negacyclic_half(upper: &mut [T], width: usize, leading: &[T]) {
         C::transform_interleaved(upper, width, true);
         // The coefficient of x^n contributes with opposite signs in the two halves.
         for (a, c) in upper.iter_mut().zip(leading) {
@@ -2947,6 +3066,659 @@ where
         }
         result
     }
+}
+
+impl<T, C> FormalPowerSeries<T, C>
+where
+    C: ConvolveSteps<T = Vec<T>>,
+{
+    /// All full overlaps: b[i] = sum_j self[i+j] a[j].
+    /// An empty kernel gives self.length() + 1 zeros.
+    pub fn middle_product(self, a: Self) -> Self
+    where
+        T: Zero + Clone + AddAssign + Mul<Output = T>,
+    {
+        self.middle_product_inner::<false>(a)
+    }
+
+    fn middle_product_inner<const REVERSED: bool>(self, a: Self) -> Self
+    where
+        T: Zero + Clone + AddAssign + Mul<Output = T>,
+    {
+        let (n, m) = (self.length(), a.length());
+        if m == 0 {
+            return Self::zeros(n + 1);
+        }
+        if n < m {
+            return Self::zero();
+        }
+        if n <= 64 || m <= 6 || n - m < 4 {
+            let mut result = Self::zeros(n - m + 1);
+            for (i, b) in a.iter().enumerate() {
+                let i = if REVERSED { m - 1 - i } else { i };
+                for (x, y) in result.iter_mut().zip(&self.data[i..]) {
+                    *x += y.clone() * b.clone();
+                }
+            }
+            return result;
+        }
+        let a = if REVERSED { a } else { a.reversed() }.data;
+        if n > C::MAX_CYCLIC_LEN {
+            let mut product = C::convolve(self.data, a);
+            product.truncate(n);
+            product.drain(..m - 1);
+            return Self::from_vec(product);
+        }
+        // All coefficients that wrap around land strictly before m - 1.
+        let mut f = C::transform(self.data, n);
+        C::multiply(&mut f, &C::transform(a, n));
+        let mut product = C::inverse_transform(f, n);
+        product.drain(..m - 1);
+        Self::from_vec(product)
+    }
+}
+
+impl<T, C> FormalPowerSeries<T, C>
+where
+    T: FormalPowerSeriesCoefficient,
+    C: ConvolveSteps<T = Vec<T>>,
+{
+    /// Coefficients of self / q in the half-open range. q[0] must be a unit.
+    pub fn quotient_range(self, mut q: Self, range: Range<usize>) -> Self {
+        let count = range.len();
+        if count == 0 || self.data.is_empty() {
+            return Self::zeros(count);
+        }
+        q.trim_tail_zeros();
+        let d = q.length() - 1;
+        if d == 0 {
+            return (self >> range.start).resized(count) / q[0].clone();
+        }
+        let start = range
+            .start
+            .saturating_sub(self.length() - 1)
+            .min(usize::MAX - (d - 1));
+        let skip = range.start - start;
+        if start == 0 {
+            return self.quotient_prefix(&q, range.end) >> skip;
+        }
+        // A window of d coefficients determines the entire tail of 1/q.
+        let window = q.clone().bostan_mori_msb(start + (d - 1));
+        let numerator = (window * &q).prefix(d);
+        (self * numerator).quotient_prefix(&q, skip + count) >> skip
+    }
+
+    /// Consecutive terms with characteristic series 1 - c_1 x - c_2 x^2 - ...
+    /// and at least as many initial terms as the order.
+    pub fn consecutive_terms_of_linear_recurrence(self, a: Vec<T>, range: Range<usize>) -> Vec<T> {
+        if range.end <= a.len() {
+            return a[range].to_vec();
+        }
+        let n = a.len();
+        let p = (Self::from_vec(a) * &self).prefix(n);
+        p.quotient_range(self, range).data
+    }
+
+    /// Polynomial g of length n + 1 with g(0) = 0 and g(x + 1) - g(x) = self(x).
+    /// Sums self(i) for 0 <= i < x. For powers on 1 <= i <= x, use faulhaber.
+    /// Factorials through n must be units.
+    pub fn polynomial_prefix_sum(mut self) -> Self {
+        let n = self.length();
+        let f = T::memorized_factorial(n);
+        let inv = T::memorized_inv_fact(&f);
+        for (x, a) in self.iter_mut().zip(T::memorized_fact(&f)) {
+            *x *= a;
+        }
+        // After reversing and scaling by factorials, the difference operator
+        // is multiplication by (exp(x) - 1) / x on the nonconstant part.
+        let divisor = Self::from_vec(inv[1..].to_vec());
+        let mut result = self.reversed().quotient_prefix(&divisor, n);
+        for (x, a) in result.iter_mut().rev().zip(&inv[1..]) {
+            *x *= a;
+        }
+        result.data.push(T::zero());
+        result.reversed()
+    }
+
+    /// Coefficients of sum_{i=1}^x i^k, including the zero constant.
+    /// Unlike polynomial_prefix_sum, this includes x and excludes 0.
+    /// (k + 1)! must be a unit.
+    pub fn faulhaber(k: usize) -> Self {
+        if k == 0 {
+            return Self::from_vec(vec![T::zero(), T::one()]);
+        }
+        let f = T::memorized_factorial(k + 1);
+        let inv = T::memorized_inv_fact(&f);
+        let scale = &T::memorized_fact(&f)[k];
+        let even = Self::even_bernoulli(&inv[..k + 2 - k % 2]);
+        let mut result = Self::zeros(k + 2);
+        let mut weight = scale.clone();
+        let half = inv[2].clone();
+        let quarter = half.clone() * &half;
+        for (i, x) in even.into_iter().enumerate() {
+            let j = k + 1 - 2 * i;
+            result[j] = x * &weight * &inv[j];
+            weight *= &quarter;
+        }
+        result[k] = half;
+        result
+    }
+
+    /// Converts f(0), ..., f(n - 1) to coefficients of the falling factorials.
+    /// (n - 1)! must be a unit.
+    pub fn from_samples_to_falling_factorial(mut values: Vec<T>) -> Self {
+        let n = values.len();
+        let f = T::memorized_factorial(n.saturating_sub(1));
+        let inv = T::memorized_inv_fact(&f);
+        for (x, a) in values.iter_mut().zip(inv) {
+            *x *= a;
+        }
+        (Self::from_vec(values) * Self::from_vec(inv.to_vec()).parity_inversion()).prefix(n)
+    }
+
+    /// Evaluates falling factorial coefficients at 0, ..., n - 1.
+    /// (n - 1)! must be a unit.
+    pub fn falling_factorial_to_samples(self) -> Vec<T> {
+        let n = self.length();
+        let f = T::memorized_factorial(n.saturating_sub(1));
+        let mut result = (self * Self::from_vec(T::memorized_inv_fact(&f).to_vec())).prefix(n);
+        for (x, a) in result.iter_mut().zip(T::memorized_fact(&f)) {
+            *x *= a;
+        }
+        result.data
+    }
+
+    /// Coefficients in the basis prod_{j<i} (x - points[j]).
+    /// One point per coefficient, with repetitions allowed.
+    pub fn into_newton_basis(self, points: &[T]) -> Vec<T> {
+        assert_eq!(self.length(), points.len());
+        // SAFETY: the dispatch checks AVX2.
+        crate::avx_helper!(@dispatch_avx2;
+            unsafe { self.newton_avx2(points) },
+            self.newton_inner(points)
+        )
+    }
+
+    /// Product of a[i] - a[j] over i < j, including repeated points.
+    pub fn product_of_differences(a: &[T]) -> T
+    where
+        C: NttReuse<T = Vec<T>>,
+        C::F: Clone,
+    {
+        if a.len() <= 6 {
+            let mut result = T::one();
+            for (i, x) in a.iter().enumerate() {
+                for y in &a[i + 1..] {
+                    result *= x.clone() - y;
+                }
+            }
+            return result;
+        }
+        let direct = if C::CYCLIC { 800 } else { 1536 };
+        if a.len() <= direct || a.len().div_ceil(2) > C::MAX_CYCLIC_LEN {
+            let mut products: [_; 32] = std::array::from_fn(|_| T::one());
+            for (i, x) in a.iter().enumerate() {
+                let (rows, tail) = a[i + 1..].as_chunks::<32>();
+                for row in rows {
+                    for (p, y) in products.iter_mut().zip(row) {
+                        *p *= x.clone() - y;
+                    }
+                }
+                for (p, y) in products.iter_mut().zip(tail) {
+                    *p *= x.clone() - y;
+                }
+            }
+            let mut result = T::one();
+            for p in products.into_iter().take(a.len() - 1) {
+                result *= p;
+            }
+            return result;
+        }
+        let (l, r) = a.split_at(a.len() / 2);
+        let product = Self::product_all(r.iter().map(|x| [-x.clone(), T::one()]), r.len() + 1);
+        let mut result = Self::product_of_differences(l) * Self::product_of_differences(r);
+        for x in product.multipoint_evaluation(l) {
+            result *= x;
+        }
+        result
+    }
+
+    // x / (exp(x) - 1) + x/2 = cosh(x/2) / (sinh(x/2) / (x/2)).
+    // Return 4^i B_{2i} / (2i)! before the caller's final scaling.
+    fn even_bernoulli(inv: &[T]) -> Self {
+        let a: Self = inv.iter().step_by(2).cloned().collect();
+        let b: Self = inv.iter().skip(1).step_by(2).cloned().collect();
+        a.quotient_prefix(&b, inv.len() / 2)
+    }
+
+    crate::avx_helper!(@versions _, newton_avx2;
+        (self, points: &[T]) -> Vec<T> {
+            self.newton_inner(points)
+        }
+    );
+
+    #[inline(always)]
+    fn newton_inner(self, points: &[T]) -> Vec<T> {
+        let n = points.len();
+        if let Some(width) = Self::product_tree_width(n) {
+            let size = n.next_power_of_two();
+            let rows = size / width;
+            let mut columns = vec![T::zero(); size];
+            for (j, xs) in points.chunks(rows).enumerate() {
+                for (out, x) in columns[j..].iter_mut().step_by(width).zip(xs) {
+                    *out = x.clone();
+                }
+            }
+            const BASE: usize = 4;
+            let (tree, product) = Self::batched_product_tree::<BASE, true>(&columns, width);
+            let (mut values, mut windows) = self.tree_root(product);
+            Self::descend_newton(&mut values, &tree.top, &tree.upper, 0, 1, &mut windows);
+            for (j, row) in values.chunks_exact(rows).enumerate() {
+                for (x, y) in windows[j..].iter_mut().step_by(width).zip(row) {
+                    *x = y.clone();
+                }
+            }
+            Self::descend_newton(
+                &mut windows,
+                &tree.lanes,
+                &tree.lower,
+                0,
+                width,
+                &mut values,
+            );
+            let leaf = BASE * width;
+            for (block, xs) in windows
+                .chunks_exact_mut(leaf)
+                .zip(columns.chunks_exact(leaf))
+            {
+                for i in (1..BASE).rev() {
+                    let factors = &xs[i * width..(i + 1) * width];
+                    for j in 0..i {
+                        let (low, high) = block.split_at_mut((j + 1) * width);
+                        for ((x, y), p) in low[j * width..].iter_mut().zip(high).zip(factors) {
+                            *x -= y.clone() * p;
+                        }
+                    }
+                }
+            }
+            for (j, column) in values.chunks_exact_mut(rows).enumerate() {
+                for (x, y) in column.iter_mut().zip(windows[j..].iter().step_by(width)) {
+                    *x = y.clone();
+                }
+            }
+            values.truncate(n);
+            return values;
+        }
+        let mut data = self.data;
+        Self::newton_coefficients(&mut data, points);
+        data
+    }
+
+    fn descend_newton(
+        values: &mut [T],
+        tree: &[T],
+        layers: &[Range<usize>],
+        index: usize,
+        width: usize,
+        work: &mut [T],
+    ) {
+        let Some((layer, lower)) = layers.split_last() else {
+            return;
+        };
+        let degree = values.len();
+        let half = degree / 2;
+        // Divided differences of the right half already include all earlier
+        // factors. Cancel only the right product to get the left half.
+        let scratch = &mut work[..degree];
+        scratch.clone_from_slice(values);
+        C::transform_interleaved(scratch, width, false);
+        C::multiply_interleaved(
+            scratch,
+            &tree[layer.clone()][index * degree..][..degree],
+            width,
+        );
+        C::transform_interleaved(scratch, width, true);
+        values[..half].clone_from_slice(&scratch[half..]);
+        for (i, child) in values.chunks_exact_mut(half).enumerate() {
+            Self::descend_newton(child, tree, lower, 2 * index + i, width, work);
+        }
+    }
+
+    fn newton_coefficients(data: &mut [T], points: &[T]) {
+        let n = data.len();
+        if n <= 96 || n > C::MAX_CYCLIC_LEN {
+            for (i, p) in points.iter().enumerate() {
+                for j in (i + 1..n).rev() {
+                    let add = data[j].clone() * p;
+                    data[j - 1] += add;
+                }
+            }
+            return;
+        }
+        let mid = n / 2;
+        let product = Self::product_all(
+            points[..mid].iter().map(|x| [-x.clone(), T::one()]),
+            mid + 1,
+        );
+        let (q, r) = Self::from_vec(data.to_vec()).div_rem(product);
+        let (left, right) = data.split_at_mut(mid);
+        left.clone_from_slice(&r.resized(mid).data);
+        right.clone_from_slice(&q.resized(n - mid).data);
+        Self::newton_coefficients(left, &points[..mid]);
+        Self::newton_coefficients(right, &points[mid..]);
+    }
+
+    fn ascend_interpolation(
+        values: &[T],
+        tree: &[T],
+        layers: &[Range<usize>],
+        width: usize,
+        data: &mut Vec<T>,
+    ) {
+        let size = values.len();
+        let base = size >> (layers.len() - 1);
+        data.clear();
+        data.reserve(2 * size);
+        for (mut index, block) in values.chunks_exact(base / 2).enumerate() {
+            let start = data.len();
+            data.extend_from_slice(block);
+            data.resize(start + base, T::zero());
+            C::transform_interleaved(&mut data[start..], width, false);
+            // Merge every subtree that this block completes.
+            let mut degree = base;
+            for layer in layers {
+                if index % 2 == 0 {
+                    break;
+                }
+                index /= 2;
+                let start = data.len() - 2 * degree;
+                let (left, right) = data[start..].split_at_mut(degree);
+                if let Some(products) =
+                    tree[layer.clone()].get(index * 2 * degree..(index + 1) * 2 * degree)
+                {
+                    C::multiply_interleaved(left, &products[degree..], width);
+                    C::multiply_interleaved(right, &products[..degree], width);
+                    for (x, y) in left.iter_mut().zip(&*right) {
+                        *x += y;
+                    }
+                    if degree < size {
+                        right.clone_from_slice(left);
+                        C::transform_interleaved(right, width, true);
+                        C::transform_interleaved_negacyclic(right, width, false);
+                    }
+                }
+                degree *= 2;
+            }
+        }
+        data.truncate(size);
+        C::transform_interleaved(data, width, true);
+    }
+
+    fn product_tree_width(n: usize) -> Option<usize> {
+        // At the root of each column the first transform must have at least
+        // 64 entries, so doubling never changes from pointwise to block form.
+        let width = C::max_interleaved_width().min(if n <= 512 { 8 } else { 32 });
+        (width > 1 && n > 16 * width && n <= C::MAX_CYCLIC_LEN).then_some(width)
+    }
+}
+
+impl<M, C> FormalPowerSeries<MInt<M>, C>
+where
+    M: MIntConvert<usize>,
+    C: ConvolveSteps<T = Vec<MInt<M>>>,
+{
+    /// The length-n polynomial with f(points[i]) = values[i].
+    /// Pairwise differences of points must be units.
+    pub fn interpolate(points: &[MInt<M>], values: &[MInt<M>]) -> Self
+    where
+        C: NttReuse<T = Vec<MInt<M>>>,
+        C::F: Clone,
+    {
+        let n = points.len();
+        assert_eq!(n, values.len());
+        if n <= 128 || n > C::MAX_CYCLIC_LEN {
+            let mut product = vec![MInt::one(); n + 1];
+            for (i, &x) in points.iter().enumerate() {
+                for j in (1..=i).rev() {
+                    product[j] = product[j - 1] - product[j] * x;
+                }
+                product[0] *= -x;
+            }
+            let mut result = Self::zeros(n);
+            let mut quotient = vec![MInt::one(); n];
+            for (&x, &y) in points.iter().zip(values) {
+                // Synthetic division by X - x also evaluates the quotient at x.
+                let mut derivative = MInt::one();
+                for j in (1..n).rev() {
+                    quotient[j - 1] = quotient[j] * x + product[j];
+                    derivative = derivative * x + quotient[j - 1];
+                }
+                let weight = y / derivative;
+                for (out, a) in result.iter_mut().zip(&quotient) {
+                    *out += weight * a;
+                }
+            }
+            return result;
+        }
+        if let Some(width) = Self::product_tree_width(n) {
+            // SAFETY: the dispatch checks AVX2.
+            return crate::avx_helper!(@dispatch_avx2;
+                unsafe { Self::interpolate_avx2(points, values, width) },
+                Self::interpolate_batched(points, values, width)
+            );
+        }
+        let product = Self::product_all(points.iter().map(|&x| [-x, MInt::one()]), n + 1);
+        let derivative = product.diff();
+        let denominators = derivative.multipoint_evaluation(points);
+        let weights = MInt::inv_batch(&denominators);
+        let terms = points
+            .iter()
+            .zip(values)
+            .zip(weights)
+            .map(|((&x, &y), w)| (Self::from(y * w), Self::from_vec(vec![-x, MInt::one()])));
+        Self::sum_all_rational(terms, n).0
+    }
+
+    /// Given f(0), ..., f(n - 1), returns f(c), ..., f(c + count - 1).
+    /// The modulus must be prime, n at most the modulus and deg f < n.
+    pub fn shift_of_sampling_points(values: &[MInt<M>], c: MInt<M>, count: usize) -> Vec<MInt<M>> {
+        // SAFETY: the dispatch checks AVX2.
+        crate::avx_helper!(@dispatch_avx2;
+            unsafe { Self::shift_samples_avx2(values, c, count) },
+            Self::shift_samples_inner(values, c, count)
+        )
+    }
+
+    /// Interpolates f(a r^i) = values[i]. Pairwise differences must be units.
+    pub fn interpolate_geometric(a: MInt<M>, r: MInt<M>, values: Vec<MInt<M>>) -> Self {
+        // SAFETY: the dispatch checks AVX2.
+        crate::avx_helper!(@dispatch_avx2;
+            unsafe { Self::geometric_avx2(a, r, values) },
+            Self::geometric_inner(a, r, values)
+        )
+    }
+
+    crate::avx_helper!(@versions _, interpolate_avx2;
+        (points: &[MInt<M>], values: &[MInt<M>], width: usize) -> Self {
+            Self::interpolate_batched(points, values, width)
+        }
+    );
+
+    #[inline(always)]
+    fn interpolate_batched(points: &[MInt<M>], values: &[MInt<M>], width: usize) -> Self {
+        let n = points.len();
+        let size = n.next_power_of_two();
+        const BASE: usize = 4;
+        let (tree, product) = Self::batched_product_tree::<BASE, false>(points, width);
+        let derivative = Self::from_vec(product[size - n..].to_vec()).diff();
+        let denominators = derivative.evaluate_with_tree(points, &tree, product);
+        // Independent prefix products shorten the dependency chain of batch inversion.
+        let mut weights = Vec::with_capacity(n);
+        let mut totals = [MInt::one(); 32];
+        for row in denominators.chunks(32) {
+            weights.extend_from_slice(&totals[..row.len()]);
+            for (x, y) in totals.iter_mut().zip(row) {
+                *x *= y;
+            }
+        }
+        let mut inverse = MInt::inv_batch(&totals);
+        for ((ws, xs), ys) in weights
+            .chunks_mut(32)
+            .zip(denominators.chunks(32))
+            .zip(values.chunks(32))
+            .rev()
+        {
+            for i in 0..ws.len() {
+                ws[i] *= inverse[i] * ys[i];
+                inverse[i] *= xs[i];
+            }
+        }
+        let leaf = BASE * width;
+        let mut polynomials = denominators;
+        polynomials.clear();
+        polynomials.resize(size, MInt::zero());
+        let mut quotient = vec![MInt::one(); width];
+        for (((out, product), xs), ws) in polynomials
+            .chunks_exact_mut(leaf)
+            .zip(tree.products)
+            .zip(points.chunks(leaf))
+            .zip(weights.chunks(leaf))
+        {
+            for (row, weights) in xs.chunks(width).zip(ws.chunks(width)) {
+                quotient.fill(MInt::one());
+                for (q, w) in out[leaf - width..].iter_mut().zip(weights) {
+                    *q += w;
+                }
+                for j in (0..BASE - 1).rev() {
+                    let p = &product[(j + 1) * width..];
+                    let block = &mut out[j * width..];
+                    for i in 0..row.len() {
+                        quotient[i] = quotient[i] * row[i] + p[i];
+                        block[i] += quotient[i] * weights[i];
+                    }
+                }
+            }
+        }
+        let mut lanes = Vec::new();
+        Self::ascend_interpolation(&polynomials, &tree.lanes, &tree.lower, width, &mut lanes);
+        let mut top = weights;
+        top.clear();
+        top.reserve(size);
+        for j in 0..width {
+            top.extend(lanes[j..].iter().step_by(width).copied());
+        }
+        let mut result = lanes;
+        Self::ascend_interpolation(&top, &tree.top, &tree.upper, 1, &mut result);
+        // Each padded leaf contributes a factor of x to the numerator.
+        result.drain(..size - n);
+        Self::from_vec(result)
+    }
+
+    crate::avx_helper!(@versions _, shift_samples_avx2;
+        (values: &[MInt<M>], c: MInt<M>, count: usize) -> Vec<MInt<M>> {
+            Self::shift_samples_inner(values, c, count)
+        }
+    );
+
+    #[inline(always)]
+    fn shift_samples_inner(values: &[MInt<M>], c: MInt<M>, count: usize) -> Vec<MInt<M>> {
+        let n = values.len();
+        if n == 0 || count == 0 {
+            return vec![MInt::zero(); count];
+        }
+        let [_, inv_fact] = progression_products::<M, false>(n - 1, MInt::one());
+        let len = n + count - 1;
+        let first = c - MInt::from(n - 1);
+        let modulus = M::mod_into();
+        // Ignore poles in the barycentric formula and restore their samples below.
+        let [mut prefix, inverse] = progression_products::<M, false>(len, first);
+        let mut scale = prefix[n..].to_vec();
+        for (x, y) in scale.iter_mut().zip(&inverse) {
+            *x *= y;
+        }
+        prefix.truncate(len);
+        for (x, y) in prefix.iter_mut().zip(&inverse[1..]) {
+            *x *= y;
+        }
+        let mut weights: Self = values
+            .iter()
+            .zip(&inv_fact)
+            .zip(inv_fact.iter().rev())
+            .map(|((&x, &a), &b)| x * a * b)
+            .collect();
+        for x in weights.iter_mut().skip(n % 2).step_by(2) {
+            *x = -*x;
+        }
+        let sums = Self::from_vec(prefix).middle_product_inner::<true>(weights);
+        for (y, s) in scale.iter_mut().zip(sums) {
+            *y *= s;
+        }
+        let mut offset = usize::from(c);
+        let mut rest = &mut scale[..];
+        while !rest.is_empty() {
+            let len = rest.len().min(modulus - offset);
+            if offset < n {
+                let known = len.min(n - offset);
+                rest[..known].copy_from_slice(&values[offset..offset + known]);
+            }
+            rest = &mut rest[len..];
+            offset = 0;
+        }
+        scale
+    }
+
+    crate::avx_helper!(@versions _, geometric_avx2;
+        (a: MInt<M>, r: MInt<M>, values: Vec<MInt<M>>) -> Self {
+            Self::geometric_inner(a, r, values)
+        }
+    );
+
+    #[inline(always)]
+    fn geometric_inner(a: MInt<M>, r: MInt<M>, mut values: Vec<MInt<M>>) -> Self {
+        let n = values.len();
+        if n <= 1 {
+            return Self::from_vec(values);
+        }
+        if n == 2 {
+            let slope = (values[1] - values[0]) / (a * (r - MInt::one()));
+            return Self::from_vec(vec![values[0] - a * slope, slope]);
+        }
+        // r^(ij) = L D L^t, L[i,j] = F[i]/(F[j] F[i-j]),
+        // F[i] = product_{k=1}^i (r^k - 1), D[i] = F[i] r^binom(i,2).
+        let inv_r = r.inv();
+        let [mut fact, mut inv] = progression_products::<M, true>(n - 1, r);
+        let mut kernel = vec![MInt::zero(); n];
+        apply_chirp(&mut values, &mut inv, &mut kernel, -MInt::one(), r);
+        let len = 2 * n - 1;
+        let spectrum =
+            (len <= C::MAX_CYCLIC_LEN).then(|| C::transform(std::mem::take(&mut kernel), len));
+        let convolve = |data| {
+            let Some(spectrum) = &spectrum else {
+                let mut result = C::convolve(data, kernel.clone());
+                result.truncate(n);
+                return result;
+            };
+            let mut product = C::transform(data, len);
+            C::multiply(&mut product, spectrum);
+            C::inverse_transform(product, n)
+        };
+        let mut data = convolve(values);
+        apply_chirp(&mut data, &mut fact, &mut [], MInt::one(), inv_r);
+        data.reverse();
+        let mut result = convolve(data);
+        result.reverse();
+        apply_chirp(&mut result, &mut inv, &mut [], a.inv(), MInt::one());
+        Self::from_vec(result)
+    }
+}
+
+struct ProductTree<T, const BASE: usize> {
+    width: usize,
+    products: Vec<Vec<T>>,
+    top: Vec<T>,
+    upper: Vec<Range<usize>>,
+    lanes: Vec<T>,
+    lower: Vec<Range<usize>>,
 }
 
 fn merge_by_length<A>(
@@ -3731,10 +4503,11 @@ where
 mod tests {
     use super::*;
     use crate::{
+        math::{Convolve, number_theoretic_transform::Montgomery32NttModulus},
         num::{
             Rational,
             mint_basic::{DynMIntU32, DynModuloU32, Modulo1000000009},
-            montgomery::MInt998244353 as M,
+            montgomery::{MInt998244353 as M, Modulo998244353, MontgomeryReduction32},
         },
         rand,
         tools::{
@@ -3742,6 +4515,14 @@ mod tests {
             testutil::{integer_cases, sample_usize, sequence_cases},
         },
     };
+
+    struct Modulo<const P: u32>;
+    impl<const P: u32> MontgomeryReduction32 for Modulo<P> {
+        const MOD: u32 = P;
+    }
+    impl<const P: u32> Montgomery32NttModulus for Modulo<P> {}
+    type Modulo97 = Modulo<97>;
+    type Small = FormalPowerSeries<MInt<Modulo97>, Convolve<Modulo97>>;
 
     fn sparse_inputs<T, C>(direct: usize) -> impl Iterator<Item = (usize, FormalPowerSeries<T, C>)>
     where
@@ -3964,11 +4745,6 @@ mod tests {
                 assert_eq!(f.sqrt(deg).map(|f| f.data), expected);
             }
         }
-
-        use crate::{
-            math::{Convolve, number_theoretic_transform::Montgomery32NttModulus},
-            num::montgomery::MontgomeryReduction32,
-        };
 
         fn check<T, C>()
         where
@@ -4307,22 +5083,31 @@ mod tests {
 
     #[test]
     fn test_bostan_mori_msb() {
-        let mut rng = Xorshift::default();
-        for _ in 0..100 {
-            rand!(rng, n: 2..20, t: 0usize..=1, k: 0..[10, 1_000_000_000][t]);
-            let f = Fps998244353::from_vec(rng.random_iter(..).take(n - 1).collect());
-            let g = Fps998244353::from_vec(rng.random_iter(..).take(n).collect());
-            let expected = f.clone().bostan_mori(g.clone(), k);
-            let result = (f * g.bostan_mori_msb(k))[n - 2];
-            assert_eq!(result, expected);
+        fn check<C>()
+        where
+            C: NttReuse<T = Vec<M>>,
+        {
+            let mut rng = Xorshift::default();
+            for d in sample_usize(&mut rng, 33, 1..=140, 20) {
+                for k in [0, 1, 2, d, rng.random(..=1_000_000_000)] {
+                    let f: FormalPowerSeries<M, C> = rng.random_iter(..).take(d).collect();
+                    let g: FormalPowerSeries<M, C> = rng.random_iter(..).take(d + 1).collect();
+                    let expected = f.clone().bostan_mori(g.clone(), k);
+                    let g = g.bostan_mori_msb(k);
+                    assert_eq!(g.length(), d);
+                    assert_eq!((f * g)[d - 1], expected);
+                }
+            }
         }
+        check::<Convolve998244353>();
+        check::<MIntConvolve<Modulo998244353>>();
     }
 
     #[test]
     fn test_pow_mod() {
         let mut rng = Xorshift::default();
         for _ in 0..100 {
-            rand!(rng, n: 2..20, t: 0usize..=1, k: 0..[10, 1_000_000_000][t]);
+            rand!(rng, s: 0usize..=1, n: 2..[20, 140][s], t: 0usize..=1, k: 0..[10, 1_000_000_000][t]);
             let f = Fps998244353::from_vec(rng.random_iter(..).take(n).collect());
             let mut expected = Fps998244353::one();
             {
@@ -4760,16 +5545,6 @@ mod tests {
 
     #[test]
     fn test_product_all() {
-        use crate::{
-            math::{Convolve, number_theoretic_transform::Montgomery32NttModulus},
-            num::montgomery::MontgomeryReduction32,
-        };
-        enum Modulo97 {}
-        impl MontgomeryReduction32 for Modulo97 {
-            const MOD: u32 = 97;
-        }
-        impl Montgomery32NttModulus for Modulo97 {}
-
         let mut rng = Xorshift::default();
         for (count, degree) in [
             (0, 0),
@@ -4817,7 +5592,6 @@ mod tests {
             expected
         );
 
-        type Small = FormalPowerSeries<MInt<Modulo97>, Convolve<Modulo97>>;
         let mut expected = Small::one();
         let factors = (0..64).map(|_| {
             let f: Small = rng.random_iter(..).take(18).collect();
@@ -4830,16 +5604,6 @@ mod tests {
 
     #[test]
     fn test_div_rem() {
-        use crate::{
-            math::{Convolve, number_theoretic_transform::Montgomery32NttModulus},
-            num::montgomery::MontgomeryReduction32,
-        };
-        enum Modulo257 {}
-        impl MontgomeryReduction32 for Modulo257 {
-            const MOD: u32 = 257;
-        }
-        impl Montgomery32NttModulus for Modulo257 {}
-
         let mut rng = Xorshift::default();
         for size in [128, 256, 512, 1024, 2048] {
             let limit = size + size / 4;
@@ -4862,7 +5626,7 @@ mod tests {
             }
         }
 
-        type Small = FormalPowerSeries<MInt<Modulo257>, Convolve<Modulo257>>;
+        type Small = FormalPowerSeries<MInt<Modulo<257>>, Convolve<Modulo<257>>>;
         let mut q: Small = rng.random_iter(..).take(65).collect();
         q[64] = MInt::one();
         for degree in [256, 257, 512, 513, 4096, 4097] {
@@ -4887,6 +5651,20 @@ mod tests {
             let value: MInt998244353 = (0..=i).map(|j| q[j] * g[i - j]).sum();
             assert_eq!(value, f[i], "{i}");
         }
+        fn check<const P: u32>(rng: &mut Xorshift, sizes: &[usize], degrees: &[usize]) {
+            for &n in sizes {
+                for &d in degrees {
+                    let f: FormalPowerSeries<_, Convolve<Modulo<P>>> =
+                        rng.random_iter(..).take(n).collect();
+                    let mut g: FormalPowerSeries<_, _> = rng.random_iter(..).take(d + 1).collect();
+                    g[0] = MInt::one();
+                    let q = f.clone().quotient_prefix(&g, n);
+                    assert_eq!((q * g).prefix(n), f);
+                }
+            }
+        }
+        check::<97>(&mut rng, &[31, 32, 33, 65, 255, 256, 257], &[1, 31, 32, 33]);
+        check::<1_000_000_009>(&mut rng, &[8, 9, 16, 17], &[1, 2, 3]);
 
         let [c, x] = [Rational::new(3i128, 2), Rational::new(2, 3)];
         let divisor = FormalPowerSeries::from_vec(vec![c, x]);
@@ -5373,6 +6151,408 @@ mod tests {
                 assert_eq!((&f >> k).data, expected);
                 assert_eq!((f.clone() >> k).data, expected);
                 assert_eq!((&f << k) >> k, f);
+            }
+        }
+    }
+
+    #[test]
+    fn test_middle_product() {
+        fn check<P, C>()
+        where
+            P: MIntConvert<usize>,
+            C: ConvolveSteps<T = Vec<MInt<P>>>,
+        {
+            let mut rng = Xorshift::default();
+            for n in sample_usize(&mut rng, 12, 0..=513, 64) {
+                let mut c: FormalPowerSeries<MInt<P>, C> = (0..n)
+                    .map(|_| MInt::from(rng.random(0..P::mod_into())))
+                    .collect();
+                for m in [
+                    0,
+                    1,
+                    3,
+                    5,
+                    6,
+                    7,
+                    n / 2,
+                    n.saturating_sub(3),
+                    n.saturating_sub(4),
+                    rng.random(0..=n),
+                    n,
+                    n + 1,
+                ] {
+                    let a: FormalPowerSeries<MInt<P>, C> = (0..m)
+                        .map(|_| MInt::from(rng.random(0..P::mod_into())))
+                        .collect();
+                    let expected: Vec<MInt<P>> = (0..(n + 1).saturating_sub(m))
+                        .map(|i| (0..m).map(|j| a[j] * c[i + j]).sum())
+                        .collect();
+                    assert_eq!(c.clone().middle_product(a).data, expected);
+                    if m == n {
+                        c.data.fill(MInt::zero());
+                    } else if n > 0 && m == 7 {
+                        c[0] = MInt::zero();
+                        c[n - 1] = MInt::zero();
+                    }
+                }
+            }
+        }
+        check::<Modulo998244353, Convolve998244353>();
+        check::<Modulo1000000009, MIntConvolve<Modulo1000000009>>();
+        check::<Modulo97, Convolve<Modulo97>>();
+    }
+
+    #[test]
+    fn test_interpolate() {
+        fn check<P, C>(max_n: usize)
+        where
+            P: MIntConvert<usize>,
+            C: NttReuse<T = Vec<MInt<P>>>,
+            C::F: Clone,
+        {
+            let mut rng = Xorshift::default();
+            for n in sample_usize(&mut rng, 16, 0..=max_n, 16) {
+                let mut x: Vec<MInt<P>> =
+                    (0..n).map(|i| MInt::from(i) - MInt::from(n / 2)).collect();
+                rng.shuffle(&mut x);
+                let mut f: FormalPowerSeries<MInt<P>, C> = (0..n)
+                    .map(|_| MInt::from(rng.random(0..P::mod_into())))
+                    .collect();
+                if n > 2 && n % 2 == 1 {
+                    f[0] = MInt::zero();
+                    f[n - 1] = MInt::zero();
+                }
+                let y: Vec<_> = x.iter().map(|&t| f.eval(t)).collect();
+                assert_eq!(FormalPowerSeries::interpolate(&x, &y), f);
+                let zero = vec![MInt::zero(); n];
+                assert_eq!(FormalPowerSeries::<_, C>::interpolate(&x, &zero).data, zero);
+            }
+        }
+        check::<Modulo998244353, Convolve998244353>(1025);
+        check::<Modulo1000000009, MIntConvolve<Modulo1000000009>>(257);
+        check::<Modulo<193>, Convolve<Modulo<193>>>(193);
+    }
+
+    #[test]
+    fn test_interpolate_geometric() {
+        fn check<P, C>(max_n: usize, r: usize)
+        where
+            P: MIntConvert<usize>,
+            C: ConvolveSteps<T = Vec<MInt<P>>>,
+        {
+            let mut rng = Xorshift::default();
+            for n in sample_usize(&mut rng, 20, 0..=max_n, 24)
+                .into_iter()
+                .chain((192..=194).filter(|&n| n <= max_n))
+            {
+                let mut f: FormalPowerSeries<MInt<P>, C> = (0..n)
+                    .map(|_| MInt::from(rng.random(0..P::mod_into())))
+                    .collect();
+                if n > 2 && n % 2 == 0 {
+                    f[0] = MInt::zero();
+                    f[n - 1] = MInt::zero();
+                }
+                let a = if n % 2 == 0 {
+                    -MInt::one()
+                } else {
+                    MInt::from(7usize)
+                };
+                let ratio = MInt::from(r);
+                let y = std::iter::successors(Some(a), |&x| Some(x * ratio))
+                    .take(n)
+                    .map(|x| f.eval(x))
+                    .collect();
+                assert_eq!(FormalPowerSeries::interpolate_geometric(a, ratio, y), f);
+            }
+        }
+        check::<Modulo998244353, Convolve998244353>(1025, 3);
+        check::<Modulo1000000009, MIntConvolve<Modulo1000000009>>(257, 13);
+        check::<Modulo97, Convolve<Modulo97>>(96, 5);
+        check::<Modulo<1_073_479_681>, Convolve<Modulo<1_073_479_681>>>(65, 11);
+        check::<Modulo<2_013_265_921>, MIntConvolve<Modulo<2_013_265_921>>>(65, 31);
+        for n in 0..=2 {
+            let y: Vec<_> = (0..n).map(|i| M::from(i + 2)).collect();
+            let a = if n == 2 { M::from(7) } else { M::zero() };
+            let f = Fps998244353::interpolate_geometric(a, M::zero(), y.clone());
+            for (i, y) in y.into_iter().enumerate() {
+                assert_eq!(f.eval(if i == 0 { a } else { M::zero() }), y);
+            }
+        }
+    }
+
+    #[test]
+    fn test_shift_of_sampling_points() {
+        fn check<P, C>(max_n: usize)
+        where
+            P: MIntConvert<usize>,
+            C: ConvolveSteps<T = Vec<MInt<P>>>,
+        {
+            let mut rng = Xorshift::default();
+            for n in sample_usize(&mut rng, 16, 0..=max_n, 16)
+                .into_iter()
+                .chain([192, 193, 194].into_iter().filter(|&n| n <= max_n))
+            {
+                let mut f: FormalPowerSeries<MInt<P>, C> = (0..n)
+                    .map(|_| MInt::from(rng.random(0..P::mod_into())))
+                    .collect();
+                if n > 1 && n % 2 == 1 {
+                    f[0] = MInt::zero();
+                    f[n - 1] = MInt::zero();
+                }
+                let samples: Vec<_> = (0..n).map(|i| f.eval(MInt::from(i))).collect();
+                for (c, count) in [
+                    (0, 0),
+                    (n / 2, n + 3),
+                    (n, 1),
+                    (P::mod_into() - n / 2, 2 * n + 5),
+                ] {
+                    let actual = FormalPowerSeries::<_, C>::shift_of_sampling_points(
+                        &samples,
+                        MInt::from(c),
+                        count,
+                    );
+                    let expected: Vec<_> = (0..count).map(|i| f.eval(MInt::from(c + i))).collect();
+                    assert_eq!(actual, expected);
+                }
+            }
+        }
+        check::<Modulo998244353, Convolve998244353>(513);
+        check::<Modulo1000000009, MIntConvolve<Modulo1000000009>>(257);
+        check::<Modulo97, Convolve<Modulo97>>(97);
+    }
+
+    #[test]
+    fn test_newton_basis() {
+        fn check<P, C>(limit: usize)
+        where
+            P: MIntConvert<usize>,
+            C: ConvolveSteps<T = Vec<MInt<P>>>,
+        {
+            let mut rng = Xorshift::default();
+            for n in sample_usize(&mut rng, 16, 0..=limit, 24)
+                .into_iter()
+                .chain([95, 96, 97].into_iter().filter(|&n| n <= limit))
+            {
+                let mut points: Vec<_> = (0..n)
+                    .map(|_| MInt::<P>::from(rng.random(0..P::mod_into())))
+                    .collect();
+                for x in points.iter_mut().step_by(3) {
+                    *x = MInt::zero();
+                }
+                let mut coeff: Vec<_> = (0..n)
+                    .map(|_| MInt::from(rng.random(0..P::mod_into())))
+                    .collect();
+                if n > 1 && n % 2 == 0 {
+                    coeff[0] = MInt::zero();
+                    coeff[n - 1] = MInt::zero();
+                }
+                let mut f = FormalPowerSeries::<MInt<P>, C>::zeros(n);
+                for i in (0..n).rev() {
+                    for j in (1..n - i).rev() {
+                        f[j] = f[j - 1] - f[j] * points[i];
+                    }
+                    f[0] = coeff[i] - f[0] * points[i];
+                }
+                assert_eq!(f.into_newton_basis(&points), coeff);
+            }
+        }
+        check::<Modulo998244353, Convolve998244353>(1025);
+        check::<Modulo1000000009, MIntConvolve<Modulo1000000009>>(257);
+        check::<Modulo97, Convolve<Modulo97>>(257);
+    }
+
+    #[test]
+    fn test_product_of_differences() {
+        fn check<P, C>(sizes: impl IntoIterator<Item = usize>)
+        where
+            P: MIntConvert<usize>,
+            C: NttReuse<T = Vec<MInt<P>>>,
+            C::F: Clone,
+        {
+            for n in sizes {
+                let mut xs: Vec<MInt<P>> = (0..n).map(|i| MInt::from(i * i)).collect();
+                let mut expected = MInt::one();
+                for i in 0..n {
+                    for j in 0..i {
+                        expected *= xs[j] - xs[i];
+                    }
+                }
+                let product = FormalPowerSeries::<_, C>::product_of_differences;
+                assert_eq!(product(&xs), expected);
+                if n >= 2 {
+                    xs[n - 1] = xs[0];
+                    assert!(product(&xs).is_zero());
+                }
+            }
+        }
+        let sizes = sample_usize(&mut Xorshift::default(), 16, 0..=1027, 32);
+        check::<Modulo998244353, Convolve998244353>(sizes.into_iter().chain(799..=801));
+        check::<Modulo998244353, MIntConvolve<Modulo998244353>>(1535..=1537);
+        check::<Modulo<1_000_000_007>, Convolve<Modulo<1_000_000_007>>>([801]);
+    }
+
+    #[test]
+    fn test_falling_factorial_samples() {
+        let mut rng = Xorshift::default();
+        for n in sample_usize(&mut rng, 20, 0..=1025, 32) {
+            let mut f: Fps998244353 = rng.random_iter(..).take(n).collect();
+            if n > 1 && n % 2 == 0 {
+                f[0] = M::zero();
+                f[n - 1] = M::zero();
+            }
+            let expected: Vec<_> = (0..n)
+                .map(|x| {
+                    let mut value = M::zero();
+                    for i in (0..=x).rev() {
+                        value = value * M::from(x - i) + f[i];
+                    }
+                    value
+                })
+                .collect();
+            assert_eq!(f.clone().falling_factorial_to_samples(), expected);
+            assert_eq!(Fps998244353::from_samples_to_falling_factorial(expected), f);
+        }
+    }
+
+    #[test]
+    fn test_polynomial_prefix_sum() {
+        fn check<P, C>(max_n: usize)
+        where
+            P: MIntConvert<usize>,
+            C: ConvolveSteps<T = Vec<MInt<P>>>,
+        {
+            let mut rng = Xorshift::default();
+            for n in sample_usize(&mut rng, 20, 0..=max_n, 32) {
+                let mut f: FormalPowerSeries<MInt<P>, C> = (0..n)
+                    .map(|_| MInt::from(rng.random(0..P::mod_into())))
+                    .collect();
+                if n > 1 && n % 2 == 0 {
+                    f[0] = MInt::zero();
+                    f[n - 1] = MInt::zero();
+                }
+                let g = f.clone().polynomial_prefix_sum();
+                assert_eq!(g.length(), n + 1);
+                let mut sum = MInt::zero();
+                for i in (0..=n).map(MInt::from) {
+                    assert_eq!(g.eval(i), sum);
+                    sum += f.eval(i);
+                }
+            }
+        }
+        check::<Modulo998244353, Convolve998244353>(513);
+        check::<Modulo97, Convolve<Modulo97>>(96);
+    }
+
+    #[test]
+    fn test_faulhaber() {
+        let mut rng = Xorshift::default();
+        for k in sample_usize(&mut rng, 20, 0..=513, 32) {
+            let f = Fps998244353::faulhaber(k);
+            assert_eq!(f.length(), k + 2);
+            let mut sum = M::zero();
+            for i in 0..=k + 1 {
+                if i > 0 {
+                    sum += M::from(i).pow(k);
+                }
+                assert_eq!(f.eval(M::from(i)), sum);
+            }
+        }
+    }
+
+    #[test]
+    fn test_quotient_range() {
+        fn check<P, C>(max_d: usize)
+        where
+            P: MIntConvert<usize>,
+            C: NttReuse<T = Vec<MInt<P>>>,
+        {
+            let mut rng = Xorshift::default();
+            for d in sample_usize(&mut rng, 8, 0..=max_d, 12) {
+                let mut q: FormalPowerSeries<MInt<P>, C> = (0..=d)
+                    .map(|_| MInt::from(rng.random(1..P::mod_into())))
+                    .collect();
+                q[0] = if d % 2 == 0 {
+                    MInt::from(7usize)
+                } else {
+                    -MInt::one()
+                };
+                q.resize(d + 3);
+                for n in [0, d, 2 * d + 1] {
+                    let mut p: FormalPowerSeries<MInt<P>, C> = (0..n)
+                        .map(|_| MInt::from(rng.random(0..P::mod_into())))
+                        .collect();
+                    if n > d && n > 2 {
+                        p[0] = MInt::zero();
+                        p[n - 1] = MInt::zero();
+                    }
+                    let mut expected = Vec::new();
+                    for i in 0..6 * d + 19 {
+                        let mut x = p.coeff(i);
+                        for j in 1..=i.min(d) {
+                            x -= q[j] * expected[i - j];
+                        }
+                        expected.push(x / q[0]);
+                    }
+                    for range in [
+                        0..0,
+                        0..n,
+                        n..n + 1,
+                        2 * d..4 * d + 7,
+                        4 * d + 7..6 * d + 19,
+                    ] {
+                        let actual = p.clone().quotient_range(q.clone(), range.clone());
+                        assert_eq!(actual.data, expected[range], "{d} {n}");
+                    }
+                }
+            }
+        }
+        check::<Modulo998244353, Convolve998244353>(257);
+        check::<Modulo1000000009, MIntConvolve<Modulo1000000009>>(65);
+        check::<Modulo97, Convolve<Modulo97>>(65);
+        let r = usize::MAX;
+        let v = M::from(7).inv();
+        for d in [2, 32, 33, 63, 64, 65, 128, 129, 256, 511, 512, 513] {
+            let q = (Fps998244353::one() - (Fps998244353::from(M::from(3)) << d)) * M::from(7);
+            for range in [r - 3 * d..r, r - d / 2..r] {
+                let actual = Fps998244353::one().quotient_range(q.clone(), range.clone());
+                for (i, x) in range.zip(actual) {
+                    let expected = if i.is_multiple_of(d) {
+                        M::from(3).pow(i / d) * v
+                    } else {
+                        M::zero()
+                    };
+                    assert_eq!(x, expected);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_consecutive_terms_of_linear_recurrence() {
+        let mut rng = Xorshift::default();
+        for n in sample_usize(&mut rng, 16, 0..=257, 16) {
+            let mut q: Fps998244353 = rng.random_iter(..).take(n + 1).collect();
+            q[0] = M::one();
+            let a: Vec<M> = rng.random_iter(..).take(n).collect();
+            for d in [n, n / 2, 0] {
+                q.data[d + 1..].fill(M::zero());
+                let mut terms = a.clone();
+                for i in n..5 * n + 4 {
+                    terms.push((1..=d).map(|j| -q[j] * terms[i - j]).sum());
+                }
+                for range in [
+                    0..0,
+                    0..n,
+                    n.saturating_sub(1)..n + 2,
+                    n..2 * n,
+                    3 * n + 1..5 * n + 4,
+                ] {
+                    assert_eq!(
+                        q.clone()
+                            .consecutive_terms_of_linear_recurrence(a.clone(), range.clone()),
+                        terms[range]
+                    );
+                }
             }
         }
     }

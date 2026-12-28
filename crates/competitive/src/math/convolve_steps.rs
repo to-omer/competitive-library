@@ -98,4 +98,14 @@ pub trait ConvolveSteps {
     {
         unreachable!()
     }
+
+    /// A degree-sized window of 1/q starting at `start`, when transforms
+    /// can be reused across halvings. `invert` computes a prefix of 1/q.
+    fn inverse_window(
+        _q: &Self::T,
+        _start: usize,
+        _invert: impl FnOnce(Self::T, usize) -> Self::T,
+    ) -> Option<Self::T> {
+        None
+    }
 }

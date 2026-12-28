@@ -1,3 +1,4 @@
+use super::montgomery_simd::transpose_eight;
 use super::*;
 
 #[inline]
@@ -1235,9 +1236,10 @@ where
     super::finish_blocks::<M, false, true>(a);
 }
 
-// SAFETY: p and q have the same power-of-two length >= 128, and MOD < 2^30.
+// SAFETY: q has power-of-two length >= 128, and MOD < 2^30.
+// If NUMERATOR, p has the same length.
 #[target_feature(enable = "avx2")]
-pub unsafe fn halve_blocks_avx2<M>(
+pub unsafe fn halve_blocks_avx2<M, const NUMERATOR: bool>(
     mut p: Vec<MInt<M>>,
     mut q: Vec<MInt<M>>,
     odd: bool,
@@ -1247,7 +1249,7 @@ where
     M: Montgomery32NttModulus,
 {
     const TILE: usize = 32;
-    let count = p.len() / 16;
+    let count = q.len() / 16;
     // Each adjacent pair of residues is taken modulo x^8 - w and x^8 + w.
     // After extracting a parity we interpolate the two halves with 1/(2w).
     if roots.len() < count {
@@ -1289,7 +1291,7 @@ where
                     )
                 };
                 let slot = i * 4 + j * 2;
-                for (src, dst) in [(a, x), (b, y)] {
+                for (src, dst) in [(a, x), (b, y)].into_iter().skip(usize::from(!NUMERATOR)) {
                     let f = load_block_avx2(src, (start + i) * 2 + j);
                     store_block_avx2(dst, slot, wrap(f));
                     store_block_avx2(dst, slot + 1, f);
@@ -1310,9 +1312,11 @@ where
                     } else {
                         _mm256_sub_epi32(modulus, z)
                     };
-                    let u = _mm256_loadu_si256(x.add(at + usize::from(odd) - l).cast());
+                    if NUMERATOR {
+                        let u = _mm256_loadu_si256(x.add(at + usize::from(odd) - l).cast());
+                        numerator[j] = _mm256_add_epi64(numerator[j], _mm256_mul_epu32(z, u));
+                    }
                     let v = _mm256_loadu_si256(y.add(at - l).cast());
-                    numerator[j] = _mm256_add_epi64(numerator[j], _mm256_mul_epu32(z, u));
                     denominator[j] = _mm256_add_epi64(denominator[j], _mm256_mul_epu32(z, v));
                 }
             }
@@ -1331,7 +1335,9 @@ where
                 let diff = montgomery_simd::montgomery_mul_256_canon(diff, inverse, r, modulus);
                 let low = _mm256_permutevar8x32_epi32(_mm256_srli_epi32::<1>(sum), shuffle);
                 let high = _mm256_permutevar8x32_epi32(diff, shuffle);
-                store_block_avx2(a, i, _mm256_permute2x128_si256::<0x20>(low, high));
+                if NUMERATOR {
+                    store_block_avx2(a, i, _mm256_permute2x128_si256::<0x20>(low, high));
+                }
                 store_block_avx2(b, i, _mm256_permute2x128_si256::<0x31>(low, high));
             }
         }
@@ -1339,6 +1345,128 @@ where
     p.truncate(count * 8);
     q.truncate(count * 8);
     (p, q)
+}
+
+// Requires the block transform for n = next_power_of_two(deg q), 2n within
+// the transform limit, and start > 0.
+#[target_feature(enable = "avx2")]
+pub unsafe fn inverse_window_avx2<M>(
+    q: &[MInt<M>],
+    start: usize,
+    n: usize,
+    invert: impl FnOnce(Vec<MInt<M>>, usize) -> Vec<MInt<M>>,
+) -> Vec<MInt<M>>
+where
+    M: Montgomery32NttModulus,
+{
+    let d = q.len() - 1;
+    let mut last = start as u128 + n as u128 - 1;
+    let mut spectrum = Convolve::<M>::transform(q.to_vec(), 2 * n);
+    let mut lead = if d == n { q[d] } else { MInt::zero() };
+    let mut levels = Vec::new();
+    let mut roots = Vec::new();
+    while last >= n as u128 {
+        // Q_next(x²) = Q(x) Q(-x). Its leading term folds into the constant.
+        let (_, next) =
+            halve_blocks_avx2::<_, false>(Vec::new(), spectrum.clone(), false, &mut roots);
+        levels.push((spectrum, usize::from(last & 1 == 0)));
+        lead *= lead;
+        last >>= 1;
+        if last < n as u128 {
+            spectrum = next;
+            break;
+        }
+        spectrum = Convolve::<M>::double_halved(next);
+        if d == n {
+            for v in spectrum[n..].iter_mut().step_by(8) {
+                *v -= lead + lead;
+            }
+        }
+    }
+    let mut q = Convolve::<M>::inverse_transform(spectrum, n);
+    q[0] -= lead;
+    let len = last as usize + 1;
+    let mut window = invert(q, len);
+    window.resize(n, MInt::zero());
+    window.rotate_right(n - len);
+    let mut window = Convolve::<M>::transform(window, n);
+    const TILE: usize = 32;
+    let modulus = _mm256_set1_epi32(M::MOD as i32);
+    let modulus2 = _mm256_set1_epi32((M::MOD * 2) as i32);
+    let r = _mm256_set1_epi32(M::R as i32);
+    let mut pairs = [_mm256_setzero_si256(); 4 * TILE + 1];
+    let mut weights = [_mm256_setzero_si256(); TILE];
+    let scale = MInt::from(2).inv().pow(levels.len());
+    for (mut product, shift) in levels.into_iter().rev() {
+        for (tile, group) in product.chunks_mut(16 * TILE).enumerate() {
+            let count = group.len() / 16;
+            let data = group.as_mut_ptr().cast::<u32>();
+            // W(y) modulo y^4 ± w gives the four nonzero coefficients of
+            // x^shift W(x²) modulo x^8 ± w. Keep them packed for the product.
+            for (i, dst) in weights[..count].iter_mut().enumerate() {
+                let at = tile * TILE + i;
+                let w = roots[at][0].into_raw();
+                let f = load_block_avx2(window.as_ptr().cast(), at);
+                let high = _mm256_permute2x128_si256::<0x11>(f, f);
+                let low = _mm256_permute2x128_si256::<0x00>(f, f);
+                let rot = _mm256_blend_epi32::<0xf0>(
+                    _mm256_set1_epi32(w as i32),
+                    _mm256_set1_epi32((M::MOD - w) as i32),
+                );
+                let u = montgomery_simd::montgomery_mul_256_canon(high, rot, r, modulus);
+                *dst = montgomery_simd::add_mod_256(low, u, modulus);
+                for (j, v) in [w, M::MOD - w].into_iter().enumerate() {
+                    let q = load_block_avx2(data, i * 2 + j);
+                    let g = _mm256_blend_epi32::<0xaa>(q, _mm256_sub_epi32(modulus, q));
+                    pairs[i * 4 + j * 2] = montgomery_simd::montgomery_mul_256_fixed(
+                        g,
+                        _mm256_set1_epi32(v as i32),
+                        _mm256_set1_epi32(v.wrapping_mul(M::R) as i32),
+                        modulus,
+                    );
+                    pairs[i * 4 + j * 2 + 1] = g;
+                }
+            }
+            // n >= 64 is a power of two. Each tile has a multiple of four
+            // residues and pairs has a spare vector for the last shifted load.
+            // Four products <= (5p/4) p give REDC < 9p/4 including its correction.
+            for start in (0..2 * count).step_by(4) {
+                let mut even = [_mm256_setzero_si256(); 4];
+                let mut odd = even;
+                for j in 0..4 {
+                    for i in 0..4 {
+                        let src = pairs
+                            .as_ptr()
+                            .cast::<u32>()
+                            .add((start + i) * 16 + 8 - shift - 2 * j);
+                        let c = _mm256_set1_epi32(
+                            *weights.as_ptr().cast::<i32>().add((start + i) * 4 + j),
+                        );
+                        let x = _mm256_loadu_si256(src.cast());
+                        let y = _mm256_loadu_si256(src.add(1).cast());
+                        even[i] = _mm256_add_epi64(even[i], _mm256_mul_epu32(c, x));
+                        odd[i] = _mm256_add_epi64(odd[i], _mm256_mul_epu32(c, y));
+                    }
+                }
+                for i in 0..4 {
+                    let v = reduce_sum_avx2(even[i], odd[i], r, modulus);
+                    store_block_avx2(data, start + i, normalize_avx2(v, modulus, modulus2));
+                }
+            }
+        }
+        // Subtracting residues modulo x^n ± 1 extracts twice the upper half.
+        let (low, high) = product.split_at_mut(n);
+        Convolve::<M>::transform_interleaved_negacyclic(high, 1, true);
+        Convolve::<M>::transform_interleaved(high, 1, false);
+        for ((x, y), z) in window.iter_mut().zip(low).zip(high) {
+            *x = *y - *z;
+        }
+    }
+    let mut result = Convolve::<M>::inverse_transform(window, d);
+    for x in &mut result {
+        *x *= scale;
+    }
+    result
 }
 
 #[inline]
@@ -2215,20 +2343,38 @@ fn chirp_avx2<M>(
     value: MInt<M>,
     step: MInt<M>,
     ratio: MInt<M>,
-    mut emit: impl FnMut(usize, &[__m256i; 4]),
+    emit: impl FnMut(usize, &[__m256i; 4]),
 ) where
     M: Montgomery32NttModulus,
 {
     let (values, jumps, stride) = chirp_seeds(value, step, ratio);
-    let modulus = _mm256_set1_epi32(M::MOD as i32);
-    let red = _mm256_set1_epi32(M::R as i32);
-    let stride = stride.into_raw();
-    let factor = _mm256_set1_epi32(M::reduce(stride as u64) as i32);
-    let quotient = _mm256_set1_epi32(stride.wrapping_mul(M::R) as i32);
-    // SAFETY: each seed array holds four complete vectors.
-    let mut v = std::array::from_fn(|i| unsafe { load_block_avx2(values.as_ptr().cast(), i) });
-    let mut u: [_; 4] =
-        std::array::from_fn(|i| unsafe { load_block_avx2(jumps.as_ptr().cast(), i) });
+    // SAFETY: MInt<M> is transparent over u32, and 32 words fill four vectors.
+    let v = unsafe { std::mem::transmute::<[MInt<M>; 32], [__m256i; 4]>(values) };
+    let u = unsafe { std::mem::transmute::<[MInt<M>; 32], [__m256i; 4]>(jumps) };
+    chirp_vectors(
+        len,
+        v,
+        u,
+        stride.into_raw(),
+        montgomery_simd::Montgomery::new(M::MOD),
+        emit,
+    );
+}
+
+#[inline]
+#[target_feature(enable = "avx2")]
+fn chirp_vectors(
+    len: usize,
+    mut v: [__m256i; 4],
+    mut u: [__m256i; 4],
+    stride: u32,
+    m: montgomery_simd::Montgomery,
+    mut emit: impl FnMut(usize, &[__m256i; 4]),
+) -> [__m256i; 4] {
+    let modulus = _mm256_set1_epi32(m.modulus as i32);
+    let red = _mm256_set1_epi32(m.neg_inverse as i32);
+    let factor = _mm256_set1_epi32(m.multiply(stride, 1) as i32);
+    let quotient = _mm256_set1_epi32(stride.wrapping_mul(m.neg_inverse) as i32);
     for i in (0..len).step_by(32) {
         emit(i, &v);
         // Shoup and Montgomery products stay below 2p since (2p)^2 < p * 2^32.
@@ -2237,6 +2383,44 @@ fn chirp_avx2<M>(
             u[j] = shoup_mul_256(u[j], factor, quotient, modulus);
         }
     }
+    v
+}
+
+#[target_feature(enable = "avx2")]
+pub fn apply_chirp_avx2(
+    data: &mut [u32],
+    weights: &[u32],
+    kernel: &mut [u32],
+    values: &mut [u32; 32],
+    jumps: &[u32; 32],
+    stride: u32,
+    p: u32,
+) {
+    assert!(p < LAZY_THRESHOLD);
+    let m = montgomery_simd::Montgomery::new(p);
+    let modulus = _mm256_set1_epi32(p as i32);
+    let red = _mm256_set1_epi32(m.neg_inverse as i32);
+    // SAFETY: arrays of 32 words and four vectors have the same size.
+    let pack = |x: [u32; 32]| unsafe { std::mem::transmute::<[u32; 32], [__m256i; 4]>(x) };
+    let unpack = |x: [__m256i; 4]| unsafe { std::mem::transmute::<[__m256i; 4], [u32; 32]>(x) };
+    let len = data.len() / 32 * 32;
+    let next = chirp_vectors(len, pack(*values), pack(*jumps), stride, m, |i, v| {
+        let dst = data[i..].first_chunk_mut().unwrap();
+        let x = pack(*dst);
+        let y = pack(*weights[i..].first_chunk().unwrap());
+        let z =
+            std::array::from_fn(|j| montgomery_simd::montgomery_mul_256(y[j], v[j], red, modulus));
+        let w = if kernel.is_empty() {
+            z
+        } else {
+            kernel[i..i + 32].copy_from_slice(&unpack(z.map(|a| shrink_avx2(a, modulus))));
+            y
+        };
+        *dst = unpack(std::array::from_fn(|j| {
+            montgomery_simd::montgomery_mul_256_canon(x[j], w[j], red, modulus)
+        }));
+    });
+    *values = unpack(next.map(|a| shrink_avx2(a, modulus)));
 }
 
 // The input has at least eight rows. Both dimensions are powers of two, h >= 2.
@@ -2569,35 +2753,6 @@ unsafe fn row_stage<M, const INVERSE: bool>(
             }
         }
         p = p.add(q * 32);
-    }
-}
-
-// Both pointers must cover an 8 by 8 tile at the specified row strides.
-#[inline]
-#[target_feature(enable = "avx2")]
-unsafe fn transpose_eight(src: *const u32, src_stride: usize, dst: *mut u32, dst_stride: usize) {
-    let v = std::array::from_fn::<_, 8, _>(|i| _mm256_loadu_si256(src.add(i * src_stride).cast()));
-    let mut x = v;
-    let mut y = v;
-    for i in (0..8).step_by(2) {
-        x[i] = _mm256_unpacklo_epi32(v[i], v[i + 1]);
-        x[i + 1] = _mm256_unpackhi_epi32(v[i], v[i + 1]);
-    }
-    for i in [0, 4] {
-        for j in 0..2 {
-            y[i + 2 * j] = _mm256_unpacklo_epi64(x[i + j], x[i + j + 2]);
-            y[i + 2 * j + 1] = _mm256_unpackhi_epi64(x[i + j], x[i + j + 2]);
-        }
-    }
-    for i in 0..4 {
-        _mm256_storeu_si256(
-            dst.add(dst_stride * i).cast(),
-            _mm256_permute2x128_si256::<0x20>(y[i], y[i + 4]),
-        );
-        _mm256_storeu_si256(
-            dst.add(dst_stride * (i + 4)).cast(),
-            _mm256_permute2x128_si256::<0x31>(y[i], y[i + 4]),
-        );
     }
 }
 

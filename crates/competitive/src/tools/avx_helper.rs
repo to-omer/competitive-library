@@ -64,10 +64,13 @@ macro_rules! avx_helper {
         #[cfg(not(target_arch = "x86_64"))]
         $scalar
     }};
-    (@dispatch_avx2_fma $avx2:expr, $scalar:expr) => {{
+    (@dispatch_avx2_fma $avx2:expr, $scalar:expr) => {
+        $crate::avx_helper!(@dispatch_avx2 + "fma"; $avx2, $scalar)
+    };
+    (@dispatch_avx2 $(+ $feature:tt)*; $avx2:expr, $scalar:expr) => {{
         #[cfg(target_arch = "x86_64")]
         {
-            if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("fma") {
+            if is_x86_feature_detected!("avx2") $(&& is_x86_feature_detected!($feature))* {
                 $avx2
             } else {
                 $scalar
@@ -80,6 +83,9 @@ macro_rules! avx_helper {
         #[cfg(target_arch = "x86_64")]
         #[target_feature(enable = "avx512f,avx512dq,avx512cd,avx512bw,avx512vl")]
         fn $avx512 $($signature)*
+        $crate::avx_helper!(@versions _, $avx2; $($signature)*);
+    };
+    (@versions _, $avx2:ident; $($signature:tt)*) => {
         #[cfg(target_arch = "x86_64")]
         #[target_feature(enable = "avx2")]
         fn $avx2 $($signature)*

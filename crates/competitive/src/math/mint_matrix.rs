@@ -396,7 +396,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{math::lagrange_interpolation_polynomial, num::montgomery::MInt998244353, rand};
+    use crate::{math::Fps998244353, num::montgomery::MInt998244353, rand};
 
     #[test]
     fn test_determinant_linear() {
@@ -418,7 +418,7 @@ mod tests {
                 })
                 .collect();
             let (x, y): (Vec<_>, Vec<_>) = (0..=n).map(|k| (MInt998244353::from(k), d[k])).unzip();
-            let g = lagrange_interpolation_polynomial(&x, &y);
+            let g = Fps998244353::interpolate(&x, &y).data;
             assert_eq!(f, g);
         }
     }

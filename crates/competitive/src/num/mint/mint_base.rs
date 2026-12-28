@@ -49,6 +49,14 @@ pub trait MIntBase {
     fn mod_inner(x: Self::Inner) -> Self::Inner {
         x
     }
+    /// Exposes residues in radix 2^32 Montgomery form for bulk arithmetic, if supported.
+    /// Writes must preserve the range 0..modulus.
+    fn montgomery_words(_values: &mut [MInt<Self>]) -> Option<&mut [u32]>
+    where
+        Self: Sized,
+    {
+        None
+    }
 }
 
 impl<M> MInt<M>

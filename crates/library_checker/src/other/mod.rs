@@ -1,3 +1,6 @@
+pub mod consecutive_terms_of_linear_recurrent_sequence;
 pub mod find_linear_recurrence;
 pub mod kth_term_of_linearly_recurrent_sequence;
+pub mod sum_of_exponential_times_polynomial;
+pub mod sum_of_exponential_times_polynomial_limit;
 pub mod two_sat;

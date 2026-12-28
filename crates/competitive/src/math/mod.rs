@@ -92,7 +92,7 @@ pub use self::karatsuba::Karatsuba;
 #[codesnip::entry("kth_root")]
 pub use self::kth_root::kth_root;
 #[codesnip::entry("lagrange_interpolation")]
-pub use self::lagrange_interpolation::{lagrange_interpolation, lagrange_interpolation_polynomial};
+pub use self::lagrange_interpolation::lagrange_interpolation;
 #[codesnip::entry("LcmConvolve")]
 pub use self::lcm_convolve::LcmConvolve;
 #[codesnip::entry("linear_congruence")]
@@ -142,6 +142,10 @@ pub use self::primitive_root::{primitive_root, primitive_roots};
 pub use self::relaxed_convolution::RelaxedConvolution;
 #[codesnip::entry("SubsetConvolve")]
 pub use self::subset_convolve::SubsetConvolve;
+#[codesnip::entry("sum_of_exponential_times_polynomial")]
+pub use self::sum_of_exponential_times_polynomial::{
+    sum_of_exponential_times_polynomial, sum_of_exponential_times_polynomial_limit,
+};
 #[codesnip::entry("SymmetricGroupConvolve")]
 pub use self::symmetric_group_convolve::SymmetricGroupConvolve;
 #[codesnip::entry("two_square_sum")]
@@ -214,7 +218,7 @@ mod division_free_xor_convolution;
 mod divisor_count_sum;
 #[codesnip::entry("euler_phi_sum", include("PrimeList"))]
 mod euler_phi_sum;
-#[codesnip::entry("factorial", include("MIntBase", "avx_helper"))]
+#[codesnip::entry("factorial", include("MIntBase", "avx_helper", "montgomery_simd"))]
 mod factorial;
 #[codesnip::entry("FareySequence", include("DirichletPrefixSums", "stern_brocot_tree"))]
 mod farey_sequence;
@@ -361,6 +365,8 @@ mod relaxed_convolution;
     include("BitwisexorConvolve", "_huge_pages", "avx_helper")
 )]
 mod subset_convolve;
+#[codesnip::entry("sum_of_exponential_times_polynomial", include("MIntBase"))]
+mod sum_of_exponential_times_polynomial;
 #[codesnip::entry("SymmetricGroupConvolve", include("ConvolveSteps", "Matrix"))]
 mod symmetric_group_convolve;
 #[codesnip::entry("two_square_sum", include("Complex", "prime_factors", "mod_pow"))]

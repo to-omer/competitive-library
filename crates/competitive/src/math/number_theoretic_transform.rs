@@ -491,6 +491,20 @@ where
         pointwise_multiply(f, g);
     }
 
+    #[cfg(target_arch = "x86_64")]
+    fn inverse_window(
+        q: &Self::T,
+        start: usize,
+        invert: impl FnOnce(Self::T, usize) -> Self::T,
+    ) -> Option<Self::T> {
+        let n = (q.len() - 1).next_power_of_two();
+        if start == 0 || n > Self::MAX_CYCLIC_LEN / 2 || !use_block_ntt::<M>(n) {
+            return None;
+        }
+        // SAFETY: use_block_ntt checks AVX2, the modulus and the minimum block length.
+        Some(unsafe { ntt_simd::inverse_window_avx2(q, start, n, invert) })
+    }
+
     fn recycle(mut f: Self::F) -> Self::T {
         f.clear();
         f
@@ -1271,14 +1285,11 @@ where
 
 fn chirp<M>(
     len: usize,
-    value: MInt<M>,
-    step: MInt<M>,
-    ratio: MInt<M>,
+    (mut values, mut jumps, stride): ([MInt<M>; 32], [MInt<M>; 32], MInt<M>),
     mut emit: impl FnMut(usize, &[MInt<M>; 32]),
 ) where
     M: MIntBase,
 {
-    let (mut values, mut jumps, stride) = chirp_seeds(value, step, ratio);
     for i in (0..len).step_by(32) {
         emit(i, &values);
         for j in 0..32 {
@@ -1286,6 +1297,65 @@ fn chirp<M>(
             jumps[j] *= stride;
         }
     }
+}
+
+// Multiply by the diagonal weights and step^i ratio^binom(i,2). With a kernel,
+// put the weighted chirp there and multiply the data by the weights alone.
+#[allow(dead_code)] // Only the FormalPowerSeries snippet uses this.
+#[inline(always)]
+pub fn apply_chirp<M>(
+    data: &mut [MInt<M>],
+    weights: &mut [MInt<M>],
+    kernel: &mut [MInt<M>],
+    step: MInt<M>,
+    ratio: MInt<M>,
+) where
+    M: MIntConvert<usize>,
+{
+    #[cfg_attr(not(target_arch = "x86_64"), allow(unused_mut))]
+    let (mut values, mut jumps, stride) = chirp_seeds(MInt::one(), step, ratio);
+    #[cfg(not(target_arch = "x86_64"))]
+    let start = 0;
+    #[cfg(target_arch = "x86_64")]
+    let start = if data.len() >= 32
+        && M::mod_into() < 1 << 30
+        && is_x86_feature_detected!("avx2")
+        && let Some(words) = M::montgomery_words(data)
+    {
+        let mut jump = [stride];
+        // SAFETY: AVX2 is available. Only full groups of 32 are processed here.
+        unsafe {
+            ntt_simd::apply_chirp_avx2(
+                words,
+                M::montgomery_words(weights).unwrap(),
+                M::montgomery_words(kernel).unwrap(),
+                M::montgomery_words(&mut values)
+                    .unwrap()
+                    .try_into()
+                    .unwrap(),
+                M::montgomery_words(&mut jumps)
+                    .unwrap()
+                    .first_chunk()
+                    .unwrap(),
+                M::montgomery_words(&mut jump).unwrap()[0],
+                M::mod_into() as u32,
+            );
+        }
+        data.len() / 32 * 32
+    } else {
+        0
+    };
+    chirp(data.len() - start, (values, jumps, stride), |i, v| {
+        let i = start + i;
+        for (j, ((a, b), v)) in data[i..].iter_mut().zip(&weights[i..]).zip(v).enumerate() {
+            if kernel.is_empty() {
+                *a *= *b * v;
+            } else {
+                kernel[i + j] = *b * v;
+                *a *= b;
+            }
+        }
+    });
 }
 
 fn geometric_evaluation<C, M>(
@@ -1304,7 +1374,7 @@ where
     let mut kernel = Vec::with_capacity(len.next_power_of_two());
     let size = n.max(count - 1);
     let inv = r.inv();
-    chirp(size, MInt::one(), inv, inv, |i, v| {
+    chirp(size, chirp_seeds(MInt::one(), inv, inv), |i, v| {
         kernel.extend_from_slice(&v[..32.min(size - i)])
     });
     if n >= count - 1 {
@@ -1315,7 +1385,7 @@ where
     }
     kernel[..n].reverse();
     let multiply = |f: &mut [MInt<M>], first| {
-        chirp(f.len(), MInt::one(), first, r, |i, v| {
+        chirp(f.len(), chirp_seeds(MInt::one(), first, r), |i, v| {
             for (x, y) in f[i..].iter_mut().zip(v) {
                 *x *= *y;
             }
@@ -1661,7 +1731,7 @@ where
             if Self::use_block_halving(p.len() / 2) {
                 // SAFETY: both blocks are equally sized and the half length, modulus
                 // and AVX2 feature were checked by use_block_halving.
-                return unsafe { ntt_simd::halve_blocks_avx2(p, q, odd, &mut roots) };
+                return unsafe { ntt_simd::halve_blocks_avx2::<_, true>(p, q, odd, &mut roots) };
             }
             let numerator = if odd {
                 Self::odd_mul_normal_neg(&p, &q)
