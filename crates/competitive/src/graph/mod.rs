@@ -51,6 +51,8 @@ pub use self::general_weighted_matching::GeneralWeightedMatching;
 pub use self::graph_base::*;
 #[codesnip::entry("GridGraph")]
 pub use self::grid::{Adj4, Adj8, GridAdjacency, GridDirection, GridGraph};
+#[codesnip::entry("IncrementalMinimumSpanningForest")]
+pub use self::incremental_minimum_spanning_forest::IncrementalMinimumSpanningForest;
 #[codesnip::entry("LowLink")]
 pub use self::low_link::LowLink;
 #[codesnip::entry("Dinic")]
@@ -79,6 +81,8 @@ pub use self::steiner_tree::{SteinerTreeBuilder, SteinerTreeExt, SteinerTreeOutp
 pub use self::strongly_connected_component::StronglyConnectedComponent;
 #[codesnip::entry("topological_sort")]
 pub use self::topological_sort::TopologicalSortExt;
+#[codesnip::entry("tree_decomposition_width_2")]
+pub use self::tree_decomposition_width_2::TreeDecompositionWidth2;
 #[codesnip::entry("TwoSatisfiability")]
 pub use self::two_satisfiability::TwoSatisfiability;
 
@@ -98,10 +102,17 @@ mod bipartite_matching;
 mod block_cut_tree;
 #[codesnip::entry("cactus_cycles", include("EdgeListGraph", "_undirected_dfs"))]
 mod cactus;
+#[codesnip::entry(
+    "chordal_graph_recognition",
+    include("EdgeListGraph", "_packed_neighbors")
+)]
+mod chordal_graph_recognition;
 #[codesnip::entry("chromatic_polynomial", include("EdgeListGraph"))]
 mod chromatic_polynomial;
 #[codesnip::entry("ClosureGraph", include("Graph"))]
 mod closure;
+#[codesnip::entry("complement_graph", include("EdgeListGraph", "_packed_neighbors"))]
+mod complement_graph;
 #[codesnip::entry(when("StronglyConnectedComponent", "SparseGraph"))]
 mod condensation;
 #[codesnip::entry("count_four_cycles", include("EdgeListGraph"))]
@@ -164,6 +175,8 @@ mod graph_base;
 mod graphvis;
 #[codesnip::entry("GridGraph", include("Graph"))]
 mod grid;
+#[codesnip::entry("IncrementalMinimumSpanningForest", include("avx_helper"))]
+mod incremental_minimum_spanning_forest;
 #[codesnip::entry(
     "k_shortest_walk",
     include("EdgeListGraph", "PersistentMeldableHeap", "RadixHeap")
@@ -231,6 +244,11 @@ mod strongly_connected_component;
     include("EdgeListGraph", "Graph", "_packed_neighbors")
 )]
 mod topological_sort;
+#[codesnip::entry(
+    "tree_decomposition_width_2",
+    include("EdgeListGraph", "_packed_neighbors", "avx_helper")
+)]
+mod tree_decomposition_width_2;
 #[codesnip::entry(
     "tree_diameter",
     include("EdgeListGraph", "XorLinkedRootedTree", "zero_one")
