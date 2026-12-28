@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["conversion_from_monomial_basis_to_newton_basis","test_conversion_from_monomial_basis_to_newton_basis"]};

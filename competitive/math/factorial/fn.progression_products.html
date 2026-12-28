@@ -1,0 +1,174 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Products of the first i factors for 0 &#60;= i &#60;= n, and their reciprocals. The factors are first, first + 1, … with zero counted as one, or first - 1, first^2 - 1, … when GEOMETRIC."><title>progression_products in competitive::math::factorial - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (69d1f356e 2026-12-27)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">progression_products</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>factorial</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">factorial</a></div><h1>Function <span class="fn">progression_<wbr>products</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/factorial.rs.html#179-205">Source</a> </span></div><pre class="rust item-decl"><code>pub fn progression_products&lt;M, const GEOMETRIC: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>&gt;(
+    n: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    first: <a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;,
+) -&gt; [<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt;; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]<div class="where">where
+    M: <a class="trait" href="../../num/mint_base/trait.MIntConvert.html" title="trait competitive::num::mint_base::MIntConvert">MIntConvert</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,</div></code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Products of the first i factors for 0 &lt;= i &lt;= n, and their reciprocals.
+The factors are first, first + 1, … with zero counted as one,
+or first - 1, first^2 - 1, … when GEOMETRIC.</p>
+</div></details><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4138&#34;,&#34;line 4138&#34;],[[10,10],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4143&#34;,&#34;line 4143&#34;],[[65,65],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4198&#34;,&#34;line 4198&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/formal_power_series_impls.rs (<a href="../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4138">line 4138</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>4133</span>    <span class="kw">fn </span>shift_samples_inner(values: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;], c: MInt&lt;M&gt;, count: usize) -&gt; Vec&lt;MInt&lt;M&gt;&gt; {
+<span data-nosnippet>4134</span>        <span class="kw">let </span>n = values.len();
+<span data-nosnippet>4135</span>        <span class="kw">if </span>n == <span class="number">0 </span>|| count == <span class="number">0 </span>{
+<span data-nosnippet>4136</span>            <span class="kw">return </span><span class="macro">vec!</span>[MInt::zero(); count];
+<span data-nosnippet>4137</span>        }
+<span data-nosnippet>4138</span>        <span class="kw">let </span>[<span class="kw">_</span>, inv_fact] = <span class="highlight focus">progression_products::&lt;M, <span class="bool-val">false</span>&gt;</span>(n - <span class="number">1</span>, MInt::one());
+<span data-nosnippet>4139</span>        <span class="kw">let </span>len = n + count - <span class="number">1</span>;
+<span data-nosnippet>4140</span>        <span class="kw">let </span>first = c - MInt::from(n - <span class="number">1</span>);
+<span data-nosnippet>4141</span>        <span class="kw">let </span>modulus = M::mod_into();
+<span data-nosnippet>4142</span>        <span class="comment">// Ignore poles in the barycentric formula and restore their samples below.
+<span data-nosnippet>4143</span>        </span><span class="kw">let </span>[<span class="kw-2">mut </span>prefix, inverse] = <span class="highlight">progression_products::&lt;M, <span class="bool-val">false</span>&gt;</span>(len, first);
+<span data-nosnippet>4144</span>        <span class="kw">let </span><span class="kw-2">mut </span>scale = prefix[n..].to_vec();
+<span data-nosnippet>4145</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>scale.iter_mut().zip(<span class="kw-2">&amp;</span>inverse) {
+<span data-nosnippet>4146</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= y;
+<span data-nosnippet>4147</span>        }
+<span data-nosnippet>4148</span>        prefix.truncate(len);
+<span data-nosnippet>4149</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>prefix.iter_mut().zip(<span class="kw-2">&amp;</span>inverse[<span class="number">1</span>..]) {
+<span data-nosnippet>4150</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= y;
+<span data-nosnippet>4151</span>        }
+<span data-nosnippet>4152</span>        <span class="kw">let </span><span class="kw-2">mut </span>weights: <span class="self">Self </span>= values
+<span data-nosnippet>4153</span>            .iter()
+<span data-nosnippet>4154</span>            .zip(<span class="kw-2">&amp;</span>inv_fact)
+<span data-nosnippet>4155</span>            .zip(inv_fact.iter().rev())
+<span data-nosnippet>4156</span>            .map(|((<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>a), <span class="kw-2">&amp;</span>b)| x * a * b)
+<span data-nosnippet>4157</span>            .collect();
+<span data-nosnippet>4158</span>        <span class="kw">for </span>x <span class="kw">in </span>weights.iter_mut().skip(n % <span class="number">2</span>).step_by(<span class="number">2</span>) {
+<span data-nosnippet>4159</span>            <span class="kw-2">*</span>x = -<span class="kw-2">*</span>x;
+<span data-nosnippet>4160</span>        }
+<span data-nosnippet>4161</span>        <span class="kw">let </span>sums = <span class="self">Self</span>::from_vec(prefix).middle_product_inner::&lt;<span class="bool-val">true</span>&gt;(weights);
+<span data-nosnippet>4162</span>        <span class="kw">for </span>(y, s) <span class="kw">in </span>scale.iter_mut().zip(sums) {
+<span data-nosnippet>4163</span>            <span class="kw-2">*</span>y <span class="kw-2">*</span>= s;
+<span data-nosnippet>4164</span>        }
+<span data-nosnippet>4165</span>        <span class="kw">let </span><span class="kw-2">mut </span>offset = usize::from(c);
+<span data-nosnippet>4166</span>        <span class="kw">let </span><span class="kw-2">mut </span>rest = <span class="kw-2">&amp;mut </span>scale[..];
+<span data-nosnippet>4167</span>        <span class="kw">while </span>!rest.is_empty() {
+<span data-nosnippet>4168</span>            <span class="kw">let </span>len = rest.len().min(modulus - offset);
+<span data-nosnippet>4169</span>            <span class="kw">if </span>offset &lt; n {
+<span data-nosnippet>4170</span>                <span class="kw">let </span>known = len.min(n - offset);
+<span data-nosnippet>4171</span>                rest[..known].copy_from_slice(<span class="kw-2">&amp;</span>values[offset..offset + known]);
+<span data-nosnippet>4172</span>            }
+<span data-nosnippet>4173</span>            rest = <span class="kw-2">&amp;mut </span>rest[len..];
+<span data-nosnippet>4174</span>            offset = <span class="number">0</span>;
+<span data-nosnippet>4175</span>        }
+<span data-nosnippet>4176</span>        scale
+<span data-nosnippet>4177</span>    }
+<span data-nosnippet>4178</span>
+<span data-nosnippet>4179</span>    <span class="macro">crate::avx_helper!</span>(@versions <span class="kw">_</span>, geometric_avx2;
+<span data-nosnippet>4180</span>        (a: MInt&lt;M&gt;, r: MInt&lt;M&gt;, values: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>4181</span>            <span class="self">Self</span>::geometric_inner(a, r, values)
+<span data-nosnippet>4182</span>        }
+<span data-nosnippet>4183</span>    );
+<span data-nosnippet>4184</span>
+<span data-nosnippet>4185</span>    <span class="attr">#[inline(always)]
+<span data-nosnippet>4186</span>    </span><span class="kw">fn </span>geometric_inner(a: MInt&lt;M&gt;, r: MInt&lt;M&gt;, <span class="kw-2">mut </span>values: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>4187</span>        <span class="kw">let </span>n = values.len();
+<span data-nosnippet>4188</span>        <span class="kw">if </span>n &lt;= <span class="number">1 </span>{
+<span data-nosnippet>4189</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(values);
+<span data-nosnippet>4190</span>        }
+<span data-nosnippet>4191</span>        <span class="kw">if </span>n == <span class="number">2 </span>{
+<span data-nosnippet>4192</span>            <span class="kw">let </span>slope = (values[<span class="number">1</span>] - values[<span class="number">0</span>]) / (a * (r - MInt::one()));
+<span data-nosnippet>4193</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(<span class="macro">vec!</span>[values[<span class="number">0</span>] - a * slope, slope]);
+<span data-nosnippet>4194</span>        }
+<span data-nosnippet>4195</span>        <span class="comment">// r^(ij) = L D L^t, L[i,j] = F[i]/(F[j] F[i-j]),
+<span data-nosnippet>4196</span>        // F[i] = product_{k=1}^i (r^k - 1), D[i] = F[i] r^binom(i,2).
+<span data-nosnippet>4197</span>        </span><span class="kw">let </span>inv_r = r.inv();
+<span data-nosnippet>4198</span>        <span class="kw">let </span>[<span class="kw-2">mut </span>fact, <span class="kw-2">mut </span>inv] = <span class="highlight">progression_products::&lt;M, <span class="bool-val">true</span>&gt;</span>(n - <span class="number">1</span>, r);
+<span data-nosnippet>4199</span>        <span class="kw">let </span><span class="kw-2">mut </span>kernel = <span class="macro">vec!</span>[MInt::zero(); n];
+<span data-nosnippet>4200</span>        apply_chirp(<span class="kw-2">&amp;mut </span>values, <span class="kw-2">&amp;mut </span>inv, <span class="kw-2">&amp;mut </span>kernel, -MInt::one(), r);
+<span data-nosnippet>4201</span>        <span class="kw">let </span>len = <span class="number">2 </span>* n - <span class="number">1</span>;
+<span data-nosnippet>4202</span>        <span class="kw">let </span>spectrum =
+<span data-nosnippet>4203</span>            (len &lt;= C::MAX_CYCLIC_LEN).then(|| C::transform(std::mem::take(<span class="kw-2">&amp;mut </span>kernel), len));
+<span data-nosnippet>4204</span>        <span class="kw">let </span>convolve = |data| {
+<span data-nosnippet>4205</span>            <span class="kw">let </span><span class="prelude-val">Some</span>(spectrum) = <span class="kw-2">&amp;</span>spectrum <span class="kw">else </span>{
+<span data-nosnippet>4206</span>                <span class="kw">let </span><span class="kw-2">mut </span>result = C::convolve(data, kernel.clone());
+<span data-nosnippet>4207</span>                result.truncate(n);
+<span data-nosnippet>4208</span>                <span class="kw">return </span>result;
+<span data-nosnippet>4209</span>            };
+<span data-nosnippet>4210</span>            <span class="kw">let </span><span class="kw-2">mut </span>product = C::transform(data, len);
+<span data-nosnippet>4211</span>            C::multiply(<span class="kw-2">&amp;mut </span>product, spectrum);
+<span data-nosnippet>4212</span>            C::inverse_transform(product, n)
+<span data-nosnippet>4213</span>        };
+<span data-nosnippet>4214</span>        <span class="kw">let </span><span class="kw-2">mut </span>data = convolve(values);
+<span data-nosnippet>4215</span>        apply_chirp(<span class="kw-2">&amp;mut </span>data, <span class="kw-2">&amp;mut </span>fact, <span class="kw-2">&amp;mut </span>[], MInt::one(), inv_r);
+<span data-nosnippet>4216</span>        data.reverse();
+<span data-nosnippet>4217</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = convolve(data);
+<span data-nosnippet>4218</span>        result.reverse();
+<span data-nosnippet>4219</span>        apply_chirp(<span class="kw-2">&amp;mut </span>result, <span class="kw-2">&amp;mut </span>inv, <span class="kw-2">&amp;mut </span>[], a.inv(), MInt::one());
+<span data-nosnippet>4220</span>        <span class="self">Self</span>::from_vec(result)
+<span data-nosnippet>4221</span>    }</code></pre></div></div></div></section></div></main></body></html>

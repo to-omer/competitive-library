@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["polynomial_interpolation","test_polynomial_interpolation"]};

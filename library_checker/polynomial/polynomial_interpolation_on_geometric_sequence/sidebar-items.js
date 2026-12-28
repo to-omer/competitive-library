@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["polynomial_interpolation_on_geometric_sequence","test_polynomial_interpolation_on_geometric_sequence"]};

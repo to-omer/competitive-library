@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["prefix_sum_of_polynomial","test_prefix_sum_of_polynomial"]};

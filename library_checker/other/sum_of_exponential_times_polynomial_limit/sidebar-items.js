@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["sum_of_exponential_times_polynomial_limit","test_sum_of_exponential_times_polynomial_limit"]};

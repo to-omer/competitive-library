@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["find_linear_recurrence","kth_term_of_linearly_recurrent_sequence","two_sat"]};
+window.SIDEBAR_ITEMS = {"mod":["consecutive_terms_of_linear_recurrent_sequence","find_linear_recurrence","kth_term_of_linearly_recurrent_sequence","sum_of_exponential_times_polynomial","sum_of_exponential_times_polynomial_limit","two_sat"]};

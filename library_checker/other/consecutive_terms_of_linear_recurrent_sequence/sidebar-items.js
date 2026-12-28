@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["consecutive_terms_of_linear_recurrent_sequence","test_consecutive_terms_of_linear_recurrent_sequence"]};

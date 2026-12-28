@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["fill_factorials"],"struct":["MemorizedFactorial"]};
+window.SIDEBAR_ITEMS = {"fn":["fill_factorials","progression_factor","progression_products","progression_products_avx2","progression_products_simd"],"struct":["MemorizedFactorial"]};

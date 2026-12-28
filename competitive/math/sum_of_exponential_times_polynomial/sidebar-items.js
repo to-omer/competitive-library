@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["MAX_LANE"],"fn":["evaluate","finite","finite_avx2","limit","limit_avx2","powers","sum_of_exponential_times_polynomial","sum_of_exponential_times_polynomial_limit"]};

@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["shift_of_sampling_points_of_polynomial","test_shift_of_sampling_points_of_polynomial"]};

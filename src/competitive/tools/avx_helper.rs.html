@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/tools/avx_helper.rs`."><title>avx_helper.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (087137af9 2026-12-26)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/tools/avx_helper.rs`."><title>avx_helper.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (69d1f356e 2026-12-27)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -142,25 +142,31 @@
 <a href=#64 id=64 data-nosnippet>64</a>        <span class="attr">#[cfg(not(target_arch = <span class="string">"x86_64"</span>))]
 <a href=#65 id=65 data-nosnippet>65</a>        </span><span class="macro-nonterminal">$scalar
 <a href=#66 id=66 data-nosnippet>66</a>    </span>}};
-<a href=#67 id=67 data-nosnippet>67</a>    (@dispatch_avx2_fma <span class="macro-nonterminal">$avx2</span>:expr, <span class="macro-nonterminal">$scalar</span>:expr) =&gt; {{
-<a href=#68 id=68 data-nosnippet>68</a>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<a href=#69 id=69 data-nosnippet>69</a>        </span>{
-<a href=#70 id=70 data-nosnippet>70</a>            <span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) &amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"fma"</span>) {
-<a href=#71 id=71 data-nosnippet>71</a>                <span class="macro-nonterminal">$avx2
-<a href=#72 id=72 data-nosnippet>72</a>            </span>} <span class="kw">else </span>{
-<a href=#73 id=73 data-nosnippet>73</a>                <span class="macro-nonterminal">$scalar
-<a href=#74 id=74 data-nosnippet>74</a>            </span>}
-<a href=#75 id=75 data-nosnippet>75</a>        }
-<a href=#76 id=76 data-nosnippet>76</a>        <span class="attr">#[cfg(not(target_arch = <span class="string">"x86_64"</span>))]
-<a href=#77 id=77 data-nosnippet>77</a>        </span><span class="macro-nonterminal">$scalar
-<a href=#78 id=78 data-nosnippet>78</a>    </span>}};
-<a href=#79 id=79 data-nosnippet>79</a>    (@versions <span class="macro-nonterminal">$avx512</span>:ident, <span class="macro-nonterminal">$avx2</span>:ident; $(<span class="macro-nonterminal">$signature</span>:tt)<span class="kw-2">*</span>) =&gt; {
-<a href=#80 id=80 data-nosnippet>80</a>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<a href=#81 id=81 data-nosnippet>81</a>        #[target_feature(enable = <span class="string">"avx512f,avx512dq,avx512cd,avx512bw,avx512vl"</span>)]
-<a href=#82 id=82 data-nosnippet>82</a>        </span><span class="kw">fn </span><span class="macro-nonterminal">$avx512 </span>$(<span class="macro-nonterminal">$signature</span>)*
+<a href=#67 id=67 data-nosnippet>67</a>    (@dispatch_avx2_fma <span class="macro-nonterminal">$avx2</span>:expr, <span class="macro-nonterminal">$scalar</span>:expr) =&gt; {
+<a href=#68 id=68 data-nosnippet>68</a>        <span class="macro-nonterminal">$crate::avx_helper</span>!(@dispatch_avx2 + <span class="string">"fma"</span>; <span class="macro-nonterminal">$avx2</span>, <span class="macro-nonterminal">$scalar</span>)
+<a href=#69 id=69 data-nosnippet>69</a>    };
+<a href=#70 id=70 data-nosnippet>70</a>    (@dispatch_avx2 $(+ <span class="macro-nonterminal">$feature</span>:tt)<span class="kw-2">*</span>; <span class="macro-nonterminal">$avx2</span>:expr, <span class="macro-nonterminal">$scalar</span>:expr) =&gt; {{
+<a href=#71 id=71 data-nosnippet>71</a>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<a href=#72 id=72 data-nosnippet>72</a>        </span>{
+<a href=#73 id=73 data-nosnippet>73</a>            <span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) $(&amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="macro-nonterminal">$feature</span>))* {
+<a href=#74 id=74 data-nosnippet>74</a>                <span class="macro-nonterminal">$avx2
+<a href=#75 id=75 data-nosnippet>75</a>            </span>} <span class="kw">else </span>{
+<a href=#76 id=76 data-nosnippet>76</a>                <span class="macro-nonterminal">$scalar
+<a href=#77 id=77 data-nosnippet>77</a>            </span>}
+<a href=#78 id=78 data-nosnippet>78</a>        }
+<a href=#79 id=79 data-nosnippet>79</a>        <span class="attr">#[cfg(not(target_arch = <span class="string">"x86_64"</span>))]
+<a href=#80 id=80 data-nosnippet>80</a>        </span><span class="macro-nonterminal">$scalar
+<a href=#81 id=81 data-nosnippet>81</a>    </span>}};
+<a href=#82 id=82 data-nosnippet>82</a>    (@versions <span class="macro-nonterminal">$avx512</span>:ident, <span class="macro-nonterminal">$avx2</span>:ident; $(<span class="macro-nonterminal">$signature</span>:tt)<span class="kw-2">*</span>) =&gt; {
 <a href=#83 id=83 data-nosnippet>83</a>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<a href=#84 id=84 data-nosnippet>84</a>        #[target_feature(enable = <span class="string">"avx2"</span>)]
-<a href=#85 id=85 data-nosnippet>85</a>        </span><span class="kw">fn </span><span class="macro-nonterminal">$avx2 </span>$(<span class="macro-nonterminal">$signature</span>)*
-<a href=#86 id=86 data-nosnippet>86</a>    };
-<a href=#87 id=87 data-nosnippet>87</a>}
+<a href=#84 id=84 data-nosnippet>84</a>        #[target_feature(enable = <span class="string">"avx512f,avx512dq,avx512cd,avx512bw,avx512vl"</span>)]
+<a href=#85 id=85 data-nosnippet>85</a>        </span><span class="kw">fn </span><span class="macro-nonterminal">$avx512 </span>$(<span class="macro-nonterminal">$signature</span>)*
+<a href=#86 id=86 data-nosnippet>86</a>        <span class="macro-nonterminal">$crate::avx_helper</span>!(@versions <span class="kw">_</span>, <span class="macro-nonterminal">$avx2</span>; $(<span class="macro-nonterminal">$signature</span>)<span class="kw-2">*</span>);
+<a href=#87 id=87 data-nosnippet>87</a>    };
+<a href=#88 id=88 data-nosnippet>88</a>    (@versions <span class="kw">_</span>, <span class="macro-nonterminal">$avx2</span>:ident; $(<span class="macro-nonterminal">$signature</span>:tt)<span class="kw-2">*</span>) =&gt; {
+<a href=#89 id=89 data-nosnippet>89</a>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<a href=#90 id=90 data-nosnippet>90</a>        #[target_feature(enable = <span class="string">"avx2"</span>)]
+<a href=#91 id=91 data-nosnippet>91</a>        </span><span class="kw">fn </span><span class="macro-nonterminal">$avx2 </span>$(<span class="macro-nonterminal">$signature</span>)*
+<a href=#92 id=92 data-nosnippet>92</a>    };
+<a href=#93 id=93 data-nosnippet>93</a>}
 </code></pre></div></section></main></body></html>

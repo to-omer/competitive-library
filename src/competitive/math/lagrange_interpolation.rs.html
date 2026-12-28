@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/math/lagrange_interpolation.rs`."><title>lagrange_interpolation.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (087137af9 2026-12-26)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/math/lagrange_interpolation.rs`."><title>lagrange_interpolation.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (69d1f356e 2026-12-27)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -76,11 +76,11 @@
   });
 </script>
 
-</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/math/</div>lagrange_interpolation.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{<a href="../num/mint/mint_base.rs.html#13-19">MInt</a>, <a href="../num/mint/mint_base.rs.html#27-52">MIntBase</a>, <a href="../num/mint/mint_base.rs.html#21-25">MIntConvert</a>, <a href="factorial.rs.html#6-12">MemorizedFactorial</a>, <a href="../num/zero_one.rs.html#15-28">One</a>, <a href="../num/zero_one.rs.html#1-14">Zero</a>};
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/math/</div>lagrange_interpolation.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{<a href="../num/mint/mint_base.rs.html#13-19">MInt</a>, <a href="../num/mint/mint_base.rs.html#27-60">MIntBase</a>, <a href="../num/mint/mint_base.rs.html#21-25">MIntConvert</a>, <a href="factorial.rs.html#6-12">MemorizedFactorial</a>, <a href="../num/zero_one.rs.html#15-28">One</a>, <a href="../num/zero_one.rs.html#1-14">Zero</a>};
 <a href=#2 id=2 data-nosnippet>2</a>
 <a href=#3 id=3 data-nosnippet>3</a><span class="kw">pub fn </span><a href="../../../competitive/math/lagrange_interpolation/fn.lagrange_interpolation.html">lagrange_interpolation</a>&lt;M&gt;(x: <span class="kw-2">&amp;</span>[<a href="../num/mint/mint_base.rs.html#13-19">MInt</a>&lt;M&gt;], y: <span class="kw-2">&amp;</span>[<a href="../num/mint/mint_base.rs.html#13-19">MInt</a>&lt;M&gt;], t: <a href="../num/mint/mint_base.rs.html#13-19">MInt</a>&lt;M&gt;) -&gt; <a href="../num/mint/mint_base.rs.html#13-19">MInt</a>&lt;M&gt;
 <a href=#4 id=4 data-nosnippet>4</a><span class="kw">where
-<a href=#5 id=5 data-nosnippet>5</a>    </span>M: <a href="../num/mint/mint_base.rs.html#27-52">MIntBase</a>,
+<a href=#5 id=5 data-nosnippet>5</a>    </span>M: <a href="../num/mint/mint_base.rs.html#27-60">MIntBase</a>,
 <a href=#6 id=6 data-nosnippet>6</a>{
 <a href=#7 id=7 data-nosnippet>7</a>    <span class="kw">let </span>n = <a href="#3">x</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>();
 <a href=#8 id=8 data-nosnippet>8</a>    <a href="https://doc.rust-lang.org/nightly/core/macro.debug_assert.html">debug_assert!</a>(n == y.len());
@@ -140,68 +140,28 @@
 <a href=#62 id=62 data-nosnippet>62</a>    }
 <a href=#63 id=63 data-nosnippet>63</a>}
 <a href=#64 id=64 data-nosnippet>64</a>
-<a href=#65 id=65 data-nosnippet>65</a><span class="kw">pub fn </span><a href="../../../competitive/math/lagrange_interpolation/fn.lagrange_interpolation_polynomial.html">lagrange_interpolation_polynomial</a>&lt;M&gt;(x: <span class="kw-2">&amp;</span>[<a href="../num/mint/mint_base.rs.html#13-19">MInt</a>&lt;M&gt;], y: <span class="kw-2">&amp;</span>[<a href="../num/mint/mint_base.rs.html#13-19">MInt</a>&lt;M&gt;]) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="../num/mint/mint_base.rs.html#13-19">MInt</a>&lt;M&gt;&gt;
-<a href=#66 id=66 data-nosnippet>66</a><span class="kw">where
-<a href=#67 id=67 data-nosnippet>67</a>    </span>M: <a href="../num/mint/mint_base.rs.html#27-52">MIntBase</a>,
-<a href=#68 id=68 data-nosnippet>68</a>{
-<a href=#69 id=69 data-nosnippet>69</a>    <span class="kw">let </span>n = <a href="#65">x</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>() - <span class="number">1</span>;
-<a href=#70 id=70 data-nosnippet>70</a>    <span class="kw">let </span><span class="kw-2">mut </span>dp = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[MInt::zero(); n + <span class="number">2</span>];
-<a href=#71 id=71 data-nosnippet>71</a>    <span class="kw">let </span><span class="kw-2">mut </span>ndp = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[MInt::zero(); n + <span class="number">2</span>];
-<a href=#72 id=72 data-nosnippet>72</a>    <a href="#70">dp</a>[<span class="number">0</span>] = -<a href="#65">x</a>[<span class="number">0</span>];
-<a href=#73 id=73 data-nosnippet>73</a>    <a href="#70">dp</a>[<span class="number">1</span>] = <a href="../num/mint/mint_base.rs.html#13-19">MInt</a>::<a href="../num/zero_one.rs.html#16">one</a>();
-<a href=#74 id=74 data-nosnippet>74</a>    <span class="kw">for </span>x <span class="kw">in </span>x.iter().skip(<span class="number">1</span>) {
-<a href=#75 id=75 data-nosnippet>75</a>        <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..=n + <span class="number">1 </span>{
-<a href=#76 id=76 data-nosnippet>76</a>            ndp[j] = -dp[j] * x + <span class="kw">if </span>j &gt;= <span class="number">1 </span>{ dp[j - <span class="number">1</span>] } <span class="kw">else </span>{ MInt::zero() };
-<a href=#77 id=77 data-nosnippet>77</a>        }
-<a href=#78 id=78 data-nosnippet>78</a>        std::mem::swap(<span class="kw-2">&amp;mut </span>dp, <span class="kw-2">&amp;mut </span>ndp);
-<a href=#79 id=79 data-nosnippet>79</a>    }
-<a href=#80 id=80 data-nosnippet>80</a>    <span class="kw">let </span><span class="kw-2">mut </span>res = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[MInt::zero(); n + <span class="number">1</span>];
-<a href=#81 id=81 data-nosnippet>81</a>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..=n {
-<a href=#82 id=82 data-nosnippet>82</a>        <span class="kw">let </span>t = y[i]
-<a href=#83 id=83 data-nosnippet>83</a>            / (<span class="number">0</span>..=n)
-<a href=#84 id=84 data-nosnippet>84</a>                .map(|j| <span class="kw">if </span>i != j { x[i] - x[j] } <span class="kw">else </span>{ MInt::one() })
-<a href=#85 id=85 data-nosnippet>85</a>                .product::&lt;MInt&lt;M&gt;&gt;();
-<a href=#86 id=86 data-nosnippet>86</a>        <span class="kw">if </span>t.is_zero() {
-<a href=#87 id=87 data-nosnippet>87</a>            <span class="kw">continue</span>;
-<a href=#88 id=88 data-nosnippet>88</a>        } <span class="kw">else if </span>x[i].is_zero() {
-<a href=#89 id=89 data-nosnippet>89</a>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..=n {
-<a href=#90 id=90 data-nosnippet>90</a>                res[j] += dp[j + <span class="number">1</span>] * t;
-<a href=#91 id=91 data-nosnippet>91</a>            }
-<a href=#92 id=92 data-nosnippet>92</a>        } <span class="kw">else </span>{
-<a href=#93 id=93 data-nosnippet>93</a>            <span class="kw">let </span>xinv = x[i].inv();
-<a href=#94 id=94 data-nosnippet>94</a>            <span class="kw">let </span><span class="kw-2">mut </span>pre = MInt::zero();
-<a href=#95 id=95 data-nosnippet>95</a>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..=n {
-<a href=#96 id=96 data-nosnippet>96</a>                <span class="kw">let </span>d = -(dp[j] - pre) * xinv;
-<a href=#97 id=97 data-nosnippet>97</a>                res[j] += d * t;
-<a href=#98 id=98 data-nosnippet>98</a>                pre = d;
-<a href=#99 id=99 data-nosnippet>99</a>            }
-<a href=#100 id=100 data-nosnippet>100</a>        }
-<a href=#101 id=101 data-nosnippet>101</a>    }
-<a href=#102 id=102 data-nosnippet>102</a>    <a href="#80">res</a>
-<a href=#103 id=103 data-nosnippet>103</a>}
-<a href=#104 id=104 data-nosnippet>104</a>
-<a href=#105 id=105 data-nosnippet>105</a><span class="attr">#[cfg(test)]
-<a href=#106 id=106 data-nosnippet>106</a></span><span class="kw">mod </span>tests {
-<a href=#107 id=107 data-nosnippet>107</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#108 id=108 data-nosnippet>108</a>    <span class="kw">use crate</span>::{
-<a href=#109 id=109 data-nosnippet>109</a>        num::mint_basic::DynMIntU32 <span class="kw">as </span>M,
-<a href=#110 id=110 data-nosnippet>110</a>        tools::{Xorshift, testutil::sample_usize},
-<a href=#111 id=111 data-nosnippet>111</a>    };
-<a href=#112 id=112 data-nosnippet>112</a>
-<a href=#113 id=113 data-nosnippet>113</a>    <span class="attr">#[test]
-<a href=#114 id=114 data-nosnippet>114</a>    </span><span class="kw">fn </span>test_lagrange_interpolation() {
-<a href=#115 id=115 data-nosnippet>115</a>        <span class="comment">// Differences of i^2 are units, but t - i^2 need not be.
-<a href=#116 id=116 data-nosnippet>116</a>        </span>M::set_mod(<span class="number">521 </span>* <span class="number">523</span>);
-<a href=#117 id=117 data-nosnippet>117</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = Xorshift::default();
-<a href=#118 id=118 data-nosnippet>118</a>        <span class="kw">for </span>n <span class="kw">in </span>sample_usize(<span class="kw-2">&amp;mut </span>rng, <span class="number">20</span>, <span class="number">0</span>..=<span class="number">256</span>, <span class="number">96</span>) {
-<a href=#119 id=119 data-nosnippet>119</a>            <span class="kw">let </span>coefficients: Vec&lt;M&gt; = rng.random_iter(..).take(n).collect();
-<a href=#120 id=120 data-nosnippet>120</a>            <span class="kw">let </span>eval = |t: M| coefficients.iter().rev().fold(M::zero(), |v, a| v * t + a);
-<a href=#121 id=121 data-nosnippet>121</a>            <span class="kw">let </span>x: Vec&lt;M&gt; = (<span class="number">0</span>..n).map(|i| M::from(i * i)).collect();
-<a href=#122 id=122 data-nosnippet>122</a>            <span class="kw">let </span>y: Vec&lt;<span class="kw">_</span>&gt; = x.iter().copied().map(eval).collect();
-<a href=#123 id=123 data-nosnippet>123</a>            <span class="kw">for </span>t <span class="kw">in </span>[M::zero(), M::from(n * n), rng.random(..)] {
-<a href=#124 id=124 data-nosnippet>124</a>                <span class="macro">assert_eq!</span>(lagrange_interpolation(<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>y, t), eval(t));
-<a href=#125 id=125 data-nosnippet>125</a>            }
-<a href=#126 id=126 data-nosnippet>126</a>        }
-<a href=#127 id=127 data-nosnippet>127</a>    }
-<a href=#128 id=128 data-nosnippet>128</a>}
+<a href=#65 id=65 data-nosnippet>65</a><span class="attr">#[cfg(test)]
+<a href=#66 id=66 data-nosnippet>66</a></span><span class="kw">mod </span>tests {
+<a href=#67 id=67 data-nosnippet>67</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<a href=#68 id=68 data-nosnippet>68</a>    <span class="kw">use crate</span>::{
+<a href=#69 id=69 data-nosnippet>69</a>        num::mint_basic::DynMIntU32 <span class="kw">as </span>M,
+<a href=#70 id=70 data-nosnippet>70</a>        tools::{Xorshift, testutil::sample_usize},
+<a href=#71 id=71 data-nosnippet>71</a>    };
+<a href=#72 id=72 data-nosnippet>72</a>
+<a href=#73 id=73 data-nosnippet>73</a>    <span class="attr">#[test]
+<a href=#74 id=74 data-nosnippet>74</a>    </span><span class="kw">fn </span>test_lagrange_interpolation() {
+<a href=#75 id=75 data-nosnippet>75</a>        <span class="comment">// Differences of i^2 are units, but t - i^2 need not be.
+<a href=#76 id=76 data-nosnippet>76</a>        </span>M::set_mod(<span class="number">521 </span>* <span class="number">523</span>);
+<a href=#77 id=77 data-nosnippet>77</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = Xorshift::default();
+<a href=#78 id=78 data-nosnippet>78</a>        <span class="kw">for </span>n <span class="kw">in </span>sample_usize(<span class="kw-2">&amp;mut </span>rng, <span class="number">20</span>, <span class="number">0</span>..=<span class="number">256</span>, <span class="number">96</span>) {
+<a href=#79 id=79 data-nosnippet>79</a>            <span class="kw">let </span>coefficients: Vec&lt;M&gt; = rng.random_iter(..).take(n).collect();
+<a href=#80 id=80 data-nosnippet>80</a>            <span class="kw">let </span>eval = |t: M| coefficients.iter().rev().fold(M::zero(), |v, a| v * t + a);
+<a href=#81 id=81 data-nosnippet>81</a>            <span class="kw">let </span>x: Vec&lt;M&gt; = (<span class="number">0</span>..n).map(|i| M::from(i * i)).collect();
+<a href=#82 id=82 data-nosnippet>82</a>            <span class="kw">let </span>y: Vec&lt;<span class="kw">_</span>&gt; = x.iter().copied().map(eval).collect();
+<a href=#83 id=83 data-nosnippet>83</a>            <span class="kw">for </span>t <span class="kw">in </span>[M::zero(), M::from(n * n), rng.random(..)] {
+<a href=#84 id=84 data-nosnippet>84</a>                <span class="macro">assert_eq!</span>(lagrange_interpolation(<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>y, t), eval(t));
+<a href=#85 id=85 data-nosnippet>85</a>            }
+<a href=#86 id=86 data-nosnippet>86</a>        }
+<a href=#87 id=87 data-nosnippet>87</a>    }
+<a href=#88 id=88 data-nosnippet>88</a>}
 </code></pre></div></section></main></body></html>

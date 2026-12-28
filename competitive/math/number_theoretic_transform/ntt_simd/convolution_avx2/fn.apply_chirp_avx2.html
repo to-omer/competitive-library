@@ -1,0 +1,140 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `apply_chirp_avx2` fn in crate `competitive`."><title>apply_chirp_avx2 in competitive::math::number_theoretic_transform::ntt_simd::convolution_avx2 - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../../../" data-static-root-path="../../../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (69d1f356e 2026-12-27)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../../../static.files/main-78d45f05.js"></script><script defer src="../../../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">apply_chirp_avx2</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>number_<wbr>theoretic_<wbr>transform::<wbr>ntt_<wbr>simd::<wbr>convolution_<wbr>avx2</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../../index.html">competitive</a>::<wbr><a href="../../../index.html">math</a>::<wbr><a href="../../index.html">number_theoretic_transform</a>::<wbr><a href="../index.html">ntt_simd</a>::<wbr><a href="index.html">convolution_avx2</a></div><h1>Function <span class="fn">apply_<wbr>chirp_<wbr>avx2</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2390-2424">Source</a> </span></div><pre class="rust item-decl"><code>pub fn apply_chirp_avx2(
+    data: &amp;mut [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>],
+    weights: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>],
+    kernel: &amp;mut [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>],
+    values: &amp;mut [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">32</a>],
+    jumps: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">32</a>],
+    stride: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
+    p: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
+)</code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[22,36],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1328-1342&#34;,&#34;lines 1328-1342&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1328-1342">lines 1328-1342</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1306</span><span class="kw">pub fn </span>apply_chirp&lt;M&gt;(
+<span data-nosnippet>1307</span>    data: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;],
+<span data-nosnippet>1308</span>    weights: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;],
+<span data-nosnippet>1309</span>    kernel: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;],
+<span data-nosnippet>1310</span>    step: MInt&lt;M&gt;,
+<span data-nosnippet>1311</span>    ratio: MInt&lt;M&gt;,
+<span data-nosnippet>1312</span>) <span class="kw">where
+<span data-nosnippet>1313</span>    </span>M: MIntConvert&lt;usize&gt;,
+<span data-nosnippet>1314</span>{
+<span data-nosnippet>1315</span>    <span class="attr">#[cfg_attr(not(target_arch = <span class="string">"x86_64"</span>), allow(unused_mut))]
+<span data-nosnippet>1316</span>    </span><span class="kw">let </span>(<span class="kw-2">mut </span>values, <span class="kw-2">mut </span>jumps, stride) = chirp_seeds(MInt::one(), step, ratio);
+<span data-nosnippet>1317</span>    <span class="attr">#[cfg(not(target_arch = <span class="string">"x86_64"</span>))]
+<span data-nosnippet>1318</span>    </span><span class="kw">let </span>start = <span class="number">0</span>;
+<span data-nosnippet>1319</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1320</span>    </span><span class="kw">let </span>start = <span class="kw">if </span>data.len() &gt;= <span class="number">32
+<span data-nosnippet>1321</span>        </span>&amp;&amp; M::mod_into() &lt; <span class="number">1 </span>&lt;&lt; <span class="number">30
+<span data-nosnippet>1322</span>        </span>&amp;&amp; <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>)
+<span data-nosnippet>1323</span>        &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(words) = M::montgomery_words(data)
+<span data-nosnippet>1324</span>    {
+<span data-nosnippet>1325</span>        <span class="kw">let </span><span class="kw-2">mut </span>jump = [stride];
+<span data-nosnippet>1326</span>        <span class="comment">// SAFETY: AVX2 is available. Only full groups of 32 are processed here.
+<span data-nosnippet>1327</span>        </span><span class="kw">unsafe </span>{
+<span data-nosnippet>1328</span>            <span class="highlight focus">ntt_simd::apply_chirp_avx2</span>(
+<span data-nosnippet>1329</span>                words,
+<span data-nosnippet>1330</span>                M::montgomery_words(weights).unwrap(),
+<span data-nosnippet>1331</span>                M::montgomery_words(kernel).unwrap(),
+<span data-nosnippet>1332</span>                M::montgomery_words(<span class="kw-2">&amp;mut </span>values)
+<span data-nosnippet>1333</span>                    .unwrap()
+<span data-nosnippet>1334</span>                    .try_into()
+<span data-nosnippet>1335</span>                    .unwrap(),
+<span data-nosnippet>1336</span>                M::montgomery_words(<span class="kw-2">&amp;mut </span>jumps)
+<span data-nosnippet>1337</span>                    .unwrap()
+<span data-nosnippet>1338</span>                    .first_chunk()
+<span data-nosnippet>1339</span>                    .unwrap(),
+<span data-nosnippet>1340</span>                M::montgomery_words(<span class="kw-2">&amp;mut </span>jump).unwrap()[<span class="number">0</span>],
+<span data-nosnippet>1341</span>                M::mod_into() <span class="kw">as </span>u32,
+<span data-nosnippet>1342</span>            );
+<span data-nosnippet>1343</span>        }
+<span data-nosnippet>1344</span>        data.len() / <span class="number">32 </span>* <span class="number">32
+<span data-nosnippet>1345</span>    </span>} <span class="kw">else </span>{
+<span data-nosnippet>1346</span>        <span class="number">0
+<span data-nosnippet>1347</span>    </span>};
+<span data-nosnippet>1348</span>    chirp(data.len() - start, (values, jumps, stride), |i, v| {
+<span data-nosnippet>1349</span>        <span class="kw">let </span>i = start + i;
+<span data-nosnippet>1350</span>        <span class="kw">for </span>(j, ((a, b), v)) <span class="kw">in </span>data[i..].iter_mut().zip(<span class="kw-2">&amp;</span>weights[i..]).zip(v).enumerate() {
+<span data-nosnippet>1351</span>            <span class="kw">if </span>kernel.is_empty() {
+<span data-nosnippet>1352</span>                <span class="kw-2">*</span>a <span class="kw-2">*</span>= <span class="kw-2">*</span>b * v;
+<span data-nosnippet>1353</span>            } <span class="kw">else </span>{
+<span data-nosnippet>1354</span>                kernel[i + j] = <span class="kw-2">*</span>b * v;
+<span data-nosnippet>1355</span>                <span class="kw-2">*</span>a <span class="kw-2">*</span>= b;
+<span data-nosnippet>1356</span>            }
+<span data-nosnippet>1357</span>        }
+<span data-nosnippet>1358</span>    });
+<span data-nosnippet>1359</span>}</code></pre></div></div></div></section></div></main></body></html>
