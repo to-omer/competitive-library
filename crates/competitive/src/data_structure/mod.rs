@@ -72,6 +72,8 @@ pub use self::dary_prefix_group::DaryPrefixGroup;
 #[codesnip::entry("DaryPrefixSumTree")]
 pub use self::dary_prefix_sum_tree::{DaryPrefixSumTreeU32, DaryPrefixSumTreeU64};
 pub use self::dary_segment_tree::{DarySegmentGroup, DarySegmentKernel, DarySegmentTree};
+#[codesnip::entry("DialQueue")]
+pub use self::dial_queue::DialQueue;
 #[codesnip::entry("DisjointSparseTable")]
 pub use self::disjoint_sparse_table::DisjointSparseTable;
 #[codesnip::entry("DoublyLinkedList")]
@@ -120,6 +122,8 @@ pub use self::persistent_array::{PersistentArray, PersistentArrayVersion};
 pub use self::persistent_lazy_segment_tree::{
     PersistentLazySegmentTree, PersistentLazySegmentTreeVersion,
 };
+#[codesnip::entry("PersistentMeldableHeap")]
+pub use self::persistent_meldable_heap::{PersistentMeldableHeap, PersistentMeldableHeapVersion};
 #[codesnip::entry("PersistentQueue")]
 pub use self::persistent_queue::{PersistentQueue, PersistentQueueVersion};
 #[codesnip::entry("PersistentSegmentTree")]
@@ -247,6 +251,8 @@ mod dary_prefix_group;
 #[codesnip::entry("DaryPrefixSumTree", include("_simd"))]
 mod dary_prefix_sum_tree;
 mod dary_segment_tree;
+#[codesnip::entry("DialQueue")]
+mod dial_queue;
 #[codesnip::entry("DisjointSparseTable", include("algebra"))]
 mod disjoint_sparse_table;
 #[codesnip::entry("DoublyLinkedList")]
@@ -307,6 +313,8 @@ mod persistent_array;
     include("StaticRangeProduct", "LazyMapMonoid", "discrete_steps")
 )]
 mod persistent_lazy_segment_tree;
+#[codesnip::entry("PersistentMeldableHeap")]
+mod persistent_meldable_heap;
 #[codesnip::entry("PersistentQueue")]
 mod persistent_queue;
 #[codesnip::entry(
