@@ -58,6 +58,8 @@ pub use self::dirichlet_prefix_sums::DirichletPrefixSums;
 pub use self::discrete_logarithm::{discrete_logarithm, discrete_logarithm_prime_mod};
 #[codesnip::entry("divisor_count_sum")]
 pub use self::divisor_count_sum::divisor_count_sum;
+#[codesnip::entry("egf_product")]
+pub use self::egf_product::egf_product;
 #[codesnip::entry("euler_phi_sum")]
 pub use self::euler_phi_sum::euler_phi_sum;
 #[codesnip::entry("factorial")]
@@ -216,6 +218,11 @@ mod discrete_logarithm;
 mod division_free_xor_convolution;
 #[codesnip::entry("divisor_count_sum")]
 mod divisor_count_sum;
+#[codesnip::entry(
+    "egf_product",
+    include("NumberTheoreticTransform", "modinv", "factorial")
+)]
+mod egf_product;
 #[codesnip::entry("euler_phi_sum", include("PrimeList"))]
 mod euler_phi_sum;
 #[codesnip::entry("factorial", include("MIntBase", "avx_helper", "montgomery_simd"))]
