@@ -156,12 +156,8 @@ where
     fn dfs(&mut self, s: usize, u: usize, upper: C) -> C {
         let mut res = C::zero();
         let level = self.level[u];
-        let edges = self
-            .graph
-            .neighbors(u)
-            .enumerate()
-            .skip(self.work[u] as usize);
-        for (i, a) in edges {
+        let first = self.work[u] as usize;
+        for (i, a) in (first..).zip(self.graph.neighbors_from(u, first)) {
             if self.level[a.to] < level && self.capacities[a.label ^ 1] > C::zero() {
                 let cap = (upper - res).min(self.capacities[a.label ^ 1]);
                 let d = if a.to == s {

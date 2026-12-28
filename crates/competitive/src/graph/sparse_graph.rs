@@ -58,6 +58,15 @@ where
         let edges = self.edges.iter().map(|&(from, to)| (to, from)).collect();
         D::construct_graph(self.vsize, edges)
     }
+    /// Return `self.neighbors(vertex).skip(first)` without visiting the skipped neighbors.
+    /// `first` must not exceed the number of neighbors.
+    #[inline]
+    pub fn neighbors_from(&self, vertex: usize, first: usize) -> <Self as Graph>::Neighbors<'_> {
+        let span = self.start[vertex] as usize + first..self.start[vertex + 1] as usize;
+        self.neighbors[span]
+            .iter()
+            .map(|arc| Neighbor::new(arc.to as usize, arc.label as usize))
+    }
 }
 
 impl SparseGraphConstruction for DirectedEdge {
@@ -223,10 +232,7 @@ where
 
     #[inline]
     fn neighbors(&self, vertex: Self::Vertex) -> Self::Neighbors<'_> {
-        let span = self.start[vertex] as usize..self.start[vertex + 1] as usize;
-        self.neighbors[span]
-            .iter()
-            .map(|arc| Neighbor::new(arc.to as usize, arc.label as usize))
+        self.neighbors_from(vertex, 0)
     }
 }
 
