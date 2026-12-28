@@ -75,6 +75,10 @@ pub use self::project_selection_problem::ProjectSelectionProblem;
 pub use self::shortest_path::{ShortestPathExt, ShortestPathSemiRing};
 #[codesnip::entry("SparseGraph")]
 pub use self::sparse_graph::*;
+#[codesnip::entry("stable_matching")]
+pub use self::stable_matching::stable_matching;
+#[codesnip::entry("stable_roommates")]
+pub use self::stable_roommates::stable_roommates;
 #[codesnip::entry("steiner_tree")]
 pub use self::steiner_tree::{SteinerTreeBuilder, SteinerTreeExt, SteinerTreeOutput};
 #[codesnip::entry("StronglyConnectedComponent")]
@@ -229,6 +233,10 @@ pub mod shortest_path;
 mod sparse_graph;
 #[codesnip::entry("st_numbering", include("EdgeListGraph", "_undirected_dfs"))]
 mod st_numbering;
+#[codesnip::entry("stable_matching")]
+mod stable_matching;
+#[codesnip::entry("stable_roommates")]
+mod stable_roommates;
 #[codesnip::entry(
     "steiner_tree",
     include("shortest_path", "BitDp", "UnionFind", "avx_helper")
