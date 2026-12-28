@@ -3,7 +3,7 @@ use std::{
     cmp::{Ordering, Reverse},
     collections::{BinaryHeap, VecDeque},
     marker::PhantomData,
-    ops::Add,
+    ops::{Add, Range, Sub},
 };
 
 pub trait ShortestPathSemiRing {
@@ -611,6 +611,176 @@ where
             .is_empty()
             .then_some(ShortestPathWithParent { dist, parent })
     }
+
+    fn johnson_core<M, F, R>(&self, weight: M, row: F) -> Option<Vec<R>>
+    where
+        G: DirectedGraph
+            + VertexMap<S::T>
+            + VertexMap<u8>
+            + VertexMap<usize>
+            + VertexMap<Range<usize>>,
+        S::T: Copy + Sub<Output = S::T>,
+        M: Fn(G::Label) -> S::T,
+        F: Fn(ShortestPathWithParent<G, S, P::Dijkstra>) -> R,
+        Q: DijkstraQueue<S::T, G::Vertex>,
+    {
+        let g = self.graph;
+        let h = g.sp::<S>().bellman_ford(g.vertices(), &weight)?;
+        let potential = |u| *g.vmap_get(&h, u);
+
+        let mut index = g.construct_vmap(|| usize::MAX);
+        let mut adj = g.construct_vmap(|| 0..0);
+        let mut arcs = Vec::new();
+        for u in g.vertices() {
+            // Positions in the current row identify parallel arcs.
+            let start = arcs.len();
+            let hu = potential(u);
+            for e in g.neighbors(u) {
+                let w = S::mul(&hu, &weight(e.label)) - potential(e.to);
+                let pos: &mut usize = g.vmap_get_mut(&mut index, e.to);
+                if (start..arcs.len()).contains(pos) {
+                    let (_, old) = &mut arcs[*pos];
+                    S::add_assign(old, &w);
+                } else {
+                    *pos = arcs.len();
+                    arcs.push((e.to, w));
+                }
+            }
+            g.vmap_set(&mut adj, u, start..arcs.len());
+        }
+
+        let mut rows = Vec::with_capacity(g.vsize());
+        for s in g.vertices() {
+            let mut heap = Q::default();
+            let mut dist = g.construct_vmap(S::inf);
+            let mut parent = P::Dijkstra::init(g);
+            g.vmap_set(&mut dist, s, S::source());
+            heap.push(S::source(), s);
+            let mut left = g.vsize();
+            while let Some((d, u)) = heap.pop() {
+                if d != *g.vmap_get(&dist, u) {
+                    continue;
+                }
+                P::Dijkstra::record_settled(g, &mut parent, u);
+                left -= 1;
+                if left == 0 {
+                    break;
+                }
+                let range: &Range<usize> = g.vmap_get(&adj, u);
+                let edges = &arcs[range.clone()];
+                for &(v, w) in edges {
+                    let nd = S::mul(&d, &w);
+                    if S::add_assign(g.vmap_get_mut(&mut dist, v), &nd) {
+                        P::Dijkstra::save_parent(g, &mut parent, u, v);
+                        heap.push(nd, v);
+                    }
+                }
+            }
+
+            // A strictly shorter detour can replace this arc from any later source.
+            let out: &mut Range<usize> = g.vmap_get_mut(&mut adj, s);
+            let mut end = out.start;
+            for i in out.clone() {
+                let (v, w) = arcs[i];
+                if w == *g.vmap_get(&dist, v) {
+                    arcs[end] = (v, w);
+                    end += 1;
+                }
+            }
+            out.end = end;
+            let hs = potential(s);
+            for v in g.vertices() {
+                let d: &mut S::T = g.vmap_get_mut(&mut dist, v);
+                if *d != S::inf() {
+                    *d = S::mul(d, &potential(v)) - hs;
+                }
+            }
+            rows.push(row(ShortestPathWithParent { dist, parent }));
+        }
+        Some(rows)
+    }
+
+    fn dag_core<M, I>(&self, sources: I, weight: M) -> ShortestPathWithParent<G, S, P>
+    where
+        G: DirectedGraph + VertexMap<S::T> + VertexMap<u32>,
+        M: Fn(G::Label) -> S::T,
+        I: IntoIterator<Item = G::Vertex>,
+    {
+        let g = self.graph;
+        let mut dist = g.construct_vmap(S::inf);
+        let mut parent = P::init(g);
+        for s in sources {
+            g.vmap_set(&mut dist, s, S::source());
+        }
+        let mut indegree = g.construct_vmap(|| 0u32);
+        for u in g.vertices() {
+            for e in g.neighbors(u) {
+                let deg: &mut u32 = g.vmap_get_mut(&mut indegree, e.to);
+                *deg += 1;
+            }
+        }
+        let mut queue = Vec::with_capacity(g.vsize());
+        queue.extend(g.vertices().filter(|&u| {
+            let d: &u32 = g.vmap_get(&indegree, u);
+            *d == 0
+        }));
+        while let Some(u) = queue.pop() {
+            let d: &S::T = g.vmap_get(&dist, u);
+            let d = d.clone();
+            let reachable = d != S::inf();
+            for e in g.neighbors(u) {
+                let v = e.to;
+                if reachable {
+                    let nd = S::mul(&d, &weight(e.label));
+                    // Write back unconditionally so distance-only relaxation can use a conditional move.
+                    let slot: &mut S::T = g.vmap_get_mut(&mut dist, v);
+                    let mut best = std::mem::replace(slot, nd);
+                    if S::add_assign(&mut best, slot) {
+                        P::save_parent(g, &mut parent, u, v);
+                    }
+                    *slot = best;
+                }
+                let deg: &mut u32 = g.vmap_get_mut(&mut indegree, v);
+                *deg -= 1;
+                if *deg == 0 {
+                    queue.push(v);
+                }
+            }
+        }
+        ShortestPathWithParent { dist, parent }
+    }
+
+    fn dijkstra_dense_core<M, I>(&self, sources: I, weight: M) -> ShortestPathWithParent<G, S, P>
+    where
+        G: VertexMap<S::T>,
+        M: Fn(G::Label) -> S::T,
+        I: IntoIterator<Item = G::Vertex>,
+    {
+        let g = self.graph;
+        let mut dist = g.construct_vmap(S::inf);
+        let mut parent = P::init(g);
+        for s in sources {
+            g.vmap_set(&mut dist, s, S::source());
+        }
+        let mut remaining: Vec<_> = g.vertices().collect();
+        let inf = S::inf();
+        while let Some((i, _)) = remaining
+            .iter()
+            .enumerate()
+            .filter(|&(_, &u)| g.vmap_get(&dist, u) != &inf)
+            .min_by_key(|&(_, &u)| g.vmap_get(&dist, u))
+        {
+            let u = remaining.swap_remove(i);
+            let d = g.vmap_get(&dist, u).clone();
+            for e in g.neighbors(u) {
+                let nd = S::mul(&d, &weight(e.label));
+                if S::add_assign(g.vmap_get_mut(&mut dist, e.to), &nd) {
+                    P::save_parent(g, &mut parent, u, e.to);
+                }
+            }
+        }
+        ShortestPathWithParent { dist, parent }
+    }
 }
 
 impl<'a, G, S, Q> ShortestPathBuilder<'a, G, S, NoParent, Q>
@@ -651,6 +821,8 @@ where
 
     /// SPFA with an O(nm) worst case, for weights that may be negative.
     /// Returns `None` if a negative cycle is reachable.
+    /// With every vertex as a source, additive distances are the greatest `x <= 0`
+    /// with `x[v] - x[u] <= weight(u, v)` for each arc u -> v.
     pub fn bellman_ford<M, I>(&self, sources: I, weight: M) -> Option<<G as VertexMap<S::T>>::Vmap>
     where
         G: VertexMap<S::T> + VertexMap<u8>,
@@ -724,6 +896,47 @@ where
         }
         dist
     }
+
+    /// Johnson's all-pairs distances, in source vertex order. For sparse directed
+    /// graphs with additive costs, including negative edges. Returns `None` on
+    /// a negative cycle. The potentials, reduced costs and path sums must fit.
+    /// For dense graphs or other semirings, use `warshall_floyd_ap`.
+    pub fn johnson<M>(&self, weight: M) -> Option<Vec<<G as VertexMap<S::T>>::Vmap>>
+    where
+        G: DirectedGraph
+            + VertexMap<S::T>
+            + VertexMap<u8>
+            + VertexMap<usize>
+            + VertexMap<Range<usize>>,
+        S::T: Copy + Sub<Output = S::T>,
+        M: Fn(G::Label) -> S::T,
+        Q: DijkstraQueue<S::T, G::Vertex>,
+    {
+        self.johnson_core(weight, |sp| sp.dist)
+    }
+
+    /// Linear-time shortest paths on a DAG, including negative weights.
+    /// Use `bellman_ford` if the graph may contain cycles and negative edges.
+    pub fn dag<M, I>(&self, sources: I, weight: M) -> <G as VertexMap<S::T>>::Vmap
+    where
+        G: DirectedGraph + VertexMap<S::T> + VertexMap<u32>,
+        M: Fn(G::Label) -> S::T,
+        I: IntoIterator<Item = G::Vertex>,
+    {
+        self.dag_core(sources, weight).dist
+    }
+
+    /// Heap-free Dijkstra for dense graphs with nonnegative weights.
+    /// Takes O(V² + E) time and O(V) space even with many improvements.
+    /// Prefer `dijkstra` for sparse graphs or few improvements.
+    pub fn dijkstra_dense<M, I>(&self, sources: I, weight: M) -> <G as VertexMap<S::T>>::Vmap
+    where
+        G: VertexMap<S::T>,
+        M: Fn(G::Label) -> S::T,
+        I: IntoIterator<Item = G::Vertex>,
+    {
+        self.dijkstra_dense_core(sources, weight).dist
+    }
 }
 
 impl<'a, G, S, Q> ShortestPathBuilder<'a, G, S, RecordParent, Q>
@@ -766,6 +979,45 @@ where
     {
         self.bellman_ford_core(sources, &weight)
     }
+
+    /// Johnson's algorithm with path reconstruction. The same requirements as
+    /// for the distance-only version apply. Each row supports `path_to`.
+    pub fn johnson<M>(
+        &self,
+        weight: M,
+    ) -> Option<Vec<ShortestPathWithParent<G, S, RecordSettledParent>>>
+    where
+        G: DirectedGraph
+            + VertexMap<S::T>
+            + VertexMap<u8>
+            + VertexMap<usize>
+            + VertexMap<Range<usize>>,
+        S::T: Copy + Sub<Output = S::T>,
+        M: Fn(G::Label) -> S::T,
+        Q: DijkstraQueue<S::T, G::Vertex>,
+    {
+        self.johnson_core(weight, |sp| sp)
+    }
+
+    /// Linear-time shortest paths with path reconstruction on a DAG.
+    pub fn dag<M, I>(&self, sources: I, weight: M) -> ShortestPathWithParent<G, S>
+    where
+        G: DirectedGraph + VertexMap<S::T> + VertexMap<u32>,
+        M: Fn(G::Label) -> S::T,
+        I: IntoIterator<Item = G::Vertex>,
+    {
+        self.dag_core(sources, weight)
+    }
+
+    /// Heap-free Dijkstra with path reconstruction for dense, nonnegative graphs.
+    pub fn dijkstra_dense<M, I>(&self, sources: I, weight: M) -> ShortestPathWithParent<G, S>
+    where
+        G: VertexMap<S::T>,
+        M: Fn(G::Label) -> S::T,
+        I: IntoIterator<Item = G::Vertex>,
+    {
+        self.dijkstra_dense_core(sources, weight)
+    }
 }
 
 impl<'a, G, M, P, Q> ShortestPathBuilder<'a, G, StandardSp<M>, P, Q>
@@ -795,6 +1047,7 @@ where
 mod tests {
     use super::*;
     use crate::{
+        algebra::{ConcatenateOperation, MaxOperation},
         num::Saturating,
         rand,
         tools::{PartialOrdExt, Xorshift, testutil::simple_graphs},
@@ -844,6 +1097,14 @@ mod tests {
                 })
                 .collect();
             let warshall_floyd = g.option_sp_additive().warshall_floyd_ap(|eid| Some(w[eid]));
+            let minimax = g.standard_sp::<MaxOperation<_>>();
+            let bottleneck = |eid: usize| w[eid] - 50_000;
+            assert_eq!(
+                minimax.dijkstra([0], bottleneck),
+                minimax
+                    .with_queue::<RadixHeapU64<_>>()
+                    .dijkstra([0], bottleneck)
+            );
             assert_eq!(dijkstra, closure_dijkstra);
             assert_eq!(dijkstra, bellman_ford);
             assert_eq!(dijkstra, warshall_floyd);
@@ -1095,6 +1356,7 @@ mod tests {
                 .into_iter()
                 .map(|(u, v, w)| (u, v, w + potential[v] - potential[u]))
                 .collect();
+            let sources = if i % 4 == 0 { (0..n).collect() } else { sources };
             (n, sources, edges)
         });
         for (n, sources, edges) in once((6, vec![0], edges)).chain(sampled) {
@@ -1144,6 +1406,200 @@ mod tests {
                         })
                         .sum();
                     assert_eq!(cost, d);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn johnson() {
+        let mut rng = Xorshift::default();
+        for (n, negative) in (0usize..=16)
+            .flat_map(|n| [(n, false), (n, true)])
+            .cycle()
+            .take(36000)
+        {
+            let mut graph = DirectedSparseGraph::builder(n);
+            let h: Vec<_> = rng.random_iter(-100..=100i64).take(n).collect();
+            for _ in 0..rng.random(0..=4 * n) {
+                let u = rng.random(0..n);
+                let v = rng.random(0..n);
+                graph.add_edge(u, v, rng.random(0..=8i64) + h[v] - h[u]);
+            }
+            if n > 0 && negative {
+                graph.add_edge(n - 1, n - 1, -1);
+            }
+            if n > 1 && !negative {
+                graph.add_edge(0, 1, h[1] - h[0]);
+                graph.add_edge(0, 1, h[1] - h[0] + 1);
+            }
+            let (g, w) = graph.build();
+            let sp = g.standard_sp_additive();
+            let rows = sp.with_queue::<RadixHeapU64<_>>().johnson(|i| w[i]);
+            let paths = g.standard_sp_additive().with_parent().johnson(|i| w[i]);
+            if n > 0 && negative {
+                assert!(rows.is_none() && paths.is_none());
+                continue;
+            }
+            let expected = g.standard_sp_additive().warshall_floyd_ap(|i| w[i]);
+            assert_eq!(rows.unwrap(), expected);
+            let mut cost = vec![vec![i64::MAX; n]; n];
+            for (&(u, v), &x) in g.edges.iter().zip(&w) {
+                cost[u][v] = cost[u][v].min(x);
+            }
+            for (s, row) in paths.unwrap().iter().enumerate() {
+                assert_eq!(row.dist, expected[s]);
+                for (v, &d) in row.dist.iter().enumerate() {
+                    let path = row.path_to(&g, v);
+                    assert_eq!(path.is_some(), d != i64::MAX);
+                    if let Some(p) = path {
+                        assert_eq!((p[0], p[p.len() - 1]), (s, v));
+                        assert_eq!(p.windows(2).map(|a| cost[a[0]][a[1]]).sum::<i64>(), d);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn dag() {
+        let mut rng = Xorshift::default();
+        for (n, chain) in (0usize..=28)
+            .flat_map(|n| [(n, true), (n, false)])
+            .cycle()
+            .take(82000)
+        {
+            let mut p: Vec<_> = (0..n).collect();
+            rng.shuffle(&mut p);
+            let mut graph = DirectedSparseGraph::builder(n);
+            if chain {
+                for e in p.windows(2) {
+                    graph.add_edge(e[0], e[1], -1i64);
+                }
+            }
+            if n > 1 {
+                graph.add_edge(p[0], p[1], -2);
+                for _ in 0..rng.random(0..=4 * n) {
+                    let i = rng.random(0..n - 1);
+                    let j = rng.random(i + 1..n);
+                    graph.add_edge(p[i], p[j], rng.random(-10..=10));
+                }
+            }
+            let (g, w) = graph.build();
+            let l = rng.random(0..=n);
+            let sources = &p[l..rng.random(l..=n)];
+            let mut cost = vec![vec![i64::MAX; n]; n];
+            for (&(u, v), &x) in g.edges.iter().zip(&w) {
+                cost[u][v] = cost[u][v].min(x);
+            }
+            let mut expected = vec![i64::MAX; n];
+            for &s in sources {
+                expected[s] = 0;
+            }
+            for &u in &p {
+                if expected[u] == i64::MAX {
+                    continue;
+                }
+                for (v, &d) in cost[u].iter().enumerate() {
+                    if d != i64::MAX {
+                        expected[v] = expected[v].min(expected[u] + d);
+                    }
+                }
+            }
+            let sp = g.standard_sp_additive();
+            let starts = sources.iter().copied();
+            assert_eq!(sp.dag(starts.clone(), |i| w[i]), expected);
+            let rows = sp.with_parent().dag(starts, |i| w[i]);
+            assert_eq!(rows.dist, expected);
+            for (v, &d) in expected.iter().enumerate() {
+                let path = rows.path_to(&g, v);
+                assert_eq!(path.is_some(), d != i64::MAX);
+                if let Some(path) = path {
+                    assert!(sources.contains(&path[0]));
+                    assert_eq!(path.last(), Some(&v));
+                    assert_eq!(path.windows(2).map(|a| cost[a[0]][a[1]]).sum::<i64>(), d);
+                }
+            }
+            if !chain {
+                continue;
+            }
+            let paths = g
+                .option_sp::<ConcatenateOperation<usize>>()
+                .dag(p.first().copied(), |i| (i + 1 < n).then(|| vec![p[i + 1]]));
+            for (i, &u) in p.iter().enumerate() {
+                assert_eq!(paths[u].as_deref(), Some(&p[1..i + 1]));
+            }
+        }
+    }
+
+    #[test]
+    fn dijkstra_dense_and_dial() {
+        let mut rng = Xorshift::default();
+        for (n, full) in (0usize..=24)
+            .flat_map(|n| [(n, true), (n, false)])
+            .cycle()
+            .take(28000)
+        {
+            let mut graph = DirectedSparseGraph::builder(n);
+            let mut cost = vec![vec![u64::MAX; n]; n];
+            let mut add = |u: usize, v: usize, w| {
+                graph.add_edge(u, v, w);
+                cost[u][v] = cost[u][v].min(w);
+            };
+            if full {
+                for u in 0..n {
+                    for v in 0..n {
+                        add(u, v, if u < v { (2 * (v - u) - 1) as u64 } else { 100 });
+                    }
+                }
+            } else {
+                for _ in 0..rng.random(0..=4 * n) {
+                    add(rng.random(0..n), rng.random(0..n), rng.rand(32));
+                }
+            }
+            if n != 0 {
+                add(0, 0, 0);
+                add(0, 0, 1);
+            }
+            let (g, w) = graph.build();
+            let k = if full { n.min(1) } else { rng.random(0..=n) };
+            let mut expected = vec![u64::MAX; n];
+            expected[..k].fill(0);
+            for _ in 1..n {
+                for (&(u, v), &x) in g.edges.iter().zip(&w) {
+                    expected[v] = expected[v].min(expected[u].saturating_add(x));
+                }
+            }
+            let sp = g
+                .standard_sp_additive()
+                .with_parent()
+                .dijkstra_dense(0..k, |i| w[i]);
+            assert_eq!(sp.dist, expected);
+            let dial = g
+                .standard_sp_additive()
+                .with_queue::<DialQueue<100, _>>()
+                .dijkstra(0..k, |i| w[i]);
+            assert_eq!(dial, expected);
+            let opt = g.option_sp_additive().dijkstra_dense(0..k, |i| Some(w[i]));
+            for (v, &d) in expected.iter().enumerate() {
+                assert_eq!(opt[v], (d != u64::MAX).then_some(d));
+                let path = sp.path_to(&g, v);
+                assert_eq!(path.is_some(), d != u64::MAX);
+                if let Some(path) = path {
+                    assert!(path[0] < k);
+                    assert_eq!(path.last(), Some(&v));
+                    assert_eq!(path.windows(2).map(|e| cost[e[0]][e[1]]).sum::<u64>(), d);
+                }
+            }
+            if full {
+                let paths =
+                    g.option_sp::<ConcatenateOperation<usize>>()
+                        .dijkstra_dense(0..k, |i| {
+                            let (u, v) = g.edges[i];
+                            (v == u + 1).then(|| vec![v])
+                        });
+                for (v, path) in paths.iter().enumerate() {
+                    assert!(path.as_ref().unwrap().iter().copied().eq(1..=v));
                 }
             }
         }

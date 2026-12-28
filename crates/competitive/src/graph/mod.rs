@@ -7,10 +7,10 @@ use crate::{
         AbelianGroup, AddMulOperation, AdditiveOperation, Associative, DotProduct, Field, Group,
         Invertible, Magma, Monoid, Ring, SemiRing, Unital,
     },
-    algorithm::{BitDpExt, RadixSortKey, SliceSortExt},
+    algorithm::{BitDpExt, RadixSortKey, SliceSortExt, dyadic_ranges},
     data_structure::{
-        FibHashMap, RadixHeapU64, RangeMinimumQuery, SegmentTree, UnionFind, UnionFindBase,
-        WaveletMatrix, union_find,
+        DialQueue, FibHashMap, PersistentMeldableHeap, PersistentMeldableHeapVersion, RadixHeapU64,
+        RangeMinimumQuery, SegmentTree, UnionFind, UnionFindBase, WaveletMatrix, union_find,
     },
     math::Matrix,
     num::{Bounded, One, Zero},
@@ -112,6 +112,8 @@ mod count_spanning_tree;
 mod cycle_detection;
 #[codesnip::entry("cycle_detection_undirected", include("EdgeListGraph"))]
 mod cycle_detection_undirected;
+#[codesnip::entry(when("shortest_path", "DialQueue"))]
+mod dijkstra_dial;
 #[codesnip::entry(when("shortest_path", "RadixHeap"))]
 mod dijkstra_radix;
 #[codesnip::entry("dominator_tree", include("EdgeListGraph"))]
@@ -162,6 +164,11 @@ mod graph_base;
 mod graphvis;
 #[codesnip::entry("GridGraph", include("Graph"))]
 mod grid;
+#[codesnip::entry(
+    "k_shortest_walk",
+    include("EdgeListGraph", "PersistentMeldableHeap", "RadixHeap")
+)]
+mod k_shortest_walk;
 #[codesnip::entry("LowLink", include("_low_link_dfs"))]
 mod low_link;
 #[codesnip::entry("_low_link_dfs", include("_undirected_dfs"))]
@@ -198,6 +205,8 @@ mod path_weighted_matching;
 mod planarity;
 #[codesnip::entry("ProjectSelectionProblem", include("Dinic"))]
 mod project_selection_problem;
+#[codesnip::entry("from_range_edges", include("SparseGraph", "dyadic_ranges"))]
+mod range_edge;
 #[codesnip::entry(
     "shortest_path",
     include("Graph", "ring", "PartialIgnoredOrd", "bounded")
