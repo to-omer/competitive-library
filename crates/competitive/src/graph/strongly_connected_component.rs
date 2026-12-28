@@ -1,7 +1,6 @@
-use super::{DirectedSparseGraph, prefetch_block};
+use super::{DirectedEdgeListGraph, advise_huge_pages, prefetch_block};
 
 /// Strongly connected components in topological order.
-#[codesnip::entry("StronglyConnectedComponent", include("avx_helper"))]
 #[derive(Debug, Clone)]
 pub struct StronglyConnectedComponent {
     vertices: Vec<u32>,
@@ -9,22 +8,79 @@ pub struct StronglyConnectedComponent {
     starts: Vec<u32>,
 }
 
-#[codesnip::entry("StronglyConnectedComponent")]
 impl StronglyConnectedComponent {
-    /// Decomposes a directed graph on `0..n` in O(V + E) time and space.
-    pub fn from_edges(n: usize, edges: impl Iterator<Item = (usize, usize)>) -> Self {
-        // Vertices without outgoing edges are never queued and come last. The slack takes
-        // the writes past the queued vertices.
-        let mut vertices = vec![0u32; n + 8];
-        let mut m = 0;
+    pub fn size(&self) -> usize {
+        let post = self.vertices.len() - *self.starts.last().unwrap() as usize;
+        self.starts[0] as usize + self.starts.len() - 1 + post
+    }
+
+    /// Returns the vertex slices in topological order. The order within each slice is unspecified.
+    pub fn components(&self) -> impl DoubleEndedIterator<Item = &[u32]> {
+        let pre = &self.vertices[..self.starts[0] as usize];
+        let groups = self
+            .starts
+            .windows(2)
+            .map(|r| &self.vertices[r[0] as usize..r[1] as usize]);
+        let post = &self.vertices[*self.starts.last().unwrap() as usize..];
+        pre.iter()
+            .map(std::slice::from_ref)
+            .chain(groups)
+            .chain(post.iter().map(std::slice::from_ref))
+    }
+
+    /// Maps each vertex to its zero-based component index in topological order.
+    pub fn component_ids(&self) -> Vec<usize> {
+        let mut ids = vec![0; self.vertices.len()];
+        for (id, group) in self.components().enumerate() {
+            for &v in group {
+                ids[v as usize] = id;
+            }
+        }
+        ids
+    }
+
+    /// Returns whether a component contains more than one vertex.
+    pub fn has_loop(&self) -> bool {
+        self.vertices.len() != self.size()
+    }
+}
+
+impl DirectedEdgeListGraph {
+    /// Decomposes the graph in O(V + E) time and space.
+    pub fn strongly_connected_components(&self) -> StronglyConnectedComponent {
+        let n = self.vertices_size();
+        let m = self.edges_size();
+        let threshold = if n <= 128 { 2 * n } else { 4 * n };
+        if n < 64 || m >= threshold {
+            return self.tarjan();
+        }
+        let mut rows = vec![0u64; n];
         let mut counts = vec![0u8; n];
-        let (mut rows, overflow) = link_edges(
-            n,
-            edges.inspect(|&(_, v)| {
-                counts[v] = counts[v].saturating_add(1);
-                m += 1;
-            }),
-        );
+        let mut overflow = Vec::with_capacity(m);
+        let mut spills = 0;
+        // One-based targets. The upper half holds the second target or a link above n.
+        let ahead = if n < 32_768 {
+            &[][..]
+        } else {
+            self.edges().as_slice()
+        };
+        for (i, &(u, v)) in self.edges().enumerate() {
+            if let Some(&(a, b)) = ahead.get(i + 32) {
+                prefetch_block(&rows[a]);
+                prefetch_block(&counts[b]);
+            }
+            counts[v] = counts[v].saturating_add(1);
+            let row = rows[u];
+            overflow.spare_capacity_mut()[spills].write(row);
+            let spill = row >> 32 != 0;
+            let rest = if spill { (n + 1 + spills) as u64 } else { row };
+            spills += usize::from(spill);
+            rows[u] = (v as u64 + 1) | rest << 32;
+        }
+        // SAFETY: each increment follows a write at the old length.
+        unsafe { overflow.set_len(spills) };
+        // The slack takes the writes past the queued vertices.
+        let mut vertices = vec![0u32; n + 8];
         // Byte in-degrees. Unless one is large, Kahn's algorithm keeps the in-degree minus
         // one, so the decrement that empties a count borrows. Otherwise counts saturate at
         // 255, which marks a vertex that is never queued.
@@ -62,99 +118,74 @@ impl StronglyConnectedComponent {
             starts.reverse();
         }
         starts.push(sink_pos as u32);
-        Self { vertices, starts }
+        StronglyConnectedComponent { vertices, starts }
     }
 
-    pub fn size(&self) -> usize {
-        let post = self.vertices.len() - *self.starts.last().unwrap() as usize;
-        self.starts[0] as usize + self.starts.len() - 1 + post
-    }
-
-    /// Returns the vertex slices in topological order. The order within each slice is unspecified.
-    pub fn components(&self) -> impl DoubleEndedIterator<Item = &[u32]> {
-        let pre = &self.vertices[..self.starts[0] as usize];
-        let groups = self
-            .starts
-            .windows(2)
-            .map(|r| &self.vertices[r[0] as usize..r[1] as usize]);
-        let post = &self.vertices[*self.starts.last().unwrap() as usize..];
-        pre.iter()
-            .map(std::slice::from_ref)
-            .chain(groups)
-            .chain(post.iter().map(std::slice::from_ref))
-    }
-
-    /// Maps each vertex to its zero-based component index in topological order.
-    pub fn component_ids(&self) -> Vec<usize> {
-        let mut ids = vec![0; self.vertices.len()];
-        for (id, group) in self.components().enumerate() {
-            for &v in group {
-                ids[v as usize] = id;
+    /// Returns (edge index, surviving representative, absorbed representative)
+    /// in insertion order. Initially every vertex represents itself.
+    /// Processes all edge insertions offline in O(V + E log(E + 1)) time.
+    pub fn incremental_scc(&self) -> Vec<(usize, usize, usize)> {
+        let n = self.vertices_size();
+        let m = self.edges_size();
+        let mut offsets = vec![0u32; n + 1];
+        for &(u, v) in self.edges() {
+            if u != v {
+                offsets[u] += 1;
             }
         }
-        ids
-    }
-
-    /// Returns whether a component contains more than one vertex.
-    pub fn has_loop(&self) -> bool {
-        self.vertices.len() != self.size()
-    }
-}
-
-#[codesnip::entry(when("StronglyConnectedComponent", "SparseGraph"))]
-impl StronglyConnectedComponent {
-    /// Builds the condensation graph from the original directed edges.
-    pub fn gen_cgraph(
-        &self,
-        edges: impl IntoIterator<Item = (usize, usize)>,
-    ) -> DirectedSparseGraph {
-        let ids = self.component_ids();
-        let mut used = std::collections::HashSet::new();
-        let edges = edges
-            .into_iter()
-            .filter_map(|(u, v)| {
-                let u = ids[u];
-                let v = ids[v];
-                (u != v && used.insert((u, v))).then_some((u, v))
-            })
-            .collect();
-        DirectedSparseGraph::from_edges(self.size(), edges)
-    }
-}
-
-/// Links `edges` (targets in `0..n`) into one record per vertex: `first | rest << 32` with
-/// one-based targets. `first` is 0 without edges; `rest` is 0, a second target, or
-/// `n + 1 + i` for `overflow[i]`, a record in the same format whose `rest` is never 0.
-#[codesnip::entry("StronglyConnectedComponent")]
-fn link_edges(n: usize, edges: impl Iterator<Item = (usize, usize)>) -> (Vec<u64>, Vec<u64>) {
-    let mut rows = vec![0u64; n];
-    let mut overflow: Vec<u64> = Vec::with_capacity(edges.size_hint().0);
-    let mut spills = 0;
-    for (u, v) in edges {
-        assert!(v < n);
-        let row = rows[u];
-        if spills == overflow.capacity() {
-            // SAFETY: `overflow[..spills]` is initialized.
-            unsafe { overflow.set_len(spills) };
-            overflow.reserve(1);
+        let mut sum = 0;
+        for end in &mut offsets {
+            sum += *end;
+            *end = sum;
         }
-        // SAFETY: `spills` is below the capacity. The record is kept only on a spill.
-        unsafe { overflow.as_mut_ptr().add(spills).write(row) };
-        let spill = row >> 32 != 0;
-        let rest = if spill {
-            (n + 1 + spills) as u64
-        } else {
-            row & 0xffff_ffff
-        };
-        spills += usize::from(spill);
-        rows[u] = (v as u64 + 1) | rest << 32;
+        let mut edges = vec![(0, 0); sum as usize];
+        for (i, &(u, v)) in self.edges().enumerate().rev() {
+            if u != v {
+                offsets[u] -= 1;
+                edges[offsets[u] as usize] = (v as u32, i as u32);
+            }
+        }
+        let mut events = Vec::with_capacity(n.min(m));
+        if !edges.is_empty() {
+            let graph = TimedGraph {
+                offsets,
+                edges,
+                vertices: (0..n as u32).collect(),
+            };
+            graph.split(0, m as u32 - 1, true, &mut events);
+            events.sort_unstable_by_key(|e| e.0);
+        }
+        events
     }
-    // SAFETY: as above.
-    unsafe { overflow.set_len(spills) };
-    (rows, overflow)
+
+    fn tarjan(&self) -> StronglyConnectedComponent {
+        let n = self.vertices_size();
+        let mut offsets = vec![0u32; n + 1];
+        for &(u, _) in self.edges() {
+            offsets[u] += 1;
+        }
+        let mut sum = 0;
+        for offset in &mut offsets {
+            sum += *offset;
+            *offset = sum;
+        }
+        let mut targets = vec![0u32; self.edges_size()];
+        advise_huge_pages(&mut targets);
+        for (i, &(u, v)) in self.edges().enumerate() {
+            if let Some(&(p, _)) = self.edges().as_slice().get(i + 32) {
+                prefetch_block(&targets[offsets[p] as usize - 1]);
+            }
+            offsets[u] -= 1;
+            targets[offsets[u] as usize] = v as u32;
+        }
+        tarjan(n, |v| {
+            targets[offsets[v] as usize..offsets[v + 1] as usize]
+                .iter()
+                .copied()
+        })
+    }
 }
 
-#[codesnip::entry("StronglyConnectedComponent")]
 fn bits(base: usize, mut word: u64) -> impl Iterator<Item = u32> {
     std::iter::from_fn(move || {
         let i = word.trailing_zeros();
@@ -165,7 +196,6 @@ fn bits(base: usize, mut word: u64) -> impl Iterator<Item = u32> {
 
 /// Sets `has_out` from `rows`, queues the vertices with outgoing edges and count 0, and
 /// prepares the counts for Kahn's algorithm. Returns the queue length.
-#[codesnip::entry("StronglyConnectedComponent")]
 fn scan<const SATURATED: bool>(
     rows: &[u64],
     counts: &mut [u8],
@@ -193,7 +223,6 @@ fn scan<const SATURATED: bool>(
     tail
 }
 
-#[codesnip::entry("StronglyConnectedComponent")]
 fn kahn<const SATURATED: bool>(
     rows: &[u64],
     overflow: &[u64],
@@ -246,7 +275,6 @@ fn kahn<const SATURATED: bool>(
     tail
 }
 
-#[codesnip::entry("StronglyConnectedComponent")]
 fn write_sinks(has_out: &[u64], n: usize, out: &mut [u32]) {
     #[cfg(target_arch = "x86_64")]
     if is_x86_feature_detected!("avx2") {
@@ -263,7 +291,6 @@ fn write_sinks(has_out: &[u64], n: usize, out: &mut [u32]) {
 }
 
 #[cfg(target_arch = "x86_64")]
-#[codesnip::entry("StronglyConnectedComponent")]
 #[target_feature(enable = "avx2")]
 fn write_sinks_avx2(has_out: &[u64], n: usize, out: &mut [u32]) {
     let mut len = 0;
@@ -278,7 +305,6 @@ fn write_sinks_avx2(has_out: &[u64], n: usize, out: &mut [u32]) {
 }
 
 /// Keeps in `has_out` only the vertices left by Kahn's algorithm.
-#[codesnip::entry("StronglyConnectedComponent")]
 fn keep_rest(counts: &[u8], saturated: bool, has_out: &mut [u64]) {
     #[cfg(target_arch = "x86_64")]
     if is_x86_feature_detected!("avx2") {
@@ -295,7 +321,6 @@ fn keep_rest(counts: &[u8], saturated: bool, has_out: &mut [u64]) {
 }
 
 #[cfg(target_arch = "x86_64")]
-#[codesnip::entry("StronglyConnectedComponent")]
 #[target_feature(enable = "avx2")]
 fn keep_rest_avx2(counts: &[u8], saturated: bool, has_out: &mut [u64]) {
     use std::arch::x86_64::*;
@@ -322,7 +347,6 @@ fn keep_rest_avx2(counts: &[u8], saturated: bool, has_out: &mut [u64]) {
 }
 
 #[cfg(target_arch = "x86_64")]
-#[codesnip::entry("StronglyConnectedComponent")]
 #[target_feature(enable = "avx2")]
 #[inline]
 fn compress_avx2(out: &mut [u32], mut len: usize, base: usize, mut mask: u64) -> usize {
@@ -364,7 +388,6 @@ fn compress_avx2(out: &mut [u32], mut len: usize, base: usize, mut mask: u64) ->
 }
 
 #[cfg(target_arch = "x86_64")]
-#[codesnip::entry("StronglyConnectedComponent")]
 #[target_feature(enable = "avx2")]
 fn scan_avx2<const SATURATED: bool>(
     rows: &[u64],
@@ -434,10 +457,9 @@ fn scan_avx2<const SATURATED: bool>(
     tail
 }
 
-/// Path-based search from `roots` over records in the format of [`link_edges`]. Rows of 0
+/// Path-based search from `roots` over packed adjacency lists. Rows of 0
 /// and `u64::MAX` are finished vertices. Each component found is moved to the end of the
 /// unused part of `out`, and its start plus `base` is pushed to `starts`.
-#[codesnip::entry("StronglyConnectedComponent")]
 fn decompose(
     rows: &mut [u64],
     overflow: &[u64],
@@ -520,7 +542,6 @@ fn decompose(
 /// claim vertices in turn so that their cache misses overlap. As every vertex has one
 /// predecessor, a walk ends at the first vertex of a walk, so the walks it runs into form
 /// one cycle of walks per cycle of the graph.
-#[codesnip::entry("StronglyConnectedComponent")]
 fn decompose_permutation(mut rows: Vec<u64>) -> StronglyConnectedComponent {
     const WALKERS: usize = 16;
     const CLAIMED: u64 = 1 << 63;
@@ -597,6 +618,196 @@ fn decompose_permutation(mut rows: Vec<u64>) -> StronglyConnectedComponent {
     StronglyConnectedComponent { vertices, starts }
 }
 
+fn tarjan<I>(n: usize, neighbors: impl Fn(usize) -> I) -> StronglyConnectedComponent
+where
+    I: Iterator<Item = u32>,
+{
+    // The front holds the active stack; completed components grow from the back.
+    // Each open vertex is numbered by its one-based position on the stack.
+    let mut vertices = vec![0; n];
+    let mut order = vec![0; n];
+    let mut path = Vec::with_capacity(n);
+    let mut starts = Vec::with_capacity(n + 1);
+    let mut end = n;
+    starts.push(n as u32);
+    for root in 0..n {
+        if order[root] != 0 {
+            continue;
+        }
+        let (mut first, mut low, mut row) = (1, 1, neighbors(root));
+        let mut len = 1;
+        vertices[0] = root as u32;
+        order[root] = 1;
+        loop {
+            if let Some(v) = row.next() {
+                let rank = &mut order[v as usize];
+                if *rank != 0 {
+                    low = low.min(*rank);
+                } else {
+                    path.push((first, low, row));
+                    vertices[len] = v;
+                    len += 1;
+                    *rank = len as u32;
+                    (first, low, row) = (*rank, *rank, neighbors(v as usize));
+                }
+            } else {
+                if low == first {
+                    while len >= first as usize {
+                        len -= 1;
+                        let v = vertices[len];
+                        order[v as usize] = u32::MAX;
+                        end -= 1;
+                        vertices[end] = v;
+                    }
+                    starts.push(end as u32);
+                }
+                let Some((p, l, rest)) = path.pop() else {
+                    break;
+                };
+                (first, low, row) = (p, l.min(low), rest);
+            }
+        }
+    }
+    starts.reverse();
+    StronglyConnectedComponent { vertices, starts }
+}
+
+struct TimedGraph {
+    vertices: Vec<u32>,
+    offsets: Vec<u32>,
+    edges: Vec<(u32, u32)>,
+}
+
+impl TimedGraph {
+    fn with_capacity(n: usize, m: usize) -> Self {
+        let mut offsets = Vec::with_capacity(n + 1);
+        offsets.push(0);
+        Self {
+            vertices: Vec::with_capacity(n),
+            offsets,
+            edges: Vec::with_capacity(m),
+        }
+    }
+
+    fn row(&self, v: usize) -> &[(u32, u32)] {
+        &self.edges[self.offsets[v] as usize..self.offsets[v + 1] as usize]
+    }
+
+    // The first split discards edges crossing final components. After that, every
+    // remaining edge lies in an SCC at hi, and no merge occurs before lo.
+    fn split(self, mut lo: u32, hi: u32, first: bool, events: &mut Vec<(usize, usize, usize)>) {
+        let n = self.vertices.len();
+        if !first && lo == hi {
+            // One insertion merges at most one set of SCCs. Its members are
+            // exactly the non-isolated vertices left in this interval.
+            let active = self
+                .offsets
+                .windows(2)
+                .zip(&self.vertices)
+                .filter_map(|(w, &v)| (w[0] != w[1]).then_some(v));
+            let root = active.clone().min().unwrap();
+            for v in active {
+                if v != root {
+                    events.push((lo as usize, root as usize, v as usize));
+                }
+            }
+            return;
+        }
+        let (mid, parts) = loop {
+            let mid = if first {
+                hi
+            } else {
+                hi - (hi - lo).div_ceil(3)
+            };
+            let parts = tarjan(n, |v| {
+                self.row(v)
+                    .iter()
+                    .filter_map(|&(w, t)| (t <= mid).then_some(w))
+            });
+            if parts.has_loop() {
+                break (mid, parts);
+            }
+            if mid == hi {
+                return;
+            }
+            lo = mid + 1;
+        };
+        let mut ids = vec![(0u32, 0u32); n];
+        let mut count = 0;
+        for (c, part) in parts.components().rev().enumerate() {
+            for &u in part {
+                ids[u as usize] = (c as u32, count);
+                count += u32::from(part.len() > 1);
+            }
+        }
+        let mut left = Self::with_capacity(count as usize, self.edges.len());
+        let mut right = Self::with_capacity(parts.size(), self.edges.len());
+        let mut last = 0;
+        let mut remap = 0;
+        for (c, part) in parts.components().rev().enumerate() {
+            if let [u] = *part {
+                if mid < hi {
+                    right.vertices.push(self.vertices[u as usize]);
+                    for &(v, t) in self.row(u as usize) {
+                        right.edges.push((ids[v as usize].0, t));
+                    }
+                    right.offsets.push(right.edges.len() as u32);
+                }
+                continue;
+            }
+            let begin = left.vertices.len();
+            let start = left.edges.len();
+            let mut root = u32::MAX;
+            let mut max_time = 0;
+            for &u in part {
+                let u = u as usize;
+                let orig = self.vertices[u];
+                root = root.min(orig);
+                for &(v, t) in self.row(u) {
+                    let (to, local) = ids[v as usize];
+                    if to != c as u32 {
+                        if mid < hi {
+                            right.edges.push((to, t));
+                        }
+                    } else if t <= mid {
+                        left.edges.push((local - remap, t));
+                        max_time = max_time.max(t);
+                    }
+                }
+                left.vertices.push(orig);
+                left.offsets.push(left.edges.len() as u32);
+            }
+            if mid < hi {
+                right.vertices.push(root);
+                right.offsets.push(right.edges.len() as u32);
+            }
+            // In a directed cycle the last edge merges all members at once.
+            if max_time == lo || left.edges.len() - start == part.len() {
+                for &v in &left.vertices[begin..] {
+                    if v != root {
+                        events.push((max_time as usize, root as usize, v as usize));
+                    }
+                }
+                remap += part.len() as u32;
+                left.vertices.truncate(begin);
+                left.offsets.truncate(begin + 1);
+                left.edges.truncate(start);
+            } else {
+                last = last.max(max_time);
+            }
+        }
+        drop(self);
+        drop(ids);
+        drop(parts);
+        if !left.edges.is_empty() {
+            left.split(lo, last, false, events);
+        }
+        if !right.edges.is_empty() {
+            right.split(mid + 1, hi, false, events);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -623,12 +834,8 @@ mod tests {
             }
         }
         let reaches = |u: usize, v: usize| reachable[u * words + v / 64] >> (v % 64) & 1 != 0;
-        // A size hint of 0 makes the records grow from an empty buffer.
-        let scc = if edges.len().is_multiple_of(2) {
-            StronglyConnectedComponent::from_edges(n, edges.iter().copied())
-        } else {
-            StronglyConnectedComponent::from_edges(n, edges.iter().copied().filter(|_| true))
-        };
+        let scc = DirectedEdgeListGraph::from_edges(n, edges.iter().copied())
+            .strongly_connected_components();
         let mut ids = vec![usize::MAX; n];
         for (id, group) in scc.components().enumerate() {
             assert!(!group.is_empty());
@@ -677,12 +884,25 @@ mod tests {
     #[test]
     fn components() {
         for n in 0..=4 {
-            for mask in 0..1u32 << (n * n) {
-                let edges: Vec<_> = (0..n * n)
-                    .filter(|&i| mask >> i & 1 != 0)
-                    .map(|i| (i / n, i % n))
+            let graphs: Vec<Vec<_>> = (0..1u32 << (n * n))
+                .map(|mask| {
+                    (0..n * n)
+                        .filter(|&i| mask >> i & 1 != 0)
+                        .map(|i| (i / n, i % n))
+                        .collect()
+                })
+                .collect();
+            for edges in &graphs {
+                check(n, edges);
+            }
+            // Graphs below 64 vertices always take Tarjan's algorithm.
+            for part in graphs.chunks(36) {
+                let edges: Vec<_> = part
+                    .iter()
+                    .enumerate()
+                    .flat_map(|(i, edges)| edges.iter().map(move |&(u, v)| (u + i * n, v + i * n)))
                     .collect();
-                check(n, &edges);
+                check(n * part.len(), &edges);
             }
         }
         let mut rng = Xorshift::default();
@@ -742,6 +962,61 @@ mod tests {
             check(n, &edges);
             edges.push((n - 2, 0));
             check(n, &edges);
+        }
+    }
+
+    #[test]
+    fn incremental_scc() {
+        let mut rng = Xorshift::default();
+        for n in 0..=20 {
+            let trials = if n == 0 { 1 } else { 1_200 };
+            for k in 0..trials {
+                let edges: Vec<_> = match k {
+                    0 => Vec::new(),
+                    1 => (0..n).map(|v| (v, (v + 1) % n)).collect(),
+                    2 => (1..n)
+                        .map(|v| (v - 1, v))
+                        .chain((1..n).rev().map(|v| (v, v - 1)))
+                        .collect(),
+                    3 => (0..n)
+                        .flat_map(|u| [(u, u), (u, 0), (u, 0), (0, u)])
+                        .collect(),
+                    _ => (0..rng.random(0..=4 * n))
+                        .map(|_| rng.random((0..n, 0..n)))
+                        .collect(),
+                };
+                let graph = DirectedEdgeListGraph::from_edges(n, edges);
+                let mut events = graph.incremental_scc().into_iter().peekable();
+                let mut ids: Vec<_> = (0..n).collect();
+                let mut reach: Vec<_> = (0..n).map(|u| 1u32 << u).collect();
+                for (t, &(u, v)) in graph.edges().enumerate() {
+                    while let Some((_, a, b)) = events.next_if(|&(time, _, _)| time == t) {
+                        assert_eq!(ids[a], a);
+                        assert_eq!(ids[b], b);
+                        assert_ne!(a, b);
+                        for id in &mut ids {
+                            if *id == b {
+                                *id = a;
+                            }
+                        }
+                    }
+                    let to = reach[v];
+                    for row in &mut reach {
+                        if *row >> u & 1 != 0 {
+                            *row |= to;
+                        }
+                    }
+                    for i in 0..n {
+                        for j in 0..i {
+                            assert_eq!(
+                                ids[i] == ids[j],
+                                (reach[i] >> j) & (reach[j] >> i) & 1 != 0
+                            );
+                        }
+                    }
+                }
+                assert_eq!(events.next(), None);
+            }
         }
     }
 }

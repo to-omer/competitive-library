@@ -351,7 +351,7 @@ impl Search {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{graph::StronglyConnectedComponent, tools::Xorshift};
+    use crate::{graph::DirectedEdgeListGraph, tools::Xorshift};
 
     // Clauses `(x, f, y, g)` mean (p_x = f) | (p_y = g).
     fn check(n: usize, clauses: &[(usize, bool, usize, bool)]) {
@@ -380,7 +380,8 @@ mod tests {
             let edges = clauses
                 .iter()
                 .flat_map(|&(x, f, y, g)| [(lit(x, !f), lit(y, g)), (lit(y, !g), lit(x, f))]);
-            let ids = StronglyConnectedComponent::from_edges(2 * n, edges).component_ids();
+            let graph = DirectedEdgeListGraph::from_edges(2 * n, edges);
+            let ids = graph.strongly_connected_components().component_ids();
             (0..n).all(|x| ids[2 * x] != ids[2 * x + 1])
         };
         let result = sat.two_satisfiability();

@@ -1,4 +1,4 @@
-use super::{BipartiteMatching, DirectedSparseGraph, Graph, StronglyConnectedComponent};
+use super::{BipartiteMatching, DirectedEdgeListGraph, DirectedSparseGraph, Graph};
 
 pub fn dulmage_mendelsohn_decomposition(
     l: usize,
@@ -12,11 +12,12 @@ pub fn dulmage_mendelsohn_decomposition(
         matching[u] = v + l;
         matching[v + l] = u;
     }
+    let medges = DirectedEdgeListGraph::from_edges(l + r, medges);
     let (csize, ids) = {
-        let scc = StronglyConnectedComponent::from_edges(l + r, medges.iter().copied());
+        let scc = medges.strongly_connected_components();
         (scc.size(), scc.component_ids())
     };
-    let g = DirectedSparseGraph::from_edges(l + r, medges);
+    let g = DirectedSparseGraph::from_edges(l + r, medges.into_edges());
     let rg = g.reverse_graph();
 
     let mut cmap = vec![!0usize - 1; csize];
