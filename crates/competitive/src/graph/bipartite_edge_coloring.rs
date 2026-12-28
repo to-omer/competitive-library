@@ -1,5 +1,7 @@
 /// Returns the maximum degree `d` and a proper edge coloring with colors in `0..d`,
 /// in edge order, in O(l + r + m²) time.
+/// Allows parallel edges. For a general simple graph, use
+/// `UndirectedEdgeListGraph::edge_coloring`, which may use one extra color.
 pub fn bipartite_edge_coloring(
     l: usize,
     r: usize,

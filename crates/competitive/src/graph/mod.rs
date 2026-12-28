@@ -143,6 +143,8 @@ mod dulmage_mendelsohn_decomposition;
     include("StaticTopTree", "extreme_set_tree", "bounded", "zero_one")
 )]
 mod dynamic_star_minimum_cut;
+#[codesnip::entry("edge_coloring", include("EdgeListGraph", "FibonacciHash"))]
+mod edge_coloring;
 #[codesnip::entry("EdgeListGraph")]
 mod edge_list;
 #[codesnip::entry("EdgeListGraphScanner", when("EdgeListGraph", "scanner"))]
