@@ -1,0 +1,730 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="API documentation for the Rust `tarjan` fn in crate `competitive`."><title>tarjan in competitive::graph::strongly_connected_component - Rust</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (69d1f356e 2026-12-27)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="sidebar-items.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+  integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
+  integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/contrib/auto-render.min.js"
+  integrity="sha384-mll67QQFJfxn0IYznZYonOWZ644AWYC+Pt2cHqMaRhXVrursRwvLnLaebdGIlYNa" crossorigin="anonymous"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    renderMathInElement(document.body, {
+      delimiters: [
+        { left: "$$", right: "$$", display: true },
+        { left: "$", right: "$", display: false }
+      ]
+    });
+  });
+</script>
+<style>
+  #main-content .item-table:not(.reexports):not(:has(> dd)) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #main-content .item-table:not(.reexports) > dt,
+  #main-content .item-table:not(.reexports) > dd {
+    padding-block: 0.15em;
+  }
+
+  #main-content .item-table:not(.reexports) > dt {
+    padding-inline-start: 1em;
+    text-indent: -1em;
+  }
+</style>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const root = document.querySelector('meta[name="rustdoc-vars"]')?.dataset.rootPath;
+    if (!root) return;
+    const script = document.createElement("script");
+    script.src = new URL(`${root}submissions.js`, document.baseURI).href;
+    document.head.appendChild(script);
+  });
+</script>
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const parser = new DOMParser();
+    const parse = s => parser.parseFromString(s, "text/html").body.firstChild;
+
+    const addArchiveLinkSetting = () => {
+      const settings = document.querySelector("#settings .settings");
+      if (!settings) return;
+      if (document.getElementById("generate-hidden-archive-link")) return;
+
+      const checked = localStorage.getItem("generate-hidden-archive-link") === "true";
+      const archiveLinkSetting = parse(`<div class="setting-line"><label class="setting-check"><input type="checkbox" id="generate-hidden-archive-link" ${checked ? "checked" : ""} /><span>Generate hidden archive link</span></label></div>`);
+      settings.appendChild(archiveLinkSetting);
+      document.getElementById("generate-hidden-archive-link").addEventListener("change", e => {
+        if (e.target.checked) {
+          localStorage.setItem("generate-hidden-archive-link", "true");
+        } else {
+          localStorage.removeItem("generate-hidden-archive-link");
+        }
+      });
+    };
+    addArchiveLinkSetting();
+    const settingsMenu = document.querySelector(".settings-menu a");
+    settingsMenu?.addEventListener("click", addArchiveLinkSetting);
+
+    const addArchiveLink = () => {
+      if (localStorage.getItem("generate-hidden-archive-link") !== "true") return;
+      const subHeading = document.querySelector("#main-content .main-heading .sub-heading");
+      const itemName = document.querySelector("#main-content .main-heading h1 span")?.textContent;
+      const isCompetitive = document.querySelector("#main-content .main-heading .rustdoc-breadcrumbs a")?.textContent?.startsWith("competitive");
+      if (!itemName || !isCompetitive) return;
+      const archiveLink = parse(`<a class="src" href="https://cp-archive-search.to-omer.com/search?q=content%3A%22${itemName}%22&sort=latest">Archives</a>`);
+      subHeading.appendChild(archiveLink);
+    };
+    addArchiveLink();
+  });
+</script>
+
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">tarjan</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>graph::<wbr>strongly_<wbr>connected_<wbr>component</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">graph</a>::<wbr><a href="index.html">strongly_connected_component</a></div><h1>Function <span class="fn">tarjan</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/graph/strongly_connected_component.rs.html#621-673">Source</a> </span></div><pre class="rust item-decl"><code>fn tarjan&lt;I&gt;(
+    n: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
+    neighbors: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html" title="trait core::ops::function::Fn">Fn</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; I,
+) -&gt; <a class="struct" href="struct.StronglyConnectedComponent.html" title="struct competitive::graph::strongly_connected_component::StronglyConnectedComponent">StronglyConnectedComponent</a><div class="where">where
+    I: <a class="trait" href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html" title="trait core::iter::traits::iterator::Iterator">Iterator</a>&lt;Item = <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[20,24],&#34;../../../src/competitive/graph/strongly_connected_component.rs.html#181-185&#34;,&#34;lines 181-185&#34;],[[561,565],&#34;../../../src/competitive/graph/strongly_connected_component.rs.html#722-726&#34;,&#34;lines 722-726&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/strongly_connected_component.rs (<a href="../../../src/competitive/graph/strongly_connected_component.rs.html#181-185">lines 181-185</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>161</span>    <span class="kw">fn </span>tarjan(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; StronglyConnectedComponent {
+<span data-nosnippet>162</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>163</span>        <span class="kw">let </span><span class="kw-2">mut </span>offsets = <span class="macro">vec!</span>[<span class="number">0u32</span>; n + <span class="number">1</span>];
+<span data-nosnippet>164</span>        <span class="kw">for </span><span class="kw-2">&amp;</span>(u, <span class="kw">_</span>) <span class="kw">in </span><span class="self">self</span>.edges() {
+<span data-nosnippet>165</span>            offsets[u] += <span class="number">1</span>;
+<span data-nosnippet>166</span>        }
+<span data-nosnippet>167</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = <span class="number">0</span>;
+<span data-nosnippet>168</span>        <span class="kw">for </span>offset <span class="kw">in </span><span class="kw-2">&amp;mut </span>offsets {
+<span data-nosnippet>169</span>            sum += <span class="kw-2">*</span>offset;
+<span data-nosnippet>170</span>            <span class="kw-2">*</span>offset = sum;
+<span data-nosnippet>171</span>        }
+<span data-nosnippet>172</span>        <span class="kw">let </span><span class="kw-2">mut </span>targets = <span class="macro">vec!</span>[<span class="number">0u32</span>; <span class="self">self</span>.edges_size()];
+<span data-nosnippet>173</span>        advise_huge_pages(<span class="kw-2">&amp;mut </span>targets);
+<span data-nosnippet>174</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>(u, v)) <span class="kw">in </span><span class="self">self</span>.edges().enumerate() {
+<span data-nosnippet>175</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>(p, <span class="kw">_</span>)) = <span class="self">self</span>.edges().as_slice().get(i + <span class="number">32</span>) {
+<span data-nosnippet>176</span>                prefetch_block(<span class="kw-2">&amp;</span>targets[offsets[p] <span class="kw">as </span>usize - <span class="number">1</span>]);
+<span data-nosnippet>177</span>            }
+<span data-nosnippet>178</span>            offsets[u] -= <span class="number">1</span>;
+<span data-nosnippet>179</span>            targets[offsets[u] <span class="kw">as </span>usize] = v <span class="kw">as </span>u32;
+<span data-nosnippet>180</span>        }
+<span data-nosnippet>181</span>        <span class="highlight focus">tarjan</span>(n, |v| {
+<span data-nosnippet>182</span>            targets[offsets[v] <span class="kw">as </span>usize..offsets[v + <span class="number">1</span>] <span class="kw">as </span>usize]
+<span data-nosnippet>183</span>                .iter()
+<span data-nosnippet>184</span>                .copied()
+<span data-nosnippet>185</span>        })
+<span data-nosnippet>186</span>    }
+<span data-nosnippet>187</span>}
+<span data-nosnippet>188</span>
+<span data-nosnippet>189</span><span class="kw">fn </span>bits(base: usize, <span class="kw-2">mut </span>word: u64) -&gt; <span class="kw">impl </span>Iterator&lt;Item = u32&gt; {
+<span data-nosnippet>190</span>    std::iter::from_fn(<span class="kw">move </span>|| {
+<span data-nosnippet>191</span>        <span class="kw">let </span>i = word.trailing_zeros();
+<span data-nosnippet>192</span>        word &amp;= word.wrapping_sub(<span class="number">1</span>);
+<span data-nosnippet>193</span>        (i &lt; <span class="number">64</span>).then_some(base <span class="kw">as </span>u32 + i)
+<span data-nosnippet>194</span>    })
+<span data-nosnippet>195</span>}
+<span data-nosnippet>196</span>
+<span data-nosnippet>197</span><span class="doccomment">/// Sets `has_out` from `rows`, queues the vertices with outgoing edges and count 0, and
+<span data-nosnippet>198</span>/// prepares the counts for Kahn's algorithm. Returns the queue length.
+<span data-nosnippet>199</span></span><span class="kw">fn </span>scan&lt;<span class="kw">const </span>SATURATED: bool&gt;(
+<span data-nosnippet>200</span>    rows: <span class="kw-2">&amp;</span>[u64],
+<span data-nosnippet>201</span>    counts: <span class="kw-2">&amp;mut </span>[u8],
+<span data-nosnippet>202</span>    has_out: <span class="kw-2">&amp;mut </span>[u64],
+<span data-nosnippet>203</span>    queue: <span class="kw-2">&amp;mut </span>[u32],
+<span data-nosnippet>204</span>) -&gt; usize {
+<span data-nosnippet>205</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>206</span>    </span><span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>207</span>        <span class="comment">// SAFETY: AVX2 is available.
+<span data-nosnippet>208</span>        </span><span class="kw">return unsafe </span>{ scan_avx2::&lt;SATURATED&gt;(rows, counts, has_out, queue) };
+<span data-nosnippet>209</span>    }
+<span data-nosnippet>210</span>    <span class="kw">let </span><span class="kw-2">mut </span>tail = <span class="number">0</span>;
+<span data-nosnippet>211</span>    <span class="kw">for </span>(v, (<span class="kw-2">&amp;</span>row, count)) <span class="kw">in </span>rows.iter().zip(counts).enumerate() {
+<span data-nosnippet>212</span>        <span class="kw">let </span>has = row != <span class="number">0</span>;
+<span data-nosnippet>213</span>        has_out[v / <span class="number">64</span>] |= u64::from(has) &lt;&lt; (v % <span class="number">64</span>);
+<span data-nosnippet>214</span>        queue[tail] = v <span class="kw">as </span>u32;
+<span data-nosnippet>215</span>        tail += usize::from(has &amp;&amp; <span class="kw-2">*</span>count == <span class="number">0</span>);
+<span data-nosnippet>216</span>        <span class="kw-2">*</span>count = <span class="kw">match </span>(SATURATED, has) {
+<span data-nosnippet>217</span>            (<span class="bool-val">false</span>, <span class="bool-val">true</span>) =&gt; count.wrapping_sub(<span class="number">1</span>),
+<span data-nosnippet>218</span>            (<span class="bool-val">false</span>, <span class="bool-val">false</span>) =&gt; <span class="kw-2">*</span>count + <span class="number">1</span>,
+<span data-nosnippet>219</span>            (<span class="bool-val">true</span>, <span class="bool-val">true</span>) =&gt; <span class="kw-2">*</span>count,
+<span data-nosnippet>220</span>            (<span class="bool-val">true</span>, <span class="bool-val">false</span>) =&gt; <span class="number">255</span>,
+<span data-nosnippet>221</span>        };
+<span data-nosnippet>222</span>    }
+<span data-nosnippet>223</span>    tail
+<span data-nosnippet>224</span>}
+<span data-nosnippet>225</span>
+<span data-nosnippet>226</span><span class="kw">fn </span>kahn&lt;<span class="kw">const </span>SATURATED: bool&gt;(
+<span data-nosnippet>227</span>    rows: <span class="kw-2">&amp;</span>[u64],
+<span data-nosnippet>228</span>    overflow: <span class="kw-2">&amp;</span>[u64],
+<span data-nosnippet>229</span>    counts: <span class="kw-2">&amp;mut </span>[u8],
+<span data-nosnippet>230</span>    queue: <span class="kw-2">&amp;mut </span>[u32],
+<span data-nosnippet>231</span>    <span class="kw-2">mut </span>tail: usize,
+<span data-nosnippet>232</span>    sink_pos: usize,
+<span data-nosnippet>233</span>) -&gt; usize {
+<span data-nosnippet>234</span>    <span class="macro">assert!</span>(sink_pos &lt; queue.len() &amp;&amp; counts.len() == rows.len());
+<span data-nosnippet>235</span>    <span class="kw">let </span>n = rows.len() <span class="kw">as </span>u32;
+<span data-nosnippet>236</span>    <span class="kw">let </span>rows = rows.as_ptr();
+<span data-nosnippet>237</span>    <span class="kw">let </span>counts = counts.as_mut_ptr();
+<span data-nosnippet>238</span>    <span class="kw">let </span>queue = queue.as_mut_ptr();
+<span data-nosnippet>239</span>    <span class="kw">let </span><span class="kw-2">mut </span>head = <span class="number">0</span>;
+<span data-nosnippet>240</span>    <span class="comment">// SAFETY: records hold targets below `n` and valid overflow indices, the queue holds
+<span data-nosnippet>241</span>    // vertices, and `tail` stays at most `sink_pos`.
+<span data-nosnippet>242</span>    </span><span class="kw">unsafe </span>{
+<span data-nosnippet>243</span>        <span class="kw">let </span>push = |t: u32, tail: usize| {
+<span data-nosnippet>244</span>            <span class="kw">let </span>count = counts.add(t <span class="kw">as </span>usize);
+<span data-nosnippet>245</span>            <span class="kw">let </span>queued = <span class="kw">if </span>SATURATED {
+<span data-nosnippet>246</span>                <span class="kw">let </span>c = <span class="kw-2">*</span>count;
+<span data-nosnippet>247</span>                <span class="kw-2">*</span>count = c.wrapping_sub(u8::from(c != <span class="number">255</span>));
+<span data-nosnippet>248</span>                c == <span class="number">1
+<span data-nosnippet>249</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>250</span>                <span class="kw">let </span>(c, borrow) = (<span class="kw-2">*</span>count).overflowing_sub(<span class="number">1</span>);
+<span data-nosnippet>251</span>                <span class="kw-2">*</span>count = c;
+<span data-nosnippet>252</span>                borrow
+<span data-nosnippet>253</span>            };
+<span data-nosnippet>254</span>            queue.add(tail).write(t);
+<span data-nosnippet>255</span>            tail + usize::from(queued)
+<span data-nosnippet>256</span>        };
+<span data-nosnippet>257</span>        <span class="kw">while </span>head &lt; tail &amp;&amp; tail &lt; sink_pos {
+<span data-nosnippet>258</span>            <span class="kw">if </span>head + <span class="number">32 </span>&lt; tail {
+<span data-nosnippet>259</span>                prefetch_block(<span class="kw-2">&amp;*</span>rows.add(<span class="kw-2">*</span>queue.add(head + <span class="number">32</span>) <span class="kw">as </span>usize));
+<span data-nosnippet>260</span>            }
+<span data-nosnippet>261</span>            <span class="kw">let </span>u = <span class="kw-2">*</span>queue.add(head);
+<span data-nosnippet>262</span>            head += <span class="number">1</span>;
+<span data-nosnippet>263</span>            <span class="kw">let </span>row = <span class="kw-2">*</span>rows.add(u <span class="kw">as </span>usize);
+<span data-nosnippet>264</span>            tail = push(row <span class="kw">as </span>u32 - <span class="number">1</span>, tail);
+<span data-nosnippet>265</span>            <span class="kw">let </span><span class="kw-2">mut </span>rest = (row &gt;&gt; <span class="number">32</span>) <span class="kw">as </span>u32;
+<span data-nosnippet>266</span>            <span class="kw">while </span>rest &gt; n {
+<span data-nosnippet>267</span>                <span class="kw">let </span>record = <span class="kw-2">*</span>overflow.as_ptr().add((rest - n - <span class="number">1</span>) <span class="kw">as </span>usize);
+<span data-nosnippet>268</span>                tail = push(record <span class="kw">as </span>u32 - <span class="number">1</span>, tail);
+<span data-nosnippet>269</span>                rest = (record &gt;&gt; <span class="number">32</span>) <span class="kw">as </span>u32;
+<span data-nosnippet>270</span>            }
+<span data-nosnippet>271</span>            <span class="comment">// Without a second target, the decrement falls on `u`, which is already queued.
+<span data-nosnippet>272</span>            </span>tail = push(<span class="kw">if </span>rest != <span class="number">0 </span>{ rest - <span class="number">1 </span>} <span class="kw">else </span>{ u }, tail);
+<span data-nosnippet>273</span>        }
+<span data-nosnippet>274</span>    }
+<span data-nosnippet>275</span>    tail
+<span data-nosnippet>276</span>}
+<span data-nosnippet>277</span>
+<span data-nosnippet>278</span><span class="kw">fn </span>write_sinks(has_out: <span class="kw-2">&amp;</span>[u64], n: usize, out: <span class="kw-2">&amp;mut </span>[u32]) {
+<span data-nosnippet>279</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>280</span>    </span><span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>281</span>        <span class="comment">// SAFETY: AVX2 is available.
+<span data-nosnippet>282</span>        </span><span class="kw">return unsafe </span>{ write_sinks_avx2(has_out, n, out) };
+<span data-nosnippet>283</span>    }
+<span data-nosnippet>284</span>    <span class="kw">let </span><span class="kw-2">mut </span>len = <span class="number">0</span>;
+<span data-nosnippet>285</span>    <span class="kw">for </span>(w, <span class="kw-2">&amp;</span>word) <span class="kw">in </span>has_out.iter().enumerate() {
+<span data-nosnippet>286</span>        <span class="kw">for </span>v <span class="kw">in </span>bits(w * <span class="number">64</span>, !word).take_while(|<span class="kw-2">&amp;</span>v| (v <span class="kw">as </span>usize) &lt; n) {
+<span data-nosnippet>287</span>            out[len] = v;
+<span data-nosnippet>288</span>            len += <span class="number">1</span>;
+<span data-nosnippet>289</span>        }
+<span data-nosnippet>290</span>    }
+<span data-nosnippet>291</span>}
+<span data-nosnippet>292</span>
+<span data-nosnippet>293</span><span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>294</span>#[target_feature(enable = <span class="string">"avx2"</span>)]
+<span data-nosnippet>295</span></span><span class="kw">fn </span>write_sinks_avx2(has_out: <span class="kw-2">&amp;</span>[u64], n: usize, out: <span class="kw-2">&amp;mut </span>[u32]) {
+<span data-nosnippet>296</span>    <span class="kw">let </span><span class="kw-2">mut </span>len = <span class="number">0</span>;
+<span data-nosnippet>297</span>    <span class="kw">for </span>(w, <span class="kw-2">&amp;</span>word) <span class="kw">in </span>has_out.iter().enumerate() {
+<span data-nosnippet>298</span>        <span class="kw">let </span>mask = <span class="kw">if </span>w * <span class="number">64 </span>+ <span class="number">64 </span>&gt; n {
+<span data-nosnippet>299</span>            (<span class="number">1 </span>&lt;&lt; (n % <span class="number">64</span>)) - <span class="number">1
+<span data-nosnippet>300</span>        </span>} <span class="kw">else </span>{
+<span data-nosnippet>301</span>            !<span class="number">0
+<span data-nosnippet>302</span>        </span>};
+<span data-nosnippet>303</span>        len = compress_avx2(out, len, w * <span class="number">64</span>, !word &amp; mask);
+<span data-nosnippet>304</span>    }
+<span data-nosnippet>305</span>}
+<span data-nosnippet>306</span>
+<span data-nosnippet>307</span><span class="doccomment">/// Keeps in `has_out` only the vertices left by Kahn's algorithm.
+<span data-nosnippet>308</span></span><span class="kw">fn </span>keep_rest(counts: <span class="kw-2">&amp;</span>[u8], saturated: bool, has_out: <span class="kw-2">&amp;mut </span>[u64]) {
+<span data-nosnippet>309</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>310</span>    </span><span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>311</span>        <span class="comment">// SAFETY: AVX2 is available.
+<span data-nosnippet>312</span>        </span><span class="kw">return unsafe </span>{ keep_rest_avx2(counts, saturated, has_out) };
+<span data-nosnippet>313</span>    }
+<span data-nosnippet>314</span>    <span class="kw">for </span>(word, counts) <span class="kw">in </span>has_out.iter_mut().zip(counts.chunks(<span class="number">64</span>)) {
+<span data-nosnippet>315</span>        <span class="kw">let </span><span class="kw-2">mut </span>mask = <span class="number">0</span>;
+<span data-nosnippet>316</span>        <span class="kw">for </span>(k, <span class="kw-2">&amp;</span>c) <span class="kw">in </span>counts.iter().enumerate() {
+<span data-nosnippet>317</span>            mask |= u64::from(<span class="kw">if </span>saturated { c != <span class="number">0 </span>} <span class="kw">else </span>{ c &lt; <span class="number">254 </span>}) &lt;&lt; k;
+<span data-nosnippet>318</span>        }
+<span data-nosnippet>319</span>        <span class="kw-2">*</span>word &amp;= mask;
+<span data-nosnippet>320</span>    }
+<span data-nosnippet>321</span>}
+<span data-nosnippet>322</span>
+<span data-nosnippet>323</span><span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>324</span>#[target_feature(enable = <span class="string">"avx2"</span>)]
+<span data-nosnippet>325</span></span><span class="kw">fn </span>keep_rest_avx2(counts: <span class="kw-2">&amp;</span>[u8], saturated: bool, has_out: <span class="kw-2">&amp;mut </span>[u64]) {
+<span data-nosnippet>326</span>    <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
+<span data-nosnippet>327</span>    <span class="kw">let </span>(counts32, counts_rest) = <a href="../algebra/action.rs.html#1-89">counts</a>.as_chunks::&lt;<span class="number">32</span>&gt;();
+<span data-nosnippet>328</span>    <span class="kw">for </span>(i, counts) <span class="kw">in </span>counts32.iter().enumerate() {
+<span data-nosnippet>329</span>        <span class="comment">// SAFETY: `counts` holds 32 bytes.
+<span data-nosnippet>330</span>        </span><span class="kw">let </span>c = <span class="kw">unsafe </span>{ _mm256_loadu_si256(counts.as_ptr().cast()) };
+<span data-nosnippet>331</span>        <span class="kw">let </span>mask = <span class="kw">if </span>saturated {
+<span data-nosnippet>332</span>            !_mm256_movemask_epi8(_mm256_cmpeq_epi8(c, _mm256_setzero_si256()))
+<span data-nosnippet>333</span>        } <span class="kw">else </span>{
+<span data-nosnippet>334</span>            _mm256_movemask_epi8(_mm256_cmpeq_epi8(
+<span data-nosnippet>335</span>                _mm256_min_epu8(c, _mm256_set1_epi8(-<span class="number">3</span>)),
+<span data-nosnippet>336</span>                c,
+<span data-nosnippet>337</span>            ))
+<span data-nosnippet>338</span>        };
+<span data-nosnippet>339</span>        has_out[i / <span class="number">2</span>] &amp;= !(u64::from(!(mask <span class="kw">as </span>u32)) &lt;&lt; (<span class="number">32 </span>* (i % <span class="number">2</span>)));
+<span data-nosnippet>340</span>    }
+<span data-nosnippet>341</span>    <span class="kw">let </span>base = counts32.len() * <span class="number">32</span>;
+<span data-nosnippet>342</span>    <span class="kw">for </span>(k, <span class="kw-2">&amp;</span>c) <span class="kw">in </span>(base..).zip(counts_rest) {
+<span data-nosnippet>343</span>        <span class="kw">if if </span>saturated { c == <span class="number">0 </span>} <span class="kw">else </span>{ c &gt;= <span class="number">254 </span>} {
+<span data-nosnippet>344</span>            has_out[k / <span class="number">64</span>] &amp;= !(<span class="number">1 </span>&lt;&lt; (k % <span class="number">64</span>));
+<span data-nosnippet>345</span>        }
+<span data-nosnippet>346</span>    }
+<span data-nosnippet>347</span>}
+<span data-nosnippet>348</span>
+<span data-nosnippet>349</span><span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>350</span>#[target_feature(enable = <span class="string">"avx2"</span>)]
+<span data-nosnippet>351</span>#[inline]
+<span data-nosnippet>352</span></span><span class="kw">fn </span>compress_avx2(out: <span class="kw-2">&amp;mut </span>[u32], <span class="kw-2">mut </span>len: usize, base: usize, <span class="kw-2">mut </span>mask: u64) -&gt; usize {
+<span data-nosnippet>353</span>    <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
+<span data-nosnippet>354</span>    <span class="comment">// Byte b holds the positions of the set bits of b.
+<span data-nosnippet>355</span>    </span><span class="kw">const </span>LANES: [u64; <span class="number">256</span>] = {
+<span data-nosnippet>356</span>        <span class="kw">let </span><span class="kw-2">mut </span>lanes = [<span class="number">0</span>; <span class="number">256</span>];
+<span data-nosnippet>357</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = <span class="number">0</span>;
+<span data-nosnippet>358</span>        <span class="kw">while </span>b &lt; <span class="number">256 </span>{
+<span data-nosnippet>359</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>k, <span class="kw-2">mut </span>i) = (<span class="number">0</span>, <span class="number">0</span>);
+<span data-nosnippet>360</span>            <span class="kw">while </span>i &lt; <span class="number">8 </span>{
+<span data-nosnippet>361</span>                <span class="kw">if </span>b &gt;&gt; i &amp; <span class="number">1 </span>!= <span class="number">0 </span>{
+<span data-nosnippet>362</span>                    lanes[b] |= (i <span class="kw">as </span>u64) &lt;&lt; (<span class="number">8 </span>* k);
+<span data-nosnippet>363</span>                    k += <span class="number">1</span>;
+<span data-nosnippet>364</span>                }
+<span data-nosnippet>365</span>                i += <span class="number">1</span>;
+<span data-nosnippet>366</span>            }
+<span data-nosnippet>367</span>            b += <span class="number">1</span>;
+<span data-nosnippet>368</span>        }
+<span data-nosnippet>369</span>        lanes
+<span data-nosnippet>370</span>    };
+<span data-nosnippet>371</span>    <span class="macro">assert!</span>(len + mask.count_ones() <span class="kw">as </span>usize + <span class="number">8 </span>&lt;= out.len());
+<span data-nosnippet>372</span>    <span class="kw">let </span><span class="kw-2">mut </span>at = _mm256_set1_epi32(base <span class="kw">as </span>i32);
+<span data-nosnippet>373</span>    <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">8 </span>{
+<span data-nosnippet>374</span>        <span class="kw">let </span>b = mask <span class="kw">as </span>u8;
+<span data-nosnippet>375</span>        <span class="kw">let </span>lanes = _mm256_cvtepu8_epi32(_mm_cvtsi64_si128(LANES[b <span class="kw">as </span>usize] <span class="kw">as </span>i64));
+<span data-nosnippet>376</span>        <span class="comment">// SAFETY: the assertion leaves 8 slots past every write.
+<span data-nosnippet>377</span>        </span><span class="kw">unsafe </span>{
+<span data-nosnippet>378</span>            _mm256_storeu_si256(
+<span data-nosnippet>379</span>                out.as_mut_ptr().add(len).cast(),
+<span data-nosnippet>380</span>                _mm256_add_epi32(lanes, at),
+<span data-nosnippet>381</span>            )
+<span data-nosnippet>382</span>        };
+<span data-nosnippet>383</span>        len += b.count_ones() <span class="kw">as </span>usize;
+<span data-nosnippet>384</span>        mask &gt;&gt;= <span class="number">8</span>;
+<span data-nosnippet>385</span>        at = _mm256_add_epi32(at, _mm256_set1_epi32(<span class="number">8</span>));
+<span data-nosnippet>386</span>    }
+<span data-nosnippet>387</span>    len
+<span data-nosnippet>388</span>}
+<span data-nosnippet>389</span>
+<span data-nosnippet>390</span><span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>391</span>#[target_feature(enable = <span class="string">"avx2"</span>)]
+<span data-nosnippet>392</span></span><span class="kw">fn </span>scan_avx2&lt;<span class="kw">const </span>SATURATED: bool&gt;(
+<span data-nosnippet>393</span>    rows: <span class="kw-2">&amp;</span>[u64],
+<span data-nosnippet>394</span>    counts: <span class="kw-2">&amp;mut </span>[u8],
+<span data-nosnippet>395</span>    has_out: <span class="kw-2">&amp;mut </span>[u64],
+<span data-nosnippet>396</span>    queue: <span class="kw-2">&amp;mut </span>[u32],
+<span data-nosnippet>397</span>) -&gt; usize {
+<span data-nosnippet>398</span>    <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
+<span data-nosnippet>399</span>    <span class="kw">let </span><span class="kw-2">mut </span>tail = <span class="number">0</span>;
+<span data-nosnippet>400</span>    <span class="kw">let </span>(rows64, rows_rest) = rows.as_chunks::&lt;<span class="number">64</span>&gt;();
+<span data-nosnippet>401</span>    <span class="kw">let </span>(counts64, counts_rest) = counts.as_chunks_mut::&lt;<span class="number">64</span>&gt;();
+<span data-nosnippet>402</span>    <span class="kw">for </span>(w, (rows, counts)) <span class="kw">in </span>rows64.iter().zip(counts64).enumerate() {
+<span data-nosnippet>403</span>        <span class="kw">let </span><span class="kw-2">mut </span>word = <span class="number">0</span>;
+<span data-nosnippet>404</span>        <span class="kw">for </span>(k, rows) <span class="kw">in </span>rows.as_chunks::&lt;<span class="number">4</span>&gt;().<span class="number">0</span>.iter().enumerate() {
+<span data-nosnippet>405</span>            <span class="comment">// SAFETY: `rows` holds 32 bytes.
+<span data-nosnippet>406</span>            </span><span class="kw">let </span>r = <span class="kw">unsafe </span>{ _mm256_loadu_si256(rows.as_ptr().cast()) };
+<span data-nosnippet>407</span>            <span class="kw">let </span>empty = _mm256_castsi256_pd(_mm256_cmpeq_epi64(r, _mm256_setzero_si256()));
+<span data-nosnippet>408</span>            word |= u64::from(_mm256_movemask_pd(empty) <span class="kw">as </span>u8 ^ <span class="number">0xf</span>) &lt;&lt; (<span class="number">4 </span>* k);
+<span data-nosnippet>409</span>        }
+<span data-nosnippet>410</span>        has_out[w] = word;
+<span data-nosnippet>411</span>        <span class="kw">let </span><span class="kw-2">mut </span>sources = <span class="number">0</span>;
+<span data-nosnippet>412</span>        <span class="kw">for </span>(half, counts) <span class="kw">in </span>counts.as_chunks_mut::&lt;<span class="number">32</span>&gt;().<span class="number">0</span>.iter_mut().enumerate() {
+<span data-nosnippet>413</span>            <span class="kw">let </span>bits = (word &gt;&gt; (<span class="number">32 </span>* half)) <span class="kw">as </span>u32;
+<span data-nosnippet>414</span>            <span class="comment">// Byte i is all ones where bit i of `bits` is set.
+<span data-nosnippet>415</span>            </span><span class="kw">let </span>has = _mm256_cmpeq_epi8(
+<span data-nosnippet>416</span>                _mm256_and_si256(
+<span data-nosnippet>417</span>                    _mm256_shuffle_epi8(
+<span data-nosnippet>418</span>                        _mm256_set1_epi32(bits <span class="kw">as </span>i32),
+<span data-nosnippet>419</span>                        _mm256_setr_epi64x(
+<span data-nosnippet>420</span>                            <span class="number">0</span>,
+<span data-nosnippet>421</span>                            <span class="number">0x0101_0101_0101_0101</span>,
+<span data-nosnippet>422</span>                            <span class="number">0x0202_0202_0202_0202</span>,
+<span data-nosnippet>423</span>                            <span class="number">0x0303_0303_0303_0303</span>,
+<span data-nosnippet>424</span>                        ),
+<span data-nosnippet>425</span>                    ),
+<span data-nosnippet>426</span>                    _mm256_set1_epi64x(<span class="number">0x8040_2010_0804_0201u64 </span><span class="kw">as </span>i64),
+<span data-nosnippet>427</span>                ),
+<span data-nosnippet>428</span>                _mm256_set1_epi64x(<span class="number">0x8040_2010_0804_0201u64 </span><span class="kw">as </span>i64),
+<span data-nosnippet>429</span>            );
+<span data-nosnippet>430</span>            <span class="comment">// SAFETY: `counts` holds 32 bytes.
+<span data-nosnippet>431</span>            </span><span class="kw">let </span>c = <span class="kw">unsafe </span>{ _mm256_loadu_si256(counts.as_ptr().cast()) };
+<span data-nosnippet>432</span>            <span class="kw">let </span>zero = _mm256_movemask_epi8(_mm256_cmpeq_epi8(c, _mm256_setzero_si256())) <span class="kw">as </span>u32;
+<span data-nosnippet>433</span>            sources |= u64::from(zero &amp; bits) &lt;&lt; (<span class="number">32 </span>* half);
+<span data-nosnippet>434</span>            <span class="kw">let </span>c = <span class="kw">if </span>SATURATED {
+<span data-nosnippet>435</span>                _mm256_or_si256(c, _mm256_andnot_si256(has, _mm256_set1_epi8(-<span class="number">1</span>)))
+<span data-nosnippet>436</span>            } <span class="kw">else </span>{
+<span data-nosnippet>437</span>                _mm256_add_epi8(c, _mm256_or_si256(has, _mm256_set1_epi8(<span class="number">1</span>)))
+<span data-nosnippet>438</span>            };
+<span data-nosnippet>439</span>            <span class="comment">// SAFETY: as above.
+<span data-nosnippet>440</span>            </span><span class="kw">unsafe </span>{ _mm256_storeu_si256(counts.as_mut_ptr().cast(), c) };
+<span data-nosnippet>441</span>        }
+<span data-nosnippet>442</span>        tail = compress_avx2(queue, tail, w * <span class="number">64</span>, sources);
+<span data-nosnippet>443</span>    }
+<span data-nosnippet>444</span>    <span class="kw">let </span>base = rows64.len() * <span class="number">64</span>;
+<span data-nosnippet>445</span>    <span class="kw">for </span>(k, (<span class="kw-2">&amp;</span>row, count)) <span class="kw">in </span>rows_rest.iter().zip(counts_rest).enumerate() {
+<span data-nosnippet>446</span>        <span class="kw">let </span>has = row != <span class="number">0</span>;
+<span data-nosnippet>447</span>        has_out[base / <span class="number">64</span>] |= u64::from(has) &lt;&lt; k;
+<span data-nosnippet>448</span>        queue[tail] = (base + k) <span class="kw">as </span>u32;
+<span data-nosnippet>449</span>        tail += usize::from(has &amp;&amp; <span class="kw-2">*</span>count == <span class="number">0</span>);
+<span data-nosnippet>450</span>        <span class="kw-2">*</span>count = <span class="kw">match </span>(SATURATED, has) {
+<span data-nosnippet>451</span>            (<span class="bool-val">false</span>, <span class="bool-val">true</span>) =&gt; count.wrapping_sub(<span class="number">1</span>),
+<span data-nosnippet>452</span>            (<span class="bool-val">false</span>, <span class="bool-val">false</span>) =&gt; <span class="kw-2">*</span>count + <span class="number">1</span>,
+<span data-nosnippet>453</span>            (<span class="bool-val">true</span>, <span class="bool-val">true</span>) =&gt; <span class="kw-2">*</span>count,
+<span data-nosnippet>454</span>            (<span class="bool-val">true</span>, <span class="bool-val">false</span>) =&gt; <span class="number">255</span>,
+<span data-nosnippet>455</span>        };
+<span data-nosnippet>456</span>    }
+<span data-nosnippet>457</span>    tail
+<span data-nosnippet>458</span>}
+<span data-nosnippet>459</span>
+<span data-nosnippet>460</span><span class="doccomment">/// Path-based search from `roots` over packed adjacency lists. Rows of 0
+<span data-nosnippet>461</span>/// and `u64::MAX` are finished vertices. Each component found is moved to the end of the
+<span data-nosnippet>462</span>/// unused part of `out`, and its start plus `base` is pushed to `starts`.
+<span data-nosnippet>463</span></span><span class="kw">fn </span>decompose(
+<span data-nosnippet>464</span>    rows: <span class="kw-2">&amp;mut </span>[u64],
+<span data-nosnippet>465</span>    overflow: <span class="kw-2">&amp;</span>[u64],
+<span data-nosnippet>466</span>    roots: <span class="kw">impl </span>Iterator&lt;Item = u32&gt;,
+<span data-nosnippet>467</span>    out: <span class="kw-2">&amp;mut </span>[u32],
+<span data-nosnippet>468</span>    <a href="../algebra/magma.rs.html#56">base</a>: usize,
+<span data-nosnippet>469</span>    starts: <span class="kw-2">&amp;mut </span>Vec&lt;u32&gt;,
+<span data-nosnippet>470</span>) {
+<span data-nosnippet>471</span>    <span class="comment">// An open vertex holds `OPEN | (its position in out + 1)`.
+<span data-nosnippet>472</span>    </span><span class="kw">const </span>OPEN: u32 = <span class="number">1 </span>&lt;&lt; <span class="number">31</span>;
+<span data-nosnippet>473</span>    <span class="kw">let </span>n = rows.len() <span class="kw">as </span>u32;
+<span data-nosnippet>474</span>    <span class="kw">let </span>rows = rows.as_mut_ptr();
+<span data-nosnippet>475</span>    <span class="kw">let </span><span class="kw-2">mut </span>stack = Vec::new();
+<span data-nosnippet>476</span>    <span class="comment">// Open vertices with unexamined edges: their rank and the rest of their edges.
+<span data-nosnippet>477</span>    </span><span class="kw">let </span><span class="kw-2">mut </span>branches: Vec&lt;(u32, u32)&gt; = Vec::new();
+<span data-nosnippet>478</span>    <span class="kw">let </span><span class="kw-2">mut </span>open = <span class="number">0</span>;
+<span data-nosnippet>479</span>    <span class="kw">let </span><span class="kw-2">mut </span>end = out.len();
+<span data-nosnippet>480</span>    <span class="kw">for </span>root <span class="kw">in </span>roots {
+<span data-nosnippet>481</span>        <span class="macro">assert!</span>(root &lt; n);
+<span data-nosnippet>482</span>        <span class="comment">// SAFETY: records hold targets below `n` and valid overflow indices.
+<span data-nosnippet>483</span>        </span><span class="kw">unsafe </span>{
+<span data-nosnippet>484</span>            <span class="kw">if </span>(<span class="kw-2">*</span>rows.add(root <span class="kw">as </span>usize) <span class="kw">as </span>u32).wrapping_sub(<span class="number">1</span>) &gt;= OPEN - <span class="number">1 </span>{
+<span data-nosnippet>485</span>                <span class="kw">continue</span>;
+<span data-nosnippet>486</span>            }
+<span data-nosnippet>487</span>            <span class="kw">let </span><span class="kw-2">mut </span>v = root;
+<span data-nosnippet>488</span>            <span class="kw">loop </span>{
+<span data-nosnippet>489</span>                <span class="kw">let </span>row = <span class="kw-2">*</span>rows.add(v <span class="kw">as </span>usize);
+<span data-nosnippet>490</span>                <span class="kw">let </span>first = row <span class="kw">as </span>u32;
+<span data-nosnippet>491</span>                <span class="kw">if </span>first.wrapping_sub(<span class="number">1</span>) &lt; OPEN - <span class="number">1 </span>{
+<span data-nosnippet>492</span>                    out[open] = v;
+<span data-nosnippet>493</span>                    stack.push(open <span class="kw">as </span>u32);
+<span data-nosnippet>494</span>                    open += <span class="number">1</span>;
+<span data-nosnippet>495</span>                    <span class="kw-2">*</span>rows.add(v <span class="kw">as </span>usize) = u64::from(OPEN | open <span class="kw">as </span>u32);
+<span data-nosnippet>496</span>                    <span class="kw">let </span>rest = (row &gt;&gt; <span class="number">32</span>) <span class="kw">as </span>u32;
+<span data-nosnippet>497</span>                    <span class="kw">if </span>rest != <span class="number">0 </span>{
+<span data-nosnippet>498</span>                        branches.push((open <span class="kw">as </span>u32, rest));
+<span data-nosnippet>499</span>                    }
+<span data-nosnippet>500</span>                    v = first - <span class="number">1</span>;
+<span data-nosnippet>501</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>502</span>                }
+<span data-nosnippet>503</span>                <span class="kw">if </span>first &gt; OPEN &amp;&amp; first != u32::MAX {
+<span data-nosnippet>504</span>                    <span class="kw">let </span>rank = first &amp; !OPEN;
+<span data-nosnippet>505</span>                    <span class="kw">while </span>stack.last().is_some_and(|<span class="kw-2">&amp;</span>i| i &gt;= rank) {
+<span data-nosnippet>506</span>                        stack.pop();
+<span data-nosnippet>507</span>                    }
+<span data-nosnippet>508</span>                }
+<span data-nosnippet>509</span>                <span class="comment">// Open vertices deeper than the last branch have no edges left to examine.
+<span data-nosnippet>510</span>                </span><span class="kw">let </span>parent = branches.last().map_or(<span class="number">0</span>, |<span class="kw-2">&amp;</span>(rank, <span class="kw">_</span>)| rank);
+<span data-nosnippet>511</span>                <span class="kw">while let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>first) = stack.last()
+<span data-nosnippet>512</span>                    &amp;&amp; first &gt;= parent
+<span data-nosnippet>513</span>                {
+<span data-nosnippet>514</span>                    stack.pop();
+<span data-nosnippet>515</span>                    <span class="kw">let </span>first = first <span class="kw">as </span>usize;
+<span data-nosnippet>516</span>                    end -= open - first;
+<span data-nosnippet>517</span>                    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..open - first).rev() {
+<span data-nosnippet>518</span>                        <span class="kw">let </span>u = out[first + i];
+<span data-nosnippet>519</span>                        <span class="kw-2">*</span>rows.add(u <span class="kw">as </span>usize) = u64::MAX;
+<span data-nosnippet>520</span>                        out[end + i] = u;
+<span data-nosnippet>521</span>                    }
+<span data-nosnippet>522</span>                    open = first;
+<span data-nosnippet>523</span>                    starts.push((base + end) <span class="kw">as </span>u32);
+<span data-nosnippet>524</span>                }
+<span data-nosnippet>525</span>                <span class="kw">let </span><span class="prelude-val">Some</span>((<span class="kw">_</span>, rest)) = branches.last_mut() <span class="kw">else </span>{
+<span data-nosnippet>526</span>                    <span class="kw">break</span>;
+<span data-nosnippet>527</span>                };
+<span data-nosnippet>528</span>                <span class="kw">if </span><span class="kw-2">*</span>rest &lt;= n {
+<span data-nosnippet>529</span>                    v = <span class="kw-2">*</span>rest - <span class="number">1</span>;
+<span data-nosnippet>530</span>                    branches.pop();
+<span data-nosnippet>531</span>                } <span class="kw">else </span>{
+<span data-nosnippet>532</span>                    <span class="kw">let </span>record = <span class="kw-2">*</span>overflow.as_ptr().add((<span class="kw-2">*</span>rest - n - <span class="number">1</span>) <span class="kw">as </span>usize);
+<span data-nosnippet>533</span>                    v = record <span class="kw">as </span>u32 - <span class="number">1</span>;
+<span data-nosnippet>534</span>                    <span class="kw-2">*</span>rest = (record &gt;&gt; <span class="number">32</span>) <span class="kw">as </span>u32;
+<span data-nosnippet>535</span>                }
+<span data-nosnippet>536</span>            }
+<span data-nosnippet>537</span>        }
+<span data-nosnippet>538</span>    }
+<span data-nosnippet>539</span>}
+<span data-nosnippet>540</span>
+<span data-nosnippet>541</span><span class="doccomment">/// Splits a graph whose vertices all have in- and out-degree one into its cycles. Walkers
+<span data-nosnippet>542</span>/// claim vertices in turn so that their cache misses overlap. As every vertex has one
+<span data-nosnippet>543</span>/// predecessor, a walk ends at the first vertex of a walk, so the walks it runs into form
+<span data-nosnippet>544</span>/// one cycle of walks per cycle of the graph.
+<span data-nosnippet>545</span></span><span class="kw">fn </span>decompose_permutation(<span class="kw-2">mut </span>rows: Vec&lt;u64&gt;) -&gt; StronglyConnectedComponent {
+<span data-nosnippet>546</span>    <span class="kw">const </span>WALKERS: usize = <span class="number">16</span>;
+<span data-nosnippet>547</span>    <span class="kw">const </span>CLAIMED: u64 = <span class="number">1 </span>&lt;&lt; <span class="number">63</span>;
+<span data-nosnippet>548</span>    <span class="kw">let </span>n = rows.len();
+<span data-nosnippet>549</span>    <span class="comment">// The walk that each walk runs into.
+<span data-nosnippet>550</span>    </span><span class="kw">let </span><span class="kw-2">mut </span>runs_into: Vec&lt;u32&gt; = Vec::new();
+<span data-nosnippet>551</span>    <span class="kw">let </span><span class="kw-2">mut </span>scan = <span class="number">0</span>;
+<span data-nosnippet>552</span>    <span class="kw">let </span><span class="kw-2">mut </span>start = |rows: <span class="kw-2">&amp;mut </span>[u64], runs_into: <span class="kw-2">&amp;mut </span>Vec&lt;u32&gt;| {
+<span data-nosnippet>553</span>        <span class="kw">while </span>scan &lt; n &amp;&amp; rows[scan] &gt;= CLAIMED {
+<span data-nosnippet>554</span>            scan += <span class="number">1</span>;
+<span data-nosnippet>555</span>        }
+<span data-nosnippet>556</span>        <span class="kw">let </span>v = <span class="kw-2">*</span>rows.get(scan)<span class="question-mark">?</span>;
+<span data-nosnippet>557</span>        <span class="kw">let </span>id = runs_into.len() <span class="kw">as </span>u32;
+<span data-nosnippet>558</span>        runs_into.push(id);
+<span data-nosnippet>559</span>        rows[scan] = CLAIMED | u64::from(id);
+<span data-nosnippet>560</span>        <span class="kw">let </span>next = v <span class="kw">as </span>u32 - <span class="number">1</span>;
+<span data-nosnippet>561</span>        prefetch_block(<span class="kw-2">&amp;</span>rows[next <span class="kw">as </span>usize]);
+<span data-nosnippet>562</span>        <span class="prelude-val">Some</span>((next, id))
+<span data-nosnippet>563</span>    };
+<span data-nosnippet>564</span>    <span class="kw">let </span><span class="kw-2">mut </span>walkers: Vec&lt;(u32, u32)&gt; = std::iter::from_fn(|| start(<span class="kw-2">&amp;mut </span>rows, <span class="kw-2">&amp;mut </span>runs_into))
+<span data-nosnippet>565</span>        .take(WALKERS)
+<span data-nosnippet>566</span>        .collect();
+<span data-nosnippet>567</span>    <span class="kw">while </span>!walkers.is_empty() {
+<span data-nosnippet>568</span>        <span class="kw">let </span><span class="kw-2">mut </span>j = <span class="number">0</span>;
+<span data-nosnippet>569</span>        <span class="kw">while </span>j &lt; walkers.len() {
+<span data-nosnippet>570</span>            <span class="kw">let </span>(v, id) = walkers[j];
+<span data-nosnippet>571</span>            <span class="kw">let </span>row = rows[v <span class="kw">as </span>usize];
+<span data-nosnippet>572</span>            <span class="kw">if </span>row &lt; CLAIMED {
+<span data-nosnippet>573</span>                rows[v <span class="kw">as </span>usize] = CLAIMED | u64::from(id);
+<span data-nosnippet>574</span>                <span class="kw">let </span>next = row <span class="kw">as </span>u32 - <span class="number">1</span>;
+<span data-nosnippet>575</span>                prefetch_block(<span class="kw-2">&amp;</span>rows[next <span class="kw">as </span>usize]);
+<span data-nosnippet>576</span>                walkers[j].<span class="number">0 </span>= next;
+<span data-nosnippet>577</span>                j += <span class="number">1</span>;
+<span data-nosnippet>578</span>                <span class="kw">continue</span>;
+<span data-nosnippet>579</span>            }
+<span data-nosnippet>580</span>            runs_into[id <span class="kw">as </span>usize] = row <span class="kw">as </span>u32;
+<span data-nosnippet>581</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(walker) = start(<span class="kw-2">&amp;mut </span>rows, <span class="kw-2">&amp;mut </span>runs_into) {
+<span data-nosnippet>582</span>                walkers[j] = walker;
+<span data-nosnippet>583</span>                j += <span class="number">1</span>;
+<span data-nosnippet>584</span>            } <span class="kw">else </span>{
+<span data-nosnippet>585</span>                walkers.swap_remove(j);
+<span data-nosnippet>586</span>            }
+<span data-nosnippet>587</span>        }
+<span data-nosnippet>588</span>    }
+<span data-nosnippet>589</span>    <span class="comment">// Replace the links of each cycle of walks with its number (marked by the top bit), and
+<span data-nosnippet>590</span>    // sort the vertices by cycle.
+<span data-nosnippet>591</span>    </span><span class="kw">const </span>LABELED: u32 = <span class="number">1 </span>&lt;&lt; <span class="number">31</span>;
+<span data-nosnippet>592</span>    <span class="kw">let </span><span class="kw-2">mut </span>cycles = <span class="number">0</span>;
+<span data-nosnippet>593</span>    <span class="kw">for </span>x <span class="kw">in </span><span class="number">0</span>..runs_into.len() {
+<span data-nosnippet>594</span>        <span class="kw">if </span>runs_into[x] &amp; LABELED != <span class="number">0 </span>{
+<span data-nosnippet>595</span>            <span class="kw">continue</span>;
+<span data-nosnippet>596</span>        }
+<span data-nosnippet>597</span>        <span class="kw">let </span><span class="kw-2">mut </span>y = x;
+<span data-nosnippet>598</span>        <span class="kw">while </span>runs_into[y] &amp; LABELED == <span class="number">0 </span>{
+<span data-nosnippet>599</span>            y = std::mem::replace(<span class="kw-2">&amp;mut </span>runs_into[y], LABELED | cycles) <span class="kw">as </span>usize;
+<span data-nosnippet>600</span>        }
+<span data-nosnippet>601</span>        cycles += <span class="number">1</span>;
+<span data-nosnippet>602</span>    }
+<span data-nosnippet>603</span>    <span class="kw">let </span><span class="kw-2">mut </span>starts = <span class="macro">vec!</span>[<span class="number">0u32</span>; cycles <span class="kw">as </span>usize + <span class="number">1</span>];
+<span data-nosnippet>604</span>    <span class="kw">for </span>row <span class="kw">in </span><span class="kw-2">&amp;mut </span>rows {
+<span data-nosnippet>605</span>        <span class="kw-2">*</span>row = u64::from(runs_into[<span class="kw-2">*</span>row <span class="kw">as </span>u32 <span class="kw">as </span>usize] &amp; !LABELED);
+<span data-nosnippet>606</span>        starts[<span class="kw-2">*</span>row <span class="kw">as </span>usize] += <span class="number">1</span>;
+<span data-nosnippet>607</span>    }
+<span data-nosnippet>608</span>    <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..cycles <span class="kw">as </span>usize {
+<span data-nosnippet>609</span>        starts[i] += starts[i - <span class="number">1</span>];
+<span data-nosnippet>610</span>    }
+<span data-nosnippet>611</span>    starts[cycles <span class="kw">as </span>usize] = n <span class="kw">as </span>u32;
+<span data-nosnippet>612</span>    <span class="kw">let </span><span class="kw-2">mut </span>vertices = <span class="macro">vec!</span>[<span class="number">0</span>; n];
+<span data-nosnippet>613</span>    <span class="kw">for </span>(v, <span class="kw-2">&amp;</span>row) <span class="kw">in </span>rows.iter().enumerate().rev() {
+<span data-nosnippet>614</span>        <span class="kw">let </span>start = <span class="kw-2">&amp;mut </span>starts[row <span class="kw">as </span>usize];
+<span data-nosnippet>615</span>        <span class="kw-2">*</span>start -= <span class="number">1</span>;
+<span data-nosnippet>616</span>        vertices[<span class="kw-2">*</span>start <span class="kw">as </span>usize] = v <span class="kw">as </span>u32;
+<span data-nosnippet>617</span>    }
+<span data-nosnippet>618</span>    StronglyConnectedComponent { vertices, starts }
+<span data-nosnippet>619</span>}
+<span data-nosnippet>620</span>
+<span data-nosnippet>621</span><span class="kw">fn </span>tarjan&lt;I&gt;(n: usize, neighbors: <span class="kw">impl </span>Fn(usize) -&gt; I) -&gt; StronglyConnectedComponent
+<span data-nosnippet>622</span><span class="kw">where
+<span data-nosnippet>623</span>    </span>I: Iterator&lt;Item = u32&gt;,
+<span data-nosnippet>624</span>{
+<span data-nosnippet>625</span>    <span class="comment">// The front holds the active stack; completed components grow from the back.
+<span data-nosnippet>626</span>    // Each open vertex is numbered by its one-based position on the stack.
+<span data-nosnippet>627</span>    </span><span class="kw">let </span><span class="kw-2">mut </span>vertices = <span class="macro">vec!</span>[<span class="number">0</span>; n];
+<span data-nosnippet>628</span>    <span class="kw">let </span><span class="kw-2">mut </span>order = <span class="macro">vec!</span>[<span class="number">0</span>; n];
+<span data-nosnippet>629</span>    <span class="kw">let </span><span class="kw-2">mut </span>path = Vec::with_capacity(n);
+<span data-nosnippet>630</span>    <span class="kw">let </span><span class="kw-2">mut </span>starts = Vec::with_capacity(n + <span class="number">1</span>);
+<span data-nosnippet>631</span>    <span class="kw">let </span><span class="kw-2">mut </span>end = n;
+<span data-nosnippet>632</span>    starts.push(n <span class="kw">as </span>u32);
+<span data-nosnippet>633</span>    <span class="kw">for </span>root <span class="kw">in </span><span class="number">0</span>..n {
+<span data-nosnippet>634</span>        <span class="kw">if </span>order[root] != <span class="number">0 </span>{
+<span data-nosnippet>635</span>            <span class="kw">continue</span>;
+<span data-nosnippet>636</span>        }
+<span data-nosnippet>637</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>first, <span class="kw-2">mut </span>low, <span class="kw-2">mut </span>row) = (<span class="number">1</span>, <span class="number">1</span>, neighbors(root));
+<span data-nosnippet>638</span>        <span class="kw">let </span><span class="kw-2">mut </span>len = <span class="number">1</span>;
+<span data-nosnippet>639</span>        vertices[<span class="number">0</span>] = root <span class="kw">as </span>u32;
+<span data-nosnippet>640</span>        order[root] = <span class="number">1</span>;
+<span data-nosnippet>641</span>        <span class="kw">loop </span>{
+<span data-nosnippet>642</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(v) = row.next() {
+<span data-nosnippet>643</span>                <span class="kw">let </span>rank = <span class="kw-2">&amp;mut </span>order[v <span class="kw">as </span>usize];
+<span data-nosnippet>644</span>                <span class="kw">if </span><span class="kw-2">*</span>rank != <span class="number">0 </span>{
+<span data-nosnippet>645</span>                    low = low.min(<span class="kw-2">*</span>rank);
+<span data-nosnippet>646</span>                } <span class="kw">else </span>{
+<span data-nosnippet>647</span>                    path.push((first, low, row));
+<span data-nosnippet>648</span>                    vertices[len] = v;
+<span data-nosnippet>649</span>                    len += <span class="number">1</span>;
+<span data-nosnippet>650</span>                    <span class="kw-2">*</span>rank = len <span class="kw">as </span>u32;
+<span data-nosnippet>651</span>                    (first, low, row) = (<span class="kw-2">*</span>rank, <span class="kw-2">*</span>rank, neighbors(v <span class="kw">as </span>usize));
+<span data-nosnippet>652</span>                }
+<span data-nosnippet>653</span>            } <span class="kw">else </span>{
+<span data-nosnippet>654</span>                <span class="kw">if </span>low == first {
+<span data-nosnippet>655</span>                    <span class="kw">while </span>len &gt;= first <span class="kw">as </span>usize {
+<span data-nosnippet>656</span>                        len -= <span class="number">1</span>;
+<span data-nosnippet>657</span>                        <span class="kw">let </span>v = vertices[len];
+<span data-nosnippet>658</span>                        order[v <span class="kw">as </span>usize] = u32::MAX;
+<span data-nosnippet>659</span>                        end -= <span class="number">1</span>;
+<span data-nosnippet>660</span>                        vertices[end] = v;
+<span data-nosnippet>661</span>                    }
+<span data-nosnippet>662</span>                    starts.push(end <span class="kw">as </span>u32);
+<span data-nosnippet>663</span>                }
+<span data-nosnippet>664</span>                <span class="kw">let </span><span class="prelude-val">Some</span>((p, l, rest)) = path.pop() <span class="kw">else </span>{
+<span data-nosnippet>665</span>                    <span class="kw">break</span>;
+<span data-nosnippet>666</span>                };
+<span data-nosnippet>667</span>                (first, low, row) = (p, l.min(low), rest);
+<span data-nosnippet>668</span>            }
+<span data-nosnippet>669</span>        }
+<span data-nosnippet>670</span>    }
+<span data-nosnippet>671</span>    starts.reverse();
+<span data-nosnippet>672</span>    StronglyConnectedComponent { vertices, starts }
+<span data-nosnippet>673</span>}
+<span data-nosnippet>674</span>
+<span data-nosnippet>675</span><span class="kw">struct </span>TimedGraph {
+<span data-nosnippet>676</span>    vertices: Vec&lt;u32&gt;,
+<span data-nosnippet>677</span>    offsets: Vec&lt;u32&gt;,
+<span data-nosnippet>678</span>    edges: Vec&lt;(u32, u32)&gt;,
+<span data-nosnippet>679</span>}
+<span data-nosnippet>680</span>
+<span data-nosnippet>681</span><span class="kw">impl </span>TimedGraph {
+<span data-nosnippet>682</span>    <span class="kw">fn </span>with_capacity(n: usize, m: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>683</span>        <span class="kw">let </span><span class="kw-2">mut </span>offsets = Vec::with_capacity(n + <span class="number">1</span>);
+<span data-nosnippet>684</span>        offsets.push(<span class="number">0</span>);
+<span data-nosnippet>685</span>        <span class="self">Self </span>{
+<span data-nosnippet>686</span>            vertices: Vec::with_capacity(n),
+<span data-nosnippet>687</span>            offsets,
+<span data-nosnippet>688</span>            edges: Vec::with_capacity(m),
+<span data-nosnippet>689</span>        }
+<span data-nosnippet>690</span>    }
+<span data-nosnippet>691</span>
+<span data-nosnippet>692</span>    <span class="kw">fn </span>row(<span class="kw-2">&amp;</span><span class="self">self</span>, v: usize) -&gt; <span class="kw-2">&amp;</span>[(u32, u32)] {
+<span data-nosnippet>693</span>        <span class="kw-2">&amp;</span><span class="self">self</span>.edges[<span class="self">self</span>.offsets[v] <span class="kw">as </span>usize..<span class="self">self</span>.offsets[v + <span class="number">1</span>] <span class="kw">as </span>usize]
+<span data-nosnippet>694</span>    }
+<span data-nosnippet>695</span>
+<span data-nosnippet>696</span>    <span class="comment">// The first split discards edges crossing final components. After that, every
+<span data-nosnippet>697</span>    // remaining edge lies in an SCC at hi, and no merge occurs before lo.
+<span data-nosnippet>698</span>    </span><span class="kw">fn </span>split(<span class="self">self</span>, <span class="kw-2">mut </span>lo: u32, hi: u32, first: bool, events: <span class="kw-2">&amp;mut </span>Vec&lt;(usize, usize, usize)&gt;) {
+<span data-nosnippet>699</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices.len();
+<span data-nosnippet>700</span>        <span class="kw">if </span>!first &amp;&amp; lo == hi {
+<span data-nosnippet>701</span>            <span class="comment">// One insertion merges at most one set of SCCs. Its members are
+<span data-nosnippet>702</span>            // exactly the non-isolated vertices left in this interval.
+<span data-nosnippet>703</span>            </span><span class="kw">let </span>active = <span class="self">self
+<span data-nosnippet>704</span>                </span>.offsets
+<span data-nosnippet>705</span>                .windows(<span class="number">2</span>)
+<span data-nosnippet>706</span>                .zip(<span class="kw-2">&amp;</span><span class="self">self</span>.vertices)
+<span data-nosnippet>707</span>                .filter_map(|(w, <span class="kw-2">&amp;</span>v)| (w[<span class="number">0</span>] != w[<span class="number">1</span>]).then_some(v));
+<span data-nosnippet>708</span>            <span class="kw">let </span>root = active.clone().min().unwrap();
+<span data-nosnippet>709</span>            <span class="kw">for </span>v <span class="kw">in </span>active {
+<span data-nosnippet>710</span>                <span class="kw">if </span>v != root {
+<span data-nosnippet>711</span>                    events.push((lo <span class="kw">as </span>usize, root <span class="kw">as </span>usize, v <span class="kw">as </span>usize));
+<span data-nosnippet>712</span>                }
+<span data-nosnippet>713</span>            }
+<span data-nosnippet>714</span>            <span class="kw">return</span>;
+<span data-nosnippet>715</span>        }
+<span data-nosnippet>716</span>        <span class="kw">let </span>(mid, parts) = <span class="kw">loop </span>{
+<span data-nosnippet>717</span>            <span class="kw">let </span>mid = <span class="kw">if </span>first {
+<span data-nosnippet>718</span>                hi
+<span data-nosnippet>719</span>            } <span class="kw">else </span>{
+<span data-nosnippet>720</span>                hi - (hi - lo).div_ceil(<span class="number">3</span>)
+<span data-nosnippet>721</span>            };
+<span data-nosnippet>722</span>            <span class="kw">let </span>parts = <span class="highlight">tarjan</span>(n, |v| {
+<span data-nosnippet>723</span>                <span class="self">self</span>.row(v)
+<span data-nosnippet>724</span>                    .iter()
+<span data-nosnippet>725</span>                    .filter_map(|<span class="kw-2">&amp;</span>(w, t)| (t &lt;= mid).then_some(w))
+<span data-nosnippet>726</span>            });
+<span data-nosnippet>727</span>            <span class="kw">if </span>parts.has_loop() {
+<span data-nosnippet>728</span>                <span class="kw">break </span>(mid, parts);
+<span data-nosnippet>729</span>            }
+<span data-nosnippet>730</span>            <span class="kw">if </span>mid == hi {
+<span data-nosnippet>731</span>                <span class="kw">return</span>;
+<span data-nosnippet>732</span>            }
+<span data-nosnippet>733</span>            lo = mid + <span class="number">1</span>;
+<span data-nosnippet>734</span>        };
+<span data-nosnippet>735</span>        <span class="kw">let </span><span class="kw-2">mut </span>ids = <span class="macro">vec!</span>[(<span class="number">0u32</span>, <span class="number">0u32</span>); n];
+<span data-nosnippet>736</span>        <span class="kw">let </span><span class="kw-2">mut </span>count = <span class="number">0</span>;
+<span data-nosnippet>737</span>        <span class="kw">for </span>(c, part) <span class="kw">in </span>parts.components().rev().enumerate() {
+<span data-nosnippet>738</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>u <span class="kw">in </span>part {
+<span data-nosnippet>739</span>                ids[u <span class="kw">as </span>usize] = (c <span class="kw">as </span>u32, count);
+<span data-nosnippet>740</span>                count += u32::from(part.len() &gt; <span class="number">1</span>);
+<span data-nosnippet>741</span>            }
+<span data-nosnippet>742</span>        }
+<span data-nosnippet>743</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = <span class="self">Self</span>::with_capacity(count <span class="kw">as </span>usize, <span class="self">self</span>.edges.len());
+<span data-nosnippet>744</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = <span class="self">Self</span>::with_capacity(parts.size(), <span class="self">self</span>.edges.len());
+<span data-nosnippet>745</span>        <span class="kw">let </span><span class="kw-2">mut </span>last = <span class="number">0</span>;
+<span data-nosnippet>746</span>        <span class="kw">let </span><span class="kw-2">mut </span>remap = <span class="number">0</span>;
+<span data-nosnippet>747</span>        <span class="kw">for </span>(c, part) <span class="kw">in </span>parts.components().rev().enumerate() {
+<span data-nosnippet>748</span>            <span class="kw">if let </span>[u] = <span class="kw-2">*</span>part {
+<span data-nosnippet>749</span>                <span class="kw">if </span>mid &lt; hi {
+<span data-nosnippet>750</span>                    right.vertices.push(<span class="self">self</span>.vertices[u <span class="kw">as </span>usize]);
+<span data-nosnippet>751</span>                    <span class="kw">for </span><span class="kw-2">&amp;</span>(v, t) <span class="kw">in </span><span class="self">self</span>.row(u <span class="kw">as </span>usize) {
+<span data-nosnippet>752</span>                        right.edges.push((ids[v <span class="kw">as </span>usize].<span class="number">0</span>, t));
+<span data-nosnippet>753</span>                    }
+<span data-nosnippet>754</span>                    right.offsets.push(right.edges.len() <span class="kw">as </span>u32);
+<span data-nosnippet>755</span>                }
+<span data-nosnippet>756</span>                <span class="kw">continue</span>;
+<span data-nosnippet>757</span>            }
+<span data-nosnippet>758</span>            <span class="kw">let </span>begin = left.vertices.len();
+<span data-nosnippet>759</span>            <span class="kw">let </span>start = left.edges.len();
+<span data-nosnippet>760</span>            <span class="kw">let </span><span class="kw-2">mut </span>root = u32::MAX;
+<span data-nosnippet>761</span>            <span class="kw">let </span><span class="kw-2">mut </span>max_time = <span class="number">0</span>;
+<span data-nosnippet>762</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>u <span class="kw">in </span>part {
+<span data-nosnippet>763</span>                <span class="kw">let </span>u = u <span class="kw">as </span>usize;
+<span data-nosnippet>764</span>                <span class="kw">let </span>orig = <span class="self">self</span>.vertices[u];
+<span data-nosnippet>765</span>                root = root.min(orig);
+<span data-nosnippet>766</span>                <span class="kw">for </span><span class="kw-2">&amp;</span>(v, t) <span class="kw">in </span><span class="self">self</span>.row(u) {
+<span data-nosnippet>767</span>                    <span class="kw">let </span>(to, local) = ids[v <span class="kw">as </span>usize];
+<span data-nosnippet>768</span>                    <span class="kw">if </span>to != c <span class="kw">as </span>u32 {
+<span data-nosnippet>769</span>                        <span class="kw">if </span>mid &lt; hi {
+<span data-nosnippet>770</span>                            right.edges.push((to, t));
+<span data-nosnippet>771</span>                        }
+<span data-nosnippet>772</span>                    } <span class="kw">else if </span>t &lt;= mid {
+<span data-nosnippet>773</span>                        left.edges.push((local - remap, t));
+<span data-nosnippet>774</span>                        max_time = max_time.max(t);
+<span data-nosnippet>775</span>                    }
+<span data-nosnippet>776</span>                }
+<span data-nosnippet>777</span>                left.vertices.push(orig);
+<span data-nosnippet>778</span>                left.offsets.push(left.edges.len() <span class="kw">as </span>u32);
+<span data-nosnippet>779</span>            }
+<span data-nosnippet>780</span>            <span class="kw">if </span>mid &lt; hi {
+<span data-nosnippet>781</span>                right.vertices.push(root);
+<span data-nosnippet>782</span>                right.offsets.push(right.edges.len() <span class="kw">as </span>u32);
+<span data-nosnippet>783</span>            }
+<span data-nosnippet>784</span>            <span class="comment">// In a directed cycle the last edge merges all members at once.
+<span data-nosnippet>785</span>            </span><span class="kw">if </span>max_time == lo || left.edges.len() - start == part.len() {
+<span data-nosnippet>786</span>                <span class="kw">for </span><span class="kw-2">&amp;</span>v <span class="kw">in </span><span class="kw-2">&amp;</span>left.vertices[begin..] {
+<span data-nosnippet>787</span>                    <span class="kw">if </span>v != root {
+<span data-nosnippet>788</span>                        events.push((max_time <span class="kw">as </span>usize, root <span class="kw">as </span>usize, v <span class="kw">as </span>usize));
+<span data-nosnippet>789</span>                    }
+<span data-nosnippet>790</span>                }
+<span data-nosnippet>791</span>                remap += part.len() <span class="kw">as </span>u32;
+<span data-nosnippet>792</span>                left.vertices.truncate(begin);
+<span data-nosnippet>793</span>                left.offsets.truncate(begin + <span class="number">1</span>);
+<span data-nosnippet>794</span>                left.edges.truncate(start);
+<span data-nosnippet>795</span>            } <span class="kw">else </span>{
+<span data-nosnippet>796</span>                last = last.max(max_time);
+<span data-nosnippet>797</span>            }
+<span data-nosnippet>798</span>        }
+<span data-nosnippet>799</span>        drop(<span class="self">self</span>);
+<span data-nosnippet>800</span>        drop(ids);
+<span data-nosnippet>801</span>        drop(parts);
+<span data-nosnippet>802</span>        <span class="kw">if </span>!left.edges.is_empty() {
+<span data-nosnippet>803</span>            left.split(lo, last, <span class="bool-val">false</span>, events);
+<span data-nosnippet>804</span>        }
+<span data-nosnippet>805</span>        <span class="kw">if </span>!right.edges.is_empty() {
+<span data-nosnippet>806</span>            right.split(mid + <span class="number">1</span>, hi, <span class="bool-val">false</span>, events);
+<span data-nosnippet>807</span>        }
+<span data-nosnippet>808</span>    }</code></pre></div></div></div></section></div></main></body></html>

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["Decomposition","UndirectedComponents"]};
+window.SIDEBAR_ITEMS = {"struct":["Chain","Decomposition","UndirectedComponents"]};

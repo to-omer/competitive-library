@@ -76,56 +76,77 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">keep_rest</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>graph::<wbr>strongly_<wbr>connected_<wbr>component</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">graph</a>::<wbr><a href="index.html">strongly_connected_component</a></div><h1>Function <span class="fn">keep_<wbr>rest</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/graph/strongly_connected_component.rs.html#282-295">Source</a> </span></div><pre class="rust item-decl"><code>fn keep_rest(counts: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>], saturated: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>, has_out: &amp;mut [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>])</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Keeps in <code>has_out</code> only the vertices left by Kahn’s algorithm.</p>
-</div></details><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[41,41],&#34;../../../src/competitive/graph/strongly_connected_component.rs.html#56&#34;,&#34;line 56&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/strongly_connected_component.rs (<a href="../../../src/competitive/graph/strongly_connected_component.rs.html#56">line 56</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>15</span>    <span class="kw">pub fn </span>from_edges(n: usize, edges: <span class="kw">impl </span>Iterator&lt;Item = (usize, usize)&gt;) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>16</span>        <span class="comment">// Vertices without outgoing edges are never queued and come last. The slack takes
-<span data-nosnippet>17</span>        // the writes past the queued vertices.
-<span data-nosnippet>18</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>vertices = <span class="macro">vec!</span>[<span class="number">0u32</span>; n + <span class="number">8</span>];
-<span data-nosnippet>19</span>        <span class="kw">let </span><span class="kw-2">mut </span>m = <span class="number">0</span>;
-<span data-nosnippet>20</span>        <span class="kw">let </span><span class="kw-2">mut </span>counts = <span class="macro">vec!</span>[<span class="number">0u8</span>; n];
-<span data-nosnippet>21</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>rows, overflow) = link_edges(
-<span data-nosnippet>22</span>            n,
-<span data-nosnippet>23</span>            edges.inspect(|<span class="kw-2">&amp;</span>(<span class="kw">_</span>, v)| {
-<span data-nosnippet>24</span>                counts[v] = counts[v].saturating_add(<span class="number">1</span>);
-<span data-nosnippet>25</span>                m += <span class="number">1</span>;
-<span data-nosnippet>26</span>            }),
-<span data-nosnippet>27</span>        );
-<span data-nosnippet>28</span>        <span class="comment">// Byte in-degrees. Unless one is large, Kahn's algorithm keeps the in-degree minus
-<span data-nosnippet>29</span>        // one, so the decrement that empties a count borrows. Otherwise counts saturate at
-<span data-nosnippet>30</span>        // 255, which marks a vertex that is never queued.
-<span data-nosnippet>31</span>        </span><span class="kw">let </span>saturated = counts.iter().fold(<span class="number">0</span>, |x, <span class="kw-2">&amp;</span>c| x.max(c)) &gt; <span class="number">253</span>;
-<span data-nosnippet>32</span>        <span class="kw">let </span><span class="kw-2">mut </span>has_out = <span class="macro">vec!</span>[<span class="number">0u64</span>; n.div_ceil(<span class="number">64</span>)];
-<span data-nosnippet>33</span>        <span class="kw">let </span><span class="kw-2">mut </span>tail = <span class="kw">if </span>saturated {
-<span data-nosnippet>34</span>            scan::&lt;<span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;</span>rows, <span class="kw-2">&amp;mut </span>counts, <span class="kw-2">&amp;mut </span>has_out, <span class="kw-2">&amp;mut </span>vertices)
-<span data-nosnippet>35</span>        } <span class="kw">else </span>{
-<span data-nosnippet>36</span>            scan::&lt;<span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;</span>rows, <span class="kw-2">&amp;mut </span>counts, <span class="kw-2">&amp;mut </span>has_out, <span class="kw-2">&amp;mut </span>vertices)
-<span data-nosnippet>37</span>        };
-<span data-nosnippet>38</span>        <span class="kw">let </span>sink_pos: usize = has_out.iter().map(|w| w.count_ones() <span class="kw">as </span>usize).sum();
-<span data-nosnippet>39</span>        <span class="kw">if </span>tail == <span class="number">0 </span>&amp;&amp; sink_pos == n &amp;&amp; m == n {
-<span data-nosnippet>40</span>            <span class="kw">return </span>decompose_permutation(rows);
-<span data-nosnippet>41</span>        }
-<span data-nosnippet>42</span>        tail = <span class="kw">if </span>saturated {
-<span data-nosnippet>43</span>            kahn::&lt;<span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;</span>rows, <span class="kw-2">&amp;</span>overflow, <span class="kw-2">&amp;mut </span>counts, <span class="kw-2">&amp;mut </span>vertices, tail, sink_pos)
-<span data-nosnippet>44</span>        } <span class="kw">else </span>{
-<span data-nosnippet>45</span>            kahn::&lt;<span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;</span>rows, <span class="kw-2">&amp;</span>overflow, <span class="kw-2">&amp;mut </span>counts, <span class="kw-2">&amp;mut </span>vertices, tail, sink_pos)
-<span data-nosnippet>46</span>        };
-<span data-nosnippet>47</span>        write_sinks(<span class="kw-2">&amp;</span>has_out, n, <span class="kw-2">&amp;mut </span>vertices[sink_pos..]);
-<span data-nosnippet>48</span>        vertices.truncate(n);
-<span data-nosnippet>49</span>        <span class="kw">let </span><span class="kw-2">mut </span>starts = Vec::new();
-<span data-nosnippet>50</span>        <span class="kw">if </span>tail &lt; sink_pos {
-<span data-nosnippet>51</span>            <span class="kw">if </span>saturated {
-<span data-nosnippet>52</span>                <span class="kw">for </span><span class="kw-2">&amp;</span>v <span class="kw">in </span><span class="kw-2">&amp;</span>vertices[..tail] {
-<span data-nosnippet>53</span>                    counts[v <span class="kw">as </span>usize] = <span class="number">0</span>;
-<span data-nosnippet>54</span>                }
-<span data-nosnippet>55</span>            }
-<span data-nosnippet>56</span>            <span class="highlight focus">keep_rest</span>(<span class="kw-2">&amp;</span>counts, saturated, <span class="kw-2">&amp;mut </span>has_out);
-<span data-nosnippet>57</span>            <span class="kw">let </span>roots = (<span class="number">0</span>..)
-<span data-nosnippet>58</span>                .zip(<span class="kw-2">&amp;</span>has_out)
-<span data-nosnippet>59</span>                .flat_map(|(w, <span class="kw-2">&amp;</span>word)| bits(w * <span class="number">64</span>, word));
-<span data-nosnippet>60</span>            <span class="kw">let </span>out = <span class="kw-2">&amp;mut </span>vertices[tail..sink_pos];
-<span data-nosnippet>61</span>            decompose(<span class="kw-2">&amp;mut </span>rows, <span class="kw-2">&amp;</span>overflow, roots, out, tail, <span class="kw-2">&amp;mut </span>starts);
-<span data-nosnippet>62</span>            starts.reverse();
-<span data-nosnippet>63</span>        }
-<span data-nosnippet>64</span>        starts.push(sink_pos <span class="kw">as </span>u32);
-<span data-nosnippet>65</span>        <span class="self">Self </span>{ vertices, starts }
-<span data-nosnippet>66</span>    }</code></pre></div></div></div></section></div></main></body></html>
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">keep_rest</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>graph::<wbr>strongly_<wbr>connected_<wbr>component</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">graph</a>::<wbr><a href="index.html">strongly_connected_component</a></div><h1>Function <span class="fn">keep_<wbr>rest</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/graph/strongly_connected_component.rs.html#308-321">Source</a> </span></div><pre class="rust item-decl"><code>fn keep_rest(counts: &amp;[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>], saturated: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>, has_out: &amp;mut [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>])</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Keeps in <code>has_out</code> only the vertices left by Kahn’s algorithm.</p>
+</div></details><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[62,62],&#34;../../../src/competitive/graph/strongly_connected_component.rs.html#112&#34;,&#34;line 112&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/strongly_connected_component.rs (<a href="../../../src/competitive/graph/strongly_connected_component.rs.html#112">line 112</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>50</span>    <span class="kw">pub fn </span>strongly_connected_components(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; StronglyConnectedComponent {
+<span data-nosnippet>51</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>52</span>        <span class="kw">let </span>m = <span class="self">self</span>.edges_size();
+<span data-nosnippet>53</span>        <span class="kw">let </span>threshold = <span class="kw">if </span>n &lt;= <span class="number">128 </span>{ <span class="number">2 </span>* n } <span class="kw">else </span>{ <span class="number">4 </span>* n };
+<span data-nosnippet>54</span>        <span class="kw">if </span>n &lt; <span class="number">64 </span>|| m &gt;= threshold {
+<span data-nosnippet>55</span>            <span class="kw">return </span><span class="self">self</span>.tarjan();
+<span data-nosnippet>56</span>        }
+<span data-nosnippet>57</span>        <span class="kw">let </span><span class="kw-2">mut </span>rows = <span class="macro">vec!</span>[<span class="number">0u64</span>; n];
+<span data-nosnippet>58</span>        <span class="kw">let </span><span class="kw-2">mut </span>counts = <span class="macro">vec!</span>[<span class="number">0u8</span>; n];
+<span data-nosnippet>59</span>        <span class="kw">let </span><span class="kw-2">mut </span>overflow = Vec::with_capacity(m);
+<span data-nosnippet>60</span>        <span class="kw">let </span><span class="kw-2">mut </span>spills = <span class="number">0</span>;
+<span data-nosnippet>61</span>        <span class="comment">// One-based targets. The upper half holds the second target or a link above n.
+<span data-nosnippet>62</span>        </span><span class="kw">let </span>ahead = <span class="kw">if </span>n &lt; <span class="number">32_768 </span>{
+<span data-nosnippet>63</span>            <span class="kw-2">&amp;</span>[][..]
+<span data-nosnippet>64</span>        } <span class="kw">else </span>{
+<span data-nosnippet>65</span>            <span class="self">self</span>.edges().as_slice()
+<span data-nosnippet>66</span>        };
+<span data-nosnippet>67</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>(u, v)) <span class="kw">in </span><span class="self">self</span>.edges().enumerate() {
+<span data-nosnippet>68</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>(a, b)) = ahead.get(i + <span class="number">32</span>) {
+<span data-nosnippet>69</span>                prefetch_block(<span class="kw-2">&amp;</span>rows[a]);
+<span data-nosnippet>70</span>                prefetch_block(<span class="kw-2">&amp;</span>counts[b]);
+<span data-nosnippet>71</span>            }
+<span data-nosnippet>72</span>            counts[v] = counts[v].saturating_add(<span class="number">1</span>);
+<span data-nosnippet>73</span>            <span class="kw">let </span>row = rows[u];
+<span data-nosnippet>74</span>            overflow.spare_capacity_mut()[spills].write(row);
+<span data-nosnippet>75</span>            <span class="kw">let </span>spill = row &gt;&gt; <span class="number">32 </span>!= <span class="number">0</span>;
+<span data-nosnippet>76</span>            <span class="kw">let </span>rest = <span class="kw">if </span>spill { (n + <span class="number">1 </span>+ spills) <span class="kw">as </span>u64 } <span class="kw">else </span>{ row };
+<span data-nosnippet>77</span>            spills += usize::from(spill);
+<span data-nosnippet>78</span>            rows[u] = (v <span class="kw">as </span>u64 + <span class="number">1</span>) | rest &lt;&lt; <span class="number">32</span>;
+<span data-nosnippet>79</span>        }
+<span data-nosnippet>80</span>        <span class="comment">// SAFETY: each increment follows a write at the old length.
+<span data-nosnippet>81</span>        </span><span class="kw">unsafe </span>{ overflow.set_len(spills) };
+<span data-nosnippet>82</span>        <span class="comment">// The slack takes the writes past the queued vertices.
+<span data-nosnippet>83</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>vertices = <span class="macro">vec!</span>[<span class="number">0u32</span>; n + <span class="number">8</span>];
+<span data-nosnippet>84</span>        <span class="comment">// Byte in-degrees. Unless one is large, Kahn's algorithm keeps the in-degree minus
+<span data-nosnippet>85</span>        // one, so the decrement that empties a count borrows. Otherwise counts saturate at
+<span data-nosnippet>86</span>        // 255, which marks a vertex that is never queued.
+<span data-nosnippet>87</span>        </span><span class="kw">let </span>saturated = counts.iter().fold(<span class="number">0</span>, |x, <span class="kw-2">&amp;</span>c| x.max(c)) &gt; <span class="number">253</span>;
+<span data-nosnippet>88</span>        <span class="kw">let </span><span class="kw-2">mut </span>has_out = <span class="macro">vec!</span>[<span class="number">0u64</span>; n.div_ceil(<span class="number">64</span>)];
+<span data-nosnippet>89</span>        <span class="kw">let </span><span class="kw-2">mut </span>tail = <span class="kw">if </span>saturated {
+<span data-nosnippet>90</span>            scan::&lt;<span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;</span>rows, <span class="kw-2">&amp;mut </span>counts, <span class="kw-2">&amp;mut </span>has_out, <span class="kw-2">&amp;mut </span>vertices)
+<span data-nosnippet>91</span>        } <span class="kw">else </span>{
+<span data-nosnippet>92</span>            scan::&lt;<span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;</span>rows, <span class="kw-2">&amp;mut </span>counts, <span class="kw-2">&amp;mut </span>has_out, <span class="kw-2">&amp;mut </span>vertices)
+<span data-nosnippet>93</span>        };
+<span data-nosnippet>94</span>        <span class="kw">let </span>sink_pos: usize = has_out.iter().map(|w| w.count_ones() <span class="kw">as </span>usize).sum();
+<span data-nosnippet>95</span>        <span class="kw">if </span>tail == <span class="number">0 </span>&amp;&amp; sink_pos == n &amp;&amp; m == n {
+<span data-nosnippet>96</span>            <span class="kw">return </span>decompose_permutation(rows);
+<span data-nosnippet>97</span>        }
+<span data-nosnippet>98</span>        tail = <span class="kw">if </span>saturated {
+<span data-nosnippet>99</span>            kahn::&lt;<span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;</span>rows, <span class="kw-2">&amp;</span>overflow, <span class="kw-2">&amp;mut </span>counts, <span class="kw-2">&amp;mut </span>vertices, tail, sink_pos)
+<span data-nosnippet>100</span>        } <span class="kw">else </span>{
+<span data-nosnippet>101</span>            kahn::&lt;<span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;</span>rows, <span class="kw-2">&amp;</span>overflow, <span class="kw-2">&amp;mut </span>counts, <span class="kw-2">&amp;mut </span>vertices, tail, sink_pos)
+<span data-nosnippet>102</span>        };
+<span data-nosnippet>103</span>        write_sinks(<span class="kw-2">&amp;</span>has_out, n, <span class="kw-2">&amp;mut </span>vertices[sink_pos..]);
+<span data-nosnippet>104</span>        vertices.truncate(n);
+<span data-nosnippet>105</span>        <span class="kw">let </span><span class="kw-2">mut </span>starts = Vec::new();
+<span data-nosnippet>106</span>        <span class="kw">if </span>tail &lt; sink_pos {
+<span data-nosnippet>107</span>            <span class="kw">if </span>saturated {
+<span data-nosnippet>108</span>                <span class="kw">for </span><span class="kw-2">&amp;</span>v <span class="kw">in </span><span class="kw-2">&amp;</span>vertices[..tail] {
+<span data-nosnippet>109</span>                    counts[v <span class="kw">as </span>usize] = <span class="number">0</span>;
+<span data-nosnippet>110</span>                }
+<span data-nosnippet>111</span>            }
+<span data-nosnippet>112</span>            <span class="highlight focus">keep_rest</span>(<span class="kw-2">&amp;</span>counts, saturated, <span class="kw-2">&amp;mut </span>has_out);
+<span data-nosnippet>113</span>            <span class="kw">let </span>roots = (<span class="number">0</span>..)
+<span data-nosnippet>114</span>                .zip(<span class="kw-2">&amp;</span>has_out)
+<span data-nosnippet>115</span>                .flat_map(|(w, <span class="kw-2">&amp;</span>word)| bits(w * <span class="number">64</span>, word));
+<span data-nosnippet>116</span>            <span class="kw">let </span>out = <span class="kw-2">&amp;mut </span>vertices[tail..sink_pos];
+<span data-nosnippet>117</span>            decompose(<span class="kw-2">&amp;mut </span>rows, <span class="kw-2">&amp;</span>overflow, roots, out, tail, <span class="kw-2">&amp;mut </span>starts);
+<span data-nosnippet>118</span>            starts.reverse();
+<span data-nosnippet>119</span>        }
+<span data-nosnippet>120</span>        starts.push(sink_pos <span class="kw">as </span>u32);
+<span data-nosnippet>121</span>        StronglyConnectedComponent { vertices, starts }
+<span data-nosnippet>122</span>    }</code></pre></div></div></div></section></div></main></body></html>

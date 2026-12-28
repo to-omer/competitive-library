@@ -191,7 +191,162 @@
 <span data-nosnippet>53</span>            }
 <span data-nosnippet>54</span>        }
 <span data-nosnippet>55</span>        <span class="bool-val">true
-<span data-nosnippet>56</span>    </span>}</code></pre></div></div></div></details></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-UndirectedDfs%3CA%3E" class="impl"><a class="src rightside" href="../../../src/competitive/graph/undirected_dfs.rs.html#46-75">Source</a><a href="#impl-UndirectedDfs%3CA%3E" class="anchor">§</a><h3 class="code-header">impl&lt;A&gt; <a class="struct" href="struct.UndirectedDfs.html" title="struct competitive::graph::undirected_dfs::UndirectedDfs">UndirectedDfs</a>&lt;A&gt;<div class="where">where
+<span data-nosnippet>56</span>    </span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/graph/st_numbering.rs.html#11&#34;,&#34;line 11&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/st_numbering.rs (<a href="../../../src/competitive/graph/st_numbering.rs.html#11">line 11</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>6</span>    <span class="kw">pub fn </span>st_numbering(<span class="kw-2">&amp;</span><span class="self">self</span>, s: usize, t: usize) -&gt; <span class="prelude-ty">Option</span>&lt;Vec&lt;u32&gt;&gt; {
+<span data-nosnippet>7</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>8</span>        <span class="kw">if </span>s == t {
+<span data-nosnippet>9</span>            <span class="kw">return </span>(n == <span class="number">1</span>).then(|| <span class="macro">vec!</span>[<span class="number">0</span>]);
+<span data-nosnippet>10</span>        }
+<span data-nosnippet>11</span>        <span class="kw">let </span><span class="kw-2">mut </span>dfs = <span class="highlight focus">UndirectedDfs::new</span>(n, <span class="self">self</span>.edges().copied());
+<span data-nosnippet>12</span>        <span class="kw">let </span><span class="kw-2">mut </span>tree = Vec::with_capacity(n + <span class="number">1</span>);
+<span data-nosnippet>13</span>        <span class="kw">let </span><span class="kw-2">mut </span>stack = Vec::with_capacity(n);
+<span data-nosnippet>14</span>        <span class="comment">// Start with a virtual edge st. Any real edge to s is a back edge.
+<span data-nosnippet>15</span>        </span>dfs.rows[s + <span class="number">1</span>].<span class="number">1 </span>= <span class="number">1</span>;
+<span data-nosnippet>16</span>        <span class="kw">let </span><span class="kw-2">mut </span>row = dfs.visit(t <span class="kw">as </span>u32 + <span class="number">1</span>, <span class="number">0</span>, <span class="number">2</span>).ok()<span class="question-mark">?</span>;
+<span data-nosnippet>17</span>        tree.extend([(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>), (s <span class="kw">as </span>u32, <span class="number">0</span>, <span class="number">0</span>), (t <span class="kw">as </span>u32, <span class="number">1</span>, <span class="number">0</span>)]);
+<span data-nosnippet>18</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>u, <span class="kw-2">mut </span>low) = (<span class="number">2u32</span>, <span class="number">2u32</span>);
+<span data-nosnippet>19</span>        <span class="kw">loop </span>{
+<span data-nosnippet>20</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(v) = dfs.next(<span class="kw-2">&amp;mut </span>row) {
+<span data-nosnippet>21</span>                <span class="kw">let </span>id = tree.len() <span class="kw">as </span>u32;
+<span data-nosnippet>22</span>                <span class="kw">match </span>dfs.visit(v, tree[u <span class="kw">as </span>usize].<span class="number">0 </span>+ <span class="number">1</span>, id) {
+<span data-nosnippet>23</span>                    <span class="prelude-val">Ok</span>(child) =&gt; {
+<span data-nosnippet>24</span>                        stack.push((row, low));
+<span data-nosnippet>25</span>                        tree.push((v - <span class="number">1</span>, u, <span class="number">0</span>));
+<span data-nosnippet>26</span>                        (row, u, low) = (child, id, id);
+<span data-nosnippet>27</span>                    }
+<span data-nosnippet>28</span>                    <span class="prelude-val">Err</span>(order) =&gt; low = low.min(order),
+<span data-nosnippet>29</span>                }
+<span data-nosnippet>30</span>            } <span class="kw">else </span>{
+<span data-nosnippet>31</span>                <span class="kw">let </span>(<span class="kw">_</span>, parent, back) = <span class="kw-2">&amp;mut </span>tree[u <span class="kw">as </span>usize];
+<span data-nosnippet>32</span>                <span class="kw-2">*</span>back = low;
+<span data-nosnippet>33</span>                <span class="kw">let </span><span class="prelude-val">Some</span>((rest, prev)) = stack.pop() <span class="kw">else </span>{
+<span data-nosnippet>34</span>                    <span class="kw">break</span>;
+<span data-nosnippet>35</span>                };
+<span data-nosnippet>36</span>                <span class="kw">if </span>low &gt;= <span class="kw-2">*</span>parent {
+<span data-nosnippet>37</span>                    <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>38</span>                }
+<span data-nosnippet>39</span>                (row, u, low) = (rest, <span class="kw-2">*</span>parent, prev.min(low));
+<span data-nosnippet>40</span>            }
+<span data-nosnippet>41</span>        }
+<span data-nosnippet>42</span>        <span class="kw">if </span>low != <span class="number">1 </span>|| tree.len() != n + <span class="number">1 </span>{
+<span data-nosnippet>43</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>44</span>        }
+<span data-nosnippet>45</span>        <span class="kw">let </span><span class="kw-2">mut </span>links = <span class="macro">vec!</span>[[<span class="number">0u32</span>; <span class="number">2</span>]; n + <span class="number">1</span>];
+<span data-nosnippet>46</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = <span class="macro">vec!</span>[<span class="bool-val">false</span>; n + <span class="number">1</span>];
+<span data-nosnippet>47</span>        links[<span class="number">1</span>][<span class="number">1</span>] = <span class="number">2</span>;
+<span data-nosnippet>48</span>        links[<span class="number">2</span>][<span class="number">0</span>] = <span class="number">1</span>;
+<span data-nosnippet>49</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>(<span class="kw">_</span>, parent, back)) <span class="kw">in </span>tree.iter().enumerate().skip(<span class="number">3</span>) {
+<span data-nosnippet>50</span>            <span class="comment">// Insert on the side of the parent containing the low point.
+<span data-nosnippet>51</span>            </span><span class="kw">let </span>side = usize::from(right[back <span class="kw">as </span>usize]);
+<span data-nosnippet>52</span>            <span class="kw">let </span>other = std::mem::replace(<span class="kw-2">&amp;mut </span>links[parent <span class="kw">as </span>usize][side], i <span class="kw">as </span>u32);
+<span data-nosnippet>53</span>            links[other <span class="kw">as </span>usize][<span class="number">1 </span>- side] = i <span class="kw">as </span>u32;
+<span data-nosnippet>54</span>            links[i][side] = other;
+<span data-nosnippet>55</span>            links[i][<span class="number">1 </span>- side] = parent;
+<span data-nosnippet>56</span>            right[parent <span class="kw">as </span>usize] = side == <span class="number">0</span>;
+<span data-nosnippet>57</span>        }
+<span data-nosnippet>58</span>        <span class="kw">let </span><span class="kw-2">mut </span>ranks = <span class="macro">vec!</span>[<span class="number">0</span>; n];
+<span data-nosnippet>59</span>        <span class="kw">let </span><span class="kw-2">mut </span>v = <span class="number">1</span>;
+<span data-nosnippet>60</span>        <span class="kw">for </span>rank <span class="kw">in </span><span class="number">0</span>..n <span class="kw">as </span>u32 {
+<span data-nosnippet>61</span>            ranks[tree[v].<span class="number">0 </span><span class="kw">as </span>usize] = rank;
+<span data-nosnippet>62</span>            v = links[v][<span class="number">1</span>] <span class="kw">as </span>usize;
+<span data-nosnippet>63</span>        }
+<span data-nosnippet>64</span>        <span class="prelude-val">Some</span>(ranks)
+<span data-nosnippet>65</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/competitive/graph/biconnected_components.rs.html#37&#34;,&#34;line 37&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/biconnected_components.rs (<a href="../../../src/competitive/graph/biconnected_components.rs.html#37">line 37</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>35</span>    <span class="kw">pub fn </span>three_edge_connected_components(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; UndirectedComponents {
+<span data-nosnippet>36</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>37</span>        <span class="kw">let </span><span class="kw-2">mut </span>dfs = <span class="highlight focus">UndirectedDfs::new</span>(n, <span class="self">self</span>.edges().copied());
+<span data-nosnippet>38</span>        <span class="kw">let </span><span class="kw-2">mut </span>path = Vec::with_capacity(n);
+<span data-nosnippet>39</span>        <span class="kw">let </span><span class="kw-2">mut </span>nodes = Vec::with_capacity(n + <span class="number">1</span>);
+<span data-nosnippet>40</span>        nodes.push(Chain::default());
+<span data-nosnippet>41</span>        <span class="kw">let </span><span class="kw-2">mut </span>next: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n <span class="kw">as </span>u32).collect();
+<span data-nosnippet>42</span>        <span class="kw">for </span>root <span class="kw">in </span><span class="number">1</span>..=n <span class="kw">as </span>u32 {
+<span data-nosnippet>43</span>            <span class="kw">let </span><span class="kw-2">mut </span>id = nodes.len() <span class="kw">as </span>u32;
+<span data-nosnippet>44</span>            <span class="kw">let </span><span class="prelude-val">Ok</span>(<span class="kw-2">mut </span>row) = dfs.visit(root, <span class="number">0</span>, id) <span class="kw">else </span>{
+<span data-nosnippet>45</span>                <span class="kw">continue</span>;
+<span data-nosnippet>46</span>            };
+<span data-nosnippet>47</span>            <span class="kw">let </span><span class="kw-2">mut </span>u = root;
+<span data-nosnippet>48</span>            <span class="kw">let </span><span class="kw-2">mut </span>node = Chain::default();
+<span data-nosnippet>49</span>            nodes.push(node);
+<span data-nosnippet>50</span>            <span class="kw">loop </span>{
+<span data-nosnippet>51</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>(v) = dfs.next(<span class="kw-2">&amp;mut </span>row) {
+<span data-nosnippet>52</span>                    <span class="kw">let </span>number = nodes.len() <span class="kw">as </span>u32;
+<span data-nosnippet>53</span>                    <span class="kw">match </span>dfs.visit(v, u, number) {
+<span data-nosnippet>54</span>                        <span class="prelude-val">Ok</span>(child) =&gt; {
+<span data-nosnippet>55</span>                            nodes[id <span class="kw">as </span>usize] = node;
+<span data-nosnippet>56</span>                            path.push((id, u, row));
+<span data-nosnippet>57</span>                            (id, u, row) = (number, v, child);
+<span data-nosnippet>58</span>                            node = Chain::default();
+<span data-nosnippet>59</span>                            nodes.push(node);
+<span data-nosnippet>60</span>                        }
+<span data-nosnippet>61</span>                        <span class="prelude-val">Err</span>(w) <span class="kw">if </span>w &lt; id =&gt; {
+<span data-nosnippet>62</span>                            node.degree += <span class="number">1</span>;
+<span data-nosnippet>63</span>                            node.low = node.low.min(w);
+<span data-nosnippet>64</span>                        }
+<span data-nosnippet>65</span>                        <span class="prelude-val">Err</span>(w) <span class="kw">if </span>w &gt; id =&gt; {
+<span data-nosnippet>66</span>                            node.degree -= <span class="number">1</span>;
+<span data-nosnippet>67</span>                            <span class="comment">// The back edge closes the part of the chain containing w.
+<span data-nosnippet>68</span>                            </span><span class="kw">while </span>node.head != <span class="number">0
+<span data-nosnippet>69</span>                                </span>&amp;&amp; node.head &lt;= w
+<span data-nosnippet>70</span>                                &amp;&amp; w &lt; nodes[node.head <span class="kw">as </span>usize].end
+<span data-nosnippet>71</span>                            {
+<span data-nosnippet>72</span>                                <span class="kw">let </span>part = nodes[node.head <span class="kw">as </span>usize];
+<span data-nosnippet>73</span>                                node.degree += part.degree;
+<span data-nosnippet>74</span>                                next.swap(u <span class="kw">as </span>usize - <span class="number">1</span>, part.vertex <span class="kw">as </span>usize);
+<span data-nosnippet>75</span>                                node.head = part.head;
+<span data-nosnippet>76</span>                            }
+<span data-nosnippet>77</span>                        }
+<span data-nosnippet>78</span>                        <span class="kw">_ </span>=&gt; {}
+<span data-nosnippet>79</span>                    }
+<span data-nosnippet>80</span>                } <span class="kw">else </span>{
+<span data-nosnippet>81</span>                    <span class="kw">let </span><span class="prelude-val">Some</span>((parent, p, rest)) = path.pop() <span class="kw">else </span>{
+<span data-nosnippet>82</span>                        <span class="kw">break</span>;
+<span data-nosnippet>83</span>                    };
+<span data-nosnippet>84</span>                    <span class="kw">let </span><span class="kw-2">mut </span>prev = nodes[parent <span class="kw">as </span>usize];
+<span data-nosnippet>85</span>                    <span class="kw">if </span>node.head == <span class="number">0 </span>&amp;&amp; node.degree &lt;= <span class="number">1 </span>{
+<span data-nosnippet>86</span>                        prev.degree += node.degree;
+<span data-nosnippet>87</span>                        prev.low = prev.low.min(node.low);
+<span data-nosnippet>88</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>89</span>                        <span class="kw">let </span><span class="kw-2">mut </span>head = <span class="kw">if </span>node.degree == <span class="number">0 </span>{
+<span data-nosnippet>90</span>                            node.head
+<span data-nosnippet>91</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>92</span>                            node.end = nodes.len() <span class="kw">as </span>u32;
+<span data-nosnippet>93</span>                            node.vertex = u - <span class="number">1</span>;
+<span data-nosnippet>94</span>                            nodes[id <span class="kw">as </span>usize] = node;
+<span data-nosnippet>95</span>                            id
+<span data-nosnippet>96</span>                        };
+<span data-nosnippet>97</span>                        <span class="comment">// Keep the chain reaching highest. The other one joins the parent.
+<span data-nosnippet>98</span>                        </span><span class="kw">if </span>nodes[head <span class="kw">as </span>usize].low &lt; prev.low {
+<span data-nosnippet>99</span>                            prev.low = nodes[head <span class="kw">as </span>usize].low;
+<span data-nosnippet>100</span>                            std::mem::swap(<span class="kw-2">&amp;mut </span>prev.head, <span class="kw-2">&amp;mut </span>head);
+<span data-nosnippet>101</span>                        }
+<span data-nosnippet>102</span>                        <span class="kw">while </span>head != <span class="number">0 </span>{
+<span data-nosnippet>103</span>                            <span class="kw">let </span>part = nodes[head <span class="kw">as </span>usize];
+<span data-nosnippet>104</span>                            prev.degree += part.degree;
+<span data-nosnippet>105</span>                            next.swap(p <span class="kw">as </span>usize - <span class="number">1</span>, part.vertex <span class="kw">as </span>usize);
+<span data-nosnippet>106</span>                            head = part.head;
+<span data-nosnippet>107</span>                        }
+<span data-nosnippet>108</span>                    }
+<span data-nosnippet>109</span>                    (id, u, row, node) = (parent, p, rest, prev);
+<span data-nosnippet>110</span>                }
+<span data-nosnippet>111</span>            }
+<span data-nosnippet>112</span>        }
+<span data-nosnippet>113</span>        <span class="kw">let </span><span class="kw-2">mut </span>vertices = Vec::with_capacity(n);
+<span data-nosnippet>114</span>        <span class="kw">let </span><span class="kw-2">mut </span>starts = Vec::with_capacity(n + <span class="number">1</span>);
+<span data-nosnippet>115</span>        starts.push(<span class="number">0</span>);
+<span data-nosnippet>116</span>        <span class="kw">for </span>start <span class="kw">in </span><span class="number">0</span>..n <span class="kw">as </span>u32 {
+<span data-nosnippet>117</span>            <span class="kw">if </span>next[start <span class="kw">as </span>usize] == u32::MAX {
+<span data-nosnippet>118</span>                <span class="kw">continue</span>;
+<span data-nosnippet>119</span>            }
+<span data-nosnippet>120</span>            <span class="kw">let </span><span class="kw-2">mut </span>v = start;
+<span data-nosnippet>121</span>            <span class="kw">loop </span>{
+<span data-nosnippet>122</span>                vertices.push(v);
+<span data-nosnippet>123</span>                v = std::mem::replace(<span class="kw-2">&amp;mut </span>next[v <span class="kw">as </span>usize], u32::MAX);
+<span data-nosnippet>124</span>                <span class="kw">if </span>v == start {
+<span data-nosnippet>125</span>                    <span class="kw">break</span>;
+<span data-nosnippet>126</span>                }
+<span data-nosnippet>127</span>            }
+<span data-nosnippet>128</span>            starts.push(vertices.len() <span class="kw">as </span>u32);
+<span data-nosnippet>129</span>        }
+<span data-nosnippet>130</span>        UndirectedComponents { vertices, starts }
+<span data-nosnippet>131</span>    }</code></pre></div></div></div></details></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-UndirectedDfs%3CA%3E" class="impl"><a class="src rightside" href="../../../src/competitive/graph/undirected_dfs.rs.html#46-75">Source</a><a href="#impl-UndirectedDfs%3CA%3E" class="anchor">§</a><h3 class="code-header">impl&lt;A&gt; <a class="struct" href="struct.UndirectedDfs.html" title="struct competitive::graph::undirected_dfs::UndirectedDfs">UndirectedDfs</a>&lt;A&gt;<div class="where">where
     A: <a class="trait" href="trait.Adjacency.html" title="trait competitive::graph::undirected_dfs::Adjacency">Adjacency</a>,</div></h3></section></summary><div class="impl-items"><details class="toggle method-toggle" open><summary><section id="method.visit" class="method"><a class="src rightside" href="../../../src/competitive/graph/undirected_dfs.rs.html#51-61">Source</a><h4 class="code-header">pub fn <a href="#method.visit" class="fn">visit</a>(
     &amp;mut self,
     u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>,
@@ -330,7 +485,162 @@
 <span data-nosnippet>53</span>            }
 <span data-nosnippet>54</span>        }
 <span data-nosnippet>55</span>        <span class="bool-val">true
-<span data-nosnippet>56</span>    </span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.next" class="method"><a class="src rightside" href="../../../src/competitive/graph/undirected_dfs.rs.html#63-74">Source</a><h4 class="code-header">pub fn <a href="#method.next" class="fn">next</a>(&amp;self, neighbors: &amp;mut <a class="struct" href="struct.Neighbors.html" title="struct competitive::graph::undirected_dfs::Neighbors">Neighbors</a>&lt;A::<a class="associatedtype" href="trait.Adjacency.html#associatedtype.Cursor" title="type competitive::graph::undirected_dfs::Adjacency::Cursor">Cursor</a>&gt;) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/competitive/graph/low_link_dfs.rs.html#41&#34;,&#34;line 41&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/low_link_dfs.rs (<a href="../../../src/competitive/graph/low_link_dfs.rs.html#41">line 41</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>30</span>    <span class="kw">fn </span>search(<span class="kw-2">&amp;mut </span><span class="self">self</span>, n: usize, <span class="kw-2">mut </span>graph: UndirectedDfs&lt;<span class="kw">impl </span>Adjacency&gt;) {
+<span data-nosnippet>56</span>    </span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../src/competitive/graph/st_numbering.rs.html#16&#34;,&#34;line 16&#34;],[[16,16],&#34;../../../src/competitive/graph/st_numbering.rs.html#22&#34;,&#34;line 22&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/st_numbering.rs (<a href="../../../src/competitive/graph/st_numbering.rs.html#16">line 16</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>6</span>    <span class="kw">pub fn </span>st_numbering(<span class="kw-2">&amp;</span><span class="self">self</span>, s: usize, t: usize) -&gt; <span class="prelude-ty">Option</span>&lt;Vec&lt;u32&gt;&gt; {
+<span data-nosnippet>7</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>8</span>        <span class="kw">if </span>s == t {
+<span data-nosnippet>9</span>            <span class="kw">return </span>(n == <span class="number">1</span>).then(|| <span class="macro">vec!</span>[<span class="number">0</span>]);
+<span data-nosnippet>10</span>        }
+<span data-nosnippet>11</span>        <span class="kw">let </span><span class="kw-2">mut </span>dfs = UndirectedDfs::new(n, <span class="self">self</span>.edges().copied());
+<span data-nosnippet>12</span>        <span class="kw">let </span><span class="kw-2">mut </span>tree = Vec::with_capacity(n + <span class="number">1</span>);
+<span data-nosnippet>13</span>        <span class="kw">let </span><span class="kw-2">mut </span>stack = Vec::with_capacity(n);
+<span data-nosnippet>14</span>        <span class="comment">// Start with a virtual edge st. Any real edge to s is a back edge.
+<span data-nosnippet>15</span>        </span>dfs.rows[s + <span class="number">1</span>].<span class="number">1 </span>= <span class="number">1</span>;
+<span data-nosnippet>16</span>        <span class="kw">let </span><span class="kw-2">mut </span>row = dfs.<span class="highlight focus">visit</span>(t <span class="kw">as </span>u32 + <span class="number">1</span>, <span class="number">0</span>, <span class="number">2</span>).ok()<span class="question-mark">?</span>;
+<span data-nosnippet>17</span>        tree.extend([(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>), (s <span class="kw">as </span>u32, <span class="number">0</span>, <span class="number">0</span>), (t <span class="kw">as </span>u32, <span class="number">1</span>, <span class="number">0</span>)]);
+<span data-nosnippet>18</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>u, <span class="kw-2">mut </span>low) = (<span class="number">2u32</span>, <span class="number">2u32</span>);
+<span data-nosnippet>19</span>        <span class="kw">loop </span>{
+<span data-nosnippet>20</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(v) = dfs.next(<span class="kw-2">&amp;mut </span>row) {
+<span data-nosnippet>21</span>                <span class="kw">let </span>id = tree.len() <span class="kw">as </span>u32;
+<span data-nosnippet>22</span>                <span class="kw">match </span>dfs.<span class="highlight">visit</span>(v, tree[u <span class="kw">as </span>usize].<span class="number">0 </span>+ <span class="number">1</span>, id) {
+<span data-nosnippet>23</span>                    <span class="prelude-val">Ok</span>(child) =&gt; {
+<span data-nosnippet>24</span>                        stack.push((row, low));
+<span data-nosnippet>25</span>                        tree.push((v - <span class="number">1</span>, u, <span class="number">0</span>));
+<span data-nosnippet>26</span>                        (row, u, low) = (child, id, id);
+<span data-nosnippet>27</span>                    }
+<span data-nosnippet>28</span>                    <span class="prelude-val">Err</span>(order) =&gt; low = low.min(order),
+<span data-nosnippet>29</span>                }
+<span data-nosnippet>30</span>            } <span class="kw">else </span>{
+<span data-nosnippet>31</span>                <span class="kw">let </span>(<span class="kw">_</span>, parent, back) = <span class="kw-2">&amp;mut </span>tree[u <span class="kw">as </span>usize];
+<span data-nosnippet>32</span>                <span class="kw-2">*</span>back = low;
+<span data-nosnippet>33</span>                <span class="kw">let </span><span class="prelude-val">Some</span>((rest, prev)) = stack.pop() <span class="kw">else </span>{
+<span data-nosnippet>34</span>                    <span class="kw">break</span>;
+<span data-nosnippet>35</span>                };
+<span data-nosnippet>36</span>                <span class="kw">if </span>low &gt;= <span class="kw-2">*</span>parent {
+<span data-nosnippet>37</span>                    <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>38</span>                }
+<span data-nosnippet>39</span>                (row, u, low) = (rest, <span class="kw-2">*</span>parent, prev.min(low));
+<span data-nosnippet>40</span>            }
+<span data-nosnippet>41</span>        }
+<span data-nosnippet>42</span>        <span class="kw">if </span>low != <span class="number">1 </span>|| tree.len() != n + <span class="number">1 </span>{
+<span data-nosnippet>43</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>44</span>        }
+<span data-nosnippet>45</span>        <span class="kw">let </span><span class="kw-2">mut </span>links = <span class="macro">vec!</span>[[<span class="number">0u32</span>; <span class="number">2</span>]; n + <span class="number">1</span>];
+<span data-nosnippet>46</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = <span class="macro">vec!</span>[<span class="bool-val">false</span>; n + <span class="number">1</span>];
+<span data-nosnippet>47</span>        links[<span class="number">1</span>][<span class="number">1</span>] = <span class="number">2</span>;
+<span data-nosnippet>48</span>        links[<span class="number">2</span>][<span class="number">0</span>] = <span class="number">1</span>;
+<span data-nosnippet>49</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>(<span class="kw">_</span>, parent, back)) <span class="kw">in </span>tree.iter().enumerate().skip(<span class="number">3</span>) {
+<span data-nosnippet>50</span>            <span class="comment">// Insert on the side of the parent containing the low point.
+<span data-nosnippet>51</span>            </span><span class="kw">let </span>side = usize::from(right[back <span class="kw">as </span>usize]);
+<span data-nosnippet>52</span>            <span class="kw">let </span>other = std::mem::replace(<span class="kw-2">&amp;mut </span>links[parent <span class="kw">as </span>usize][side], i <span class="kw">as </span>u32);
+<span data-nosnippet>53</span>            links[other <span class="kw">as </span>usize][<span class="number">1 </span>- side] = i <span class="kw">as </span>u32;
+<span data-nosnippet>54</span>            links[i][side] = other;
+<span data-nosnippet>55</span>            links[i][<span class="number">1 </span>- side] = parent;
+<span data-nosnippet>56</span>            right[parent <span class="kw">as </span>usize] = side == <span class="number">0</span>;
+<span data-nosnippet>57</span>        }
+<span data-nosnippet>58</span>        <span class="kw">let </span><span class="kw-2">mut </span>ranks = <span class="macro">vec!</span>[<span class="number">0</span>; n];
+<span data-nosnippet>59</span>        <span class="kw">let </span><span class="kw-2">mut </span>v = <span class="number">1</span>;
+<span data-nosnippet>60</span>        <span class="kw">for </span>rank <span class="kw">in </span><span class="number">0</span>..n <span class="kw">as </span>u32 {
+<span data-nosnippet>61</span>            ranks[tree[v].<span class="number">0 </span><span class="kw">as </span>usize] = rank;
+<span data-nosnippet>62</span>            v = links[v][<span class="number">1</span>] <span class="kw">as </span>usize;
+<span data-nosnippet>63</span>        }
+<span data-nosnippet>64</span>        <span class="prelude-val">Some</span>(ranks)
+<span data-nosnippet>65</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/competitive/graph/biconnected_components.rs.html#44&#34;,&#34;line 44&#34;],[[18,18],&#34;../../../src/competitive/graph/biconnected_components.rs.html#53&#34;,&#34;line 53&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/biconnected_components.rs (<a href="../../../src/competitive/graph/biconnected_components.rs.html#44">line 44</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>35</span>    <span class="kw">pub fn </span>three_edge_connected_components(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; UndirectedComponents {
+<span data-nosnippet>36</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>37</span>        <span class="kw">let </span><span class="kw-2">mut </span>dfs = UndirectedDfs::new(n, <span class="self">self</span>.edges().copied());
+<span data-nosnippet>38</span>        <span class="kw">let </span><span class="kw-2">mut </span>path = Vec::with_capacity(n);
+<span data-nosnippet>39</span>        <span class="kw">let </span><span class="kw-2">mut </span>nodes = Vec::with_capacity(n + <span class="number">1</span>);
+<span data-nosnippet>40</span>        nodes.push(Chain::default());
+<span data-nosnippet>41</span>        <span class="kw">let </span><span class="kw-2">mut </span>next: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n <span class="kw">as </span>u32).collect();
+<span data-nosnippet>42</span>        <span class="kw">for </span>root <span class="kw">in </span><span class="number">1</span>..=n <span class="kw">as </span>u32 {
+<span data-nosnippet>43</span>            <span class="kw">let </span><span class="kw-2">mut </span>id = nodes.len() <span class="kw">as </span>u32;
+<span data-nosnippet>44</span>            <span class="kw">let </span><span class="prelude-val">Ok</span>(<span class="kw-2">mut </span>row) = dfs.<span class="highlight focus">visit</span>(root, <span class="number">0</span>, id) <span class="kw">else </span>{
+<span data-nosnippet>45</span>                <span class="kw">continue</span>;
+<span data-nosnippet>46</span>            };
+<span data-nosnippet>47</span>            <span class="kw">let </span><span class="kw-2">mut </span>u = root;
+<span data-nosnippet>48</span>            <span class="kw">let </span><span class="kw-2">mut </span>node = Chain::default();
+<span data-nosnippet>49</span>            nodes.push(node);
+<span data-nosnippet>50</span>            <span class="kw">loop </span>{
+<span data-nosnippet>51</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>(v) = dfs.next(<span class="kw-2">&amp;mut </span>row) {
+<span data-nosnippet>52</span>                    <span class="kw">let </span>number = nodes.len() <span class="kw">as </span>u32;
+<span data-nosnippet>53</span>                    <span class="kw">match </span>dfs.<span class="highlight">visit</span>(v, u, number) {
+<span data-nosnippet>54</span>                        <span class="prelude-val">Ok</span>(child) =&gt; {
+<span data-nosnippet>55</span>                            nodes[id <span class="kw">as </span>usize] = node;
+<span data-nosnippet>56</span>                            path.push((id, u, row));
+<span data-nosnippet>57</span>                            (id, u, row) = (number, v, child);
+<span data-nosnippet>58</span>                            node = Chain::default();
+<span data-nosnippet>59</span>                            nodes.push(node);
+<span data-nosnippet>60</span>                        }
+<span data-nosnippet>61</span>                        <span class="prelude-val">Err</span>(w) <span class="kw">if </span>w &lt; id =&gt; {
+<span data-nosnippet>62</span>                            node.degree += <span class="number">1</span>;
+<span data-nosnippet>63</span>                            node.low = node.low.min(w);
+<span data-nosnippet>64</span>                        }
+<span data-nosnippet>65</span>                        <span class="prelude-val">Err</span>(w) <span class="kw">if </span>w &gt; id =&gt; {
+<span data-nosnippet>66</span>                            node.degree -= <span class="number">1</span>;
+<span data-nosnippet>67</span>                            <span class="comment">// The back edge closes the part of the chain containing w.
+<span data-nosnippet>68</span>                            </span><span class="kw">while </span>node.head != <span class="number">0
+<span data-nosnippet>69</span>                                </span>&amp;&amp; node.head &lt;= w
+<span data-nosnippet>70</span>                                &amp;&amp; w &lt; nodes[node.head <span class="kw">as </span>usize].end
+<span data-nosnippet>71</span>                            {
+<span data-nosnippet>72</span>                                <span class="kw">let </span>part = nodes[node.head <span class="kw">as </span>usize];
+<span data-nosnippet>73</span>                                node.degree += part.degree;
+<span data-nosnippet>74</span>                                next.swap(u <span class="kw">as </span>usize - <span class="number">1</span>, part.vertex <span class="kw">as </span>usize);
+<span data-nosnippet>75</span>                                node.head = part.head;
+<span data-nosnippet>76</span>                            }
+<span data-nosnippet>77</span>                        }
+<span data-nosnippet>78</span>                        <span class="kw">_ </span>=&gt; {}
+<span data-nosnippet>79</span>                    }
+<span data-nosnippet>80</span>                } <span class="kw">else </span>{
+<span data-nosnippet>81</span>                    <span class="kw">let </span><span class="prelude-val">Some</span>((parent, p, rest)) = path.pop() <span class="kw">else </span>{
+<span data-nosnippet>82</span>                        <span class="kw">break</span>;
+<span data-nosnippet>83</span>                    };
+<span data-nosnippet>84</span>                    <span class="kw">let </span><span class="kw-2">mut </span>prev = nodes[parent <span class="kw">as </span>usize];
+<span data-nosnippet>85</span>                    <span class="kw">if </span>node.head == <span class="number">0 </span>&amp;&amp; node.degree &lt;= <span class="number">1 </span>{
+<span data-nosnippet>86</span>                        prev.degree += node.degree;
+<span data-nosnippet>87</span>                        prev.low = prev.low.min(node.low);
+<span data-nosnippet>88</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>89</span>                        <span class="kw">let </span><span class="kw-2">mut </span>head = <span class="kw">if </span>node.degree == <span class="number">0 </span>{
+<span data-nosnippet>90</span>                            node.head
+<span data-nosnippet>91</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>92</span>                            node.end = nodes.len() <span class="kw">as </span>u32;
+<span data-nosnippet>93</span>                            node.vertex = u - <span class="number">1</span>;
+<span data-nosnippet>94</span>                            nodes[id <span class="kw">as </span>usize] = node;
+<span data-nosnippet>95</span>                            id
+<span data-nosnippet>96</span>                        };
+<span data-nosnippet>97</span>                        <span class="comment">// Keep the chain reaching highest. The other one joins the parent.
+<span data-nosnippet>98</span>                        </span><span class="kw">if </span>nodes[head <span class="kw">as </span>usize].low &lt; prev.low {
+<span data-nosnippet>99</span>                            prev.low = nodes[head <span class="kw">as </span>usize].low;
+<span data-nosnippet>100</span>                            std::mem::swap(<span class="kw-2">&amp;mut </span>prev.head, <span class="kw-2">&amp;mut </span>head);
+<span data-nosnippet>101</span>                        }
+<span data-nosnippet>102</span>                        <span class="kw">while </span>head != <span class="number">0 </span>{
+<span data-nosnippet>103</span>                            <span class="kw">let </span>part = nodes[head <span class="kw">as </span>usize];
+<span data-nosnippet>104</span>                            prev.degree += part.degree;
+<span data-nosnippet>105</span>                            next.swap(p <span class="kw">as </span>usize - <span class="number">1</span>, part.vertex <span class="kw">as </span>usize);
+<span data-nosnippet>106</span>                            head = part.head;
+<span data-nosnippet>107</span>                        }
+<span data-nosnippet>108</span>                    }
+<span data-nosnippet>109</span>                    (id, u, row, node) = (parent, p, rest, prev);
+<span data-nosnippet>110</span>                }
+<span data-nosnippet>111</span>            }
+<span data-nosnippet>112</span>        }
+<span data-nosnippet>113</span>        <span class="kw">let </span><span class="kw-2">mut </span>vertices = Vec::with_capacity(n);
+<span data-nosnippet>114</span>        <span class="kw">let </span><span class="kw-2">mut </span>starts = Vec::with_capacity(n + <span class="number">1</span>);
+<span data-nosnippet>115</span>        starts.push(<span class="number">0</span>);
+<span data-nosnippet>116</span>        <span class="kw">for </span>start <span class="kw">in </span><span class="number">0</span>..n <span class="kw">as </span>u32 {
+<span data-nosnippet>117</span>            <span class="kw">if </span>next[start <span class="kw">as </span>usize] == u32::MAX {
+<span data-nosnippet>118</span>                <span class="kw">continue</span>;
+<span data-nosnippet>119</span>            }
+<span data-nosnippet>120</span>            <span class="kw">let </span><span class="kw-2">mut </span>v = start;
+<span data-nosnippet>121</span>            <span class="kw">loop </span>{
+<span data-nosnippet>122</span>                vertices.push(v);
+<span data-nosnippet>123</span>                v = std::mem::replace(<span class="kw-2">&amp;mut </span>next[v <span class="kw">as </span>usize], u32::MAX);
+<span data-nosnippet>124</span>                <span class="kw">if </span>v == start {
+<span data-nosnippet>125</span>                    <span class="kw">break</span>;
+<span data-nosnippet>126</span>                }
+<span data-nosnippet>127</span>            }
+<span data-nosnippet>128</span>            starts.push(vertices.len() <span class="kw">as </span>u32);
+<span data-nosnippet>129</span>        }
+<span data-nosnippet>130</span>        UndirectedComponents { vertices, starts }
+<span data-nosnippet>131</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.next" class="method"><a class="src rightside" href="../../../src/competitive/graph/undirected_dfs.rs.html#63-74">Source</a><h4 class="code-header">pub fn <a href="#method.next" class="fn">next</a>(&amp;self, neighbors: &amp;mut <a class="struct" href="struct.Neighbors.html" title="struct competitive::graph::undirected_dfs::Neighbors">Neighbors</a>&lt;A::<a class="associatedtype" href="trait.Adjacency.html#associatedtype.Cursor" title="type competitive::graph::undirected_dfs::Adjacency::Cursor">Cursor</a>&gt;) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/competitive/graph/low_link_dfs.rs.html#41&#34;,&#34;line 41&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/low_link_dfs.rs (<a href="../../../src/competitive/graph/low_link_dfs.rs.html#41">line 41</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>30</span>    <span class="kw">fn </span>search(<span class="kw-2">&amp;mut </span><span class="self">self</span>, n: usize, <span class="kw-2">mut </span>graph: UndirectedDfs&lt;<span class="kw">impl </span>Adjacency&gt;) {
 <span data-nosnippet>31</span>        <span class="kw">let </span><span class="kw-2">mut </span>path = Vec::with_capacity(n);
 <span data-nosnippet>32</span>        <span class="kw">for </span>root <span class="kw">in </span><span class="number">1</span>..=n <span class="kw">as </span>u32 {
 <span data-nosnippet>33</span>            <span class="kw">let </span><span class="prelude-val">Ok</span>(<span class="kw-2">mut </span>neighbors) = graph.visit(root, <span class="number">0</span>, <span class="number">1</span>) <span class="kw">else </span>{
@@ -462,7 +772,162 @@
 <span data-nosnippet>53</span>            }
 <span data-nosnippet>54</span>        }
 <span data-nosnippet>55</span>        <span class="bool-val">true
-<span data-nosnippet>56</span>    </span>}</code></pre></div></div></div></details></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-UndirectedDfs%3CA%3E" class="impl"><a href="#impl-Forget-for-UndirectedDfs%3CA%3E" class="anchor">§</a><h3 class="code-header">impl&lt;A&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.UndirectedDfs.html" title="struct competitive::graph::undirected_dfs::UndirectedDfs">UndirectedDfs</a>&lt;A&gt;</h3></section><section id="impl-Freeze-for-UndirectedDfs%3CA%3E" class="impl"><a href="#impl-Freeze-for-UndirectedDfs%3CA%3E" class="anchor">§</a><h3 class="code-header">impl&lt;A&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.UndirectedDfs.html" title="struct competitive::graph::undirected_dfs::UndirectedDfs">UndirectedDfs</a>&lt;A&gt;<div class="where">where
+<span data-nosnippet>56</span>    </span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[14,14],&#34;../../../src/competitive/graph/st_numbering.rs.html#20&#34;,&#34;line 20&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/st_numbering.rs (<a href="../../../src/competitive/graph/st_numbering.rs.html#20">line 20</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>6</span>    <span class="kw">pub fn </span>st_numbering(<span class="kw-2">&amp;</span><span class="self">self</span>, s: usize, t: usize) -&gt; <span class="prelude-ty">Option</span>&lt;Vec&lt;u32&gt;&gt; {
+<span data-nosnippet>7</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>8</span>        <span class="kw">if </span>s == t {
+<span data-nosnippet>9</span>            <span class="kw">return </span>(n == <span class="number">1</span>).then(|| <span class="macro">vec!</span>[<span class="number">0</span>]);
+<span data-nosnippet>10</span>        }
+<span data-nosnippet>11</span>        <span class="kw">let </span><span class="kw-2">mut </span>dfs = UndirectedDfs::new(n, <span class="self">self</span>.edges().copied());
+<span data-nosnippet>12</span>        <span class="kw">let </span><span class="kw-2">mut </span>tree = Vec::with_capacity(n + <span class="number">1</span>);
+<span data-nosnippet>13</span>        <span class="kw">let </span><span class="kw-2">mut </span>stack = Vec::with_capacity(n);
+<span data-nosnippet>14</span>        <span class="comment">// Start with a virtual edge st. Any real edge to s is a back edge.
+<span data-nosnippet>15</span>        </span>dfs.rows[s + <span class="number">1</span>].<span class="number">1 </span>= <span class="number">1</span>;
+<span data-nosnippet>16</span>        <span class="kw">let </span><span class="kw-2">mut </span>row = dfs.visit(t <span class="kw">as </span>u32 + <span class="number">1</span>, <span class="number">0</span>, <span class="number">2</span>).ok()<span class="question-mark">?</span>;
+<span data-nosnippet>17</span>        tree.extend([(<span class="number">0</span>, <span class="number">0</span>, <span class="number">0</span>), (s <span class="kw">as </span>u32, <span class="number">0</span>, <span class="number">0</span>), (t <span class="kw">as </span>u32, <span class="number">1</span>, <span class="number">0</span>)]);
+<span data-nosnippet>18</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>u, <span class="kw-2">mut </span>low) = (<span class="number">2u32</span>, <span class="number">2u32</span>);
+<span data-nosnippet>19</span>        <span class="kw">loop </span>{
+<span data-nosnippet>20</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(v) = dfs.<span class="highlight focus">next</span>(<span class="kw-2">&amp;mut </span>row) {
+<span data-nosnippet>21</span>                <span class="kw">let </span>id = tree.len() <span class="kw">as </span>u32;
+<span data-nosnippet>22</span>                <span class="kw">match </span>dfs.visit(v, tree[u <span class="kw">as </span>usize].<span class="number">0 </span>+ <span class="number">1</span>, id) {
+<span data-nosnippet>23</span>                    <span class="prelude-val">Ok</span>(child) =&gt; {
+<span data-nosnippet>24</span>                        stack.push((row, low));
+<span data-nosnippet>25</span>                        tree.push((v - <span class="number">1</span>, u, <span class="number">0</span>));
+<span data-nosnippet>26</span>                        (row, u, low) = (child, id, id);
+<span data-nosnippet>27</span>                    }
+<span data-nosnippet>28</span>                    <span class="prelude-val">Err</span>(order) =&gt; low = low.min(order),
+<span data-nosnippet>29</span>                }
+<span data-nosnippet>30</span>            } <span class="kw">else </span>{
+<span data-nosnippet>31</span>                <span class="kw">let </span>(<span class="kw">_</span>, parent, back) = <span class="kw-2">&amp;mut </span>tree[u <span class="kw">as </span>usize];
+<span data-nosnippet>32</span>                <span class="kw-2">*</span>back = low;
+<span data-nosnippet>33</span>                <span class="kw">let </span><span class="prelude-val">Some</span>((rest, prev)) = stack.pop() <span class="kw">else </span>{
+<span data-nosnippet>34</span>                    <span class="kw">break</span>;
+<span data-nosnippet>35</span>                };
+<span data-nosnippet>36</span>                <span class="kw">if </span>low &gt;= <span class="kw-2">*</span>parent {
+<span data-nosnippet>37</span>                    <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>38</span>                }
+<span data-nosnippet>39</span>                (row, u, low) = (rest, <span class="kw-2">*</span>parent, prev.min(low));
+<span data-nosnippet>40</span>            }
+<span data-nosnippet>41</span>        }
+<span data-nosnippet>42</span>        <span class="kw">if </span>low != <span class="number">1 </span>|| tree.len() != n + <span class="number">1 </span>{
+<span data-nosnippet>43</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>44</span>        }
+<span data-nosnippet>45</span>        <span class="kw">let </span><span class="kw-2">mut </span>links = <span class="macro">vec!</span>[[<span class="number">0u32</span>; <span class="number">2</span>]; n + <span class="number">1</span>];
+<span data-nosnippet>46</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = <span class="macro">vec!</span>[<span class="bool-val">false</span>; n + <span class="number">1</span>];
+<span data-nosnippet>47</span>        links[<span class="number">1</span>][<span class="number">1</span>] = <span class="number">2</span>;
+<span data-nosnippet>48</span>        links[<span class="number">2</span>][<span class="number">0</span>] = <span class="number">1</span>;
+<span data-nosnippet>49</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>(<span class="kw">_</span>, parent, back)) <span class="kw">in </span>tree.iter().enumerate().skip(<span class="number">3</span>) {
+<span data-nosnippet>50</span>            <span class="comment">// Insert on the side of the parent containing the low point.
+<span data-nosnippet>51</span>            </span><span class="kw">let </span>side = usize::from(right[back <span class="kw">as </span>usize]);
+<span data-nosnippet>52</span>            <span class="kw">let </span>other = std::mem::replace(<span class="kw-2">&amp;mut </span>links[parent <span class="kw">as </span>usize][side], i <span class="kw">as </span>u32);
+<span data-nosnippet>53</span>            links[other <span class="kw">as </span>usize][<span class="number">1 </span>- side] = i <span class="kw">as </span>u32;
+<span data-nosnippet>54</span>            links[i][side] = other;
+<span data-nosnippet>55</span>            links[i][<span class="number">1 </span>- side] = parent;
+<span data-nosnippet>56</span>            right[parent <span class="kw">as </span>usize] = side == <span class="number">0</span>;
+<span data-nosnippet>57</span>        }
+<span data-nosnippet>58</span>        <span class="kw">let </span><span class="kw-2">mut </span>ranks = <span class="macro">vec!</span>[<span class="number">0</span>; n];
+<span data-nosnippet>59</span>        <span class="kw">let </span><span class="kw-2">mut </span>v = <span class="number">1</span>;
+<span data-nosnippet>60</span>        <span class="kw">for </span>rank <span class="kw">in </span><span class="number">0</span>..n <span class="kw">as </span>u32 {
+<span data-nosnippet>61</span>            ranks[tree[v].<span class="number">0 </span><span class="kw">as </span>usize] = rank;
+<span data-nosnippet>62</span>            v = links[v][<span class="number">1</span>] <span class="kw">as </span>usize;
+<span data-nosnippet>63</span>        }
+<span data-nosnippet>64</span>        <span class="prelude-val">Some</span>(ranks)
+<span data-nosnippet>65</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/graph/biconnected_components.rs.html#51&#34;,&#34;line 51&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/biconnected_components.rs (<a href="../../../src/competitive/graph/biconnected_components.rs.html#51">line 51</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>35</span>    <span class="kw">pub fn </span>three_edge_connected_components(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; UndirectedComponents {
+<span data-nosnippet>36</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>37</span>        <span class="kw">let </span><span class="kw-2">mut </span>dfs = UndirectedDfs::new(n, <span class="self">self</span>.edges().copied());
+<span data-nosnippet>38</span>        <span class="kw">let </span><span class="kw-2">mut </span>path = Vec::with_capacity(n);
+<span data-nosnippet>39</span>        <span class="kw">let </span><span class="kw-2">mut </span>nodes = Vec::with_capacity(n + <span class="number">1</span>);
+<span data-nosnippet>40</span>        nodes.push(Chain::default());
+<span data-nosnippet>41</span>        <span class="kw">let </span><span class="kw-2">mut </span>next: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n <span class="kw">as </span>u32).collect();
+<span data-nosnippet>42</span>        <span class="kw">for </span>root <span class="kw">in </span><span class="number">1</span>..=n <span class="kw">as </span>u32 {
+<span data-nosnippet>43</span>            <span class="kw">let </span><span class="kw-2">mut </span>id = nodes.len() <span class="kw">as </span>u32;
+<span data-nosnippet>44</span>            <span class="kw">let </span><span class="prelude-val">Ok</span>(<span class="kw-2">mut </span>row) = dfs.visit(root, <span class="number">0</span>, id) <span class="kw">else </span>{
+<span data-nosnippet>45</span>                <span class="kw">continue</span>;
+<span data-nosnippet>46</span>            };
+<span data-nosnippet>47</span>            <span class="kw">let </span><span class="kw-2">mut </span>u = root;
+<span data-nosnippet>48</span>            <span class="kw">let </span><span class="kw-2">mut </span>node = Chain::default();
+<span data-nosnippet>49</span>            nodes.push(node);
+<span data-nosnippet>50</span>            <span class="kw">loop </span>{
+<span data-nosnippet>51</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>(v) = dfs.<span class="highlight focus">next</span>(<span class="kw-2">&amp;mut </span>row) {
+<span data-nosnippet>52</span>                    <span class="kw">let </span>number = nodes.len() <span class="kw">as </span>u32;
+<span data-nosnippet>53</span>                    <span class="kw">match </span>dfs.visit(v, u, number) {
+<span data-nosnippet>54</span>                        <span class="prelude-val">Ok</span>(child) =&gt; {
+<span data-nosnippet>55</span>                            nodes[id <span class="kw">as </span>usize] = node;
+<span data-nosnippet>56</span>                            path.push((id, u, row));
+<span data-nosnippet>57</span>                            (id, u, row) = (number, v, child);
+<span data-nosnippet>58</span>                            node = Chain::default();
+<span data-nosnippet>59</span>                            nodes.push(node);
+<span data-nosnippet>60</span>                        }
+<span data-nosnippet>61</span>                        <span class="prelude-val">Err</span>(w) <span class="kw">if </span>w &lt; id =&gt; {
+<span data-nosnippet>62</span>                            node.degree += <span class="number">1</span>;
+<span data-nosnippet>63</span>                            node.low = node.low.min(w);
+<span data-nosnippet>64</span>                        }
+<span data-nosnippet>65</span>                        <span class="prelude-val">Err</span>(w) <span class="kw">if </span>w &gt; id =&gt; {
+<span data-nosnippet>66</span>                            node.degree -= <span class="number">1</span>;
+<span data-nosnippet>67</span>                            <span class="comment">// The back edge closes the part of the chain containing w.
+<span data-nosnippet>68</span>                            </span><span class="kw">while </span>node.head != <span class="number">0
+<span data-nosnippet>69</span>                                </span>&amp;&amp; node.head &lt;= w
+<span data-nosnippet>70</span>                                &amp;&amp; w &lt; nodes[node.head <span class="kw">as </span>usize].end
+<span data-nosnippet>71</span>                            {
+<span data-nosnippet>72</span>                                <span class="kw">let </span>part = nodes[node.head <span class="kw">as </span>usize];
+<span data-nosnippet>73</span>                                node.degree += part.degree;
+<span data-nosnippet>74</span>                                next.swap(u <span class="kw">as </span>usize - <span class="number">1</span>, part.vertex <span class="kw">as </span>usize);
+<span data-nosnippet>75</span>                                node.head = part.head;
+<span data-nosnippet>76</span>                            }
+<span data-nosnippet>77</span>                        }
+<span data-nosnippet>78</span>                        <span class="kw">_ </span>=&gt; {}
+<span data-nosnippet>79</span>                    }
+<span data-nosnippet>80</span>                } <span class="kw">else </span>{
+<span data-nosnippet>81</span>                    <span class="kw">let </span><span class="prelude-val">Some</span>((parent, p, rest)) = path.pop() <span class="kw">else </span>{
+<span data-nosnippet>82</span>                        <span class="kw">break</span>;
+<span data-nosnippet>83</span>                    };
+<span data-nosnippet>84</span>                    <span class="kw">let </span><span class="kw-2">mut </span>prev = nodes[parent <span class="kw">as </span>usize];
+<span data-nosnippet>85</span>                    <span class="kw">if </span>node.head == <span class="number">0 </span>&amp;&amp; node.degree &lt;= <span class="number">1 </span>{
+<span data-nosnippet>86</span>                        prev.degree += node.degree;
+<span data-nosnippet>87</span>                        prev.low = prev.low.min(node.low);
+<span data-nosnippet>88</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>89</span>                        <span class="kw">let </span><span class="kw-2">mut </span>head = <span class="kw">if </span>node.degree == <span class="number">0 </span>{
+<span data-nosnippet>90</span>                            node.head
+<span data-nosnippet>91</span>                        } <span class="kw">else </span>{
+<span data-nosnippet>92</span>                            node.end = nodes.len() <span class="kw">as </span>u32;
+<span data-nosnippet>93</span>                            node.vertex = u - <span class="number">1</span>;
+<span data-nosnippet>94</span>                            nodes[id <span class="kw">as </span>usize] = node;
+<span data-nosnippet>95</span>                            id
+<span data-nosnippet>96</span>                        };
+<span data-nosnippet>97</span>                        <span class="comment">// Keep the chain reaching highest. The other one joins the parent.
+<span data-nosnippet>98</span>                        </span><span class="kw">if </span>nodes[head <span class="kw">as </span>usize].low &lt; prev.low {
+<span data-nosnippet>99</span>                            prev.low = nodes[head <span class="kw">as </span>usize].low;
+<span data-nosnippet>100</span>                            std::mem::swap(<span class="kw-2">&amp;mut </span>prev.head, <span class="kw-2">&amp;mut </span>head);
+<span data-nosnippet>101</span>                        }
+<span data-nosnippet>102</span>                        <span class="kw">while </span>head != <span class="number">0 </span>{
+<span data-nosnippet>103</span>                            <span class="kw">let </span>part = nodes[head <span class="kw">as </span>usize];
+<span data-nosnippet>104</span>                            prev.degree += part.degree;
+<span data-nosnippet>105</span>                            next.swap(p <span class="kw">as </span>usize - <span class="number">1</span>, part.vertex <span class="kw">as </span>usize);
+<span data-nosnippet>106</span>                            head = part.head;
+<span data-nosnippet>107</span>                        }
+<span data-nosnippet>108</span>                    }
+<span data-nosnippet>109</span>                    (id, u, row, node) = (parent, p, rest, prev);
+<span data-nosnippet>110</span>                }
+<span data-nosnippet>111</span>            }
+<span data-nosnippet>112</span>        }
+<span data-nosnippet>113</span>        <span class="kw">let </span><span class="kw-2">mut </span>vertices = Vec::with_capacity(n);
+<span data-nosnippet>114</span>        <span class="kw">let </span><span class="kw-2">mut </span>starts = Vec::with_capacity(n + <span class="number">1</span>);
+<span data-nosnippet>115</span>        starts.push(<span class="number">0</span>);
+<span data-nosnippet>116</span>        <span class="kw">for </span>start <span class="kw">in </span><span class="number">0</span>..n <span class="kw">as </span>u32 {
+<span data-nosnippet>117</span>            <span class="kw">if </span>next[start <span class="kw">as </span>usize] == u32::MAX {
+<span data-nosnippet>118</span>                <span class="kw">continue</span>;
+<span data-nosnippet>119</span>            }
+<span data-nosnippet>120</span>            <span class="kw">let </span><span class="kw-2">mut </span>v = start;
+<span data-nosnippet>121</span>            <span class="kw">loop </span>{
+<span data-nosnippet>122</span>                vertices.push(v);
+<span data-nosnippet>123</span>                v = std::mem::replace(<span class="kw-2">&amp;mut </span>next[v <span class="kw">as </span>usize], u32::MAX);
+<span data-nosnippet>124</span>                <span class="kw">if </span>v == start {
+<span data-nosnippet>125</span>                    <span class="kw">break</span>;
+<span data-nosnippet>126</span>                }
+<span data-nosnippet>127</span>            }
+<span data-nosnippet>128</span>            starts.push(vertices.len() <span class="kw">as </span>u32);
+<span data-nosnippet>129</span>        }
+<span data-nosnippet>130</span>        UndirectedComponents { vertices, starts }
+<span data-nosnippet>131</span>    }</code></pre></div></div></div></details></div></details></div></details></div><h2 id="synthetic-implementations" class="section-header">Auto Trait Implementations<a href="#synthetic-implementations" class="anchor">§</a></h2><div id="synthetic-implementations-list"><section id="impl-Forget-for-UndirectedDfs%3CA%3E" class="impl"><a href="#impl-Forget-for-UndirectedDfs%3CA%3E" class="anchor">§</a><h3 class="code-header">impl&lt;A&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Forget.html" title="trait core::marker::Forget">Forget</a> for <a class="struct" href="struct.UndirectedDfs.html" title="struct competitive::graph::undirected_dfs::UndirectedDfs">UndirectedDfs</a>&lt;A&gt;</h3></section><section id="impl-Freeze-for-UndirectedDfs%3CA%3E" class="impl"><a href="#impl-Freeze-for-UndirectedDfs%3CA%3E" class="anchor">§</a><h3 class="code-header">impl&lt;A&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a> for <a class="struct" href="struct.UndirectedDfs.html" title="struct competitive::graph::undirected_dfs::UndirectedDfs">UndirectedDfs</a>&lt;A&gt;<div class="where">where
     <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.pointer.html">*const </a><a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a> is !null: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
     <a class="struct" href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html" title="struct core::marker::PhantomData">PhantomData</a>&lt;(&lt;A as <a class="trait" href="trait.Adjacency.html" title="trait competitive::graph::undirected_dfs::Adjacency">Adjacency</a>&gt;::<a class="associatedtype" href="trait.Adjacency.html#associatedtype.Cursor" title="type competitive::graph::undirected_dfs::Adjacency::Cursor">Cursor</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>)&gt;: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,
     A: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Freeze.html" title="trait core::marker::Freeze">Freeze</a>,</div></h3></section><section id="impl-Move-for-UndirectedDfs%3CA%3E" class="impl"><a href="#impl-Move-for-UndirectedDfs%3CA%3E" class="anchor">§</a><h3 class="code-header">impl&lt;A&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Move.html" title="trait core::marker::Move">Move</a> for <a class="struct" href="struct.UndirectedDfs.html" title="struct competitive::graph::undirected_dfs::UndirectedDfs">UndirectedDfs</a>&lt;A&gt;</h3></section><section id="impl-RefUnwindSafe-for-UndirectedDfs%3CA%3E" class="impl"><a href="#impl-RefUnwindSafe-for-UndirectedDfs%3CA%3E" class="anchor">§</a><h3 class="code-header">impl&lt;A&gt; <a class="trait" href="https://doc.rust-lang.org/nightly/core/panic/unwind_safe/trait.RefUnwindSafe.html" title="trait core::panic::unwind_safe::RefUnwindSafe">RefUnwindSafe</a> for <a class="struct" href="struct.UndirectedDfs.html" title="struct competitive::graph::undirected_dfs::UndirectedDfs">UndirectedDfs</a>&lt;A&gt;<div class="where">where

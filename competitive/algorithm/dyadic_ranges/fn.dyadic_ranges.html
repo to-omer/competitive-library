@@ -77,4 +77,81 @@
 </script>
 
 </head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">dyadic_ranges</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>algorithm::<wbr>dyadic_<wbr>ranges</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">algorithm</a>::<wbr><a href="index.html">dyadic_ranges</a></div><h1>Function <span class="fn">dyadic_<wbr>ranges</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/algorithm/dyadic_ranges.rs.html#2-16">Source</a> </span></div><pre class="rust item-decl"><code>pub fn dyadic_ranges(range: <a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;) -&gt; impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html" title="trait core::iter::traits::iterator::Iterator">Iterator</a>&lt;Item = <a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;&gt;</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Maximal aligned power-of-two intervals.</p>
-</div></details></section></div></main></body></html>
+</div></details><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[24,24],&#34;../../../src/competitive/graph/range_edge.rs.html#34&#34;,&#34;line 34&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/range_edge.rs (<a href="../../../src/competitive/graph/range_edge.rs.html#34">line 34</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>10</span>    <span class="kw">pub fn </span>from_range_edges&lt;T&gt;(
+<span data-nosnippet>11</span>        n: usize,
+<span data-nosnippet>12</span>        edges: <span class="kw">impl </span>IntoIterator&lt;Item = (Range&lt;usize&gt;, Range&lt;usize&gt;, T)&gt;,
+<span data-nosnippet>13</span>        identity: T,
+<span data-nosnippet>14</span>    ) -&gt; (<span class="self">Self</span>, Vec&lt;T&gt;)
+<span data-nosnippet>15</span>    <span class="kw">where
+<span data-nosnippet>16</span>        </span>T: Clone,
+<span data-nosnippet>17</span>    {
+<span data-nosnippet>18</span>        <span class="kw">let </span><span class="kw-2">mut </span>arcs = Vec::new();
+<span data-nosnippet>19</span>        <span class="kw">let </span><span class="kw-2">mut </span>weights = Vec::new();
+<span data-nosnippet>20</span>        <span class="kw">let </span><span class="kw-2">mut </span>add = |u, v, w: <span class="kw-2">&amp;</span>T| {
+<span data-nosnippet>21</span>            arcs.push((u, v));
+<span data-nosnippet>22</span>            weights.push(w.clone());
+<span data-nosnippet>23</span>        };
+<span data-nosnippet>24</span>        <span class="comment">// The two trees share their leaves. One leads up from sources,
+<span data-nosnippet>25</span>        // the other down to destinations.
+<span data-nosnippet>26</span>        </span><span class="kw">let </span>up = |i| <span class="kw">if </span>i &gt;= n { i - n } <span class="kw">else </span>{ n + i - <span class="number">1 </span>};
+<span data-nosnippet>27</span>        <span class="kw">let </span>down = |i| <span class="kw">if </span>i &gt;= n { i - n } <span class="kw">else </span>{ <span class="number">2 </span>* n + i - <span class="number">2 </span>};
+<span data-nosnippet>28</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">2</span>..<span class="number">2 </span>* n {
+<span data-nosnippet>29</span>            add(up(i), up(i / <span class="number">2</span>), <span class="kw-2">&amp;</span>identity);
+<span data-nosnippet>30</span>            add(down(i / <span class="number">2</span>), down(i), <span class="kw-2">&amp;</span>identity);
+<span data-nosnippet>31</span>        }
+<span data-nosnippet>32</span>        <span class="comment">// The leaves are n..2n, and an aligned range of 2^h of them is the subtree of one node.
+<span data-nosnippet>33</span>        </span><span class="kw">let </span>cover = |range: Range&lt;usize&gt;| {
+<span data-nosnippet>34</span>            <span class="highlight focus">dyadic_ranges</span>((n + range.start) <span class="kw">as </span>u64..(n + range.end) <span class="kw">as </span>u64)
+<span data-nosnippet>35</span>                .map(|x| (x.start &gt;&gt; (x.end - x.start).ilog2()) <span class="kw">as </span>usize)
+<span data-nosnippet>36</span>        };
+<span data-nosnippet>37</span>        <span class="kw">let </span><span class="kw-2">mut </span>size = n + <span class="number">2 </span>* n.saturating_sub(<span class="number">1</span>);
+<span data-nosnippet>38</span>        <span class="kw">let </span>edges = edges.into_iter();
+<span data-nosnippet>39</span>        <span class="kw">let </span>levels = n.next_power_of_two().ilog2() <span class="kw">as </span>usize;
+<span data-nosnippet>40</span>        <span class="kw">let </span><span class="kw-2">mut </span>cache = <span class="kw">if </span>edges.size_hint().<span class="number">0 </span>&gt;= <span class="number">4 </span>* n {
+<span data-nosnippet>41</span>            <span class="macro">vec!</span>[[<span class="number">0</span>; <span class="number">2</span>]; n * levels]
+<span data-nosnippet>42</span>        } <span class="kw">else </span>{
+<span data-nosnippet>43</span>            Vec::new()
+<span data-nosnippet>44</span>        };
+<span data-nosnippet>45</span>        <span class="kw">for </span>(from, to, w) <span class="kw">in </span>edges {
+<span data-nosnippet>46</span>            <span class="kw">if </span>from.is_empty() || to.is_empty() {
+<span data-nosnippet>47</span>                <span class="kw">continue</span>;
+<span data-nosnippet>48</span>            }
+<span data-nosnippet>49</span>            <span class="kw">let </span>via = size;
+<span data-nosnippet>50</span>            size += <span class="number">1</span>;
+<span data-nosnippet>51</span>            <span class="kw">for </span>(side, range) <span class="kw">in </span>[from, to].into_iter().enumerate() {
+<span data-nosnippet>52</span>                <span class="kw">let </span>node = |i| <span class="kw">if </span>side == <span class="number">0 </span>{ up(i) } <span class="kw">else </span>{ down(i) };
+<span data-nosnippet>53</span>                <span class="kw">let </span>cost = <span class="kw">if </span>side == <span class="number">0 </span>{ <span class="kw-2">&amp;</span>identity } <span class="kw">else </span>{ <span class="kw-2">&amp;</span>w };
+<span data-nosnippet>54</span>                <span class="kw">let </span><span class="kw-2">mut </span>link = |v, u, w: <span class="kw-2">&amp;</span>T| {
+<span data-nosnippet>55</span>                    <span class="kw">if </span>side == <span class="number">0 </span>{
+<span data-nosnippet>56</span>                        add(v, u, w)
+<span data-nosnippet>57</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>58</span>                        add(u, v, w)
+<span data-nosnippet>59</span>                    }
+<span data-nosnippet>60</span>                };
+<span data-nosnippet>61</span>                <span class="kw">if </span>cache.is_empty() || range.len() == <span class="number">1 </span>{
+<span data-nosnippet>62</span>                    cover(range).for_each(|i| link(node(i), via, cost));
+<span data-nosnippet>63</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>64</span>                }
+<span data-nosnippet>65</span>                <span class="comment">// The highest differing bit splits the interval into a suffix and
+<span data-nosnippet>66</span>                // a prefix. Each half is determined by its outer endpoint and level.
+<span data-nosnippet>67</span>                </span><span class="kw">let </span>(l, r) = (range.start, range.end - <span class="number">1</span>);
+<span data-nosnippet>68</span>                <span class="kw">let </span>level = (l ^ r).ilog2() <span class="kw">as </span>usize;
+<span data-nosnippet>69</span>                <span class="kw">let </span>mid = (r &gt;&gt; level) &lt;&lt; level;
+<span data-nosnippet>70</span>                <span class="kw">for </span>(x, half) <span class="kw">in </span>[(l, l..mid), (r, mid..r + <span class="number">1</span>)] {
+<span data-nosnippet>71</span>                    <span class="kw">let </span>id = <span class="kw-2">&amp;mut </span>cache[n * level + x][side];
+<span data-nosnippet>72</span>                    <span class="kw">let </span>v = <span class="kw">if </span>half.len() == <span class="number">1 </span>{
+<span data-nosnippet>73</span>                        x
+<span data-nosnippet>74</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>75</span>                        <span class="kw">if </span><span class="kw-2">*</span>id == <span class="number">0 </span>{
+<span data-nosnippet>76</span>                            <span class="kw-2">*</span>id = size <span class="kw">as </span>u32;
+<span data-nosnippet>77</span>                            cover(half).for_each(|i| link(node(i), size, <span class="kw-2">&amp;</span>identity));
+<span data-nosnippet>78</span>                            size += <span class="number">1</span>;
+<span data-nosnippet>79</span>                        }
+<span data-nosnippet>80</span>                        <span class="kw-2">*</span>id <span class="kw">as </span>usize
+<span data-nosnippet>81</span>                    };
+<span data-nosnippet>82</span>                    link(v, via, cost);
+<span data-nosnippet>83</span>                }
+<span data-nosnippet>84</span>            }
+<span data-nosnippet>85</span>        }
+<span data-nosnippet>86</span>        (<span class="self">Self</span>::from_edges(size, arcs), weights)
+<span data-nosnippet>87</span>    }</code></pre></div></div></div></section></div></main></body></html>

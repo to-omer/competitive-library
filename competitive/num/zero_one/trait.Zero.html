@@ -5001,7 +5001,7 @@
 <span data-nosnippet>4669</span>            NormalForm::Rotation(tail) =&gt; (<span class="prelude-val">None</span>, tail),
 <span data-nosnippet>4670</span>        };
 <span data-nosnippet>4671</span>        <span class="comment">// Keep J = anchor o T. Only T changes at high precision.
-<span data-nosnippet>4672</span>        </span><span class="kw">let </span>plan = Substitution::&lt;C&gt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">::new</a>(<span class="kw-2">&amp;</span>anchor.data, n - <span class="number">1</span>);
+<span data-nosnippet>4672</span>        </span><span class="kw">let </span>plan = Substitution::&lt;C&gt;::new(<span class="kw-2">&amp;</span>anchor.data, n - <span class="number">1</span>);
 <span data-nosnippet>4673</span>        <span class="kw">let </span>image = plan.compose(<span class="self">self</span>.f, <span class="kw-2">&amp;</span>anchor, n);
 <span data-nosnippet>4674</span>        <span class="kw">let </span>d = base - derivation.as_ref().map_or(<span class="number">0</span>, |m| m.g);
 <span data-nosnippet>4675</span>        <span class="kw">let </span><span class="kw-2">mut </span>change = FormalPowerSeries::&lt;T, C&gt;::zeros(n - d);
@@ -5018,24 +5018,24 @@
 <span data-nosnippet>4686</span>            } <span class="kw">else </span>{
 <span data-nosnippet>4687</span>                image.translate(d, <span class="kw-2">&amp;</span>change, t, <span class="prelude-val">None</span>)
 <span data-nosnippet>4688</span>            };
-<span data-nosnippet>4689</span>            j = <span class="kw">if </span><a href="../../data_structure/dary_affine_kernel.rs.html#42">m</a> == base {
+<span data-nosnippet>4689</span>            j = <span class="kw">if </span>m == base {
 <span data-nosnippet>4690</span>                anchor.clone().resized(t)
 <span data-nosnippet>4691</span>            } <span class="kw">else </span>{
 <span data-nosnippet>4692</span>                anchor.translate(d, <span class="kw-2">&amp;</span>change, t, <span class="prelude-val">None</span>)
 <span data-nosnippet>4693</span>            };
 <span data-nosnippet>4694</span>            <span class="kw">let </span><span class="kw-2">mut </span>rhs = j.clone();
-<span data-nosnippet>4695</span>            rhs.scale_variable(<span class="kw-2">&amp;</span><span class="self">self</span>.<a href="../../data_structure/dary_affine_kernel.rs.html#48">f</a>[<span class="number">1</span>]);
+<span data-nosnippet>4695</span>            rhs.scale_variable(<span class="kw-2">&amp;</span><span class="self">self</span>.f[<span class="number">1</span>]);
 <span data-nosnippet>4696</span>            <span class="kw">let </span>(pos, fix) = <span class="kw">if let </span><span class="prelude-val">Some</span>(derivation) = <span class="kw-2">&amp;</span>derivation {
 <span data-nosnippet>4697</span>                rhs = derivation.apply(<span class="kw-2">&amp;</span>rhs, T::memorized_inv_fact(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial));
 <span data-nosnippet>4698</span>                <span class="kw">let </span>diff = <span class="self">Self</span>::residual(lhs, rhs, m, t);
 <span data-nosnippet>4699</span>                (m - derivation.g, <span class="self">self</span>.correction(derivation, diff, m, t))
 <span data-nosnippet>4700</span>            } <span class="kw">else </span>{
 <span data-nosnippet>4701</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>((r, s)) = <span class="kw-2">&amp;</span>tail {
-<span data-nosnippet>4702</span>                    rhs = rhs.translate(<span class="kw-2">*</span>r, s, t, <span class="prelude-val">None</span>);
+<span data-nosnippet>4702</span>                    <a href="../../num/mint/montgomery.rs.html#167">rhs</a> = rhs.translate(<span class="kw-2">*</span>r, s, t, <span class="prelude-val">None</span>);
 <span data-nosnippet>4703</span>                }
-<span data-nosnippet>4704</span>                <span class="kw">let </span><span class="kw-2">mut </span>diff = <span class="self">Self</span>::residual(lhs, rhs, m, t);
+<span data-nosnippet>4704</span>                <span class="kw">let </span><span class="kw-2">mut </span>diff = <span class="self">Self</span>::residual(<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">lhs</a>, rhs, m, t);
 <span data-nosnippet>4705</span>                <span class="kw">for </span>(i, x) <span class="kw">in </span>diff.iter_mut().enumerate() {
-<span data-nosnippet>4706</span>                    <span class="kw">let </span>h = m + i;
+<span data-nosnippet>4706</span>                    <span class="kw">let </span>h = m + <a href="../../data_structure/dary_affine_kernel.rs.html#53">i</a>;
 <span data-nosnippet>4707</span>                    <span class="kw">if </span><span class="self">self</span>.powers[h - <span class="number">1</span>] == T::one() &amp;&amp; !x.<span class="highlight">is_zero</span>() {
 <span data-nosnippet>4708</span>                        <span class="kw">let </span>(r, s) =
 <span data-nosnippet>4709</span>                            tail.get_or_insert_with(|| (h, FormalPowerSeries::zeros(n - h)));
@@ -5052,7 +5052,7 @@
 <span data-nosnippet>4720</span>            <span class="kw">if </span>m == base {
 <span data-nosnippet>4721</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>fix.data);
 <span data-nosnippet>4722</span>            } <span class="kw">else </span>{
-<span data-nosnippet>4723</span>                <span class="kw">let </span><span class="kw-2">mut </span>shifted = change.prefix_ref(t - d) &lt;&lt; d;
+<span data-nosnippet>4723</span>                <span class="kw">let </span><span class="kw-2">mut </span><a href="../../data_structure/dary_affine_kernel.rs.html#73">shifted</a> = change.prefix_ref(t - d) &lt;&lt; d;
 <span data-nosnippet>4724</span>                shifted[<span class="number">1</span>] = T::one();
 <span data-nosnippet>4725</span>                <span class="kw">let </span>next = shifted.translate(pos, <span class="kw-2">&amp;</span>fix, t, <span class="prelude-val">None</span>);
 <span data-nosnippet>4726</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>next.data[d..]);
