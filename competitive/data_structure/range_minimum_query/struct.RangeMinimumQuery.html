@@ -100,7 +100,47 @@
 <span data-nosnippet>30</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u32, <span class="number">1_000_000_000</span>&gt;; n], lr: [(BoundedInt&lt;usize, <span class="number">499_999</span>&gt;, BoundedInt&lt;usize, <span class="number">500_000</span>&gt;); iter q]);
 <span data-nosnippet>31</span>    <span class="kw">let </span>rmq = <span class="highlight focus">RangeMinimumQuery::new</span>(a);
 <span data-nosnippet>32</span>    <span class="macro">pp!</span>(@lf @it lr.map(|(l, r)| rmq.fold(l, r)));
-<span data-nosnippet>33</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[40,40],&#34;../../../src/competitive/tree/euler_tour.rs.html#225&#34;,&#34;line 225&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/euler_tour.rs (<a href="../../../src/competitive/tree/euler_tour.rs.html#225">line 225</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>185</span>    <span class="kw">pub fn </span>lca(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; LowestCommonAncestor {
+<span data-nosnippet>33</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[38,38],&#34;../../../src/competitive/graph/line_tree.rs.html#54&#34;,&#34;line 54&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/line_tree.rs (<a href="../../../src/competitive/graph/line_tree.rs.html#54">line 54</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>16</span>    <span class="kw">pub fn </span>line_tree(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; LineTree&lt;T&gt; {
+<span data-nosnippet>17</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size() - <span class="self">self</span>.merges().len();
+<span data-nosnippet>18</span>        <span class="kw">let </span><span class="kw-2">mut </span>size = <span class="macro">vec!</span>[<span class="number">1u32</span>; <span class="self">self</span>.vertices_size()];
+<span data-nosnippet>19</span>        <span class="kw">let </span>values = <span class="kw">if </span>n &lt;= u32::BITS <span class="kw">as </span>usize {
+<span data-nosnippet>20</span>            <span class="comment">// A split sets its bit only on the right. The highest differing bit
+<span data-nosnippet>21</span>            // identifies the last merge between two leaves, or a forest boundary.
+<span data-nosnippet>22</span>            </span><span class="kw">for </span>(i, <span class="kw-2">&amp;</span>v) <span class="kw">in </span><span class="self">self</span>.roots().iter().enumerate() {
+<span data-nosnippet>23</span>                size[v] = <span class="number">1 </span>&lt;&lt; (<span class="self">self</span>.merges().len() + i);
+<span data-nosnippet>24</span>            }
+<span data-nosnippet>25</span>            <span class="kw">for </span>(v, [x, y], <span class="kw">_</span>) <span class="kw">in </span><span class="self">self</span>.merges().rev() {
+<span data-nosnippet>26</span>                size[x] = size[v];
+<span data-nosnippet>27</span>                size[y] = size[v] | (<span class="number">1 </span>&lt;&lt; (v - n));
+<span data-nosnippet>28</span>            }
+<span data-nosnippet>29</span>            Vec::new()
+<span data-nosnippet>30</span>        } <span class="kw">else </span>{
+<span data-nosnippet>31</span>            <span class="kw">for </span>(v, [x, y], <span class="kw">_</span>) <span class="kw">in </span><span class="self">self</span>.merges() {
+<span data-nosnippet>32</span>                size[v] = size[x] + size[y];
+<span data-nosnippet>33</span>            }
+<span data-nosnippet>34</span>            <span class="comment">// Each merge puts its weight between the two contiguous leaf intervals.
+<span data-nosnippet>35</span>            // Replace sizes with left endpoints as the intervals are split.
+<span data-nosnippet>36</span>            </span><span class="kw">let </span><span class="kw-2">mut </span>start = <span class="number">0</span>;
+<span data-nosnippet>37</span>            <span class="kw">for </span><span class="kw-2">&amp;</span>v <span class="kw">in </span><span class="self">self</span>.roots() {
+<span data-nosnippet>38</span>                <span class="kw">let </span>len = size[v];
+<span data-nosnippet>39</span>                size[v] = start;
+<span data-nosnippet>40</span>                start += len;
+<span data-nosnippet>41</span>            }
+<span data-nosnippet>42</span>            <span class="kw">let </span><span class="kw-2">mut </span>values = <span class="macro">vec!</span>[Reverse(u32::MAX); n.saturating_sub(<span class="number">1</span>)];
+<span data-nosnippet>43</span>            <span class="kw">for </span>(v, [x, y], <span class="kw">_</span>) <span class="kw">in </span><span class="self">self</span>.merges().rev() {
+<span data-nosnippet>44</span>                size[y] = size[v] + size[x];
+<span data-nosnippet>45</span>                size[x] = size[v];
+<span data-nosnippet>46</span>                values[size[y] <span class="kw">as </span>usize - <span class="number">1</span>] = Reverse((v - n) <span class="kw">as </span>u32);
+<span data-nosnippet>47</span>            }
+<span data-nosnippet>48</span>            values
+<span data-nosnippet>49</span>        };
+<span data-nosnippet>50</span>        size.truncate(n);
+<span data-nosnippet>51</span>        LineTree {
+<span data-nosnippet>52</span>            index: size,
+<span data-nosnippet>53</span>            weights: <span class="self">self</span>.merges().map(|(<span class="kw">_</span>, <span class="kw">_</span>, <span class="kw-2">&amp;</span>w)| w).collect(),
+<span data-nosnippet>54</span>            rmq: <span class="highlight focus">RangeMinimumQuery::new</span>(values),
+<span data-nosnippet>55</span>        }
+<span data-nosnippet>56</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[40,40],&#34;../../../src/competitive/tree/euler_tour.rs.html#225&#34;,&#34;line 225&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/euler_tour.rs (<a href="../../../src/competitive/tree/euler_tour.rs.html#225">line 225</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>185</span>    <span class="kw">pub fn </span>lca(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; LowestCommonAncestor {
 <span data-nosnippet>186</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
 <span data-nosnippet>187</span>        <span class="kw">let </span><span class="kw-2">mut </span>node_to_index = <span class="macro">vec!</span>[<span class="number">0u32</span>; n];
 <span data-nosnippet>188</span>        <span class="kw">let </span><span class="kw-2">mut </span>depth = <span class="macro">vec!</span>[<span class="number">0</span>; n];
@@ -453,19 +493,30 @@
 <span data-nosnippet>30</span>    <span class="macro">sc!</span>(n, q, a: [BoundedInt&lt;u32, <span class="number">1_000_000_000</span>&gt;; n], lr: [(BoundedInt&lt;usize, <span class="number">499_999</span>&gt;, BoundedInt&lt;usize, <span class="number">500_000</span>&gt;); iter q]);
 <span data-nosnippet>31</span>    <span class="kw">let </span>rmq = RangeMinimumQuery::new(a);
 <span data-nosnippet>32</span>    <span class="macro">pp!</span>(@lf @it lr.map(|(l, r)| rmq.<span class="highlight focus">fold</span>(l, r)));
-<span data-nosnippet>33</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[6,6],&#34;../../../src/competitive/tree/euler_tour.rs.html#296&#34;,&#34;line 296&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/euler_tour.rs (<a href="../../../src/competitive/tree/euler_tour.rs.html#296">line 296</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>290</span>    <span class="kw">pub fn </span>lca(<span class="kw-2">&amp;</span><span class="self">self</span>, u: usize, v: usize) -&gt; usize {
-<span data-nosnippet>291</span>        <span class="kw">if </span>u == v {
-<span data-nosnippet>292</span>            <span class="kw">return </span>u;
-<span data-nosnippet>293</span>        }
-<span data-nosnippet>294</span>        <span class="kw">let </span>u = <span class="self">self</span>.node_to_index[u] <span class="kw">as </span>usize;
-<span data-nosnippet>295</span>        <span class="kw">let </span>v = <span class="self">self</span>.node_to_index[v] <span class="kw">as </span>usize;
-<span data-nosnippet>296</span>        <span class="kw">let </span>label = <span class="self">self</span>.rmq.<span class="highlight focus">fold</span>(u.min(v) + <span class="number">1</span>, u.max(v) + <span class="number">1</span>) <span class="kw">as </span>usize;
-<span data-nosnippet>297</span>        <span class="kw">if </span><span class="self">self</span>.label_to_node.is_empty() {
-<span data-nosnippet>298</span>            label
-<span data-nosnippet>299</span>        } <span class="kw">else </span>{
-<span data-nosnippet>300</span>            <span class="self">self</span>.label_to_node[label] <span class="kw">as </span>usize
-<span data-nosnippet>301</span>        }
-<span data-nosnippet>302</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[71,71],&#34;../../../src/competitive/graph/path_weighted_matching.rs.html#170&#34;,&#34;line 170&#34;],[[78,78],&#34;../../../src/competitive/graph/path_weighted_matching.rs.html#177&#34;,&#34;line 177&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/path_weighted_matching.rs (<a href="../../../src/competitive/graph/path_weighted_matching.rs.html#170">line 170</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>99</span><span class="kw">pub fn </span>path_weighted_matching_queries&lt;T&gt;(weights: <span class="kw-2">&amp;</span>[T], queries: <span class="kw-2">&amp;</span>[(usize, usize, usize)]) -&gt; Vec&lt;T&gt;
+<span data-nosnippet>33</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/graph/line_tree.rs.html#72&#34;,&#34;line 72&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/line_tree.rs (<a href="../../../src/competitive/graph/line_tree.rs.html#72">line 72</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>64</span>    <span class="kw">pub fn </span>path_max(<span class="kw-2">&amp;</span><span class="self">self</span>, u: usize, v: usize) -&gt; <span class="prelude-ty">Option</span>&lt;T&gt; {
+<span data-nosnippet>65</span>        <span class="kw">let </span>(i, j) = (<span class="self">self</span>.index[u] <span class="kw">as </span>usize, <span class="self">self</span>.index[v] <span class="kw">as </span>usize);
+<span data-nosnippet>66</span>        <span class="kw">if </span>i == j {
+<span data-nosnippet>67</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>68</span>        }
+<span data-nosnippet>69</span>        <span class="kw">let </span>last = <span class="kw">if </span><span class="self">self</span>.index.len() &lt;= u32::BITS <span class="kw">as </span>usize {
+<span data-nosnippet>70</span>            (i ^ j).ilog2()
+<span data-nosnippet>71</span>        } <span class="kw">else </span>{
+<span data-nosnippet>72</span>            <span class="self">self</span>.rmq.<span class="highlight focus">fold</span>(i.min(j), i.max(j)).<span class="number">0
+<span data-nosnippet>73</span>        </span>};
+<span data-nosnippet>74</span>        <span class="self">self</span>.weights.get(last <span class="kw">as </span>usize).copied()
+<span data-nosnippet>75</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[6,6],&#34;../../../src/competitive/tree/euler_tour.rs.html#305&#34;,&#34;line 305&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/euler_tour.rs (<a href="../../../src/competitive/tree/euler_tour.rs.html#305">line 305</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>299</span>    <span class="kw">pub fn </span>lca(<span class="kw-2">&amp;</span><span class="self">self</span>, u: usize, v: usize) -&gt; usize {
+<span data-nosnippet>300</span>        <span class="kw">if </span>u == v {
+<span data-nosnippet>301</span>            <span class="kw">return </span>u;
+<span data-nosnippet>302</span>        }
+<span data-nosnippet>303</span>        <span class="kw">let </span>u = <span class="self">self</span>.node_to_index[u] <span class="kw">as </span>usize;
+<span data-nosnippet>304</span>        <span class="kw">let </span>v = <span class="self">self</span>.node_to_index[v] <span class="kw">as </span>usize;
+<span data-nosnippet>305</span>        <span class="kw">let </span>label = <span class="self">self</span>.rmq.<span class="highlight focus">fold</span>(u.min(v) + <span class="number">1</span>, u.max(v) + <span class="number">1</span>) <span class="kw">as </span>usize;
+<span data-nosnippet>306</span>        <span class="kw">if </span><span class="self">self</span>.label_to_node.is_empty() {
+<span data-nosnippet>307</span>            label
+<span data-nosnippet>308</span>        } <span class="kw">else </span>{
+<span data-nosnippet>309</span>            <span class="self">self</span>.label_to_node[label] <span class="kw">as </span>usize
+<span data-nosnippet>310</span>        }
+<span data-nosnippet>311</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[71,71],&#34;../../../src/competitive/graph/path_weighted_matching.rs.html#170&#34;,&#34;line 170&#34;],[[78,78],&#34;../../../src/competitive/graph/path_weighted_matching.rs.html#177&#34;,&#34;line 177&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/path_weighted_matching.rs (<a href="../../../src/competitive/graph/path_weighted_matching.rs.html#170">line 170</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>99</span><span class="kw">pub fn </span>path_weighted_matching_queries&lt;T&gt;(weights: <span class="kw-2">&amp;</span>[T], queries: <span class="kw-2">&amp;</span>[(usize, usize, usize)]) -&gt; Vec&lt;T&gt;
 <span data-nosnippet>100</span><span class="kw">where
 <span data-nosnippet>101</span>    </span>T: Copy + Ord + Zero + Add&lt;Output = T&gt; + Sub&lt;Output = T&gt;,
 <span data-nosnippet>102</span>{

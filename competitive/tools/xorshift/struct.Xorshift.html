@@ -357,59 +357,59 @@
 <span data-nosnippet>324</span>                <span class="kw">_ </span>=&gt; Bound::Unbounded,
 <span data-nosnippet>325</span>            },
 <span data-nosnippet>326</span>        )
-<span data-nosnippet>327</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/tree/generator.rs.html#8&#34;,&#34;line 8&#34;],[[16,16],&#34;../../../src/competitive/tree/generator.rs.html#23&#34;,&#34;line 23&#34;],[[26,26],&#34;../../../src/competitive/tree/generator.rs.html#33&#34;,&#34;line 33&#34;],[[39,39],&#34;../../../src/competitive/tree/generator.rs.html#46&#34;,&#34;line 46&#34;],[[58,58],&#34;../../../src/competitive/tree/generator.rs.html#65&#34;,&#34;line 65&#34;],[[58,58],&#34;../../../src/competitive/tree/generator.rs.html#65&#34;,&#34;line 65&#34;],[[62,62],&#34;../../../src/competitive/tree/generator.rs.html#69&#34;,&#34;line 69&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/generator.rs (<a href="../../../src/competitive/tree/generator.rs.html#8">line 8</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>7</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
+<span data-nosnippet>327</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/tree/generator.rs.html#8&#34;,&#34;line 8&#34;],[[17,17],&#34;../../../src/competitive/tree/generator.rs.html#24&#34;,&#34;line 24&#34;],[[27,27],&#34;../../../src/competitive/tree/generator.rs.html#34&#34;,&#34;line 34&#34;],[[40,40],&#34;../../../src/competitive/tree/generator.rs.html#47&#34;,&#34;line 47&#34;],[[58,58],&#34;../../../src/competitive/tree/generator.rs.html#65&#34;,&#34;line 65&#34;],[[58,58],&#34;../../../src/competitive/tree/generator.rs.html#65&#34;,&#34;line 65&#34;],[[62,62],&#34;../../../src/competitive/tree/generator.rs.html#69&#34;,&#34;line 69&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/generator.rs (<a href="../../../src/competitive/tree/generator.rs.html#8">line 8</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>7</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
 <span data-nosnippet>8</span>        <span class="kw">let </span>n = rng.<span class="highlight focus">random</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>);
-<span data-nosnippet>9</span>        <span class="kw">let </span>edges = from_prufer_sequence(
+<span data-nosnippet>9</span>        <span class="kw">let </span>edges = prufer_edges(
 <span data-nosnippet>10</span>            n,
 <span data-nosnippet>11</span>            <span class="kw-2">&amp;</span>rng.random_iter(<span class="number">0</span>..n)
 <span data-nosnippet>12</span>                .take(n.saturating_sub(<span class="number">2</span>))
 <span data-nosnippet>13</span>                .collect::&lt;Vec&lt;usize&gt;&gt;(),
-<span data-nosnippet>14</span>        );
-<span data-nosnippet>15</span>        UndirectedSparseGraph::from_edges(n, edges)
-<span data-nosnippet>16</span>    }
-<span data-nosnippet>17</span>}
-<span data-nosnippet>18</span>
-<span data-nosnippet>19</span><span class="kw">pub struct </span>PathTree&lt;T&gt;(<span class="kw">pub </span>T);
-<span data-nosnippet>20</span>
-<span data-nosnippet>21</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>PathTree&lt;T&gt; {
-<span data-nosnippet>22</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
-<span data-nosnippet>23</span>        <span class="kw">let </span>n = rng.<span class="highlight">random</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>);
-<span data-nosnippet>24</span>        <span class="kw">let </span>edges = (<span class="number">1</span>..n).map(|u| (u - <span class="number">1</span>, u)).collect();
-<span data-nosnippet>25</span>        UndirectedSparseGraph::from_edges(n, edges)
-<span data-nosnippet>26</span>    }
-<span data-nosnippet>27</span>}
-<span data-nosnippet>28</span>
-<span data-nosnippet>29</span><span class="kw">pub struct </span>StarTree&lt;T&gt;(<span class="kw">pub </span>T);
-<span data-nosnippet>30</span>
-<span data-nosnippet>31</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>StarTree&lt;T&gt; {
-<span data-nosnippet>32</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
-<span data-nosnippet>33</span>        <span class="kw">let </span>n = rng.<span class="highlight">random</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>);
-<span data-nosnippet>34</span>        <span class="kw">let </span>edges = (<span class="number">1</span>..n).map(|u| (<span class="number">0</span>, u)).collect();
-<span data-nosnippet>35</span>        UndirectedSparseGraph::from_edges(n, edges)
-<span data-nosnippet>36</span>    }
-<span data-nosnippet>37</span>}
-<span data-nosnippet>38</span>
-<span data-nosnippet>39</span><span class="kw">pub struct </span>MixedTree&lt;T&gt;(<span class="kw">pub </span>T);
-<span data-nosnippet>40</span>
-<span data-nosnippet>41</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>MixedTree&lt;T&gt; {
-<span data-nosnippet>42</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
-<span data-nosnippet>43</span>        <span class="kw">fn </span>rand_inner(n: usize, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; Vec&lt;(usize, usize)&gt; {
-<span data-nosnippet>44</span>            <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::with_capacity(n.saturating_sub(<span class="number">1</span>));
-<span data-nosnippet>45</span>            <span class="kw">if </span>n &gt;= <span class="number">2 </span>{
-<span data-nosnippet>46</span>                <span class="kw">let </span>k = rng.<span class="highlight">random</span>(<span class="number">1</span>..n);
-<span data-nosnippet>47</span>                <span class="kw">for </span>n <span class="kw">in </span>[k, n - k].iter().cloned() {
-<span data-nosnippet>48</span>                    <span class="kw">let </span>ty = rng.rand(<span class="number">6</span>);
-<span data-nosnippet>49</span>                    edges.extend(<span class="kw">match </span>ty {
-<span data-nosnippet>50</span>                        <span class="number">0 </span>=&gt; from_prufer_sequence(
-<span data-nosnippet>51</span>                            n,
-<span data-nosnippet>52</span>                            <span class="kw-2">&amp;</span>rng.random_iter(<span class="number">0</span>..n)
-<span data-nosnippet>53</span>                                .take(n.saturating_sub(<span class="number">2</span>))
-<span data-nosnippet>54</span>                                .collect::&lt;Vec&lt;usize&gt;&gt;(),
-<span data-nosnippet>55</span>                        ),
-<span data-nosnippet>56</span>                        <span class="number">1 </span>=&gt; (<span class="number">1</span>..n).map(|u| (u - <span class="number">1</span>, u)).collect(),
-<span data-nosnippet>57</span>                        <span class="number">2 </span>=&gt; (<span class="number">1</span>..n).map(|u| (<span class="number">0</span>, u)).collect(),
-<span data-nosnippet>58</span>                        <span class="kw">_ </span>=&gt; rand_inner(n, rng),
-<span data-nosnippet>59</span>                    });
+<span data-nosnippet>14</span>        )
+<span data-nosnippet>15</span>        .collect();
+<span data-nosnippet>16</span>        UndirectedSparseGraph::from_edges(n, edges)
+<span data-nosnippet>17</span>    }
+<span data-nosnippet>18</span>}
+<span data-nosnippet>19</span>
+<span data-nosnippet>20</span><span class="kw">pub struct </span>PathTree&lt;T&gt;(<span class="kw">pub </span>T);
+<span data-nosnippet>21</span>
+<span data-nosnippet>22</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>PathTree&lt;T&gt; {
+<span data-nosnippet>23</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
+<span data-nosnippet>24</span>        <span class="kw">let </span>n = rng.<span class="highlight">random</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>);
+<span data-nosnippet>25</span>        <span class="kw">let </span>edges = (<span class="number">1</span>..n).map(|u| (u - <span class="number">1</span>, u)).collect();
+<span data-nosnippet>26</span>        UndirectedSparseGraph::from_edges(n, edges)
+<span data-nosnippet>27</span>    }
+<span data-nosnippet>28</span>}
+<span data-nosnippet>29</span>
+<span data-nosnippet>30</span><span class="kw">pub struct </span>StarTree&lt;T&gt;(<span class="kw">pub </span>T);
+<span data-nosnippet>31</span>
+<span data-nosnippet>32</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>StarTree&lt;T&gt; {
+<span data-nosnippet>33</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
+<span data-nosnippet>34</span>        <span class="kw">let </span>n = rng.<span class="highlight">random</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>);
+<span data-nosnippet>35</span>        <span class="kw">let </span>edges = (<span class="number">1</span>..n).map(|u| (<span class="number">0</span>, u)).collect();
+<span data-nosnippet>36</span>        UndirectedSparseGraph::from_edges(n, edges)
+<span data-nosnippet>37</span>    }
+<span data-nosnippet>38</span>}
+<span data-nosnippet>39</span>
+<span data-nosnippet>40</span><span class="kw">pub struct </span>MixedTree&lt;T&gt;(<span class="kw">pub </span>T);
+<span data-nosnippet>41</span>
+<span data-nosnippet>42</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>MixedTree&lt;T&gt; {
+<span data-nosnippet>43</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
+<span data-nosnippet>44</span>        <span class="kw">fn </span>rand_inner(n: usize, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; Vec&lt;(usize, usize)&gt; {
+<span data-nosnippet>45</span>            <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::with_capacity(n.saturating_sub(<span class="number">1</span>));
+<span data-nosnippet>46</span>            <span class="kw">if </span>n &gt;= <span class="number">2 </span>{
+<span data-nosnippet>47</span>                <span class="kw">let </span>k = rng.<span class="highlight">random</span>(<span class="number">1</span>..n);
+<span data-nosnippet>48</span>                <span class="kw">for </span>n <span class="kw">in </span>[k, n - k].iter().cloned() {
+<span data-nosnippet>49</span>                    <span class="kw">let </span>ty = rng.rand(<span class="number">6</span>);
+<span data-nosnippet>50</span>                    <span class="kw">match </span>ty {
+<span data-nosnippet>51</span>                        <span class="number">0 </span>=&gt; {
+<span data-nosnippet>52</span>                            <span class="kw">let </span>code: Vec&lt;<span class="kw">_</span>&gt; =
+<span data-nosnippet>53</span>                                rng.random_iter(<span class="number">0</span>..n).take(n.saturating_sub(<span class="number">2</span>)).collect();
+<span data-nosnippet>54</span>                            edges.extend(prufer_edges(n, <span class="kw-2">&amp;</span>code));
+<span data-nosnippet>55</span>                        }
+<span data-nosnippet>56</span>                        <span class="number">1 </span>=&gt; edges.extend((<span class="number">1</span>..n).map(|u| (u - <span class="number">1</span>, u))),
+<span data-nosnippet>57</span>                        <span class="number">2 </span>=&gt; edges.extend((<span class="number">1</span>..n).map(|u| (<span class="number">0</span>, u))),
+<span data-nosnippet>58</span>                        <span class="kw">_ </span>=&gt; edges.extend(rand_inner(n, rng)),
+<span data-nosnippet>59</span>                    }
 <span data-nosnippet>60</span>                }
 <span data-nosnippet>61</span>                <span class="kw">for </span>(u, v) <span class="kw">in </span>edges[k - <span class="number">1</span>..].iter_mut() {
 <span data-nosnippet>62</span>                    <span class="kw-2">*</span>u += k;
@@ -447,59 +447,59 @@
 <span data-nosnippet>56</span>            <span class="kw">let </span>n = rng.random(<span class="kw-2">&amp;</span>length);
 <span data-nosnippet>57</span>            rng.<span class="highlight focus">random_iter</span>(<span class="kw-2">&amp;</span><span class="self">self</span>).take(n).collect()
 <span data-nosnippet>58</span>        })
-<span data-nosnippet>59</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/tree/generator.rs.html#11&#34;,&#34;line 11&#34;],[[45,45],&#34;../../../src/competitive/tree/generator.rs.html#52&#34;,&#34;line 52&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/generator.rs (<a href="../../../src/competitive/tree/generator.rs.html#11">line 11</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>7</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
+<span data-nosnippet>59</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/tree/generator.rs.html#11&#34;,&#34;line 11&#34;],[[46,46],&#34;../../../src/competitive/tree/generator.rs.html#53&#34;,&#34;line 53&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/generator.rs (<a href="../../../src/competitive/tree/generator.rs.html#11">line 11</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>7</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
 <span data-nosnippet>8</span>        <span class="kw">let </span>n = rng.random(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>);
-<span data-nosnippet>9</span>        <span class="kw">let </span>edges = from_prufer_sequence(
+<span data-nosnippet>9</span>        <span class="kw">let </span>edges = prufer_edges(
 <span data-nosnippet>10</span>            n,
 <span data-nosnippet>11</span>            <span class="kw-2">&amp;</span>rng.<span class="highlight focus">random_iter</span>(<span class="number">0</span>..n)
 <span data-nosnippet>12</span>                .take(n.saturating_sub(<span class="number">2</span>))
 <span data-nosnippet>13</span>                .collect::&lt;Vec&lt;usize&gt;&gt;(),
-<span data-nosnippet>14</span>        );
-<span data-nosnippet>15</span>        UndirectedSparseGraph::from_edges(n, edges)
-<span data-nosnippet>16</span>    }
-<span data-nosnippet>17</span>}
-<span data-nosnippet>18</span>
-<span data-nosnippet>19</span><span class="kw">pub struct </span>PathTree&lt;T&gt;(<span class="kw">pub </span>T);
-<span data-nosnippet>20</span>
-<span data-nosnippet>21</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>PathTree&lt;T&gt; {
-<span data-nosnippet>22</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
-<span data-nosnippet>23</span>        <span class="kw">let </span>n = rng.random(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>);
-<span data-nosnippet>24</span>        <span class="kw">let </span>edges = (<span class="number">1</span>..n).map(|u| (u - <span class="number">1</span>, u)).collect();
-<span data-nosnippet>25</span>        UndirectedSparseGraph::from_edges(n, edges)
-<span data-nosnippet>26</span>    }
-<span data-nosnippet>27</span>}
-<span data-nosnippet>28</span>
-<span data-nosnippet>29</span><span class="kw">pub struct </span>StarTree&lt;T&gt;(<span class="kw">pub </span>T);
-<span data-nosnippet>30</span>
-<span data-nosnippet>31</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>StarTree&lt;T&gt; {
-<span data-nosnippet>32</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
-<span data-nosnippet>33</span>        <span class="kw">let </span>n = rng.random(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>);
-<span data-nosnippet>34</span>        <span class="kw">let </span>edges = (<span class="number">1</span>..n).map(|u| (<span class="number">0</span>, u)).collect();
-<span data-nosnippet>35</span>        UndirectedSparseGraph::from_edges(n, edges)
-<span data-nosnippet>36</span>    }
-<span data-nosnippet>37</span>}
-<span data-nosnippet>38</span>
-<span data-nosnippet>39</span><span class="kw">pub struct </span>MixedTree&lt;T&gt;(<span class="kw">pub </span>T);
-<span data-nosnippet>40</span>
-<span data-nosnippet>41</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>MixedTree&lt;T&gt; {
-<span data-nosnippet>42</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
-<span data-nosnippet>43</span>        <span class="kw">fn </span>rand_inner(n: usize, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; Vec&lt;(usize, usize)&gt; {
-<span data-nosnippet>44</span>            <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::with_capacity(n.saturating_sub(<span class="number">1</span>));
-<span data-nosnippet>45</span>            <span class="kw">if </span>n &gt;= <span class="number">2 </span>{
-<span data-nosnippet>46</span>                <span class="kw">let </span>k = rng.random(<span class="number">1</span>..n);
-<span data-nosnippet>47</span>                <span class="kw">for </span>n <span class="kw">in </span>[k, n - k].iter().cloned() {
-<span data-nosnippet>48</span>                    <span class="kw">let </span>ty = rng.rand(<span class="number">6</span>);
-<span data-nosnippet>49</span>                    edges.extend(<span class="kw">match </span>ty {
-<span data-nosnippet>50</span>                        <span class="number">0 </span>=&gt; from_prufer_sequence(
-<span data-nosnippet>51</span>                            n,
-<span data-nosnippet>52</span>                            <span class="kw-2">&amp;</span>rng.<span class="highlight">random_iter</span>(<span class="number">0</span>..n)
-<span data-nosnippet>53</span>                                .take(n.saturating_sub(<span class="number">2</span>))
-<span data-nosnippet>54</span>                                .collect::&lt;Vec&lt;usize&gt;&gt;(),
-<span data-nosnippet>55</span>                        ),
-<span data-nosnippet>56</span>                        <span class="number">1 </span>=&gt; (<span class="number">1</span>..n).map(|u| (u - <span class="number">1</span>, u)).collect(),
-<span data-nosnippet>57</span>                        <span class="number">2 </span>=&gt; (<span class="number">1</span>..n).map(|u| (<span class="number">0</span>, u)).collect(),
-<span data-nosnippet>58</span>                        <span class="kw">_ </span>=&gt; rand_inner(n, rng),
-<span data-nosnippet>59</span>                    });
+<span data-nosnippet>14</span>        )
+<span data-nosnippet>15</span>        .collect();
+<span data-nosnippet>16</span>        UndirectedSparseGraph::from_edges(n, edges)
+<span data-nosnippet>17</span>    }
+<span data-nosnippet>18</span>}
+<span data-nosnippet>19</span>
+<span data-nosnippet>20</span><span class="kw">pub struct </span>PathTree&lt;T&gt;(<span class="kw">pub </span>T);
+<span data-nosnippet>21</span>
+<span data-nosnippet>22</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>PathTree&lt;T&gt; {
+<span data-nosnippet>23</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
+<span data-nosnippet>24</span>        <span class="kw">let </span>n = rng.random(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>);
+<span data-nosnippet>25</span>        <span class="kw">let </span>edges = (<span class="number">1</span>..n).map(|u| (u - <span class="number">1</span>, u)).collect();
+<span data-nosnippet>26</span>        UndirectedSparseGraph::from_edges(n, edges)
+<span data-nosnippet>27</span>    }
+<span data-nosnippet>28</span>}
+<span data-nosnippet>29</span>
+<span data-nosnippet>30</span><span class="kw">pub struct </span>StarTree&lt;T&gt;(<span class="kw">pub </span>T);
+<span data-nosnippet>31</span>
+<span data-nosnippet>32</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>StarTree&lt;T&gt; {
+<span data-nosnippet>33</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
+<span data-nosnippet>34</span>        <span class="kw">let </span>n = rng.random(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="number">0</span>);
+<span data-nosnippet>35</span>        <span class="kw">let </span>edges = (<span class="number">1</span>..n).map(|u| (<span class="number">0</span>, u)).collect();
+<span data-nosnippet>36</span>        UndirectedSparseGraph::from_edges(n, edges)
+<span data-nosnippet>37</span>    }
+<span data-nosnippet>38</span>}
+<span data-nosnippet>39</span>
+<span data-nosnippet>40</span><span class="kw">pub struct </span>MixedTree&lt;T&gt;(<span class="kw">pub </span>T);
+<span data-nosnippet>41</span>
+<span data-nosnippet>42</span><span class="kw">impl</span>&lt;T: RandomSpec&lt;usize&gt;&gt; RandomSpec&lt;UndirectedSparseGraph&gt; <span class="kw">for </span>MixedTree&lt;T&gt; {
+<span data-nosnippet>43</span>    <span class="kw">fn </span>rand(<span class="kw-2">&amp;</span><span class="self">self</span>, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; UndirectedSparseGraph {
+<span data-nosnippet>44</span>        <span class="kw">fn </span>rand_inner(n: usize, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; Vec&lt;(usize, usize)&gt; {
+<span data-nosnippet>45</span>            <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::with_capacity(n.saturating_sub(<span class="number">1</span>));
+<span data-nosnippet>46</span>            <span class="kw">if </span>n &gt;= <span class="number">2 </span>{
+<span data-nosnippet>47</span>                <span class="kw">let </span>k = rng.random(<span class="number">1</span>..n);
+<span data-nosnippet>48</span>                <span class="kw">for </span>n <span class="kw">in </span>[k, n - k].iter().cloned() {
+<span data-nosnippet>49</span>                    <span class="kw">let </span>ty = rng.rand(<span class="number">6</span>);
+<span data-nosnippet>50</span>                    <span class="kw">match </span>ty {
+<span data-nosnippet>51</span>                        <span class="number">0 </span>=&gt; {
+<span data-nosnippet>52</span>                            <span class="kw">let </span>code: Vec&lt;<span class="kw">_</span>&gt; =
+<span data-nosnippet>53</span>                                rng.<span class="highlight">random_iter</span>(<span class="number">0</span>..n).take(n.saturating_sub(<span class="number">2</span>)).collect();
+<span data-nosnippet>54</span>                            edges.extend(prufer_edges(n, <span class="kw-2">&amp;</span>code));
+<span data-nosnippet>55</span>                        }
+<span data-nosnippet>56</span>                        <span class="number">1 </span>=&gt; edges.extend((<span class="number">1</span>..n).map(|u| (u - <span class="number">1</span>, u))),
+<span data-nosnippet>57</span>                        <span class="number">2 </span>=&gt; edges.extend((<span class="number">1</span>..n).map(|u| (<span class="number">0</span>, u))),
+<span data-nosnippet>58</span>                        <span class="kw">_ </span>=&gt; edges.extend(rand_inner(n, rng)),
+<span data-nosnippet>59</span>                    }
 <span data-nosnippet>60</span>                }
 <span data-nosnippet>61</span>                <span class="kw">for </span>(u, v) <span class="kw">in </span>edges[k - <span class="number">1</span>..].iter_mut() {
 <span data-nosnippet>62</span>                    <span class="kw-2">*</span>u += k;
@@ -1462,23 +1462,22 @@
 <span data-nosnippet>408</span>        } <span class="kw">else </span>{
 <span data-nosnippet>409</span>            <span class="self">self</span>.alias[i]
 <span data-nosnippet>410</span>        }
-<span data-nosnippet>411</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/tree/generator.rs.html#48&#34;,&#34;line 48&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/generator.rs (<a href="../../../src/competitive/tree/generator.rs.html#48">line 48</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>43</span>        <span class="kw">fn </span>rand_inner(n: usize, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; Vec&lt;(usize, usize)&gt; {
-<span data-nosnippet>44</span>            <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::with_capacity(n.saturating_sub(<span class="number">1</span>));
-<span data-nosnippet>45</span>            <span class="kw">if </span>n &gt;= <span class="number">2 </span>{
-<span data-nosnippet>46</span>                <span class="kw">let </span>k = rng.random(<span class="number">1</span>..n);
-<span data-nosnippet>47</span>                <span class="kw">for </span>n <span class="kw">in </span>[k, n - k].iter().cloned() {
-<span data-nosnippet>48</span>                    <span class="kw">let </span>ty = rng.<span class="highlight focus">rand</span>(<span class="number">6</span>);
-<span data-nosnippet>49</span>                    edges.extend(<span class="kw">match </span>ty {
-<span data-nosnippet>50</span>                        <span class="number">0 </span>=&gt; from_prufer_sequence(
-<span data-nosnippet>51</span>                            n,
-<span data-nosnippet>52</span>                            <span class="kw-2">&amp;</span>rng.random_iter(<span class="number">0</span>..n)
-<span data-nosnippet>53</span>                                .take(n.saturating_sub(<span class="number">2</span>))
-<span data-nosnippet>54</span>                                .collect::&lt;Vec&lt;usize&gt;&gt;(),
-<span data-nosnippet>55</span>                        ),
-<span data-nosnippet>56</span>                        <span class="number">1 </span>=&gt; (<span class="number">1</span>..n).map(|u| (u - <span class="number">1</span>, u)).collect(),
-<span data-nosnippet>57</span>                        <span class="number">2 </span>=&gt; (<span class="number">1</span>..n).map(|u| (<span class="number">0</span>, u)).collect(),
-<span data-nosnippet>58</span>                        <span class="kw">_ </span>=&gt; rand_inner(n, rng),
-<span data-nosnippet>59</span>                    });
+<span data-nosnippet>411</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/tree/generator.rs.html#49&#34;,&#34;line 49&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/generator.rs (<a href="../../../src/competitive/tree/generator.rs.html#49">line 49</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>44</span>        <span class="kw">fn </span>rand_inner(n: usize, rng: <span class="kw-2">&amp;mut </span>Xorshift) -&gt; Vec&lt;(usize, usize)&gt; {
+<span data-nosnippet>45</span>            <span class="kw">let </span><span class="kw-2">mut </span>edges = Vec::with_capacity(n.saturating_sub(<span class="number">1</span>));
+<span data-nosnippet>46</span>            <span class="kw">if </span>n &gt;= <span class="number">2 </span>{
+<span data-nosnippet>47</span>                <span class="kw">let </span>k = rng.random(<span class="number">1</span>..n);
+<span data-nosnippet>48</span>                <span class="kw">for </span>n <span class="kw">in </span>[k, n - k].iter().cloned() {
+<span data-nosnippet>49</span>                    <span class="kw">let </span>ty = rng.<span class="highlight focus">rand</span>(<span class="number">6</span>);
+<span data-nosnippet>50</span>                    <span class="kw">match </span>ty {
+<span data-nosnippet>51</span>                        <span class="number">0 </span>=&gt; {
+<span data-nosnippet>52</span>                            <span class="kw">let </span>code: Vec&lt;<span class="kw">_</span>&gt; =
+<span data-nosnippet>53</span>                                rng.random_iter(<span class="number">0</span>..n).take(n.saturating_sub(<span class="number">2</span>)).collect();
+<span data-nosnippet>54</span>                            edges.extend(prufer_edges(n, <span class="kw-2">&amp;</span>code));
+<span data-nosnippet>55</span>                        }
+<span data-nosnippet>56</span>                        <span class="number">1 </span>=&gt; edges.extend((<span class="number">1</span>..n).map(|u| (u - <span class="number">1</span>, u))),
+<span data-nosnippet>57</span>                        <span class="number">2 </span>=&gt; edges.extend((<span class="number">1</span>..n).map(|u| (<span class="number">0</span>, u))),
+<span data-nosnippet>58</span>                        <span class="kw">_ </span>=&gt; edges.extend(rand_inner(n, rng)),
+<span data-nosnippet>59</span>                    }
 <span data-nosnippet>60</span>                }
 <span data-nosnippet>61</span>                <span class="kw">for </span>(u, v) <span class="kw">in </span>edges[k - <span class="number">1</span>..].iter_mut() {
 <span data-nosnippet>62</span>                    <span class="kw-2">*</span>u += k;

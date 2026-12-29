@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["from_prufer_sequence"],"struct":["MixedTree","PathTree","PruferSequence","StarTree"]};
+window.SIDEBAR_ITEMS = {"struct":["MixedTree","PathTree","PruferSequence","StarTree"]};

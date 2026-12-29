@@ -258,7 +258,63 @@
 <span data-nosnippet>82</span>    }
 <span data-nosnippet>83</span>    ord.reverse();
 <span data-nosnippet>84</span>    (cost, ord)
-<span data-nosnippet>85</span>}</code></pre></div></div></div></details></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-UnionFindBase%3CUnionBySize,+F,+M,+P,+H,+L%3E" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#379-390">Source</a><a href="#impl-UnionFindBase%3CUnionBySize,+F,+M,+P,+H,+L%3E" class="anchor">§</a><h3 class="code-header">impl&lt;F, M, P, H, L&gt; <a class="struct" href="struct.UnionFindBase.html" title="struct competitive::data_structure::union_find::UnionFindBase">UnionFindBase</a>&lt;<a class="enum" href="enum.UnionBySize.html" title="enum competitive::data_structure::union_find::UnionBySize">UnionBySize</a>, F, M, P, H, L&gt;<div class="where">where
+<span data-nosnippet>85</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[19,27],&#34;../../../src/competitive/graph/kruskal_tree.rs.html#37-45&#34;,&#34;lines 37-45&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/kruskal_tree.rs (<a href="../../../src/competitive/graph/kruskal_tree.rs.html#37-45">lines 37-45</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>18</span>    <span class="kw">pub fn </span>kruskal_tree&lt;T&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, weight: <span class="kw">impl </span>Fn(usize) -&gt; T) -&gt; KruskalTree&lt;T&gt;
+<span data-nosnippet>19</span>    <span class="kw">where
+<span data-nosnippet>20</span>        </span>T: RadixSortKey,
+<span data-nosnippet>21</span>    {
+<span data-nosnippet>22</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>23</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..<span class="self">self</span>.edges_size() <span class="kw">as </span>u32)
+<span data-nosnippet>24</span>            .map(|i| (weight(i <span class="kw">as </span>usize), i))
+<span data-nosnippet>25</span>            .collect();
+<span data-nosnippet>26</span>        <span class="kw">if </span>!edges.is_sorted_by_key(|e| e.<span class="number">0</span>) {
+<span data-nosnippet>27</span>            <span class="comment">// Reversing equal weights would break the tie by edge ID.
+<span data-nosnippet>28</span>            </span><span class="kw">if </span>edges.windows(<span class="number">2</span>).all(|e| e[<span class="number">0</span>].<span class="number">0 </span>&gt; e[<span class="number">1</span>].<span class="number">0</span>) {
+<span data-nosnippet>29</span>                edges.reverse();
+<span data-nosnippet>30</span>            } <span class="kw">else </span>{
+<span data-nosnippet>31</span>                edges.radix_sort_by_key(|e| e.<span class="number">0</span>);
+<span data-nosnippet>32</span>            }
+<span data-nosnippet>33</span>        }
+<span data-nosnippet>34</span>        <span class="kw">let </span>capacity = n.saturating_sub(<span class="number">1</span>).min(edges.len());
+<span data-nosnippet>35</span>        <span class="kw">let </span><span class="kw-2">mut </span>children = Vec::with_capacity(capacity);
+<span data-nosnippet>36</span>        <span class="kw">let </span><span class="kw-2">mut </span>weights = Vec::with_capacity(capacity);
+<span data-nosnippet>37</span>        <span class="kw">let </span><span class="kw-2">mut </span>uf = <span class="highlight focus">MergingUnionFind::new_with_merger</span>(
+<span data-nosnippet>38</span>            n,
+<span data-nosnippet>39</span>            |v| v <span class="kw">as </span>u32,
+<span data-nosnippet>40</span>            |a, b| {
+<span data-nosnippet>41</span>                <span class="kw">let </span>parent = n + children.len();
+<span data-nosnippet>42</span>                children.push([<span class="kw-2">*</span>a, <span class="kw-2">*</span>b]);
+<span data-nosnippet>43</span>                <span class="kw-2">*</span>a = parent <span class="kw">as </span>u32;
+<span data-nosnippet>44</span>            },
+<span data-nosnippet>45</span>        );
+<span data-nosnippet>46</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges = edges.into_iter();
+<span data-nosnippet>47</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((w, i)) = edges.next() {
+<span data-nosnippet>48</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>(<span class="kw">_</span>, next)) = edges.as_slice().get(<span class="number">31</span>) {
+<span data-nosnippet>49</span>                prefetch_block(<span class="kw-2">&amp;</span><span class="self">self</span>[next <span class="kw">as </span>usize]);
+<span data-nosnippet>50</span>            }
+<span data-nosnippet>51</span>            <span class="kw">let </span>(u, v) = <span class="self">self</span>[i <span class="kw">as </span>usize];
+<span data-nosnippet>52</span>            <span class="kw">if </span>uf.unite(u, v) {
+<span data-nosnippet>53</span>                weights.push(w);
+<span data-nosnippet>54</span>                <span class="kw">if </span>weights.len() + <span class="number">1 </span>== n {
+<span data-nosnippet>55</span>                    <span class="kw">break</span>;
+<span data-nosnippet>56</span>                }
+<span data-nosnippet>57</span>            }
+<span data-nosnippet>58</span>        }
+<span data-nosnippet>59</span>        <span class="kw">let </span>roots = <span class="kw">if </span>weights.len() + <span class="number">1 </span>== n {
+<span data-nosnippet>60</span>            <span class="macro">vec!</span>[n + weights.len() - <span class="number">1</span>]
+<span data-nosnippet>61</span>        } <span class="kw">else </span>{
+<span data-nosnippet>62</span>            <span class="kw">let </span><span class="kw-2">mut </span>roots: Vec&lt;<span class="kw">_</span>&gt; = uf.roots().collect();
+<span data-nosnippet>63</span>            <span class="kw">for </span>v <span class="kw">in </span><span class="kw-2">&amp;mut </span>roots {
+<span data-nosnippet>64</span>                <span class="kw-2">*</span>v = <span class="kw-2">*</span>uf.merge_data(<span class="kw-2">*</span>v) <span class="kw">as </span>usize;
+<span data-nosnippet>65</span>            }
+<span data-nosnippet>66</span>            roots
+<span data-nosnippet>67</span>        };
+<span data-nosnippet>68</span>        KruskalTree {
+<span data-nosnippet>69</span>            leaves: n,
+<span data-nosnippet>70</span>            children,
+<span data-nosnippet>71</span>            weights,
+<span data-nosnippet>72</span>            roots,
+<span data-nosnippet>73</span>        }
+<span data-nosnippet>74</span>    }</code></pre></div></div></div></details></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-UnionFindBase%3CUnionBySize,+F,+M,+P,+H,+L%3E" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#379-390">Source</a><a href="#impl-UnionFindBase%3CUnionBySize,+F,+M,+P,+H,+L%3E" class="anchor">§</a><h3 class="code-header">impl&lt;F, M, P, H, L&gt; <a class="struct" href="struct.UnionFindBase.html" title="struct competitive::data_structure::union_find::UnionFindBase">UnionFindBase</a>&lt;<a class="enum" href="enum.UnionBySize.html" title="enum competitive::data_structure::union_find::UnionBySize">UnionBySize</a>, F, M, P, H, L&gt;<div class="where">where
     F: <a class="trait" href="trait.FindStrategy.html" title="trait competitive::data_structure::union_find::FindStrategy">FindStrategy</a>,
     M: <a class="trait" href="trait.UfMergeSpec.html" title="trait competitive::data_structure::union_find::UfMergeSpec">UfMergeSpec</a>,
     P: <a class="trait" href="../../algebra/trait.Monoid.html" title="trait competitive::algebra::Monoid">Monoid</a>,
@@ -548,7 +604,119 @@
 <span data-nosnippet>82</span>    }
 <span data-nosnippet>83</span>    ord.reverse();
 <span data-nosnippet>84</span>    (cost, ord)
-<span data-nosnippet>85</span>}</code></pre></div></div></div></details></div></details><section id="method.merge_data_mut" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#409-412">Source</a><h4 class="code-header">pub fn <a href="#method.merge_data_mut" class="fn">merge_data_mut</a>(&amp;mut self, x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; &amp;mut M::<a class="associatedtype" href="trait.UfMergeSpec.html#associatedtype.Data" title="type competitive::data_structure::union_find::UfMergeSpec::Data">Data</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.roots" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#414-416">Source</a><h4 class="code-header">pub fn <a href="#method.roots" class="fn">roots</a>(&amp;self) -&gt; impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html" title="trait core::iter::traits::iterator::Iterator">Iterator</a>&lt;Item = <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; + '_</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-6"><a href="#scraped-examples-6">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[79,79],&#34;../../../src/competitive/tree/offline_dynamic_forest_component_fold.rs.html#182&#34;,&#34;line 182&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/offline_dynamic_forest_component_fold.rs (<a href="../../../src/competitive/tree/offline_dynamic_forest_component_fold.rs.html#182">line 182</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>103</span>    <span class="kw">pub fn </span>solve(<span class="kw-2">mut </span><span class="self">self</span>) -&gt; Vec&lt;MapAgg&lt;L&gt;&gt;
+<span data-nosnippet>85</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[46,46],&#34;../../../src/competitive/graph/kruskal_tree.rs.html#64&#34;,&#34;line 64&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/kruskal_tree.rs (<a href="../../../src/competitive/graph/kruskal_tree.rs.html#64">line 64</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>18</span>    <span class="kw">pub fn </span>kruskal_tree&lt;T&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, weight: <span class="kw">impl </span>Fn(usize) -&gt; T) -&gt; KruskalTree&lt;T&gt;
+<span data-nosnippet>19</span>    <span class="kw">where
+<span data-nosnippet>20</span>        </span>T: RadixSortKey,
+<span data-nosnippet>21</span>    {
+<span data-nosnippet>22</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>23</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..<span class="self">self</span>.edges_size() <span class="kw">as </span>u32)
+<span data-nosnippet>24</span>            .map(|i| (weight(i <span class="kw">as </span>usize), i))
+<span data-nosnippet>25</span>            .collect();
+<span data-nosnippet>26</span>        <span class="kw">if </span>!edges.is_sorted_by_key(|e| e.<span class="number">0</span>) {
+<span data-nosnippet>27</span>            <span class="comment">// Reversing equal weights would break the tie by edge ID.
+<span data-nosnippet>28</span>            </span><span class="kw">if </span>edges.windows(<span class="number">2</span>).all(|e| e[<span class="number">0</span>].<span class="number">0 </span>&gt; e[<span class="number">1</span>].<span class="number">0</span>) {
+<span data-nosnippet>29</span>                edges.reverse();
+<span data-nosnippet>30</span>            } <span class="kw">else </span>{
+<span data-nosnippet>31</span>                edges.radix_sort_by_key(|e| e.<span class="number">0</span>);
+<span data-nosnippet>32</span>            }
+<span data-nosnippet>33</span>        }
+<span data-nosnippet>34</span>        <span class="kw">let </span>capacity = n.saturating_sub(<span class="number">1</span>).min(edges.len());
+<span data-nosnippet>35</span>        <span class="kw">let </span><span class="kw-2">mut </span>children = Vec::with_capacity(capacity);
+<span data-nosnippet>36</span>        <span class="kw">let </span><span class="kw-2">mut </span>weights = Vec::with_capacity(capacity);
+<span data-nosnippet>37</span>        <span class="kw">let </span><span class="kw-2">mut </span>uf = MergingUnionFind::new_with_merger(
+<span data-nosnippet>38</span>            n,
+<span data-nosnippet>39</span>            |v| v <span class="kw">as </span>u32,
+<span data-nosnippet>40</span>            |a, b| {
+<span data-nosnippet>41</span>                <span class="kw">let </span>parent = n + children.len();
+<span data-nosnippet>42</span>                children.push([<span class="kw-2">*</span>a, <span class="kw-2">*</span>b]);
+<span data-nosnippet>43</span>                <span class="kw-2">*</span>a = parent <span class="kw">as </span>u32;
+<span data-nosnippet>44</span>            },
+<span data-nosnippet>45</span>        );
+<span data-nosnippet>46</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges = edges.into_iter();
+<span data-nosnippet>47</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((w, i)) = edges.next() {
+<span data-nosnippet>48</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>(<span class="kw">_</span>, next)) = edges.as_slice().get(<span class="number">31</span>) {
+<span data-nosnippet>49</span>                prefetch_block(<span class="kw-2">&amp;</span><span class="self">self</span>[next <span class="kw">as </span>usize]);
+<span data-nosnippet>50</span>            }
+<span data-nosnippet>51</span>            <span class="kw">let </span>(u, v) = <span class="self">self</span>[i <span class="kw">as </span>usize];
+<span data-nosnippet>52</span>            <span class="kw">if </span>uf.unite(u, v) {
+<span data-nosnippet>53</span>                weights.push(w);
+<span data-nosnippet>54</span>                <span class="kw">if </span>weights.len() + <span class="number">1 </span>== n {
+<span data-nosnippet>55</span>                    <span class="kw">break</span>;
+<span data-nosnippet>56</span>                }
+<span data-nosnippet>57</span>            }
+<span data-nosnippet>58</span>        }
+<span data-nosnippet>59</span>        <span class="kw">let </span>roots = <span class="kw">if </span>weights.len() + <span class="number">1 </span>== n {
+<span data-nosnippet>60</span>            <span class="macro">vec!</span>[n + weights.len() - <span class="number">1</span>]
+<span data-nosnippet>61</span>        } <span class="kw">else </span>{
+<span data-nosnippet>62</span>            <span class="kw">let </span><span class="kw-2">mut </span>roots: Vec&lt;<span class="kw">_</span>&gt; = uf.roots().collect();
+<span data-nosnippet>63</span>            <span class="kw">for </span>v <span class="kw">in </span><span class="kw-2">&amp;mut </span>roots {
+<span data-nosnippet>64</span>                <span class="kw-2">*</span>v = <span class="kw-2">*</span>uf.<span class="highlight focus">merge_data</span>(<span class="kw-2">*</span>v) <span class="kw">as </span>usize;
+<span data-nosnippet>65</span>            }
+<span data-nosnippet>66</span>            roots
+<span data-nosnippet>67</span>        };
+<span data-nosnippet>68</span>        KruskalTree {
+<span data-nosnippet>69</span>            leaves: n,
+<span data-nosnippet>70</span>            children,
+<span data-nosnippet>71</span>            weights,
+<span data-nosnippet>72</span>            roots,
+<span data-nosnippet>73</span>        }
+<span data-nosnippet>74</span>    }</code></pre></div></div></div></details></div></details><section id="method.merge_data_mut" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#409-412">Source</a><h4 class="code-header">pub fn <a href="#method.merge_data_mut" class="fn">merge_data_mut</a>(&amp;mut self, x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; &amp;mut M::<a class="associatedtype" href="trait.UfMergeSpec.html#associatedtype.Data" title="type competitive::data_structure::union_find::UfMergeSpec::Data">Data</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.roots" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#414-416">Source</a><h4 class="code-header">pub fn <a href="#method.roots" class="fn">roots</a>(&amp;self) -&gt; impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html" title="trait core::iter::traits::iterator::Iterator">Iterator</a>&lt;Item = <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt; + '_</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-6"><a href="#scraped-examples-6">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[44,44],&#34;../../../src/competitive/graph/kruskal_tree.rs.html#62&#34;,&#34;line 62&#34;]]"><div class="scraped-example-title">crates/competitive/src/graph/kruskal_tree.rs (<a href="../../../src/competitive/graph/kruskal_tree.rs.html#62">line 62</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>18</span>    <span class="kw">pub fn </span>kruskal_tree&lt;T&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, weight: <span class="kw">impl </span>Fn(usize) -&gt; T) -&gt; KruskalTree&lt;T&gt;
+<span data-nosnippet>19</span>    <span class="kw">where
+<span data-nosnippet>20</span>        </span>T: RadixSortKey,
+<span data-nosnippet>21</span>    {
+<span data-nosnippet>22</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>23</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..<span class="self">self</span>.edges_size() <span class="kw">as </span>u32)
+<span data-nosnippet>24</span>            .map(|i| (weight(i <span class="kw">as </span>usize), i))
+<span data-nosnippet>25</span>            .collect();
+<span data-nosnippet>26</span>        <span class="kw">if </span>!edges.is_sorted_by_key(|e| e.<span class="number">0</span>) {
+<span data-nosnippet>27</span>            <span class="comment">// Reversing equal weights would break the tie by edge ID.
+<span data-nosnippet>28</span>            </span><span class="kw">if </span>edges.windows(<span class="number">2</span>).all(|e| e[<span class="number">0</span>].<span class="number">0 </span>&gt; e[<span class="number">1</span>].<span class="number">0</span>) {
+<span data-nosnippet>29</span>                edges.reverse();
+<span data-nosnippet>30</span>            } <span class="kw">else </span>{
+<span data-nosnippet>31</span>                edges.radix_sort_by_key(|e| e.<span class="number">0</span>);
+<span data-nosnippet>32</span>            }
+<span data-nosnippet>33</span>        }
+<span data-nosnippet>34</span>        <span class="kw">let </span>capacity = n.saturating_sub(<span class="number">1</span>).min(edges.len());
+<span data-nosnippet>35</span>        <span class="kw">let </span><span class="kw-2">mut </span>children = Vec::with_capacity(capacity);
+<span data-nosnippet>36</span>        <span class="kw">let </span><span class="kw-2">mut </span>weights = Vec::with_capacity(capacity);
+<span data-nosnippet>37</span>        <span class="kw">let </span><span class="kw-2">mut </span>uf = MergingUnionFind::new_with_merger(
+<span data-nosnippet>38</span>            n,
+<span data-nosnippet>39</span>            |v| v <span class="kw">as </span>u32,
+<span data-nosnippet>40</span>            |a, b| {
+<span data-nosnippet>41</span>                <span class="kw">let </span>parent = n + children.len();
+<span data-nosnippet>42</span>                children.push([<span class="kw-2">*</span>a, <span class="kw-2">*</span>b]);
+<span data-nosnippet>43</span>                <span class="kw-2">*</span>a = parent <span class="kw">as </span>u32;
+<span data-nosnippet>44</span>            },
+<span data-nosnippet>45</span>        );
+<span data-nosnippet>46</span>        <span class="kw">let </span><span class="kw-2">mut </span>edges = edges.into_iter();
+<span data-nosnippet>47</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>((w, i)) = edges.next() {
+<span data-nosnippet>48</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span>(<span class="kw">_</span>, next)) = edges.as_slice().get(<span class="number">31</span>) {
+<span data-nosnippet>49</span>                prefetch_block(<span class="kw-2">&amp;</span><span class="self">self</span>[next <span class="kw">as </span>usize]);
+<span data-nosnippet>50</span>            }
+<span data-nosnippet>51</span>            <span class="kw">let </span>(u, v) = <span class="self">self</span>[i <span class="kw">as </span>usize];
+<span data-nosnippet>52</span>            <span class="kw">if </span>uf.unite(u, v) {
+<span data-nosnippet>53</span>                weights.push(w);
+<span data-nosnippet>54</span>                <span class="kw">if </span>weights.len() + <span class="number">1 </span>== n {
+<span data-nosnippet>55</span>                    <span class="kw">break</span>;
+<span data-nosnippet>56</span>                }
+<span data-nosnippet>57</span>            }
+<span data-nosnippet>58</span>        }
+<span data-nosnippet>59</span>        <span class="kw">let </span>roots = <span class="kw">if </span>weights.len() + <span class="number">1 </span>== n {
+<span data-nosnippet>60</span>            <span class="macro">vec!</span>[n + weights.len() - <span class="number">1</span>]
+<span data-nosnippet>61</span>        } <span class="kw">else </span>{
+<span data-nosnippet>62</span>            <span class="kw">let </span><span class="kw-2">mut </span>roots: Vec&lt;<span class="kw">_</span>&gt; = uf.<span class="highlight focus">roots</span>().collect();
+<span data-nosnippet>63</span>            <span class="kw">for </span>v <span class="kw">in </span><span class="kw-2">&amp;mut </span>roots {
+<span data-nosnippet>64</span>                <span class="kw-2">*</span>v = <span class="kw-2">*</span>uf.merge_data(<span class="kw-2">*</span>v) <span class="kw">as </span>usize;
+<span data-nosnippet>65</span>            }
+<span data-nosnippet>66</span>            roots
+<span data-nosnippet>67</span>        };
+<span data-nosnippet>68</span>        KruskalTree {
+<span data-nosnippet>69</span>            leaves: n,
+<span data-nosnippet>70</span>            children,
+<span data-nosnippet>71</span>            weights,
+<span data-nosnippet>72</span>            roots,
+<span data-nosnippet>73</span>        }
+<span data-nosnippet>74</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[79,79],&#34;../../../src/competitive/tree/offline_dynamic_forest_component_fold.rs.html#182&#34;,&#34;line 182&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/offline_dynamic_forest_component_fold.rs (<a href="../../../src/competitive/tree/offline_dynamic_forest_component_fold.rs.html#182">line 182</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>103</span>    <span class="kw">pub fn </span>solve(<span class="kw-2">mut </span><span class="self">self</span>) -&gt; Vec&lt;MapAgg&lt;L&gt;&gt;
 <span data-nosnippet>104</span>    <span class="kw">where
 <span data-nosnippet>105</span>        </span>L::AggMonoid: AbelianGroup,
 <span data-nosnippet>106</span>        L::ActMonoid: AbelianGroup,
@@ -720,7 +888,7 @@
 <span data-nosnippet>272</span>            forest.link(forest.cursor(u, path), v, next[t]);
 <span data-nosnippet>273</span>        }
 <span data-nosnippet>274</span>        answers
-<span data-nosnippet>275</span>    }</code></pre></div></div></div></details><section id="method.all_group_members" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#418-425">Source</a><h4 class="code-header">pub fn <a href="#method.all_group_members" class="fn">all_group_members</a>(&amp;mut self) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/std/collections/hash/map/struct.HashMap.html" title="struct std::collections::hash::map::HashMap">HashMap</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;&gt;</h4></section><details class="toggle method-toggle" open><summary><section id="method.find" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#427-443">Source</a><h4 class="code-header">pub fn <a href="#method.find" class="fn">find</a>(&amp;mut self, x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; (<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, P::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-7"><a href="#scraped-examples-7">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/union_find.rs.html#463&#34;,&#34;line 463&#34;],[[39,39],&#34;../../../src/competitive/data_structure/union_find.rs.html#501&#34;,&#34;line 501&#34;],[[40,40],&#34;../../../src/competitive/data_structure/union_find.rs.html#502&#34;,&#34;line 502&#34;],[[49,49],&#34;../../../src/competitive/data_structure/union_find.rs.html#511&#34;,&#34;line 511&#34;],[[50,50],&#34;../../../src/competitive/data_structure/union_find.rs.html#512&#34;,&#34;line 512&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/union_find.rs (<a href="../../../src/competitive/data_structure/union_find.rs.html#463">line 463</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>462</span>    <span class="kw">pub fn </span>unite_noninv(<span class="kw-2">&amp;mut </span><span class="self">self</span>, x: usize, y: usize, potential: P::T) -&gt; bool {
+<span data-nosnippet>275</span>    }</code></pre></div></div></div></details></div></details><section id="method.all_group_members" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#418-425">Source</a><h4 class="code-header">pub fn <a href="#method.all_group_members" class="fn">all_group_members</a>(&amp;mut self) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/std/collections/hash/map/struct.HashMap.html" title="struct std::collections::hash::map::HashMap">HashMap</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;&gt;</h4></section><details class="toggle method-toggle" open><summary><section id="method.find" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#427-443">Source</a><h4 class="code-header">pub fn <a href="#method.find" class="fn">find</a>(&amp;mut self, x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; (<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, P::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-7"><a href="#scraped-examples-7">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/union_find.rs.html#463&#34;,&#34;line 463&#34;],[[39,39],&#34;../../../src/competitive/data_structure/union_find.rs.html#501&#34;,&#34;line 501&#34;],[[40,40],&#34;../../../src/competitive/data_structure/union_find.rs.html#502&#34;,&#34;line 502&#34;],[[49,49],&#34;../../../src/competitive/data_structure/union_find.rs.html#511&#34;,&#34;line 511&#34;],[[50,50],&#34;../../../src/competitive/data_structure/union_find.rs.html#512&#34;,&#34;line 512&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/union_find.rs (<a href="../../../src/competitive/data_structure/union_find.rs.html#463">line 463</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>462</span>    <span class="kw">pub fn </span>unite_noninv(<span class="kw-2">&amp;mut </span><span class="self">self</span>, x: usize, y: usize, potential: P::T) -&gt; bool {
 <span data-nosnippet>463</span>        <span class="kw">let </span>(rx, potx) = <span class="self">self</span>.<span class="highlight focus">find</span>(x);
 <span data-nosnippet>464</span>        <span class="kw">let </span>ry = <span class="self">self</span>.find_root(y);
 <span data-nosnippet>465</span>        <span class="kw">if </span>rx == ry || y != ry {
@@ -1215,7 +1383,7 @@
 <span data-nosnippet>143</span>        <span class="self">self</span>.parent[a] = v;
 <span data-nosnippet>144</span>        <span class="self">self</span>.parent[b] = v;
 <span data-nosnippet>145</span>        <span class="self">self</span>.parent.push(<span class="number">0</span>);
-<span data-nosnippet>146</span>        <span class="kw">let </span>cut = (<a class="self" href="../tree/mod.rs.html#1-131">self</a>.boundary[a] - weight) + (<span class="self">self</span>.boundary[b] - weight);
+<span data-nosnippet>146</span>        <span class="kw">let </span>cut = (<a class="self" href="../tree/mod.rs.html#1-159">self</a>.boundary[a] - weight) + (<span class="self">self</span>.boundary[b] - weight);
 <span data-nosnippet>147</span>        <span class="kw">let </span>below = <span class="self">self</span>.min_boundary[a].min(<span class="self">self</span>.min_boundary[b]);
 <span data-nosnippet>148</span>        <span class="self">self</span>.boundary.push(cut);
 <span data-nosnippet>149</span>        <span class="self">self</span>.min_boundary.push(cut.min(below));
@@ -1960,7 +2128,7 @@
 <span data-nosnippet>82</span>    }
 <span data-nosnippet>83</span>    ord.reverse();
 <span data-nosnippet>84</span>    (cost, ord)
-<span data-nosnippet>85</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../src/library_checker/data_structure/persistent_unionfind.rs.html#37">crates/library_checker/src/data_structure/persistent_unionfind.rs</a></li><li><a href="../../../src/competitive/graph/extreme_set_tree.rs.html#23">crates/competitive/src/graph/extreme_set_tree.rs</a></li><li><a href="../../../src/competitive/geometry/manhattan_mst.rs.html#58">crates/competitive/src/geometry/manhattan_mst.rs</a></li><li><a href="../../../src/competitive/graph/steiner_tree.rs.html#209">crates/competitive/src/graph/steiner_tree.rs</a></li><li><a href="../../../src/competitive/tree/offline_dynamic_forest_component_fold.rs.html#176">crates/competitive/src/tree/offline_dynamic_forest_component_fold.rs</a></li></ul></div></div></details></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-UnionFindBase%3CU,+(),+M,+P,+H,+L%3E" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#539-553">Source</a><a href="#impl-UnionFindBase%3CU,+(),+M,+P,+H,+L%3E" class="anchor">§</a><h3 class="code-header">impl&lt;U, M, P, H, L&gt; <a class="struct" href="struct.UnionFindBase.html" title="struct competitive::data_structure::union_find::UnionFindBase">UnionFindBase</a>&lt;U, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.unit.html">()</a>, M, P, H, L&gt;<div class="where">where
+<span data-nosnippet>85</span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../src/library_checker/data_structure/persistent_unionfind.rs.html#37">crates/library_checker/src/data_structure/persistent_unionfind.rs</a></li><li><a href="../../../src/competitive/graph/extreme_set_tree.rs.html#23">crates/competitive/src/graph/extreme_set_tree.rs</a></li><li><a href="../../../src/competitive/graph/kruskal_tree.rs.html#52">crates/competitive/src/graph/kruskal_tree.rs</a></li><li><a href="../../../src/competitive/geometry/manhattan_mst.rs.html#58">crates/competitive/src/geometry/manhattan_mst.rs</a></li><li><a href="../../../src/competitive/graph/steiner_tree.rs.html#209">crates/competitive/src/graph/steiner_tree.rs</a></li><li><a href="../../../src/competitive/tree/offline_dynamic_forest_component_fold.rs.html#176">crates/competitive/src/tree/offline_dynamic_forest_component_fold.rs</a></li></ul></div></div></details></div></details></div></details><details class="toggle implementors-toggle" open><summary><section id="impl-UnionFindBase%3CU,+(),+M,+P,+H,+L%3E" class="impl"><a class="src rightside" href="../../../src/competitive/data_structure/union_find.rs.html#539-553">Source</a><a href="#impl-UnionFindBase%3CU,+(),+M,+P,+H,+L%3E" class="anchor">§</a><h3 class="code-header">impl&lt;U, M, P, H, L&gt; <a class="struct" href="struct.UnionFindBase.html" title="struct competitive::data_structure::union_find::UnionFindBase">UnionFindBase</a>&lt;U, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.unit.html">()</a>, M, P, H, L&gt;<div class="where">where
     U: <a class="trait" href="trait.UnionStrategy.html" title="trait competitive::data_structure::union_find::UnionStrategy">UnionStrategy</a>,
     M: <a class="trait" href="trait.UfMergeSpec.html" title="trait competitive::data_structure::union_find::UfMergeSpec">UfMergeSpec</a>,
     P: <a class="trait" href="../../algebra/trait.Monoid.html" title="trait competitive::algebra::Monoid">Monoid</a>,
