@@ -89,7 +89,7 @@
 <span data-nosnippet>49</span>
 <span data-nosnippet>50</span><span class="kw">pub trait </span>Montgomery32NttModulus: Sized + MontgomeryReduction32 {
 <span data-nosnippet>51</span>    <span class="kw">const </span>PRIMITIVE_ROOT: u32 = {
-<span data-nosnippet>52</span>        <span class="kw">let </span><span class="kw-2">mut </span>g = <span class="number">3u32</span>;
+<span data-nosnippet>52</span>        <span class="kw">let </span><span class="kw-2">mut </span>g = <span class="kw">if </span><span class="self">Self</span>::MOD == <span class="number">3 </span>{ <span class="number">2u32 </span>} <span class="kw">else </span>{ <span class="number">3 </span>};
 <span data-nosnippet>53</span>        <span class="kw">loop </span>{
 <span data-nosnippet>54</span>            <span class="kw">let </span><span class="kw-2">mut </span>ok = <span class="bool-val">true</span>;
 <span data-nosnippet>55</span>            <span class="kw">let </span><span class="kw-2">mut </span>d = <span class="number">1u32</span>;
@@ -230,7 +230,7 @@
 <span data-nosnippet>190</span>    </span><span class="kw">let </span>lazy = M::MOD &lt; LAZY_THRESHOLD;
 <span data-nosnippet>191</span>    <span class="kw">let </span>m = <span class="kw">if </span>lazy { M::MOD * <span class="number">2 </span>} <span class="kw">else </span>{ M::MOD };
 <span data-nosnippet>192</span>    <span class="kw">let </span>shrink = |x: u32| <span class="kw">if </span>x &gt;= m { x - m } <span class="kw">else </span>{ x };
-<span data-nosnippet>193</span>    <span class="kw">let </span>output = |x| <span class="kw">if </span>lazy { x } <span class="kw">else </span>{ <a href="../../../../../formal/index.html">shrink</a>(x) };
+<span data-nosnippet>193</span>    <span class="kw">let </span>output = |x| <span class="kw">if </span>lazy { x } <span class="kw">else </span>{ shrink(x) };
 <span data-nosnippet>194</span>    <span class="kw">let </span>mul = mul_scalar::&lt;M&gt;;
 <span data-nosnippet>195</span>    <span class="kw">let </span>radix2 = |values: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;]| {
 <span data-nosnippet>196</span>        <span class="kw">let </span>(lo, hi) = values.split_at_mut(values.len() / <span class="number">2</span>);
@@ -426,7 +426,7 @@
 <span data-nosnippet>386</span>    <span class="kw">let </span>len = a.len() + b.len() - <span class="number">1</span>;
 <span data-nosnippet>387</span>    <span class="kw">let </span>ntt_len = <span class="number">1usize </span>&lt;&lt; M::RANK;
 <span data-nosnippet>388</span>    <span class="kw">let </span>block_len = ntt_len / <span class="number">2</span>;
-<span data-nosnippet>389</span>    <span class="kw">let </span>transform = |<a href="../algebra/magma.rs.html#189">a</a>: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;]| {
+<span data-nosnippet>389</span>    <span class="kw">let </span>transform = |a: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;]| {
 <span data-nosnippet>390</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = Vec::with_capacity(ntt_len);
 <span data-nosnippet>391</span>        advise_huge_pages(<span class="kw-2">&amp;mut </span>f);
 <span data-nosnippet>392</span>        f.extend_from_slice(a);
@@ -474,7 +474,7 @@
 <span data-nosnippet>434</span>        t
 <span data-nosnippet>435</span>    }
 <span data-nosnippet>436</span>    <span class="kw">fn </span>inverse_transform(<span class="kw-2">mut </span>f: <span class="self">Self</span>::F, len: usize) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>437</span>        <span class="attr">#[cfg(<a href="../algebra/magma.rs.html#237-245">target_arch</a> = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>437</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
 <span data-nosnippet>438</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(f.len()) {
 <span data-nosnippet>439</span>            <span class="kw">unsafe </span>{ ntt_simd::inverse_transform_blocks_avx2::&lt;<span class="kw">_</span>, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>f, M::N1) };
 <span data-nosnippet>440</span>            f.truncate(len);
@@ -651,7 +651,7 @@
 <span data-nosnippet>611</span>        } <span class="kw">else </span>{
 <span data-nosnippet>612</span>            <span class="comment">// At degree 2^k only the leading term wraps into the constant term.
 <span data-nosnippet>613</span>            </span><span class="kw">let </span>top = (degree == size).then(|| a[a.len() - <span class="number">1</span>] * b[b.len() - <span class="number">1</span>]);
-<span data-nosnippet>614</span>            <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::transform(<a href="../algebra/operations.rs.html#81">a</a>, size);
+<span data-nosnippet>614</span>            <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::transform(a, size);
 <span data-nosnippet>615</span>            <span class="kw">let </span>g = <span class="self">Self</span>::transform(b, size);
 <span data-nosnippet>616</span>            <span class="self">Self</span>::multiply(<span class="kw-2">&amp;mut </span>f, <span class="kw-2">&amp;</span>g);
 <span data-nosnippet>617</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
@@ -855,7 +855,7 @@
 <span data-nosnippet>815</span>    <span class="comment">// As in a dot product, at most eight new products fit above 2^33 m.
 <span data-nosnippet>816</span>    </span><span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>a.iter().enumerate() {
 <span data-nosnippet>817</span>        <span class="kw">let </span>x = u32::from(x) <span class="kw">as </span>u64;
-<span data-nosnippet>818</span>        <span class="kw">for </span>(z, <span class="kw-2">&amp;</span>y) <span class="kw">in </span>sum[i..i + b.len()].iter_mut().zip(<span class="kw-2">&amp;</span>row) {
+<span data-nosnippet>818</span>        <span class="kw">for </span>(z, <span class="kw-2">&amp;</span>y) <span class="kw">in </span>sum[i..i + b.<a href="https://doc.rust-lang.org/nightly/core/ops/arith/trait.Div.html">len</a>()].iter_mut().zip(<span class="kw-2">&amp;</span>row) {
 <span data-nosnippet>819</span>            <span class="kw-2">*</span>z += x * y <span class="kw">as </span>u64;
 <span data-nosnippet>820</span>        }
 <span data-nosnippet>821</span>        <span class="kw">if </span>(i + <span class="number">1</span>) % <span class="number">8 </span>== <span class="number">0 </span>&amp;&amp; i + <span class="number">1 </span>&lt; a.len() {
@@ -928,7 +928,7 @@
 <span data-nosnippet>888</span>                .map(|v| {
 <span data-nosnippet>889</span>                    <span class="kw">let </span>fixed: u64 = (<span class="number">0</span>..<span class="number">3</span>).map(|i| v[i] * reciprocals[i]).sum();
 <span data-nosnippet>890</span>                    <span class="kw">let </span>q = (fixed + (<span class="number">1 </span>&lt;&lt; <span class="number">32</span>)) &gt;&gt; <span class="number">33</span>;
-<span data-nosnippet>891</span>                    <span class="kw">let </span>low: u64 = (<span class="number">0</span>..<span class="number">3</span>).map(|i| v[i] * weights[i]).sum();
+<span data-nosnippet>891</span>                    <span class="kw">let </span>low: <a href="../num/zero_one.rs.html#16">u64</a> = (<span class="number">0</span>..<span class="number">3</span>).map(|i| v[i] * weights[i]).sum();
 <span data-nosnippet>892</span>                    MInt::&lt;M&gt;::from(((low + q * correction) % modulus <span class="kw">as </span>u64) <span class="kw">as </span>u32)
 <span data-nosnippet>893</span>                })
 <span data-nosnippet>894</span>                .collect()

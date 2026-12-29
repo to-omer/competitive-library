@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DIRECT"],"fn":["berlekamp_massey_naive","combine_linear_avx2"],"struct":["Euclid","GcdStep","Reduction"]};

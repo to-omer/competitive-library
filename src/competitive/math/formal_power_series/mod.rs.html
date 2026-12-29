@@ -78,7 +78,7 @@
 
 </head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/math/formal_power_series/</div>mod.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{
 <a href=#2 id=2 data-nosnippet>2</a>    <a href="../number_theoretic_transform.rs.html#16">Convolve998244353</a>, <a href="../convolve_steps.rs.html#1-111">ConvolveSteps</a>, <a href="../karatsuba.rs.html#6">Karatsuba</a>, <a href="../../num/mint/mint_base.rs.html#13-19">MInt</a>, <a href="../../num/mint/mint_base.rs.html#21-25">MIntConvert</a>, <a href="../number_theoretic_transform.rs.html#19">MIntConvolve</a>,
-<a href=#3 id=3 data-nosnippet>3</a>    <a href="../factorial.rs.html#6-12">MemorizedFactorial</a>, <a href="../number_theoretic_transform.rs.html#1162-1260">NttReuse</a>, <a href="../../num/zero_one.rs.html#15-28">One</a>, <a href="../../num/zero_one.rs.html#1-14">Zero</a>, <a href="../factorial.rs.html#93-173">factorial::fill_factorials</a>, <a href="../gcd.rs.html#60-80">gcd</a>,
+<a href=#3 id=3 data-nosnippet>3</a>    <a href="../factorial.rs.html#6-12">MemorizedFactorial</a>, <a href="../number_theoretic_transform.rs.html#1162-1286">NttReuse</a>, <a href="../../num/zero_one.rs.html#15-28">One</a>, <a href="../../num/zero_one.rs.html#1-14">Zero</a>, <a href="../factorial.rs.html#93-173">factorial::fill_factorials</a>, <a href="../gcd.rs.html#60-80">gcd</a>,
 <a href=#4 id=4 data-nosnippet>4</a>    <a href="../../num/mint/montgomery.rs.html#212-217">montgomery::MInt998244353</a>,
 <a href=#5 id=5 data-nosnippet>5</a>};
 <a href=#6 id=6 data-nosnippet>6</a><span class="kw">use </span>std::{
@@ -155,42 +155,47 @@
 <a href=#77 id=77 data-nosnippet>77</a>    <span class="kw">fn </span>memorized_fact(mf: <span class="kw-2">&amp;</span><a href="../factorial.rs.html#6-12">MemorizedFactorial</a>&lt;<span class="self">Self</span>::Base&gt;) -&gt; <span class="kw-2">&amp;</span>[<span class="self">Self</span>];
 <a href=#78 id=78 data-nosnippet>78</a>    <span class="kw">fn </span>memorized_inv_fact(mf: <span class="kw-2">&amp;</span><a href="../factorial.rs.html#6-12">MemorizedFactorial</a>&lt;<span class="self">Self</span>::Base&gt;) -&gt; <span class="kw-2">&amp;</span>[<span class="self">Self</span>];
 <a href=#79 id=79 data-nosnippet>79</a>    <span class="kw">fn </span>memorized_inv(mf: <span class="kw-2">&amp;</span><a href="../factorial.rs.html#6-12">MemorizedFactorial</a>&lt;<span class="self">Self</span>::Base&gt;, n: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <span class="self">Self</span>;
-<a href=#80 id=80 data-nosnippet>80</a>}
-<a href=#81 id=81 data-nosnippet>81</a>
-<a href=#82 id=82 data-nosnippet>82</a><span class="kw">impl</span>&lt;M&gt; <a href="#39-80">FormalPowerSeriesCoefficient</a> <span class="kw">for </span><a href="../../num/mint/mint_base.rs.html#13-19">MInt</a>&lt;M&gt;
-<a href=#83 id=83 data-nosnippet>83</a><span class="kw">where
-<a href=#84 id=84 data-nosnippet>84</a>    </span>M: <a href="../../num/mint/mint_base.rs.html#21-25">MIntConvert</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
-<a href=#85 id=85 data-nosnippet>85</a>{
-<a href=#86 id=86 data-nosnippet>86</a>    <span class="kw">type </span>Base = M;
-<a href=#87 id=87 data-nosnippet>87</a>    <span class="kw">fn </span>pow(<span class="self">self</span>, exp: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <span class="self">Self </span>{
-<a href=#88 id=88 data-nosnippet>88</a>        <span class="self">Self</span>::<a href="../../num/mint/mint_base.rs.html#87-89">pow</a>(<a class="self" href="#87">self</a>, <a href="#87">exp</a>)
-<a href=#89 id=89 data-nosnippet>89</a>    }
-<a href=#90 id=90 data-nosnippet>90</a>    <span class="kw">fn </span>memorized_fact(mf: <span class="kw-2">&amp;</span><a href="../factorial.rs.html#6-12">MemorizedFactorial</a>&lt;<span class="self">Self</span>::Base&gt;) -&gt; <span class="kw-2">&amp;</span>[<span class="self">Self</span>] {
-<a href=#91 id=91 data-nosnippet>91</a>        <span class="kw-2">&amp;</span><a href="#90">mf</a>.fact
-<a href=#92 id=92 data-nosnippet>92</a>    }
-<a href=#93 id=93 data-nosnippet>93</a>    <span class="kw">fn </span>memorized_inv_fact(mf: <span class="kw-2">&amp;</span><a href="../factorial.rs.html#6-12">MemorizedFactorial</a>&lt;<span class="self">Self</span>::Base&gt;) -&gt; <span class="kw-2">&amp;</span>[<span class="self">Self</span>] {
-<a href=#94 id=94 data-nosnippet>94</a>        <span class="kw-2">&amp;</span><a href="#93">mf</a>.inv_fact
-<a href=#95 id=95 data-nosnippet>95</a>    }
-<a href=#96 id=96 data-nosnippet>96</a>    <span class="kw">fn </span>memorized_inv(mf: <span class="kw-2">&amp;</span><a href="../factorial.rs.html#6-12">MemorizedFactorial</a>&lt;<span class="self">Self</span>::Base&gt;, n: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <span class="self">Self </span>{
-<a href=#97 id=97 data-nosnippet>97</a>        <a href="#96">mf</a>.<a href="../factorial.rs.html#72-76">inv</a>(<a href="#96">n</a>)
-<a href=#98 id=98 data-nosnippet>98</a>    }
-<a href=#99 id=99 data-nosnippet>99</a>}
-<a href=#100 id=100 data-nosnippet>100</a>
-<a href=#101 id=101 data-nosnippet>101</a><span class="kw">pub trait </span><a href="../../../../competitive/math/formal_power_series/trait.FormalPowerSeriesCoefficientSqrt.html">FormalPowerSeriesCoefficientSqrt</a>: <a href="#39-80">FormalPowerSeriesCoefficient</a> {
-<a href=#102 id=102 data-nosnippet>102</a>    <span class="kw">fn </span>sqrt_coefficient(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <a class="prelude-ty" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html">Option</a>&lt;<span class="self">Self</span>&gt;;
+<a href=#80 id=80 data-nosnippet>80</a>    <span class="kw">fn </span>montgomery_words(values: <span class="kw-2">&amp;mut </span>[<span class="self">Self</span>]) -&gt; <a class="prelude-ty" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html">Option</a>&lt;<span class="kw-2">&amp;mut </span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>]&gt;;
+<a href=#81 id=81 data-nosnippet>81</a>}
+<a href=#82 id=82 data-nosnippet>82</a>
+<a href=#83 id=83 data-nosnippet>83</a><span class="kw">impl</span>&lt;M&gt; <a href="#39-81">FormalPowerSeriesCoefficient</a> <span class="kw">for </span><a href="../../num/mint/mint_base.rs.html#13-19">MInt</a>&lt;M&gt;
+<a href=#84 id=84 data-nosnippet>84</a><span class="kw">where
+<a href=#85 id=85 data-nosnippet>85</a>    </span>M: <a href="../../num/mint/mint_base.rs.html#21-25">MIntConvert</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
+<a href=#86 id=86 data-nosnippet>86</a>{
+<a href=#87 id=87 data-nosnippet>87</a>    <span class="kw">type </span>Base = M;
+<a href=#88 id=88 data-nosnippet>88</a>    <span class="kw">fn </span>pow(<span class="self">self</span>, exp: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <span class="self">Self </span>{
+<a href=#89 id=89 data-nosnippet>89</a>        <span class="self">Self</span>::<a href="../../num/mint/mint_base.rs.html#87-89">pow</a>(<a class="self" href="#88">self</a>, <a href="#88">exp</a>)
+<a href=#90 id=90 data-nosnippet>90</a>    }
+<a href=#91 id=91 data-nosnippet>91</a>    <span class="kw">fn </span>memorized_fact(mf: <span class="kw-2">&amp;</span><a href="../factorial.rs.html#6-12">MemorizedFactorial</a>&lt;<span class="self">Self</span>::Base&gt;) -&gt; <span class="kw-2">&amp;</span>[<span class="self">Self</span>] {
+<a href=#92 id=92 data-nosnippet>92</a>        <span class="kw-2">&amp;</span><a href="#91">mf</a>.fact
+<a href=#93 id=93 data-nosnippet>93</a>    }
+<a href=#94 id=94 data-nosnippet>94</a>    <span class="kw">fn </span>memorized_inv_fact(mf: <span class="kw-2">&amp;</span><a href="../factorial.rs.html#6-12">MemorizedFactorial</a>&lt;<span class="self">Self</span>::Base&gt;) -&gt; <span class="kw-2">&amp;</span>[<span class="self">Self</span>] {
+<a href=#95 id=95 data-nosnippet>95</a>        <span class="kw-2">&amp;</span><a href="#94">mf</a>.inv_fact
+<a href=#96 id=96 data-nosnippet>96</a>    }
+<a href=#97 id=97 data-nosnippet>97</a>    <span class="kw">fn </span>memorized_inv(mf: <span class="kw-2">&amp;</span><a href="../factorial.rs.html#6-12">MemorizedFactorial</a>&lt;<span class="self">Self</span>::Base&gt;, n: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <span class="self">Self </span>{
+<a href=#98 id=98 data-nosnippet>98</a>        <a href="#97">mf</a>.<a href="../factorial.rs.html#72-76">inv</a>(<a href="#97">n</a>)
+<a href=#99 id=99 data-nosnippet>99</a>    }
+<a href=#100 id=100 data-nosnippet>100</a>    <span class="kw">fn </span>montgomery_words(values: <span class="kw-2">&amp;mut </span>[<span class="self">Self</span>]) -&gt; <a class="prelude-ty" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html">Option</a>&lt;<span class="kw-2">&amp;mut </span>[<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>]&gt; {
+<a href=#101 id=101 data-nosnippet>101</a>        M::<a href="../../num/mint/mint_base.rs.html#54-59">montgomery_words</a>(<a href="#100">values</a>)
+<a href=#102 id=102 data-nosnippet>102</a>    }
 <a href=#103 id=103 data-nosnippet>103</a>}
 <a href=#104 id=104 data-nosnippet>104</a>
-<a href=#105 id=105 data-nosnippet>105</a><span class="kw">impl</span>&lt;M&gt; <a href="#101-103">FormalPowerSeriesCoefficientSqrt</a> <span class="kw">for </span><a href="../../num/mint/mint_base.rs.html#13-19">MInt</a>&lt;M&gt;
-<a href=#106 id=106 data-nosnippet>106</a><span class="kw">where
-<a href=#107 id=107 data-nosnippet>107</a>    </span>M: <a href="../../num/mint/mint_base.rs.html#21-25">MIntConvert</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt; + <a href="../../num/mint/mint_base.rs.html#21-25">MIntConvert</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
-<a href=#108 id=108 data-nosnippet>108</a>{
-<a href=#109 id=109 data-nosnippet>109</a>    <span class="kw">fn </span>sqrt_coefficient(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <a class="prelude-ty" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html">Option</a>&lt;<span class="self">Self</span>&gt; {
-<a href=#110 id=110 data-nosnippet>110</a>        <a class="self" href="#109">self</a>.<a href="../mod_sqrt.rs.html#11-34">sqrt</a>()
-<a href=#111 id=111 data-nosnippet>111</a>    }
-<a href=#112 id=112 data-nosnippet>112</a>}
-<a href=#113 id=113 data-nosnippet>113</a>
-<a href=#114 id=114 data-nosnippet>114</a><span class="kw">mod </span><a href="berlekamp_massey.rs.html#1-558">berlekamp_massey</a>;
-<a href=#115 id=115 data-nosnippet>115</a><span class="kw">mod </span><a href="formal_power_series_impls.rs.html#1-7413">formal_power_series_impls</a>;
-<a href=#116 id=116 data-nosnippet>116</a><span class="kw">mod </span><a href="formal_power_series_nums.rs.html#1-479">formal_power_series_nums</a>;
-<a href=#117 id=117 data-nosnippet>117</a><span class="kw">mod </span><a href="sparse.rs.html#1-297">sparse</a>;
+<a href=#105 id=105 data-nosnippet>105</a><span class="kw">pub trait </span><a href="../../../../competitive/math/formal_power_series/trait.FormalPowerSeriesCoefficientSqrt.html">FormalPowerSeriesCoefficientSqrt</a>: <a href="#39-81">FormalPowerSeriesCoefficient</a> {
+<a href=#106 id=106 data-nosnippet>106</a>    <span class="kw">fn </span>sqrt_coefficient(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <a class="prelude-ty" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html">Option</a>&lt;<span class="self">Self</span>&gt;;
+<a href=#107 id=107 data-nosnippet>107</a>}
+<a href=#108 id=108 data-nosnippet>108</a>
+<a href=#109 id=109 data-nosnippet>109</a><span class="kw">impl</span>&lt;M&gt; <a href="#105-107">FormalPowerSeriesCoefficientSqrt</a> <span class="kw">for </span><a href="../../num/mint/mint_base.rs.html#13-19">MInt</a>&lt;M&gt;
+<a href=#110 id=110 data-nosnippet>110</a><span class="kw">where
+<a href=#111 id=111 data-nosnippet>111</a>    </span>M: <a href="../../num/mint/mint_base.rs.html#21-25">MIntConvert</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt; + <a href="../../num/mint/mint_base.rs.html#21-25">MIntConvert</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,
+<a href=#112 id=112 data-nosnippet>112</a>{
+<a href=#113 id=113 data-nosnippet>113</a>    <span class="kw">fn </span>sqrt_coefficient(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <a class="prelude-ty" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html">Option</a>&lt;<span class="self">Self</span>&gt; {
+<a href=#114 id=114 data-nosnippet>114</a>        <a class="self" href="#113">self</a>.<a href="../mod_sqrt.rs.html#11-34">sqrt</a>()
+<a href=#115 id=115 data-nosnippet>115</a>    }
+<a href=#116 id=116 data-nosnippet>116</a>}
+<a href=#117 id=117 data-nosnippet>117</a>
+<a href=#118 id=118 data-nosnippet>118</a><span class="kw">mod </span><a href="formal_power_series_impls.rs.html#1-7471">formal_power_series_impls</a>;
+<a href=#119 id=119 data-nosnippet>119</a><span class="kw">mod </span><a href="formal_power_series_nums.rs.html#1-479">formal_power_series_nums</a>;
+<a href=#120 id=120 data-nosnippet>120</a><span class="kw">mod </span><a href="polynomial_gcd.rs.html#1-1528">polynomial_gcd</a>;
+<a href=#121 id=121 data-nosnippet>121</a><span class="kw">mod </span><a href="polynomial_roots.rs.html#1-699">polynomial_roots</a>;
+<a href=#122 id=122 data-nosnippet>122</a><span class="kw">mod </span><a href="sparse.rs.html#1-297">sparse</a>;
 </code></pre></div></section></main></body></html>

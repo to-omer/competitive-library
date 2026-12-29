@@ -88,7 +88,7 @@
     deg: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     direct: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     initial: impl <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnOnce.html" title="trait core::ops::function::FnOnce">FnOnce</a>() -&gt; T,
-) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;T&gt;&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[13,13],&#34;../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#470&#34;,&#34;line 470&#34;],[[89,89],&#34;../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#546&#34;,&#34;line 546&#34;],[[407,407],&#34;../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#864&#34;,&#34;line 864&#34;],[[853,853],&#34;../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1310&#34;,&#34;line 1310&#34;],[[1146,1146],&#34;../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1603&#34;,&#34;line 1603&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/formal_power_series_impls.rs (<a href="../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#470">line 470</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>457</span>    <span class="kw">pub fn </span>inv(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: usize) -&gt; <span class="self">Self </span>{
+) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;T&gt;&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[13,13],&#34;../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#470&#34;,&#34;line 470&#34;],[[89,89],&#34;../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#546&#34;,&#34;line 546&#34;],[[407,407],&#34;../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#864&#34;,&#34;line 864&#34;],[[863,863],&#34;../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1320&#34;,&#34;line 1320&#34;],[[1156,1156],&#34;../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1613&#34;,&#34;line 1613&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/formal_power_series_impls.rs (<a href="../../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#470">line 470</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>457</span>    <span class="kw">pub fn </span>inv(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: usize) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>458</span>        <span class="kw">if </span>deg == <span class="number">0 </span>{
 <span data-nosnippet>459</span>            <span class="kw">return </span><span class="self">Self</span>::zero();
 <span data-nosnippet>460</span>        }
@@ -522,822 +522,832 @@
 <span data-nosnippet>888</span>            <span class="kw">return </span>(divisor.inv(n) * <span class="self">self</span>).prefix(n);
 <span data-nosnippet>889</span>        }
 <span data-nosnippet>890</span>        <span class="kw">let </span>half = n.next_power_of_two() / <span class="number">2</span>;
-<span data-nosnippet>891</span>        <span class="kw">if </span>C::CYCLIC &amp;&amp; divisor.length() &lt;= half + <span class="number">1 </span>&amp;&amp; n &gt; half + <span class="number">4 </span>{
-<span data-nosnippet>892</span>            <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="self">self</span>.resized(n);
-<span data-nosnippet>893</span>            result.divide_short(divisor, n);
-<span data-nosnippet>894</span>            <span class="kw">return </span>result;
-<span data-nosnippet>895</span>        }
-<span data-nosnippet>896</span>        <span class="comment">// Three long blocks, or four at larger sizes, amortize the overlapping
-<span data-nosnippet>897</span>        // divisor transforms. Shorter tails use a smaller correction below.
-<span data-nosnippet>898</span>        </span><span class="kw">let </span>three = n &gt; half + half / <span class="number">4 </span>&amp;&amp; n &lt;= half + half / <span class="number">2</span>;
-<span data-nosnippet>899</span>        <span class="kw">let </span>four = half &gt;= <span class="number">1 </span>&lt;&lt; <span class="number">18 </span>&amp;&amp; n &gt; half + half / <span class="number">2 </span>+ half / <span class="number">4</span>;
-<span data-nosnippet>900</span>        <span class="kw">if </span>C::CYCLIC &amp;&amp; half &gt;= <span class="number">1 </span>&lt;&lt; <span class="number">17 </span>&amp;&amp; (three || four) &amp;&amp; C::max_interleaved_width() != <span class="number">0 </span>{
-<span data-nosnippet>901</span>            <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="self">self</span>.resized(n);
-<span data-nosnippet>902</span>            result.divide_windows(divisor, half / <span class="number">2</span>);
-<span data-nosnippet>903</span>            <span class="kw">return </span>result;
-<span data-nosnippet>904</span>        }
-<span data-nosnippet>905</span>        <span class="kw">let </span>block = <span class="kw">if </span>n - half &lt;= half / <span class="number">2 </span>+ half / <span class="number">8 </span>{
-<span data-nosnippet>906</span>            half / <span class="number">2
-<span data-nosnippet>907</span>        </span>} <span class="kw">else </span>{
-<span data-nosnippet>908</span>            half
-<span data-nosnippet>909</span>        };
-<span data-nosnippet>910</span>        <span class="kw">let </span>split = n &gt; <span class="number">3 </span>* block + <span class="number">4</span>;
-<span data-nosnippet>911</span>        <span class="kw">let </span>short = C::CYCLIC &amp;&amp; n &gt; <span class="number">2 </span>* block + <span class="number">4 </span>&amp;&amp; n &lt;= <span class="number">2 </span>* block + block / <span class="number">2</span>;
-<span data-nosnippet>912</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="self">self</span>.data;
-<span data-nosnippet>913</span>        result.resize_with(n, T::zero);
-<span data-nosnippet>914</span>        <span class="comment">// The known low product cancels the wrap in the last cyclic correction.
-<span data-nosnippet>915</span>        </span><span class="kw">if </span>short {
-<span data-nosnippet>916</span>            <span class="kw">let </span>(low, high) = result.split_at_mut(<span class="number">2 </span>* block);
-<span data-nosnippet>917</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>high.iter_mut().zip(low) {
-<span data-nosnippet>918</span>                <span class="kw-2">*</span>x += <span class="kw-2">&amp;*</span>y;
-<span data-nosnippet>919</span>            }
-<span data-nosnippet>920</span>        }
-<span data-nosnippet>921</span>        <span class="kw">let </span><span class="kw-2">mut </span>factor = <span class="prelude-val">None</span>;
-<span data-nosnippet>922</span>        <span class="kw">let </span><span class="kw-2">mut </span>h = divisor.inv(block).data;
-<span data-nosnippet>923</span>        <span class="kw">let </span>last = (n - <span class="number">1</span>) % block + <span class="number">1</span>;
-<span data-nosnippet>924</span>        <span class="kw">let </span>inverse = <span class="kw">if </span>last &gt; <span class="number">4 </span>&amp;&amp; last &lt;= block / <span class="number">2 </span>{
-<span data-nosnippet>925</span>            C::transform(h.clone(), block * <span class="number">2</span>)
-<span data-nosnippet>926</span>        } <span class="kw">else </span>{
-<span data-nosnippet>927</span>            C::transform(std::mem::take(<span class="kw-2">&amp;mut </span>h), block * <span class="number">2</span>)
-<span data-nosnippet>928</span>        };
-<span data-nosnippet>929</span>        <span class="kw">let </span><span class="kw-2">mut </span>prefix = Vec::with_capacity(<span class="number">2 </span>* block);
-<span data-nosnippet>930</span>        prefix.extend_from_slice(<span class="kw-2">&amp;</span>result[..block]);
-<span data-nosnippet>931</span>        <span class="kw">let </span><span class="kw-2">mut </span>quotient = C::transform(prefix, block * <span class="number">2</span>);
-<span data-nosnippet>932</span>        C::multiply(<span class="kw-2">&amp;mut </span>quotient, <span class="kw-2">&amp;</span>inverse);
-<span data-nosnippet>933</span>        <span class="kw">let </span><span class="kw-2">mut </span>prefix = <a href="../../algebra/operations.rs.html#81">C</a>::inverse_transform(quotient, block);
-<span data-nosnippet>934</span>        result[..block].clone_from_slice(<span class="kw-2">&amp;</span>prefix);
-<span data-nosnippet>935</span>        prefix.clear();
-<span data-nosnippet>936</span>        <span class="kw">let </span><span class="kw-2">mut </span>buffer = Vec::new();
-<span data-nosnippet>937</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = block;
-<span data-nosnippet>938</span>        <span class="kw">while </span>i &lt; n {
-<span data-nosnippet>939</span>            <span class="kw">let </span>end = <span class="kw">if </span>split &amp;&amp; i == <span class="number">2 </span>* block {
-<span data-nosnippet>940</span>                n
-<span data-nosnippet>941</span>            } <span class="kw">else </span>{
-<span data-nosnippet>942</span>                (i + block).min(n)
-<span data-nosnippet>943</span>            };
-<span data-nosnippet>944</span>            <span class="kw">let </span>tail = end - i;
-<span data-nosnippet>945</span>            <span class="kw">if </span>tail &lt;= <span class="number">4 </span>{
-<span data-nosnippet>946</span>                <span class="self">Self</span>::finish_quotient(<span class="kw-2">&amp;mut </span>result, divisor, i);
-<span data-nosnippet>947</span>                <span class="kw">break</span>;
-<span data-nosnippet>948</span>            }
-<span data-nosnippet>949</span>            <span class="kw">if </span>short &amp;&amp; i == <span class="number">2 </span>* block {
-<span data-nosnippet>950</span>                prefix.extend_from_slice(<span class="kw-2">&amp;</span>result[..i]);
-<span data-nosnippet>951</span>                <span class="kw">let </span><span class="kw-2">mut </span>q = C::transform(prefix, i);
-<span data-nosnippet>952</span>                C::multiply(<span class="kw-2">&amp;mut </span>q, factor.as_ref().unwrap());
-<span data-nosnippet>953</span>                <span class="kw">let </span><span class="kw-2">mut </span>error = C::inverse_transform(q, tail);
-<span data-nosnippet>954</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>error.iter_mut().zip(<span class="kw-2">&amp;</span>result[i..]) {
-<span data-nosnippet>955</span>                    <span class="kw-2">*</span>x = y.clone() - <span class="kw-2">&amp;*</span>x;
-<span data-nosnippet>956</span>                }
-<span data-nosnippet>957</span>                <span class="kw">if </span>i &lt; divisor.length() {
-<span data-nosnippet>958</span>                    <span class="kw">let </span>extra = C::convolve(
-<span data-nosnippet>959</span>                        result[..tail].to_vec(),
-<span data-nosnippet>960</span>                        divisor.data[i..end.min(divisor.length())].to_vec(),
-<span data-nosnippet>961</span>                    );
-<span data-nosnippet>962</span>                    <span class="kw">for </span>(x, y) <span class="kw">in </span>error.iter_mut().zip(extra) {
-<span data-nosnippet>963</span>                        <span class="kw-2">*</span>x -= y;
-<span data-nosnippet>964</span>                    }
-<span data-nosnippet>965</span>                }
-<span data-nosnippet>966</span>                result[i..].clone_from_slice(<span class="kw-2">&amp;</span><span class="self">Self</span>::multiply_block(error, <span class="number">2 </span>* block, <span class="kw-2">&amp;</span>inverse, <span class="kw-2">&amp;</span>h));
-<span data-nosnippet>967</span>                <span class="kw">break</span>;
-<span data-nosnippet>968</span>            }
-<span data-nosnippet>969</span>            prefix.reserve(i * <span class="number">2</span>);
-<span data-nosnippet>970</span>            prefix.extend_from_slice(<span class="kw-2">&amp;</span>result[..i]);
-<span data-nosnippet>971</span>            buffer.reserve(i * <span class="number">2</span>);
-<span data-nosnippet>972</span>            buffer.extend_from_slice(<span class="kw-2">&amp;</span>divisor.data[..end.min(divisor.length())]);
-<span data-nosnippet>973</span>            <span class="kw">let </span><span class="kw-2">mut </span>quotient = C::transform(std::mem::take(<span class="kw-2">&amp;mut </span>prefix), i * <span class="number">2</span>);
-<span data-nosnippet>974</span>            <span class="kw">let </span><span class="kw-2">mut </span>d = C::transform(buffer, i * <span class="number">2</span>);
-<span data-nosnippet>975</span>            <span class="kw">if </span>(split || short) &amp;&amp; i == block {
-<span data-nosnippet>976</span>                C::multiply(<span class="kw-2">&amp;mut </span>quotient, <span class="kw-2">&amp;</span>d);
-<span data-nosnippet>977</span>                factor = <span class="prelude-val">Some</span>(d);
-<span data-nosnippet>978</span>            } <span class="kw">else </span>{
-<span data-nosnippet>979</span>                C::multiply(<span class="kw-2">&amp;mut </span>d, <span class="kw-2">&amp;</span>quotient);
-<span data-nosnippet>980</span>                prefix = C::recycle(quotient);
-<span data-nosnippet>981</span>                quotient = d;
-<span data-nosnippet>982</span>            }
-<span data-nosnippet>983</span>            <span class="kw">let </span>error = <span class="self">Self</span>::high_residual(quotient, <span class="kw-2">&amp;</span>result[i..end], i);
-<span data-nosnippet>984</span>            <span class="kw">let </span>full = <span class="kw">if </span>tail &gt; block { factor.as_ref() } <span class="kw">else </span>{ <span class="prelude-val">None </span>};
-<span data-nosnippet>985</span>            <span class="kw">let </span>(low, high) = <span class="self">Self</span>::divide_blocks(error, <span class="number">2 </span>* block, full, <span class="kw-2">&amp;</span>inverse, <span class="kw-2">&amp;mut </span>h);
-<span data-nosnippet>986</span>            <span class="kw">let </span>mid = i + low.len();
-<span data-nosnippet>987</span>            result[i..mid].clone_from_slice(<span class="kw-2">&amp;</span>low);
-<span data-nosnippet>988</span>            result[mid..end].clone_from_slice(<span class="kw-2">&amp;</span>high);
-<span data-nosnippet>989</span>            buffer = low;
-<span data-nosnippet>990</span>            buffer.clear();
-<span data-nosnippet>991</span>            i = end;
-<span data-nosnippet>992</span>        }
-<span data-nosnippet>993</span>        <span class="self">Self</span>::from_vec(result)
-<span data-nosnippet>994</span>    }
-<span data-nosnippet>995</span>
-<span data-nosnippet>996</span>    <span class="doccomment">/// Unlike long division without transforms, trims trailing zeros
-<span data-nosnippet>997</span>    /// from both inputs and the remainder.
-<span data-nosnippet>998</span>    </span><span class="kw">pub fn </span>div_rem(<span class="kw-2">mut </span><span class="self">self</span>, <span class="kw-2">mut </span>rhs: <span class="self">Self</span>) -&gt; (<span class="self">Self</span>, <span class="self">Self</span>) {
-<span data-nosnippet>999</span>        <span class="self">self</span>.trim_tail_zeros();
-<span data-nosnippet>1000</span>        rhs.trim_tail_zeros();
-<span data-nosnippet>1001</span>        <span class="kw">if </span><span class="self">self</span>.length() &lt; rhs.length() {
-<span data-nosnippet>1002</span>            <span class="kw">return </span>(<span class="self">Self</span>::zero(), <span class="self">self</span>);
-<span data-nosnippet>1003</span>        }
-<span data-nosnippet>1004</span>        <span class="kw">let </span>len = rhs.length() - <span class="number">1</span>;
-<span data-nosnippet>1005</span>        <span class="kw">let </span>n = <span class="self">self</span>.length() - len;
-<span data-nosnippet>1006</span>        <span class="kw">let </span>half = n.next_power_of_two() / <span class="number">2</span>;
-<span data-nosnippet>1007</span>        <span class="comment">// Just above a power of two, both the inverse and the cyclic product
-<span data-nosnippet>1008</span>        // can use the shorter transform if the overlap is small.
-<span data-nosnippet>1009</span>        </span><span class="kw">let </span>short = n &lt;= half + half / <span class="number">4 </span>&amp;&amp; <span class="self">self</span>.length() &lt;= <span class="number">2 </span>* half + half / <span class="number">2</span>;
-<span data-nosnippet>1010</span>        <span class="kw">let </span>paired = len &lt;= half || !short &amp;&amp; (half &lt; <span class="number">1 </span>&lt;&lt; <span class="number">17 </span>|| n &gt; half + half / <span class="number">2 </span>+ <span class="number">4</span>);
-<span data-nosnippet>1011</span>        <span class="kw">if </span>C::CYCLIC &amp;&amp; n &gt; <span class="number">64 </span>&amp;&amp; <span class="self">self</span>.length() &lt;= <span class="number">4 </span>* half &amp;&amp; paired {
-<span data-nosnippet>1012</span>            <span class="self">self</span>.data.reverse();
-<span data-nosnippet>1013</span>            <span class="self">self</span>.divide_short(<span class="kw-2">&amp;</span>rhs.reversed(), n);
-<span data-nosnippet>1014</span>            <span class="kw">let </span><span class="kw-2">mut </span>rem = <span class="self">Self</span>::from_vec(<span class="self">self</span>.data.split_off(n)).reversed();
-<span data-nosnippet>1015</span>            rem.trim_tail_zeros();
-<span data-nosnippet>1016</span>            <span class="kw">return </span>(<span class="self">self</span>.reversed(), rem);
-<span data-nosnippet>1017</span>        }
-<span data-nosnippet>1018</span>        <span class="kw">let </span>size = <span class="kw">if </span>n &lt;= <span class="number">64 </span>{
-<span data-nosnippet>1019</span>            len.next_power_of_two()
-<span data-nosnippet>1020</span>        } <span class="kw">else </span>{
-<span data-nosnippet>1021</span>            <span class="kw">let </span>m = <span class="self">self</span>.length().next_power_of_two() / <span class="number">2</span>;
-<span data-nosnippet>1022</span>            <span class="kw">if </span>short || len &lt;= m &amp;&amp; <span class="self">self</span>.length() - m &lt;= m / <span class="number">32 </span>{
-<span data-nosnippet>1023</span>                m / <span class="number">2
-<span data-nosnippet>1024</span>            </span>} <span class="kw">else </span>{
-<span data-nosnippet>1025</span>                m
-<span data-nosnippet>1026</span>            }
-<span data-nosnippet>1027</span>        };
-<span data-nosnippet>1028</span>        <span class="kw">let </span>offset = len.saturating_sub(size);
-<span data-nosnippet>1029</span>        <span class="kw">let </span>fold =
-<span data-nosnippet>1030</span>            C::CYCLIC &amp;&amp; size &gt;= <span class="number">64 </span>&amp;&amp; size &lt;= C::MAX_CYCLIC_LEN &amp;&amp; len + len.min(n) &gt; size + <span class="number">2</span>;
-<span data-nosnippet>1031</span>        <span class="kw">let </span>high = <span class="self">Self</span>::from_vec(<span class="self">self</span>.data.split_off(len));
-<span data-nosnippet>1032</span>        <span class="kw">if </span>fold {
-<span data-nosnippet>1033</span>            <span class="comment">// Reduce the numerator from degree offset modulo x^size - 1.
-<span data-nosnippet>1034</span>            </span><span class="kw">for </span>chunk <span class="kw">in </span>high.data[size.saturating_sub(len)..].chunks(size) {
-<span data-nosnippet>1035</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span><span class="self">self</span>.data[offset..].iter_mut().zip(chunk) {
-<span data-nosnippet>1036</span>                    <span class="kw-2">*</span>x += y;
-<span data-nosnippet>1037</span>                }
-<span data-nosnippet>1038</span>            }
-<span data-nosnippet>1039</span>        }
-<span data-nosnippet>1040</span>        <span class="kw">let </span>divisor = rhs.iter().rev().take(n).cloned().collect();
-<span data-nosnippet>1041</span>        <span class="kw">let </span>div = high.reversed().quotient_prefix(<span class="kw-2">&amp;</span>divisor, n).reversed();
-<span data-nosnippet>1042</span>        <span class="kw">if </span>fold {
-<span data-nosnippet>1043</span>            <span class="kw">let </span><span class="kw-2">mut </span>q = divisor.data;
-<span data-nosnippet>1044</span>            q.clear();
-<span data-nosnippet>1045</span>            q.reserve(size);
-<span data-nosnippet>1046</span>            q.extend_from_slice(<span class="kw-2">&amp;</span>div.data[..size.min(n)]);
-<span data-nosnippet>1047</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>q.iter_mut().zip(div.iter().skip(size)) {
-<span data-nosnippet>1048</span>                <span class="kw-2">*</span>x += y;
-<span data-nosnippet>1049</span>            }
-<span data-nosnippet>1050</span>            <span class="kw">let </span>q = C::transform(q, <a href="../../num/zero_one.rs.html#2">size</a>);
-<span data-nosnippet>1051</span>            <span class="kw">if </span>len &gt;= size {
-<span data-nosnippet>1052</span>                <span class="kw">let </span>top = rhs.data.pop().unwrap();
-<span data-nosnippet>1053</span>                rhs[offset] += top;
-<span data-nosnippet>1054</span>            }
-<span data-nosnippet>1055</span>            <span class="kw">if </span>offset &gt; <span class="number">0 </span>{
-<span data-nosnippet>1056</span>                <span class="kw">let </span><span class="kw-2">mut </span>upper = rhs.data.split_off(offset);
-<span data-nosnippet>1057</span>                <span class="kw">if </span>n &gt; size || offset &lt;= size / <span class="number">4 </span>{
-<span data-nosnippet>1058</span>                    <span class="comment">// The low offset terms wrap onto the last offset terms.
-<span data-nosnippet>1059</span>                    // Compute them separately to undo that overlap.
-<span data-nosnippet>1060</span>                    </span><span class="kw">for </span>(x, y) <span class="kw">in </span>upper[size - offset..].iter_mut().zip(<span class="kw-2">&amp;</span>rhs.data) {
-<span data-nosnippet>1061</span>                        <span class="kw-2">*</span>x += y;
-<span data-nosnippet>1062</span>                    }
-<span data-nosnippet>1063</span>                    <span class="kw">let </span>low = C::convolve(rhs.data, div.prefix_ref(offset).data);
-<span data-nosnippet>1064</span>                    <span class="kw">let </span>(first, last) = <span class="self">self</span>.data.split_at_mut(size);
-<span data-nosnippet>1065</span>                    <span class="kw">for </span>((x, y), v) <span class="kw">in </span>first.iter_mut().zip(last).zip(low) {
-<span data-nosnippet>1066</span>                        <span class="kw-2">*</span>x -= <span class="kw-2">&amp;</span>v;
-<span data-nosnippet>1067</span>                        <span class="kw-2">*</span>y += v;
-<span data-nosnippet>1068</span>                    }
-<span data-nosnippet>1069</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1070</span>                    <span class="comment">// Reuse the transformed quotient for the low product. Move
-<span data-nosnippet>1071</span>                    // its wrapped tail from the first coefficients back to degree size.
-<span data-nosnippet>1072</span>                    </span><span class="kw">let </span>count = offset + n - <span class="number">1</span>;
-<span data-nosnippet>1073</span>                    <span class="kw">if </span>count &gt; size {
-<span data-nosnippet>1074</span>                        <span class="kw">let </span>extra = count - size;
-<span data-nosnippet>1075</span>                        <span class="kw">let </span>top = C::convolve(
-<span data-nosnippet>1076</span>                            rhs.data[offset - extra..].to_vec(),
-<span data-nosnippet>1077</span>                            div.data[n - extra..].to_vec(),
-<span data-nosnippet>1078</span>                        );
-<span data-nosnippet>1079</span>                        <span class="kw">let </span>(first, last) = <span class="self">self</span>.data.split_at_mut(size);
-<span data-nosnippet>1080</span>                        <span class="kw">for </span>((x, y), v) <span class="kw">in </span>first.iter_mut().zip(last).zip(<span class="kw-2">&amp;</span>top[extra - <span class="number">1</span>..]) {
-<span data-nosnippet>1081</span>                            <span class="kw-2">*</span>x += v;
-<span data-nosnippet>1082</span>                            <span class="kw-2">*</span>y -= v;
-<span data-nosnippet>1083</span>                        }
-<span data-nosnippet>1084</span>                    }
-<span data-nosnippet>1085</span>                    <span class="kw">let </span><span class="kw-2">mut </span>low = C::transform(rhs.data, size);
-<span data-nosnippet>1086</span>                    C::multiply(<span class="kw-2">&amp;mut </span>low, <span class="kw-2">&amp;</span>q);
-<span data-nosnippet>1087</span>                    <span class="kw">let </span>low = C::inverse_transform(low, count.min(size));
-<span data-nosnippet>1088</span>                    <span class="kw">for </span>(x, y) <span class="kw">in </span><span class="self">self</span>.iter_mut().zip(low) {
-<span data-nosnippet>1089</span>                        <span class="kw-2">*</span>x -= y;
-<span data-nosnippet>1090</span>                    }
-<span data-nosnippet>1091</span>                }
-<span data-nosnippet>1092</span>                rhs.data = upper;
-<span data-nosnippet>1093</span>            }
-<span data-nosnippet>1094</span>            <span class="kw">let </span><span class="kw-2">mut </span>product = C::transform(rhs.data, size);
-<span data-nosnippet>1095</span>            C::multiply(<span class="kw-2">&amp;mut </span>product, <span class="kw-2">&amp;</span>q);
-<span data-nosnippet>1096</span>            <span class="kw">let </span>product = C::inverse_transform(product, len - offset);
-<span data-nosnippet>1097</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span><span class="self">self</span>.data[offset..].iter_mut().zip(product) {
-<span data-nosnippet>1098</span>                <span class="kw-2">*</span>x -= y;
-<span data-nosnippet>1099</span>            }
-<span data-nosnippet>1100</span>        } <span class="kw">else </span>{
-<span data-nosnippet>1101</span>            rhs.truncate(len);
-<span data-nosnippet>1102</span>            <span class="self">self </span>-= (div.prefix_ref(len) * rhs).prefix(len);
-<span data-nosnippet>1103</span>        }
-<span data-nosnippet>1104</span>        <span class="self">self</span>.trim_tail_zeros();
-<span data-nosnippet>1105</span>        (div, <span class="self">self</span>)
-<span data-nosnippet>1106</span>    }
-<span data-nosnippet>1107</span>
-<span data-nosnippet>1108</span>    <span class="comment">// The contribution of quotient block i to block j &gt; i is the high half
-<span data-nosnippet>1109</span>    // of its product with the divisor window starting at block j - i - 1.
-<span data-nosnippet>1110</span>    </span><span class="kw">fn </span>divide_windows(<span class="kw-2">&amp;mut </span><span class="self">self</span>, divisor: <span class="kw-2">&amp;</span><span class="self">Self</span>, block: usize) {
-<span data-nosnippet>1111</span>        <span class="kw">let </span>n = <span class="self">self</span>.length();
-<span data-nosnippet>1112</span>        <span class="kw">let </span>size = <span class="number">2 </span>* block;
-<span data-nosnippet>1113</span>        <span class="kw">let </span><span class="kw-2">mut </span>h = divisor.inv(block).data;
-<span data-nosnippet>1114</span>        h.reserve(block);
-<span data-nosnippet>1115</span>        <span class="kw">let </span>inverse = C::transform(h, size);
-<span data-nosnippet>1116</span>        <span class="kw">let </span>solve = |i: usize, data: <span class="kw-2">&amp;mut </span>[T], <span class="kw-2">mut </span>work: Vec&lt;T&gt;| {
-<span data-nosnippet>1117</span>            <span class="kw">let </span>dst = <span class="kw-2">&amp;mut </span>data[i..(i + block).min(n)];
-<span data-nosnippet>1118</span>            <span class="kw">if </span>i != <span class="number">0 </span>{
-<span data-nosnippet>1119</span>                C::transform_interleaved(<span class="kw-2">&amp;mut </span>work, <span class="number">1</span>, <span class="bool-val">true</span>);
-<span data-nosnippet>1120</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>dst.iter_mut().zip(<span class="kw-2">&amp;</span>work[block..]) {
-<span data-nosnippet>1121</span>                    <span class="kw-2">*</span>x -= y;
-<span data-nosnippet>1122</span>                }
-<span data-nosnippet>1123</span>                work.clear();
-<span data-nosnippet>1124</span>            }
-<span data-nosnippet>1125</span>            work.extend_from_slice(dst);
-<span data-nosnippet>1126</span>            <span class="kw">let </span><span class="kw-2">mut </span>q = C::transform(work, size);
-<span data-nosnippet>1127</span>            C::multiply(<span class="kw-2">&amp;mut </span>q, <span class="kw-2">&amp;</span>inverse);
-<span data-nosnippet>1128</span>            <span class="kw">let </span><span class="kw-2">mut </span>q = C::inverse_transform(q, dst.len());
-<span data-nosnippet>1129</span>            dst.clone_from_slice(<span class="kw-2">&amp;</span>q);
-<span data-nosnippet>1130</span>            <span class="kw">if </span>i + block &lt; n {
-<span data-nosnippet>1131</span>                q.resize(size, T::zero());
-<span data-nosnippet>1132</span>                C::transform_interleaved(<span class="kw-2">&amp;mut </span>q, <span class="number">1</span>, <span class="bool-val">false</span>);
-<span data-nosnippet>1133</span>            }
-<span data-nosnippet>1134</span>            q
-<span data-nosnippet>1135</span>        };
-<span data-nosnippet>1136</span>        <span class="kw">let </span>window = |start: usize| {
-<span data-nosnippet>1137</span>            <span class="kw">let </span><span class="kw-2">mut </span>a = Vec::with_capacity(size);
-<span data-nosnippet>1138</span>            a.extend_from_slice(<span class="kw-2">&amp;</span>divisor.data[start..(start + size).min(n).min(divisor.length())]);
-<span data-nosnippet>1139</span>            a.resize(size, T::zero());
-<span data-nosnippet>1140</span>            C::transform_interleaved(<span class="kw-2">&amp;mut </span>a, <span class="number">1</span>, <span class="bool-val">false</span>);
-<span data-nosnippet>1141</span>            a
-<span data-nosnippet>1142</span>        };
-<span data-nosnippet>1143</span>        <span class="kw">let </span>low = window(<span class="number">0</span>);
-<span data-nosnippet>1144</span>        <span class="kw">let </span><span class="kw-2">mut </span>first = solve(<span class="number">0</span>, <span class="kw-2">&amp;mut </span><span class="self">self</span>.data, Vec::with_capacity(size));
-<span data-nosnippet>1145</span>        <span class="kw">let </span><span class="kw-2">mut </span>carry = first.clone();
-<span data-nosnippet>1146</span>        C::multiply_interleaved(<span class="kw-2">&amp;mut </span>carry, <span class="kw-2">&amp;</span>low, <span class="number">1</span>);
-<span data-nosnippet>1147</span>        <span class="kw">let </span><span class="kw-2">mut </span>second = solve(block, <span class="kw-2">&amp;mut </span><span class="self">self</span>.data, carry);
-<span data-nosnippet>1148</span>        <span class="kw">let </span><span class="kw-2">mut </span>middle = window(block);
-<span data-nosnippet>1149</span>        <span class="kw">let </span><span class="kw-2">mut </span>last = size;
-<span data-nosnippet>1150</span>        <span class="kw">if </span>n &gt; <span class="number">3 </span>* block {
-<span data-nosnippet>1151</span>            <span class="kw">let </span><span class="kw-2">mut </span>high = window(size);
-<span data-nosnippet>1152</span>            C::multiply_interleaved(<span class="kw-2">&amp;mut </span>high, <span class="kw-2">&amp;</span>first, <span class="number">1</span>);
-<span data-nosnippet>1153</span>            C::multiply_interleaved(<span class="kw-2">&amp;mut </span>first, <span class="kw-2">&amp;</span>middle, <span class="number">1</span>);
-<span data-nosnippet>1154</span>            C::multiply_interleaved(<span class="kw-2">&amp;mut </span>middle, <span class="kw-2">&amp;</span>second, <span class="number">1</span>);
-<span data-nosnippet>1155</span>            C::multiply_interleaved(<span class="kw-2">&amp;mut </span>second, <span class="kw-2">&amp;</span>low, <span class="number">1</span>);
-<span data-nosnippet>1156</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>second.iter_mut().zip(first) {
-<span data-nosnippet>1157</span>                <span class="kw-2">*</span>x += y;
-<span data-nosnippet>1158</span>            }
-<span data-nosnippet>1159</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>high.iter_mut().zip(middle) {
-<span data-nosnippet>1160</span>                <span class="kw-2">*</span>x += y;
-<span data-nosnippet>1161</span>            }
-<span data-nosnippet>1162</span>            first = high;
-<span data-nosnippet>1163</span>            second = solve(size, <span class="kw-2">&amp;mut </span><span class="self">self</span>.data, second);
-<span data-nosnippet>1164</span>            last += block;
-<span data-nosnippet>1165</span>        } <span class="kw">else </span>{
-<span data-nosnippet>1166</span>            C::multiply_interleaved(<span class="kw-2">&amp;mut </span>first, <span class="kw-2">&amp;</span>middle, <span class="number">1</span>);
-<span data-nosnippet>1167</span>        }
-<span data-nosnippet>1168</span>        C::multiply_interleaved(<span class="kw-2">&amp;mut </span>second, <span class="kw-2">&amp;</span>low, <span class="number">1</span>);
-<span data-nosnippet>1169</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>second.iter_mut().zip(first) {
-<span data-nosnippet>1170</span>            <span class="kw-2">*</span>x += y;
-<span data-nosnippet>1171</span>        }
-<span data-nosnippet>1172</span>        solve(last, <span class="kw-2">&amp;mut </span><span class="self">self</span>.data, second);
-<span data-nosnippet>1173</span>    }
-<span data-nosnippet>1174</span>
-<span data-nosnippet>1175</span>    <span class="kw">fn </span>finish_quotient(data: <span class="kw-2">&amp;mut </span>[T], divisor: <span class="kw-2">&amp;</span><span class="self">Self</span>, start: usize) {
-<span data-nosnippet>1176</span>        <span class="kw">let </span>inverse = T::one() / divisor[<span class="number">0</span>].clone();
-<span data-nosnippet>1177</span>        <span class="kw">for </span>i <span class="kw">in </span>start..data.len() {
-<span data-nosnippet>1178</span>            <span class="kw">let </span>value = data[i].clone() - <span class="self">Self</span>::product_coefficient(<span class="kw-2">&amp;</span>divisor.data[<span class="number">1</span>..], <span class="kw-2">&amp;</span>data[..i]);
-<span data-nosnippet>1179</span>            data[i] = value * <span class="kw-2">&amp;</span>inverse;
-<span data-nosnippet>1180</span>        }
-<span data-nosnippet>1181</span>    }
-<span data-nosnippet>1182</span>
-<span data-nosnippet>1183</span>    <span class="comment">// data initially holds the numerator, followed by any terms needed for the
-<span data-nosnippet>1184</span>    // remainder. Replace the first n entries with the quotient, in pairs of blocks.
-<span data-nosnippet>1185</span>    </span><span class="kw">fn </span>divide_short(<span class="kw-2">&amp;mut </span><span class="self">self</span>, divisor: <span class="kw-2">&amp;</span><span class="self">Self</span>, n: usize) {
-<span data-nosnippet>1186</span>        <span class="kw">let </span>degree = divisor.length() - <span class="number">1</span>;
-<span data-nosnippet>1187</span>        <span class="kw">let </span>size = degree
-<span data-nosnippet>1188</span>            .min(n)
-<span data-nosnippet>1189</span>            .next_power_of_two()
-<span data-nosnippet>1190</span>            .max(n.next_power_of_two() / <span class="number">8</span>);
-<span data-nosnippet>1191</span>        <span class="kw">let </span>block = size / <span class="number">2</span>;
-<span data-nosnippet>1192</span>        <span class="kw">let </span><span class="kw-2">mut </span>factor = Vec::with_capacity(size);
-<span data-nosnippet>1193</span>        factor.extend_from_slice(<span class="kw-2">&amp;</span>divisor.data[..size.min(degree + <span class="number">1</span>)]);
-<span data-nosnippet>1194</span>        <span class="kw">if </span>degree == size {
-<span data-nosnippet>1195</span>            factor[<span class="number">0</span>] += <span class="kw-2">&amp;</span>divisor[size];
-<span data-nosnippet>1196</span>        }
-<span data-nosnippet>1197</span>        <span class="kw">let </span>factor = C::transform(factor, size);
-<span data-nosnippet>1198</span>        <span class="kw">let </span>h = divisor.inv(block).data;
-<span data-nosnippet>1199</span>        <span class="kw">let </span>last = (n - <span class="number">1</span>) % block + <span class="number">1</span>;
-<span data-nosnippet>1200</span>        <span class="kw">let </span>short = <span class="kw">if </span>last &lt;= block / <span class="number">2 </span>{
-<span data-nosnippet>1201</span>            h[..last].to_vec()
-<span data-nosnippet>1202</span>        } <span class="kw">else </span>{
-<span data-nosnippet>1203</span>            Vec::new()
-<span data-nosnippet>1204</span>        };
-<span data-nosnippet>1205</span>        <span class="kw">let </span>inverse = C::transform(h, size);
-<span data-nosnippet>1206</span>        <span class="kw">let </span><span class="kw-2">mut </span>work = Vec::with_capacity(size);
-<span data-nosnippet>1207</span>        <span class="kw">for </span>first <span class="kw">in </span>(<span class="number">0</span>..n).step_by(size) {
-<span data-nosnippet>1208</span>            <span class="kw">let </span>len = size.min(n - first);
-<span data-nosnippet>1209</span>            <span class="kw">let </span>(current, rest) = <span class="self">self</span>.data[first..].split_at_mut(len);
-<span data-nosnippet>1210</span>            <span class="kw">let </span>count = degree.min(size).min(rest.len());
-<span data-nosnippet>1211</span>            <span class="kw">let </span>(next, more) = rest.split_at_mut(count);
-<span data-nosnippet>1212</span>            <span class="kw">if </span>len &lt;= <span class="number">2 </span>{
-<span data-nosnippet>1213</span>                <span class="self">Self</span>::finish_quotient(current, divisor, <span class="number">0</span>);
-<span data-nosnippet>1214</span>                <span class="kw">for </span>(i, q) <span class="kw">in </span>current.iter().rev().enumerate() {
-<span data-nosnippet>1215</span>                    <span class="kw">for </span>(x, d) <span class="kw">in </span>next.iter_mut().zip(divisor.iter().skip(i + <span class="number">1</span>)) {
-<span data-nosnippet>1216</span>                        <span class="kw-2">*</span>x -= q.clone() * d;
-<span data-nosnippet>1217</span>                    }
-<span data-nosnippet>1218</span>                }
-<span data-nosnippet>1219</span>                <span class="kw">break</span>;
-<span data-nosnippet>1220</span>            }
-<span data-nosnippet>1221</span>            <span class="comment">// The low len coefficients of divisor * quotient are known. Add
-<span data-nosnippet>1222</span>            // them before subtracting the cyclic product where it wraps.
-<span data-nosnippet>1223</span>            </span><span class="kw">for </span>(x, y) <span class="kw">in </span>next.iter_mut().skip(size - len).zip(<span class="kw-2">&amp;*</span>current) {
-<span data-nosnippet>1224</span>                <span class="kw-2">*</span>x += y;
-<span data-nosnippet>1225</span>            }
-<span data-nosnippet>1226</span>            <span class="kw">let </span>(low, high) = current.split_at_mut(block.min(len));
-<span data-nosnippet>1227</span>            work.extend_from_slice(low);
-<span data-nosnippet>1228</span>            work = <span class="self">Self</span>::multiply_block(work, size, <span class="kw-2">&amp;</span>inverse, <span class="kw-2">&amp;</span>short);
-<span data-nosnippet>1229</span>            low.clone_from_slice(<span class="kw-2">&amp;</span>work);
-<span data-nosnippet>1230</span>            <span class="kw">if </span>high.len() &gt; <span class="number">8 </span>{
-<span data-nosnippet>1231</span>                <span class="kw">let </span><span class="kw-2">mut </span>product = C::transform(work, size);
-<span data-nosnippet>1232</span>                C::multiply(<span class="kw-2">&amp;mut </span>product, <span class="kw-2">&amp;</span>factor);
-<span data-nosnippet>1233</span>                work = <span class="self">Self</span>::high_residual(product, high, block);
-<span data-nosnippet>1234</span>                work = <span class="self">Self</span>::multiply_block(work, size, <span class="kw-2">&amp;</span>inverse, <span class="kw-2">&amp;</span>short);
-<span data-nosnippet>1235</span>                high.clone_from_slice(<span class="kw-2">&amp;</span>work);
-<span data-nosnippet>1236</span>            } <span class="kw">else if </span>!high.is_empty() {
-<span data-nosnippet>1237</span>                <span class="self">Self</span>::finish_quotient(current, divisor, block);
-<span data-nosnippet>1238</span>            }
-<span data-nosnippet>1239</span>            work.clear();
-<span data-nosnippet>1240</span>            <span class="kw">if </span>!next.is_empty() {
-<span data-nosnippet>1241</span>                work.extend_from_slice(current);
-<span data-nosnippet>1242</span>                <span class="kw">let </span><span class="kw-2">mut </span>product = C::transform(work, size);
-<span data-nosnippet>1243</span>                <span class="kw">if </span>degree &gt; size {
-<span data-nosnippet>1244</span>                    <span class="comment">// The quotient fits in one pair. Its product with the remaining
-<span data-nosnippet>1245</span>                    // divisor coefficients has length n + degree - size &lt;= size.
-<span data-nosnippet>1246</span>                    </span><span class="kw">let </span><span class="kw-2">mut </span>extra = Vec::with_capacity(size);
-<span data-nosnippet>1247</span>                    extra.extend_from_slice(<span class="kw-2">&amp;</span>divisor.data[size..]);
-<span data-nosnippet>1248</span>                    <span class="kw">let </span><span class="kw-2">mut </span>high = C::transform(extra, size);
-<span data-nosnippet>1249</span>                    C::multiply(<span class="kw-2">&amp;mut </span>high, <span class="kw-2">&amp;</span>product);
-<span data-nosnippet>1250</span>                    <span class="kw">let </span>high = C::inverse_transform(high, n + degree - size);
-<span data-nosnippet>1251</span>                    <span class="kw">for </span>(x, y) <span class="kw">in </span>next[size - n..].iter_mut().chain(more).zip(high) {
-<span data-nosnippet>1252</span>                        <span class="kw-2">*</span>x -= y;
-<span data-nosnippet>1253</span>                    }
-<span data-nosnippet>1254</span>                }
-<span data-nosnippet>1255</span>                C::multiply(<span class="kw-2">&amp;mut </span>product, <span class="kw-2">&amp;</span>factor);
-<span data-nosnippet>1256</span>                work = C::inverse_transform(product, size);
-<span data-nosnippet>1257</span>                <span class="kw">let </span>(left, right) = next.split_at_mut((size - len).min(count));
-<span data-nosnippet>1258</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>left.iter_mut().zip(<span class="kw-2">&amp;</span>work[len..]) {
-<span data-nosnippet>1259</span>                    <span class="kw-2">*</span>x -= y;
-<span data-nosnippet>1260</span>                }
-<span data-nosnippet>1261</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>right.iter_mut().zip(<span class="kw-2">&amp;</span>work) {
-<span data-nosnippet>1262</span>                    <span class="kw-2">*</span>x -= y;
-<span data-nosnippet>1263</span>                }
-<span data-nosnippet>1264</span>                work.clear();
-<span data-nosnippet>1265</span>            }
-<span data-nosnippet>1266</span>        }
-<span data-nosnippet>1267</span>    }
-<span data-nosnippet>1268</span>    <span class="kw">pub fn </span>pow(<span class="kw-2">&amp;</span><span class="self">self</span>, rhs: usize, deg: usize) -&gt; <span class="self">Self
-<span data-nosnippet>1269</span>    </span><span class="kw">where
-<span data-nosnippet>1270</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
-<span data-nosnippet>1271</span>        C::F: Clone,
-<span data-nosnippet>1272</span>    {
-<span data-nosnippet>1273</span>        <span class="kw">if </span>rhs == <span class="number">0 </span>{
-<span data-nosnippet>1274</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(
-<span data-nosnippet>1275</span>                once(T::one())
-<span data-nosnippet>1276</span>                    .chain(repeat_with(T::zero))
-<span data-nosnippet>1277</span>                    .take(deg)
-<span data-nosnippet>1278</span>                    .collect(),
-<span data-nosnippet>1279</span>            );
-<span data-nosnippet>1280</span>        }
-<span data-nosnippet>1281</span>        <span class="kw">if </span>rhs == <span class="number">1 </span>{
-<span data-nosnippet>1282</span>            <span class="kw">return </span><span class="self">self</span>.prefix_ref(deg).resized(deg);
-<span data-nosnippet>1283</span>        }
-<span data-nosnippet>1284</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(k) = <span class="self">self
-<span data-nosnippet>1285</span>            </span>.iter()
-<span data-nosnippet>1286</span>            .take(deg.div_ceil(rhs))
-<span data-nosnippet>1287</span>            .position(|x| !x.is_zero())
-<span data-nosnippet>1288</span>        {
-<span data-nosnippet>1289</span>            <span class="kw">let </span>deg = deg - k * rhs;
-<span data-nosnippet>1290</span>            <span class="kw">let </span>initial = <span class="kw">if </span><span class="self">self</span>[k].is_one() {
-<span data-nosnippet>1291</span>                T::one()
-<span data-nosnippet>1292</span>            } <span class="kw">else </span>{
-<span data-nosnippet>1293</span>                <span class="self">self</span>[k].clone().pow(rhs)
-<span data-nosnippet>1294</span>            };
-<span data-nosnippet>1295</span>            <span class="kw">let </span>f = <span class="self">self</span>.pow_with_constant(k, rhs, deg, initial);
-<span data-nosnippet>1296</span>            <span class="kw">if </span>k == <span class="number">0 </span>{ f } <span class="kw">else </span>{ f &lt;&lt; (k * rhs) }
-<span data-nosnippet>1297</span>        } <span class="kw">else </span>{
-<span data-nosnippet>1298</span>            <span class="self">Self</span>::zeros(deg)
-<span data-nosnippet>1299</span>        }
-<span data-nosnippet>1300</span>    }
-<span data-nosnippet>1301</span>    <span class="kw">fn </span>pow_with_constant(<span class="kw-2">&amp;</span><span class="self">self</span>, start: usize, rhs: usize, deg: usize, initial: T) -&gt; <span class="self">Self
-<span data-nosnippet>1302</span>    </span><span class="kw">where
-<span data-nosnippet>1303</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
-<span data-nosnippet>1304</span>        C::F: Clone,
-<span data-nosnippet>1305</span>    {
-<span data-nosnippet>1306</span>        <span class="kw">let </span>data = <span class="kw-2">&amp;</span><span class="self">self</span>.data[start..(start + deg).min(<span class="self">self</span>.length())];
-<span data-nosnippet>1307</span>        <span class="kw">let </span>power = T::from(rhs);
-<span data-nosnippet>1308</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(f) =
-<span data-nosnippet>1309</span>            SparseOperation::Pow(power.clone())
-<span data-nosnippet>1310</span>                .<span class="highlight">coefficients</span>(data, deg, <span class="self">Self</span>::POW_DIRECT, || initial.clone())
-<span data-nosnippet>1311</span>        {
-<span data-nosnippet>1312</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(f);
-<span data-nosnippet>1313</span>        }
-<span data-nosnippet>1314</span>        <span class="kw">if </span>(<span class="number">2</span>..=<span class="number">4</span>).contains(<span class="kw-2">&amp;</span>rhs) {
-<span data-nosnippet>1315</span>            <span class="kw">let </span>f = <span class="self">Self</span>::from_vec(data.to_vec()) / <span class="kw-2">&amp;</span>data[<span class="number">0</span>];
-<span data-nosnippet>1316</span>            <span class="kw">let </span>squared = (<span class="kw-2">&amp;</span>f * <span class="kw-2">&amp;</span>f).prefix(deg);
-<span data-nosnippet>1317</span>            <span class="kw">let </span>f = <span class="kw">match </span>rhs {
-<span data-nosnippet>1318</span>                <span class="number">2 </span>=&gt; squared,
-<span data-nosnippet>1319</span>                <span class="number">3 </span>=&gt; (squared * f).prefix(deg),
-<span data-nosnippet>1320</span>                <span class="kw">_ </span>=&gt; (<span class="kw-2">&amp;</span>squared * <span class="kw-2">&amp;</span>squared).prefix(deg),
-<span data-nosnippet>1321</span>            };
-<span data-nosnippet>1322</span>            <span class="kw">return </span>f.resized(deg) * initial;
+<span data-nosnippet>891</span>        <span class="kw">if </span>C::CYCLIC
+<span data-nosnippet>892</span>            &amp;&amp; divisor.length() &lt;= half + <span class="number">1
+<span data-nosnippet>893</span>            </span>&amp;&amp; (n &gt; half + <span class="number">4 </span>|| half &gt;= <span class="number">8192 </span>&amp;&amp; divisor.length() &lt;= half / <span class="number">2 </span>+ <span class="number">1</span>)
+<span data-nosnippet>894</span>        {
+<span data-nosnippet>895</span>            <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="self">self</span>.resized(n);
+<span data-nosnippet>896</span>            result.divide_short(divisor, n);
+<span data-nosnippet>897</span>            <span class="kw">return </span>result;
+<span data-nosnippet>898</span>        }
+<span data-nosnippet>899</span>        <span class="comment">// Three long blocks, or four at larger sizes, amortize the overlapping
+<span data-nosnippet>900</span>        // divisor transforms. Shorter tails use a smaller correction below.
+<span data-nosnippet>901</span>        </span><span class="kw">let </span>three = n &gt; half + half / <span class="number">4 </span>&amp;&amp; n &lt;= half + half / <span class="number">2</span>;
+<span data-nosnippet>902</span>        <span class="kw">let </span>four = half &gt;= <span class="number">1 </span>&lt;&lt; <span class="number">18 </span>&amp;&amp; n &gt; half + half / <span class="number">2 </span>+ half / <span class="number">4</span>;
+<span data-nosnippet>903</span>        <span class="kw">if </span>C::CYCLIC &amp;&amp; half &gt;= <span class="number">1 </span>&lt;&lt; <span class="number">17 </span>&amp;&amp; (three || four) &amp;&amp; C::max_interleaved_width() != <span class="number">0 </span>{
+<span data-nosnippet>904</span>            <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="self">self</span>.resized(n);
+<span data-nosnippet>905</span>            result.divide_windows(divisor, half / <span class="number">2</span>);
+<span data-nosnippet>906</span>            <span class="kw">return </span>result;
+<span data-nosnippet>907</span>        }
+<span data-nosnippet>908</span>        <span class="kw">let </span>block = <span class="kw">if </span>n - half &lt;= half / <span class="number">2 </span>+ half / <span class="number">8 </span>{
+<span data-nosnippet>909</span>            half / <span class="number">2
+<span data-nosnippet>910</span>        </span>} <span class="kw">else </span>{
+<span data-nosnippet>911</span>            half
+<span data-nosnippet>912</span>        };
+<span data-nosnippet>913</span>        <span class="kw">let </span>split = n &gt; <span class="number">3 </span>* block + <span class="number">4</span>;
+<span data-nosnippet>914</span>        <span class="kw">let </span>short = C::CYCLIC &amp;&amp; n &gt; <span class="number">2 </span>* block + <span class="number">4 </span>&amp;&amp; n &lt;= <span class="number">2 </span>* block + block / <span class="number">2</span>;
+<span data-nosnippet>915</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="self">self</span>.data;
+<span data-nosnippet>916</span>        result.resize_with(n, T::zero);
+<span data-nosnippet>917</span>        <span class="comment">// The known low product cancels the wrap in the last cyclic correction.
+<span data-nosnippet>918</span>        </span><span class="kw">if </span>short {
+<span data-nosnippet>919</span>            <span class="kw">let </span>(low, high) = result.split_at_mut(<span class="number">2 </span>* block);
+<span data-nosnippet>920</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>high.iter_mut().zip(low) {
+<span data-nosnippet>921</span>                <span class="kw-2">*</span>x += <span class="kw-2">&amp;*</span>y;
+<span data-nosnippet>922</span>            }
+<span data-nosnippet>923</span>        }
+<span data-nosnippet>924</span>        <span class="kw">let </span><span class="kw-2">mut </span>factor = <span class="prelude-val">None</span>;
+<span data-nosnippet>925</span>        <span class="kw">let </span><span class="kw-2">mut </span>h = divisor.inv(block).data;
+<span data-nosnippet>926</span>        <span class="kw">let </span>last = (n - <span class="number">1</span>) % block + <span class="number">1</span>;
+<span data-nosnippet>927</span>        <span class="kw">let </span>inverse = <span class="kw">if </span>last &gt; <span class="number">4 </span>&amp;&amp; last &lt;= block / <span class="number">2 </span>{
+<span data-nosnippet>928</span>            C::transform(h.clone(), block * <span class="number">2</span>)
+<span data-nosnippet>929</span>        } <span class="kw">else </span>{
+<span data-nosnippet>930</span>            C::transform(std::mem::take(<span class="kw-2">&amp;mut </span>h), block * <span class="number">2</span>)
+<span data-nosnippet>931</span>        };
+<span data-nosnippet>932</span>        <span class="kw">let </span><span class="kw-2">mut </span>prefix = Vec::with_capacity(<span class="number">2 </span>* block);
+<span data-nosnippet>933</span>        prefix.extend_from_slice(<span class="kw-2">&amp;</span>result[..block]);
+<span data-nosnippet>934</span>        <span class="kw">let </span><span class="kw-2">mut </span>quotient = C::transform(prefix, block * <span class="number">2</span>);
+<span data-nosnippet>935</span>        C::multiply(<span class="kw-2">&amp;mut </span>quotient, <span class="kw-2">&amp;</span>inverse);
+<span data-nosnippet>936</span>        <span class="kw">let </span><span class="kw-2">mut </span>prefix = C::inverse_transform(quotient, block);
+<span data-nosnippet>937</span>        result[..block].clone_from_slice(<span class="kw-2">&amp;</span>prefix);
+<span data-nosnippet>938</span>        prefix.clear();
+<span data-nosnippet>939</span>        <span class="kw">let </span><span class="kw-2">mut </span>buffer = Vec::new();
+<span data-nosnippet>940</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = block;
+<span data-nosnippet>941</span>        <span class="kw">while </span>i &lt; n {
+<span data-nosnippet>942</span>            <span class="kw">let </span>end = <span class="kw">if </span>split &amp;&amp; i == <span class="number">2 </span>* block {
+<span data-nosnippet>943</span>                n
+<span data-nosnippet>944</span>            } <span class="kw">else </span>{
+<span data-nosnippet>945</span>                (i + block).min(n)
+<span data-nosnippet>946</span>            };
+<span data-nosnippet>947</span>            <span class="kw">let </span>tail = end - i;
+<span data-nosnippet>948</span>            <span class="kw">if </span>tail &lt;= <span class="number">4 </span>{
+<span data-nosnippet>949</span>                <span class="self">Self</span>::finish_quotient(<span class="kw-2">&amp;mut </span>result, divisor, i);
+<span data-nosnippet>950</span>                <span class="kw">break</span>;
+<span data-nosnippet>951</span>            }
+<span data-nosnippet>952</span>            <span class="kw">if </span>short &amp;&amp; i == <span class="number">2 </span>* block {
+<span data-nosnippet>953</span>                prefix.extend_from_slice(<span class="kw-2">&amp;</span>result[..i]);
+<span data-nosnippet>954</span>                <span class="kw">let </span><span class="kw-2">mut </span>q = C::transform(prefix, i);
+<span data-nosnippet>955</span>                C::multiply(<span class="kw-2">&amp;mut </span>q, factor.as_ref().unwrap());
+<span data-nosnippet>956</span>                <span class="kw">let </span><span class="kw-2">mut </span>error = C::inverse_transform(q, tail);
+<span data-nosnippet>957</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>error.iter_mut().zip(<span class="kw-2">&amp;</span>result[i..]) {
+<span data-nosnippet>958</span>                    <span class="kw-2">*</span>x = y.clone() - <span class="kw-2">&amp;*</span>x;
+<span data-nosnippet>959</span>                }
+<span data-nosnippet>960</span>                <span class="kw">if </span>i &lt; divisor.length() {
+<span data-nosnippet>961</span>                    <span class="kw">let </span>extra = C::convolve(
+<span data-nosnippet>962</span>                        result[..tail].to_vec(),
+<span data-nosnippet>963</span>                        divisor.data[i..end.min(divisor.length())].to_vec(),
+<span data-nosnippet>964</span>                    );
+<span data-nosnippet>965</span>                    <span class="kw">for </span>(x, y) <span class="kw">in </span>error.iter_mut().zip(extra) {
+<span data-nosnippet>966</span>                        <span class="kw-2">*</span>x -= y;
+<span data-nosnippet>967</span>                    }
+<span data-nosnippet>968</span>                }
+<span data-nosnippet>969</span>                result[i..].clone_from_slice(<span class="kw-2">&amp;</span><span class="self">Self</span>::multiply_block(error, <span class="number">2 </span>* block, <span class="kw-2">&amp;</span>inverse, <span class="kw-2">&amp;</span>h));
+<span data-nosnippet>970</span>                <span class="kw">break</span>;
+<span data-nosnippet>971</span>            }
+<span data-nosnippet>972</span>            prefix.reserve(i * <span class="number">2</span>);
+<span data-nosnippet>973</span>            prefix.extend_from_slice(<span class="kw-2">&amp;</span>result[..i]);
+<span data-nosnippet>974</span>            buffer.reserve(i * <span class="number">2</span>);
+<span data-nosnippet>975</span>            buffer.extend_from_slice(<span class="kw-2">&amp;</span>divisor.data[..end.min(divisor.length())]);
+<span data-nosnippet>976</span>            <span class="kw">let </span><span class="kw-2">mut </span>quotient = C::transform(std::mem::take(<span class="kw-2">&amp;mut </span>prefix), i * <span class="number">2</span>);
+<span data-nosnippet>977</span>            <span class="kw">let </span><span class="kw-2">mut </span>d = C::transform(buffer, i * <span class="number">2</span>);
+<span data-nosnippet>978</span>            <span class="kw">if </span>(split || short) &amp;&amp; i == block {
+<span data-nosnippet>979</span>                C::multiply(<span class="kw-2">&amp;mut </span>quotient, <span class="kw-2">&amp;</span>d);
+<span data-nosnippet>980</span>                factor = <span class="prelude-val">Some</span>(d);
+<span data-nosnippet>981</span>            } <span class="kw">else </span>{
+<span data-nosnippet>982</span>                C::multiply(<span class="kw-2">&amp;mut </span>d, <span class="kw-2">&amp;</span>quotient);
+<span data-nosnippet>983</span>                prefix = C::recycle(quotient);
+<span data-nosnippet>984</span>                quotient = d;
+<span data-nosnippet>985</span>            }
+<span data-nosnippet>986</span>            <span class="kw">let </span>error = <span class="self">Self</span>::high_residual(quotient, <span class="kw-2">&amp;</span>result[i..end], i);
+<span data-nosnippet>987</span>            <span class="kw">let </span>full = <span class="kw">if </span>tail &gt; block { factor.as_ref() } <span class="kw">else </span>{ <span class="prelude-val">None </span>};
+<span data-nosnippet>988</span>            <span class="kw">let </span>(low, high) = <span class="self">Self</span>::divide_blocks(error, <span class="number">2 </span>* block, full, <span class="kw-2">&amp;</span>inverse, <span class="kw-2">&amp;mut </span>h);
+<span data-nosnippet>989</span>            <span class="kw">let </span>mid = i + low.len();
+<span data-nosnippet>990</span>            result[i..mid].clone_from_slice(<span class="kw-2">&amp;</span>low);
+<span data-nosnippet>991</span>            result[mid..end].clone_from_slice(<span class="kw-2">&amp;</span>high);
+<span data-nosnippet>992</span>            buffer = low;
+<span data-nosnippet>993</span>            buffer.clear();
+<span data-nosnippet>994</span>            i = end;
+<span data-nosnippet>995</span>        }
+<span data-nosnippet>996</span>        <span class="self">Self</span>::from_vec(result)
+<span data-nosnippet>997</span>    }
+<span data-nosnippet>998</span>
+<span data-nosnippet>999</span>    <span class="doccomment">/// Unlike long division without transforms, trims trailing zeros
+<span data-nosnippet>1000</span>    /// from both inputs and the remainder.
+<span data-nosnippet>1001</span>    </span><span class="kw">pub fn </span>div_rem(<span class="kw-2">mut </span><span class="self">self</span>, <span class="kw-2">mut </span>rhs: <span class="self">Self</span>) -&gt; (<span class="self">Self</span>, <span class="self">Self</span>) {
+<span data-nosnippet>1002</span>        <span class="self">self</span>.trim_tail_zeros();
+<span data-nosnippet>1003</span>        rhs.trim_tail_zeros();
+<span data-nosnippet>1004</span>        <span class="kw">if </span><span class="self">self</span>.length() &lt; rhs.length() {
+<span data-nosnippet>1005</span>            <span class="kw">return </span>(<span class="self">Self</span>::zero(), <span class="self">self</span>);
+<span data-nosnippet>1006</span>        }
+<span data-nosnippet>1007</span>        <span class="kw">let </span>len = rhs.length() - <span class="number">1</span>;
+<span data-nosnippet>1008</span>        <span class="kw">let </span>n = <span class="self">self</span>.length() - len;
+<span data-nosnippet>1009</span>        <span class="kw">let </span>half = n.next_power_of_two() / <span class="number">2</span>;
+<span data-nosnippet>1010</span>        <span class="comment">// Just above a power of two, both the inverse and the cyclic product
+<span data-nosnippet>1011</span>        // can use the shorter transform if the overlap is small.
+<span data-nosnippet>1012</span>        </span><span class="kw">let </span>short = n &lt;= half + half / <span class="number">4 </span>&amp;&amp; <span class="self">self</span>.length() &lt;= <span class="number">2 </span>* half + half / <span class="number">2</span>;
+<span data-nosnippet>1013</span>        <span class="kw">let </span>paired = len &lt;= half || !short &amp;&amp; (half &lt; <span class="number">1 </span>&lt;&lt; <span class="number">17 </span>|| n &gt; half + half / <span class="number">2 </span>+ <span class="number">4</span>);
+<span data-nosnippet>1014</span>        <span class="kw">if </span>C::CYCLIC
+<span data-nosnippet>1015</span>            &amp;&amp; n &gt; <span class="number">64
+<span data-nosnippet>1016</span>            </span>&amp;&amp; <span class="self">self</span>.length() &lt;= <span class="number">4 </span>* half
+<span data-nosnippet>1017</span>            &amp;&amp; paired
+<span data-nosnippet>1018</span>            &amp;&amp; len.min(n).max(n.div_ceil(<span class="number">8</span>)) &lt;= C::MAX_CYCLIC_LEN
+<span data-nosnippet>1019</span>        {
+<span data-nosnippet>1020</span>            <span class="self">self</span>.data.reverse();
+<span data-nosnippet>1021</span>            <span class="self">self</span>.divide_short(<span class="kw-2">&amp;</span>rhs.reversed(), n);
+<span data-nosnippet>1022</span>            <span class="kw">let </span><span class="kw-2">mut </span>rem = <span class="self">Self</span>::from_vec(<span class="self">self</span>.data.split_off(n)).reversed();
+<span data-nosnippet>1023</span>            rem.trim_tail_zeros();
+<span data-nosnippet>1024</span>            <span class="kw">return </span>(<span class="self">self</span>.reversed(), rem);
+<span data-nosnippet>1025</span>        }
+<span data-nosnippet>1026</span>        <span class="kw">let </span>size = <span class="kw">if </span>n &lt;= <span class="number">64 </span>{
+<span data-nosnippet>1027</span>            len.next_power_of_two()
+<span data-nosnippet>1028</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1029</span>            <span class="kw">let </span>m = <span class="self">self</span>.length().next_power_of_two() / <span class="number">2</span>;
+<span data-nosnippet>1030</span>            <span class="kw">if </span>short || len &lt;= m &amp;&amp; <span class="self">self</span>.length() - m &lt;= m / <span class="number">32 </span>{
+<span data-nosnippet>1031</span>                m / <span class="number">2
+<span data-nosnippet>1032</span>            </span>} <span class="kw">else </span>{
+<span data-nosnippet>1033</span>                m
+<span data-nosnippet>1034</span>            }
+<span data-nosnippet>1035</span>        };
+<span data-nosnippet>1036</span>        <span class="kw">let </span>offset = len.saturating_sub(size);
+<span data-nosnippet>1037</span>        <span class="kw">let </span>fold =
+<span data-nosnippet>1038</span>            C::CYCLIC &amp;&amp; size &gt;= <span class="number">64 </span>&amp;&amp; size &lt;= C::MAX_CYCLIC_LEN &amp;&amp; len + len.min(n) &gt; size + <span class="number">2</span>;
+<span data-nosnippet>1039</span>        <span class="kw">let </span>high = <span class="self">Self</span>::from_vec(<span class="self">self</span>.data.split_off(len));
+<span data-nosnippet>1040</span>        <span class="kw">if </span>fold {
+<span data-nosnippet>1041</span>            <span class="comment">// Reduce the numerator from degree offset modulo x^size - 1.
+<span data-nosnippet>1042</span>            </span><span class="kw">for </span>chunk <span class="kw">in </span>high.data[size.saturating_sub(len)..].chunks(size) {
+<span data-nosnippet>1043</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span><span class="self">self</span>.data[offset..].iter_mut().zip(chunk) {
+<span data-nosnippet>1044</span>                    <span class="kw-2">*</span>x += y;
+<span data-nosnippet>1045</span>                }
+<span data-nosnippet>1046</span>            }
+<span data-nosnippet>1047</span>        }
+<span data-nosnippet>1048</span>        <span class="kw">let </span>divisor = rhs.iter().rev().take(n).cloned().collect();
+<span data-nosnippet>1049</span>        <span class="kw">let </span>div = high.reversed().quotient_prefix(<span class="kw-2">&amp;</span>divisor, n).reversed();
+<span data-nosnippet>1050</span>        <span class="kw">if </span>fold {
+<span data-nosnippet>1051</span>            <span class="kw">let </span><span class="kw-2">mut </span>q = divisor.data;
+<span data-nosnippet>1052</span>            q.clear();
+<span data-nosnippet>1053</span>            q.reserve(size);
+<span data-nosnippet>1054</span>            q.extend_from_slice(<span class="kw-2">&amp;</span>div.data[..size.min(n)]);
+<span data-nosnippet>1055</span>            <span class="kw">for </span>chunk <span class="kw">in </span>div.data[size.min(n)..].chunks(size) {
+<span data-nosnippet>1056</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>q.iter_mut().zip(chunk) {
+<span data-nosnippet>1057</span>                    <span class="kw-2">*</span>x += y;
+<span data-nosnippet>1058</span>                }
+<span data-nosnippet>1059</span>            }
+<span data-nosnippet>1060</span>            <span class="kw">let </span>q = C::transform(q, size);
+<span data-nosnippet>1061</span>            <span class="kw">if </span>len &gt;= size {
+<span data-nosnippet>1062</span>                <span class="kw">let </span>top = rhs.data.pop().unwrap();
+<span data-nosnippet>1063</span>                rhs[offset] += top;
+<span data-nosnippet>1064</span>            }
+<span data-nosnippet>1065</span>            <span class="kw">if </span>offset &gt; <span class="number">0 </span>{
+<span data-nosnippet>1066</span>                <span class="kw">let </span><span class="kw-2">mut </span>upper = rhs.data.split_off(offset);
+<span data-nosnippet>1067</span>                <span class="kw">if </span>n &gt; size || offset &lt;= size / <span class="number">4 </span>{
+<span data-nosnippet>1068</span>                    <span class="comment">// The low offset terms wrap onto the last offset terms.
+<span data-nosnippet>1069</span>                    // Compute them separately to undo that overlap.
+<span data-nosnippet>1070</span>                    </span><span class="kw">for </span>(x, y) <span class="kw">in </span>upper[size - offset..].iter_mut().zip(<span class="kw-2">&amp;</span>rhs.data) {
+<span data-nosnippet>1071</span>                        <span class="kw-2">*</span>x += y;
+<span data-nosnippet>1072</span>                    }
+<span data-nosnippet>1073</span>                    <span class="kw">let </span>low = C::convolve(rhs.data, div.prefix_ref(offset).data);
+<span data-nosnippet>1074</span>                    <span class="kw">let </span>(first, last) = <span class="self">self</span>.data.split_at_mut(size);
+<span data-nosnippet>1075</span>                    <span class="kw">for </span>((x, y), v) <span class="kw">in </span>first.iter_mut().zip(last).zip(low) {
+<span data-nosnippet>1076</span>                        <span class="kw-2">*</span>x -= <span class="kw-2">&amp;</span>v;
+<span data-nosnippet>1077</span>                        <span class="kw-2">*</span>y += v;
+<span data-nosnippet>1078</span>                    }
+<span data-nosnippet>1079</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1080</span>                    <span class="comment">// Reuse the transformed quotient for the low product. Move
+<span data-nosnippet>1081</span>                    // its wrapped tail from the first coefficients back to degree size.
+<span data-nosnippet>1082</span>                    </span><span class="kw">let </span>count = offset + n - <span class="number">1</span>;
+<span data-nosnippet>1083</span>                    <span class="kw">if </span>count &gt; size {
+<span data-nosnippet>1084</span>                        <span class="kw">let </span>extra = count - size;
+<span data-nosnippet>1085</span>                        <span class="kw">let </span>top = C::convolve(
+<span data-nosnippet>1086</span>                            rhs.data[offset - extra..].to_vec(),
+<span data-nosnippet>1087</span>                            div.data[n - extra..].to_vec(),
+<span data-nosnippet>1088</span>                        );
+<span data-nosnippet>1089</span>                        <span class="kw">let </span>(first, last) = <span class="self">self</span>.data.split_at_mut(size);
+<span data-nosnippet>1090</span>                        <span class="kw">for </span>((x, y), v) <span class="kw">in </span>first.iter_mut().zip(last).zip(<span class="kw-2">&amp;</span>top[extra - <span class="number">1</span>..]) {
+<span data-nosnippet>1091</span>                            <span class="kw-2">*</span>x += v;
+<span data-nosnippet>1092</span>                            <span class="kw-2">*</span>y -= v;
+<span data-nosnippet>1093</span>                        }
+<span data-nosnippet>1094</span>                    }
+<span data-nosnippet>1095</span>                    <span class="kw">let </span><span class="kw-2">mut </span>low = C::transform(rhs.data, size);
+<span data-nosnippet>1096</span>                    C::multiply(<span class="kw-2">&amp;mut </span>low, <span class="kw-2">&amp;</span>q);
+<span data-nosnippet>1097</span>                    <span class="kw">let </span>low = C::inverse_transform(low, <a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">count</a>.min(size));
+<span data-nosnippet>1098</span>                    <span class="kw">for </span>(x, y) <span class="kw">in </span><span class="self">self</span>.iter_mut().zip(low) {
+<span data-nosnippet>1099</span>                        <span class="kw-2">*</span>x -= y;
+<span data-nosnippet>1100</span>                    }
+<span data-nosnippet>1101</span>                }
+<span data-nosnippet>1102</span>                rhs.data = upper;
+<span data-nosnippet>1103</span>            }
+<span data-nosnippet>1104</span>            <span class="kw">let </span><span class="kw-2">mut </span>product = C::transform(rhs.data, size);
+<span data-nosnippet>1105</span>            C::multiply(<span class="kw-2">&amp;mut </span>product, <span class="kw-2">&amp;</span>q);
+<span data-nosnippet>1106</span>            <span class="kw">let </span>product = C::inverse_transform(product, len - offset);
+<span data-nosnippet>1107</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span><span class="self">self</span>.data[offset..].iter_mut().zip(product) {
+<span data-nosnippet>1108</span>                <span class="kw-2">*</span>x -= y;
+<span data-nosnippet>1109</span>            }
+<span data-nosnippet>1110</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1111</span>            rhs.truncate(len);
+<span data-nosnippet>1112</span>            <span class="self">self </span>-= (div.prefix_ref(len) * rhs).prefix(len);
+<span data-nosnippet>1113</span>        }
+<span data-nosnippet>1114</span>        <span class="self">self</span>.trim_tail_zeros();
+<span data-nosnippet>1115</span>        (div, <span class="self">self</span>)
+<span data-nosnippet>1116</span>    }
+<span data-nosnippet>1117</span>
+<span data-nosnippet>1118</span>    <span class="comment">// The contribution of quotient block i to block j &gt; i is the high half
+<span data-nosnippet>1119</span>    // of its product with the divisor window starting at block j - i - 1.
+<span data-nosnippet>1120</span>    </span><span class="kw">fn </span>divide_windows(<span class="kw-2">&amp;mut </span><span class="self">self</span>, divisor: <span class="kw-2">&amp;</span><span class="self">Self</span>, block: usize) {
+<span data-nosnippet>1121</span>        <span class="kw">let </span>n = <span class="self">self</span>.length();
+<span data-nosnippet>1122</span>        <span class="kw">let </span>size = <span class="number">2 </span>* block;
+<span data-nosnippet>1123</span>        <span class="kw">let </span><span class="kw-2">mut </span>h = divisor.inv(block).data;
+<span data-nosnippet>1124</span>        h.reserve(block);
+<span data-nosnippet>1125</span>        <span class="kw">let </span>inverse = C::transform(h, size);
+<span data-nosnippet>1126</span>        <span class="kw">let </span>solve = |i: usize, data: <span class="kw-2">&amp;mut </span>[T], <span class="kw-2">mut </span>work: Vec&lt;T&gt;| {
+<span data-nosnippet>1127</span>            <span class="kw">let </span>dst = <span class="kw-2">&amp;mut </span>data[i..(i + block).min(n)];
+<span data-nosnippet>1128</span>            <span class="kw">if </span>i != <span class="number">0 </span>{
+<span data-nosnippet>1129</span>                C::transform_interleaved(<span class="kw-2">&amp;mut </span>work, <span class="number">1</span>, <span class="bool-val">true</span>);
+<span data-nosnippet>1130</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>dst.iter_mut().zip(<span class="kw-2">&amp;</span>work[block..]) {
+<span data-nosnippet>1131</span>                    <span class="kw-2">*</span>x -= y;
+<span data-nosnippet>1132</span>                }
+<span data-nosnippet>1133</span>                work.clear();
+<span data-nosnippet>1134</span>            }
+<span data-nosnippet>1135</span>            work.extend_from_slice(dst);
+<span data-nosnippet>1136</span>            <span class="kw">let </span><span class="kw-2">mut </span>q = C::transform(work, size);
+<span data-nosnippet>1137</span>            C::multiply(<span class="kw-2">&amp;mut </span>q, <span class="kw-2">&amp;</span>inverse);
+<span data-nosnippet>1138</span>            <span class="kw">let </span><span class="kw-2">mut </span>q = C::inverse_transform(q, dst.len());
+<span data-nosnippet>1139</span>            dst.clone_from_slice(<span class="kw-2">&amp;</span>q);
+<span data-nosnippet>1140</span>            <span class="kw">if </span>i + block &lt; n {
+<span data-nosnippet>1141</span>                q.resize(size, T::zero());
+<span data-nosnippet>1142</span>                C::transform_interleaved(<span class="kw-2">&amp;mut </span>q, <span class="number">1</span>, <span class="bool-val">false</span>);
+<span data-nosnippet>1143</span>            }
+<span data-nosnippet>1144</span>            q
+<span data-nosnippet>1145</span>        };
+<span data-nosnippet>1146</span>        <span class="kw">let </span>window = |start: usize| {
+<span data-nosnippet>1147</span>            <span class="kw">let </span><span class="kw-2">mut </span>a = Vec::with_capacity(size);
+<span data-nosnippet>1148</span>            a.extend_from_slice(<span class="kw-2">&amp;</span>divisor.data[start..(start + size).min(n).min(divisor.length())]);
+<span data-nosnippet>1149</span>            a.resize(size, T::zero());
+<span data-nosnippet>1150</span>            C::transform_interleaved(<span class="kw-2">&amp;mut </span>a, <span class="number">1</span>, <span class="bool-val">false</span>);
+<span data-nosnippet>1151</span>            a
+<span data-nosnippet>1152</span>        };
+<span data-nosnippet>1153</span>        <span class="kw">let </span>low = window(<span class="number">0</span>);
+<span data-nosnippet>1154</span>        <span class="kw">let </span><span class="kw-2">mut </span>first = solve(<span class="number">0</span>, <span class="kw-2">&amp;mut </span><span class="self">self</span>.data, Vec::with_capacity(size));
+<span data-nosnippet>1155</span>        <span class="kw">let </span><span class="kw-2">mut </span>carry = first.clone();
+<span data-nosnippet>1156</span>        C::multiply_interleaved(<span class="kw-2">&amp;mut </span>carry, <span class="kw-2">&amp;</span>low, <span class="number">1</span>);
+<span data-nosnippet>1157</span>        <span class="kw">let </span><span class="kw-2">mut </span>second = solve(block, <span class="kw-2">&amp;mut </span><span class="self">self</span>.data, carry);
+<span data-nosnippet>1158</span>        <span class="kw">let </span><span class="kw-2">mut </span>middle = window(block);
+<span data-nosnippet>1159</span>        <span class="kw">let </span><span class="kw-2">mut </span>last = size;
+<span data-nosnippet>1160</span>        <span class="kw">if </span>n &gt; <span class="number">3 </span>* block {
+<span data-nosnippet>1161</span>            <span class="kw">let </span><span class="kw-2">mut </span>high = window(size);
+<span data-nosnippet>1162</span>            C::multiply_interleaved(<span class="kw-2">&amp;mut </span>high, <span class="kw-2">&amp;</span>first, <span class="number">1</span>);
+<span data-nosnippet>1163</span>            C::multiply_interleaved(<span class="kw-2">&amp;mut </span>first, <span class="kw-2">&amp;</span>middle, <span class="number">1</span>);
+<span data-nosnippet>1164</span>            C::multiply_interleaved(<span class="kw-2">&amp;mut </span>middle, <span class="kw-2">&amp;</span>second, <span class="number">1</span>);
+<span data-nosnippet>1165</span>            C::multiply_interleaved(<span class="kw-2">&amp;mut </span>second, <span class="kw-2">&amp;</span>low, <span class="number">1</span>);
+<span data-nosnippet>1166</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>second.iter_mut().zip(first) {
+<span data-nosnippet>1167</span>                <span class="kw-2">*</span>x += y;
+<span data-nosnippet>1168</span>            }
+<span data-nosnippet>1169</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>high.iter_mut().zip(middle) {
+<span data-nosnippet>1170</span>                <span class="kw-2">*</span>x += y;
+<span data-nosnippet>1171</span>            }
+<span data-nosnippet>1172</span>            first = high;
+<span data-nosnippet>1173</span>            second = solve(size, <span class="kw-2">&amp;mut </span><span class="self">self</span>.data, second);
+<span data-nosnippet>1174</span>            last += block;
+<span data-nosnippet>1175</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1176</span>            C::multiply_interleaved(<span class="kw-2">&amp;mut </span>first, <span class="kw-2">&amp;</span>middle, <span class="number">1</span>);
+<span data-nosnippet>1177</span>        }
+<span data-nosnippet>1178</span>        C::multiply_interleaved(<span class="kw-2">&amp;mut </span>second, <span class="kw-2">&amp;</span>low, <span class="number">1</span>);
+<span data-nosnippet>1179</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>second.iter_mut().zip(first) {
+<span data-nosnippet>1180</span>            <span class="kw-2">*</span>x += y;
+<span data-nosnippet>1181</span>        }
+<span data-nosnippet>1182</span>        solve(last, <span class="kw-2">&amp;mut </span><span class="self">self</span>.data, second);
+<span data-nosnippet>1183</span>    }
+<span data-nosnippet>1184</span>
+<span data-nosnippet>1185</span>    <span class="kw">fn </span>finish_quotient(data: <span class="kw-2">&amp;mut </span>[T], divisor: <span class="kw-2">&amp;</span><span class="self">Self</span>, start: usize) {
+<span data-nosnippet>1186</span>        <span class="kw">let </span>inverse = T::one() / divisor[<span class="number">0</span>].clone();
+<span data-nosnippet>1187</span>        <span class="kw">for </span>i <span class="kw">in </span>start..data.len() {
+<span data-nosnippet>1188</span>            <span class="kw">let </span>value = data[i].clone() - <span class="self">Self</span>::product_coefficient(<span class="kw-2">&amp;</span>divisor.data[<span class="number">1</span>..], <span class="kw-2">&amp;</span>data[..i]);
+<span data-nosnippet>1189</span>            data[i] = value * <span class="kw-2">&amp;</span>inverse;
+<span data-nosnippet>1190</span>        }
+<span data-nosnippet>1191</span>    }
+<span data-nosnippet>1192</span>
+<span data-nosnippet>1193</span>    <span class="comment">// data initially holds the numerator, followed by any terms needed for the
+<span data-nosnippet>1194</span>    // remainder. Replace the first n entries with the quotient, in pairs of blocks.
+<span data-nosnippet>1195</span>    </span><span class="kw">fn </span>divide_short(<span class="kw-2">&amp;mut </span><span class="self">self</span>, divisor: <span class="kw-2">&amp;</span><span class="self">Self</span>, n: usize) {
+<span data-nosnippet>1196</span>        <span class="kw">let </span>degree = divisor.length() - <span class="number">1</span>;
+<span data-nosnippet>1197</span>        <span class="kw">let </span>size = degree
+<span data-nosnippet>1198</span>            .min(n)
+<span data-nosnippet>1199</span>            .next_power_of_two()
+<span data-nosnippet>1200</span>            .max(n.next_power_of_two() / <span class="number">8</span>);
+<span data-nosnippet>1201</span>        <span class="kw">let </span>block = size / <span class="number">2</span>;
+<span data-nosnippet>1202</span>        <span class="kw">let </span><span class="kw-2">mut </span>factor = Vec::with_capacity(size);
+<span data-nosnippet>1203</span>        factor.extend_from_slice(<span class="kw-2">&amp;</span>divisor.data[..size.min(degree + <span class="number">1</span>)]);
+<span data-nosnippet>1204</span>        <span class="kw">if </span>degree == size {
+<span data-nosnippet>1205</span>            factor[<span class="number">0</span>] += <span class="kw-2">&amp;</span>divisor[size];
+<span data-nosnippet>1206</span>        }
+<span data-nosnippet>1207</span>        <span class="kw">let </span>factor = C::transform(factor, size);
+<span data-nosnippet>1208</span>        <span class="kw">let </span>h = divisor.inv(block).data;
+<span data-nosnippet>1209</span>        <span class="kw">let </span>last = (n - <span class="number">1</span>) % block + <span class="number">1</span>;
+<span data-nosnippet>1210</span>        <span class="kw">let </span>short = <span class="kw">if </span>last &lt;= block / <span class="number">2 </span>{
+<span data-nosnippet>1211</span>            h[..last].to_vec()
+<span data-nosnippet>1212</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1213</span>            Vec::new()
+<span data-nosnippet>1214</span>        };
+<span data-nosnippet>1215</span>        <span class="kw">let </span>inverse = C::transform(h, size);
+<span data-nosnippet>1216</span>        <span class="kw">let </span><span class="kw-2">mut </span>work = Vec::with_capacity(size);
+<span data-nosnippet>1217</span>        <span class="kw">for </span>first <span class="kw">in </span>(<span class="number">0</span>..n).step_by(size) {
+<span data-nosnippet>1218</span>            <span class="kw">let </span>len = size.min(n - first);
+<span data-nosnippet>1219</span>            <span class="kw">let </span>(current, rest) = <span class="self">self</span>.data[first..].split_at_mut(len);
+<span data-nosnippet>1220</span>            <span class="kw">let </span>count = degree.min(size).min(rest.len());
+<span data-nosnippet>1221</span>            <span class="kw">let </span>(next, more) = rest.split_at_mut(count);
+<span data-nosnippet>1222</span>            <span class="kw">if </span>len &lt;= <span class="number">2 </span>{
+<span data-nosnippet>1223</span>                <span class="self">Self</span>::finish_quotient(current, divisor, <span class="number">0</span>);
+<span data-nosnippet>1224</span>                <span class="kw">for </span>(i, q) <span class="kw">in </span>current.iter().rev().enumerate() {
+<span data-nosnippet>1225</span>                    <span class="kw">for </span>(x, d) <span class="kw">in </span>next.iter_mut().zip(divisor.iter().skip(i + <span class="number">1</span>)) {
+<span data-nosnippet>1226</span>                        <span class="kw-2">*</span>x -= q.clone() * d;
+<span data-nosnippet>1227</span>                    }
+<span data-nosnippet>1228</span>                }
+<span data-nosnippet>1229</span>                <span class="kw">break</span>;
+<span data-nosnippet>1230</span>            }
+<span data-nosnippet>1231</span>            <span class="comment">// The low len coefficients of divisor * quotient are known. Add
+<span data-nosnippet>1232</span>            // them before subtracting the cyclic product where it wraps.
+<span data-nosnippet>1233</span>            </span><span class="kw">for </span>(x, y) <span class="kw">in </span>next.iter_mut().skip(size - len).zip(<span class="kw-2">&amp;*</span>current) {
+<span data-nosnippet>1234</span>                <span class="kw-2">*</span>x += y;
+<span data-nosnippet>1235</span>            }
+<span data-nosnippet>1236</span>            <span class="kw">let </span>(low, high) = current.split_at_mut(block.min(len));
+<span data-nosnippet>1237</span>            work.extend_from_slice(low);
+<span data-nosnippet>1238</span>            work = <span class="self">Self</span>::multiply_block(work, size, <span class="kw-2">&amp;</span>inverse, <span class="kw-2">&amp;</span>short);
+<span data-nosnippet>1239</span>            low.clone_from_slice(<span class="kw-2">&amp;</span>work);
+<span data-nosnippet>1240</span>            <span class="kw">if </span>high.len() &gt; <span class="number">8 </span>{
+<span data-nosnippet>1241</span>                <span class="kw">let </span><span class="kw-2">mut </span>product = C::transform(work, size);
+<span data-nosnippet>1242</span>                C::multiply(<span class="kw-2">&amp;mut </span>product, <span class="kw-2">&amp;</span>factor);
+<span data-nosnippet>1243</span>                work = <span class="self">Self</span>::high_residual(product, high, block);
+<span data-nosnippet>1244</span>                work = <span class="self">Self</span>::multiply_block(work, size, <span class="kw-2">&amp;</span>inverse, <span class="kw-2">&amp;</span>short);
+<span data-nosnippet>1245</span>                high.clone_from_slice(<span class="kw-2">&amp;</span>work);
+<span data-nosnippet>1246</span>            } <span class="kw">else if </span>!high.is_empty() {
+<span data-nosnippet>1247</span>                <span class="self">Self</span>::finish_quotient(current, divisor, block);
+<span data-nosnippet>1248</span>            }
+<span data-nosnippet>1249</span>            work.clear();
+<span data-nosnippet>1250</span>            <span class="kw">if </span>!next.is_empty() {
+<span data-nosnippet>1251</span>                work.extend_from_slice(current);
+<span data-nosnippet>1252</span>                <span class="kw">let </span><span class="kw-2">mut </span>product = C::transform(work, size);
+<span data-nosnippet>1253</span>                <span class="kw">if </span>degree &gt; size {
+<span data-nosnippet>1254</span>                    <span class="comment">// The quotient fits in one pair. Its product with the remaining
+<span data-nosnippet>1255</span>                    // divisor coefficients has length n + degree - size &lt;= size.
+<span data-nosnippet>1256</span>                    </span><span class="kw">let </span><span class="kw-2">mut </span>extra = Vec::with_capacity(size);
+<span data-nosnippet>1257</span>                    extra.extend_from_slice(<span class="kw-2">&amp;</span>divisor.data[size..]);
+<span data-nosnippet>1258</span>                    <span class="kw">let </span><span class="kw-2">mut </span>high = C::transform(extra, size);
+<span data-nosnippet>1259</span>                    C::multiply(<span class="kw-2">&amp;mut </span>high, <span class="kw-2">&amp;</span>product);
+<span data-nosnippet>1260</span>                    <span class="kw">let </span>high = C::inverse_transform(high, n + degree - size);
+<span data-nosnippet>1261</span>                    <span class="kw">for </span>(x, y) <span class="kw">in </span>next[size - n..].iter_mut().chain(more).zip(high) {
+<span data-nosnippet>1262</span>                        <span class="kw-2">*</span>x -= y;
+<span data-nosnippet>1263</span>                    }
+<span data-nosnippet>1264</span>                }
+<span data-nosnippet>1265</span>                C::multiply(<span class="kw-2">&amp;mut </span>product, <span class="kw-2">&amp;</span>factor);
+<span data-nosnippet>1266</span>                work = C::inverse_transform(product, size);
+<span data-nosnippet>1267</span>                <span class="kw">let </span>(left, right) = next.split_at_mut((size - len).min(count));
+<span data-nosnippet>1268</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>left.iter_mut().zip(<span class="kw-2">&amp;</span>work[len..]) {
+<span data-nosnippet>1269</span>                    <span class="kw-2">*</span>x -= y;
+<span data-nosnippet>1270</span>                }
+<span data-nosnippet>1271</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>right.iter_mut().zip(<span class="kw-2">&amp;</span>work) {
+<span data-nosnippet>1272</span>                    <span class="kw-2">*</span>x -= y;
+<span data-nosnippet>1273</span>                }
+<span data-nosnippet>1274</span>                work.clear();
+<span data-nosnippet>1275</span>            }
+<span data-nosnippet>1276</span>        }
+<span data-nosnippet>1277</span>    }
+<span data-nosnippet>1278</span>    <span class="kw">pub fn </span>pow(<span class="kw-2">&amp;</span><span class="self">self</span>, rhs: usize, deg: usize) -&gt; <span class="self">Self
+<span data-nosnippet>1279</span>    </span><span class="kw">where
+<span data-nosnippet>1280</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
+<span data-nosnippet>1281</span>        C::F: Clone,
+<span data-nosnippet>1282</span>    {
+<span data-nosnippet>1283</span>        <span class="kw">if </span>rhs == <span class="number">0 </span>{
+<span data-nosnippet>1284</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(
+<span data-nosnippet>1285</span>                once(T::one())
+<span data-nosnippet>1286</span>                    .chain(repeat_with(T::zero))
+<span data-nosnippet>1287</span>                    .take(deg)
+<span data-nosnippet>1288</span>                    .collect(),
+<span data-nosnippet>1289</span>            );
+<span data-nosnippet>1290</span>        }
+<span data-nosnippet>1291</span>        <span class="kw">if </span>rhs == <span class="number">1 </span>{
+<span data-nosnippet>1292</span>            <span class="kw">return </span><span class="self">self</span>.prefix_ref(deg).resized(deg);
+<span data-nosnippet>1293</span>        }
+<span data-nosnippet>1294</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(k) = <span class="self">self
+<span data-nosnippet>1295</span>            </span>.iter()
+<span data-nosnippet>1296</span>            .take(deg.div_ceil(rhs))
+<span data-nosnippet>1297</span>            .position(|x| !x.is_zero())
+<span data-nosnippet>1298</span>        {
+<span data-nosnippet>1299</span>            <span class="kw">let </span>deg = deg - k * rhs;
+<span data-nosnippet>1300</span>            <span class="kw">let </span>initial = <span class="kw">if </span><span class="self">self</span>[k].is_one() {
+<span data-nosnippet>1301</span>                T::one()
+<span data-nosnippet>1302</span>            } <span class="kw">else </span>{
+<span data-nosnippet>1303</span>                <span class="self">self</span>[k].clone().pow(rhs)
+<span data-nosnippet>1304</span>            };
+<span data-nosnippet>1305</span>            <span class="kw">let </span>f = <span class="self">self</span>.pow_with_constant(k, rhs, deg, initial);
+<span data-nosnippet>1306</span>            <span class="kw">if </span>k == <span class="number">0 </span>{ f } <span class="kw">else </span>{ f &lt;&lt; (k * rhs) }
+<span data-nosnippet>1307</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1308</span>            <span class="self">Self</span>::zeros(deg)
+<span data-nosnippet>1309</span>        }
+<span data-nosnippet>1310</span>    }
+<span data-nosnippet>1311</span>    <span class="kw">fn </span>pow_with_constant(<span class="kw-2">&amp;</span><span class="self">self</span>, start: usize, rhs: usize, deg: usize, initial: T) -&gt; <span class="self">Self
+<span data-nosnippet>1312</span>    </span><span class="kw">where
+<span data-nosnippet>1313</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
+<span data-nosnippet>1314</span>        C::F: Clone,
+<span data-nosnippet>1315</span>    {
+<span data-nosnippet>1316</span>        <span class="kw">let </span>data = <span class="kw-2">&amp;</span><span class="self">self</span>.data[start..(start + deg).min(<span class="self">self</span>.length())];
+<span data-nosnippet>1317</span>        <span class="kw">let </span>power = T::from(rhs);
+<span data-nosnippet>1318</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(f) =
+<span data-nosnippet>1319</span>            SparseOperation::Pow(power.clone())
+<span data-nosnippet>1320</span>                .<span class="highlight">coefficients</span>(data, deg, <span class="self">Self</span>::POW_DIRECT, || initial.clone())
+<span data-nosnippet>1321</span>        {
+<span data-nosnippet>1322</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(f);
 <span data-nosnippet>1323</span>        }
-<span data-nosnippet>1324</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(block) = <span class="self">Self</span>::exp_block::&lt;<span class="bool-val">true</span>&gt;(deg) {
-<span data-nosnippet>1325</span>            <span class="kw">return </span><span class="self">Self</span>::exp_or_pow::&lt;<span class="bool-val">true</span>&gt;(data, power, initial, deg, block);
-<span data-nosnippet>1326</span>        }
-<span data-nosnippet>1327</span>        <span class="kw">let </span><span class="kw-2">mut </span>derivative = <span class="self">Self</span>::from_vec(data.to_vec());
-<span data-nosnippet>1328</span>        <span class="kw">let </span>f = <span class="kw">if </span>start == <span class="number">0 </span>{
-<span data-nosnippet>1329</span>            <span class="self">self
-<span data-nosnippet>1330</span>        </span>} <span class="kw">else </span>{
-<span data-nosnippet>1331</span>            <span class="kw-2">&amp;</span>derivative.clone()
-<span data-nosnippet>1332</span>        };
-<span data-nosnippet>1333</span>        <span class="self">Self</span>::multiply_degrees(<span class="kw-2">&amp;mut </span>derivative.data, <span class="number">0</span>, power);
-<span data-nosnippet>1334</span>        derivative.quotient_prefix(f, deg).exp_newton(deg, initial)
-<span data-nosnippet>1335</span>    }
-<span data-nosnippet>1336</span>    <span class="comment">// Coefficient of degree b.len() - 1, or zero for an empty slice.
-<span data-nosnippet>1337</span>    </span><span class="kw">fn </span>product_coefficient(a: <span class="kw-2">&amp;</span>[T], b: <span class="kw-2">&amp;</span>[T]) -&gt; T {
-<span data-nosnippet>1338</span>        <span class="kw">const </span>WIDTH: usize = <span class="number">16</span>;
-<span data-nosnippet>1339</span>        <span class="kw">let </span><span class="kw-2">mut </span>sums: [T; WIDTH] = std::array::from_fn(|<span class="kw">_</span>| T::zero());
-<span data-nosnippet>1340</span>        <span class="kw">let </span>(left, <span class="kw">_</span>) = a.as_chunks::&lt;WIDTH&gt;();
-<span data-nosnippet>1341</span>        <span class="kw">let </span>(<span class="kw">_</span>, right) = b.as_rchunks::&lt;WIDTH&gt;();
-<span data-nosnippet>1342</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>left.iter().zip(right.iter().rev()) {
-<span data-nosnippet>1343</span>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..WIDTH {
-<span data-nosnippet>1344</span>                sums[j] += x[j].clone() * <span class="kw-2">&amp;</span>y[WIDTH - <span class="number">1 </span>- j];
-<span data-nosnippet>1345</span>            }
-<span data-nosnippet>1346</span>        }
-<span data-nosnippet>1347</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = T::zero();
-<span data-nosnippet>1348</span>        <span class="kw">for </span>x <span class="kw">in </span>sums {
-<span data-nosnippet>1349</span>            sum += x;
-<span data-nosnippet>1350</span>        }
-<span data-nosnippet>1351</span>        <span class="kw">let </span>n = a.len().min(b.len());
-<span data-nosnippet>1352</span>        <span class="kw">for </span>i <span class="kw">in </span>n / WIDTH * WIDTH..n {
-<span data-nosnippet>1353</span>            sum += a[i].clone() * <span class="kw-2">&amp;</span>b[b.len() - <span class="number">1 </span>- i];
-<span data-nosnippet>1354</span>        }
-<span data-nosnippet>1355</span>        sum
-<span data-nosnippet>1356</span>    }
-<span data-nosnippet>1357</span>
-<span data-nosnippet>1358</span>    <span class="doccomment">/// Solves $X Q F'=(\alpha P' Q + \beta P Q') F$ with $F(0)=Q(0)=X(0)=1$
-<span data-nosnippet>1359</span>    /// in time linear in `deg` times the number of nonzero input coefficients.
-<span data-nosnippet>1360</span>    </span><span class="kw">pub fn </span>solve_sparse_differential_equation(
-<span data-nosnippet>1361</span>        p: <span class="kw-2">&amp;</span><span class="self">Self</span>,
-<span data-nosnippet>1362</span>        q: <span class="kw-2">&amp;</span><span class="self">Self</span>,
-<span data-nosnippet>1363</span>        x: <span class="kw-2">&amp;</span><span class="self">Self</span>,
-<span data-nosnippet>1364</span>        alpha: T,
-<span data-nosnippet>1365</span>        beta: T,
-<span data-nosnippet>1366</span>        deg: usize,
-<span data-nosnippet>1367</span>    ) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>1368</span>        <span class="kw">if </span>deg == <span class="number">0 </span>{
-<span data-nosnippet>1369</span>            <span class="kw">return </span><span class="self">Self</span>::zero();
-<span data-nosnippet>1370</span>        }
-<span data-nosnippet>1371</span>        <span class="macro">assert!</span>(q.coeff(<span class="number">0</span>).is_one());
-<span data-nosnippet>1372</span>        <span class="macro">assert!</span>(x.coeff(<span class="number">0</span>).is_one());
-<span data-nosnippet>1373</span>        <span class="kw">let </span>modulus = &lt;T::Base <span class="kw">as </span>MIntConvert&lt;usize&gt;&gt;::mod_into() <span class="kw">as </span>u64;
-<span data-nosnippet>1374</span>        <span class="kw">let </span>inputs = [p, q, x];
-<span data-nosnippet>1375</span>        <span class="kw">let </span>scales = [alpha, beta];
-<span data-nosnippet>1376</span>        <span class="kw">if </span>modulus &lt; <span class="number">1 </span>&lt;&lt; <span class="number">30 </span>{
-<span data-nosnippet>1377</span>            <span class="self">Self</span>::solve_sparse_coefficients(
-<span data-nosnippet>1378</span>                inputs,
-<span data-nosnippet>1379</span>                scales,
-<span data-nosnippet>1380</span>                <a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">deg</a>,
-<span data-nosnippet>1381</span>                |v| v.clone().into() <span class="kw">as </span>u32,
-<span data-nosnippet>1382</span>                |sum: u64, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b| sum + a <span class="kw">as </span>u64 * b <span class="kw">as </span>u64,
-<span data-nosnippet>1383</span>                <span class="comment">// Adding up to two products below m² to a value below 2^33 m fits in u64.
-<span data-nosnippet>1384</span>                </span>|s| s.min(s.wrapping_sub(modulus &lt;&lt; <span class="number">33</span>)),
-<span data-nosnippet>1385</span>                |s| T::from((s % modulus) <span class="kw">as </span>usize),
-<span data-nosnippet>1386</span>            )
-<span data-nosnippet>1387</span>        } <span class="kw">else </span>{
-<span data-nosnippet>1388</span>            <span class="self">Self</span>::solve_sparse_coefficients(
-<span data-nosnippet>1389</span>                inputs,
-<span data-nosnippet>1390</span>                scales,
-<span data-nosnippet>1391</span>                deg,
-<span data-nosnippet>1392</span>                T::clone,
-<span data-nosnippet>1393</span>                |s: T, a, b| s + a.clone() * b,
-<span data-nosnippet>1394</span>                |s| s,
-<span data-nosnippet>1395</span>                |s| s,
+<span data-nosnippet>1324</span>        <span class="kw">if </span>(<span class="number">2</span>..=<span class="number">4</span>).contains(<span class="kw-2">&amp;</span>rhs) {
+<span data-nosnippet>1325</span>            <span class="kw">let </span>f = <span class="self">Self</span>::from_vec(data.to_vec()) / <span class="kw-2">&amp;</span>data[<span class="number">0</span>];
+<span data-nosnippet>1326</span>            <span class="kw">let </span>squared = (<span class="kw-2">&amp;</span>f * <span class="kw-2">&amp;</span>f).prefix(deg);
+<span data-nosnippet>1327</span>            <span class="kw">let </span>f = <span class="kw">match </span>rhs {
+<span data-nosnippet>1328</span>                <span class="number">2 </span>=&gt; squared,
+<span data-nosnippet>1329</span>                <span class="number">3 </span>=&gt; (squared * f).prefix(deg),
+<span data-nosnippet>1330</span>                <span class="kw">_ </span>=&gt; (<span class="kw-2">&amp;</span>squared * <span class="kw-2">&amp;</span>squared).prefix(deg),
+<span data-nosnippet>1331</span>            };
+<span data-nosnippet>1332</span>            <span class="kw">return </span>f.resized(deg) * initial;
+<span data-nosnippet>1333</span>        }
+<span data-nosnippet>1334</span>        <span class="kw">if let </span><span class="prelude-val">Some</span>(block) = <span class="self">Self</span>::exp_block::&lt;<span class="bool-val">true</span>&gt;(deg) {
+<span data-nosnippet>1335</span>            <span class="kw">return </span><span class="self">Self</span>::exp_or_pow::&lt;<span class="bool-val">true</span>&gt;(data, power, initial, deg, block);
+<span data-nosnippet>1336</span>        }
+<span data-nosnippet>1337</span>        <span class="kw">let </span><span class="kw-2">mut </span>derivative = <span class="self">Self</span>::from_vec(data.to_vec());
+<span data-nosnippet>1338</span>        <span class="kw">let </span>f = <span class="kw">if </span>start == <span class="number">0 </span>{
+<span data-nosnippet>1339</span>            <span class="self">self
+<span data-nosnippet>1340</span>        </span>} <span class="kw">else </span>{
+<span data-nosnippet>1341</span>            <span class="kw-2">&amp;</span>derivative.clone()
+<span data-nosnippet>1342</span>        };
+<span data-nosnippet>1343</span>        <span class="self">Self</span>::multiply_degrees(<span class="kw-2">&amp;mut </span>derivative.data, <span class="number">0</span>, power);
+<span data-nosnippet>1344</span>        derivative.quotient_prefix(f, deg).exp_newton(deg, initial)
+<span data-nosnippet>1345</span>    }
+<span data-nosnippet>1346</span>    <span class="comment">// Coefficient of degree b.len() - 1, or zero for an empty slice.
+<span data-nosnippet>1347</span>    </span><span class="kw">fn </span>product_coefficient(a: <span class="kw-2">&amp;</span>[T], b: <span class="kw-2">&amp;</span>[T]) -&gt; T {
+<span data-nosnippet>1348</span>        <span class="kw">const </span>WIDTH: usize = <span class="number">16</span>;
+<span data-nosnippet>1349</span>        <span class="kw">let </span><span class="kw-2">mut </span>sums: [T; WIDTH] = std::array::from_fn(|<span class="kw">_</span>| T::zero());
+<span data-nosnippet>1350</span>        <span class="kw">let </span>(left, <span class="kw">_</span>) = a.as_chunks::&lt;WIDTH&gt;();
+<span data-nosnippet>1351</span>        <span class="kw">let </span>(<span class="kw">_</span>, right) = b.as_rchunks::&lt;WIDTH&gt;();
+<span data-nosnippet>1352</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>left.iter().zip(right.iter().rev()) {
+<span data-nosnippet>1353</span>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..WIDTH {
+<span data-nosnippet>1354</span>                sums[j] += x[j].clone() * <span class="kw-2">&amp;</span>y[WIDTH - <span class="number">1 </span>- j];
+<span data-nosnippet>1355</span>            }
+<span data-nosnippet>1356</span>        }
+<span data-nosnippet>1357</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = T::zero();
+<span data-nosnippet>1358</span>        <span class="kw">for </span>x <span class="kw">in </span>sums {
+<span data-nosnippet>1359</span>            sum += x;
+<span data-nosnippet>1360</span>        }
+<span data-nosnippet>1361</span>        <span class="kw">let </span>n = a.len().min(b.len());
+<span data-nosnippet>1362</span>        <span class="kw">for </span>i <span class="kw">in </span>n / WIDTH * WIDTH..n {
+<span data-nosnippet>1363</span>            sum += a[i].clone() * <span class="kw-2">&amp;</span>b[b.len() - <span class="number">1 </span>- i];
+<span data-nosnippet>1364</span>        }
+<span data-nosnippet>1365</span>        sum
+<span data-nosnippet>1366</span>    }
+<span data-nosnippet>1367</span>
+<span data-nosnippet>1368</span>    <span class="doccomment">/// Solves $X Q F'=(\alpha P' Q + \beta P Q') F$ with $F(0)=Q(0)=X(0)=1$
+<span data-nosnippet>1369</span>    /// in time linear in `deg` times the number of nonzero input coefficients.
+<span data-nosnippet>1370</span>    </span><span class="kw">pub fn </span>solve_sparse_differential_equation(
+<span data-nosnippet>1371</span>        p: <span class="kw-2">&amp;</span><span class="self">Self</span>,
+<span data-nosnippet>1372</span>        q: <span class="kw-2">&amp;</span><span class="self">Self</span>,
+<span data-nosnippet>1373</span>        x: <span class="kw-2">&amp;</span><span class="self">Self</span>,
+<span data-nosnippet>1374</span>        alpha: T,
+<span data-nosnippet>1375</span>        beta: T,
+<span data-nosnippet>1376</span>        deg: usize,
+<span data-nosnippet>1377</span>    ) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>1378</span>        <span class="kw">if </span>deg == <span class="number">0 </span>{
+<span data-nosnippet>1379</span>            <span class="kw">return </span><span class="self">Self</span>::zero();
+<span data-nosnippet>1380</span>        }
+<span data-nosnippet>1381</span>        <span class="macro">assert!</span>(q.coeff(<span class="number">0</span>).is_one());
+<span data-nosnippet>1382</span>        <span class="macro">assert!</span>(x.coeff(<span class="number">0</span>).is_one());
+<span data-nosnippet>1383</span>        <span class="kw">let </span>modulus = &lt;T::Base <span class="kw">as </span>MIntConvert&lt;usize&gt;&gt;::mod_into() <span class="kw">as </span>u64;
+<span data-nosnippet>1384</span>        <span class="kw">let </span>inputs = [p, q, x];
+<span data-nosnippet>1385</span>        <span class="kw">let </span>scales = [alpha, beta];
+<span data-nosnippet>1386</span>        <span class="kw">if </span>modulus &lt; <span class="number">1 </span>&lt;&lt; <span class="number">30 </span>{
+<span data-nosnippet>1387</span>            <span class="self">Self</span>::solve_sparse_coefficients(
+<span data-nosnippet>1388</span>                inputs,
+<span data-nosnippet>1389</span>                scales,
+<span data-nosnippet>1390</span>                deg,
+<span data-nosnippet>1391</span>                |v| v.clone().into() <span class="kw">as </span>u32,
+<span data-nosnippet>1392</span>                |sum: u64, <span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b| sum + a <span class="kw">as </span>u64 * b <span class="kw">as </span>u64,
+<span data-nosnippet>1393</span>                <span class="comment">// Adding up to two products below m² to a value below 2^33 m fits in u64.
+<span data-nosnippet>1394</span>                </span>|s| s.min(s.wrapping_sub(modulus &lt;&lt; <span class="number">33</span>)),
+<span data-nosnippet>1395</span>                |s| T::from((s % modulus) <span class="kw">as </span>usize),
 <span data-nosnippet>1396</span>            )
-<span data-nosnippet>1397</span>        }
-<span data-nosnippet>1398</span>    }
-<span data-nosnippet>1399</span>
-<span data-nosnippet>1400</span>    <span class="kw">fn </span>solve_sparse_coefficients&lt;V, S&gt;(
-<span data-nosnippet>1401</span>        [p, q, x]: [<span class="kw-2">&amp;</span><span class="self">Self</span>; <span class="number">3</span>],
-<span data-nosnippet>1402</span>        [alpha, beta]: [T; <span class="number">2</span>],
-<span data-nosnippet>1403</span>        deg: usize,
-<span data-nosnippet>1404</span>        pack: <span class="kw">impl </span>Fn(<span class="kw-2">&amp;</span>T) -&gt; V,
-<span data-nosnippet>1405</span>        add: <span class="kw">impl </span>Fn(S, <span class="kw-2">&amp;</span>V, <span class="kw-2">&amp;</span>V) -&gt; S,
-<span data-nosnippet>1406</span>        reduce: <span class="kw">impl </span>Fn(S) -&gt; S,
-<span data-nosnippet>1407</span>        finish: <span class="kw">impl </span>Fn(S) -&gt; T,
-<span data-nosnippet>1408</span>    ) -&gt; <span class="self">Self
-<span data-nosnippet>1409</span>    </span><span class="kw">where
-<span data-nosnippet>1410</span>        </span>S: Zero,
-<span data-nosnippet>1411</span>    {
-<span data-nosnippet>1412</span>        <span class="kw">let </span>constant = pack(<span class="kw-2">&amp;</span>p.coeff(<span class="number">0</span>));
-<span data-nosnippet>1413</span>        <span class="kw">let </span>weights = |series: <span class="kw-2">&amp;</span><span class="self">Self</span>, scale: T| -&gt; Vec&lt;<span class="kw">_</span>&gt; {
-<span data-nosnippet>1414</span>            series
-<span data-nosnippet>1415</span>                .iter()
-<span data-nosnippet>1416</span>                .take(deg)
-<span data-nosnippet>1417</span>                .enumerate()
-<span data-nosnippet>1418</span>                .skip(<span class="number">1</span>)
-<span data-nosnippet>1419</span>                .filter(|(<span class="kw">_</span>, a)| !a.is_zero())
-<span data-nosnippet>1420</span>                .map(|(j, a)| (j, pack(a), pack(<span class="kw-2">&amp;</span>(T::from(j) * a * <span class="kw-2">&amp;</span>scale))))
-<span data-nosnippet>1421</span>                .collect()
-<span data-nosnippet>1422</span>        };
-<span data-nosnippet>1423</span>        <span class="kw">let </span>p = weights(p, alpha);
-<span data-nosnippet>1424</span>        <span class="kw">let </span>q = weights(q, T::one());
-<span data-nosnippet>1425</span>        <span class="kw">let </span>x: Vec&lt;<span class="kw">_</span>&gt; = x
-<span data-nosnippet>1426</span>            .iter()
-<span data-nosnippet>1427</span>            .take(deg)
-<span data-nosnippet>1428</span>            .enumerate()
-<span data-nosnippet>1429</span>            .skip(<span class="number">1</span>)
-<span data-nosnippet>1430</span>            .filter(|(<span class="kw">_</span>, a)| !a.is_zero())
-<span data-nosnippet>1431</span>            .map(|(j, a)| (j, pack(<span class="kw-2">&amp;</span>-a.clone())))
-<span data-nosnippet>1432</span>            .collect();
-<span data-nosnippet>1433</span>        <span class="kw">let </span>table = T::memorized_factorial(deg - <span class="number">1</span>);
-<span data-nosnippet>1434</span>        <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::with_capacity(deg);
-<span data-nosnippet>1435</span>        out.push(T::one());
-<span data-nosnippet>1436</span>        <span class="kw">let </span><span class="kw-2">mut </span>rows = Vec::with_capacity(deg);
-<span data-nosnippet>1437</span>        <span class="comment">// Row i holds the coefficients of F, QF, beta xQ'F and xQF'.
-<span data-nosnippet>1438</span>        </span>rows.push([
-<span data-nosnippet>1439</span>            pack(<span class="kw-2">&amp;</span>T::one()),
-<span data-nosnippet>1440</span>            pack(<span class="kw-2">&amp;</span>T::one()),
-<span data-nosnippet>1441</span>            pack(<span class="kw-2">&amp;</span>T::zero()),
-<span data-nosnippet>1442</span>            pack(<span class="kw-2">&amp;</span>T::zero()),
-<span data-nosnippet>1443</span>        ]);
-<span data-nosnippet>1444</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..deg {
-<span data-nosnippet>1445</span>            <span class="kw">let </span><span class="kw-2">mut </span>tail = S::zero();
-<span data-nosnippet>1446</span>            <span class="kw">let </span><span class="kw-2">mut </span>derivative = S::zero();
-<span data-nosnippet>1447</span>            <span class="kw">for </span>(j, a, da) <span class="kw">in </span><span class="kw-2">&amp;</span>q {
-<span data-nosnippet>1448</span>                <span class="kw">if </span><span class="kw-2">*</span>j &gt; i {
-<span data-nosnippet>1449</span>                    <span class="kw">break</span>;
-<span data-nosnippet>1450</span>                }
-<span data-nosnippet>1451</span>                <span class="kw">let </span>v = <span class="kw-2">&amp;</span>rows[i - j][<span class="number">0</span>];
-<span data-nosnippet>1452</span>                tail = reduce(add(tail, v, a));
-<span data-nosnippet>1453</span>                derivative = reduce(add(derivative, v, da));
-<span data-nosnippet>1454</span>            }
-<span data-nosnippet>1455</span>            <span class="kw">let </span>derivative = finish(derivative);
-<span data-nosnippet>1456</span>            <span class="kw">let </span>dq_f = pack(<span class="kw-2">&amp;</span>(beta.clone() * <span class="kw-2">&amp;</span>derivative));
-<span data-nosnippet>1457</span>            <span class="kw">let </span><span class="kw-2">mut </span>value = add(S::zero(), <span class="kw-2">&amp;</span>constant, <span class="kw-2">&amp;</span>dq_f);
-<span data-nosnippet>1458</span>            <span class="kw">for </span>(j, a, da) <span class="kw">in </span><span class="kw-2">&amp;</span>p {
-<span data-nosnippet>1459</span>                <span class="kw">if </span><span class="kw-2">*</span>j &gt; i {
-<span data-nosnippet>1460</span>                    <span class="kw">break</span>;
-<span data-nosnippet>1461</span>                }
-<span data-nosnippet>1462</span>                <span class="kw">let </span>row = <span class="kw-2">&amp;</span>rows[i - j];
-<span data-nosnippet>1463</span>                value = reduce(add(add(value, <span class="kw-2">&amp;</span>row[<span class="number">1</span>], da), <span class="kw-2">&amp;</span>row[<span class="number">2</span>], a));
+<span data-nosnippet>1397</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1398</span>            <span class="self">Self</span>::solve_sparse_coefficients(
+<span data-nosnippet>1399</span>                inputs,
+<span data-nosnippet>1400</span>                scales,
+<span data-nosnippet>1401</span>                deg,
+<span data-nosnippet>1402</span>                T::clone,
+<span data-nosnippet>1403</span>                |s: T, a, b| s + a.clone() * b,
+<span data-nosnippet>1404</span>                |s| s,
+<span data-nosnippet>1405</span>                |s| s,
+<span data-nosnippet>1406</span>            )
+<span data-nosnippet>1407</span>        }
+<span data-nosnippet>1408</span>    }
+<span data-nosnippet>1409</span>
+<span data-nosnippet>1410</span>    <span class="kw">fn </span>solve_sparse_coefficients&lt;V, S&gt;(
+<span data-nosnippet>1411</span>        [p, q, x]: [<span class="kw-2">&amp;</span><span class="self">Self</span>; <span class="number">3</span>],
+<span data-nosnippet>1412</span>        [alpha, beta]: [T; <span class="number">2</span>],
+<span data-nosnippet>1413</span>        deg: usize,
+<span data-nosnippet>1414</span>        pack: <span class="kw">impl </span>Fn(<span class="kw-2">&amp;</span>T) -&gt; V,
+<span data-nosnippet>1415</span>        add: <span class="kw">impl </span>Fn(S, <span class="kw-2">&amp;</span>V, <span class="kw-2">&amp;</span>V) -&gt; S,
+<span data-nosnippet>1416</span>        reduce: <span class="kw">impl </span>Fn(S) -&gt; S,
+<span data-nosnippet>1417</span>        finish: <span class="kw">impl </span>Fn(S) -&gt; T,
+<span data-nosnippet>1418</span>    ) -&gt; <span class="self">Self
+<span data-nosnippet>1419</span>    </span><span class="kw">where
+<span data-nosnippet>1420</span>        </span>S: Zero,
+<span data-nosnippet>1421</span>    {
+<span data-nosnippet>1422</span>        <span class="kw">let </span>constant = pack(<span class="kw-2">&amp;</span>p.coeff(<span class="number">0</span>));
+<span data-nosnippet>1423</span>        <span class="kw">let </span>weights = |series: <span class="kw-2">&amp;</span><span class="self">Self</span>, scale: T| -&gt; Vec&lt;<span class="kw">_</span>&gt; {
+<span data-nosnippet>1424</span>            series
+<span data-nosnippet>1425</span>                .iter()
+<span data-nosnippet>1426</span>                .take(deg)
+<span data-nosnippet>1427</span>                .enumerate()
+<span data-nosnippet>1428</span>                .skip(<span class="number">1</span>)
+<span data-nosnippet>1429</span>                .filter(|(<span class="kw">_</span>, a)| !a.is_zero())
+<span data-nosnippet>1430</span>                .map(|(j, a)| (j, pack(a), pack(<span class="kw-2">&amp;</span>(T::from(j) * a * <span class="kw-2">&amp;</span>scale))))
+<span data-nosnippet>1431</span>                .collect()
+<span data-nosnippet>1432</span>        };
+<span data-nosnippet>1433</span>        <span class="kw">let </span>p = weights(p, alpha);
+<span data-nosnippet>1434</span>        <span class="kw">let </span>q = weights(q, T::one());
+<span data-nosnippet>1435</span>        <span class="kw">let </span>x: Vec&lt;<span class="kw">_</span>&gt; = x
+<span data-nosnippet>1436</span>            .iter()
+<span data-nosnippet>1437</span>            .take(deg)
+<span data-nosnippet>1438</span>            .enumerate()
+<span data-nosnippet>1439</span>            .skip(<span class="number">1</span>)
+<span data-nosnippet>1440</span>            .filter(|(<span class="kw">_</span>, a)| !a.is_zero())
+<span data-nosnippet>1441</span>            .map(|(j, a)| (j, pack(<span class="kw-2">&amp;</span>-a.clone())))
+<span data-nosnippet>1442</span>            .collect();
+<span data-nosnippet>1443</span>        <span class="kw">let </span>table = T::memorized_factorial(deg - <span class="number">1</span>);
+<span data-nosnippet>1444</span>        <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::with_capacity(deg);
+<span data-nosnippet>1445</span>        out.push(T::one());
+<span data-nosnippet>1446</span>        <span class="kw">let </span><span class="kw-2">mut </span>rows = Vec::with_capacity(deg);
+<span data-nosnippet>1447</span>        <span class="comment">// Row i holds the coefficients of F, QF, beta xQ'F and xQF'.
+<span data-nosnippet>1448</span>        </span>rows.push([
+<span data-nosnippet>1449</span>            pack(<span class="kw-2">&amp;</span>T::one()),
+<span data-nosnippet>1450</span>            pack(<span class="kw-2">&amp;</span>T::one()),
+<span data-nosnippet>1451</span>            pack(<span class="kw-2">&amp;</span>T::zero()),
+<span data-nosnippet>1452</span>            pack(<span class="kw-2">&amp;</span>T::zero()),
+<span data-nosnippet>1453</span>        ]);
+<span data-nosnippet>1454</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..deg {
+<span data-nosnippet>1455</span>            <span class="kw">let </span><span class="kw-2">mut </span>tail = S::zero();
+<span data-nosnippet>1456</span>            <span class="kw">let </span><span class="kw-2">mut </span>derivative = S::zero();
+<span data-nosnippet>1457</span>            <span class="kw">for </span>(j, a, da) <span class="kw">in </span><span class="kw-2">&amp;</span>q {
+<span data-nosnippet>1458</span>                <span class="kw">if </span><span class="kw-2">*</span>j &gt; i {
+<span data-nosnippet>1459</span>                    <span class="kw">break</span>;
+<span data-nosnippet>1460</span>                }
+<span data-nosnippet>1461</span>                <span class="kw">let </span>v = <span class="kw-2">&amp;</span>rows[i - j][<span class="number">0</span>];
+<span data-nosnippet>1462</span>                tail = reduce(add(tail, v, a));
+<span data-nosnippet>1463</span>                derivative = reduce(add(derivative, v, da));
 <span data-nosnippet>1464</span>            }
-<span data-nosnippet>1465</span>            <span class="kw">for </span>(j, a) <span class="kw">in </span><span class="kw-2">&amp;</span>x {
-<span data-nosnippet>1466</span>                <span class="kw">if </span><span class="kw-2">*</span>j &gt;= i {
-<span data-nosnippet>1467</span>                    <span class="kw">break</span>;
-<span data-nosnippet>1468</span>                }
-<span data-nosnippet>1469</span>                value = reduce(add(value, <span class="kw-2">&amp;</span>rows[i - j][<span class="number">3</span>], a));
-<span data-nosnippet>1470</span>            }
-<span data-nosnippet>1471</span>            <span class="kw">let </span>q_df = finish(value);
-<span data-nosnippet>1472</span>            <span class="kw">let </span>qf = (q_df.clone() + derivative) * T::memorized_inv(<span class="kw-2">&amp;</span>table, i);
-<span data-nosnippet>1473</span>            <span class="kw">let </span>coefficient = qf.clone() - finish(tail);
-<span data-nosnippet>1474</span>            rows.push([pack(<span class="kw-2">&amp;</span>coefficient), pack(<span class="kw-2">&amp;</span>qf), dq_f, pack(<span class="kw-2">&amp;</span>q_df)]);
-<span data-nosnippet>1475</span>            out.push(coefficient);
-<span data-nosnippet>1476</span>        }
-<span data-nosnippet>1477</span>        <span class="self">Self</span>::from_vec(out)
-<span data-nosnippet>1478</span>    }
-<span data-nosnippet>1479</span>
-<span data-nosnippet>1480</span>    <span class="doccomment">/// P^exp_p * Q^exp_q
-<span data-nosnippet>1481</span>    </span><span class="kw">pub fn </span>mul_of_pow_sparse(<span class="kw-2">&amp;</span><span class="self">self</span>, q: <span class="kw-2">&amp;</span><span class="self">Self</span>, exp_p: isize, exp_q: isize, deg: usize) -&gt; <span class="self">Self
-<span data-nosnippet>1482</span>    </span><span class="kw">where
-<span data-nosnippet>1483</span>        </span>T: From&lt;isize&gt;,
-<span data-nosnippet>1484</span>    {
-<span data-nosnippet>1485</span>        <span class="kw">if </span>deg == <span class="number">0 </span>{
-<span data-nosnippet>1486</span>            <span class="kw">return </span><span class="self">Self</span>::zero();
-<span data-nosnippet>1487</span>        }
-<span data-nosnippet>1488</span>        <span class="kw">if </span>exp_p == <span class="number">0 </span>&amp;&amp; exp_q == <span class="number">0 </span>{
-<span data-nosnippet>1489</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(
-<span data-nosnippet>1490</span>                once(T::one())
-<span data-nosnippet>1491</span>                    .chain(repeat_with(T::zero))
-<span data-nosnippet>1492</span>                    .take(deg)
-<span data-nosnippet>1493</span>                    .collect(),
-<span data-nosnippet>1494</span>            );
-<span data-nosnippet>1495</span>        }
-<span data-nosnippet>1496</span>        <span class="kw">if </span>exp_p != <span class="number">0 </span>&amp;&amp; <span class="self">self</span>.iter().all(|x| x.is_zero()) {
-<span data-nosnippet>1497</span>            <span class="macro">assert!</span>(exp_p &gt; <span class="number">0</span>);
-<span data-nosnippet>1498</span>            <span class="kw">return </span><span class="self">Self</span>::zeros(deg);
-<span data-nosnippet>1499</span>        }
-<span data-nosnippet>1500</span>        <span class="kw">if </span>exp_q != <span class="number">0 </span>&amp;&amp; q.iter().all(|x| x.is_zero()) {
-<span data-nosnippet>1501</span>            <span class="macro">assert!</span>(exp_q &gt; <span class="number">0</span>);
-<span data-nosnippet>1502</span>            <span class="kw">return </span><span class="self">Self</span>::zeros(deg);
-<span data-nosnippet>1503</span>        }
-<span data-nosnippet>1504</span>
-<span data-nosnippet>1505</span>        <span class="kw">let </span>normalize = |f: <span class="kw-2">&amp;</span><span class="self">Self</span>, exp: isize| {
-<span data-nosnippet>1506</span>            <span class="kw">if </span>exp == <span class="number">0 </span>{
-<span data-nosnippet>1507</span>                <span class="kw">return </span>(<span class="number">0usize</span>, T::one(), <span class="self">Self</span>::from_vec(<span class="macro">vec!</span>[T::one()]));
-<span data-nosnippet>1508</span>            }
-<span data-nosnippet>1509</span>            <span class="kw">let </span>k = f.iter().position(|value| !value.is_zero()).unwrap();
-<span data-nosnippet>1510</span>            <span class="macro">assert!</span>(
-<span data-nosnippet>1511</span>                exp &gt;= <span class="number">0 </span>|| k == <span class="number">0</span>,
-<span data-nosnippet>1512</span>                <span class="string">"Negative exponent with zero constant term"
-<span data-nosnippet>1513</span>            </span>);
-<span data-nosnippet>1514</span>            <span class="kw">let </span>c = f[k].clone();
-<span data-nosnippet>1515</span>            <span class="kw">let </span>f = (f &gt;&gt; k) / <span class="kw-2">&amp;</span>c;
-<span data-nosnippet>1516</span>            (k, c, f)
-<span data-nosnippet>1517</span>        };
-<span data-nosnippet>1518</span>        <span class="kw">let </span>(sp, cp, <span class="kw-2">mut </span>p) = normalize(<span class="self">self</span>, exp_p);
-<span data-nosnippet>1519</span>        <span class="kw">let </span>(sq, cq, <span class="kw-2">mut </span>q) = normalize(q, exp_q);
-<span data-nosnippet>1520</span>
-<span data-nosnippet>1521</span>        <span class="kw">let </span>shift = exp_p
-<span data-nosnippet>1522</span>            .saturating_mul(sp <span class="kw">as _</span>)
-<span data-nosnippet>1523</span>            .saturating_add(exp_q.saturating_mul(sq <span class="kw">as _</span>)) <span class="kw">as </span>usize;
-<span data-nosnippet>1524</span>        <span class="kw">if </span>shift &gt;= deg {
-<span data-nosnippet>1525</span>            <span class="kw">return </span><span class="self">Self</span>::zeros(deg);
-<span data-nosnippet>1526</span>        }
-<span data-nosnippet>1527</span>        p.truncate(deg - shift);
-<span data-nosnippet>1528</span>        q.truncate(deg - shift);
-<span data-nosnippet>1529</span>
-<span data-nosnippet>1530</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::solve_sparse_differential_equation(
-<span data-nosnippet>1531</span>            <span class="kw-2">&amp;</span>p,
-<span data-nosnippet>1532</span>            <span class="kw-2">&amp;</span>q,
-<span data-nosnippet>1533</span>            <span class="kw-2">&amp;</span>p,
-<span data-nosnippet>1534</span>            T::from(exp_p),
-<span data-nosnippet>1535</span>            T::from(exp_q),
-<span data-nosnippet>1536</span>            deg - shift,
-<span data-nosnippet>1537</span>        );
-<span data-nosnippet>1538</span>        f <span class="kw-2">*</span>= cp.signed_pow(exp_p) * cq.signed_pow(exp_q);
-<span data-nosnippet>1539</span>        <span class="kw">if </span>shift &gt; <span class="number">0 </span>{
-<span data-nosnippet>1540</span>            f &lt;&lt;= shift;
-<span data-nosnippet>1541</span>        }
-<span data-nosnippet>1542</span>        f.prefix(deg)
-<span data-nosnippet>1543</span>    }
-<span data-nosnippet>1544</span>
-<span data-nosnippet>1545</span>    <span class="doccomment">/// exp(P/Q)
-<span data-nosnippet>1546</span>    </span><span class="kw">pub fn </span>exp_of_div_sparse(<span class="kw-2">&amp;</span><span class="self">self</span>, q: <span class="kw-2">&amp;</span><span class="self">Self</span>, deg: usize) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>1547</span>        <span class="kw">if </span>deg == <span class="number">0 </span>{
-<span data-nosnippet>1548</span>            <span class="kw">return </span><span class="self">Self</span>::zero();
-<span data-nosnippet>1549</span>        }
-<span data-nosnippet>1550</span>        <span class="kw">let </span>shift_q = q
-<span data-nosnippet>1551</span>            .iter()
-<span data-nosnippet>1552</span>            .position(|value| !value.is_zero())
-<span data-nosnippet>1553</span>            .expect(<span class="string">"Zero denominator"</span>);
-<span data-nosnippet>1554</span>        <span class="kw">let </span>shift_p = <span class="self">self</span>.iter().position(|value| !value.is_zero()).unwrap_or(!<span class="number">0</span>);
-<span data-nosnippet>1555</span>        <span class="macro">assert!</span>(shift_p &gt; shift_q);
-<span data-nosnippet>1556</span>
-<span data-nosnippet>1557</span>        <span class="kw">let </span><span class="kw-2">mut </span>p = <span class="self">self </span>&gt;&gt; shift_q;
-<span data-nosnippet>1558</span>        <span class="kw">let </span><span class="kw-2">mut </span>q = q &gt;&gt; shift_q;
-<span data-nosnippet>1559</span>        <span class="macro">assert!</span>(!q.coeff(<span class="number">0</span>).is_zero());
-<span data-nosnippet>1560</span>
-<span data-nosnippet>1561</span>        <span class="kw">let </span>c = q[<span class="number">0</span>].<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">clone</a>();
-<span data-nosnippet>1562</span>        p /= c.clone();
-<span data-nosnippet>1563</span>        q /= c;
-<span data-nosnippet>1564</span>
-<span data-nosnippet>1565</span>        <span class="self">Self</span>::solve_sparse_differential_equation(<span class="kw-2">&amp;</span>p, <span class="kw-2">&amp;</span>q, <span class="kw-2">&amp;</span>q, T::one(), -T::one(), deg)
-<span data-nosnippet>1566</span>    }
-<span data-nosnippet>1567</span>}
-<span data-nosnippet>1568</span>
-<span data-nosnippet>1569</span><span class="kw">impl</span>&lt;T, C&gt; FormalPowerSeries&lt;T, C&gt;
-<span data-nosnippet>1570</span><span class="kw">where
-<span data-nosnippet>1571</span>    </span>T: FormalPowerSeriesCoefficientSqrt,
-<span data-nosnippet>1572</span>    C: ConvolveSteps&lt;T = Vec&lt;T&gt;&gt;,
-<span data-nosnippet>1573</span>{
-<span data-nosnippet>1574</span>    <span class="kw">pub fn </span>sqrt(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
-<span data-nosnippet>1575</span>        <span class="kw">let </span><span class="prelude-val">Some</span>(k) = <span class="self">self</span>.iter().position(|x| !x.is_zero()) <span class="kw">else </span>{
-<span data-nosnippet>1576</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">Self</span>::zeros(deg));
-<span data-nosnippet>1577</span>        };
-<span data-nosnippet>1578</span>        <span class="kw">if </span>k % <span class="number">2 </span>!= <span class="number">0 </span>{
-<span data-nosnippet>1579</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>1580</span>        }
-<span data-nosnippet>1581</span>        <span class="kw">let </span>shift = k / <span class="number">2</span>;
-<span data-nosnippet>1582</span>        <span class="kw">if </span>shift &gt;= deg &amp;&amp; shift &gt; <span class="number">0 </span>{
-<span data-nosnippet>1583</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">Self</span>::zeros(deg));
-<span data-nosnippet>1584</span>        }
-<span data-nosnippet>1585</span>        <span class="kw">let </span>f = <span class="self">Self</span>::sqrt_unit(<span class="kw-2">&amp;</span><span class="self">self</span>.data[k..], deg - shift, deg)<span class="question-mark">?</span>;
-<span data-nosnippet>1586</span>        <span class="kw">if </span>shift == <span class="number">0 </span>{
-<span data-nosnippet>1587</span>            <span class="prelude-val">Some</span>(f)
-<span data-nosnippet>1588</span>        } <span class="kw">else </span>{
-<span data-nosnippet>1589</span>            <span class="prelude-val">Some</span>(f &lt;&lt; shift)
+<span data-nosnippet>1465</span>            <span class="kw">let </span>derivative = finish(derivative);
+<span data-nosnippet>1466</span>            <span class="kw">let </span>dq_f = pack(<span class="kw-2">&amp;</span>(beta.clone() * <span class="kw-2">&amp;</span>derivative));
+<span data-nosnippet>1467</span>            <span class="kw">let </span><span class="kw-2">mut </span>value = add(S::zero(), <span class="kw-2">&amp;</span>constant, <span class="kw-2">&amp;</span>dq_f);
+<span data-nosnippet>1468</span>            <span class="kw">for </span>(j, a, da) <span class="kw">in </span><span class="kw-2">&amp;</span>p {
+<span data-nosnippet>1469</span>                <span class="kw">if </span><span class="kw-2">*</span>j &gt; i {
+<span data-nosnippet>1470</span>                    <span class="kw">break</span>;
+<span data-nosnippet>1471</span>                }
+<span data-nosnippet>1472</span>                <span class="kw">let </span>row = <span class="kw-2">&amp;</span>rows[i - j];
+<span data-nosnippet>1473</span>                value = reduce(add(add(value, <span class="kw-2">&amp;</span>row[<span class="number">1</span>], da), <span class="kw-2">&amp;</span>row[<span class="number">2</span>], a));
+<span data-nosnippet>1474</span>            }
+<span data-nosnippet>1475</span>            <span class="kw">for </span>(j, a) <span class="kw">in </span><span class="kw-2">&amp;</span>x {
+<span data-nosnippet>1476</span>                <span class="kw">if </span><span class="kw-2">*</span>j &gt;= i {
+<span data-nosnippet>1477</span>                    <span class="kw">break</span>;
+<span data-nosnippet>1478</span>                }
+<span data-nosnippet>1479</span>                value = reduce(add(value, <span class="kw-2">&amp;</span>rows[i - j][<span class="number">3</span>], a));
+<span data-nosnippet>1480</span>            }
+<span data-nosnippet>1481</span>            <span class="kw">let </span>q_df = finish(value);
+<span data-nosnippet>1482</span>            <span class="kw">let </span>qf = (q_df.clone() + derivative) * T::memorized_inv(<span class="kw-2">&amp;</span>table, i);
+<span data-nosnippet>1483</span>            <span class="kw">let </span>coefficient = qf.clone() - finish(tail);
+<span data-nosnippet>1484</span>            rows.push([pack(<span class="kw-2">&amp;</span>coefficient), pack(<span class="kw-2">&amp;</span>qf), dq_f, pack(<span class="kw-2">&amp;</span>q_df)]);
+<span data-nosnippet>1485</span>            out.push(coefficient);
+<span data-nosnippet>1486</span>        }
+<span data-nosnippet>1487</span>        <span class="self">Self</span>::from_vec(out)
+<span data-nosnippet>1488</span>    }
+<span data-nosnippet>1489</span>
+<span data-nosnippet>1490</span>    <span class="doccomment">/// P^exp_p * Q^exp_q
+<span data-nosnippet>1491</span>    </span><span class="kw">pub fn </span>mul_of_pow_sparse(<span class="kw-2">&amp;</span><span class="self">self</span>, q: <span class="kw-2">&amp;</span><span class="self">Self</span>, exp_p: isize, exp_q: isize, deg: usize) -&gt; <span class="self">Self
+<span data-nosnippet>1492</span>    </span><span class="kw">where
+<span data-nosnippet>1493</span>        </span>T: From&lt;isize&gt;,
+<span data-nosnippet>1494</span>    {
+<span data-nosnippet>1495</span>        <span class="kw">if </span>deg == <span class="number">0 </span>{
+<span data-nosnippet>1496</span>            <span class="kw">return </span><span class="self">Self</span>::zero();
+<span data-nosnippet>1497</span>        }
+<span data-nosnippet>1498</span>        <span class="kw">if </span>exp_p == <span class="number">0 </span>&amp;&amp; exp_q == <span class="number">0 </span>{
+<span data-nosnippet>1499</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(
+<span data-nosnippet>1500</span>                once(T::one())
+<span data-nosnippet>1501</span>                    .chain(repeat_with(T::zero))
+<span data-nosnippet>1502</span>                    .take(deg)
+<span data-nosnippet>1503</span>                    .collect(),
+<span data-nosnippet>1504</span>            );
+<span data-nosnippet>1505</span>        }
+<span data-nosnippet>1506</span>        <span class="kw">if </span>exp_p != <span class="number">0 </span>&amp;&amp; <span class="self">self</span>.iter().all(|x| x.is_zero()) {
+<span data-nosnippet>1507</span>            <span class="macro">assert!</span>(exp_p &gt; <span class="number">0</span>);
+<span data-nosnippet>1508</span>            <span class="kw">return </span><span class="self">Self</span>::zeros(deg);
+<span data-nosnippet>1509</span>        }
+<span data-nosnippet>1510</span>        <span class="kw">if </span>exp_q != <span class="number">0 </span>&amp;&amp; q.iter().all(|x| x.is_zero()) {
+<span data-nosnippet>1511</span>            <span class="macro">assert!</span>(exp_q &gt; <span class="number">0</span>);
+<span data-nosnippet>1512</span>            <span class="kw">return </span><span class="self">Self</span>::zeros(deg);
+<span data-nosnippet>1513</span>        }
+<span data-nosnippet>1514</span>
+<span data-nosnippet>1515</span>        <span class="kw">let </span>normalize = |f: <span class="kw-2">&amp;</span><span class="self">Self</span>, exp: isize| {
+<span data-nosnippet>1516</span>            <span class="kw">if </span>exp == <span class="number">0 </span>{
+<span data-nosnippet>1517</span>                <span class="kw">return </span>(<span class="number">0usize</span>, T::one(), <span class="self">Self</span>::from_vec(<span class="macro">vec!</span>[T::one()]));
+<span data-nosnippet>1518</span>            }
+<span data-nosnippet>1519</span>            <span class="kw">let </span>k = f.iter().position(|value| !value.is_zero()).unwrap();
+<span data-nosnippet>1520</span>            <span class="macro">assert!</span>(
+<span data-nosnippet>1521</span>                exp &gt;= <span class="number">0 </span>|| k == <span class="number">0</span>,
+<span data-nosnippet>1522</span>                <span class="string">"Negative exponent with zero constant term"
+<span data-nosnippet>1523</span>            </span>);
+<span data-nosnippet>1524</span>            <span class="kw">let </span>c = f[k].clone();
+<span data-nosnippet>1525</span>            <span class="kw">let </span>f = (f &gt;&gt; k) / <span class="kw-2">&amp;</span>c;
+<span data-nosnippet>1526</span>            (k, c, f)
+<span data-nosnippet>1527</span>        };
+<span data-nosnippet>1528</span>        <span class="kw">let </span>(sp, cp, <span class="kw-2">mut </span>p) = normalize(<span class="self">self</span>, exp_p);
+<span data-nosnippet>1529</span>        <span class="kw">let </span>(sq, cq, <span class="kw-2">mut </span>q) = normalize(q, exp_q);
+<span data-nosnippet>1530</span>
+<span data-nosnippet>1531</span>        <span class="kw">let </span>shift = exp_p
+<span data-nosnippet>1532</span>            .saturating_mul(sp <span class="kw">as _</span>)
+<span data-nosnippet>1533</span>            .saturating_add(exp_q.saturating_mul(sq <span class="kw">as _</span>)) <span class="kw">as </span>usize;
+<span data-nosnippet>1534</span>        <span class="kw">if </span>shift &gt;= deg {
+<span data-nosnippet>1535</span>            <span class="kw">return </span><span class="self">Self</span>::zeros(deg);
+<span data-nosnippet>1536</span>        }
+<span data-nosnippet>1537</span>        p.truncate(deg - shift);
+<span data-nosnippet>1538</span>        q.truncate(deg - shift);
+<span data-nosnippet>1539</span>
+<span data-nosnippet>1540</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::solve_sparse_differential_equation(
+<span data-nosnippet>1541</span>            <span class="kw-2">&amp;</span>p,
+<span data-nosnippet>1542</span>            <span class="kw-2">&amp;</span>q,
+<span data-nosnippet>1543</span>            <span class="kw-2">&amp;</span>p,
+<span data-nosnippet>1544</span>            T::from(exp_p),
+<span data-nosnippet>1545</span>            T::from(exp_q),
+<span data-nosnippet>1546</span>            deg - shift,
+<span data-nosnippet>1547</span>        );
+<span data-nosnippet>1548</span>        f <span class="kw-2">*</span>= cp.signed_pow(exp_p) * cq.signed_pow(exp_q);
+<span data-nosnippet>1549</span>        <span class="kw">if </span>shift &gt; <span class="number">0 </span>{
+<span data-nosnippet>1550</span>            f &lt;&lt;= shift;
+<span data-nosnippet>1551</span>        }
+<span data-nosnippet>1552</span>        f.prefix(deg)
+<span data-nosnippet>1553</span>    }
+<span data-nosnippet>1554</span>
+<span data-nosnippet>1555</span>    <span class="doccomment">/// exp(P/Q)
+<span data-nosnippet>1556</span>    </span><span class="kw">pub fn </span>exp_of_div_sparse(<span class="kw-2">&amp;</span><span class="self">self</span>, q: <span class="kw-2">&amp;</span><span class="self">Self</span>, deg: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>1557</span>        <span class="kw">if </span>deg == <span class="number">0 </span>{
+<span data-nosnippet>1558</span>            <span class="kw">return </span><span class="self">Self</span>::zero();
+<span data-nosnippet>1559</span>        }
+<span data-nosnippet>1560</span>        <span class="kw">let </span>shift_q = q
+<span data-nosnippet>1561</span>            .iter()
+<span data-nosnippet>1562</span>            .position(|value| !value.is_zero())
+<span data-nosnippet>1563</span>            .expect(<span class="string">"Zero denominator"</span>);
+<span data-nosnippet>1564</span>        <span class="kw">let </span>shift_p = <span class="self">self</span>.iter().position(|value| !value.is_zero()).unwrap_or(!<span class="number">0</span>);
+<span data-nosnippet>1565</span>        <span class="macro">assert!</span>(shift_p &gt; shift_q);
+<span data-nosnippet>1566</span>
+<span data-nosnippet>1567</span>        <span class="kw">let </span><span class="kw-2">mut </span>p = <span class="self">self </span>&gt;&gt; shift_q;
+<span data-nosnippet>1568</span>        <span class="kw">let </span><span class="kw-2">mut </span>q = q &gt;&gt; shift_q;
+<span data-nosnippet>1569</span>        <span class="macro">assert!</span>(!q.coeff(<span class="number">0</span>).is_zero());
+<span data-nosnippet>1570</span>
+<span data-nosnippet>1571</span>        <span class="kw">let </span>c = q[<span class="number">0</span>].clone();
+<span data-nosnippet>1572</span>        p /= c.clone();
+<span data-nosnippet>1573</span>        q /= c;
+<span data-nosnippet>1574</span>
+<span data-nosnippet>1575</span>        <span class="self">Self</span>::solve_sparse_differential_equation(<span class="kw-2">&amp;</span>p, <span class="kw-2">&amp;</span>q, <span class="kw-2">&amp;</span>q, T::one(), -T::one(), deg)
+<span data-nosnippet>1576</span>    }
+<span data-nosnippet>1577</span>}
+<span data-nosnippet>1578</span>
+<span data-nosnippet>1579</span><span class="kw">impl</span>&lt;T, C&gt; FormalPowerSeries&lt;T, C&gt;
+<span data-nosnippet>1580</span><span class="kw">where
+<span data-nosnippet>1581</span>    </span>T: FormalPowerSeriesCoefficientSqrt,
+<span data-nosnippet>1582</span>    C: ConvolveSteps&lt;T = Vec&lt;T&gt;&gt;,
+<span data-nosnippet>1583</span>{
+<span data-nosnippet>1584</span>    <span class="kw">pub fn </span>sqrt(<span class="kw-2">&amp;</span><span class="self">self</span>, deg: usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
+<span data-nosnippet>1585</span>        <span class="kw">let </span><span class="prelude-val">Some</span>(k) = <span class="self">self</span>.iter().position(|x| !x.is_zero()) <span class="kw">else </span>{
+<span data-nosnippet>1586</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">Self</span>::zeros(deg));
+<span data-nosnippet>1587</span>        };
+<span data-nosnippet>1588</span>        <span class="kw">if </span>k % <span class="number">2 </span>!= <span class="number">0 </span>{
+<span data-nosnippet>1589</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
 <span data-nosnippet>1590</span>        }
-<span data-nosnippet>1591</span>    }
-<span data-nosnippet>1592</span>
-<span data-nosnippet>1593</span>    <span class="kw">fn </span>sqrt_unit(data: <span class="kw-2">&amp;</span>[T], deg: usize, capacity: usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
-<span data-nosnippet>1594</span>        <span class="kw">let </span>coeff = |i: usize| data.get(i).cloned().unwrap_or_else(T::zero);
-<span data-nosnippet>1595</span>        <span class="kw">let </span>s = data[<span class="number">0</span>].sqrt_coefficient()<span class="question-mark">?</span>;
-<span data-nosnippet>1596</span>        <span class="kw">if </span>deg &lt;= <span class="number">1 </span>{
-<span data-nosnippet>1597</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">Self</span>::from(s).prefix(deg));
-<span data-nosnippet>1598</span>        }
-<span data-nosnippet>1599</span>        <span class="kw">let </span>inv2 = T::one() / (T::one() + T::one());
-<span data-nosnippet>1600</span>        <span class="kw">let </span>direct = deg &lt;= <span class="self">Self</span>::SQRT_DIRECT;
-<span data-nosnippet>1601</span>        <span class="kw">if </span>!direct
-<span data-nosnippet>1602</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(f) =
-<span data-nosnippet>1603</span>                SparseOperation::Pow(inv2.clone()).<span class="highlight">coefficients</span>(data, deg, <span class="number">0</span>, || s.clone())
-<span data-nosnippet>1604</span>        {
-<span data-nosnippet>1605</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">Self</span>::from_vec(f));
-<span data-nosnippet>1606</span>        }
-<span data-nosnippet>1607</span>        <span class="kw">let </span>half = <span class="kw">if </span>s.is_one() {
-<span data-nosnippet>1608</span>            inv2.clone()
-<span data-nosnippet>1609</span>        } <span class="kw">else </span>{
-<span data-nosnippet>1610</span>            inv2.clone() / <span class="kw-2">&amp;</span>s
-<span data-nosnippet>1611</span>        };
-<span data-nosnippet>1612</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::from_vec(Vec::with_capacity(capacity));
-<span data-nosnippet>1613</span>        f.data.push(s);
-<span data-nosnippet>1614</span>        <span class="kw">let </span>extend = |f: <span class="kw-2">&amp;mut </span><span class="self">Self</span>, end| {
-<span data-nosnippet>1615</span>            <span class="kw">for </span>i <span class="kw">in </span>f.length()..end {
-<span data-nosnippet>1616</span>                <span class="kw">let </span><span class="kw-2">mut </span>sum = T::zero();
-<span data-nosnippet>1617</span>                <span class="kw">for </span>j <span class="kw">in </span><span class="number">1</span>..i.div_ceil(<span class="number">2</span>) {
-<span data-nosnippet>1618</span>                    sum += f[j].clone() * <span class="kw-2">&amp;</span>f[i - j];
-<span data-nosnippet>1619</span>                }
-<span data-nosnippet>1620</span>                sum += sum.clone();
-<span data-nosnippet>1621</span>                <span class="kw">if </span>i % <span class="number">2 </span>== <span class="number">0 </span>{
-<span data-nosnippet>1622</span>                    sum += f[i / <span class="number">2</span>].clone() * <span class="kw-2">&amp;</span>f[i / <span class="number">2</span>];
-<span data-nosnippet>1623</span>                }
-<span data-nosnippet>1624</span>                f.data.push((coeff(i) - sum) * <span class="kw-2">&amp;</span>half);
-<span data-nosnippet>1625</span>            }
-<span data-nosnippet>1626</span>        };
-<span data-nosnippet>1627</span>        <span class="kw">if </span>direct {
-<span data-nosnippet>1628</span>            extend(<span class="kw-2">&amp;mut </span>f, deg);
-<span data-nosnippet>1629</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(f);
-<span data-nosnippet>1630</span>        }
-<span data-nosnippet>1631</span>        extend(<span class="kw-2">&amp;mut </span>f, <span class="number">32</span>);
-<span data-nosnippet>1632</span>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = f.inv(f.length());
-<span data-nosnippet>1633</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = f.length();
-<span data-nosnippet>1634</span>        <span class="kw">let </span>cap = <span class="kw">if </span>C::CYCLIC {
-<span data-nosnippet>1635</span>            (deg - <span class="number">4</span>).next_power_of_two() / <span class="number">2
-<span data-nosnippet>1636</span>        </span>} <span class="kw">else </span>{
-<span data-nosnippet>1637</span>            <span class="number">0
-<span data-nosnippet>1638</span>        </span>};
-<span data-nosnippet>1639</span>        inverse.data.reserve((cap / <span class="number">2</span>).saturating_sub(i));
-<span data-nosnippet>1640</span>        <span class="kw">let </span><span class="kw-2">mut </span>buffer = Vec::with_capacity(cap);
-<span data-nosnippet>1641</span>        <span class="kw">let </span><span class="kw-2">mut </span>scratch = Vec::with_capacity(cap);
-<span data-nosnippet>1642</span>        <span class="kw">let </span><span class="kw-2">mut </span>residual = <span class="prelude-val">None</span>;
-<span data-nosnippet>1643</span>        <span class="kw">while </span>i &lt; deg {
-<span data-nosnippet>1644</span>            <span class="kw">if </span>deg - i &lt;= <span class="number">4 </span>{
-<span data-nosnippet>1645</span>                extend(<span class="kw-2">&amp;mut </span>f, deg);
-<span data-nosnippet>1646</span>                <span class="kw">break</span>;
-<span data-nosnippet>1647</span>            }
-<span data-nosnippet>1648</span>            <span class="kw">let </span>len = (i * <span class="number">2</span>).min(deg);
-<span data-nosnippet>1649</span>            <span class="kw">let </span>tail = len - i;
-<span data-nosnippet>1650</span>            <span class="kw">let </span>size = <span class="number">2 </span>* tail.next_power_of_two();
-<span data-nosnippet>1651</span>            buffer.reserve(size);
-<span data-nosnippet>1652</span>            buffer.extend_from_slice(<span class="kw-2">&amp;</span>inverse.data[..tail]);
-<span data-nosnippet>1653</span>            <span class="kw">let </span>factor = C::transform(std::mem::take(<span class="kw-2">&amp;mut </span>buffer), size);
-<span data-nosnippet>1654</span>            <span class="kw">let </span><span class="kw-2">mut </span>error = residual.take().unwrap_or_else(|| {
-<span data-nosnippet>1655</span>                ((<span class="self">Self</span>::from_vec(data[..len.min(data.len())].to_vec()) - <span class="kw-2">&amp;</span>f * <span class="kw-2">&amp;</span>f) &gt;&gt; i)
-<span data-nosnippet>1656</span>                    .prefix(tail)
-<span data-nosnippet>1657</span>                    .data
-<span data-nosnippet>1658</span>            });
-<span data-nosnippet>1659</span>            error.reserve(cap.saturating_sub(error.len()));
-<span data-nosnippet>1660</span>            <span class="kw">let </span><span class="kw-2">mut </span>error_fft = C::transform(error, size);
-<span data-nosnippet>1661</span>            C::multiply(<span class="kw-2">&amp;mut </span>error_fft, <span class="kw-2">&amp;</span>factor);
-<span data-nosnippet>1662</span>            <span class="kw">let </span><span class="kw-2">mut </span>delta = C::inverse_transform(error_fft, tail);
-<span data-nosnippet>1663</span>            f.data.extend(delta.drain(..).map(|x| x * <span class="kw-2">&amp;</span>inv2));
-<span data-nosnippet>1664</span>            <span class="kw">if </span>i * <span class="number">2 </span>+ <span class="number">4 </span>&lt; deg {
-<span data-nosnippet>1665</span>                delta.extend_from_slice(<span class="kw-2">&amp;</span>f.data);
-<span data-nosnippet>1666</span>                <span class="kw">let </span><span class="kw-2">mut </span>error_fft = <span class="kw">if </span>C::CYCLIC {
-<span data-nosnippet>1667</span>                    <span class="kw">let </span>(transform, <span class="kw-2">mut </span>product) =
-<span data-nosnippet>1668</span>                        C::transform_and_square(delta, i * <span class="number">2</span>, std::mem::take(<span class="kw-2">&amp;mut </span>scratch));
-<span data-nosnippet>1669</span>                    product.truncate(deg - <span class="number">2 </span>* i);
-<span data-nosnippet>1670</span>                    <span class="comment">// The cyclic square folds its high half into the known low half.
-<span data-nosnippet>1671</span>                    </span><span class="kw">let </span>end = (<span class="number">2 </span>* i + product.len()).min(data.len());
-<span data-nosnippet>1672</span>                    <span class="kw">let </span>tail = <span class="kw-2">&amp;</span>data[(<span class="number">2 </span>* i).min(data.len())..end];
-<span data-nosnippet>1673</span>                    <span class="kw">let </span>(head, last) = product.split_at_mut(tail.len());
-<span data-nosnippet>1674</span>                    <span class="kw">for </span>((x, low), high) <span class="kw">in </span>head.iter_mut().zip(data).zip(tail) {
-<span data-nosnippet>1675</span>                        <span class="kw-2">*</span>x = low.clone() + high - <span class="kw-2">&amp;*</span>x;
-<span data-nosnippet>1676</span>                    }
-<span data-nosnippet>1677</span>                    <span class="kw">for </span>(j, x) <span class="kw">in </span>last.iter_mut().enumerate() {
-<span data-nosnippet>1678</span>                        <span class="kw-2">*</span>x = coeff(j + tail.len()) - <span class="kw-2">&amp;*</span>x;
-<span data-nosnippet>1679</span>                    }
-<span data-nosnippet>1680</span>                    <span class="kw">if </span>deg &lt;= <span class="number">4 </span>* i {
-<span data-nosnippet>1681</span>                        <span class="kw">let </span>full = (product.len() &gt; i).then_some(<span class="kw-2">&amp;</span>transform);
-<span data-nosnippet>1682</span>                        <span class="kw">let </span>(low, high) =
-<span data-nosnippet>1683</span>                            <span class="self">Self</span>::divide_blocks(product, <span class="number">2 </span>* i, full, <span class="kw-2">&amp;</span>factor, <span class="kw-2">&amp;mut </span>inverse.data);
-<span data-nosnippet>1684</span>                        <span class="kw">for </span>part <span class="kw">in </span>[low, high] {
-<span data-nosnippet>1685</span>                            f.data.extend(part.into_iter().map(|x| x * <span class="kw-2">&amp;</span>inv2));
-<span data-nosnippet>1686</span>                        }
-<span data-nosnippet>1687</span>                        <span class="kw">break</span>;
-<span data-nosnippet>1688</span>                    }
-<span data-nosnippet>1689</span>                    residual = <span class="prelude-val">Some</span>(product);
-<span data-nosnippet>1690</span>                    transform
-<span data-nosnippet>1691</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1692</span>                    C::transform(delta, i * <span class="number">2</span>)
-<span data-nosnippet>1693</span>                };
-<span data-nosnippet>1694</span>                C::multiply(<span class="kw-2">&amp;mut </span>error_fft, <span class="kw-2">&amp;</span>factor);
-<span data-nosnippet>1695</span>                <span class="kw">let </span>error = C::inverse_transform_high(error_fft, i, i * <span class="number">2</span>);
-<span data-nosnippet>1696</span>                <span class="kw">let </span><span class="kw-2">mut </span>error_fft = C::transform(error, i * <span class="number">2</span>);
-<span data-nosnippet>1697</span>                C::multiply(<span class="kw-2">&amp;mut </span>error_fft, <span class="kw-2">&amp;</span>factor);
-<span data-nosnippet>1698</span>                scratch = C::recycle(factor);
-<span data-nosnippet>1699</span>                buffer = C::inverse_transform(error_fft, i);
-<span data-nosnippet>1700</span>                inverse.data.extend(buffer.drain(..).map(Neg::neg));
-<span data-nosnippet>1701</span>            }
-<span data-nosnippet>1702</span>            i <span class="kw-2">*</span>= <span class="number">2</span>;
-<span data-nosnippet>1703</span>        }
-<span data-nosnippet>1704</span>        f.truncate(deg);
-<span data-nosnippet>1705</span>        <span class="prelude-val">Some</span>(f)
-<span data-nosnippet>1706</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.direct" class="method"><a class="src rightside" href="../../../../src/competitive/math/formal_power_series/sparse.rs.html#106-120">Source</a><h4 class="code-header">pub fn <a href="#method.direct" class="fn">direct</a>&lt;const N: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;(
+<span data-nosnippet>1591</span>        <span class="kw">let </span>shift = k / <span class="number">2</span>;
+<span data-nosnippet>1592</span>        <span class="kw">if </span>shift &gt;= deg &amp;&amp; shift &gt; <span class="number">0 </span>{
+<span data-nosnippet>1593</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">Self</span>::zeros(deg));
+<span data-nosnippet>1594</span>        }
+<span data-nosnippet>1595</span>        <span class="kw">let </span>f = <span class="self">Self</span>::sqrt_unit(<span class="kw-2">&amp;</span><span class="self">self</span>.data[k..], deg - shift, deg)<span class="question-mark">?</span>;
+<span data-nosnippet>1596</span>        <span class="kw">if </span>shift == <span class="number">0 </span>{
+<span data-nosnippet>1597</span>            <span class="prelude-val">Some</span>(f)
+<span data-nosnippet>1598</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1599</span>            <span class="prelude-val">Some</span>(f &lt;&lt; shift)
+<span data-nosnippet>1600</span>        }
+<span data-nosnippet>1601</span>    }
+<span data-nosnippet>1602</span>
+<span data-nosnippet>1603</span>    <span class="kw">fn </span>sqrt_unit(data: <span class="kw-2">&amp;</span>[T], deg: usize, capacity: usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="self">Self</span>&gt; {
+<span data-nosnippet>1604</span>        <span class="kw">let </span>coeff = |i: usize| data.get(i).cloned().unwrap_or_else(T::zero);
+<span data-nosnippet>1605</span>        <span class="kw">let </span>s = data[<span class="number">0</span>].sqrt_coefficient()<span class="question-mark">?</span>;
+<span data-nosnippet>1606</span>        <span class="kw">if </span>deg &lt;= <span class="number">1 </span>{
+<span data-nosnippet>1607</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">Self</span>::from(s).prefix(deg));
+<span data-nosnippet>1608</span>        }
+<span data-nosnippet>1609</span>        <span class="kw">let </span>inv2 = T::one() / (T::one() + T::one());
+<span data-nosnippet>1610</span>        <span class="kw">let </span>direct = deg &lt;= <span class="self">Self</span>::SQRT_DIRECT;
+<span data-nosnippet>1611</span>        <span class="kw">if </span>!direct
+<span data-nosnippet>1612</span>            &amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(f) =
+<span data-nosnippet>1613</span>                SparseOperation::Pow(inv2.clone()).<span class="highlight">coefficients</span>(data, deg, <span class="number">0</span>, || s.clone())
+<span data-nosnippet>1614</span>        {
+<span data-nosnippet>1615</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(<span class="self">Self</span>::from_vec(f));
+<span data-nosnippet>1616</span>        }
+<span data-nosnippet>1617</span>        <span class="kw">let </span>half = <span class="kw">if </span>s.is_one() {
+<span data-nosnippet>1618</span>            inv2.clone()
+<span data-nosnippet>1619</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1620</span>            inv2.clone() / <span class="kw-2">&amp;</span>s
+<span data-nosnippet>1621</span>        };
+<span data-nosnippet>1622</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::from_vec(Vec::with_capacity(capacity));
+<span data-nosnippet>1623</span>        f.data.push(s);
+<span data-nosnippet>1624</span>        <span class="kw">let </span>extend = |f: <span class="kw-2">&amp;mut </span><span class="self">Self</span>, end| {
+<span data-nosnippet>1625</span>            <span class="kw">for </span>i <span class="kw">in </span>f.length()..end {
+<span data-nosnippet>1626</span>                <span class="kw">let </span><span class="kw-2">mut </span>sum = T::zero();
+<span data-nosnippet>1627</span>                <span class="kw">for </span>j <span class="kw">in </span><span class="number">1</span>..i.div_ceil(<span class="number">2</span>) {
+<span data-nosnippet>1628</span>                    sum += f[j].clone() * <span class="kw-2">&amp;</span>f[i - j];
+<span data-nosnippet>1629</span>                }
+<span data-nosnippet>1630</span>                sum += sum.clone();
+<span data-nosnippet>1631</span>                <span class="kw">if </span>i % <span class="number">2 </span>== <span class="number">0 </span>{
+<span data-nosnippet>1632</span>                    sum += f[i / <span class="number">2</span>].clone() * <span class="kw-2">&amp;</span>f[i / <span class="number">2</span>];
+<span data-nosnippet>1633</span>                }
+<span data-nosnippet>1634</span>                f.data.push((coeff(i) - sum) * <span class="kw-2">&amp;</span>half);
+<span data-nosnippet>1635</span>            }
+<span data-nosnippet>1636</span>        };
+<span data-nosnippet>1637</span>        <span class="kw">if </span>direct {
+<span data-nosnippet>1638</span>            extend(<span class="kw-2">&amp;mut </span>f, deg);
+<span data-nosnippet>1639</span>            <span class="kw">return </span><span class="prelude-val">Some</span>(f);
+<span data-nosnippet>1640</span>        }
+<span data-nosnippet>1641</span>        extend(<span class="kw-2">&amp;mut </span>f, <span class="number">32</span>);
+<span data-nosnippet>1642</span>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = f.inv(f.length());
+<span data-nosnippet>1643</span>        <span class="kw">let </span><span class="kw-2">mut </span>i = f.length();
+<span data-nosnippet>1644</span>        <span class="kw">let </span>cap = <span class="kw">if </span>C::CYCLIC {
+<span data-nosnippet>1645</span>            (deg - <span class="number">4</span>).next_power_of_two() / <span class="number">2
+<span data-nosnippet>1646</span>        </span>} <span class="kw">else </span>{
+<span data-nosnippet>1647</span>            <span class="number">0
+<span data-nosnippet>1648</span>        </span>};
+<span data-nosnippet>1649</span>        inverse.data.reserve((cap / <span class="number">2</span>).saturating_sub(i));
+<span data-nosnippet>1650</span>        <span class="kw">let </span><span class="kw-2">mut </span>buffer = Vec::with_capacity(cap);
+<span data-nosnippet>1651</span>        <span class="kw">let </span><span class="kw-2">mut </span>scratch = Vec::with_capacity(cap);
+<span data-nosnippet>1652</span>        <span class="kw">let </span><span class="kw-2">mut </span>residual = <span class="prelude-val">None</span>;
+<span data-nosnippet>1653</span>        <span class="kw">while </span>i &lt; deg {
+<span data-nosnippet>1654</span>            <span class="kw">if </span>deg - i &lt;= <span class="number">4 </span>{
+<span data-nosnippet>1655</span>                extend(<span class="kw-2">&amp;mut </span>f, deg);
+<span data-nosnippet>1656</span>                <span class="kw">break</span>;
+<span data-nosnippet>1657</span>            }
+<span data-nosnippet>1658</span>            <span class="kw">let </span>len = (i * <span class="number">2</span>).min(deg);
+<span data-nosnippet>1659</span>            <span class="kw">let </span>tail = len - i;
+<span data-nosnippet>1660</span>            <span class="kw">let </span>size = <span class="number">2 </span>* tail.next_power_of_two();
+<span data-nosnippet>1661</span>            buffer.reserve(size);
+<span data-nosnippet>1662</span>            buffer.extend_from_slice(<span class="kw-2">&amp;</span>inverse.data[..tail]);
+<span data-nosnippet>1663</span>            <span class="kw">let </span>factor = C::transform(std::mem::take(<span class="kw-2">&amp;mut </span>buffer), size);
+<span data-nosnippet>1664</span>            <span class="kw">let </span><span class="kw-2">mut </span>error = residual.take().unwrap_or_else(|| {
+<span data-nosnippet>1665</span>                ((<span class="self">Self</span>::from_vec(data[..len.min(data.len())].to_vec()) - <span class="kw-2">&amp;</span>f * <span class="kw-2">&amp;</span>f) &gt;&gt; i)
+<span data-nosnippet>1666</span>                    .prefix(tail)
+<span data-nosnippet>1667</span>                    .data
+<span data-nosnippet>1668</span>            });
+<span data-nosnippet>1669</span>            error.reserve(cap.saturating_sub(error.len()));
+<span data-nosnippet>1670</span>            <span class="kw">let </span><span class="kw-2">mut </span>error_fft = C::transform(error, size);
+<span data-nosnippet>1671</span>            C::multiply(<span class="kw-2">&amp;mut </span>error_fft, <span class="kw-2">&amp;</span>factor);
+<span data-nosnippet>1672</span>            <span class="kw">let </span><span class="kw-2">mut </span>delta = C::inverse_transform(error_fft, tail);
+<span data-nosnippet>1673</span>            f.data.extend(delta.drain(..).map(|x| x * <span class="kw-2">&amp;</span>inv2));
+<span data-nosnippet>1674</span>            <span class="kw">if </span>i * <span class="number">2 </span>+ <span class="number">4 </span>&lt; deg {
+<span data-nosnippet>1675</span>                delta.extend_from_slice(<span class="kw-2">&amp;</span>f.data);
+<span data-nosnippet>1676</span>                <span class="kw">let </span><span class="kw-2">mut </span>error_fft = <span class="kw">if </span>C::CYCLIC {
+<span data-nosnippet>1677</span>                    <span class="kw">let </span>(transform, <span class="kw-2">mut </span>product) =
+<span data-nosnippet>1678</span>                        C::transform_and_square(delta, i * <span class="number">2</span>, std::mem::take(<span class="kw-2">&amp;mut </span>scratch));
+<span data-nosnippet>1679</span>                    product.truncate(deg - <span class="number">2 </span>* i);
+<span data-nosnippet>1680</span>                    <span class="comment">// The cyclic square folds its high half into the known low half.
+<span data-nosnippet>1681</span>                    </span><span class="kw">let </span>end = (<span class="number">2 </span>* i + product.len()).min(data.len());
+<span data-nosnippet>1682</span>                    <span class="kw">let </span>tail = <span class="kw-2">&amp;</span>data[(<span class="number">2 </span>* i).min(data.len())..end];
+<span data-nosnippet>1683</span>                    <span class="kw">let </span>(head, last) = product.split_at_mut(tail.len());
+<span data-nosnippet>1684</span>                    <span class="kw">for </span>((x, low), high) <span class="kw">in </span>head.iter_mut().zip(data).zip(tail) {
+<span data-nosnippet>1685</span>                        <span class="kw-2">*</span>x = low.clone() + high - <span class="kw-2">&amp;*</span>x;
+<span data-nosnippet>1686</span>                    }
+<span data-nosnippet>1687</span>                    <span class="kw">for </span>(j, x) <span class="kw">in </span>last.iter_mut().enumerate() {
+<span data-nosnippet>1688</span>                        <span class="kw-2">*</span>x = coeff(j + tail.len()) - <span class="kw-2">&amp;*</span>x;
+<span data-nosnippet>1689</span>                    }
+<span data-nosnippet>1690</span>                    <span class="kw">if </span>deg &lt;= <span class="number">4 </span>* i {
+<span data-nosnippet>1691</span>                        <span class="kw">let </span>full = (product.len() &gt; i).then_some(<span class="kw-2">&amp;</span>transform);
+<span data-nosnippet>1692</span>                        <span class="kw">let </span>(low, high) =
+<span data-nosnippet>1693</span>                            <span class="self">Self</span>::divide_blocks(product, <span class="number">2 </span>* i, full, <span class="kw-2">&amp;</span>factor, <span class="kw-2">&amp;mut </span>inverse.data);
+<span data-nosnippet>1694</span>                        <span class="kw">for </span>part <span class="kw">in </span>[low, high] {
+<span data-nosnippet>1695</span>                            f.data.extend(part.into_iter().map(|x| x * <span class="kw-2">&amp;</span>inv2));
+<span data-nosnippet>1696</span>                        }
+<span data-nosnippet>1697</span>                        <span class="kw">break</span>;
+<span data-nosnippet>1698</span>                    }
+<span data-nosnippet>1699</span>                    residual = <span class="prelude-val">Some</span>(product);
+<span data-nosnippet>1700</span>                    transform
+<span data-nosnippet>1701</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1702</span>                    C::transform(delta, i * <span class="number">2</span>)
+<span data-nosnippet>1703</span>                };
+<span data-nosnippet>1704</span>                C::multiply(<span class="kw-2">&amp;mut </span>error_fft, <span class="kw-2">&amp;</span>factor);
+<span data-nosnippet>1705</span>                <span class="kw">let </span>error = C::inverse_transform_high(error_fft, i, i * <span class="number">2</span>);
+<span data-nosnippet>1706</span>                <span class="kw">let </span><span class="kw-2">mut </span>error_fft = C::transform(error, i * <span class="number">2</span>);
+<span data-nosnippet>1707</span>                C::multiply(<span class="kw-2">&amp;mut </span>error_fft, <span class="kw-2">&amp;</span>factor);
+<span data-nosnippet>1708</span>                scratch = C::recycle(factor);
+<span data-nosnippet>1709</span>                buffer = C::inverse_transform(error_fft, i);
+<span data-nosnippet>1710</span>                inverse.data.extend(buffer.drain(..).map(Neg::neg));
+<span data-nosnippet>1711</span>            }
+<span data-nosnippet>1712</span>            i <span class="kw-2">*</span>= <span class="number">2</span>;
+<span data-nosnippet>1713</span>        }
+<span data-nosnippet>1714</span>        f.truncate(deg);
+<span data-nosnippet>1715</span>        <span class="prelude-val">Some</span>(f)
+<span data-nosnippet>1716</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.direct" class="method"><a class="src rightside" href="../../../../src/competitive/math/formal_power_series/sparse.rs.html#106-120">Source</a><h4 class="code-header">pub fn <a href="#method.direct" class="fn">direct</a>&lt;const N: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;(
     &amp;self,
     data: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.slice.html">[T]</a>,
     deg: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,

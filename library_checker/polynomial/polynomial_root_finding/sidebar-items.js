@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["polynomial_root_finding","test_polynomial_root_finding"]};

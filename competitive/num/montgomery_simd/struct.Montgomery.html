@@ -92,90 +92,90 @@
 <span data-nosnippet>55</span>            ring: <span class="highlight focus">Montgomery::new</span>(modulus),
 <span data-nosnippet>56</span>            wide: <span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx512f"</span>),
 <span data-nosnippet>57</span>        })
-<span data-nosnippet>58</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[18,18],&#34;../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2359&#34;,&#34;line 2359&#34;],[[59,59],&#34;../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2400&#34;,&#34;line 2400&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2359">line 2359</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>2341</span><span class="kw">fn </span>chirp_avx2&lt;M&gt;(
-<span data-nosnippet>2342</span>    len: usize,
-<span data-nosnippet>2343</span>    value: MInt&lt;M&gt;,
-<span data-nosnippet>2344</span>    step: MInt&lt;M&gt;,
-<span data-nosnippet>2345</span>    ratio: MInt&lt;M&gt;,
-<span data-nosnippet>2346</span>    emit: <span class="kw">impl </span>FnMut(usize, <span class="kw-2">&amp;</span>[__m256i; <span class="number">4</span>]),
-<span data-nosnippet>2347</span>) <span class="kw">where
-<span data-nosnippet>2348</span>    </span>M: Montgomery32NttModulus,
-<span data-nosnippet>2349</span>{
-<span data-nosnippet>2350</span>    <span class="kw">let </span>(values, jumps, stride) = chirp_seeds(value, step, ratio);
-<span data-nosnippet>2351</span>    <span class="comment">// SAFETY: MInt&lt;M&gt; is transparent over u32, and 32 words fill four vectors.
-<span data-nosnippet>2352</span>    </span><span class="kw">let </span>v = <span class="kw">unsafe </span>{ std::mem::transmute::&lt;[MInt&lt;M&gt;; <span class="number">32</span>], [__m256i; <span class="number">4</span>]&gt;(values) };
-<span data-nosnippet>2353</span>    <span class="kw">let </span>u = <span class="kw">unsafe </span>{ std::mem::transmute::&lt;[MInt&lt;M&gt;; <span class="number">32</span>], [__m256i; <span class="number">4</span>]&gt;(jumps) };
-<span data-nosnippet>2354</span>    chirp_vectors(
-<span data-nosnippet>2355</span>        len,
-<span data-nosnippet>2356</span>        v,
-<span data-nosnippet>2357</span>        u,
-<span data-nosnippet>2358</span>        stride.into_raw(),
-<span data-nosnippet>2359</span>        <span class="highlight focus">montgomery_simd::Montgomery::new</span>(M::MOD),
-<span data-nosnippet>2360</span>        emit,
-<span data-nosnippet>2361</span>    );
-<span data-nosnippet>2362</span>}
-<span data-nosnippet>2363</span>
-<span data-nosnippet>2364</span><span class="attr">#[inline]
-<span data-nosnippet>2365</span>#[target_feature(enable = <span class="string">"avx2"</span>)]
-<span data-nosnippet>2366</span></span><span class="kw">fn </span>chirp_vectors(
-<span data-nosnippet>2367</span>    len: usize,
-<span data-nosnippet>2368</span>    <span class="kw-2">mut </span>v: [__m256i; <span class="number">4</span>],
-<span data-nosnippet>2369</span>    <span class="kw-2">mut </span>u: [__m256i; <span class="number">4</span>],
-<span data-nosnippet>2370</span>    stride: u32,
-<span data-nosnippet>2371</span>    m: montgomery_simd::Montgomery,
-<span data-nosnippet>2372</span>    <span class="kw-2">mut </span>emit: <span class="kw">impl </span>FnMut(usize, <span class="kw-2">&amp;</span>[__m256i; <span class="number">4</span>]),
-<span data-nosnippet>2373</span>) -&gt; [__m256i; <span class="number">4</span>] {
-<span data-nosnippet>2374</span>    <span class="kw">let </span>modulus = _mm256_set1_epi32(m.modulus <span class="kw">as </span>i32);
-<span data-nosnippet>2375</span>    <span class="kw">let </span>red = _mm256_set1_epi32(m.neg_inverse <span class="kw">as </span>i32);
-<span data-nosnippet>2376</span>    <span class="kw">let </span>factor = _mm256_set1_epi32(m.multiply(stride, <span class="number">1</span>) <span class="kw">as </span>i32);
-<span data-nosnippet>2377</span>    <span class="kw">let </span>quotient = _mm256_set1_epi32(stride.wrapping_mul(m.neg_inverse) <span class="kw">as </span>i32);
-<span data-nosnippet>2378</span>    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..len).step_by(<span class="number">32</span>) {
-<span data-nosnippet>2379</span>        emit(i, <span class="kw-2">&amp;</span>v);
-<span data-nosnippet>2380</span>        <span class="comment">// Shoup and Montgomery products stay below 2p since (2p)^2 &lt; p * 2^32.
-<span data-nosnippet>2381</span>        </span><span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
-<span data-nosnippet>2382</span>            v[j] = montgomery_simd::montgomery_mul_256(v[j], u[j], red, modulus);
-<span data-nosnippet>2383</span>            u[j] = shoup_mul_256(u[j], factor, quotient, modulus);
-<span data-nosnippet>2384</span>        }
-<span data-nosnippet>2385</span>    }
-<span data-nosnippet>2386</span>    v
-<span data-nosnippet>2387</span>}
-<span data-nosnippet>2388</span>
-<span data-nosnippet>2389</span><span class="attr">#[target_feature(enable = <span class="string">"avx2"</span>)]
-<span data-nosnippet>2390</span></span><span class="kw">pub fn </span>apply_chirp_avx2(
-<span data-nosnippet>2391</span>    data: <span class="kw-2">&amp;mut </span>[u32],
-<span data-nosnippet>2392</span>    weights: <span class="kw-2">&amp;</span>[u32],
-<span data-nosnippet>2393</span>    kernel: <span class="kw-2">&amp;mut </span>[u32],
-<span data-nosnippet>2394</span>    values: <span class="kw-2">&amp;mut </span>[u32; <span class="number">32</span>],
-<span data-nosnippet>2395</span>    jumps: <span class="kw-2">&amp;</span>[u32; <span class="number">32</span>],
-<span data-nosnippet>2396</span>    stride: u32,
-<span data-nosnippet>2397</span>    p: u32,
-<span data-nosnippet>2398</span>) {
-<span data-nosnippet>2399</span>    <span class="macro">assert!</span>(p &lt; LAZY_THRESHOLD);
-<span data-nosnippet>2400</span>    <span class="kw">let </span>m = <span class="highlight">montgomery_simd::Montgomery::new</span>(p);
-<span data-nosnippet>2401</span>    <span class="kw">let </span>modulus = _mm256_set1_epi32(p <span class="kw">as </span>i32);
-<span data-nosnippet>2402</span>    <span class="kw">let </span>red = _mm256_set1_epi32(m.neg_inverse <span class="kw">as </span>i32);
-<span data-nosnippet>2403</span>    <span class="comment">// SAFETY: arrays of 32 words and four vectors have the same size.
-<span data-nosnippet>2404</span>    </span><span class="kw">let </span>pack = |x: [u32; <span class="number">32</span>]| <span class="kw">unsafe </span>{ std::mem::transmute::&lt;[u32; <span class="number">32</span>], [__m256i; <span class="number">4</span>]&gt;(x) };
-<span data-nosnippet>2405</span>    <span class="kw">let </span>unpack = |x: [__m256i; <span class="number">4</span>]| <span class="kw">unsafe </span>{ std::mem::transmute::&lt;[__m256i; <span class="number">4</span>], [u32; <span class="number">32</span>]&gt;(x) };
-<span data-nosnippet>2406</span>    <span class="kw">let </span>len = data.len() / <span class="number">32 </span>* <span class="number">32</span>;
-<span data-nosnippet>2407</span>    <span class="kw">let </span>next = chirp_vectors(len, pack(<span class="kw-2">*</span>values), pack(<span class="kw-2">*</span>jumps), stride, m, |i, v| {
-<span data-nosnippet>2408</span>        <span class="kw">let </span>dst = data[i..].first_chunk_mut().unwrap();
-<span data-nosnippet>2409</span>        <span class="kw">let </span>x = pack(<span class="kw-2">*</span>dst);
-<span data-nosnippet>2410</span>        <span class="kw">let </span>y = pack(<span class="kw-2">*</span>weights[i..].first_chunk().unwrap());
-<span data-nosnippet>2411</span>        <span class="kw">let </span>z =
-<span data-nosnippet>2412</span>            std::array::from_fn(|j| montgomery_simd::montgomery_mul_256(y[j], v[j], red, modulus));
-<span data-nosnippet>2413</span>        <span class="kw">let </span>w = <span class="kw">if </span>kernel.is_empty() {
-<span data-nosnippet>2414</span>            z
-<span data-nosnippet>2415</span>        } <span class="kw">else </span>{
-<span data-nosnippet>2416</span>            kernel[i..i + <span class="number">32</span>].copy_from_slice(<span class="kw-2">&amp;</span>unpack(z.map(|a| shrink_avx2(a, modulus))));
-<span data-nosnippet>2417</span>            y
-<span data-nosnippet>2418</span>        };
-<span data-nosnippet>2419</span>        <span class="kw-2">*</span>dst = unpack(std::array::from_fn(|j| {
-<span data-nosnippet>2420</span>            montgomery_simd::montgomery_mul_256_canon(x[j], w[j], red, modulus)
-<span data-nosnippet>2421</span>        }));
-<span data-nosnippet>2422</span>    });
-<span data-nosnippet>2423</span>    <span class="kw-2">*</span>values = unpack(next.map(|a| shrink_avx2(a, modulus)));
-<span data-nosnippet>2424</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#15&#34;,&#34;line 15&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/sparse/simd.rs (<a href="../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#15">line 15</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>14</span>    <span class="kw">pub unsafe fn </span>packed_recurrence(<span class="kw-2">&amp;</span><span class="self">self</span>, len: usize, initial: <span class="kw-2">&amp;</span>T) -&gt; Vec&lt;T&gt; {
+<span data-nosnippet>58</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[18,18],&#34;../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2440&#34;,&#34;line 2440&#34;],[[59,59],&#34;../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2481&#34;,&#34;line 2481&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2440">line 2440</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>2422</span><span class="kw">fn </span>chirp_avx2&lt;M&gt;(
+<span data-nosnippet>2423</span>    len: usize,
+<span data-nosnippet>2424</span>    value: MInt&lt;M&gt;,
+<span data-nosnippet>2425</span>    step: MInt&lt;M&gt;,
+<span data-nosnippet>2426</span>    ratio: MInt&lt;M&gt;,
+<span data-nosnippet>2427</span>    emit: <span class="kw">impl </span>FnMut(usize, <span class="kw-2">&amp;</span>[__m256i; <span class="number">4</span>]),
+<span data-nosnippet>2428</span>) <span class="kw">where
+<span data-nosnippet>2429</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>2430</span>{
+<span data-nosnippet>2431</span>    <span class="kw">let </span>(values, jumps, stride) = chirp_seeds(value, step, ratio);
+<span data-nosnippet>2432</span>    <span class="comment">// SAFETY: MInt&lt;M&gt; is transparent over u32, and 32 words fill four vectors.
+<span data-nosnippet>2433</span>    </span><span class="kw">let </span>v = <span class="kw">unsafe </span>{ std::mem::transmute::&lt;[MInt&lt;M&gt;; <span class="number">32</span>], [__m256i; <span class="number">4</span>]&gt;(values) };
+<span data-nosnippet>2434</span>    <span class="kw">let </span>u = <span class="kw">unsafe </span>{ std::mem::transmute::&lt;[MInt&lt;M&gt;; <span class="number">32</span>], [__m256i; <span class="number">4</span>]&gt;(jumps) };
+<span data-nosnippet>2435</span>    chirp_vectors(
+<span data-nosnippet>2436</span>        len,
+<span data-nosnippet>2437</span>        v,
+<span data-nosnippet>2438</span>        u,
+<span data-nosnippet>2439</span>        stride.into_raw(),
+<span data-nosnippet>2440</span>        <span class="highlight focus">montgomery_simd::Montgomery::new</span>(M::MOD),
+<span data-nosnippet>2441</span>        emit,
+<span data-nosnippet>2442</span>    );
+<span data-nosnippet>2443</span>}
+<span data-nosnippet>2444</span>
+<span data-nosnippet>2445</span><span class="attr">#[inline]
+<span data-nosnippet>2446</span>#[target_feature(enable = <span class="string">"avx2"</span>)]
+<span data-nosnippet>2447</span></span><span class="kw">fn </span>chirp_vectors(
+<span data-nosnippet>2448</span>    len: usize,
+<span data-nosnippet>2449</span>    <span class="kw-2">mut </span>v: [__m256i; <span class="number">4</span>],
+<span data-nosnippet>2450</span>    <span class="kw-2">mut </span>u: [__m256i; <span class="number">4</span>],
+<span data-nosnippet>2451</span>    stride: u32,
+<span data-nosnippet>2452</span>    m: montgomery_simd::Montgomery,
+<span data-nosnippet>2453</span>    <span class="kw-2">mut </span>emit: <span class="kw">impl </span>FnMut(usize, <span class="kw-2">&amp;</span>[__m256i; <span class="number">4</span>]),
+<span data-nosnippet>2454</span>) -&gt; [__m256i; <span class="number">4</span>] {
+<span data-nosnippet>2455</span>    <span class="kw">let </span>modulus = _mm256_set1_epi32(m.modulus <span class="kw">as </span>i32);
+<span data-nosnippet>2456</span>    <span class="kw">let </span>red = _mm256_set1_epi32(m.neg_inverse <span class="kw">as </span>i32);
+<span data-nosnippet>2457</span>    <span class="kw">let </span>factor = _mm256_set1_epi32(m.multiply(stride, <span class="number">1</span>) <span class="kw">as </span>i32);
+<span data-nosnippet>2458</span>    <span class="kw">let </span>quotient = _mm256_set1_epi32(stride.wrapping_mul(m.neg_inverse) <span class="kw">as </span>i32);
+<span data-nosnippet>2459</span>    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..len).step_by(<span class="number">32</span>) {
+<span data-nosnippet>2460</span>        emit(i, <span class="kw-2">&amp;</span>v);
+<span data-nosnippet>2461</span>        <span class="comment">// Shoup and Montgomery products stay below 2p since (2p)^2 &lt; p * 2^32.
+<span data-nosnippet>2462</span>        </span><span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
+<span data-nosnippet>2463</span>            v[j] = montgomery_simd::montgomery_mul_256(v[j], u[j], red, modulus);
+<span data-nosnippet>2464</span>            u[j] = shoup_mul_256(u[j], factor, quotient, modulus);
+<span data-nosnippet>2465</span>        }
+<span data-nosnippet>2466</span>    }
+<span data-nosnippet>2467</span>    v
+<span data-nosnippet>2468</span>}
+<span data-nosnippet>2469</span>
+<span data-nosnippet>2470</span><span class="attr">#[target_feature(enable = <span class="string">"avx2"</span>)]
+<span data-nosnippet>2471</span></span><span class="kw">pub fn </span>apply_chirp_avx2(
+<span data-nosnippet>2472</span>    data: <span class="kw-2">&amp;mut </span>[u32],
+<span data-nosnippet>2473</span>    weights: <span class="kw-2">&amp;</span>[u32],
+<span data-nosnippet>2474</span>    kernel: <span class="kw-2">&amp;mut </span>[u32],
+<span data-nosnippet>2475</span>    values: <span class="kw-2">&amp;mut </span>[u32; <span class="number">32</span>],
+<span data-nosnippet>2476</span>    jumps: <span class="kw-2">&amp;</span>[u32; <span class="number">32</span>],
+<span data-nosnippet>2477</span>    stride: u32,
+<span data-nosnippet>2478</span>    p: u32,
+<span data-nosnippet>2479</span>) {
+<span data-nosnippet>2480</span>    <span class="macro">assert!</span>(p &lt; LAZY_THRESHOLD);
+<span data-nosnippet>2481</span>    <span class="kw">let </span>m = <span class="highlight">montgomery_simd::Montgomery::new</span>(p);
+<span data-nosnippet>2482</span>    <span class="kw">let </span>modulus = _mm256_set1_epi32(p <span class="kw">as </span>i32);
+<span data-nosnippet>2483</span>    <span class="kw">let </span>red = _mm256_set1_epi32(m.neg_inverse <span class="kw">as </span>i32);
+<span data-nosnippet>2484</span>    <span class="comment">// SAFETY: arrays of 32 words and four vectors have the same size.
+<span data-nosnippet>2485</span>    </span><span class="kw">let </span>pack = |x: [u32; <span class="number">32</span>]| <span class="kw">unsafe </span>{ std::mem::transmute::&lt;[u32; <span class="number">32</span>], [__m256i; <span class="number">4</span>]&gt;(x) };
+<span data-nosnippet>2486</span>    <span class="kw">let </span>unpack = |x: [__m256i; <span class="number">4</span>]| <span class="kw">unsafe </span>{ std::mem::transmute::&lt;[__m256i; <span class="number">4</span>], [u32; <span class="number">32</span>]&gt;(x) };
+<span data-nosnippet>2487</span>    <span class="kw">let </span>len = data.len() / <span class="number">32 </span>* <span class="number">32</span>;
+<span data-nosnippet>2488</span>    <span class="kw">let </span>next = chirp_vectors(len, pack(<span class="kw-2">*</span>values), pack(<span class="kw-2">*</span>jumps), stride, m, |i, v| {
+<span data-nosnippet>2489</span>        <span class="kw">let </span>dst = data[i..].first_chunk_mut().unwrap();
+<span data-nosnippet>2490</span>        <span class="kw">let </span>x = pack(<span class="kw-2">*</span>dst);
+<span data-nosnippet>2491</span>        <span class="kw">let </span>y = pack(<span class="kw-2">*</span>weights[i..].first_chunk().unwrap());
+<span data-nosnippet>2492</span>        <span class="kw">let </span>z =
+<span data-nosnippet>2493</span>            std::array::from_fn(|j| montgomery_simd::montgomery_mul_256(y[j], v[j], red, modulus));
+<span data-nosnippet>2494</span>        <span class="kw">let </span>w = <span class="kw">if </span>kernel.is_empty() {
+<span data-nosnippet>2495</span>            z
+<span data-nosnippet>2496</span>        } <span class="kw">else </span>{
+<span data-nosnippet>2497</span>            kernel[i..i + <span class="number">32</span>].copy_from_slice(<span class="kw-2">&amp;</span>unpack(z.map(|a| shrink_avx2(a, modulus))));
+<span data-nosnippet>2498</span>            y
+<span data-nosnippet>2499</span>        };
+<span data-nosnippet>2500</span>        <span class="kw-2">*</span>dst = unpack(std::array::from_fn(|j| {
+<span data-nosnippet>2501</span>            montgomery_simd::montgomery_mul_256_canon(x[j], w[j], red, modulus)
+<span data-nosnippet>2502</span>        }));
+<span data-nosnippet>2503</span>    });
+<span data-nosnippet>2504</span>    <span class="kw-2">*</span>values = unpack(next.map(|a| shrink_avx2(a, modulus)));
+<span data-nosnippet>2505</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#15&#34;,&#34;line 15&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/sparse/simd.rs (<a href="../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#15">line 15</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>14</span>    <span class="kw">pub unsafe fn </span>packed_recurrence(<span class="kw-2">&amp;</span><span class="self">self</span>, len: usize, initial: <span class="kw-2">&amp;</span>T) -&gt; Vec&lt;T&gt; {
 <span data-nosnippet>15</span>        <span class="kw">let </span>ring = <span class="highlight focus">Montgomery::new</span>(&lt;T::Base <span class="kw">as </span>MIntConvert&lt;usize&gt;&gt;::mod_into() <span class="kw">as </span>u32);
 <span data-nosnippet>16</span>        <span class="kw">let </span>mont = |x: <span class="kw-2">&amp;</span>T| ring.encode(x.clone().into());
 <span data-nosnippet>17</span>        <span class="kw">let </span>wide = simd_backend() == SimdBackend::Avx512;
@@ -249,7 +249,114 @@
 <span data-nosnippet>85</span>        }
 <span data-nosnippet>86</span>        values.truncate(len);
 <span data-nosnippet>87</span>        values.into_iter().map(|v| T::from(v <span class="kw">as </span>usize)).collect()
-<span data-nosnippet>88</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/math/factorial.rs.html#254&#34;,&#34;line 254&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/factorial.rs (<a href="../../../src/competitive/math/factorial.rs.html#254">line 254</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>238</span><span class="kw">fn </span>progression_products_avx2&lt;M, <span class="kw">const </span>GEOMETRIC: bool&gt;(
+<span data-nosnippet>88</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[31,31],&#34;../../../src/competitive/math/formal_power_series/polynomial_roots.rs.html#368&#34;,&#34;line 368&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/polynomial_roots.rs (<a href="../../../src/competitive/math/formal_power_series/polynomial_roots.rs.html#368">line 368</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>337</span>    <span class="kw">fn </span>scan_cosets&lt;<span class="kw">const </span>W: usize&gt;(
+<span data-nosnippet>338</span>        polys: <span class="kw-2">&amp;mut </span>[Vec&lt;MInt&lt;M&gt;&gt;],
+<span data-nosnippet>339</span>        level: u32,
+<span data-nosnippet>340</span>        points: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;],
+<span data-nosnippet>341</span>        powers: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;],
+<span data-nosnippet>342</span>        <span class="kw-2">mut </span>record: <span class="kw">impl </span>FnMut(<span class="kw-2">&amp;</span>[Vec&lt;MInt&lt;M&gt;&gt;], usize, MInt&lt;M&gt;),
+<span data-nosnippet>343</span>    ) {
+<span data-nosnippet>344</span>        <span class="kw">let </span>n = powers.len();
+<span data-nosnippet>345</span>        <span class="kw">let </span>log = n.ilog2();
+<span data-nosnippet>346</span>        <span class="kw">let </span>terms = polys[<span class="number">0</span>].len().div_ceil(n);
+<span data-nosnippet>347</span>        <span class="kw">let </span><span class="kw-2">mut </span>values = <span class="macro">vec!</span>[<span class="macro">vec!</span>[MInt::zero(); n * W]; polys.len()];
+<span data-nosnippet>348</span>        <span class="comment">// Reduce the polynomials modulo X^n - b^n and scale coefficient j
+<span data-nosnippet>349</span>        // by b^j. The transform then evaluates a whole coset based at b.
+<span data-nosnippet>350</span>        </span><span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>351</span>        </span><span class="kw">let </span>packed: Vec&lt;<span class="kw">_</span>&gt; = <span class="kw">if </span>W == <span class="number">8 </span>{
+<span data-nosnippet>352</span>            polys
+<span data-nosnippet>353</span>                .iter_mut()
+<span data-nosnippet>354</span>                .map(|poly| {
+<span data-nosnippet>355</span>                    <span class="kw">let </span><span class="kw-2">mut </span>rows = <span class="macro">vec!</span>[[<span class="number">0</span>; <span class="number">4</span>]; terms * (n / <span class="number">4</span>)];
+<span data-nosnippet>356</span>                    <span class="kw">for </span>(i, row) <span class="kw">in </span>M::montgomery_words(poly).unwrap().chunks(n).enumerate() {
+<span data-nosnippet>357</span>                        <span class="kw">for </span>(dst, src) <span class="kw">in </span>rows[i..].iter_mut().step_by(terms).zip(row.chunks(<span class="number">4</span>)) {
+<span data-nosnippet>358</span>                            dst[..src.len()].copy_from_slice(src);
+<span data-nosnippet>359</span>                        }
+<span data-nosnippet>360</span>                    }
+<span data-nosnippet>361</span>                    rows
+<span data-nosnippet>362</span>                })
+<span data-nosnippet>363</span>                .collect()
+<span data-nosnippet>364</span>        } <span class="kw">else </span>{
+<span data-nosnippet>365</span>            Vec::new()
+<span data-nosnippet>366</span>        };
+<span data-nosnippet>367</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>368</span>        </span><span class="kw">let </span>montgomery = <span class="highlight focus">Montgomery::new</span>(M::mod_into() <span class="kw">as </span>u32);
+<span data-nosnippet>369</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>370</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>weights = <span class="macro">vec!</span>[[MInt::one(); <span class="number">8</span>]; <span class="kw">if </span>W == <span class="number">8 </span>{ terms } <span class="kw">else </span>{ <span class="number">0 </span>}];
+<span data-nosnippet>371</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>372</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>scales = <span class="macro">vec!</span>[[MInt::one(); <span class="number">8</span>]; <span class="kw">if </span>W == <span class="number">8 </span>{ n } <span class="kw">else </span>{ <span class="number">0 </span>}];
+<span data-nosnippet>373</span>        <span class="kw">let </span>coefficients: Vec&lt;Vec&lt;u32&gt;&gt; = <span class="kw">if </span>W == <span class="number">1 </span>{
+<span data-nosnippet>374</span>            polys
+<span data-nosnippet>375</span>                .iter()
+<span data-nosnippet>376</span>                .map(|f| f.iter().map(|<span class="kw-2">&amp;</span>x| usize::from(x) <span class="kw">as </span>u32).collect())
+<span data-nosnippet>377</span>                .collect()
+<span data-nosnippet>378</span>        } <span class="kw">else </span>{
+<span data-nosnippet>379</span>            Vec::new()
+<span data-nosnippet>380</span>        };
+<span data-nosnippet>381</span>        <span class="kw">let </span>max = (M::mod_into() - <span class="number">1</span>) <span class="kw">as </span>u64;
+<span data-nosnippet>382</span>        <span class="comment">// Each block starts with the previous residue, at most max.
+<span data-nosnippet>383</span>        </span><span class="kw">let </span>block = ((u64::MAX - max) / (max * max)).min(terms <span class="kw">as </span>u64) <span class="kw">as </span>usize;
+<span data-nosnippet>384</span>        <span class="kw">let </span><span class="kw-2">mut </span>sums = <span class="macro">vec!</span>[<span class="number">0u64</span>; <span class="kw">if </span>W == <span class="number">1 </span>{ n } <span class="kw">else </span>{ <span class="number">0 </span>}];
+<span data-nosnippet>385</span>        <span class="kw">for </span>chunk <span class="kw">in </span>points.chunks(W) {
+<span data-nosnippet>386</span>            <span class="kw">let </span><span class="kw-2">mut </span>bases = [MInt::one(); W];
+<span data-nosnippet>387</span>            <span class="kw">for </span>(b, <span class="kw-2">&amp;</span>point) <span class="kw">in </span>bases.iter_mut().zip(chunk) {
+<span data-nosnippet>388</span>                <span class="kw-2">*</span>b = point.pow(<span class="number">1 </span>&lt;&lt; level);
+<span data-nosnippet>389</span>            }
+<span data-nosnippet>390</span>            <span class="kw">if </span>W == <span class="number">1 </span>{
+<span data-nosnippet>391</span>                <span class="kw">let </span>b = bases[<span class="number">0</span>];
+<span data-nosnippet>392</span>                <span class="kw">let </span>step = b.pow(n);
+<span data-nosnippet>393</span>                <span class="kw">for </span>(poly, v) <span class="kw">in </span>coefficients.iter().zip(<span class="kw-2">&amp;mut </span>values) {
+<span data-nosnippet>394</span>                    sums.fill(<span class="number">0</span>);
+<span data-nosnippet>395</span>                    <span class="kw">let </span><span class="kw-2">mut </span>w = MInt::one();
+<span data-nosnippet>396</span>                    <span class="kw">for </span>tile <span class="kw">in </span>poly.chunks(block * n) {
+<span data-nosnippet>397</span>                        <span class="kw">for </span>row <span class="kw">in </span>tile.chunks(n) {
+<span data-nosnippet>398</span>                            <span class="kw">let </span>weight = usize::from(w) <span class="kw">as </span>u32;
+<span data-nosnippet>399</span>                            <span class="kw">for </span>(x, <span class="kw-2">&amp;</span>a) <span class="kw">in </span>sums.iter_mut().zip(row) {
+<span data-nosnippet>400</span>                                <span class="kw-2">*</span>x += u64::from(a) * u64::from(weight);
+<span data-nosnippet>401</span>                            }
+<span data-nosnippet>402</span>                            w <span class="kw-2">*</span>= step;
+<span data-nosnippet>403</span>                        }
+<span data-nosnippet>404</span>                        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>sums {
+<span data-nosnippet>405</span>                            <span class="kw-2">*</span>x %= M::mod_into() <span class="kw">as </span>u64;
+<span data-nosnippet>406</span>                        }
+<span data-nosnippet>407</span>                    }
+<span data-nosnippet>408</span>                    <span class="kw">let </span><span class="kw-2">mut </span>scale = MInt::one();
+<span data-nosnippet>409</span>                    <span class="kw">for </span>(x, <span class="kw-2">&amp;</span>y) <span class="kw">in </span>v.iter_mut().zip(<span class="kw-2">&amp;</span>sums) {
+<span data-nosnippet>410</span>                        <span class="kw-2">*</span>x = MInt::from(y <span class="kw">as </span>usize) * scale;
+<span data-nosnippet>411</span>                        scale <span class="kw-2">*</span>= b;
+<span data-nosnippet>412</span>                    }
+<span data-nosnippet>413</span>                }
+<span data-nosnippet>414</span>            } <span class="kw">else </span>{
+<span data-nosnippet>415</span>                <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>416</span>                </span><span class="comment">// SAFETY: `packed_cosets` requires AVX2 for W = 8.
+<span data-nosnippet>417</span>                </span><span class="kw">unsafe </span>{
+<span data-nosnippet>418</span>                    <span class="self">Self</span>::fold_cosets(
+<span data-nosnippet>419</span>                        montgomery,
+<span data-nosnippet>420</span>                        <span class="kw-2">&amp;mut </span>bases,
+<span data-nosnippet>421</span>                        <span class="kw-2">&amp;</span>packed,
+<span data-nosnippet>422</span>                        <span class="kw-2">&amp;mut </span>weights,
+<span data-nosnippet>423</span>                        <span class="kw-2">&amp;mut </span>scales,
+<span data-nosnippet>424</span>                        <span class="kw-2">&amp;mut </span>values,
+<span data-nosnippet>425</span>                    );
+<span data-nosnippet>426</span>                }
+<span data-nosnippet>427</span>            }
+<span data-nosnippet>428</span>            <span class="kw">for </span>v <span class="kw">in </span><span class="kw-2">&amp;mut </span>values {
+<span data-nosnippet>429</span>                C::transform_interleaved(v, W, <span class="bool-val">false</span>);
+<span data-nosnippet>430</span>            }
+<span data-nosnippet>431</span>            <span class="kw">for </span>(j, row) <span class="kw">in </span>values[<span class="number">0</span>].as_chunks::&lt;W&gt;().<span class="number">0</span>.iter().enumerate() {
+<span data-nosnippet>432</span>                <span class="kw">if </span>!row.iter().fold(<span class="bool-val">false</span>, |any, x| any | x.is_zero()) {
+<span data-nosnippet>433</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>434</span>                }
+<span data-nosnippet>435</span>                <span class="kw">for </span>(t, (<span class="kw-2">&amp;</span>y, <span class="kw-2">&amp;</span>point)) <span class="kw">in </span>row.iter().zip(chunk).enumerate() {
+<span data-nosnippet>436</span>                    <span class="kw">if </span>!y.is_zero() {
+<span data-nosnippet>437</span>                        <span class="kw">continue</span>;
+<span data-nosnippet>438</span>                    }
+<span data-nosnippet>439</span>                    <span class="kw">let </span>index = j.reverse_bits() &gt;&gt; (usize::BITS - log);
+<span data-nosnippet>440</span>                    record(<span class="kw-2">&amp;</span>values, W * j + t, point * powers[index]);
+<span data-nosnippet>441</span>                }
+<span data-nosnippet>442</span>            }
+<span data-nosnippet>443</span>        }
+<span data-nosnippet>444</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/math/factorial.rs.html#254&#34;,&#34;line 254&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/factorial.rs (<a href="../../../src/competitive/math/factorial.rs.html#254">line 254</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>238</span><span class="kw">fn </span>progression_products_avx2&lt;M, <span class="kw">const </span>GEOMETRIC: bool&gt;(
 <span data-nosnippet>239</span>    n: usize,
 <span data-nosnippet>240</span>    first: MInt&lt;M&gt;,
 <span data-nosnippet>241</span>) -&gt; <span class="prelude-ty">Option</span>&lt;[Vec&lt;MInt&lt;M&gt;&gt;; <span class="number">2</span>]&gt;
@@ -894,28 +1001,28 @@
 <span data-nosnippet>85</span>        }
 <span data-nosnippet>86</span>        values.truncate(len);
 <span data-nosnippet>87</span>        values.into_iter().map(|v| T::from(v <span class="kw">as </span>usize)).collect()
-<span data-nosnippet>88</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.multiply" class="method"><a class="src rightside" href="../../../src/competitive/num/mint/montgomery_simd.rs.html#33-38">Source</a><h4 class="code-header">pub fn <a href="#method.multiply" class="fn">multiply</a>(self, a: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, b: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[10,10],&#34;../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2376&#34;,&#34;line 2376&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2376">line 2376</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>2366</span><span class="kw">fn </span>chirp_vectors(
-<span data-nosnippet>2367</span>    len: usize,
-<span data-nosnippet>2368</span>    <span class="kw-2">mut </span>v: [__m256i; <span class="number">4</span>],
-<span data-nosnippet>2369</span>    <span class="kw-2">mut </span>u: [__m256i; <span class="number">4</span>],
-<span data-nosnippet>2370</span>    stride: u32,
-<span data-nosnippet>2371</span>    m: montgomery_simd::Montgomery,
-<span data-nosnippet>2372</span>    <span class="kw-2">mut </span>emit: <span class="kw">impl </span>FnMut(usize, <span class="kw-2">&amp;</span>[__m256i; <span class="number">4</span>]),
-<span data-nosnippet>2373</span>) -&gt; [__m256i; <span class="number">4</span>] {
-<span data-nosnippet>2374</span>    <span class="kw">let </span>modulus = _mm256_set1_epi32(m.modulus <span class="kw">as </span>i32);
-<span data-nosnippet>2375</span>    <span class="kw">let </span>red = _mm256_set1_epi32(m.neg_inverse <span class="kw">as </span>i32);
-<span data-nosnippet>2376</span>    <span class="kw">let </span>factor = _mm256_set1_epi32(m.<span class="highlight focus">multiply</span>(stride, <span class="number">1</span>) <span class="kw">as </span>i32);
-<span data-nosnippet>2377</span>    <span class="kw">let </span>quotient = _mm256_set1_epi32(stride.wrapping_mul(m.neg_inverse) <span class="kw">as </span>i32);
-<span data-nosnippet>2378</span>    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..len).step_by(<span class="number">32</span>) {
-<span data-nosnippet>2379</span>        emit(i, <span class="kw-2">&amp;</span>v);
-<span data-nosnippet>2380</span>        <span class="comment">// Shoup and Montgomery products stay below 2p since (2p)^2 &lt; p * 2^32.
-<span data-nosnippet>2381</span>        </span><span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
-<span data-nosnippet>2382</span>            v[j] = montgomery_simd::montgomery_mul_256(v[j], u[j], red, modulus);
-<span data-nosnippet>2383</span>            u[j] = shoup_mul_256(u[j], factor, quotient, modulus);
-<span data-nosnippet>2384</span>        }
-<span data-nosnippet>2385</span>    }
-<span data-nosnippet>2386</span>    v
-<span data-nosnippet>2387</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[51,51],&#34;../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#65&#34;,&#34;line 65&#34;],[[53,53],&#34;../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#67&#34;,&#34;line 67&#34;],[[55,55],&#34;../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#69&#34;,&#34;line 69&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/sparse/simd.rs (<a href="../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#65">line 65</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>14</span>    <span class="kw">pub unsafe fn </span>packed_recurrence(<span class="kw-2">&amp;</span><span class="self">self</span>, len: usize, initial: <span class="kw-2">&amp;</span>T) -&gt; Vec&lt;T&gt; {
+<span data-nosnippet>88</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.multiply" class="method"><a class="src rightside" href="../../../src/competitive/num/mint/montgomery_simd.rs.html#33-38">Source</a><h4 class="code-header">pub fn <a href="#method.multiply" class="fn">multiply</a>(self, a: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>, b: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[10,10],&#34;../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2457&#34;,&#34;line 2457&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#2457">line 2457</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>2447</span><span class="kw">fn </span>chirp_vectors(
+<span data-nosnippet>2448</span>    len: usize,
+<span data-nosnippet>2449</span>    <span class="kw-2">mut </span>v: [__m256i; <span class="number">4</span>],
+<span data-nosnippet>2450</span>    <span class="kw-2">mut </span>u: [__m256i; <span class="number">4</span>],
+<span data-nosnippet>2451</span>    stride: u32,
+<span data-nosnippet>2452</span>    m: montgomery_simd::Montgomery,
+<span data-nosnippet>2453</span>    <span class="kw-2">mut </span>emit: <span class="kw">impl </span>FnMut(usize, <span class="kw-2">&amp;</span>[__m256i; <span class="number">4</span>]),
+<span data-nosnippet>2454</span>) -&gt; [__m256i; <span class="number">4</span>] {
+<span data-nosnippet>2455</span>    <span class="kw">let </span>modulus = _mm256_set1_epi32(m.modulus <span class="kw">as </span>i32);
+<span data-nosnippet>2456</span>    <span class="kw">let </span>red = _mm256_set1_epi32(m.neg_inverse <span class="kw">as </span>i32);
+<span data-nosnippet>2457</span>    <span class="kw">let </span>factor = _mm256_set1_epi32(m.<span class="highlight focus">multiply</span>(stride, <span class="number">1</span>) <span class="kw">as </span>i32);
+<span data-nosnippet>2458</span>    <span class="kw">let </span>quotient = _mm256_set1_epi32(stride.wrapping_mul(m.neg_inverse) <span class="kw">as </span>i32);
+<span data-nosnippet>2459</span>    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..len).step_by(<span class="number">32</span>) {
+<span data-nosnippet>2460</span>        emit(i, <span class="kw-2">&amp;</span>v);
+<span data-nosnippet>2461</span>        <span class="comment">// Shoup and Montgomery products stay below 2p since (2p)^2 &lt; p * 2^32.
+<span data-nosnippet>2462</span>        </span><span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..<span class="number">4 </span>{
+<span data-nosnippet>2463</span>            v[j] = montgomery_simd::montgomery_mul_256(v[j], u[j], red, modulus);
+<span data-nosnippet>2464</span>            u[j] = shoup_mul_256(u[j], factor, quotient, modulus);
+<span data-nosnippet>2465</span>        }
+<span data-nosnippet>2466</span>    }
+<span data-nosnippet>2467</span>    v
+<span data-nosnippet>2468</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[51,51],&#34;../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#65&#34;,&#34;line 65&#34;],[[53,53],&#34;../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#67&#34;,&#34;line 67&#34;],[[55,55],&#34;../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#69&#34;,&#34;line 69&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/sparse/simd.rs (<a href="../../../src/competitive/math/formal_power_series/sparse/simd.rs.html#65">line 65</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>14</span>    <span class="kw">pub unsafe fn </span>packed_recurrence(<span class="kw-2">&amp;</span><span class="self">self</span>, len: usize, initial: <span class="kw-2">&amp;</span>T) -&gt; Vec&lt;T&gt; {
 <span data-nosnippet>15</span>        <span class="kw">let </span>ring = Montgomery::new(&lt;T::Base <span class="kw">as </span>MIntConvert&lt;usize&gt;&gt;::mod_into() <span class="kw">as </span>u32);
 <span data-nosnippet>16</span>        <span class="kw">let </span>mont = |x: <span class="kw-2">&amp;</span>T| ring.encode(x.clone().into());
 <span data-nosnippet>17</span>        <span class="kw">let </span>wide = simd_backend() == SimdBackend::Avx512;

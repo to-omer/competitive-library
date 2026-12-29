@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["inv_of_polynomials","test_inv_of_polynomials"]};
