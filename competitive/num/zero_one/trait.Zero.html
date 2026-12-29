@@ -5018,7 +5018,7 @@
 <span data-nosnippet>4686</span>    powers: Vec&lt;T&gt;,
 <span data-nosnippet>4687</span>    inverse_divisors: Vec&lt;T&gt;,
 <span data-nosnippet>4688</span>    factorial: MemorizedFactorial&lt;T::Base&gt;,
-<span data-nosnippet>4689</span>    kernels: Vec&lt;Vec&lt;T&gt;&gt;,
+<span data-nosnippet>4689</span>    kernels: Vec&lt;<a href="../../../../../data_structure/dary_affine_kernel/dary_affine_arithmetic/constant.ONE.html">Vec</a>&lt;T&gt;&gt;,
 <span data-nosnippet>4690</span>}
 <span data-nosnippet>4691</span>
 <span data-nosnippet>4692</span><span class="kw">impl</span>&lt;T, C&gt; CompositionalPowerSolver&lt;<span class="lifetime">'_</span>, T, C&gt;
@@ -5036,8 +5036,8 @@
 <span data-nosnippet>4704</span>        };
 <span data-nosnippet>4705</span>        <span class="comment">// Keep J = anchor o T. Only T changes at high precision.
 <span data-nosnippet>4706</span>        </span><span class="kw">let </span>plan = Substitution::&lt;C&gt;::new(<span class="kw-2">&amp;</span>anchor.data, n - <span class="number">1</span>);
-<span data-nosnippet>4707</span>        <span class="kw">let </span>image = plan.compose(<span class="self">self</span>.f, <span class="kw-2">&amp;</span>anchor, n);
-<span data-nosnippet>4708</span>        <span class="kw">let </span>d = base - derivation.as_ref().map_or(<span class="number">0</span>, |m| m.<a href="../../data_structure/dary_affine_kernel.rs.html#48">g</a>);
+<span data-nosnippet>4707</span>        <span class="kw">let </span>image = plan.compose(<span class="self">self</span>.f, <span class="kw-2">&amp;</span>anchor, <a href="../../data_structure/dary_affine_kernel.rs.html#42">n</a>);
+<span data-nosnippet>4708</span>        <span class="kw">let </span>d = base - derivation.as_ref().map_or(<span class="number">0</span>, |m| m.g);
 <span data-nosnippet>4709</span>        <span class="kw">let </span><span class="kw-2">mut </span>change = FormalPowerSeries::&lt;T, C&gt;::zeros(n - d);
 <span data-nosnippet>4710</span>        <span class="kw">let </span><span class="kw-2">mut </span>j = anchor.clone();
 <span data-nosnippet>4711</span>        <span class="kw">let </span><span class="kw-2">mut </span>m = base;
@@ -5084,12 +5084,12 @@
 <span data-nosnippet>4752</span>                j = j.translate(pos, <span class="kw-2">&amp;</span>fix, n, <span class="prelude-val">None</span>);
 <span data-nosnippet>4753</span>            }
 <span data-nosnippet>4754</span>            <span class="kw">if </span>m == base {
-<span data-nosnippet>4755</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>fix.data);
+<span data-nosnippet>4755</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span><a href="../../data_structure/dary_affine_kernel.rs.html#96">fix</a>.data);
 <span data-nosnippet>4756</span>            } <span class="kw">else </span>{
 <span data-nosnippet>4757</span>                <span class="kw">let </span><span class="kw-2">mut </span>shifted = change.prefix_ref(t - d) &lt;&lt; d;
 <span data-nosnippet>4758</span>                shifted[<span class="number">1</span>] = T::one();
-<span data-nosnippet>4759</span>                <span class="kw">let </span>next = shifted.translate(<a href="../../data_structure/dary_affine_kernel.rs.html#111">pos</a>, <span class="kw-2">&amp;</span>fix, t, <span class="prelude-val">None</span>);
-<span data-nosnippet>4760</span>                <a href="../../data_structure/dary_affine_kernel.rs.html#111">change</a>.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>next.data[d..]);
+<span data-nosnippet>4759</span>                <span class="kw">let </span>next = shifted.translate(pos, <span class="kw-2">&amp;</span>fix, t, <span class="prelude-val">None</span>);
+<span data-nosnippet>4760</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>next.data[d..]);
 <span data-nosnippet>4761</span>            }
 <span data-nosnippet>4762</span>            m = t;
 <span data-nosnippet>4763</span>        }

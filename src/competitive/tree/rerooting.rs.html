@@ -102,7 +102,7 @@
 <a href=#24 id=24 data-nosnippet>24</a>        </span>M: <a href="../algebra/magma.rs.html#248">AbelianMonoid</a>,
 <a href=#25 id=25 data-nosnippet>25</a>    {
 <a href=#26 id=26 data-nosnippet>26</a>        <span class="kw">let </span><span class="kw-2">mut </span>acc = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[M::unit(); <span class="self">self</span>.vertices_size()];
-<a href=#27 id=27 data-nosnippet>27</a>        <span class="kw">let </span><span class="kw-2">mut </span>children = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a class="self" href="#19">self</a>.<a href="rooted_tree.rs.html#103-105">edges_size</a>());
+<a href=#27 id=27 data-nosnippet>27</a>        <span class="kw">let </span><span class="kw-2">mut </span>children = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a class="self" href="#19">self</a>.<a href="rooted_tree.rs.html#150-152">edges_size</a>());
 <a href=#28 id=28 data-nosnippet>28</a>        <span class="kw">for </span>(v, p, e) <span class="kw">in </span><span class="self">self</span>.bottom_up_edges() {
 <a href=#29 id=29 data-nosnippet>29</a>            <span class="kw">let </span>x = edge(<span class="kw-2">&amp;</span>vertex(<span class="kw-2">&amp;</span>acc[v], v), v, p, e);
 <a href=#30 id=30 data-nosnippet>30</a>            <span class="kw">let </span>sum = M::operate(<span class="kw-2">&amp;</span>acc[p], <span class="kw-2">&amp;</span>x);
@@ -110,7 +110,7 @@
 <a href=#32 id=32 data-nosnippet>32</a>            </span>acc[v] = std::mem::replace(<span class="kw-2">&amp;mut </span>acc[p], sum);
 <a href=#33 id=33 data-nosnippet>33</a>            children.push(x);
 <a href=#34 id=34 data-nosnippet>34</a>        }
-<a href=#35 id=35 data-nosnippet>35</a>        <a href="#26">acc</a>[<a class="self" href="#19">self</a>.<a href="rooted_tree.rs.html#95-97">root</a>()] = M::<a href="../algebra/magma.rs.html#56">unit</a>();
+<a href=#35 id=35 data-nosnippet>35</a>        <a href="#26">acc</a>[<a class="self" href="#19">self</a>.<a href="rooted_tree.rs.html#142-144">root</a>()] = M::<a href="../algebra/magma.rs.html#56">unit</a>();
 <a href=#36 id=36 data-nosnippet>36</a>        <span class="kw">for </span>((v, p, e), x) <span class="kw">in </span><span class="self">self</span>.bottom_up_edges().zip(children).rev() {
 <a href=#37 id=37 data-nosnippet>37</a>            <span class="kw">let </span>up = vertex(<span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>acc[v], <span class="kw-2">&amp;</span>acc[p]), p);
 <a href=#38 id=38 data-nosnippet>38</a>            M::operate_assign(<span class="kw-2">&amp;mut </span>acc[p], <span class="kw-2">&amp;</span>x);
@@ -135,11 +135,11 @@
 <a href=#57 id=57 data-nosnippet>57</a>    <span class="kw">where
 <a href=#58 id=58 data-nosnippet>58</a>        </span>M: <a href="../algebra/magma.rs.html#248">AbelianMonoid</a>,
 <a href=#59 id=59 data-nosnippet>59</a>    {
-<a href=#60 id=60 data-nosnippet>60</a>        <span class="kw">let </span>n = <a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#99-101">vertices_size</a>();
+<a href=#60 id=60 data-nosnippet>60</a>        <span class="kw">let </span>n = <a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#146-148">vertices_size</a>();
 <a href=#61 id=61 data-nosnippet>61</a>        <span class="comment">// Store the large values in traversal order. Each parent has already
 <a href=#62 id=62 data-nosnippet>62</a>        // been assigned its position when walking the edges in reverse.
 <a href=#63 id=63 data-nosnippet>63</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>index = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[<span class="number">0u32</span>; n];
-<a href=#64 id=64 data-nosnippet>64</a>        <a href="#63">index</a>[<a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#95-97">root</a>()] = (<a href="#60">n</a> - <span class="number">1</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>;
+<a href=#64 id=64 data-nosnippet>64</a>        <a href="#63">index</a>[<a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#142-144">root</a>()] = (<a href="#60">n</a> - <span class="number">1</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>;
 <a href=#65 id=65 data-nosnippet>65</a>        <span class="kw">let </span><span class="kw-2">mut </span>parents = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[<span class="number">0u32</span>; n - <span class="number">1</span>];
 <a href=#66 id=66 data-nosnippet>66</a>        <span class="kw">for </span>(i, (v, p)) <span class="kw">in </span><span class="self">self</span>.bottom_up().enumerate().rev() {
 <a href=#67 id=67 data-nosnippet>67</a>            index[v] = i <span class="kw">as </span>u32;
@@ -163,7 +163,7 @@
 <a href=#85 id=85 data-nosnippet>85</a>            values[i] = edge(<span class="kw-2">&amp;</span>parent, p, v, e);
 <a href=#86 id=86 data-nosnippet>86</a>            sides[i][<span class="number">1</span>] = parent;
 <a href=#87 id=87 data-nosnippet>87</a>        }
-<a href=#88 id=88 data-nosnippet>88</a>        <span class="kw">let </span>vertices = <a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#109-113">bottom_up</a>().<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.map">map</a>(|(v, <span class="kw">_</span>)| <a href="#88">v</a>).<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.chain">chain</a>([<a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#95-97">root</a>()]);
+<a href=#88 id=88 data-nosnippet>88</a>        <span class="kw">let </span>vertices = <a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#156-160">bottom_up</a>().<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.map">map</a>(|(v, <span class="kw">_</span>)| <a href="#88">v</a>).<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.chain">chain</a>([<a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#142-144">root</a>()]);
 <a href=#89 id=89 data-nosnippet>89</a>        <span class="kw">for </span>(x, v) <span class="kw">in </span>values.iter_mut().zip(vertices) {
 <a href=#90 id=90 data-nosnippet>90</a>            <span class="kw-2">*</span>x = vertex(x, v);
 <a href=#91 id=91 data-nosnippet>91</a>        }

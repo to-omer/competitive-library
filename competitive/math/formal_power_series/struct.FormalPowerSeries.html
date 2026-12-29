@@ -4453,7 +4453,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4409</span>                <span class="kw">let </span><span class="kw-2">mut </span>sum = spectra[<span class="number">0</span>].clone();
 <span data-nosnippet>4410</span>                C::multiply_prefix(<span class="kw-2">&amp;mut </span>sum, <span class="kw-2">&amp;</span>layer[j - <span class="number">1</span>]);
 <span data-nosnippet>4411</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">1</span>..=(j - <span class="number">1</span>) / <span class="number">2 </span>{
-<span data-nosnippet>4412</span>                    C::<a href="../../data_structure/transition_table.rs.html#117-120">multiply_add</a>(<span class="kw-2">&amp;mut </span>sum, <span class="kw-2">&amp;</span>spectra[i], <span class="kw-2">&amp;</span>layer[j - <span class="number">1 </span>- <span class="number">2 </span>* i]);
+<span data-nosnippet>4412</span>                    C::multiply_add(<span class="kw-2">&amp;mut </span>sum, <span class="kw-2">&amp;</span>spectra[i], <span class="kw-2">&amp;</span>layer[j - <span class="number">1 </span>- <span class="number">2 </span>* i]);
 <span data-nosnippet>4413</span>                }
 <span data-nosnippet>4414</span>                <span class="kw">let </span>t = C::inverse_transform_ntt(sum, <span class="number">2 </span>* width);
 <span data-nosnippet>4415</span>                <span class="kw">for </span>(x, y) <span class="kw">in </span>out.iter_mut().zip(<span class="kw-2">&amp;</span>t[width..]) {
@@ -4725,10 +4725,10 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4681</span><span class="kw">where
 <span data-nosnippet>4682</span>    </span>T: FormalPowerSeriesCoefficient,
 <span data-nosnippet>4683</span>{
-<span data-nosnippet>4684</span>    f: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>FormalPowerSeries&lt;T, C&gt;,
+<span data-nosnippet>4684</span>    f: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>FormalPowerSeries&lt;<a href="../../data_structure/dary_affine_kernel.rs.html#42">T</a>, C&gt;,
 <span data-nosnippet>4685</span>    period: usize,
 <span data-nosnippet>4686</span>    powers: Vec&lt;T&gt;,
-<span data-nosnippet>4687</span>    inverse_divisors: <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">Vec</a>&lt;T&gt;,
+<span data-nosnippet>4687</span>    inverse_divisors: Vec&lt;T&gt;,
 <span data-nosnippet>4688</span>    factorial: MemorizedFactorial&lt;T::Base&gt;,
 <span data-nosnippet>4689</span>    kernels: Vec&lt;Vec&lt;T&gt;&gt;,
 <span data-nosnippet>4690</span>}
@@ -4979,7 +4979,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4935</span>        derivation: <span class="kw-2">&amp;</span>NormalDerivation&lt;T&gt;,
 <span data-nosnippet>4936</span>        k: usize,
 <span data-nosnippet>4937</span>        weights: <span class="kw-2">&amp;</span>[T],
-<span data-nosnippet>4938</span>    ) -&gt; (FormalPowerSeries&lt;T, C&gt;, <a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">Vec</a>&lt;T&gt;) {
+<span data-nosnippet>4938</span>    ) -&gt; (FormalPowerSeries&lt;T, C&gt;, Vec&lt;T&gt;) {
 <span data-nosnippet>4939</span>        <span class="kw">let </span>n = j.length();
 <span data-nosnippet>4940</span>        <span class="kw">let </span>period = <span class="self">self</span>.period;
 <span data-nosnippet>4941</span>        <span class="kw">let </span>g = derivation.g;
@@ -4989,7 +4989,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4945</span>        <span class="kw">let </span>factorial = T::memorized_inv_fact(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial);
 <span data-nosnippet>4946</span>        <span class="kw">let </span><span class="kw-2">mut </span>exp = <span class="highlight">FormalPowerSeries::&lt;T, C&gt;::from_vec</span>(factorial[..len].to_vec());
 <span data-nosnippet>4947</span>        exp.scale_variable(<span class="kw-2">&amp;</span>T::from(k));
-<span data-nosnippet>4948</span>        <span class="kw">let </span><span class="kw-2">mut </span>moments = <span class="macro">vec!</span>[<span class="macro">vec!</span>[T::zero(); <a href="../../num/mint/montgomery.rs.html#212-217">len</a>]; period];
+<span data-nosnippet>4948</span>        <span class="kw">let </span><span class="kw-2">mut </span>moments = <span class="macro">vec!</span>[<span class="macro">vec!</span>[T::zero(); len]; period];
 <span data-nosnippet>4949</span>        <span class="kw">for </span>s <span class="kw">in </span><span class="number">0</span>..g {
 <span data-nosnippet>4950</span>            <span class="kw">let </span>b: Vec&lt;<span class="kw">_</span>&gt; = j.data[s..].iter().step_by(g).cloned().collect();
 <span data-nosnippet>4951</span>            <span class="kw">let </span>w: Vec&lt;<span class="kw">_</span>&gt; = weights[s..].iter().step_by(g).cloned().collect();
@@ -5004,7 +5004,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4960</span>        <span class="comment">// First evaluate the rotation a^i, then the time k+i in each residue class.
 <span data-nosnippet>4961</span>        </span><span class="kw">if </span>period &gt; <span class="number">1 </span>{
 <span data-nosnippet>4962</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..len {
-<span data-nosnippet>4963</span>                <span class="kw">let </span>p: FormalPowerSeries&lt;T, C&gt; = moments.iter().map(|row| row[i].clone()).collect();
+<span data-nosnippet>4963</span>                <span class="kw">let </span>p: FormalPowerSeries&lt;T, C&gt; = moments.iter().map(|<a href="https://doc.rust-lang.org/nightly/std/primitive.i32.html">row</a>| row[i].clone()).collect();
 <span data-nosnippet>4964</span>                <span class="kw">let </span>values = <span class="kw">if </span>period &lt;= <span class="number">32 </span>{
 <span data-nosnippet>4965</span>                    <span class="self">self</span>.powers[..period]
 <span data-nosnippet>4966</span>                        .iter()
@@ -10375,7 +10375,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4686</span>    powers: Vec&lt;T&gt;,
 <span data-nosnippet>4687</span>    inverse_divisors: Vec&lt;T&gt;,
 <span data-nosnippet>4688</span>    factorial: MemorizedFactorial&lt;T::Base&gt;,
-<span data-nosnippet>4689</span>    kernels: Vec&lt;Vec&lt;T&gt;&gt;,
+<span data-nosnippet>4689</span>    kernels: Vec&lt;<a href="../../../../../data_structure/dary_affine_kernel/dary_affine_arithmetic/constant.ONE.html">Vec</a>&lt;T&gt;&gt;,
 <span data-nosnippet>4690</span>}
 <span data-nosnippet>4691</span>
 <span data-nosnippet>4692</span><span class="kw">impl</span>&lt;T, C&gt; CompositionalPowerSolver&lt;<span class="lifetime">'_</span>, T, C&gt;
@@ -10393,8 +10393,8 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4704</span>        };
 <span data-nosnippet>4705</span>        <span class="comment">// Keep J = anchor o T. Only T changes at high precision.
 <span data-nosnippet>4706</span>        </span><span class="kw">let </span>plan = Substitution::&lt;C&gt;::new(<span class="kw-2">&amp;</span>anchor.data, n - <span class="number">1</span>);
-<span data-nosnippet>4707</span>        <span class="kw">let </span>image = plan.compose(<span class="self">self</span>.f, <span class="kw-2">&amp;</span>anchor, n);
-<span data-nosnippet>4708</span>        <span class="kw">let </span>d = base - derivation.as_ref().map_or(<span class="number">0</span>, |m| m.<a href="../../data_structure/dary_affine_kernel.rs.html#48">g</a>);
+<span data-nosnippet>4707</span>        <span class="kw">let </span>image = plan.compose(<span class="self">self</span>.f, <span class="kw-2">&amp;</span>anchor, <a href="../../data_structure/dary_affine_kernel.rs.html#42">n</a>);
+<span data-nosnippet>4708</span>        <span class="kw">let </span>d = base - derivation.as_ref().map_or(<span class="number">0</span>, |m| m.g);
 <span data-nosnippet>4709</span>        <span class="kw">let </span><span class="kw-2">mut </span>change = FormalPowerSeries::&lt;T, C&gt;::zeros(n - d);
 <span data-nosnippet>4710</span>        <span class="kw">let </span><span class="kw-2">mut </span>j = anchor.clone();
 <span data-nosnippet>4711</span>        <span class="kw">let </span><span class="kw-2">mut </span>m = base;
@@ -10441,12 +10441,12 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4752</span>                j = j.translate(pos, <span class="kw-2">&amp;</span>fix, n, <span class="prelude-val">None</span>);
 <span data-nosnippet>4753</span>            }
 <span data-nosnippet>4754</span>            <span class="kw">if </span>m == base {
-<span data-nosnippet>4755</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>fix.data);
+<span data-nosnippet>4755</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span><a href="../../data_structure/dary_affine_kernel.rs.html#96">fix</a>.data);
 <span data-nosnippet>4756</span>            } <span class="kw">else </span>{
 <span data-nosnippet>4757</span>                <span class="kw">let </span><span class="kw-2">mut </span>shifted = change.prefix_ref(t - d) &lt;&lt; d;
 <span data-nosnippet>4758</span>                shifted[<span class="number">1</span>] = T::one();
-<span data-nosnippet>4759</span>                <span class="kw">let </span>next = shifted.translate(<a href="../../data_structure/dary_affine_kernel.rs.html#111">pos</a>, <span class="kw-2">&amp;</span>fix, t, <span class="prelude-val">None</span>);
-<span data-nosnippet>4760</span>                <a href="../../data_structure/dary_affine_kernel.rs.html#111">change</a>.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>next.data[d..]);
+<span data-nosnippet>4759</span>                <span class="kw">let </span>next = shifted.translate(pos, <span class="kw-2">&amp;</span>fix, t, <span class="prelude-val">None</span>);
+<span data-nosnippet>4760</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>next.data[d..]);
 <span data-nosnippet>4761</span>            }
 <span data-nosnippet>4762</span>            m = t;
 <span data-nosnippet>4763</span>        }
@@ -10671,7 +10671,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4982</span>            <span class="kw">let </span>p = FormalPowerSeries::&lt;T, C&gt;::from_vec(p);
 <span data-nosnippet>4983</span>            <span class="kw">let </span>points = p.multipoint_evaluation_arithmetic(
 <span data-nosnippet>4984</span>                T::from(k) + T::from(r),
-<span data-nosnippet>4985</span>                T::from(period),
+<span data-nosnippet>4985</span>                T::<a href="../../data_structure/dary_affine_kernel.rs.html#314">from</a>(period),
 <span data-nosnippet>4986</span>                (n - r).div_ceil(period),
 <span data-nosnippet>4987</span>            );
 <span data-nosnippet>4988</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>col[r..].iter_mut().step_by(period).zip(points) {
@@ -10714,7 +10714,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>5025</span>                h[i] += choose[<span class="number">0</span>].clone() * <span class="kw-2">&amp;</span>j[i];
 <span data-nosnippet>5026</span>                p[i % period] += weights[i].clone() * <span class="kw-2">&amp;</span>j[i];
 <span data-nosnippet>5027</span>            }
-<span data-nosnippet>5028</span>            <span class="kw">let </span>values = p.multipoint_evaluation_geometric(T::one(), a.clone(), period);
+<span data-nosnippet>5028</span>            <span class="kw">let </span>values = <a href="../../data_structure/dary_affine_kernel.rs.html#360">p</a>.multipoint_evaluation_geometric(T::one(), a.clone(), period);
 <span data-nosnippet>5029</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
 <span data-nosnippet>5030</span>                col[i] += choose[i].clone() * <span class="kw-2">&amp;</span>values[i % period];
 <span data-nosnippet>5031</span>            }
@@ -25871,7 +25871,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4342</span>    </span><span class="kw">fn </span>project(<span class="kw-2">&amp;</span><span class="self">self</span>, b: <span class="kw-2">&amp;</span>[T], deg: usize) -&gt; Vec&lt;T&gt; {
 <span data-nosnippet>4343</span>        <span class="kw">let </span>n = <span class="self">self</span>.n;
 <span data-nosnippet>4344</span>        <span class="kw">let </span><span class="kw-2">mut </span>v = <span class="macro">vec!</span>[T::zero(); n];
-<span data-nosnippet>4345</span>        v[n - deg..].clone_from_slice(<span class="kw-2">&amp;</span>b[..deg]);
+<span data-nosnippet>4345</span>        v[n - deg..].<a href="../../data_structure/dary_numeric_kernel.rs.html#15">clone_from_slice</a>(<span class="kw-2">&amp;</span>b[..deg]);
 <span data-nosnippet>4346</span>        <span class="kw">for </span>(level, (p, q)) <span class="kw">in </span><span class="self">self</span>.layers.iter().enumerate() {
 <span data-nosnippet>4347</span>            v = C::power_projection_step::&lt;<span class="bool-val">false</span>&gt;(v, p, q, <span class="number">1 </span>&lt;&lt; level);
 <span data-nosnippet>4348</span>        }
@@ -26283,17 +26283,17 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4754</span>            <span class="kw">if </span>m == base {
 <span data-nosnippet>4755</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>fix.data);
 <span data-nosnippet>4756</span>            } <span class="kw">else </span>{
-<span data-nosnippet>4757</span>                <span class="kw">let </span><span class="kw-2">mut </span>shifted = change.prefix_ref(t - d) &lt;&lt; d;
+<span data-nosnippet>4757</span>                <span class="kw">let </span><span class="kw-2">mut </span>shifted = change.prefix_ref(<a href="../../data_structure/dary_affine_kernel.rs.html#33">t</a> - <a href="../../data_structure/dary_affine_kernel.rs.html#33">d</a>) &lt;&lt; d;
 <span data-nosnippet>4758</span>                shifted[<span class="number">1</span>] = T::one();
 <span data-nosnippet>4759</span>                <span class="kw">let </span>next = shifted.translate(pos, <span class="kw-2">&amp;</span>fix, t, <span class="prelude-val">None</span>);
-<span data-nosnippet>4760</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>next.data[d..]);
+<span data-nosnippet>4760</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>next.data[<a href="../../data_structure/dary_affine_kernel.rs.html#42">d</a>..]);
 <span data-nosnippet>4761</span>            }
 <span data-nosnippet>4762</span>            m = t;
 <span data-nosnippet>4763</span>        }
 <span data-nosnippet>4764</span>        <span class="kw">let </span>unit = (<span class="kw-2">&amp;</span>j &gt;&gt; <span class="number">1</span>).pow((-T::from(n - <span class="number">1</span>)).into(), n - <span class="number">1</span>);
 <span data-nosnippet>4765</span>        <span class="kw">let </span>scale = T::memorized_inv(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial, n - <span class="number">1</span>);
 <span data-nosnippet>4766</span>        <span class="kw">let </span>weights: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n)
-<span data-nosnippet>4767</span>            .map(|i| T::from(i) * unit.coeff(n - <span class="number">1 </span>- i) * <span class="kw-2">&amp;</span>scale)
+<span data-nosnippet>4767</span>            .map(|i| T::from(<a href="../../data_structure/dary_affine_kernel.rs.html#48">i</a>) * unit.coeff(n - <span class="number">1 </span>- i) * <span class="kw-2">&amp;</span>scale)
 <span data-nosnippet>4768</span>            .collect();
 <span data-nosnippet>4769</span>        <span class="kw">let </span>(h, col) = <span class="kw">if let </span><span class="prelude-val">Some</span>(derivation) = <span class="kw-2">&amp;</span>derivation {
 <span data-nosnippet>4770</span>            <span class="self">self</span>.derivation_output(j, derivation, k, <span class="kw-2">&amp;</span>weights)
@@ -26307,7 +26307,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4778</span>    }
 <span data-nosnippet>4779</span>
 <span data-nosnippet>4780</span>    <span class="kw">fn </span>next_precision(<span class="kw-2">mut </span>t: usize, m: usize, offset: usize) -&gt; usize {
-<span data-nosnippet>4781</span>        <span class="kw">while </span>(t + offset).div_ceil(<span class="number">2</span>) &gt; m {
+<span data-nosnippet>4781</span>        <span class="kw">while </span>(t + <a href="../../data_structure/dary_affine_kernel.rs.html#29">offset</a>).div_ceil(<span class="number">2</span>) &gt; m {
 <span data-nosnippet>4782</span>            t = (t + offset).div_ceil(<span class="number">2</span>);
 <span data-nosnippet>4783</span>        }
 <span data-nosnippet>4784</span>        t
@@ -26359,7 +26359,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4830</span>                        NormalForm::Rotation(<span class="prelude-val">Some</span>((r, tail))),
 <span data-nosnippet>4831</span>                    );
 <span data-nosnippet>4832</span>                }
-<span data-nosnippet>4833</span>                j = j.translate(m, <span class="kw-2">&amp;</span><a href="../../data_structure/dary_affine_kernel.rs.html#127">error</a>, r, <span class="prelude-val">None</span>);
+<span data-nosnippet>4833</span>                j = j.translate(m, <span class="kw-2">&amp;</span>error, r, <span class="prelude-val">None</span>);
 <span data-nosnippet>4834</span>                <span class="kw">break </span>r - <span class="number">1</span>;
 <span data-nosnippet>4835</span>            }
 <span data-nosnippet>4836</span>            j = j.translate(m, <span class="kw-2">&amp;</span>error, t, <span class="prelude-val">None</span>);
@@ -26556,10 +26556,10 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>5027</span>            }
 <span data-nosnippet>5028</span>            <span class="kw">let </span>values = p.multipoint_evaluation_geometric(T::one(), a.clone(), period);
 <span data-nosnippet>5029</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
-<span data-nosnippet>5030</span>                col[i] += choose[i].clone() * <span class="kw-2">&amp;</span>values[i % period];
+<span data-nosnippet>5030</span>                <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">col</a>[i] += choose[i].clone() * <span class="kw-2">&amp;</span><a href="../../data_structure/dary_affine_kernel.rs.html#298">values</a>[i % period];
 <span data-nosnippet>5031</span>            }
 <span data-nosnippet>5032</span>        }
-<span data-nosnippet>5033</span>        (h, col)
+<span data-nosnippet>5033</span>        (h, <a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">col</a>)
 <span data-nosnippet>5034</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[38,38],&#34;../../../src/competitive/math/formal_power_series/polynomial_gcd.rs.html#51&#34;,&#34;line 51&#34;],[[405,405],&#34;../../../src/competitive/math/formal_power_series/polynomial_gcd.rs.html#418&#34;,&#34;line 418&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/polynomial_gcd.rs (<a href="../../../src/competitive/math/formal_power_series/polynomial_gcd.rs.html#51">line 51</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>13</span>    <span class="kw">pub fn </span>berlekamp_massey(input: <span class="kw-2">&amp;</span>[T]) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>14</span>        <span class="kw">if </span>input.last().is_none_or(|value| value.is_zero())
 <span data-nosnippet>15</span>            &amp;&amp; input.iter().all(|value| value.is_zero())
@@ -31838,7 +31838,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4689</span>    kernels: Vec&lt;Vec&lt;T&gt;&gt;,
 <span data-nosnippet>4690</span>}
 <span data-nosnippet>4691</span>
-<span data-nosnippet>4692</span><span class="kw">impl</span>&lt;<a href="../../data_structure/dary_affine_kernel.rs.html#33">T</a>, C&gt; CompositionalPowerSolver&lt;<span class="lifetime">'_</span>, T, C&gt;
+<span data-nosnippet>4692</span><span class="kw">impl</span>&lt;T, C&gt; CompositionalPowerSolver&lt;<span class="lifetime">'_</span>, T, C&gt;
 <span data-nosnippet>4693</span><span class="kw">where
 <span data-nosnippet>4694</span>    </span>T: FormalPowerSeriesCoefficient,
 <span data-nosnippet>4695</span>    C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
@@ -31904,7 +31904,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4755</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>fix.data);
 <span data-nosnippet>4756</span>            } <span class="kw">else </span>{
 <span data-nosnippet>4757</span>                <span class="kw">let </span><span class="kw-2">mut </span>shifted = change.prefix_ref(t - d) &lt;&lt; d;
-<span data-nosnippet>4758</span>                shifted[<span class="number">1</span>] = <a href="../../data_structure/dary_affine_kernel.rs.html#29">T::one</a>();
+<span data-nosnippet>4758</span>                shifted[<span class="number">1</span>] = T::one();
 <span data-nosnippet>4759</span>                <span class="kw">let </span>next = shifted.translate(pos, <span class="kw-2">&amp;</span>fix, t, <span class="prelude-val">None</span>);
 <span data-nosnippet>4760</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>next.data[d..]);
 <span data-nosnippet>4761</span>            }
@@ -37077,7 +37077,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4756</span>            } <span class="kw">else </span>{
 <span data-nosnippet>4757</span>                <span class="kw">let </span><span class="kw-2">mut </span>shifted = change.prefix_ref(t - d) &lt;&lt; d;
 <span data-nosnippet>4758</span>                shifted[<span class="number">1</span>] = T::one();
-<span data-nosnippet>4759</span>                <span class="kw">let </span>next = shifted.translate(pos, <span class="kw-2">&amp;</span>fix, t, <span class="prelude-val">None</span>);
+<span data-nosnippet>4759</span>                <span class="kw">let </span><a href="../../data_structure/trie.rs.html#1-447">next</a> = shifted.translate(pos, <span class="kw-2">&amp;</span>fix, t, <span class="prelude-val">None</span>);
 <span data-nosnippet>4760</span>                change.data[..t - d].clone_from_slice(<span class="kw-2">&amp;</span>next.data[d..]);
 <span data-nosnippet>4761</span>            }
 <span data-nosnippet>4762</span>            m = t;
@@ -37128,11 +37128,11 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4807</span>            <span class="kw">let </span>t = <span class="self">Self</span>::next_precision(n, m, <span class="number">1</span>);
 <span data-nosnippet>4808</span>            <span class="kw">let </span><span class="kw-2">mut </span>rhs = j.clone();
 <span data-nosnippet>4809</span>            rhs.scale_variable(a);
-<span data-nosnippet>4810</span>            <span class="kw">let </span><span class="kw-2">mut </span>error = <span class="self">Self</span>::residual(<span class="self">self</span>.f.compose(<span class="kw-2">&amp;</span>j, t), <a href="../../num/mint/montgomery.rs.html#212-217">rhs</a>, m, t);
+<span data-nosnippet>4810</span>            <span class="kw">let </span><span class="kw-2">mut </span>error = <span class="self">Self</span>::residual(<span class="self">self</span>.f.compose(<span class="kw-2">&amp;</span>j, t), rhs, m, t);
 <span data-nosnippet>4811</span>            <span class="kw">let </span><span class="kw-2">mut </span>resonance = <span class="prelude-val">None</span>;
 <span data-nosnippet>4812</span>            <span class="kw">for </span>(i, x) <span class="kw">in </span>error.iter_mut().enumerate() {
 <span data-nosnippet>4813</span>                <span class="kw">if </span><span class="self">self</span>.powers[i + m - <span class="number">1</span>] == T::one() &amp;&amp; !x.is_zero() {
-<span data-nosnippet>4814</span>                    resonance = <a class="prelude-val" href="../../data_structure/dary_affine_kernel.rs.html#62">Some</a>(i + m);
+<span data-nosnippet>4814</span>                    resonance = <span class="prelude-val">Some</span>(i + m);
 <span data-nosnippet>4815</span>                    <span class="kw">break</span>;
 <span data-nosnippet>4816</span>                }
 <span data-nosnippet>4817</span>                <span class="kw-2">*</span>x <span class="kw-2">*</span>= <span class="kw-2">&amp;</span><span class="self">self</span>.inverse_divisors[i + m - <span class="number">1</span>];
@@ -51574,7 +51574,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4772</span>            <span class="self">self</span>.rotation_output(j, tail, k, <span class="kw-2">&amp;</span>weights)
 <span data-nosnippet>4773</span>        };
 <span data-nosnippet>4774</span>        <span class="kw">let </span>row = h
-<span data-nosnippet>4775</span>            .translate(<a href="../../data_structure/dary_affine_kernel.rs.html#42">d</a>, <span class="kw-2">&amp;</span>change, n, <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial))
+<span data-nosnippet>4775</span>            .translate(d, <span class="kw-2">&amp;</span>change, n, <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial))
 <span data-nosnippet>4776</span>            .undo_substitution(<span class="kw-2">&amp;</span>anchor, n, <span class="kw-2">&amp;</span>plan);
 <span data-nosnippet>4777</span>        (row, col)
 <span data-nosnippet>4778</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.prefix" class="method"><a class="src rightside" href="../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#181-184">Source</a><h4 class="code-header">pub fn <a href="#method.prefix" class="fn">prefix</a>(self, deg: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; Self</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-13"><a href="#scraped-examples-13">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#219&#34;,&#34;line 219&#34;],[[17,17],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#230&#34;,&#34;line 230&#34;],[[19,19],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#232&#34;,&#34;line 232&#34;],[[675,675],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#888&#34;,&#34;line 888&#34;],[[899,899],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1112&#34;,&#34;line 1112&#34;],[[1113,1113],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1326&#34;,&#34;line 1326&#34;],[[1116,1116],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1329&#34;,&#34;line 1329&#34;],[[1117,1117],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1330&#34;,&#34;line 1330&#34;],[[1339,1339],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1552&#34;,&#34;line 1552&#34;],[[1394,1394],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1607&#34;,&#34;line 1607&#34;],[[1453,1453],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1666&#34;,&#34;line 1666&#34;],[[1583,1583],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1796&#34;,&#34;line 1796&#34;],[[1723,1723],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1936&#34;,&#34;line 1936&#34;],[[1781,1781],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#1994&#34;,&#34;line 1994&#34;],[[1908,1908],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#2121&#34;,&#34;line 2121&#34;],[[2035,2035],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#2248&#34;,&#34;line 2248&#34;],[[2298,2298],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#2511&#34;,&#34;line 2511&#34;],[[2542,2542],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#2755&#34;,&#34;line 2755&#34;],[[2543,2543],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#2756&#34;,&#34;line 2756&#34;],[[2543,2543],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#2756&#34;,&#34;line 2756&#34;],[[2559,2559],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#2772&#34;,&#34;line 2772&#34;],[[2983,2983],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#3196&#34;,&#34;line 3196&#34;],[[2990,2990],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#3203&#34;,&#34;line 3203&#34;],[[3062,3062],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#3275&#34;,&#34;line 3275&#34;],[[3218,3218],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#3431&#34;,&#34;line 3431&#34;],[[3262,3262],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#3475&#34;,&#34;line 3475&#34;],[[3466,3466],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#3679&#34;,&#34;line 3679&#34;],[[3477,3477],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#3690&#34;,&#34;line 3690&#34;],[[3535,3535],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#3748&#34;,&#34;line 3748&#34;],[[3543,3543],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#3756&#34;,&#34;line 3756&#34;],[[4244,4244],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4457&#34;,&#34;line 4457&#34;],[[4244,4244],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4457&#34;,&#34;line 4457&#34;],[[4581,4581],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4794&#34;,&#34;line 4794&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/formal_power_series_impls.rs (<a href="../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#219">line 219</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>213</span>    <span class="kw">fn </span>binary_pow(<span class="kw-2">&amp;</span><span class="self">self</span>, rhs: usize, deg: usize) -&gt; <span class="self">Self
@@ -56139,7 +56139,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4772</span>            <span class="self">self</span>.rotation_output(j, tail, k, <span class="kw-2">&amp;</span>weights)
 <span data-nosnippet>4773</span>        };
 <span data-nosnippet>4774</span>        <span class="kw">let </span>row = h
-<span data-nosnippet>4775</span>            .translate(<a href="../../data_structure/dary_affine_kernel.rs.html#42">d</a>, <span class="kw-2">&amp;</span>change, n, <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial))
+<span data-nosnippet>4775</span>            .translate(d, <span class="kw-2">&amp;</span>change, n, <span class="prelude-val">Some</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial))
 <span data-nosnippet>4776</span>            .undo_substitution(<span class="kw-2">&amp;</span>anchor, n, <span class="kw-2">&amp;</span>plan);
 <span data-nosnippet>4777</span>        (row, col)
 <span data-nosnippet>4778</span>    }
@@ -56153,11 +56153,11 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4786</span>
 <span data-nosnippet>4787</span>    <span class="kw">fn </span>residual(
 <span data-nosnippet>4788</span>        lhs: FormalPowerSeries&lt;T, C&gt;,
-<span data-nosnippet>4789</span>        <a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">rhs</a>: FormalPowerSeries&lt;T, C&gt;,
+<span data-nosnippet>4789</span>        rhs: FormalPowerSeries&lt;T, C&gt;,
 <span data-nosnippet>4790</span>        m: usize,
-<span data-nosnippet>4791</span>        t: usize,
+<span data-nosnippet>4791</span>        <a href="../../data_structure/dary_affine_kernel.rs.html#48">t</a>: usize,
 <span data-nosnippet>4792</span>    ) -&gt; FormalPowerSeries&lt;T, C&gt; {
-<span data-nosnippet>4793</span>        <span class="kw">let </span>diff: FormalPowerSeries&lt;T, C&gt; = (m..t).map(|i| <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">lhs</a>[i].clone() - rhs.coeff(i)).collect();
+<span data-nosnippet>4793</span>        <span class="kw">let </span>diff: FormalPowerSeries&lt;T, C&gt; = (m..t).map(|i| lhs[i].clone() - rhs.coeff(i)).collect();
 <span data-nosnippet>4794</span>        diff.quotient_prefix(<span class="kw-2">&amp;</span>rhs.<span class="highlight">prefix</span>(t - m + <span class="number">1</span>).diff(), t - m)
 <span data-nosnippet>4795</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[21,21],&#34;../../../src/competitive/math/formal_power_series/polynomial_gcd.rs.html#34&#34;,&#34;line 34&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/polynomial_gcd.rs (<a href="../../../src/competitive/math/formal_power_series/polynomial_gcd.rs.html#34">line 34</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>13</span>    <span class="kw">pub fn </span>berlekamp_massey(input: <span class="kw-2">&amp;</span>[T]) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>14</span>        <span class="kw">if </span>input.last().is_none_or(|value| value.is_zero())

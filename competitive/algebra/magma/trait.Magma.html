@@ -96,203 +96,257 @@
 <span data-nosnippet>100</span>        <span class="highlight">&lt;<span class="self">Self</span>::Multiplicative <span class="kw">as </span>Magma&gt;::operate_assign</span>(x, y);
 <span data-nosnippet>101</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/tree/top_tree.rs.html#108&#34;,&#34;line 108&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/top_tree.rs (<a href="../../../src/competitive/tree/top_tree.rs.html#108">line 108</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>107</span>    <span class="kw">fn </span>compose(target: <span class="kw-2">&amp;mut </span>A::Action, action: <span class="kw-2">&amp;</span>A::Action) {
 <span data-nosnippet>108</span>        <span class="highlight focus">&lt;A::ActionMonoid <span class="kw">as </span>Magma&gt;::operate_assign</span>(target, action);
-<span data-nosnippet>109</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[4,7],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1505-1508&#34;,&#34;lines 1505-1508&#34;],[[44,44],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1545&#34;,&#34;line 1545&#34;],[[59,59],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1560&#34;,&#34;line 1560&#34;],[[186,186],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1687&#34;,&#34;line 1687&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/wavelet_matrix.rs (<a href="../../../src/competitive/data_structure/wavelet_matrix.rs.html#1505-1508">lines 1505-1508</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1501</span>    <span class="kw">pub fn </span>fold_lessthan(<span class="kw-2">&amp;</span><span class="self">self</span>, value: T, range: Range&lt;usize&gt;) -&gt; M::T {
-<span data-nosnippet>1502</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = M::unit();
-<span data-nosnippet>1503</span>        <span class="self">self</span>.wavelet_matrix
-<span data-nosnippet>1504</span>            .query_less_than(value, range, |d, range| {
-<span data-nosnippet>1505</span>                <span class="highlight focus">M::operate_assign</span>(
-<span data-nosnippet>1506</span>                    <span class="kw-2">&amp;mut </span>result,
-<span data-nosnippet>1507</span>                    <span class="kw-2">&amp;</span><span class="self">self</span>.bits[<span class="self">self</span>.wavelet_matrix.level(d)].fold_abelian(range.start, range.end),
-<span data-nosnippet>1508</span>                );
-<span data-nosnippet>1509</span>            });
-<span data-nosnippet>1510</span>        result
-<span data-nosnippet>1511</span>    }
-<span data-nosnippet>1512</span>
-<span data-nosnippet>1513</span>    <span class="kw">pub fn </span>fold_range(<span class="kw-2">&amp;</span><span class="self">self</span>, values: Range&lt;T&gt;, range: Range&lt;usize&gt;) -&gt; M::T {
-<span data-nosnippet>1514</span>        <span class="kw">let </span>lower = <span class="self">self
-<span data-nosnippet>1515</span>            </span>.wavelet_matrix
-<span data-nosnippet>1516</span>            .compress
-<span data-nosnippet>1517</span>            .index_lower_bound(<span class="kw-2">&amp;</span>values.start);
-<span data-nosnippet>1518</span>        <span class="kw">let </span>upper = <span class="self">self</span>.wavelet_matrix.compress.index_lower_bound(<span class="kw-2">&amp;</span>values.end);
-<span data-nosnippet>1519</span>        <span class="kw">if </span>lower &gt;= upper {
-<span data-nosnippet>1520</span>            <span class="kw">return </span>M::unit();
-<span data-nosnippet>1521</span>        }
-<span data-nosnippet>1522</span>        <span class="kw">let </span><span class="kw-2">mut </span>range = range;
-<span data-nosnippet>1523</span>        <span class="kw">for </span>d <span class="kw">in </span>(<span class="number">0</span>..<span class="self">self</span>.wavelet_matrix.bit_length).rev() {
-<span data-nosnippet>1524</span>            <span class="kw">let </span>level = <span class="self">self</span>.wavelet_matrix.level(d);
-<span data-nosnippet>1525</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.start);
-<span data-nosnippet>1526</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.end);
-<span data-nosnippet>1527</span>            <span class="kw">let </span>start0 = range.start - start1;
-<span data-nosnippet>1528</span>            <span class="kw">let </span>end0 = range.end - end1;
-<span data-nosnippet>1529</span>            <span class="kw">if </span>((lower &gt;&gt; d) &amp; <span class="number">1</span>) == ((upper &gt;&gt; d) &amp; <span class="number">1</span>) {
-<span data-nosnippet>1530</span>                <span class="kw">if </span>((lower &gt;&gt; d) &amp; <span class="number">1</span>) == <span class="number">0 </span>{
-<span data-nosnippet>1531</span>                    range = start0..end0;
-<span data-nosnippet>1532</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1533</span>                    range = <span class="self">self</span>.wavelet_matrix.zeros[level] + start1
-<span data-nosnippet>1534</span>                        ..<span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
-<span data-nosnippet>1535</span>                }
-<span data-nosnippet>1536</span>                <span class="kw">continue</span>;
-<span data-nosnippet>1537</span>            }
-<span data-nosnippet>1538</span>            <span class="kw">let </span>zero_range = start0..end0;
-<span data-nosnippet>1539</span>            <span class="kw">let </span>one_range =
-<span data-nosnippet>1540</span>                <span class="self">self</span>.wavelet_matrix.zeros[level] + start1..<span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
-<span data-nosnippet>1541</span>            <span class="kw">let </span>lower_sum = <span class="self">self</span>.fold_lessthan_index(lower, zero_range.clone(), d);
-<span data-nosnippet>1542</span>            <span class="kw">let </span>upper_sum = <span class="self">self</span>.fold_lessthan_index(upper, one_range, d);
-<span data-nosnippet>1543</span>            <span class="kw">let </span>zero_sum = <span class="self">self</span>.bits[level].fold_abelian(zero_range.start, zero_range.end);
-<span data-nosnippet>1544</span>            <span class="kw">let </span><span class="kw-2">mut </span>result = M::rinv_operate(<span class="kw-2">&amp;</span>zero_sum, <span class="kw-2">&amp;</span>lower_sum);
-<span data-nosnippet>1545</span>            <span class="highlight">M::operate_assign</span>(<span class="kw-2">&amp;mut </span>result, <span class="kw-2">&amp;</span>upper_sum);
-<span data-nosnippet>1546</span>            <span class="kw">return </span>result;
-<span data-nosnippet>1547</span>        }
-<span data-nosnippet>1548</span>        M::unit()
-<span data-nosnippet>1549</span>    }
-<span data-nosnippet>1550</span>
-<span data-nosnippet>1551</span>    <span class="kw">fn </span>fold_lessthan_index(<span class="kw-2">&amp;</span><span class="self">self</span>, idx: usize, <span class="kw-2">mut </span>range: Range&lt;usize&gt;, bits: usize) -&gt; M::T {
-<span data-nosnippet>1552</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = M::unit();
-<span data-nosnippet>1553</span>        <span class="kw">for </span>d <span class="kw">in </span>(idx.trailing_zeros() <span class="kw">as </span>usize..bits).rev() {
-<span data-nosnippet>1554</span>            <span class="kw">let </span>level = <span class="self">self</span>.wavelet_matrix.level(d);
-<span data-nosnippet>1555</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.start);
-<span data-nosnippet>1556</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.end);
-<span data-nosnippet>1557</span>            <span class="kw">let </span>start0 = range.start - start1;
-<span data-nosnippet>1558</span>            <span class="kw">let </span>end0 = range.end - end1;
-<span data-nosnippet>1559</span>            <span class="kw">if </span>((idx &gt;&gt; d) &amp; <span class="number">1</span>) != <span class="number">0 </span>{
-<span data-nosnippet>1560</span>                <span class="highlight">M::operate_assign</span>(<span class="kw-2">&amp;mut </span>result, <span class="kw-2">&amp;</span><span class="self">self</span>.bits[level].fold_abelian(start0, end0));
-<span data-nosnippet>1561</span>                range.start = <span class="self">self</span>.wavelet_matrix.zeros[level] + start1;
-<span data-nosnippet>1562</span>                range.end = <span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
-<span data-nosnippet>1563</span>            } <span class="kw">else </span>{
-<span data-nosnippet>1564</span>                range.start = start0;
-<span data-nosnippet>1565</span>                range.end = end0;
-<span data-nosnippet>1566</span>            }
-<span data-nosnippet>1567</span>        }
-<span data-nosnippet>1568</span>        result
-<span data-nosnippet>1569</span>    }
-<span data-nosnippet>1570</span>}
+<span data-nosnippet>109</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[4,7],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1564-1567&#34;,&#34;lines 1564-1567&#34;],[[44,44],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1604&#34;,&#34;line 1604&#34;],[[59,59],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1619&#34;,&#34;line 1619&#34;],[[177,177],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1737&#34;,&#34;line 1737&#34;],[[204,204],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1764&#34;,&#34;line 1764&#34;],[[240,240],&#34;../../../src/competitive/data_structure/wavelet_matrix.rs.html#1800&#34;,&#34;line 1800&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/wavelet_matrix.rs (<a href="../../../src/competitive/data_structure/wavelet_matrix.rs.html#1564-1567">lines 1564-1567</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1560</span>    <span class="kw">pub fn </span>fold_lessthan(<span class="kw-2">&amp;</span><span class="self">self</span>, value: T, range: Range&lt;usize&gt;) -&gt; M::T {
+<span data-nosnippet>1561</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = M::unit();
+<span data-nosnippet>1562</span>        <span class="self">self</span>.wavelet_matrix
+<span data-nosnippet>1563</span>            .query_less_than(value, range, |d, range| {
+<span data-nosnippet>1564</span>                <span class="highlight focus">M::operate_assign</span>(
+<span data-nosnippet>1565</span>                    <span class="kw-2">&amp;mut </span>result,
+<span data-nosnippet>1566</span>                    <span class="kw-2">&amp;</span><span class="self">self</span>.bits[<span class="self">self</span>.wavelet_matrix.level(d)].fold_abelian(range.start, range.end),
+<span data-nosnippet>1567</span>                );
+<span data-nosnippet>1568</span>            });
+<span data-nosnippet>1569</span>        result
+<span data-nosnippet>1570</span>    }
 <span data-nosnippet>1571</span>
-<span data-nosnippet>1572</span><span class="attr">#[derive(Debug, Clone)]
-<span data-nosnippet>1573</span></span><span class="kw">pub struct </span>WaveletMatrixFold&lt;<span class="lifetime">'a</span>, T, M&gt;
-<span data-nosnippet>1574</span><span class="kw">where
-<span data-nosnippet>1575</span>    </span>T: Ord + Clone,
-<span data-nosnippet>1576</span>    M: AbelianGroup,
-<span data-nosnippet>1577</span>{
-<span data-nosnippet>1578</span>    wavelet_matrix: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>WaveletMatrix&lt;T&gt;,
-<span data-nosnippet>1579</span>    prefix: Vec&lt;M::T&gt;,
-<span data-nosnippet>1580</span>    offsets: Vec&lt;usize&gt;,
-<span data-nosnippet>1581</span>}
-<span data-nosnippet>1582</span>
-<span data-nosnippet>1583</span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, T, M&gt; WaveletMatrixFold&lt;<span class="lifetime">'a</span>, T, M&gt;
-<span data-nosnippet>1584</span><span class="kw">where
-<span data-nosnippet>1585</span>    </span>T: Ord + Clone,
-<span data-nosnippet>1586</span>    M: AbelianGroup,
-<span data-nosnippet>1587</span>{
-<span data-nosnippet>1588</span>    <span class="kw">pub fn </span>fold_lessthan(<span class="kw-2">&amp;</span><span class="self">self</span>, val: T, range: Range&lt;usize&gt;) -&gt; M::T {
-<span data-nosnippet>1589</span>        <span class="self">self</span>.fold_lessthan_with_count(val, range).<span class="number">1
-<span data-nosnippet>1590</span>    </span>}
-<span data-nosnippet>1591</span>
-<span data-nosnippet>1592</span>    <span class="kw">pub fn </span>fold_lessthan_with_count(<span class="kw-2">&amp;</span><span class="self">self</span>, val: T, range: Range&lt;usize&gt;) -&gt; (usize, M::T) {
-<span data-nosnippet>1593</span>        <span class="macro">debug_assert!</span>(range.end &lt;= <span class="self">self</span>.wavelet_matrix.len);
-<span data-nosnippet>1594</span>        <span class="kw">let </span>[result] = <span class="self">self</span>.fold_lessthan_indices_with_count(
-<span data-nosnippet>1595</span>            [<span class="self">self</span>.wavelet_matrix.compress.index_lower_bound(<span class="kw-2">&amp;</span>val)],
-<span data-nosnippet>1596</span>            [range],
-<span data-nosnippet>1597</span>            <span class="self">self</span>.wavelet_matrix.bit_length,
-<span data-nosnippet>1598</span>        );
-<span data-nosnippet>1599</span>        result
-<span data-nosnippet>1600</span>    }
-<span data-nosnippet>1601</span>
-<span data-nosnippet>1602</span>    <span class="kw">pub fn </span>fold_range(<span class="kw-2">&amp;</span><span class="self">self</span>, valrange: Range&lt;T&gt;, range: Range&lt;usize&gt;) -&gt; M::T {
-<span data-nosnippet>1603</span>        <span class="self">self</span>.fold_range_with_count(valrange, range).<span class="number">1
-<span data-nosnippet>1604</span>    </span>}
-<span data-nosnippet>1605</span>
-<span data-nosnippet>1606</span>    <span class="kw">pub fn </span>fold_range_with_count(
-<span data-nosnippet>1607</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
-<span data-nosnippet>1608</span>        valrange: Range&lt;T&gt;,
-<span data-nosnippet>1609</span>        <span class="kw-2">mut </span>range: Range&lt;usize&gt;,
-<span data-nosnippet>1610</span>    ) -&gt; (usize, M::T) {
-<span data-nosnippet>1611</span>        <span class="macro">debug_assert!</span>(range.end &lt;= <span class="self">self</span>.wavelet_matrix.len);
-<span data-nosnippet>1612</span>        <span class="kw">let </span>lower = <span class="self">self
-<span data-nosnippet>1613</span>            </span>.wavelet_matrix
-<span data-nosnippet>1614</span>            .compress
-<span data-nosnippet>1615</span>            .index_lower_bound(<span class="kw-2">&amp;</span>valrange.start);
-<span data-nosnippet>1616</span>        <span class="kw">let </span>upper = <span class="self">self
-<span data-nosnippet>1617</span>            </span>.wavelet_matrix
-<span data-nosnippet>1618</span>            .compress
-<span data-nosnippet>1619</span>            .index_lower_bound(<span class="kw-2">&amp;</span>valrange.end);
-<span data-nosnippet>1620</span>        <span class="kw">if </span>lower &gt;= upper {
-<span data-nosnippet>1621</span>            <span class="kw">return </span>(<span class="number">0</span>, M::unit());
-<span data-nosnippet>1622</span>        }
-<span data-nosnippet>1623</span>        <span class="kw">for </span>d <span class="kw">in </span>(<span class="number">0</span>..<span class="self">self</span>.wavelet_matrix.bit_length).rev() {
-<span data-nosnippet>1624</span>            <span class="kw">let </span>level = <span class="self">self</span>.wavelet_matrix.level(d);
-<span data-nosnippet>1625</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[<a href="../graph/mod.rs.html#1-270">level</a>].rank1(range.start);
-<span data-nosnippet>1626</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.end);
-<span data-nosnippet>1627</span>            <span class="kw">let </span>start0 = range.start - start1;
-<span data-nosnippet>1628</span>            <span class="kw">let </span>end0 = range.end - end1;
-<span data-nosnippet>1629</span>            <span class="kw">if </span>((lower &gt;&gt; d) &amp; <span class="number">1</span>) == ((upper &gt;&gt; d) &amp; <span class="number">1</span>) {
-<span data-nosnippet>1630</span>                <span class="kw">if </span>((lower &gt;&gt; d) &amp; <span class="number">1</span>) == <span class="number">0 </span>{
-<span data-nosnippet>1631</span>                    range = start0..end0;
-<span data-nosnippet>1632</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1633</span>                    range = <span class="self">self</span>.wavelet_matrix.zeros[level] + start1
-<span data-nosnippet>1634</span>                        ..<span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
-<span data-nosnippet>1635</span>                }
-<span data-nosnippet>1636</span>                <span class="kw">continue</span>;
-<span data-nosnippet>1637</span>            }
-<span data-nosnippet>1638</span>            <span class="kw">let </span>zero_range = start0..end0;
-<span data-nosnippet>1639</span>            <span class="kw">let </span>one_range =
-<span data-nosnippet>1640</span>                <span class="self">self</span>.wavelet_matrix.zeros[level] + start1..<span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
-<span data-nosnippet>1641</span>            <span class="kw">let </span>[(lower_count, lower_sum), (upper_count, upper_sum)] = <span class="self">self
-<span data-nosnippet>1642</span>                </span>.fold_lessthan_indices_with_count(
-<span data-nosnippet>1643</span>                    [lower, upper],
-<span data-nosnippet>1644</span>                    [zero_range.clone(), one_range],
-<span data-nosnippet>1645</span>                    d,
-<span data-nosnippet>1646</span>                );
-<span data-nosnippet>1647</span>            <span class="kw">let </span>zero_sum = <span class="self">self</span>.range_sum(level, zero_range.clone());
-<span data-nosnippet>1648</span>            <span class="kw">return </span>(
-<span data-nosnippet>1649</span>                zero_range.len() - lower_count + upper_count,
-<span data-nosnippet>1650</span>                M::operate(<span class="kw-2">&amp;</span>M::rinv_operate(<span class="kw-2">&amp;</span>zero_sum, <span class="kw-2">&amp;</span>lower_sum), <span class="kw-2">&amp;</span>upper_sum),
-<span data-nosnippet>1651</span>            );
-<span data-nosnippet>1652</span>        }
-<span data-nosnippet>1653</span>        (<span class="number">0</span>, M::unit())
-<span data-nosnippet>1654</span>    }
-<span data-nosnippet>1655</span>
-<span data-nosnippet>1656</span>    <span class="attr">#[inline]
-<span data-nosnippet>1657</span>    </span><span class="kw">fn </span>range_sum(<span class="kw-2">&amp;</span><span class="self">self</span>, level: usize, range: Range&lt;usize&gt;) -&gt; M::T {
-<span data-nosnippet>1658</span>        <span class="kw">let </span>offset = <span class="self">self</span>.offsets[level];
-<span data-nosnippet>1659</span>        M::rinv_operate(
-<span data-nosnippet>1660</span>            <span class="kw-2">&amp;</span><span class="self">self</span>.prefix[offset + range.end],
-<span data-nosnippet>1661</span>            <span class="kw-2">&amp;</span><span class="self">self</span>.prefix[offset + range.start],
-<span data-nosnippet>1662</span>        )
-<span data-nosnippet>1663</span>    }
+<span data-nosnippet>1572</span>    <span class="kw">pub fn </span>fold_range(<span class="kw-2">&amp;</span><span class="self">self</span>, values: Range&lt;T&gt;, range: Range&lt;usize&gt;) -&gt; M::T {
+<span data-nosnippet>1573</span>        <span class="kw">let </span>lower = <span class="self">self
+<span data-nosnippet>1574</span>            </span>.wavelet_matrix
+<span data-nosnippet>1575</span>            .compress
+<span data-nosnippet>1576</span>            .index_lower_bound(<span class="kw-2">&amp;</span>values.start);
+<span data-nosnippet>1577</span>        <span class="kw">let </span>upper = <span class="self">self</span>.wavelet_matrix.compress.index_lower_bound(<span class="kw-2">&amp;</span>values.end);
+<span data-nosnippet>1578</span>        <span class="kw">if </span>lower &gt;= upper {
+<span data-nosnippet>1579</span>            <span class="kw">return </span>M::unit();
+<span data-nosnippet>1580</span>        }
+<span data-nosnippet>1581</span>        <span class="kw">let </span><span class="kw-2">mut </span>range = range;
+<span data-nosnippet>1582</span>        <span class="kw">for </span>d <span class="kw">in </span>(<span class="number">0</span>..<span class="self">self</span>.wavelet_matrix.bit_length).rev() {
+<span data-nosnippet>1583</span>            <span class="kw">let </span>level = <span class="self">self</span>.wavelet_matrix.level(d);
+<span data-nosnippet>1584</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.start);
+<span data-nosnippet>1585</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.end);
+<span data-nosnippet>1586</span>            <span class="kw">let </span>start0 = range.start - start1;
+<span data-nosnippet>1587</span>            <span class="kw">let </span>end0 = range.end - end1;
+<span data-nosnippet>1588</span>            <span class="kw">if </span>((lower &gt;&gt; d) &amp; <span class="number">1</span>) == ((upper &gt;&gt; d) &amp; <span class="number">1</span>) {
+<span data-nosnippet>1589</span>                <span class="kw">if </span>((lower &gt;&gt; d) &amp; <span class="number">1</span>) == <span class="number">0 </span>{
+<span data-nosnippet>1590</span>                    range = start0..end0;
+<span data-nosnippet>1591</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1592</span>                    range = <span class="self">self</span>.wavelet_matrix.zeros[level] + start1
+<span data-nosnippet>1593</span>                        ..<span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
+<span data-nosnippet>1594</span>                }
+<span data-nosnippet>1595</span>                <span class="kw">continue</span>;
+<span data-nosnippet>1596</span>            }
+<span data-nosnippet>1597</span>            <span class="kw">let </span>zero_range = start0..end0;
+<span data-nosnippet>1598</span>            <span class="kw">let </span>one_range =
+<span data-nosnippet>1599</span>                <span class="self">self</span>.wavelet_matrix.zeros[level] + start1..<span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
+<span data-nosnippet>1600</span>            <span class="kw">let </span>lower_sum = <span class="self">self</span>.fold_lessthan_index(lower, zero_range.clone(), d);
+<span data-nosnippet>1601</span>            <span class="kw">let </span>upper_sum = <span class="self">self</span>.fold_lessthan_index(upper, one_range, d);
+<span data-nosnippet>1602</span>            <span class="kw">let </span>zero_sum = <span class="self">self</span>.bits[level].fold_abelian(zero_range.start, zero_range.end);
+<span data-nosnippet>1603</span>            <span class="kw">let </span><span class="kw-2">mut </span>result = M::rinv_operate(<span class="kw-2">&amp;</span>zero_sum, <span class="kw-2">&amp;</span>lower_sum);
+<span data-nosnippet>1604</span>            <span class="highlight">M::operate_assign</span>(<span class="kw-2">&amp;mut </span>result, <span class="kw-2">&amp;</span>upper_sum);
+<span data-nosnippet>1605</span>            <span class="kw">return </span>result;
+<span data-nosnippet>1606</span>        }
+<span data-nosnippet>1607</span>        M::unit()
+<span data-nosnippet>1608</span>    }
+<span data-nosnippet>1609</span>
+<span data-nosnippet>1610</span>    <span class="kw">fn </span>fold_lessthan_index(<span class="kw-2">&amp;</span><span class="self">self</span>, idx: usize, <span class="kw-2">mut </span>range: Range&lt;usize&gt;, bits: usize) -&gt; M::T {
+<span data-nosnippet>1611</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = M::unit();
+<span data-nosnippet>1612</span>        <span class="kw">for </span>d <span class="kw">in </span>(idx.trailing_zeros() <span class="kw">as </span>usize..bits).rev() {
+<span data-nosnippet>1613</span>            <span class="kw">let </span>level = <span class="self">self</span>.wavelet_matrix.level(d);
+<span data-nosnippet>1614</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.start);
+<span data-nosnippet>1615</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.end);
+<span data-nosnippet>1616</span>            <span class="kw">let </span>start0 = range.start - start1;
+<span data-nosnippet>1617</span>            <span class="kw">let </span>end0 = range.end - end1;
+<span data-nosnippet>1618</span>            <span class="kw">if </span>((idx &gt;&gt; d) &amp; <span class="number">1</span>) != <span class="number">0 </span>{
+<span data-nosnippet>1619</span>                <span class="highlight">M::operate_assign</span>(<span class="kw-2">&amp;mut </span>result, <span class="kw-2">&amp;</span><span class="self">self</span>.bits[level].fold_abelian(start0, end0));
+<span data-nosnippet>1620</span>                range.start = <span class="self">self</span>.wavelet_matrix.zeros[level] + start1;
+<span data-nosnippet>1621</span>                range.end = <span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
+<span data-nosnippet>1622</span>            } <span class="kw">else </span>{
+<span data-nosnippet>1623</span>                range.start = start0;
+<span data-nosnippet>1624</span>                range.end = end0;
+<span data-nosnippet>1625</span>            }
+<span data-nosnippet>1626</span>        }
+<span data-nosnippet>1627</span>        result
+<span data-nosnippet>1628</span>    }
+<span data-nosnippet>1629</span>}
+<span data-nosnippet>1630</span>
+<span data-nosnippet>1631</span><span class="attr">#[derive(Debug, Clone)]
+<span data-nosnippet>1632</span></span><span class="kw">pub struct </span>WaveletMatrixFold&lt;<span class="lifetime">'a</span>, T, M&gt;
+<span data-nosnippet>1633</span><span class="kw">where
+<span data-nosnippet>1634</span>    </span>T: Ord + Clone,
+<span data-nosnippet>1635</span>    M: AbelianGroup,
+<span data-nosnippet>1636</span>{
+<span data-nosnippet>1637</span>    wavelet_matrix: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>WaveletMatrix&lt;T&gt;,
+<span data-nosnippet>1638</span>    prefix: Vec&lt;M::T&gt;,
+<span data-nosnippet>1639</span>    offsets: Vec&lt;usize&gt;,
+<span data-nosnippet>1640</span>}
+<span data-nosnippet>1641</span>
+<span data-nosnippet>1642</span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, T, M&gt; WaveletMatrixFold&lt;<span class="lifetime">'a</span>, T, M&gt;
+<span data-nosnippet>1643</span><span class="kw">where
+<span data-nosnippet>1644</span>    </span>T: Ord + Clone,
+<span data-nosnippet>1645</span>    M: AbelianGroup,
+<span data-nosnippet>1646</span>{
+<span data-nosnippet>1647</span>    <span class="kw">pub fn </span>fold_lessthan(<span class="kw-2">&amp;</span><span class="self">self</span>, val: T, range: Range&lt;usize&gt;) -&gt; M::T {
+<span data-nosnippet>1648</span>        <span class="self">self</span>.fold_lessthan_with_count(val, range).<span class="number">1
+<span data-nosnippet>1649</span>    </span>}
+<span data-nosnippet>1650</span>
+<span data-nosnippet>1651</span>    <span class="kw">pub fn </span>fold_lessthan_with_count(<span class="kw-2">&amp;</span><span class="self">self</span>, val: T, range: Range&lt;usize&gt;) -&gt; (usize, M::T) {
+<span data-nosnippet>1652</span>        <span class="macro">debug_assert!</span>(range.end &lt;= <span class="self">self</span>.wavelet_matrix.len);
+<span data-nosnippet>1653</span>        <span class="kw">let </span>[result] = <span class="self">self</span>.fold_lessthan_indices_with_count(
+<span data-nosnippet>1654</span>            [<span class="self">self</span>.wavelet_matrix.compress.index_lower_bound(<span class="kw-2">&amp;</span>val)],
+<span data-nosnippet>1655</span>            [range],
+<span data-nosnippet>1656</span>            <span class="self">self</span>.wavelet_matrix.bit_length,
+<span data-nosnippet>1657</span>        );
+<span data-nosnippet>1658</span>        result
+<span data-nosnippet>1659</span>    }
+<span data-nosnippet>1660</span>
+<span data-nosnippet>1661</span>    <span class="kw">pub fn </span>fold_range(<span class="kw-2">&amp;</span><span class="self">self</span>, valrange: Range&lt;T&gt;, range: Range&lt;usize&gt;) -&gt; M::T {
+<span data-nosnippet>1662</span>        <span class="self">self</span>.fold_range_with_count(valrange, range).<span class="number">1
+<span data-nosnippet>1663</span>    </span>}
 <span data-nosnippet>1664</span>
-<span data-nosnippet>1665</span>    <span class="kw">fn </span>fold_lessthan_indices_with_count&lt;<span class="kw">const </span>N: usize&gt;(
+<span data-nosnippet>1665</span>    <span class="kw">pub fn </span>fold_range_with_count(
 <span data-nosnippet>1666</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
-<span data-nosnippet>1667</span>        indices: [usize; N],
-<span data-nosnippet>1668</span>        <span class="kw-2">mut </span>ranges: [Range&lt;usize&gt;; N],
-<span data-nosnippet>1669</span>        bits: usize,
-<span data-nosnippet>1670</span>    ) -&gt; [(usize, M::T); N] {
-<span data-nosnippet>1671</span>        <span class="kw">let </span><span class="kw-2">mut </span>results = std::array::from_fn(|<span class="kw">_</span>| (<span class="number">0</span>, M::unit()));
-<span data-nosnippet>1672</span>        <span class="kw">let </span>last = indices
-<span data-nosnippet>1673</span>            .iter()
-<span data-nosnippet>1674</span>            .map(|index| index.trailing_zeros() <span class="kw">as </span>usize)
-<span data-nosnippet>1675</span>            .min()
-<span data-nosnippet>1676</span>            .unwrap_or(bits);
-<span data-nosnippet>1677</span>        <span class="kw">for </span>d <span class="kw">in </span>(last..bits).rev() {
-<span data-nosnippet>1678</span>            <span class="kw">let </span>level = <span class="self">self</span>.wavelet_matrix.level(d);
-<span data-nosnippet>1679</span>            <span class="kw">for </span>((<span class="kw-2">&amp;</span>index, range), (count, sum)) <span class="kw">in </span>indices.iter().zip(<span class="kw-2">&amp;mut </span>ranges).zip(<span class="kw-2">&amp;mut </span>results)
-<span data-nosnippet>1680</span>            {
-<span data-nosnippet>1681</span>                <span class="kw">let </span>start1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.start);
-<span data-nosnippet>1682</span>                <span class="kw">let </span>end1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.end);
-<span data-nosnippet>1683</span>                <span class="kw">let </span>start0 = range.start - start1;
-<span data-nosnippet>1684</span>                <span class="kw">let </span>end0 = range.end - end1;
-<span data-nosnippet>1685</span>                <span class="kw">if </span>((index &gt;&gt; d) &amp; <span class="number">1</span>) != <span class="number">0 </span>{
-<span data-nosnippet>1686</span>                    <span class="kw-2">*</span>count += end0 - start0;
-<span data-nosnippet>1687</span>                    <span class="highlight">M::operate_assign</span>(sum, <span class="kw-2">&amp;</span><span class="self">self</span>.range_sum(level, start0..end0));
-<span data-nosnippet>1688</span>                    range.start = <span class="self">self</span>.wavelet_matrix.zeros[level] + start1;
-<span data-nosnippet>1689</span>                    range.end = <span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
-<span data-nosnippet>1690</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1691</span>                    range.start = start0;
-<span data-nosnippet>1692</span>                    range.end = end0;
-<span data-nosnippet>1693</span>                }
-<span data-nosnippet>1694</span>            }
-<span data-nosnippet>1695</span>        }
-<span data-nosnippet>1696</span>        results
-<span data-nosnippet>1697</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/data_structure/binary_indexed_tree.rs.html#51&#34;,&#34;line 51&#34;],[[87,87],&#34;../../../src/competitive/data_structure/binary_indexed_tree.rs.html#133&#34;,&#34;line 133&#34;],[[91,91],&#34;../../../src/competitive/data_structure/binary_indexed_tree.rs.html#137&#34;,&#34;line 137&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/binary_indexed_tree.rs (<a href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#51">line 51</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>46</span>    <span class="kw">pub fn </span>from_slice(slice: <span class="kw-2">&amp;</span>[M::T]) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>1667</span>        valrange: Range&lt;T&gt;,
+<span data-nosnippet>1668</span>        <span class="kw-2">mut </span>range: Range&lt;usize&gt;,
+<span data-nosnippet>1669</span>    ) -&gt; (usize, M::T) {
+<span data-nosnippet>1670</span>        <span class="macro">debug_assert!</span>(range.end &lt;= <span class="self">self</span>.wavelet_matrix.len);
+<span data-nosnippet>1671</span>        <span class="kw">let </span>lower = <span class="self">self
+<span data-nosnippet>1672</span>            </span>.wavelet_matrix
+<span data-nosnippet>1673</span>            .compress
+<span data-nosnippet>1674</span>            .index_lower_bound(<span class="kw-2">&amp;</span>valrange.start);
+<span data-nosnippet>1675</span>        <span class="kw">let </span>upper = <span class="self">self
+<span data-nosnippet>1676</span>            </span>.wavelet_matrix
+<span data-nosnippet>1677</span>            .compress
+<span data-nosnippet>1678</span>            .index_lower_bound(<span class="kw-2">&amp;</span>valrange.end);
+<span data-nosnippet>1679</span>        <span class="kw">if </span>lower &gt;= upper {
+<span data-nosnippet>1680</span>            <span class="kw">return </span>(<span class="number">0</span>, M::unit());
+<span data-nosnippet>1681</span>        }
+<span data-nosnippet>1682</span>        <span class="kw">for </span>d <span class="kw">in </span>(<span class="number">0</span>..<span class="self">self</span>.wavelet_matrix.bit_length).rev() {
+<span data-nosnippet>1683</span>            <span class="kw">let </span>level = <span class="self">self</span>.wavelet_matrix.level(d);
+<span data-nosnippet>1684</span>            <span class="kw">let </span>start1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[<a href="../graph/mod.rs.html#1-270">level</a>].rank1(range.start);
+<span data-nosnippet>1685</span>            <span class="kw">let </span>end1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.end);
+<span data-nosnippet>1686</span>            <span class="kw">let </span>start0 = range.start - start1;
+<span data-nosnippet>1687</span>            <span class="kw">let </span>end0 = range.end - end1;
+<span data-nosnippet>1688</span>            <span class="kw">if </span>((lower &gt;&gt; d) &amp; <span class="number">1</span>) == ((upper &gt;&gt; d) &amp; <span class="number">1</span>) {
+<span data-nosnippet>1689</span>                <span class="kw">if </span>((lower &gt;&gt; d) &amp; <span class="number">1</span>) == <span class="number">0 </span>{
+<span data-nosnippet>1690</span>                    range = start0..end0;
+<span data-nosnippet>1691</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1692</span>                    range = <span class="self">self</span>.wavelet_matrix.zeros[level] + start1
+<span data-nosnippet>1693</span>                        ..<span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
+<span data-nosnippet>1694</span>                }
+<span data-nosnippet>1695</span>                <span class="kw">continue</span>;
+<span data-nosnippet>1696</span>            }
+<span data-nosnippet>1697</span>            <span class="kw">let </span>zero_range = start0..end0;
+<span data-nosnippet>1698</span>            <span class="kw">let </span>one_range =
+<span data-nosnippet>1699</span>                <span class="self">self</span>.wavelet_matrix.zeros[level] + start1..<span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
+<span data-nosnippet>1700</span>            <span class="kw">let </span>[(lower_count, lower_sum), (upper_count, upper_sum)] = <span class="self">self
+<span data-nosnippet>1701</span>                </span>.fold_lessthan_indices_with_count(
+<span data-nosnippet>1702</span>                    [lower, upper],
+<span data-nosnippet>1703</span>                    [zero_range.clone(), one_range],
+<span data-nosnippet>1704</span>                    d,
+<span data-nosnippet>1705</span>                );
+<span data-nosnippet>1706</span>            <span class="kw">let </span>zero_sum = <span class="self">self</span>.range_sum(level, zero_range.clone());
+<span data-nosnippet>1707</span>            <span class="kw">return </span>(
+<span data-nosnippet>1708</span>                zero_range.len() - lower_count + upper_count,
+<span data-nosnippet>1709</span>                M::operate(<span class="kw-2">&amp;</span>M::rinv_operate(<span class="kw-2">&amp;</span>zero_sum, <span class="kw-2">&amp;</span>lower_sum), <span class="kw-2">&amp;</span>upper_sum),
+<span data-nosnippet>1710</span>            );
+<span data-nosnippet>1711</span>        }
+<span data-nosnippet>1712</span>        (<span class="number">0</span>, M::unit())
+<span data-nosnippet>1713</span>    }
+<span data-nosnippet>1714</span>
+<span data-nosnippet>1715</span>    <span class="doccomment">/// Folds the `k` smallest values in the range, counting duplicates.
+<span data-nosnippet>1716</span>    /// Build with each key converted to its own weight via `Into`.
+<span data-nosnippet>1717</span>    /// Keys that compare equal must convert to the same weight.
+<span data-nosnippet>1718</span>    </span><span class="kw">pub fn </span>fold_smallest(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>range: Range&lt;usize&gt;, <span class="kw-2">mut </span>k: usize) -&gt; M::T
+<span data-nosnippet>1719</span>    <span class="kw">where
+<span data-nosnippet>1720</span>        </span>T: Into&lt;M::T&gt;,
+<span data-nosnippet>1721</span>    {
+<span data-nosnippet>1722</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = M::unit();
+<span data-nosnippet>1723</span>        <span class="kw">if </span>k == <span class="number">0 </span>{
+<span data-nosnippet>1724</span>            <span class="kw">return </span>result;
+<span data-nosnippet>1725</span>        }
+<span data-nosnippet>1726</span>        <span class="kw">let </span>wm = <span class="self">self</span>.wavelet_matrix;
+<span data-nosnippet>1727</span>        <span class="kw">let </span><span class="kw-2">mut </span>index = <span class="number">0</span>;
+<span data-nosnippet>1728</span>        <span class="kw">for </span>(level, <span class="kw-2">&amp;</span>zeros) <span class="kw">in </span>wm.zeros.iter().enumerate() {
+<span data-nosnippet>1729</span>            <span class="kw">let </span>left = wm.rank1(level, range.start);
+<span data-nosnippet>1730</span>            <span class="kw">let </span>right = wm.rank1(level, range.end);
+<span data-nosnippet>1731</span>            <span class="kw">let </span>low = range.start - left..range.end - right;
+<span data-nosnippet>1732</span>            index <span class="kw-2">*</span>= <span class="number">2</span>;
+<span data-nosnippet>1733</span>            <span class="kw">if </span>k &lt; low.len() {
+<span data-nosnippet>1734</span>                range = low;
+<span data-nosnippet>1735</span>            } <span class="kw">else </span>{
+<span data-nosnippet>1736</span>                k -= low.len();
+<span data-nosnippet>1737</span>                <span class="highlight">M::operate_assign</span>(<span class="kw-2">&amp;mut </span>result, <span class="kw-2">&amp;</span><span class="self">self</span>.range_sum(level, low));
+<span data-nosnippet>1738</span>                <span class="kw">if </span>k == <span class="number">0 </span>{
+<span data-nosnippet>1739</span>                    <span class="kw">return </span>result;
+<span data-nosnippet>1740</span>                }
+<span data-nosnippet>1741</span>                index += <span class="number">1</span>;
+<span data-nosnippet>1742</span>                range = zeros + left..zeros + right;
+<span data-nosnippet>1743</span>            }
+<span data-nosnippet>1744</span>        }
+<span data-nosnippet>1745</span>        <span class="kw">let </span>value = wm.compress.values()[index].clone();
+<span data-nosnippet>1746</span>        M::operate(<span class="kw-2">&amp;</span>result, <span class="kw-2">&amp;</span>M::pow(value.into(), k))
+<span data-nosnippet>1747</span>    }
+<span data-nosnippet>1748</span>
+<span data-nosnippet>1749</span>    <span class="doccomment">/// As in `fold_smallest`, for the concatenated ranges.
+<span data-nosnippet>1750</span>    </span><span class="kw">pub fn </span>fold_smallest_in_ranges(<span class="kw-2">&amp;</span><span class="self">self</span>, ranges: <span class="kw-2">&amp;</span>[Range&lt;usize&gt;], k: usize) -&gt; M::T
+<span data-nosnippet>1751</span>    <span class="kw">where
+<span data-nosnippet>1752</span>        </span>T: Into&lt;M::T&gt;,
+<span data-nosnippet>1753</span>    {
+<span data-nosnippet>1754</span>        <span class="kw">if let </span>[range] = ranges {
+<span data-nosnippet>1755</span>            <span class="kw">return </span><span class="self">self</span>.fold_smallest(range.clone(), k);
+<span data-nosnippet>1756</span>        }
+<span data-nosnippet>1757</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = M::unit();
+<span data-nosnippet>1758</span>        <span class="kw">if </span>k == <span class="number">0 </span>{
+<span data-nosnippet>1759</span>            <span class="kw">return </span>result;
+<span data-nosnippet>1760</span>        }
+<span data-nosnippet>1761</span>        <span class="kw">let </span>(value, rank) = <span class="self">self
+<span data-nosnippet>1762</span>            </span>.wavelet_matrix
+<span data-nosnippet>1763</span>            .select_ranges(ranges, k - <span class="number">1</span>, |level, r| {
+<span data-nosnippet>1764</span>                <span class="highlight">M::operate_assign</span>(<span class="kw-2">&amp;mut </span>result, <span class="kw-2">&amp;</span><span class="self">self</span>.range_sum(level, r));
+<span data-nosnippet>1765</span>            });
+<span data-nosnippet>1766</span>        M::operate(<span class="kw-2">&amp;</span>result, <span class="kw-2">&amp;</span>M::pow(value.into(), rank + <span class="number">1</span>))
+<span data-nosnippet>1767</span>    }
+<span data-nosnippet>1768</span>
+<span data-nosnippet>1769</span>    <span class="attr">#[inline]
+<span data-nosnippet>1770</span>    </span><span class="kw">fn </span>range_sum(<span class="kw-2">&amp;</span><span class="self">self</span>, level: usize, range: Range&lt;usize&gt;) -&gt; M::T {
+<span data-nosnippet>1771</span>        <span class="kw">let </span>offset = <span class="self">self</span>.offsets[level];
+<span data-nosnippet>1772</span>        M::rinv_operate(
+<span data-nosnippet>1773</span>            <span class="kw-2">&amp;</span><span class="self">self</span>.prefix[offset + range.end],
+<span data-nosnippet>1774</span>            <span class="kw-2">&amp;</span><span class="self">self</span>.prefix[offset + range.start],
+<span data-nosnippet>1775</span>        )
+<span data-nosnippet>1776</span>    }
+<span data-nosnippet>1777</span>
+<span data-nosnippet>1778</span>    <span class="kw">fn </span>fold_lessthan_indices_with_count&lt;<span class="kw">const </span>N: usize&gt;(
+<span data-nosnippet>1779</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>1780</span>        indices: [usize; N],
+<span data-nosnippet>1781</span>        <span class="kw-2">mut </span>ranges: [Range&lt;usize&gt;; N],
+<span data-nosnippet>1782</span>        bits: usize,
+<span data-nosnippet>1783</span>    ) -&gt; [(usize, M::T); N] {
+<span data-nosnippet>1784</span>        <span class="kw">let </span><span class="kw-2">mut </span>results = std::array::from_fn(|<span class="kw">_</span>| (<span class="number">0</span>, M::unit()));
+<span data-nosnippet>1785</span>        <span class="kw">let </span>last = indices
+<span data-nosnippet>1786</span>            .iter()
+<span data-nosnippet>1787</span>            .map(|index| index.trailing_zeros() <span class="kw">as </span>usize)
+<span data-nosnippet>1788</span>            .min()
+<span data-nosnippet>1789</span>            .unwrap_or(bits);
+<span data-nosnippet>1790</span>        <span class="kw">for </span>d <span class="kw">in </span>(last..bits).rev() {
+<span data-nosnippet>1791</span>            <span class="kw">let </span>level = <span class="self">self</span>.wavelet_matrix.level(d);
+<span data-nosnippet>1792</span>            <span class="kw">for </span>((<span class="kw-2">&amp;</span>index, range), (count, sum)) <span class="kw">in </span>indices.iter().zip(<span class="kw-2">&amp;mut </span>ranges).zip(<span class="kw-2">&amp;mut </span>results)
+<span data-nosnippet>1793</span>            {
+<span data-nosnippet>1794</span>                <span class="kw">let </span>start1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.start);
+<span data-nosnippet>1795</span>                <span class="kw">let </span>end1 = <span class="self">self</span>.wavelet_matrix.bit_vectors[level].rank1(range.end);
+<span data-nosnippet>1796</span>                <span class="kw">let </span>start0 = range.start - start1;
+<span data-nosnippet>1797</span>                <span class="kw">let </span>end0 = range.end - end1;
+<span data-nosnippet>1798</span>                <span class="kw">if </span>((index &gt;&gt; d) &amp; <span class="number">1</span>) != <span class="number">0 </span>{
+<span data-nosnippet>1799</span>                    <span class="kw-2">*</span>count += end0 - start0;
+<span data-nosnippet>1800</span>                    <span class="highlight">M::operate_assign</span>(sum, <span class="kw-2">&amp;</span><span class="self">self</span>.range_sum(level, start0..end0));
+<span data-nosnippet>1801</span>                    range.start = <span class="self">self</span>.wavelet_matrix.zeros[level] + start1;
+<span data-nosnippet>1802</span>                    range.end = <span class="self">self</span>.wavelet_matrix.zeros[level] + end1;
+<span data-nosnippet>1803</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1804</span>                    range.start = start0;
+<span data-nosnippet>1805</span>                    range.end = end0;
+<span data-nosnippet>1806</span>                }
+<span data-nosnippet>1807</span>            }
+<span data-nosnippet>1808</span>        }
+<span data-nosnippet>1809</span>        results
+<span data-nosnippet>1810</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/data_structure/binary_indexed_tree.rs.html#51&#34;,&#34;line 51&#34;],[[87,87],&#34;../../../src/competitive/data_structure/binary_indexed_tree.rs.html#133&#34;,&#34;line 133&#34;],[[91,91],&#34;../../../src/competitive/data_structure/binary_indexed_tree.rs.html#137&#34;,&#34;line 137&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/binary_indexed_tree.rs (<a href="../../../src/competitive/data_structure/binary_indexed_tree.rs.html#51">line 51</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>46</span>    <span class="kw">pub fn </span>from_slice(slice: <span class="kw-2">&amp;</span>[M::T]) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>47</span>        <span class="kw">let </span>n = slice.len();
 <span data-nosnippet>48</span>        <span class="kw">let </span><span class="kw-2">mut </span>bit = <span class="macro">vec!</span>[M::unit(); n + <span class="number">1</span>];
 <span data-nosnippet>49</span>        <span class="kw">for </span>(i, x) <span class="kw">in </span>slice.iter().enumerate() {

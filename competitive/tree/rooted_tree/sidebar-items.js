@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["peel"],"struct":["DfsPreorder","RootedTree"],"trait":["TreeEdge"]};
+window.SIDEBAR_ITEMS = {"fn":["peel","peel_into"],"struct":["RootedTree"],"trait":["TreeEdge"]};
