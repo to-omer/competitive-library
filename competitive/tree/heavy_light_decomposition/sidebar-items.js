@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["HeavyLightDecomposition","HeavyLightNode","HeavyLightPathFold","PathFoldNode"]};
+window.SIDEBAR_ITEMS = {"struct":["Chain","HeavyLightDecomposition","HeavyLightPathFold","PathFoldNode"]};

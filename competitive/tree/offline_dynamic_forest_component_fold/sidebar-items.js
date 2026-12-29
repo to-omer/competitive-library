@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Event"],"struct":["AntiMonopolyTree","Cursor","Node","OfflineDynamicForestComponentFold"]};
+window.SIDEBAR_ITEMS = {"enum":["Kind"],"struct":["AntiMonopolyTree","Cursor","Event","Node","OfflineDynamicForestComponentFold"]};

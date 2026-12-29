@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/tree/rerooting.rs`."><title>rerooting.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (69d1f356e 2026-12-27)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `crates/competitive/src/tree/rerooting.rs`."><title>rerooting.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-84fdf7ee.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="competitive" data-themes="" data-resource-suffix="" data-rustdoc-version="1.103.0-nightly (543beefeb 2026-12-28)" data-channel="nightly" data-search-js="search-cb405593.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-b6a7e907.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-78d45f05.js"></script><script defer src="../../../static.files/scrape-examples-2bbcccac.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.css"
   integrity="sha384-AfEj0r4/OFrOo5t7NnNe46zW/tFgW6x/bCJG8FqQCEo3+Aro6EYUG4+cU+KJWu/X" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.12.0/dist/katex.min.js"
   integrity="sha384-g7c+Jr9ZivxKLnZTDUhnkOnsh30B4H0rpLUpJ4jAIKs4fnJI+sEnkvrMWph2EDg4" crossorigin="anonymous"></script>
@@ -76,224 +76,201 @@
   });
 </script>
 
-</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/tree/</div>rerooting.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! dynamic programming on all-rooted trees
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/tree/</div>rerooting.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{<a href="../algebra/magma.rs.html#248">AbelianMonoid</a>, <a href="rooted_tree.rs.html#11-14">RootedTree</a>, <a href="rooted_tree.rs.html#17-20">TreeEdge</a>};
 <a href=#2 id=2 data-nosnippet>2</a>
-<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use </span><span class="kw">crate</span>::algebra::{<a href="../algebra/magma.rs.html#253">AbelianGroup</a>, <a href="../algebra/magma.rs.html#145-176">Monoid</a>};
-<a href=#4 id=4 data-nosnippet>4</a><span class="kw">use </span><span class="kw">crate</span>::graph::{<a href="../graph/graph_base.rs.html#23-36">Graph</a>, <a href="../graph/graph_base.rs.html#3-6">Neighbor</a>, <a href="../graph/sparse_graph.rs.html#91">UndirectedSparseGraph</a>};
-<a href=#5 id=5 data-nosnippet>5</a>
-<a href=#6 id=6 data-nosnippet>6</a><span class="attr">#[codesnip::entry(<span class="string">"ReRooting"</span>, include(<span class="string">"algebra"</span>, <span class="string">"tree_order"</span>))]
-<a href=#7 id=7 data-nosnippet>7</a></span><span class="doccomment">/// dynamic programming on all-rooted trees
-<a href=#8 id=8 data-nosnippet>8</a>///
-<a href=#9 id=9 data-nosnippet>9</a>/// Neighbors are merged in adjacency order before applying `rooting`.
-<a href=#10 id=10 data-nosnippet>10</a></span><span class="attr">#[derive(<a href="https://doc.rust-lang.org/nightly/core/clone/derive.Clone.html">Clone</a>, <a href="https://doc.rust-lang.org/nightly/core/fmt/macros/derive.Debug.html">Debug</a>)]
-<a href=#11 id=11 data-nosnippet>11</a></span><span class="kw">pub struct </span><a href="../../../competitive/tree/rerooting/struct.ReRooting.html">ReRooting</a>&lt;<span class="lifetime">'a</span>, M: <a href="../algebra/magma.rs.html#145-176">Monoid</a>, F: <a href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html">Fn</a>(<span class="kw-2">&amp;</span>M::T, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="prelude-ty" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html">Option</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;) -&gt; M::T&gt; {
-<a href=#12 id=12 data-nosnippet>12</a>    graph: <span class="kw-2">&amp;</span><span class="lifetime">'a </span><a href="../graph/sparse_graph.rs.html#91">UndirectedSparseGraph</a>,
-<a href=#13 id=13 data-nosnippet>13</a>    <span class="doccomment">/// dp\[v\]: result of v-rooted tree
-<a href=#14 id=14 data-nosnippet>14</a>    </span><span class="kw">pub </span>dp: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;M::T&gt;,
-<a href=#15 id=15 data-nosnippet>15</a>    <span class="doccomment">/// ep\[e\]: result of e-subtree; e &gt;= m denotes the reverse direction.
-<a href=#16 id=16 data-nosnippet>16</a>    </span><span class="kw">pub </span>ep: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;M::T&gt;,
-<a href=#17 id=17 data-nosnippet>17</a>    <span class="doccomment">/// rooting(data, vid, (Optional)eid): add root node(vid), result subtree is edge(eid)
-<a href=#18 id=18 data-nosnippet>18</a>    </span>rooting: F,
-<a href=#19 id=19 data-nosnippet>19</a>}
-<a href=#20 id=20 data-nosnippet>20</a><span class="attr">#[codesnip::entry(<span class="string">"ReRooting"</span>)]
-<a href=#21 id=21 data-nosnippet>21</a></span><span class="kw">impl</span>&lt;<span class="lifetime">'a</span>, M, F&gt; <a href="#11-19">ReRooting</a>&lt;<span class="lifetime">'a</span>, M, F&gt;
-<a href=#22 id=22 data-nosnippet>22</a><span class="kw">where
-<a href=#23 id=23 data-nosnippet>23</a>    </span>M: <a href="../algebra/magma.rs.html#145-176">Monoid</a>,
-<a href=#24 id=24 data-nosnippet>24</a>    F: <a href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html">Fn</a>(<span class="kw-2">&amp;</span>M::T, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="prelude-ty" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html">Option</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;) -&gt; M::T,
-<a href=#25 id=25 data-nosnippet>25</a>{
-<a href=#26 id=26 data-nosnippet>26</a>    <span class="kw">pub fn </span>new(graph: <span class="kw-2">&amp;</span><span class="lifetime">'a </span><a href="../graph/sparse_graph.rs.html#91">UndirectedSparseGraph</a>, rooting: F) -&gt; <span class="self">Self </span>{
-<a href=#27 id=27 data-nosnippet>27</a>        <span class="self">Self</span>::<a href="#37-51">build</a>(<a href="#26">graph</a>, <a href="#26">rooting</a>, <a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.None">None</a>::&lt;<span class="kw">fn</span>(<span class="kw-2">&amp;</span>M::T, <span class="kw-2">&amp;</span>M::T) -&gt; M::T&gt;)
-<a href=#28 id=28 data-nosnippet>28</a>    }
-<a href=#29 id=29 data-nosnippet>29</a>
-<a href=#30 id=30 data-nosnippet>30</a>    <span class="kw">pub fn </span>new_with_inverse(graph: <span class="kw-2">&amp;</span><span class="lifetime">'a </span><a href="../graph/sparse_graph.rs.html#91">UndirectedSparseGraph</a>, rooting: F) -&gt; <span class="self">Self
-<a href=#31 id=31 data-nosnippet>31</a>    </span><span class="kw">where
-<a href=#32 id=32 data-nosnippet>32</a>        </span>M: <a href="../algebra/magma.rs.html#253">AbelianGroup</a>,
-<a href=#33 id=33 data-nosnippet>33</a>    {
-<a href=#34 id=34 data-nosnippet>34</a>        <span class="self">Self</span>::<a href="#37-51">build</a>(<a href="#30">graph</a>, <a href="#30">rooting</a>, <a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(M::<a href="../algebra/magma.rs.html#185-187">rinv_operate</a>))
-<a href=#35 id=35 data-nosnippet>35</a>    }
-<a href=#36 id=36 data-nosnippet>36</a>
-<a href=#37 id=37 data-nosnippet>37</a>    <span class="kw">fn </span>build&lt;I&gt;(graph: <span class="kw-2">&amp;</span><span class="lifetime">'a </span><a href="../graph/sparse_graph.rs.html#91">UndirectedSparseGraph</a>, rooting: F, inverse: <a class="prelude-ty" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html">Option</a>&lt;I&gt;) -&gt; <span class="self">Self
-<a href=#38 id=38 data-nosnippet>38</a>    </span><span class="kw">where
-<a href=#39 id=39 data-nosnippet>39</a>        </span>I: <a href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html">Fn</a>(<span class="kw-2">&amp;</span>M::T, <span class="kw-2">&amp;</span>M::T) -&gt; M::T,
-<a href=#40 id=40 data-nosnippet>40</a>    {
-<a href=#41 id=41 data-nosnippet>41</a>        <span class="kw">let </span>dp = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[M::unit(); graph.vertices_size()];
-<a href=#42 id=42 data-nosnippet>42</a>        <span class="kw">let </span>ep = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[M::unit(); graph.vertices_size() * <span class="number">2</span>];
-<a href=#43 id=43 data-nosnippet>43</a>        <span class="kw">let </span><span class="kw-2">mut </span>self_ = <span class="self">Self </span>{
-<a href=#44 id=44 data-nosnippet>44</a>            <a href="#37">graph</a>,
-<a href=#45 id=45 data-nosnippet>45</a>            <a href="#41">dp</a>,
-<a href=#46 id=46 data-nosnippet>46</a>            <a href="#42">ep</a>,
-<a href=#47 id=47 data-nosnippet>47</a>            <a href="#37">rooting</a>,
-<a href=#48 id=48 data-nosnippet>48</a>        };
-<a href=#49 id=49 data-nosnippet>49</a>        <a href="#43">self_</a>.<a href="#72-127">rerooting</a>(<a href="#37">inverse</a>);
-<a href=#50 id=50 data-nosnippet>50</a>        <a href="#43">self_</a>
-<a href=#51 id=51 data-nosnippet>51</a>    }
-<a href=#52 id=52 data-nosnippet>52</a>    <span class="attr">#[inline]
-<a href=#53 id=53 data-nosnippet>53</a>    </span><span class="kw">fn </span>eidx(<span class="kw-2">&amp;</span><span class="self">self</span>, u: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, a: <a href="../graph/graph_base.rs.html#3-6">Neighbor</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;) -&gt; <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a> {
-<a href=#54 id=54 data-nosnippet>54</a>        <a href="#53">a</a>.label + <a class="self" href="#53">self</a>.graph.<a href="../graph/sparse_graph.rs.html#29-31">edges_size</a>() * (<a href="#53">u</a> &gt; <a href="#53">a</a>.to) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>
-<a href=#55 id=55 data-nosnippet>55</a>    }
-<a href=#56 id=56 data-nosnippet>56</a>    <span class="attr">#[inline]
-<a href=#57 id=57 data-nosnippet>57</a>    </span><span class="kw">fn </span>reidx(<span class="kw-2">&amp;</span><span class="self">self</span>, u: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, a: <a href="../graph/graph_base.rs.html#3-6">Neighbor</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;) -&gt; <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a> {
-<a href=#58 id=58 data-nosnippet>58</a>        <a href="#57">a</a>.label + <a class="self" href="#57">self</a>.graph.<a href="../graph/sparse_graph.rs.html#29-31">edges_size</a>() * (<a href="#57">u</a> &lt; <a href="#57">a</a>.to) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>
-<a href=#59 id=59 data-nosnippet>59</a>    }
-<a href=#60 id=60 data-nosnippet>60</a>    <span class="attr">#[inline]
-<a href=#61 id=61 data-nosnippet>61</a>    </span><span class="kw">fn </span>merge(<span class="kw-2">&amp;</span><span class="self">self</span>, x: <span class="kw-2">&amp;</span>M::T, y: <span class="kw-2">&amp;</span>M::T) -&gt; M::T {
-<a href=#62 id=62 data-nosnippet>62</a>        M::<a href="../algebra/magma.rs.html#9">operate</a>(<a href="#61">x</a>, <a href="#61">y</a>)
-<a href=#63 id=63 data-nosnippet>63</a>    }
-<a href=#64 id=64 data-nosnippet>64</a>    <span class="attr">#[inline]
-<a href=#65 id=65 data-nosnippet>65</a>    </span><span class="kw">fn </span>add_subroot(<span class="kw-2">&amp;</span><span class="self">self</span>, x: <span class="kw-2">&amp;</span>M::T, vid: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, eid: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; M::T {
-<a href=#66 id=66 data-nosnippet>66</a>        (<a class="self" href="#65">self</a>.rooting)(<a href="#65">x</a>, <a href="#65">vid</a>, <a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(<a href="#65">eid</a>))
-<a href=#67 id=67 data-nosnippet>67</a>    }
-<a href=#68 id=68 data-nosnippet>68</a>    <span class="attr">#[inline]
-<a href=#69 id=69 data-nosnippet>69</a>    </span><span class="kw">fn </span>add_root(<span class="kw-2">&amp;</span><span class="self">self</span>, x: <span class="kw-2">&amp;</span>M::T, vid: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; M::T {
-<a href=#70 id=70 data-nosnippet>70</a>        (<a class="self" href="#69">self</a>.rooting)(<a href="#69">x</a>, <a href="#69">vid</a>, <a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.None">None</a>)
-<a href=#71 id=71 data-nosnippet>71</a>    }
-<a href=#72 id=72 data-nosnippet>72</a>    <span class="kw">fn </span>rerooting&lt;I: <a href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html">Fn</a>(<span class="kw-2">&amp;</span>M::T, <span class="kw-2">&amp;</span>M::T) -&gt; M::T&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, inverse: <a class="prelude-ty" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html">Option</a>&lt;I&gt;) {
-<a href=#73 id=73 data-nosnippet>73</a>        <span class="kw">let </span>(order, parents) = <a class="self" href="#72">self</a>.graph.<a href="tree_order.rs.html#9-25">tree_order</a>(<span class="number">0</span>);
-<a href=#74 id=74 data-nosnippet>74</a>        <span class="kw">for </span><span class="kw-2">&amp;</span>u <span class="kw">in </span>order.iter().skip(<span class="number">1</span>).rev() {
-<a href=#75 id=75 data-nosnippet>75</a>            <span class="kw">let </span><span class="kw-2">mut </span>sum = M::unit();
-<a href=#76 id=76 data-nosnippet>76</a>            <span class="kw">let </span><span class="kw-2">mut </span>parent = <span class="prelude-val">None</span>;
-<a href=#77 id=77 data-nosnippet>77</a>            <span class="kw">for </span>a <span class="kw">in </span><span class="self">self</span>.graph.neighbors(u) {
-<a href=#78 id=78 data-nosnippet>78</a>                <span class="kw">if </span>a.to == parents[u] {
-<a href=#79 id=79 data-nosnippet>79</a>                    parent = <span class="prelude-val">Some</span>(a);
-<a href=#80 id=80 data-nosnippet>80</a>                } <span class="kw">else </span>{
-<a href=#81 id=81 data-nosnippet>81</a>                    sum = <span class="self">self</span>.merge(<span class="kw-2">&amp;</span>sum, <span class="kw-2">&amp;</span><span class="self">self</span>.ep[<span class="self">self</span>.eidx(u, a)]);
-<a href=#82 id=82 data-nosnippet>82</a>                }
-<a href=#83 id=83 data-nosnippet>83</a>            }
-<a href=#84 id=84 data-nosnippet>84</a>            <span class="kw">let </span>a = parent.unwrap();
-<a href=#85 id=85 data-nosnippet>85</a>            <span class="kw">let </span>i = <span class="self">self</span>.reidx(u, a);
-<a href=#86 id=86 data-nosnippet>86</a>            <span class="self">self</span>.ep[i] = <span class="self">self</span>.add_subroot(<span class="kw-2">&amp;</span>sum, u, a.label);
-<a href=#87 id=87 data-nosnippet>87</a>            <span class="kw">if </span>inverse.is_some() {
-<a href=#88 id=88 data-nosnippet>88</a>                <span class="self">self</span>.dp[u] = sum;
-<a href=#89 id=89 data-nosnippet>89</a>            }
-<a href=#90 id=90 data-nosnippet>90</a>        }
-<a href=#91 id=91 data-nosnippet>91</a>        <span class="kw">if let </span><a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(inverse) = <a href="#72">inverse</a> {
-<a href=#92 id=92 data-nosnippet>92</a>            <a class="self" href="#72">self</a>.dp[<span class="number">0</span>] = <a class="self" href="#72">self</a>.graph.<a href="../graph/graph_base.rs.html#35">neighbors</a>(<span class="number">0</span>).<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.fold">fold</a>(M::<a href="../algebra/magma.rs.html#56">unit</a>(), |sum, a| {
-<a href=#93 id=93 data-nosnippet>93</a>                <a class="self" href="#72">self</a>.<a href="#61-63">merge</a>(<span class="kw-2">&amp;</span><a href="#92">sum</a>, <span class="kw-2">&amp;</span><a class="self" href="#72">self</a>.ep[<a class="self" href="#72">self</a>.<a href="#53-55">eidx</a>(<span class="number">0</span>, <a href="#92">a</a>)])
-<a href=#94 id=94 data-nosnippet>94</a>            });
-<a href=#95 id=95 data-nosnippet>95</a>            <span class="kw">for </span>u <span class="kw">in </span>order {
-<a href=#96 id=96 data-nosnippet>96</a>                <span class="kw">let </span>sum = std::mem::replace(<span class="kw-2">&amp;mut </span><span class="self">self</span>.dp[u], M::unit());
-<a href=#97 id=97 data-nosnippet>97</a>                <span class="self">self</span>.dp[u] = <span class="self">self</span>.add_root(<span class="kw-2">&amp;</span>sum, u);
-<a href=#98 id=98 data-nosnippet>98</a>                <span class="kw">for </span>a <span class="kw">in </span><span class="self">self</span>.graph.neighbors(u) {
-<a href=#99 id=99 data-nosnippet>99</a>                    <span class="kw">if </span>a.to != parents[u] {
-<a href=#100 id=100 data-nosnippet>100</a>                        <span class="kw">let </span>value = inverse(<span class="kw-2">&amp;</span>sum, <span class="kw-2">&amp;</span><span class="self">self</span>.ep[<span class="self">self</span>.eidx(u, a)]);
-<a href=#101 id=101 data-nosnippet>101</a>                        <span class="kw">let </span>i = <span class="self">self</span>.reidx(u, a);
-<a href=#102 id=102 data-nosnippet>102</a>                        <span class="kw">let </span>value = <span class="self">self</span>.add_subroot(<span class="kw-2">&amp;</span>value, u, a.label);
-<a href=#103 id=103 data-nosnippet>103</a>                        <span class="self">self</span>.dp[a.to] = <span class="self">self</span>.merge(<span class="kw-2">&amp;</span><span class="self">self</span>.dp[a.to], <span class="kw-2">&amp;</span>value);
-<a href=#104 id=104 data-nosnippet>104</a>                        <span class="self">self</span>.ep[i] = value;
-<a href=#105 id=105 data-nosnippet>105</a>                    }
-<a href=#106 id=106 data-nosnippet>106</a>                }
-<a href=#107 id=107 data-nosnippet>107</a>            }
-<a href=#108 id=108 data-nosnippet>108</a>            <span class="kw">return</span>;
-<a href=#109 id=109 data-nosnippet>109</a>        }
-<a href=#110 id=110 data-nosnippet>110</a>        <span class="kw">let </span><span class="kw-2">mut </span>prefix = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.new">new</a>();
-<a href=#111 id=111 data-nosnippet>111</a>        <span class="kw">for </span>u <span class="kw">in </span>order {
-<a href=#112 id=112 data-nosnippet>112</a>            prefix.clear();
-<a href=#113 id=113 data-nosnippet>113</a>            prefix.push(M::unit());
-<a href=#114 id=114 data-nosnippet>114</a>            <span class="kw">for </span>a <span class="kw">in </span><span class="self">self</span>.graph.neighbors(u) {
-<a href=#115 id=115 data-nosnippet>115</a>                prefix.push(<span class="self">self</span>.merge(prefix.last().unwrap(), <span class="kw-2">&amp;</span><span class="self">self</span>.ep[<span class="self">self</span>.eidx(u, a)]));
-<a href=#116 id=116 data-nosnippet>116</a>            }
-<a href=#117 id=117 data-nosnippet>117</a>            <span class="self">self</span>.dp[u] = <span class="self">self</span>.add_root(prefix.last().unwrap(), u);
-<a href=#118 id=118 data-nosnippet>118</a>            <span class="kw">let </span><span class="kw-2">mut </span>suffix = M::unit();
-<a href=#119 id=119 data-nosnippet>119</a>            <span class="kw">for </span>(k, a) <span class="kw">in </span><span class="self">self</span>.graph.neighbors(u).enumerate().rev() {
-<a href=#120 id=120 data-nosnippet>120</a>                <span class="kw">if </span>a.to != parents[u] {
-<a href=#121 id=121 data-nosnippet>121</a>                    <span class="kw">let </span>i = <span class="self">self</span>.reidx(u, a);
-<a href=#122 id=122 data-nosnippet>122</a>                    <span class="self">self</span>.ep[i] = <span class="self">self</span>.add_subroot(<span class="kw-2">&amp;</span><span class="self">self</span>.merge(<span class="kw-2">&amp;</span>prefix[k], <span class="kw-2">&amp;</span>suffix), u, a.label);
-<a href=#123 id=123 data-nosnippet>123</a>                }
-<a href=#124 id=124 data-nosnippet>124</a>                suffix = <span class="self">self</span>.merge(<span class="kw-2">&amp;</span><span class="self">self</span>.ep[<span class="self">self</span>.eidx(u, a)], <span class="kw-2">&amp;</span>suffix);
-<a href=#125 id=125 data-nosnippet>125</a>            }
-<a href=#126 id=126 data-nosnippet>126</a>        }
-<a href=#127 id=127 data-nosnippet>127</a>    }
-<a href=#128 id=128 data-nosnippet>128</a>}
-<a href=#129 id=129 data-nosnippet>129</a>
-<a href=#130 id=130 data-nosnippet>130</a><span class="attr">#[cfg(test)]
-<a href=#131 id=131 data-nosnippet>131</a></span><span class="kw">mod </span>tests {
-<a href=#132 id=132 data-nosnippet>132</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#133 id=133 data-nosnippet>133</a>    <span class="kw">use crate</span>::{
-<a href=#134 id=134 data-nosnippet>134</a>        algebra::{AdditiveOperation, ConcatenateOperation},
-<a href=#135 id=135 data-nosnippet>135</a>        tools::{Xorshift, testutil::exhaustive_sequences},
-<a href=#136 id=136 data-nosnippet>136</a>        tree::{MixedTree, PathTree, StarTree},
-<a href=#137 id=137 data-nosnippet>137</a>    };
-<a href=#138 id=138 data-nosnippet>138</a>
-<a href=#139 id=139 data-nosnippet>139</a>    <span class="attr">#[test]
-<a href=#140 id=140 data-nosnippet>140</a>    </span><span class="kw">fn </span>test_rerooting() {
-<a href=#141 id=141 data-nosnippet>141</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = Xorshift::default();
-<a href=#142 id=142 data-nosnippet>142</a>        <span class="kw">let </span><span class="kw-2">mut </span>graphs = Vec::new();
-<a href=#143 id=143 data-nosnippet>143</a>        <span class="kw">for </span>n <span class="kw">in </span><span class="number">1</span>..=<span class="number">5 </span>{
-<a href=#144 id=144 data-nosnippet>144</a>            <span class="kw">for </span>parents <span class="kw">in </span>exhaustive_sequences(<span class="number">0</span>..n, n - <span class="number">1</span>..=n - <span class="number">1</span>) {
-<a href=#145 id=145 data-nosnippet>145</a>                <span class="kw">if </span>parents.iter().enumerate().all(|(i, <span class="kw-2">&amp;</span>p)| p &lt;= i) {
-<a href=#146 id=146 data-nosnippet>146</a>                    graphs.push(UndirectedSparseGraph::from_edges(
-<a href=#147 id=147 data-nosnippet>147</a>                        n,
-<a href=#148 id=148 data-nosnippet>148</a>                        parents
-<a href=#149 id=149 data-nosnippet>149</a>                            .into_iter()
-<a href=#150 id=150 data-nosnippet>150</a>                            .enumerate()
-<a href=#151 id=151 data-nosnippet>151</a>                            .map(|(i, p)| (p, i + <span class="number">1</span>))
-<a href=#152 id=152 data-nosnippet>152</a>                            .collect(),
-<a href=#153 id=153 data-nosnippet>153</a>                    ));
-<a href=#154 id=154 data-nosnippet>154</a>                }
-<a href=#155 id=155 data-nosnippet>155</a>            }
-<a href=#156 id=156 data-nosnippet>156</a>        }
-<a href=#157 id=157 data-nosnippet>157</a>        <span class="kw">for </span>n <span class="kw">in </span><span class="number">1</span>..=<span class="number">32 </span>{
-<a href=#158 id=158 data-nosnippet>158</a>            graphs.extend([
-<a href=#159 id=159 data-nosnippet>159</a>                rng.random(PathTree(n)),
-<a href=#160 id=160 data-nosnippet>160</a>                rng.random(StarTree(n)),
-<a href=#161 id=161 data-nosnippet>161</a>                rng.random(MixedTree(n)),
-<a href=#162 id=162 data-nosnippet>162</a>            ]);
-<a href=#163 id=163 data-nosnippet>163</a>        }
-<a href=#164 id=164 data-nosnippet>164</a>        <span class="kw">for </span>graph <span class="kw">in </span>graphs {
-<a href=#165 id=165 data-nosnippet>165</a>            <span class="kw">let </span>n = graph.vertices_size();
-<a href=#166 id=166 data-nosnippet>166</a>            <span class="kw">let </span>dp = ReRooting::&lt;ConcatenateOperation&lt;<span class="kw">_</span>&gt;, <span class="kw">_</span>&gt;::new(<span class="kw-2">&amp;</span>graph, |xs, v, edge| {
-<a href=#167 id=167 data-nosnippet>167</a>                <span class="kw">let </span><span class="kw-2">mut </span>xs = xs.clone();
-<a href=#168 id=168 data-nosnippet>168</a>                xs.push((v, edge));
-<a href=#169 id=169 data-nosnippet>169</a>                xs
-<a href=#170 id=170 data-nosnippet>170</a>            });
-<a href=#171 id=171 data-nosnippet>171</a>            <span class="kw">let </span>sums = ReRooting::&lt;AdditiveOperation&lt;i64&gt;, <span class="kw">_</span>&gt;::new_with_inverse(
-<a href=#172 id=172 data-nosnippet>172</a>                <span class="kw-2">&amp;</span>graph,
-<a href=#173 id=173 data-nosnippet>173</a>                |<span class="kw-2">&amp;</span>sum, v, edge| sum + v <span class="kw">as </span>i64 + edge.map_or(<span class="number">0</span>, |e| e <span class="kw">as </span>i64),
-<a href=#174 id=174 data-nosnippet>174</a>            );
-<a href=#175 id=175 data-nosnippet>175</a>            <span class="kw">for </span>root <span class="kw">in </span><span class="number">0</span>..n {
-<a href=#176 id=176 data-nosnippet>176</a>                <span class="kw">for </span>parent <span class="kw">in </span>std::iter::once(<span class="prelude-val">None</span>).chain(graph.neighbors(root).map(<span class="prelude-val">Some</span>)) {
-<a href=#177 id=177 data-nosnippet>177</a>                    <span class="kw">let </span><span class="kw-2">mut </span>expected = Vec::new();
-<a href=#178 id=178 data-nosnippet>178</a>                    <span class="kw">let </span><span class="kw-2">mut </span>stack = <span class="macro">vec!</span>[(
-<a href=#179 id=179 data-nosnippet>179</a>                        root,
-<a href=#180 id=180 data-nosnippet>180</a>                        parent.map_or(n, |a| a.to),
-<a href=#181 id=181 data-nosnippet>181</a>                        parent.map(|a| a.label),
-<a href=#182 id=182 data-nosnippet>182</a>                        <span class="bool-val">false</span>,
-<a href=#183 id=183 data-nosnippet>183</a>                    )];
-<a href=#184 id=184 data-nosnippet>184</a>                    <span class="kw">while let </span><span class="prelude-val">Some</span>((u, p, edge, visited)) = stack.pop() {
-<a href=#185 id=185 data-nosnippet>185</a>                        <span class="kw">if </span>visited {
-<a href=#186 id=186 data-nosnippet>186</a>                            expected.push((u, edge));
-<a href=#187 id=187 data-nosnippet>187</a>                        } <span class="kw">else </span>{
-<a href=#188 id=188 data-nosnippet>188</a>                            stack.push((u, p, edge, <span class="bool-val">true</span>));
-<a href=#189 id=189 data-nosnippet>189</a>                            stack.extend(
-<a href=#190 id=190 data-nosnippet>190</a>                                graph
-<a href=#191 id=191 data-nosnippet>191</a>                                    .neighbors(u)
-<a href=#192 id=192 data-nosnippet>192</a>                                    .rev()
-<a href=#193 id=193 data-nosnippet>193</a>                                    .filter(|a| a.to != p)
-<a href=#194 id=194 data-nosnippet>194</a>                                    .map(|a| (a.to, u, <span class="prelude-val">Some</span>(a.label), <span class="bool-val">false</span>)),
-<a href=#195 id=195 data-nosnippet>195</a>                            );
-<a href=#196 id=196 data-nosnippet>196</a>                        }
-<a href=#197 id=197 data-nosnippet>197</a>                    }
-<a href=#198 id=198 data-nosnippet>198</a>                    <span class="kw">let </span>actual = <span class="kw">if let </span><span class="prelude-val">Some</span>(parent) = parent {
-<a href=#199 id=199 data-nosnippet>199</a>                        <span class="kw-2">&amp;</span>dp.ep[dp.reidx(root, parent)]
-<a href=#200 id=200 data-nosnippet>200</a>                    } <span class="kw">else </span>{
-<a href=#201 id=201 data-nosnippet>201</a>                        <span class="kw-2">&amp;</span>dp.dp[root]
-<a href=#202 id=202 data-nosnippet>202</a>                    };
-<a href=#203 id=203 data-nosnippet>203</a>                    <span class="macro">assert_eq!</span>(<span class="kw-2">*</span>actual, expected);
-<a href=#204 id=204 data-nosnippet>204</a>                    <span class="kw">let </span>sum = <span class="kw">if let </span><span class="prelude-val">Some</span>(parent) = parent {
-<a href=#205 id=205 data-nosnippet>205</a>                        sums.ep[sums.reidx(root, parent)]
-<a href=#206 id=206 data-nosnippet>206</a>                    } <span class="kw">else </span>{
-<a href=#207 id=207 data-nosnippet>207</a>                        sums.dp[root]
-<a href=#208 id=208 data-nosnippet>208</a>                    };
-<a href=#209 id=209 data-nosnippet>209</a>                    <span class="macro">assert_eq!</span>(
-<a href=#210 id=210 data-nosnippet>210</a>                        sum,
-<a href=#211 id=211 data-nosnippet>211</a>                        expected
-<a href=#212 id=212 data-nosnippet>212</a>                            .iter()
-<a href=#213 id=213 data-nosnippet>213</a>                            .map(|<span class="kw-2">&amp;</span>(v, e)| v <span class="kw">as </span>i64 + e.map_or(<span class="number">0</span>, |e| e <span class="kw">as </span>i64))
-<a href=#214 id=214 data-nosnippet>214</a>                            .sum()
-<a href=#215 id=215 data-nosnippet>215</a>                    );
-<a href=#216 id=216 data-nosnippet>216</a>                }
-<a href=#217 id=217 data-nosnippet>217</a>            }
-<a href=#218 id=218 data-nosnippet>218</a>        }
-<a href=#219 id=219 data-nosnippet>219</a>    }
-<a href=#220 id=220 data-nosnippet>220</a>}
+<a href=#3 id=3 data-nosnippet>3</a><span class="doccomment">/// All roots and both components of every cut, indexed by the child in the original tree.
+<a href=#4 id=4 data-nosnippet>4</a></span><span class="attr">#[derive(<a href="https://doc.rust-lang.org/nightly/core/clone/derive.Clone.html">Clone</a>, <a href="https://doc.rust-lang.org/nightly/core/fmt/macros/derive.Debug.html">Debug</a>)]
+<a href=#5 id=5 data-nosnippet>5</a></span><span class="kw">pub struct </span><a href="../../../competitive/tree/rerooting/struct.ReRooting.html">ReRooting</a>&lt;T&gt; {
+<a href=#6 id=6 data-nosnippet>6</a>    index: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>&gt;,
+<a href=#7 id=7 data-nosnippet>7</a>    values: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;,
+<a href=#8 id=8 data-nosnippet>8</a>    sides: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;[T; <span class="number">2</span>]&gt;,
+<a href=#9 id=9 data-nosnippet>9</a>}
+<a href=#10 id=10 data-nosnippet>10</a>
+<a href=#11 id=11 data-nosnippet>11</a><span class="kw">impl</span>&lt;E&gt; <a href="rooted_tree.rs.html#11-14">RootedTree</a>&lt;E&gt;
+<a href=#12 id=12 data-nosnippet>12</a><span class="kw">where
+<a href=#13 id=13 data-nosnippet>13</a>    </span>E: <a href="rooted_tree.rs.html#17-20">TreeEdge</a>,
+<a href=#14 id=14 data-nosnippet>14</a>{
+<a href=#15 id=15 data-nosnippet>15</a>    <span class="doccomment">/// At every root, `vertex(aggregate, vertex_id)` adds the vertex to the combined
+<a href=#16 id=16 data-nosnippet>16</a>    /// contributions. `edge(value, from, to, edge_id)` transports the result across an edge.
+<a href=#17 id=17 data-nosnippet>17</a>    /// Use `reroot_with_sides` to retain the values before transport on both sides.
+<a href=#18 id=18 data-nosnippet>18</a>    </span><span class="kw">pub fn </span>reroot&lt;M&gt;(
+<a href=#19 id=19 data-nosnippet>19</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#20 id=20 data-nosnippet>20</a>        vertex: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html">Fn</a>(<span class="kw-2">&amp;</span>M::T, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; M::T,
+<a href=#21 id=21 data-nosnippet>21</a>        edge: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html">Fn</a>(<span class="kw-2">&amp;</span>M::T, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, E::Id) -&gt; M::T,
+<a href=#22 id=22 data-nosnippet>22</a>    ) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;M::T&gt;
+<a href=#23 id=23 data-nosnippet>23</a>    <span class="kw">where
+<a href=#24 id=24 data-nosnippet>24</a>        </span>M: <a href="../algebra/magma.rs.html#248">AbelianMonoid</a>,
+<a href=#25 id=25 data-nosnippet>25</a>    {
+<a href=#26 id=26 data-nosnippet>26</a>        <span class="kw">let </span><span class="kw-2">mut </span>acc = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[M::unit(); <span class="self">self</span>.vertices_size()];
+<a href=#27 id=27 data-nosnippet>27</a>        <span class="kw">let </span><span class="kw-2">mut </span>children = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a class="self" href="#19">self</a>.<a href="rooted_tree.rs.html#103-105">edges_size</a>());
+<a href=#28 id=28 data-nosnippet>28</a>        <span class="kw">for </span>(v, p, e) <span class="kw">in </span><span class="self">self</span>.bottom_up_edges() {
+<a href=#29 id=29 data-nosnippet>29</a>            <span class="kw">let </span>x = edge(<span class="kw-2">&amp;</span>vertex(<span class="kw-2">&amp;</span>acc[v], v), v, p, e);
+<a href=#30 id=30 data-nosnippet>30</a>            <span class="kw">let </span>sum = M::operate(<span class="kw-2">&amp;</span>acc[p], <span class="kw-2">&amp;</span>x);
+<a href=#31 id=31 data-nosnippet>31</a>            <span class="comment">// The finished child's slot holds the fold of its earlier siblings.
+<a href=#32 id=32 data-nosnippet>32</a>            </span>acc[v] = std::mem::replace(<span class="kw-2">&amp;mut </span>acc[p], sum);
+<a href=#33 id=33 data-nosnippet>33</a>            children.push(x);
+<a href=#34 id=34 data-nosnippet>34</a>        }
+<a href=#35 id=35 data-nosnippet>35</a>        <a href="#26">acc</a>[<a class="self" href="#19">self</a>.<a href="rooted_tree.rs.html#95-97">root</a>()] = M::<a href="../algebra/magma.rs.html#56">unit</a>();
+<a href=#36 id=36 data-nosnippet>36</a>        <span class="kw">for </span>((v, p, e), x) <span class="kw">in </span><span class="self">self</span>.bottom_up_edges().zip(children).rev() {
+<a href=#37 id=37 data-nosnippet>37</a>            <span class="kw">let </span>up = vertex(<span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>acc[v], <span class="kw-2">&amp;</span>acc[p]), p);
+<a href=#38 id=38 data-nosnippet>38</a>            M::operate_assign(<span class="kw-2">&amp;mut </span>acc[p], <span class="kw-2">&amp;</span>x);
+<a href=#39 id=39 data-nosnippet>39</a>            acc[v] = edge(<span class="kw-2">&amp;</span>up, p, v, e);
+<a href=#40 id=40 data-nosnippet>40</a>        }
+<a href=#41 id=41 data-nosnippet>41</a>        <span class="kw">for </span>(v, value) <span class="kw">in </span>acc.iter_mut().enumerate() {
+<a href=#42 id=42 data-nosnippet>42</a>            <span class="kw-2">*</span>value = vertex(value, v);
+<a href=#43 id=43 data-nosnippet>43</a>        }
+<a href=#44 id=44 data-nosnippet>44</a>        <a href="#26">acc</a>
+<a href=#45 id=45 data-nosnippet>45</a>    }
+<a href=#46 id=46 data-nosnippet>46</a>
+<a href=#47 id=47 data-nosnippet>47</a>    <span class="doccomment">/// Like `reroot`, also storing the two rooted trees obtained by cutting each edge.
+<a href=#48 id=48 data-nosnippet>48</a>    /// The child-to-parent transfer is evaluated twice and must give the same result.
+<a href=#49 id=49 data-nosnippet>49</a>    /// For (distance sum, count) under any root, use
+<a href=#50 id=50 data-nosnippet>50</a>    /// `tree.reroot_with_sides::&lt;(AdditiveOperation&lt;i64&gt;, AdditiveOperation&lt;i64&gt;)&gt;(
+<a href=#51 id=51 data-nosnippet>51</a>    /// |&amp;(s,n),_| (s,n+1), |&amp;(s,n),_,_,_| (s+n,n)).subtree(&amp;hld, v, root)`.
+<a href=#52 id=52 data-nosnippet>52</a>    </span><span class="kw">pub fn </span>reroot_with_sides&lt;M&gt;(
+<a href=#53 id=53 data-nosnippet>53</a>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<a href=#54 id=54 data-nosnippet>54</a>        vertex: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html">Fn</a>(<span class="kw-2">&amp;</span>M::T, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; M::T,
+<a href=#55 id=55 data-nosnippet>55</a>        edge: <span class="kw">impl </span><a href="https://doc.rust-lang.org/nightly/core/ops/function/trait.Fn.html">Fn</a>(<span class="kw-2">&amp;</span>M::T, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, E::Id) -&gt; M::T,
+<a href=#56 id=56 data-nosnippet>56</a>    ) -&gt; <a href="#5-9">ReRooting</a>&lt;M::T&gt;
+<a href=#57 id=57 data-nosnippet>57</a>    <span class="kw">where
+<a href=#58 id=58 data-nosnippet>58</a>        </span>M: <a href="../algebra/magma.rs.html#248">AbelianMonoid</a>,
+<a href=#59 id=59 data-nosnippet>59</a>    {
+<a href=#60 id=60 data-nosnippet>60</a>        <span class="kw">let </span>n = <a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#99-101">vertices_size</a>();
+<a href=#61 id=61 data-nosnippet>61</a>        <span class="comment">// Store the large values in traversal order. Each parent has already
+<a href=#62 id=62 data-nosnippet>62</a>        // been assigned its position when walking the edges in reverse.
+<a href=#63 id=63 data-nosnippet>63</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>index = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[<span class="number">0u32</span>; n];
+<a href=#64 id=64 data-nosnippet>64</a>        <a href="#63">index</a>[<a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#95-97">root</a>()] = (<a href="#60">n</a> - <span class="number">1</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">u32</a>;
+<a href=#65 id=65 data-nosnippet>65</a>        <span class="kw">let </span><span class="kw-2">mut </span>parents = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[<span class="number">0u32</span>; n - <span class="number">1</span>];
+<a href=#66 id=66 data-nosnippet>66</a>        <span class="kw">for </span>(i, (v, p)) <span class="kw">in </span><span class="self">self</span>.bottom_up().enumerate().rev() {
+<a href=#67 id=67 data-nosnippet>67</a>            index[v] = i <span class="kw">as </span>u32;
+<a href=#68 id=68 data-nosnippet>68</a>            parents[i] = index[p];
+<a href=#69 id=69 data-nosnippet>69</a>        }
+<a href=#70 id=70 data-nosnippet>70</a>        <span class="kw">let </span><span class="kw-2">mut </span>values = <a href="https://doc.rust-lang.org/nightly/alloc/macro.vec.html">vec!</a>[M::unit(); n];
+<a href=#71 id=71 data-nosnippet>71</a>        <span class="kw">let </span><span class="kw-2">mut </span>sides = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a href="#60">n</a> - <span class="number">1</span>);
+<a href=#72 id=72 data-nosnippet>72</a>        <span class="kw">for </span>(i, (v, p, e)) <span class="kw">in </span><span class="self">self</span>.bottom_up_edges().enumerate() {
+<a href=#73 id=73 data-nosnippet>73</a>            <span class="kw">let </span>j = parents[i] <span class="kw">as </span>usize;
+<a href=#74 id=74 data-nosnippet>74</a>            <span class="kw">let </span>child = vertex(<span class="kw-2">&amp;</span>values[i], v);
+<a href=#75 id=75 data-nosnippet>75</a>            <span class="kw">let </span>sum = M::operate(<span class="kw-2">&amp;</span>values[j], <span class="kw-2">&amp;</span>edge(<span class="kw-2">&amp;</span>child, v, p, e));
+<a href=#76 id=76 data-nosnippet>76</a>            values[i] = std::mem::replace(<span class="kw-2">&amp;mut </span>values[j], sum);
+<a href=#77 id=77 data-nosnippet>77</a>            sides.push([child, M::unit()]);
+<a href=#78 id=78 data-nosnippet>78</a>        }
+<a href=#79 id=79 data-nosnippet>79</a>        <a href="#70">values</a>[<a href="#60">n</a> - <span class="number">1</span>] = M::<a href="../algebra/magma.rs.html#56">unit</a>();
+<a href=#80 id=80 data-nosnippet>80</a>        <span class="kw">for </span>(i, (v, p, e)) <span class="kw">in </span><span class="self">self</span>.bottom_up_edges().enumerate().rev() {
+<a href=#81 id=81 data-nosnippet>81</a>            <span class="kw">let </span>j = parents[i] <span class="kw">as </span>usize;
+<a href=#82 id=82 data-nosnippet>82</a>            <span class="kw">let </span>parent = vertex(<span class="kw-2">&amp;</span>M::operate(<span class="kw-2">&amp;</span>values[i], <span class="kw-2">&amp;</span>values[j]), p);
+<a href=#83 id=83 data-nosnippet>83</a>            <span class="kw">let </span>child = edge(<span class="kw-2">&amp;</span>sides[i][<span class="number">0</span>], v, p, e);
+<a href=#84 id=84 data-nosnippet>84</a>            M::operate_assign(<span class="kw-2">&amp;mut </span>values[j], <span class="kw-2">&amp;</span>child);
+<a href=#85 id=85 data-nosnippet>85</a>            values[i] = edge(<span class="kw-2">&amp;</span>parent, p, v, e);
+<a href=#86 id=86 data-nosnippet>86</a>            sides[i][<span class="number">1</span>] = parent;
+<a href=#87 id=87 data-nosnippet>87</a>        }
+<a href=#88 id=88 data-nosnippet>88</a>        <span class="kw">let </span>vertices = <a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#109-113">bottom_up</a>().<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.map">map</a>(|(v, <span class="kw">_</span>)| <a href="#88">v</a>).<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.chain">chain</a>([<a class="self" href="#53">self</a>.<a href="rooted_tree.rs.html#95-97">root</a>()]);
+<a href=#89 id=89 data-nosnippet>89</a>        <span class="kw">for </span>(x, v) <span class="kw">in </span>values.iter_mut().zip(vertices) {
+<a href=#90 id=90 data-nosnippet>90</a>            <span class="kw-2">*</span>x = vertex(x, v);
+<a href=#91 id=91 data-nosnippet>91</a>        }
+<a href=#92 id=92 data-nosnippet>92</a>        <a href="#5-9">ReRooting</a> {
+<a href=#93 id=93 data-nosnippet>93</a>            <a href="#63">index</a>,
+<a href=#94 id=94 data-nosnippet>94</a>            <a href="#70">values</a>,
+<a href=#95 id=95 data-nosnippet>95</a>            <a href="#71">sides</a>,
+<a href=#96 id=96 data-nosnippet>96</a>        }
+<a href=#97 id=97 data-nosnippet>97</a>    }
+<a href=#98 id=98 data-nosnippet>98</a>}
+<a href=#99 id=99 data-nosnippet>99</a>
+<a href=#100 id=100 data-nosnippet>100</a><span class="kw">impl</span>&lt;T&gt; <a href="#5-9">ReRooting</a>&lt;T&gt; {
+<a href=#101 id=101 data-nosnippet>101</a>    <span class="kw">pub fn </span>all(<span class="kw-2">&amp;</span><span class="self">self</span>, root: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <span class="kw-2">&amp;</span>T {
+<a href=#102 id=102 data-nosnippet>102</a>        <span class="kw-2">&amp;</span><a class="self" href="#101">self</a>.values[<a class="self" href="#101">self</a>.index[<a href="#101">root</a>] <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>]
+<a href=#103 id=103 data-nosnippet>103</a>    }
+<a href=#104 id=104 data-nosnippet>104</a>
+<a href=#105 id=105 data-nosnippet>105</a>    <span class="doccomment">/// For a non-root child, returns the child side and the parent side, each rooted at its endpoint.
+<a href=#106 id=106 data-nosnippet>106</a>    </span><span class="kw">pub fn </span>sides(<span class="kw-2">&amp;</span><span class="self">self</span>, child: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; (<span class="kw-2">&amp;</span>T, <span class="kw-2">&amp;</span>T) {
+<a href=#107 id=107 data-nosnippet>107</a>        <span class="kw">let </span>[down, up] = <span class="kw-2">&amp;</span><a class="self" href="#106">self</a>.sides[<a class="self" href="#106">self</a>.index[<a href="#106">child</a>] <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>];
+<a href=#108 id=108 data-nosnippet>108</a>        (<a href="#107">down</a>, <a href="#107">up</a>)
+<a href=#109 id=109 data-nosnippet>109</a>    }
+<a href=#110 id=110 data-nosnippet>110</a>}
+<a href=#111 id=111 data-nosnippet>111</a>
+<a href=#112 id=112 data-nosnippet>112</a><span class="attr">#[cfg(test)]
+<a href=#113 id=113 data-nosnippet>113</a></span><span class="kw">mod </span>tests {
+<a href=#114 id=114 data-nosnippet>114</a>    <span class="kw">use crate</span>::{
+<a href=#115 id=115 data-nosnippet>115</a>        algebra::{AdditiveOperation, MaxOperation},
+<a href=#116 id=116 data-nosnippet>116</a>        graph::Graph,
+<a href=#117 id=117 data-nosnippet>117</a>        tools::{
+<a href=#118 id=118 data-nosnippet>118</a>            Xorshift,
+<a href=#119 id=119 data-nosnippet>119</a>            testutil::{for_each_subtree, for_each_tree},
+<a href=#120 id=120 data-nosnippet>120</a>        },
+<a href=#121 id=121 data-nosnippet>121</a>    };
+<a href=#122 id=122 data-nosnippet>122</a>
+<a href=#123 id=123 data-nosnippet>123</a>    <span class="attr">#[test]
+<a href=#124 id=124 data-nosnippet>124</a>    </span><span class="kw">fn </span>reroot() {
+<a href=#125 id=125 data-nosnippet>125</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = Xorshift::default();
+<a href=#126 id=126 data-nosnippet>126</a>        for_each_tree(<span class="number">240</span>, |g| {
+<a href=#127 id=127 data-nosnippet>127</a>            <span class="kw">let </span>n = g.vertices_size();
+<a href=#128 id=128 data-nosnippet>128</a>            <span class="kw">let </span>tree = g.rooted_tree(rng.random(<span class="number">0</span>..n));
+<a href=#129 id=129 data-nosnippet>129</a>            <span class="kw">let </span>far = tree.reroot::&lt;MaxOperation&lt;u64&gt;&gt;(
+<a href=#130 id=130 data-nosnippet>130</a>                |<span class="kw-2">&amp;</span>x, v| x + v <span class="kw">as </span>u64,
+<a href=#131 id=131 data-nosnippet>131</a>                |<span class="kw-2">&amp;</span>x, v, p, e| x + e <span class="kw">as </span>u64 + u64::from(v &gt; p),
+<a href=#132 id=132 data-nosnippet>132</a>            );
+<a href=#133 id=133 data-nosnippet>133</a>            <span class="kw">for </span>(root, d) <span class="kw">in </span>far.into_iter().enumerate() {
+<a href=#134 id=134 data-nosnippet>134</a>                <span class="kw">let </span><span class="kw-2">mut </span>expected = <span class="number">0</span>;
+<a href=#135 id=135 data-nosnippet>135</a>                <span class="kw">let </span><span class="kw-2">mut </span>stack = <span class="macro">vec!</span>[(root, !<span class="number">0</span>, root <span class="kw">as </span>u64)];
+<a href=#136 id=136 data-nosnippet>136</a>                <span class="kw">while let </span><span class="prelude-val">Some</span>((v, p, x)) = stack.pop() {
+<a href=#137 id=137 data-nosnippet>137</a>                    expected = expected.max(x);
+<a href=#138 id=138 data-nosnippet>138</a>                    <span class="kw">for </span>a <span class="kw">in </span>g.neighbors(v) {
+<a href=#139 id=139 data-nosnippet>139</a>                        <span class="kw">if </span>a.to != p {
+<a href=#140 id=140 data-nosnippet>140</a>                            stack.push((
+<a href=#141 id=141 data-nosnippet>141</a>                                a.to,
+<a href=#142 id=142 data-nosnippet>142</a>                                v,
+<a href=#143 id=143 data-nosnippet>143</a>                                x + a.to <span class="kw">as </span>u64 + a.label <span class="kw">as </span>u64 + u64::from(a.to &gt; v),
+<a href=#144 id=144 data-nosnippet>144</a>                            ));
+<a href=#145 id=145 data-nosnippet>145</a>                        }
+<a href=#146 id=146 data-nosnippet>146</a>                    }
+<a href=#147 id=147 data-nosnippet>147</a>                }
+<a href=#148 id=148 data-nosnippet>148</a>                <span class="macro">assert_eq!</span>(d, expected);
+<a href=#149 id=149 data-nosnippet>149</a>            }
+<a href=#150 id=150 data-nosnippet>150</a>        });
+<a href=#151 id=151 data-nosnippet>151</a>    }
+<a href=#152 id=152 data-nosnippet>152</a>
+<a href=#153 id=153 data-nosnippet>153</a>    <span class="attr">#[test]
+<a href=#154 id=154 data-nosnippet>154</a>    </span><span class="kw">fn </span>reroot_subtrees() {
+<a href=#155 id=155 data-nosnippet>155</a>        <span class="kw">let </span><span class="kw-2">mut </span>rng = Xorshift::default();
+<a href=#156 id=156 data-nosnippet>156</a>        for_each_tree(<span class="number">48</span>, |g| {
+<a href=#157 id=157 data-nosnippet>157</a>            <span class="kw">let </span>n = g.vertices_size();
+<a href=#158 id=158 data-nosnippet>158</a>            <span class="kw">let </span>tree = g.rooted_tree(rng.random(<span class="number">0</span>..n));
+<a href=#159 id=159 data-nosnippet>159</a>            <span class="kw">let </span>hld = tree.hld();
+<a href=#160 id=160 data-nosnippet>160</a>            <span class="kw">let </span>cost = |from: usize, to: usize, e: usize| (<span class="number">2 </span>* from + to + e % <span class="number">5</span>) <span class="kw">as </span>i64;
+<a href=#161 id=161 data-nosnippet>161</a>            <span class="kw">let </span>vertex = |<span class="kw-2">&amp;</span>(s, n): <span class="kw-2">&amp;</span>(i64, i64), v: usize| (s + v <span class="kw">as </span>i64, n + <span class="number">1</span>);
+<a href=#162 id=162 data-nosnippet>162</a>            <span class="kw">let </span>edge = |<span class="kw-2">&amp;</span>(s, n): <span class="kw-2">&amp;</span>(i64, i64), from, to, e| (s + cost(from, to, e) * n, n);
+<a href=#163 id=163 data-nosnippet>163</a>            <span class="kw">type </span>Sum = (AdditiveOperation&lt;i64&gt;, AdditiveOperation&lt;i64&gt;);
+<a href=#164 id=164 data-nosnippet>164</a>            <span class="kw">let </span>all = tree.reroot::&lt;Sum&gt;(vertex, edge);
+<a href=#165 id=165 data-nosnippet>165</a>            <span class="kw">let </span>sums = tree.reroot_with_sides::&lt;Sum&gt;(vertex, edge);
+<a href=#166 id=166 data-nosnippet>166</a>            <span class="kw">let </span><span class="kw-2">mut </span>distance = <span class="macro">vec!</span>[<span class="macro">vec!</span>[<span class="number">0</span>; n]; n];
+<a href=#167 id=167 data-nosnippet>167</a>            <span class="kw">let </span><span class="kw-2">mut </span>parent = <span class="macro">vec!</span>[<span class="macro">vec!</span>[!<span class="number">0</span>; n]; n];
+<a href=#168 id=168 data-nosnippet>168</a>            <span class="kw">for </span>root <span class="kw">in </span><span class="number">0</span>..n {
+<a href=#169 id=169 data-nosnippet>169</a>                <span class="kw">let </span><span class="kw-2">mut </span>order = <span class="macro">vec!</span>[root];
+<a href=#170 id=170 data-nosnippet>170</a>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
+<a href=#171 id=171 data-nosnippet>171</a>                    <span class="kw">let </span>v = order[i];
+<a href=#172 id=172 data-nosnippet>172</a>                    <span class="kw">for </span>a <span class="kw">in </span>g.neighbors(v) {
+<a href=#173 id=173 data-nosnippet>173</a>                        <span class="kw">if </span>a.to != parent[root][v] {
+<a href=#174 id=174 data-nosnippet>174</a>                            parent[root][a.to] = v;
+<a href=#175 id=175 data-nosnippet>175</a>                            distance[root][a.to] = distance[root][v] + cost(a.to, v, a.label);
+<a href=#176 id=176 data-nosnippet>176</a>                            order.push(a.to);
+<a href=#177 id=177 data-nosnippet>177</a>                        }
+<a href=#178 id=178 data-nosnippet>178</a>                    }
+<a href=#179 id=179 data-nosnippet>179</a>                }
+<a href=#180 id=180 data-nosnippet>180</a>            }
+<a href=#181 id=181 data-nosnippet>181</a>            for_each_subtree(g, |root, v, sub, <span class="kw">_</span>| {
+<a href=#182 id=182 data-nosnippet>182</a>                <span class="kw">let </span>sum = sub.iter().map(|<span class="kw-2">&amp;</span>u| distance[v][u] + u <span class="kw">as </span>i64).sum();
+<a href=#183 id=183 data-nosnippet>183</a>                <span class="kw">let </span>expected = (sum, sub.len() <span class="kw">as </span>i64);
+<a href=#184 id=184 data-nosnippet>184</a>                <span class="kw">let </span>p = parent[root][v];
+<a href=#185 id=185 data-nosnippet>185</a>                <span class="kw">if </span>p == !<span class="number">0 </span>{
+<a href=#186 id=186 data-nosnippet>186</a>                    <span class="macro">assert_eq!</span>(all[v], expected);
+<a href=#187 id=187 data-nosnippet>187</a>                    <span class="macro">assert_eq!</span>(<span class="kw-2">*</span>sums.all(v), expected);
+<a href=#188 id=188 data-nosnippet>188</a>                } <span class="kw">else if </span>parent[tree.root()][v] == p {
+<a href=#189 id=189 data-nosnippet>189</a>                    <span class="macro">assert_eq!</span>(<span class="kw-2">*</span>sums.sides(v).<span class="number">0</span>, expected);
+<a href=#190 id=190 data-nosnippet>190</a>                } <span class="kw">else </span>{
+<a href=#191 id=191 data-nosnippet>191</a>                    <span class="macro">assert_eq!</span>(<span class="kw-2">*</span>sums.sides(p).<span class="number">1</span>, expected);
+<a href=#192 id=192 data-nosnippet>192</a>                }
+<a href=#193 id=193 data-nosnippet>193</a>                <span class="macro">assert_eq!</span>(<span class="kw-2">*</span>sums.subtree(<span class="kw-2">&amp;</span>hld, v, root), expected);
+<a href=#194 id=194 data-nosnippet>194</a>            });
+<a href=#195 id=195 data-nosnippet>195</a>        });
+<a href=#196 id=196 data-nosnippet>196</a>    }
+<a href=#197 id=197 data-nosnippet>197</a>}
 </code></pre></div></section></main></body></html>

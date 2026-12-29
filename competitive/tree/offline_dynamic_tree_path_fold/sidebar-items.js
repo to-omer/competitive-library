@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Change"],"struct":["Core","Node","OfflineDynamicTreePathFold","Parent","Path"]};
+window.SIDEBAR_ITEMS = {"enum":["Change"],"struct":["Core","Node","OfflineDynamicTreePathFold","Path"]};

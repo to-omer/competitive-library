@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["peel"],"struct":["DfsPreorder","RootedTree"],"trait":["TreeEdge"]};
