@@ -1,10 +1,10 @@
 //! data structures
 
 use crate::algebra::{
-    AbelianGroup, AbelianMonoid, AdditiveOperation, BitXorOperation, Commutative, EmptyAct,
-    EmptyActLazy, Group, Idempotent, Invertible, LazyMapAct, LazyMapMonoid,
-    LazyMapMonoidWithKeyAct, Magma, MapAgg, MapMonoid, MaxOperation, MinOperation, Monoid,
-    MonoidAct, ReversibleMapMonoid, SemiGroup, SemiRing, Unital, UpdateAct,
+    AbelianGroup, AbelianMonoid, AdditiveOperation, ArrayOperation, BitXorOperation, Commutative,
+    EmptyAct, EmptyActLazy, Group, Idempotent, IdempotentMonoid, Invertible, LazyMapAct,
+    LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma, MapAgg, MapMonoid, MaxOperation, MinOperation,
+    Monoid, MonoidAct, ReversibleMapMonoid, SemiGroup, SemiRing, Unital, UpdateAct,
 };
 use crate::algorithm::{BitDpExt, RadixSortKey, SliceSortExt, previous_occurrences};
 use crate::math::{Matrix, gcd};
@@ -27,6 +27,8 @@ pub use self::allocator::{Allocator, BoxAllocator, MemoryPool};
 pub use self::binary_indexed_tree::BinaryIndexedTree;
 #[codesnip::entry("BinaryIndexedTree2D")]
 pub use self::binary_indexed_tree_2d::BinaryIndexedTree2D;
+#[codesnip::entry("BinaryIndexedTree3D")]
+pub use self::binary_indexed_tree_3d::BinaryIndexedTree3D;
 #[codesnip::entry("BinaryTrie")]
 pub use self::binary_trie::BinaryTrie;
 #[codesnip::entry("BitVector")]
@@ -90,6 +92,8 @@ pub use self::fibonacci_hash::{
 };
 #[codesnip::entry("HashMapU64")]
 pub use self::hash_map_u64::{HashMapU64, HashMapU64Entry};
+#[codesnip::entry("Imos2D")]
+pub use self::imos_2d::Imos2D;
 #[codesnip::entry("ImplicitAvlTree")]
 pub use self::implicit_avl_tree::ImplicitAvlTree;
 #[codesnip::entry("ImplicitSplayTree")]
@@ -140,6 +144,10 @@ pub use self::persistent_union_find::{PersistentUnionFind, PersistentUnionFindVe
 pub use self::radix_heap::{RadixHeapU32, RadixHeapU64};
 #[codesnip::entry("RangeAddBinaryIndexedTree")]
 pub use self::range_add_binary_indexed_tree::RangeAddBinaryIndexedTree;
+#[codesnip::entry("RangeAddBinaryIndexedTree2D")]
+pub use self::range_add_binary_indexed_tree_2d::RangeAddBinaryIndexedTree2D;
+#[codesnip::entry("RangeAddBinaryIndexedTree3D")]
+pub use self::range_add_binary_indexed_tree_3d::RangeAddBinaryIndexedTree3D;
 #[codesnip::entry("RangeArithmeticProgressionAdd")]
 pub use self::range_ap_add::RangeArithmeticProgressionAdd;
 #[codesnip::entry("RangeFrequency")]
@@ -162,6 +170,8 @@ pub use self::rectangle_fold::{PointAddRectangleFold, RectangleAddPointGet, domi
 pub use self::removable_heap::{RemovableHeap, RemovableHeapBackend};
 #[codesnip::entry("SegmentTree")]
 pub use self::segment_tree::SegmentTree;
+#[codesnip::entry("SegmentTree2D")]
+pub use self::segment_tree_2d::SegmentTree2D;
 #[codesnip::entry("SegmentTreeMap")]
 pub use self::segment_tree_map::SegmentTreeMap;
 pub use self::simd_binary_indexed_tree::{
@@ -177,8 +187,12 @@ pub use self::sliding_window_aggregation::{DequeAggregation, QueueAggregation};
 pub use self::slope_trick::SlopeTrick;
 #[codesnip::entry("SortableSegmentTree")]
 pub use self::sortable_segment_tree::SortableSegmentTree;
+#[codesnip::entry("SparseBinaryIndexedTree2D")]
+pub use self::sparse_binary_indexed_tree_2d::SparseBinaryIndexedTree2D;
 #[codesnip::entry("SparseSet")]
 pub use self::sparse_set::SparseSet;
+#[codesnip::entry("SparseTable2D")]
+pub use self::sparse_table_2d::SparseTable2D;
 #[codesnip::entry("SplayTree")]
 pub use self::splay_tree::SplayTree;
 #[codesnip::entry("SplitMultiset")]
@@ -225,8 +239,16 @@ mod allocator;
 pub mod avl_rope;
 #[codesnip::entry("BinaryIndexedTree", include("algebra"))]
 mod binary_indexed_tree;
-#[codesnip::entry("BinaryIndexedTree2D", include("algebra"))]
+#[codesnip::entry(
+    "BinaryIndexedTree2D",
+    include("algebra", "discrete_steps", "_huge_pages")
+)]
 mod binary_indexed_tree_2d;
+#[codesnip::entry(
+    "BinaryIndexedTree3D",
+    include("algebra", "discrete_steps", "_huge_pages")
+)]
+mod binary_indexed_tree_3d;
 #[codesnip::entry("binary_search_tree", include("Allocator", "LazyMapMonoid"))]
 pub mod binary_search_tree;
 #[codesnip::entry("BinaryTrie", include("algebra", "LazyMapMonoid"))]
@@ -281,6 +303,8 @@ mod dual_segment_tree;
 mod fibonacci_hash;
 #[codesnip::entry("HashMapU64")]
 mod hash_map_u64;
+#[codesnip::entry("Imos2D", include("algebra", "discrete_steps"))]
+mod imos_2d;
 #[codesnip::entry(
     "ImplicitAvlTree",
     include("_avl_rope", "LazyMapMonoid", "discrete_steps")
@@ -342,6 +366,16 @@ mod persistent_union_find;
 mod radix_heap;
 #[codesnip::entry("RangeAddBinaryIndexedTree", include("zero_one"))]
 mod range_add_binary_indexed_tree;
+#[codesnip::entry(
+    "RangeAddBinaryIndexedTree2D",
+    include("BinaryIndexedTree2D", "ArrayOperation", "AdditiveOperation")
+)]
+mod range_add_binary_indexed_tree_2d;
+#[codesnip::entry(
+    "RangeAddBinaryIndexedTree3D",
+    include("BinaryIndexedTree3D", "ArrayOperation", "AdditiveOperation")
+)]
+mod range_add_binary_indexed_tree_3d;
 #[codesnip::entry("RangeArithmeticProgressionAdd")]
 mod range_ap_add;
 #[codesnip::entry(
@@ -384,6 +418,8 @@ mod removable_dary_heap;
 mod removable_heap;
 #[codesnip::entry("SegmentTree", include("algebra", "discrete_steps", "_huge_pages"))]
 mod segment_tree;
+#[codesnip::entry("SegmentTree2D", include("algebra", "discrete_steps", "_huge_pages"))]
+mod segment_tree_2d;
 #[codesnip::entry("SegmentTreeMap", include("algebra", "discrete_steps"))]
 mod segment_tree_map;
 #[codesnip::entry("_simd", include("avx_helper"))]
@@ -399,8 +435,12 @@ mod sliding_window_aggregation;
 mod slope_trick;
 #[codesnip::entry("SortableSegmentTree", include("DaryBitSet", "SegmentTree", "integer"))]
 mod sortable_segment_tree;
+#[codesnip::entry("SparseBinaryIndexedTree2D", include("algebra", "discrete_steps"))]
+mod sparse_binary_indexed_tree_2d;
 #[codesnip::entry("SparseSet")]
 mod sparse_set;
+#[codesnip::entry("SparseTable2D", include("algebra", "discrete_steps", "_huge_pages"))]
+mod sparse_table_2d;
 #[codesnip::entry("_splay_operations", include("binary_search_tree"))]
 pub mod splay_operations;
 #[codesnip::entry("SplayTree", include("_splay_operations"))]
