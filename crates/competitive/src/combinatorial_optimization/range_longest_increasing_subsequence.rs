@@ -32,7 +32,7 @@ impl RangeLongestIncreasingSubsequence {
         }
         drop(used);
         let positions = if len <= 1 << 19 {
-            Self::seaweed_blocks(permutation)
+            Self::seaweed_runs(permutation)
         } else {
             Self::seaweed_doubling(permutation, 1 << 16)
         };
@@ -89,7 +89,7 @@ impl RangeLongestIncreasingSubsequence {
             let end = (start + block_size).min(n);
             local.clear();
             local.extend(buffer[start..end].iter().map(|&x| x as usize));
-            for (i, j) in Self::seaweed_blocks(&local).into_iter().enumerate() {
+            for (i, j) in Self::seaweed_runs(&local).into_iter().enumerate() {
                 if j < end - start {
                     links[start + j] = (start + i + 1) as u32;
                 }
@@ -232,12 +232,62 @@ impl RangeLongestIncreasingSubsequence {
         positions
     }
 
-    fn seaweed_blocks(permutation: &[usize]) -> Vec<usize> {
+    fn seaweed_runs(permutation: &[usize]) -> Vec<usize> {
         let n = permutation.len();
-        let width = (n.isqrt() * 3 / 4).max(1);
+        let mut positions = vec![n; n];
+        let mut frontier = Vec::<(u32, u32)>::new();
+        let mut next = Vec::new();
+        let mut carried = BinaryHeap::<Reverse<u32>>::new();
+        let mut start = 0;
+        let mut work = 0;
+        for run in permutation.chunk_by(|x, y| x < y) {
+            // Charge the scan of nonzero columns to the rows processed so far.
+            work += frontier.len();
+            if work > (start + run.len()) * 40 {
+                break;
+            }
+            let mut j = 0;
+            next.clear();
+            for &(column, mut row) in &frontier {
+                while j < run.len() && run[j] < column as usize {
+                    next.push((run[j] as u32, (start + j + 1) as u32));
+                    j += 1;
+                }
+                // Started rows carry decreasing values, with implicit trailing zeroes.
+                if carried.len() < j {
+                    carried.push(Reverse(row));
+                    continue;
+                }
+                if j != 0 && row > carried.peek().unwrap().0 {
+                    std::mem::swap(&mut row, &mut carried.peek_mut().unwrap().0);
+                }
+                next.push((column, row));
+            }
+            for (k, &column) in run.iter().enumerate().skip(j) {
+                next.push((column as u32, (start + k + 1) as u32));
+            }
+            std::mem::swap(&mut frontier, &mut next);
+            while let Some(Reverse(row)) = carried.pop() {
+                positions[row as usize - 1] = start + carried.len();
+            }
+            start += run.len();
+        }
+        if start < n {
+            Self::seaweed_blocks(permutation, start, frontier, &mut positions);
+        }
+        positions
+    }
+
+    fn seaweed_blocks(
+        permutation: &[usize],
+        offset: usize,
+        frontier: Vec<(u32, u32)>,
+        positions: &mut [usize],
+    ) {
+        let n = permutation.len();
+        let width = (n.isqrt() / 4).max(1);
         let blocks = n.div_ceil(width);
         let mut boundary = vec![0u32; n];
-        let mut positions = vec![n; n];
         let mut heaps: Vec<BinaryHeap<u32>> = (0..blocks)
             .map(|_| BinaryHeap::with_capacity(width))
             .collect();
@@ -246,7 +296,16 @@ impl RangeLongestIncreasingSubsequence {
         let mut ends = vec![0; blocks];
         let mut pending = BinaryHeap::with_capacity(width);
         let mut active_blocks = 0;
-        for (i, &value) in permutation.iter().enumerate() {
+        for (column, row) in frontier {
+            let column = column as usize;
+            let block = column / width;
+            active_blocks = block + 1;
+            boundary[column] = row;
+            ends[block] = column + 1;
+            heaps[block].push(row << 1);
+            maxima[block] = maxima[block].max(row);
+        }
+        for (i, &value) in permutation.iter().enumerate().skip(offset) {
             let block = value / width;
             active_blocks = active_blocks.max(block + 1);
             let start = block * width;
@@ -270,22 +329,33 @@ impl RangeLongestIncreasingSubsequence {
                 }
             }
             boundary[value] = (i + 1) as u32;
-            let mut displaced = 0;
+            let mut displaced = 0u32;
             for entry in &mut boundary[value + 1..end] {
                 if *entry > displaced {
                     std::mem::swap(entry, &mut displaced);
                 }
             }
-            for (offset, maximum) in maxima[block + 1..active_blocks].iter_mut().enumerate() {
-                if *maximum > displaced {
-                    let index = block + 1 + offset;
-                    let mut largest = heaps[index].peek_mut().unwrap();
-                    let next = *maximum;
-                    *largest = displaced << 1 | 1;
-                    displaced = next;
-                    drop(largest);
-                    *maximum = heaps[index].peek().copied().unwrap() >> 1;
-                    dirty[index] = true;
+            for (group, chunk) in maxima[block + 1..active_blocks].chunks_mut(32).enumerate() {
+                // Both operands fit in 31 bits, so only underflows set the high bit.
+                if chunk.len() == 32
+                    && chunk
+                        .iter()
+                        .fold(0, |bits, &x| bits | displaced.wrapping_sub(x))
+                        <= i32::MAX as u32
+                {
+                    continue;
+                }
+                for (offset, maximum) in chunk.iter_mut().enumerate() {
+                    if *maximum > displaced {
+                        let index = block + 1 + group * 32 + offset;
+                        let mut largest = heaps[index].peek_mut().unwrap();
+                        let next = *maximum;
+                        *largest = displaced << 1 | 1;
+                        displaced = next;
+                        drop(largest);
+                        *maximum = heaps[index].peek().copied().unwrap() >> 1;
+                        dirty[index] = true;
+                    }
                 }
             }
             if displaced != 0 {
@@ -305,7 +375,6 @@ impl RangeLongestIncreasingSubsequence {
             }
             maxima[block] = heap.peek().copied().unwrap() >> 1;
         }
-        positions
     }
 }
 
@@ -738,9 +807,13 @@ mod tests {
                 .longest_length_batch([])
                 .is_empty()
         );
+        let runs = (0..4).flat_map(|i| (i..256).step_by(4)).collect();
+        let mut transition: Vec<_> = (1..512).step_by(2).chain((0..512).step_by(2)).collect();
+        Xorshift::default().shuffle(&mut transition[256..]);
         let mut rng = Xorshift::default();
-        for values in
-            exhaustive_sequences(0..4, 0..=7).chain(sequence_cases(&mut rng, -256..=256, 0..=256))
+        for values in exhaustive_sequences(0..4, 0..=7)
+            .chain(sequence_cases(&mut rng, -256..=256, 0..=256))
+            .chain([runs, transition])
         {
             let sequence = RangeLongestIncreasingSubsequence::new(&values);
             let mut queries = Vec::new();

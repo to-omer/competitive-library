@@ -1,8 +1,8 @@
 //! data structures
 
 use crate::algebra::{
-    AbelianGroup, AbelianMonoid, AdditiveOperation, Associative, BitXorOperation, Commutative,
-    EmptyAct, EmptyActLazy, Group, Idempotent, Invertible, LazyMapAct, LazyMapMonoid,
+    AbelianGroup, AbelianMonoid, AdditiveOperation, BitXorOperation, Commutative, EmptyAct,
+    EmptyActLazy, Group, Idempotent, Invertible, LazyMapAct, LazyMapMonoid,
     LazyMapMonoidWithKeyAct, Magma, MapAgg, MapMonoid, MaxOperation, MinOperation, Monoid,
     MonoidAct, ReversibleMapMonoid, SemiGroup, SemiRing, Unital, UpdateAct,
 };
@@ -74,6 +74,8 @@ pub use self::dary_prefix_group::DaryPrefixGroup;
 #[codesnip::entry("DaryPrefixSumTree")]
 pub use self::dary_prefix_sum_tree::{DaryPrefixSumTreeU32, DaryPrefixSumTreeU64};
 pub use self::dary_segment_tree::{DarySegmentGroup, DarySegmentKernel, DarySegmentTree};
+#[codesnip::entry("DenseRangeMap")]
+pub use self::dense_range_map::DenseRangeMap;
 #[codesnip::entry("DialQueue")]
 pub use self::dial_queue::DialQueue;
 #[codesnip::entry("DisjointSparseTable")]
@@ -265,6 +267,8 @@ mod dary_prefix_group;
 #[codesnip::entry("DaryPrefixSumTree", include("_simd"))]
 mod dary_prefix_sum_tree;
 mod dary_segment_tree;
+#[codesnip::entry("DenseRangeMap", include("DaryBitSet"))]
+mod dense_range_map;
 #[codesnip::entry("DialQueue")]
 mod dial_queue;
 #[codesnip::entry("DisjointSparseTable", include("algebra"))]
@@ -315,10 +319,7 @@ mod offline_double_ended_priority_queue;
 mod pairing_heap;
 #[codesnip::entry("PartiallyPersistentUnionFind")]
 mod partially_persistent_union_find;
-#[codesnip::entry(
-    "PartiallyRetroactivePriorityQueue",
-    include("bounded", "SegmentTree", "MaxOperation", "MinOperation")
-)]
+#[codesnip::entry("PartiallyRetroactivePriorityQueue")]
 pub mod partially_retroactive_priority_queue;
 #[codesnip::entry("PersistentArray")]
 mod persistent_array;

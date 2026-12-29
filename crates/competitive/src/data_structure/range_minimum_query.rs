@@ -93,6 +93,18 @@ where
                 .min(self.table[offset + right_block - (1 << level)])
         } else if left_block < right_block {
             self.suffix[l].min(self.prefix[r])
+        } else if BLOCK_SIZE <= 8 && size_of::<T>() <= 8 {
+            // Equal-length windows from both ends may overlap.
+            let a = &self.data[l..=r];
+            let n = a.len();
+            let mut x = a[0].min(a[n - 1]);
+            if n > 2 {
+                x = x.min(a[1]).min(a[n - 2]);
+                if n > 4 {
+                    x = x.min(a[2].min(a[3])).min(a[n - 3].min(a[n - 4]));
+                }
+            }
+            x
         } else {
             *self.data[l..=r].iter().min().unwrap()
         }

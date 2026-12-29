@@ -1,51 +1,61 @@
-use super::{Associative, Bounded, Magma, MaxOperation, MinOperation, SegmentTree, Unital};
-use std::{cmp::Reverse, iter::Flatten, slice::Iter};
+use std::{iter::Flatten, slice::Iter};
 
+/// A max-heap whose past pushes and pops can be edited in logarithmic time.
+/// Popping an empty heap has no effect.
 #[derive(Debug, Clone)]
-/// max-heap
-pub struct PartiallyRetroactivePriorityQueue<T>
-where
-    T: Clone + Ord + Bounded,
-{
-    n: usize,
-    in_edges: SegmentTree<MaxOperation<(T, Reverse<usize>)>>,
-    out_edges: SegmentTree<MinOperation<(T, usize)>>,
-    flow: SegmentTree<SumMinimum>,
+pub struct PartiallyRetroactivePriorityQueue<T> {
+    values: Vec<Option<T>>,
+    tree: Vec<Node>,
 }
 
-#[derive(Debug, Default, Clone, Copy)]
-struct SumMinimum {
+// A matched push adds one unit of flow until its pop. At zero flow
+// all earlier matched pushes have already been consumed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Node {
     sum: i32,
-    prefix_min: i32,
-    suffix_min: i32,
+    minimum: i32,
+    live: u32,
+    removed: u32,
 }
 
-impl SumMinimum {
-    fn singleton(x: i32) -> Self {
+const NONE: u32 = u32::MAX;
+const EMPTY: Node = Node {
+    sum: 0,
+    minimum: 0,
+    live: NONE,
+    removed: NONE,
+};
+
+impl Node {
+    fn pop(i: usize) -> Self {
         Self {
-            sum: x,
-            prefix_min: 0.min(x),
-            suffix_min: 0.max(x),
+            sum: -1,
+            minimum: -1,
+            live: i as u32,
+            ..EMPTY
         }
     }
-}
 
-impl Magma for SumMinimum {
-    type T = Self;
-    fn operate(x: &Self::T, y: &Self::T) -> Self::T {
+    fn unmatched(i: usize) -> Self {
         Self {
-            sum: x.sum + y.sum,
-            prefix_min: x.prefix_min.min(x.sum + y.prefix_min),
-            suffix_min: y.suffix_min.max(x.suffix_min + y.sum),
+            removed: i as u32,
+            ..EMPTY
         }
     }
-}
 
-impl Associative for SumMinimum {}
+    fn live(i: usize) -> Self {
+        Self {
+            live: i as u32,
+            ..EMPTY
+        }
+    }
 
-impl Unital for SumMinimum {
-    fn unit() -> Self::T {
-        Self::default()
+    fn removed(i: usize) -> Self {
+        Self {
+            sum: 1,
+            removed: i as u32,
+            ..EMPTY
+        }
     }
 }
 
@@ -75,179 +85,230 @@ impl<T> Default for Changed<T> {
 
 impl<T> PartiallyRetroactivePriorityQueue<T>
 where
-    T: Clone + Ord + Bounded,
+    T: Clone + Ord,
 {
+    /// The number of time slots must not exceed `i32::MAX`.
     pub fn new(n: usize) -> Self {
-        let in_edges = SegmentTree::new(n);
-        let out_edges = SegmentTree::new(n);
-        let flow = SegmentTree::new(n);
+        assert!(n <= i32::MAX as usize);
         Self {
-            n,
-            in_edges,
-            out_edges,
-            flow,
+            values: vec![None; n],
+            tree: vec![EMPTY; if n == 0 { 0 } else { 2 * n.next_power_of_two() }],
         }
     }
-    fn update_flow(&mut self, l: usize, r: usize, x: i32) {
-        let s = self.flow.get(l).sum + x;
-        self.flow.set(l, SumMinimum::singleton(s));
-        let s = self.flow.get(r).sum - x;
-        self.flow.set(r, SumMinimum::singleton(s));
-    }
-    pub unsafe fn set_push_unchecked(&mut self, i: usize, x: T) -> Option<T> {
-        assert!(i < self.n);
-        let p = self.flow.fold(i..self.n).sum;
-        let j = if p < 0 {
-            self.flow
-                .rpartition_point_acc(i, |s| s.suffix_min + p < 0)
-                .saturating_sub(1)
-        } else {
-            i
-        };
-        let (min, k) = self.out_edges.fold(j..self.n);
-        if x <= min {
-            self.in_edges.set(i, (x.clone(), Reverse(i)));
-            return Some(x);
-        }
-        if i <= k {
-            self.update_flow(i, k, 1);
-        } else {
-            self.update_flow(k, i, -1);
-        }
-        self.out_edges.set(i, (x.clone(), i));
-        self.out_edges.clear(k);
-        self.in_edges.set(k, (min.clone(), Reverse(k)));
-        if min == T::minimum() { None } else { Some(min) }
-    }
-    pub unsafe fn unset_pop_unchecked(&mut self, i: usize) -> Option<T> {
-        assert!(i < self.n);
-        if self.out_edges.get(i) == (T::minimum(), i) {
-            self.out_edges.clear(i);
-            return None;
-        }
-        let p = self.flow.fold(i..self.n).sum;
-        let j = if p < 0 {
-            self.flow
-                .rpartition_point_acc(i, |s| s.suffix_min + p < 0)
-                .saturating_sub(1)
-        } else {
-            i
-        };
-        let (min, k) = self.out_edges.fold(j..self.n);
-        assert_ne!(k, !0);
-        if i <= k {
-            self.update_flow(i, k, 1);
-        } else {
-            self.update_flow(k, i, -1);
-        }
-        self.in_edges.clear(i);
-        self.out_edges.clear(k);
-        self.in_edges.set(k, (min.clone(), Reverse(k)));
-        if min == T::minimum() { None } else { Some(min) }
-    }
-    pub unsafe fn set_pop_unchecked(&mut self, i: usize) -> Option<T> {
-        assert!(i < self.n);
-        let p = self.flow.fold(0..=i).sum;
-        let j = if p > 0 {
-            self.flow
-                .partition_point_acc(i + 1, |s| p + s.prefix_min > 0)
-                .min(self.n - 1)
-        } else {
-            i
-        };
-        let (max, Reverse(k)) = self.in_edges.fold(0..=j);
-        if max == T::minimum() {
-            self.out_edges.set(i, (T::minimum(), i));
-            return None;
-        }
-        if k <= i {
-            self.update_flow(k, i, 1);
-        } else {
-            self.update_flow(i, k, -1);
-        }
-        self.in_edges.set(i, (T::minimum(), Reverse(i)));
-        self.in_edges.clear(k);
-        self.out_edges.set(k, (max.clone(), k));
-        Some(max)
-    }
-    pub unsafe fn unset_push_unchecked(&mut self, i: usize) -> Option<T> {
-        assert!(i < self.n);
-        let (max, Reverse(k)) = self.in_edges.get(i);
-        if k == i && max != T::minimum() {
-            self.in_edges.clear(i);
-            return Some(max);
-        }
-        let p = self.flow.fold(0..=i).sum;
-        let j = if p > 0 {
-            self.flow
-                .partition_point_acc(i + 1, |s| p + s.prefix_min > 0)
-                .min(self.n - 1)
-        } else {
-            i
-        };
-        let (max, Reverse(k)) = self.in_edges.fold(0..=j);
-        if k <= i {
-            self.update_flow(k, i, 1);
-        } else {
-            self.update_flow(i, k, -1);
-        }
-        self.out_edges.clear(i);
-        self.in_edges.clear(k);
-        self.out_edges.set(k, (max.clone(), k));
-        if max == T::minimum() { None } else { Some(max) }
-    }
+
     pub fn set_no_op(&mut self, i: usize) -> Changed<T> {
-        assert!(i < self.n);
         let mut changed = Changed::default();
-        let (max, Reverse(k)) = self.in_edges.get(i);
-        let (min, kk) = self.out_edges.get(i);
-        if k != i && kk != i {
-            return changed;
-        }
-        if i == k && max == T::minimum() || i == kk && min == T::minimum() {
-            changed.inserted[0] = unsafe { self.unset_pop_unchecked(i) };
-        } else {
-            changed.removed[0] = unsafe { self.unset_push_unchecked(i) };
+        if self.values[i].is_some() {
+            changed.removed[0] = self.unset_push(i);
+        } else if self.tree[self.tree.len() / 2 + i] != EMPTY {
+            changed.inserted[0] = self.unset_pop(i);
         }
         changed
     }
+
     pub fn set_push(&mut self, i: usize, x: T) -> Changed<T> {
-        assert!(i < self.n);
-        let mut changed = self.set_no_op(i);
-        changed.inserted[1] = unsafe { self.set_push_unchecked(i, x) };
-        changed
-    }
-    pub fn set_pop(&mut self, i: usize) -> Changed<T> {
-        assert!(i < self.n);
-        let mut changed = self.set_no_op(i);
-        changed.removed[1] = unsafe { self.set_pop_unchecked(i) };
-        changed
-    }
-    #[allow(dead_code)]
-    fn check(&self) -> Vec<T> {
-        let mut pq = vec![];
-        for i in 0..self.n {
-            let (max, Reverse(k)) = self.in_edges.get(i);
-            let (min, kk) = self.out_edges.get(i);
-            if k == i {
-                if max == T::minimum() {
-                    // pop 1 element
-                } else {
-                    // push (not pop)
-                    pq.push(max);
+        let mut changed = Changed::default();
+        let node = self.tree[self.tree.len() / 2 + i];
+        if let Some(old) = &mut self.values[i] {
+            // A smaller survivor stays live and a larger matched push stays matched.
+            if node.live == i as u32 {
+                let decreases = *old >= x;
+                changed.removed[0] = self.values[i].take();
+                if decreases {
+                    self.values[i] = Some(x.clone());
+                    changed.inserted[1] = Some(x);
+                    self.update(i, Node::live(i));
+                    return changed;
                 }
-            } else if kk == i {
-                if min == T::minimum() {
-                    // pop 0 element
-                } else {
-                    // push (poped)
-                }
+                // Promotion only queries matched pushes, so no deletion is needed.
+            } else if *old <= x {
+                *old = x;
+                self.update(i, Node::removed(i));
+                return changed;
             } else {
-                // nop
+                changed.removed[0] = self.unset_push(i);
+            }
+        } else if node != EMPTY {
+            changed.inserted[0] = self.unset_pop(i);
+        }
+        let k = if self.tree[1].removed == NONE {
+            NONE
+        } else {
+            self.candidate::<true>(i)
+        };
+        if k == NONE || self.values[k as usize].as_ref().is_some_and(|v| x <= *v) {
+            self.values[i] = Some(x.clone());
+            // The slot was empty or its live value increased. Only live maxima can change.
+            let mut j = self.tree.len() / 2 + i;
+            while j != 0 {
+                let live = &mut self.tree[j].live;
+                if let Some(Some(y)) = self.values.get(*live as usize)
+                    && *y > x
+                {
+                    break;
+                }
+                *live = i as u32;
+                j /= 2;
+            }
+            changed.inserted[1] = Some(x);
+        } else {
+            self.values[i] = Some(x);
+            self.update(i, Node::removed(i));
+            changed.inserted[1] = self.promote(k);
+        }
+        changed
+    }
+
+    pub fn set_pop(&mut self, i: usize) -> Changed<T> {
+        if self.values[i].is_none() && self.tree[self.tree.len() / 2 + i] != EMPTY {
+            return Changed::default();
+        }
+        let mut changed = self.set_no_op(i);
+        let k = self.candidate::<false>(i);
+        if k == NONE || self.values[k as usize].is_none() {
+            self.update(i, Node::unmatched(i));
+        } else {
+            self.update(i, Node::pop(i));
+            changed.removed[1] = self.demote(k);
+        }
+        changed
+    }
+
+    fn unset_pop(&mut self, i: usize) -> Option<T> {
+        if self.tree[self.tree.len() / 2 + i].removed == i as u32 {
+            self.update(i, EMPTY);
+            None
+        } else {
+            let k = self.candidate::<true>(i);
+            self.update(i, EMPTY);
+            self.promote(k)
+        }
+    }
+
+    fn unset_push(&mut self, i: usize) -> Option<T> {
+        let value = self.values[i].take();
+        if self.tree[self.tree.len() / 2 + i].live == i as u32 {
+            self.update(i, EMPTY);
+            value
+        } else {
+            let k = self.candidate::<false>(i);
+            self.update(i, EMPTY);
+            self.demote(k)
+        }
+    }
+
+    fn promote(&mut self, i: u32) -> Option<T> {
+        let i = i as usize;
+        if self.values[i].is_some() {
+            self.update(i, Node::live(i));
+        } else {
+            self.update(i, Node::pop(i));
+        }
+        self.values[i].clone()
+    }
+
+    fn demote(&mut self, i: u32) -> Option<T> {
+        let i = i as usize;
+        if self.values[i].is_some() {
+            self.update(i, Node::removed(i));
+        } else {
+            self.update(i, Node::unmatched(i));
+        }
+        self.values[i].clone()
+    }
+
+    fn best<const PROMOTE: bool>(&self, a: u32, b: u32) -> u32 {
+        let x = self.values.get(a as usize);
+        let y = self.values.get(b as usize);
+        // NONE ranks below even a pop. Only a minimum query needs to skip it.
+        if PROMOTE {
+            if x.is_none() {
+                return b;
+            }
+            if y.is_none() {
+                return a;
             }
         }
-        pq.sort_unstable();
-        pq
+        // The first unmatched pop and the last matched pop have priority.
+        let replace = if PROMOTE { x > y } else { x <= y };
+        if replace { b } else { a }
+    }
+
+    #[inline(always)]
+    fn update(&mut self, i: usize, node: Node) {
+        let mut j = self.tree.len() / 2 + i;
+        self.tree[j] = node;
+        while j > 1 {
+            j /= 2;
+            let (x, y) = (self.tree[2 * j], self.tree[2 * j + 1]);
+            let next = Node {
+                sum: x.sum + y.sum,
+                minimum: x.minimum.min(x.sum + y.minimum),
+                live: self.best::<false>(x.live, y.live),
+                removed: self.best::<true>(x.removed, y.removed),
+            };
+            if next == self.tree[j] && next.live != i as u32 && next.removed != i as u32 {
+                break;
+            }
+            self.tree[j] = next;
+        }
+    }
+
+    // Promote the smallest removed push after the preceding zero, or
+    // demote the largest live push before the following zero. An unmatched
+    // pop ranks below every push, including the minimum representable value.
+    fn candidate<const PROMOTE: bool>(&self, i: usize) -> u32 {
+        let base = self.tree.len() / 2;
+        let direction = usize::from(PROMOTE);
+        let choose = |best, node: Node, left: bool| {
+            let other = if PROMOTE { node.removed } else { node.live };
+            if left {
+                self.best::<PROMOTE>(other, best)
+            } else {
+                self.best::<PROMOTE>(best, other)
+            }
+        };
+        let leaf = base + i;
+        let mut flow = self.tree[leaf].sum;
+        let mut best = NONE;
+        // A set bit selects a left sibling. Complementing the path selects
+        // the right siblings, from the leaf towards the root.
+        let mut side = if PROMOTE { base - 1 - i } else { i };
+        while side != 0 {
+            let node = self.tree[(leaf >> side.trailing_zeros()) ^ 1];
+            flow += node.sum;
+            best = choose(best, node, !PROMOTE);
+            side &= side - 1;
+        }
+        if PROMOTE {
+            flow = -flow;
+        }
+        if flow == 0 {
+            return best;
+        }
+        let mut side = if PROMOTE { i } else { base - 1 - i };
+        while side != 0 {
+            let subtree = (leaf >> side.trailing_zeros()) ^ 1;
+            let mut j = subtree;
+            loop {
+                let node = self.tree[j];
+                let left_flow = if PROMOTE { flow - node.sum } else { flow };
+                if left_flow + node.minimum > 0 {
+                    flow = if PROMOTE { left_flow } else { flow + node.sum };
+                    best = choose(best, node, PROMOTE);
+                    if j == subtree {
+                        break;
+                    }
+                    j ^= 1;
+                } else if j >= base {
+                    return choose(best, node, PROMOTE);
+                } else {
+                    j = 2 * j + direction;
+                }
+            }
+            side &= side - 1;
+        }
+        unreachable!()
     }
 }
 
@@ -263,33 +324,48 @@ mod tests {
         Pop,
     }
 
+    fn check(queue: &PartiallyRetroactivePriorityQueue<i64>) -> Vec<i64> {
+        let mut values: Vec<_> = queue.tree[queue.tree.len() / 2..]
+            .iter()
+            .filter(|n| n.live != NONE)
+            .filter_map(|n| queue.values[n.live as usize])
+            .collect();
+        values.sort_unstable();
+        values
+    }
+
     #[test]
     fn test_partially_retroactive_priority_queue() {
         let mut rng = Xorshift::default();
+        let empty = PartiallyRetroactivePriorityQueue::<i64>::new(0);
+        assert!(check(&empty).is_empty());
         for t in 0..100 {
-            let n = rng.random(1..=100);
+            let n = if t == 0 { 1 } else { rng.random(1..=100) };
             let mut a = vec![None; n];
             let mut prpq = PartiallyRetroactivePriorityQueue::<i64>::new(n);
             let mut pq = Vec::new();
-            for _ in 0..1000 {
+            for step in 0..1000 {
                 let i = rng.random(0..n);
-                let q = if rng.gen_bool(t as f64 / 99.) {
-                    Query::Push(rng.random(-3..=3))
-                } else {
-                    Query::Pop
+                let q = match step {
+                    0 => Some(Query::Push(i64::MIN)),
+                    1 => Some(Query::Push(i64::MAX)),
+                    2 => Some(Query::Pop),
+                    _ if step % 11 == 0 => None,
+                    _ if rng.gen_bool(t as f64 / 99.) => Some(Query::Push(rng.random(-3..=3))),
+                    _ => Some(Query::Pop),
                 };
-                a[i] = Some(q);
+                a[i] = q;
                 let changed = match q {
-                    Query::Push(x) => prpq.set_push(i, x),
-                    Query::Pop => prpq.set_pop(i),
+                    None => prpq.set_no_op(i),
+                    Some(Query::Push(x)) => prpq.set_push(i, x),
+                    Some(Query::Pop) => prpq.set_pop(i),
                 };
                 for &x in changed.inserted() {
                     pq.push(x);
                 }
                 for &x in changed.removed() {
-                    if let Some(i) = pq.iter().position(|&y| x == y) {
-                        pq.remove(i);
-                    }
+                    let i = pq.iter().position(|&y| x == y).unwrap();
+                    pq.remove(i);
                 }
                 pq.sort_unstable();
                 let mut heap = BinaryHeap::new();
@@ -305,9 +381,8 @@ mod tests {
                     }
                 }
                 let heap = heap.into_sorted_vec();
-                let pq_ = prpq.check();
                 assert_eq!(pq, heap);
-                assert_eq!(heap, pq_);
+                assert_eq!(heap, check(&prpq));
             }
         }
     }

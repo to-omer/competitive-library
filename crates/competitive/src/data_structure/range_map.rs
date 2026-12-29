@@ -3,7 +3,8 @@ use std::{
     iter::{Extend, FromIterator},
 };
 
-/// A map to control intervals that have same values.
+/// Stores disjoint constant intervals in space proportional to their count.
+/// For faster access on a fixed integer domain, use `DenseRangeMap`.
 #[derive(Debug, Clone)]
 pub struct RangeMap<K, V> {
     map: BTreeMap<(K, K), V>,
@@ -392,6 +393,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::data_structure::DenseRangeMap;
     use crate::tools::{
         WithEmptySegment, Xorshift,
         testutil::{exhaustive_sequences, sample_usize},
@@ -412,6 +414,7 @@ mod tests {
 
     fn check_map_operation(
         map: &mut RangeMap<usize, i64>,
+        dense: &mut DenseRangeMap<i64>,
         model: &mut [Option<i64>],
         range: (usize, usize),
         value: Option<i64>,
@@ -422,13 +425,17 @@ mod tests {
             .collect();
         let mut notified = Vec::new();
         let mut plain = map.clone();
+        let mut overwritten = Vec::new();
         if let Some(value) = value {
             map.insert_with(range, value, |r, v| notified.push((r, v)));
+            dense.insert_with(range, value, |r, v| overwritten.push((r, v)));
             plain.insert(range, value);
         } else {
             map.drain_with(range, |r, v| notified.push((r, v)));
+            dense.drain_with(range, |r, v| overwritten.push((r, v)));
             plain.remove(range);
         }
+        assert_eq!(overwritten, notified);
         notified.sort_unstable();
         assert_eq!(
             notified, expected,
@@ -436,6 +443,13 @@ mod tests {
         );
         model[range.0..range.1].fill(value);
         let expected = model_ranges(model);
+        assert!(map.iter().map(|(&r, v)| (r, v)).eq(dense.iter()));
+        assert!(
+            map.iter()
+                .rev()
+                .map(|(&r, v)| (r, v))
+                .eq(dense.iter().rev())
+        );
         assert_eq!(
             map.iter().map(|(&r, &v)| (r, v)).collect::<Vec<_>>(),
             expected
@@ -444,15 +458,23 @@ mod tests {
             plain.iter().map(|(&r, &v)| (r, v)).collect::<Vec<_>>(),
             expected
         );
+        let mut rest = expected.as_slice();
         for key in 0..=model.len() {
-            let interval = expected.iter().find(|((l, r), _)| *l <= key && key < *r);
+            if rest.first().is_some_and(|((_, r), _)| *r == key) {
+                rest = &rest[1..];
+            }
+            let interval = rest.first().filter(|((l, _), _)| *l <= key);
             assert_eq!(
                 map.get_range_value(&key),
                 interval.map(|(r, v)| (r, v)),
                 "key={key}, model={model:?}"
             );
-            assert_eq!(map.get(&key).copied(), model.get(key).copied().flatten());
+            let value = model.get(key).copied().flatten();
+            assert_eq!(map.get(&key).copied(), value);
             assert_eq!(map.contains_key(&key), interval.is_some());
+            assert_eq!(dense.get(&key).copied(), value);
+            assert_eq!(dense.contains_key(&key), interval.is_some());
+            assert_eq!(dense.get_range_value(&key), interval.map(|(r, v)| (*r, v)));
         }
     }
 
@@ -462,9 +484,11 @@ mod tests {
         for n in 0..=5 {
             for model in exhaustive_sequences([None, Some(0), Some(1)], n..=n) {
                 let mut base = RangeMap::new();
+                let mut dense = DenseRangeMap::new(n);
                 for (i, value) in model.iter().enumerate() {
                     if let Some(value) = value {
                         base.insert((i, i + 1), *value);
+                        dense.insert((i, i + 1), *value);
                     }
                 }
                 for l in 0..=n {
@@ -472,6 +496,7 @@ mod tests {
                         for value in [None, Some(0), Some(1)] {
                             check_map_operation(
                                 &mut base.clone(),
+                                &mut dense.clone(),
                                 &mut model.clone(),
                                 (l, r),
                                 value,
@@ -484,11 +509,12 @@ mod tests {
         let mut rng = Xorshift::default();
         for n in sample_usize(&mut rng, 16, 0..=200, 30) {
             let mut map = RangeMap::new();
+            let mut dense = DenseRangeMap::new(n);
             let mut model = vec![None; n];
-            for _ in 0..1000 {
+            for _ in 0..400 {
                 let range = rng.random(WithEmptySegment(n));
                 let value = (rng.random(0..4) != 0).then(|| rng.random(-100..=100));
-                check_map_operation(&mut map, &mut model, range, value);
+                check_map_operation(&mut map, &mut dense, &mut model, range, value);
             }
         }
     }

@@ -401,11 +401,23 @@ where
         let mut tree = IndexedLiChaoTree::new(&coordinates);
         let mut result = Vec::with_capacity(self.queries);
         let mut lines = self.lines.into_iter();
-        for pair in positions {
+        let mut positions = positions.into_iter();
+        while let Some(pair) = positions.next() {
             match pair {
                 [u32::MAX, _] => tree.add_line(lines.next().unwrap()),
                 [i, u32::MAX] => result.push(tree.query_min(i as usize)),
                 [l, r] => tree.add_segment(l as usize..r as usize, lines.next().unwrap()),
+            }
+            // Once all lines are in, a dense tail can share a single sweep.
+            if lines.len() == 0 && positions.len() >= tree.size.div_ceil(2) {
+                tree.finish();
+                for [i, _] in positions {
+                    let index = i as usize;
+                    let infinity = L::infinity().evaluate(coordinates[index]);
+                    let value = tree.values[index];
+                    result.push((value < infinity).then_some(value));
+                }
+                break;
             }
         }
         result
@@ -703,6 +715,16 @@ where
             let height = right.trailing_zeros();
             right &= right - 1;
             self.add_line_at((fixed >> height) ^ 1, height as usize, line);
+        }
+    }
+
+    fn finish(&mut self) {
+        for i in 1..self.lines.len() {
+            let h = self.size.ilog2() - i.ilog2();
+            let start = (i << h) - self.size;
+            let end = start + (1 << h);
+            let line = self.lines[i];
+            self.update_values(start..end, line);
         }
     }
 

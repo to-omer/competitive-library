@@ -2,17 +2,16 @@ use super::{
     Allocator, BoxAllocator, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, MapAgg, MonoidAct,
     Xorshift,
     binary_search_tree::{
-        BstDataAccess, BstDataMutRef, BstNode, BstNodeId, BstNodeIdManager, BstRoot, BstSeeker,
-        BstSpec, EqualSide,
+        BstDataAccess, BstDataMutRef, BstImmutRef, BstNode, BstNodeId, BstNodeIdManager, BstRoot,
+        BstSeeker, BstSpec, EqualSide,
         data::{self, LazyMapElement, MonoidActElement},
         node::WithParent,
         seeker::{SeekByAccCond, SeekByKey, SeekByRaccCond},
-        split::{Split, Split3},
+        split::Split3,
     },
 };
 use std::{
     borrow::Borrow,
-    cmp::Ordering,
     fmt::{self, Debug},
     marker::PhantomData,
     mem::ManuallyDrop,
@@ -227,6 +226,37 @@ where
             },
         }
     }
+
+    fn insert(root: Option<TreapRoot<M, L>>, mut node: TreapRoot<M, L>) -> TreapRoot<M, L> {
+        let Some(mut root) = root else { return node };
+        let key = &node.reborrow().into_data().key.key;
+        if root.reborrow().into_data().priority < node.reborrow().into_data().priority {
+            let (left, right) = Self::split(Some(root), SeekByKey::new(key), EqualSide::Right);
+            unsafe {
+                if let Some(left) = left {
+                    node.borrow_mut().left().set(left);
+                }
+                if let Some(right) = right {
+                    node.borrow_mut().right().set(right);
+                }
+            }
+            Self::bottom_up(node.borrow_datamut());
+            node
+        } else {
+            Self::top_down(root.borrow_datamut());
+            unsafe {
+                if root.reborrow().into_data().key.key < *key {
+                    let child = root.borrow_mut().right().take();
+                    root.borrow_mut().right().set(Self::insert(child, node));
+                } else {
+                    let child = root.borrow_mut().left().take();
+                    root.borrow_mut().left().set(Self::insert(child, node));
+                }
+            }
+            Self::bottom_up(root.borrow_datamut());
+            root
+        }
+    }
 }
 
 pub struct Treap<M, L, A = BoxAllocator<TreapNode<M, L>>>
@@ -372,8 +402,6 @@ where
     }
 
     pub fn insert(&mut self, key: M::Key, value: L::Key) -> BstNodeId<TreapSpec<M, L>> {
-        let (left, right) =
-            TreapSpec::split(self.root.take(), SeekByKey::new(&key), EqualSide::Right);
         let data = TreapData {
             priority: self.rng.rand64(),
             key: MonoidActElement::from_key(key),
@@ -381,7 +409,7 @@ where
         };
         let node = unsafe { BstRoot::from_data(data, self.allocator.deref_mut()) };
         let node_id = self.node_id_manager.register(&node);
-        self.root = TreapSpec::merge(TreapSpec::merge(left, Some(node)), right);
+        self.root = Some(TreapSpec::insert(self.root.take(), node));
         node_id
     }
 
@@ -422,27 +450,26 @@ where
         M: MonoidAct<Key: Borrow<Q>>,
         Q: Ord + ?Sized,
     {
-        let split = Split::new(
+        let node = Self::find(
             &mut self.root,
-            SeekByKey::<TreapSpec<M, L>, M::Key, Q>::new(key),
+            SeekByKey::<_, M::Key, Q>::new(key),
             EqualSide::Right,
-        );
-        let node = split.right()?.leftmost();
-        matches!(node.into_data().key.key.borrow().cmp(key), Ordering::Equal)
-            .then(|| self.node_id_manager.registered_node_id(node))
-            .flatten()
+        )?;
+        if node.into_data().key.key.borrow() != key {
+            return None;
+        }
+        self.node_id_manager.registered_node_id(node)
     }
 
     pub fn find_by_acc_cond<F>(&mut self, f: F) -> Option<BstNodeId<TreapSpec<M, L>>>
     where
         F: FnMut(&MapAgg<L>) -> bool,
     {
-        let split = Split::new(
+        let node = Self::find(
             &mut self.root,
-            SeekByAccCond::<TreapSpec<M, L>, L, F>::new(f),
+            SeekByAccCond::<_, L, _>::new(f),
             EqualSide::Right,
-        );
-        let node = split.right()?.leftmost();
+        )?;
         self.node_id_manager.registered_node_id(node)
     }
 
@@ -450,13 +477,43 @@ where
     where
         F: FnMut(&MapAgg<L>) -> bool,
     {
-        let split = Split::new(
+        let node = Self::find(
             &mut self.root,
-            SeekByRaccCond::<TreapSpec<M, L>, L, F>::new(f),
+            SeekByRaccCond::<_, L, _>::new(f),
             EqualSide::Left,
-        );
-        let node = split.left()?.rightmost();
+        )?;
         self.node_id_manager.registered_node_id(node)
+    }
+
+    fn find<Seeker>(
+        root: &mut Option<TreapRoot<M, L>>,
+        mut seeker: Seeker,
+        equal_side: EqualSide,
+    ) -> Option<BstImmutRef<'_, TreapSpec<M, L>>>
+    where
+        Seeker: BstSeeker<Spec = TreapSpec<M, L>>,
+    {
+        let mut node = root.as_mut()?.borrow_datamut();
+        let mut found = None;
+        loop {
+            TreapSpec::top_down(node.reborrow_datamut());
+            let order = seeker.bst_seek(node.reborrow());
+            let candidate = match equal_side {
+                EqualSide::Left => order.is_le(),
+                EqualSide::Right => order.is_ge(),
+            };
+            if candidate {
+                found = Some(node.node);
+            }
+            let next = if equal_side.goes_left(order) {
+                node.right().descend().ok()
+            } else {
+                node.left().descend().ok()
+            };
+            let Some(child) = next else { break };
+            node = child;
+        }
+        found.map(|node| unsafe { BstImmutRef::new_unchecked(node) })
     }
 }
 
@@ -704,6 +761,20 @@ mod tests {
                     assert_eq!(expected, result.map(|(k, v)| (*k, *v)));
                 }
             }
+        }
+    }
+
+    #[test]
+    fn test_treap_find_with_rounded_sums() {
+        let mut treap =
+            Treap::<EmptyAct<usize>, RangeSumRangeAdd<f64>>::new().with_rng(Xorshift::default());
+        let ids: Vec<_> = (0..45).map(|i| treap.insert(i, 0.1)).collect();
+        let mut sum = 0.0;
+        for (left, right) in ids.windows(2).zip(ids.windows(2).rev()) {
+            sum += 0.1;
+            // Different groupings of the same sum can move the boundary by one.
+            assert!(left.contains(&treap.find_by_acc_cond(|a| a.0 >= sum).unwrap()));
+            assert!(right.contains(&treap.find_by_racc_cond(|a| a.0 >= sum).unwrap()));
         }
     }
 }

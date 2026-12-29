@@ -9,7 +9,7 @@ where
     let log = |x: usize| x.max(4).ilog2() as usize;
     // Bounding position blocks keeps column counts in u16 and block sums below 2^32.
     let position_shift = (log(n * n / queries.len().max(1) + n) / 2 - 1).min(31 - log(n));
-    inversions_by_blocks(a, queries, (log(n) - 1) / 2, position_shift)
+    inversions_by_blocks(a, queries, log(n) / 2 - 1, position_shift)
 }
 
 fn inversions_by_blocks<T>(
@@ -24,7 +24,7 @@ where
     let n = a.len();
     let mut order: Vec<_> = (0..n as u32).collect();
     // Equal values are ranked by position, so they never form inversions.
-    order.sort_unstable_by_key(|&i| (&a[i as usize], i));
+    order.sort_by_key(|&i| &a[i as usize]);
     let mut rank = vec![0; n];
     for (r, &i) in order.iter().enumerate() {
         rank[i as usize] = r as u32;
