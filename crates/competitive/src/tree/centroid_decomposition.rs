@@ -58,7 +58,7 @@ impl RootedTree<u32> {
     /// and its children's sizes. Takes linear time and space.
     pub fn centroid_decomposition(&self) -> CentroidDecomposition {
         let n = self.vertices_size();
-        let mut size: Vec<u32> = self.sizes();
+        let mut size: Vec<u32> = self.subtree_sizes();
         let mut index = vec![0; n];
         let mut nodes = vec![
             Node {

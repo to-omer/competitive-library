@@ -1,7 +1,5 @@
-const BLOCK_SIZE: usize = 8;
-
 #[derive(Clone, Debug)]
-pub struct RangeMinimumQuery<T> {
+pub struct RangeMinimumQuery<T, const BLOCK_SIZE: usize = 8> {
     data: Vec<T>,
     suffix: Vec<T>,
     prefix: Vec<T>,
@@ -14,10 +12,18 @@ where
     T: Ord + Copy,
 {
     pub fn new(data: Vec<T>) -> Self {
+        Self::with_block_size(data)
+    }
+
+    /// A larger nonzero block reduces the sparse table at the cost of scanning
+    /// up to one block when both endpoints fall in it. The default is 8.
+    pub fn with_block_size<const BLOCK_SIZE: usize>(
+        data: Vec<T>,
+    ) -> RangeMinimumQuery<T, BLOCK_SIZE> {
         let n = data.len();
         let blocks = n.div_ceil(BLOCK_SIZE);
-        if blocks == 0 {
-            return Self {
+        if blocks <= 1 {
+            return RangeMinimumQuery {
                 data,
                 suffix: vec![],
                 prefix: vec![],
@@ -58,7 +64,7 @@ where
             }
         }
 
-        Self {
+        RangeMinimumQuery {
             data,
             suffix,
             prefix,
@@ -66,7 +72,12 @@ where
             blocks,
         }
     }
+}
 
+impl<T, const BLOCK_SIZE: usize> RangeMinimumQuery<T, BLOCK_SIZE>
+where
+    T: Ord + Copy,
+{
     #[inline]
     pub fn fold(&self, l: usize, r: usize) -> T {
         let r = r - 1;
@@ -88,7 +99,7 @@ where
     }
 }
 
-impl<T> RangeMinimumQuery<T> {
+impl<T, const BLOCK_SIZE: usize> RangeMinimumQuery<T, BLOCK_SIZE> {
     pub fn as_slice(&self) -> &[T] {
         &self.data
     }
@@ -105,13 +116,19 @@ mod tests {
     #[test]
     fn test_range_minimum_query() {
         let mut rng = Xorshift::default();
-        for _ in 0..100 {
-            rand!(rng, n: 1..200, arr: [-1000i64..=1000; n]);
+        for n in 0..=200 {
+            rand!(rng, arr: [-1000i64..=1000; n]);
             let rmq = RangeMinimumQuery::new(arr.clone());
+            let narrow = RangeMinimumQuery::with_block_size::<3>(arr.clone());
+            assert_eq!(narrow.as_slice(), arr);
+            if n == 0 {
+                continue;
+            }
             for _ in 0..200 {
                 rand!(rng, (l, r): Nes(n));
                 let expected = arr[l..r].iter().min().cloned().unwrap();
                 assert_eq!(rmq.fold(l, r), expected);
+                assert_eq!(narrow.fold(l, r), expected);
             }
         }
     }

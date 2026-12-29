@@ -1,5 +1,5 @@
 use super::{EdgeListGraph, Monoid};
-use std::ops::Range;
+use std::ops::Add;
 
 /// A nonempty tree stored as child-parent pairs in bottom-up order.
 /// `from_indexed_edges`, `RootedTreeScanner`, `EdgeListGraph::rooted_tree` and
@@ -31,18 +31,62 @@ impl TreeEdge for u32 {
     }
 }
 
-/// Use for subtree ranges alone, EulerTour for entry/exit events and HeavyLightDecomposition for path ranges.
-#[derive(Clone, Debug)]
-pub struct DfsPreorder {
-    index: Vec<u32>,
-    end: Vec<u32>,
-    order: Vec<usize>,
-}
-
 impl<D> EdgeListGraph<D> {
     /// Roots the underlying tree at `root`, ignoring edge directions.
+    /// The first endpoint of the first edge is the fastest root.
     pub fn rooted_tree(&self, root: usize) -> RootedTree<u32> {
-        RootedTree::from_indexed_edges(self.vertices_size(), root, self.edges().copied())
+        let n = self.vertices_size();
+        let start = self.edges().next().map_or(root, |&(u, _)| u);
+        let mut seen = vec![false; n];
+        seen[start] = true;
+        let mut order = vec![(0, 0, 0); n - 1];
+        for (id, &(u, v)) in self.edges().enumerate() {
+            if !(seen[u] | seen[v]) {
+                drop(seen);
+                let remaining = order.len() - id;
+                if id <= n / 2 {
+                    drop(order);
+                    return RootedTree::from_indexed_edges(n, root, self.edges().copied());
+                }
+                // Keep the connected prefix as a single root for the remaining
+                // forest. Two permanent incidences prevent it from becoming a leaf.
+                let mut nodes = vec![(0, 0, 0); n];
+                nodes[start].0 = 2;
+                for &(child, _, _) in &order[remaining..] {
+                    nodes[child as usize].0 = 2;
+                }
+                // The queue borrows one slot from the completed part.
+                let saved = order[remaining];
+                let edges = self
+                    .edges()
+                    .enumerate()
+                    .skip(id)
+                    .map(|(i, &(u, v))| (u, v, i as u32));
+                peel_into(&mut nodes, &mut order[..=remaining], edges, |a, b| a ^ b);
+                order[remaining] = saved;
+                break;
+            }
+            let (p, child) = if seen[u] { (u, v) } else { (v, u) };
+            seen[u] = true;
+            seen[v] = true;
+            order[n - 2 - id] = (child as u32, p as u32, id as u32);
+        }
+        if start != root {
+            // Only the path to the old root changes direction. Its edges
+            // must follow all off-path children, in reverse order.
+            let mut v = root as u32;
+            let mut path = Vec::new();
+            order.retain(|&(child, parent, id)| {
+                if child != v {
+                    return true;
+                }
+                path.push((parent, child, id));
+                v = parent;
+                false
+            });
+            order.extend(path.into_iter().rev());
+        }
+        RootedTree { root, order }
     }
 }
 
@@ -80,13 +124,16 @@ impl RootedTree {
     }
 
     /// Parents of vertices 1 through n-1, each smaller than its child.
-    pub fn from_ordered_parents(parents: impl IntoIterator<Item = usize>) -> Self {
-        let mut order: Vec<_> = parents
-            .into_iter()
+    pub fn from_ordered_parents<I>(parents: I) -> Self
+    where
+        I: IntoIterator<Item = usize, IntoIter: ExactSizeIterator>,
+    {
+        let parents = parents.into_iter();
+        let mut order = vec![(0, 0, ()); parents.len()];
+        let mut slots = order.iter_mut().rev();
+        parents
             .enumerate()
-            .map(|(i, p)| ((i + 1) as u32, p as u32, ()))
-            .collect();
-        order.reverse();
+            .for_each(|(i, p)| *slots.next().unwrap() = ((i + 1) as u32, p as u32, ()));
         Self { root: 0, order }
     }
 }
@@ -129,8 +176,15 @@ impl<E> RootedTree<E> {
         depth
     }
 
-    pub fn subtree_sizes(&self) -> Vec<usize> {
-        self.sizes()
+    pub fn subtree_sizes<T>(&self) -> Vec<T>
+    where
+        T: Copy + From<u8> + Add<Output = T>,
+    {
+        let mut size = vec![T::from(1); self.vertices_size()];
+        for (v, p) in self.bottom_up() {
+            size[p] = size[p] + size[v];
+        }
+        size
     }
 
     pub fn centroid(&self) -> usize {
@@ -143,26 +197,6 @@ impl<E> RootedTree<E> {
             size[p] += size[v];
         }
         self.root
-    }
-
-    pub fn dfs_preorder(&self) -> DfsPreorder {
-        let n = self.vertices_size();
-        let mut index: Vec<u32> = self.sizes();
-        let mut end = vec![0; n];
-        end[self.root] = n as u32;
-        // Children take space from the right. The remaining slot belongs to the parent.
-        for (v, p) in self.bottom_up().rev() {
-            let r = index[p];
-            index[p] -= index[v];
-            index[v] = r;
-            end[v] = r;
-        }
-        let mut order = vec![0; n];
-        for (v, i) in index.iter_mut().enumerate() {
-            *i -= 1;
-            order[*i as usize] = v;
-        }
-        DfsPreorder { index, end, order }
     }
 }
 
@@ -212,51 +246,6 @@ impl RootedTree<u32> {
     }
 }
 
-impl<E> RootedTree<E> {
-    pub(super) fn sizes<T>(&self) -> Vec<T>
-    where
-        T: Copy + From<u8> + std::ops::Add<Output = T>,
-    {
-        let mut size = vec![T::from(1); self.vertices_size()];
-        for (v, p) in self.bottom_up() {
-            size[p] = size[p] + size[v];
-        }
-        size
-    }
-}
-
-impl DfsPreorder {
-    pub fn dfs_order(&self) -> &[usize] {
-        &self.order
-    }
-
-    pub fn dfs_index(&self, v: usize) -> usize {
-        self.index[v] as usize
-    }
-
-    pub fn subtree_range(&self, v: usize) -> Range<usize> {
-        self.dfs_index(v)..self.end[v] as usize
-    }
-
-    pub fn subtree_size(&self, v: usize) -> usize {
-        self.subtree_range(v).len()
-    }
-
-    /// Uses the existing preorder without extra memory. For edge IDs, build
-    /// a directed `sparse_graph` from the tree and iterate over its neighbors.
-    pub fn children(&self, v: usize) -> impl Iterator<Item = usize> + '_ {
-        let mut i = self.dfs_index(v) + 1;
-        std::iter::from_fn(move || {
-            if i == self.end[v] as usize {
-                return None;
-            }
-            let child = self.order[i];
-            i = self.end[child] as usize;
-            Some(child)
-        })
-    }
-}
-
 fn peel<E>(
     n: usize,
     root: Option<usize>,
@@ -268,8 +257,32 @@ where
     E: Copy + Default,
 {
     let mut nodes = vec![(0u32, 0u32, E::default()); n];
-    for (i, (u, v)) in edges.into_iter().enumerate() {
-        let e = label(i);
+    if let Some(root) = root {
+        nodes[root].0 = 1;
+    }
+    let mut order = vec![(0, 0, E::default()); n + 1];
+    let edges = edges
+        .into_iter()
+        .enumerate()
+        .map(|(i, (u, v))| (u, v, label(i)));
+    peel_into(&mut nodes, &mut order, edges, xor);
+    // Removing leaves in rounds leaves the root last.
+    let root = order[n - 1].0 as usize;
+    order.truncate(n - 1);
+    RootedTree { root, order }
+}
+
+fn peel_into<E>(
+    nodes: &mut [(u32, u32, E)],
+    order: &mut [(u32, u32, E)],
+    edges: impl Iterator<Item = (usize, usize, E)>,
+    xor: impl Fn(E, E) -> E,
+) where
+    E: Copy,
+{
+    let mut count = 0;
+    for (u, v, e) in edges {
+        count += 1;
         let a = &mut nodes[u];
         a.0 += 1;
         a.1 ^= v as u32;
@@ -279,18 +292,13 @@ where
         b.1 ^= u as u32;
         b.2 = xor(b.2, e);
     }
-    if let Some(root) = root {
-        nodes[root].0 += 1;
-    }
-    // Removing leaves in rounds leaves the root last. One spare slot lets
-    // non-leaves overwrite the current tail without branching.
-    let mut order = vec![(0, 0, E::default()); n + 1];
+    // One spare slot lets non-leaves overwrite the queue tail without branching.
     let mut tail = 0;
     for (v, &(degree, p, e)) in nodes.iter().enumerate() {
         order[tail] = (v as u32, p, e);
         tail += usize::from(degree <= 1);
     }
-    for i in 0..n - 1 {
+    for i in 0..count {
         let (v, p, e) = order[i];
         let a = &mut nodes[p as usize];
         a.0 -= 1;
@@ -299,9 +307,6 @@ where
         order[tail] = (p, a.1, a.2);
         tail += usize::from(a.0 == 1);
     }
-    let root = order[n - 1].0 as usize;
-    order.truncate(n - 1);
-    RootedTree { root, order }
 }
 
 #[cfg(test)]
@@ -341,7 +346,7 @@ mod tests {
         assert_eq!(tree.root(), root);
         assert_eq!(tree.parents(), parent);
         assert_eq!(tree.depths(), depth);
-        assert_eq!(tree.subtree_sizes(), size);
+        assert_eq!(tree.subtree_sizes::<usize>(), size);
         let mut seen = vec![false; n];
         for (v, p) in tree.bottom_up() {
             assert_eq!(p, parent[v]);
@@ -352,28 +357,6 @@ mod tests {
         let c = tree.centroid();
         assert!((n - size[c]) * 2 <= n);
         assert!(children[c].iter().all(|&v| size[v] * 2 <= n));
-
-        let dfs = tree.dfs_preorder();
-        let mut end = vec![0; n];
-        for (v, right) in end.iter_mut().enumerate() {
-            let i = dfs.dfs_index(v);
-            assert_eq!(dfs.dfs_order()[i], v);
-            *right = i + 1;
-        }
-        for &v in queue.iter().rev() {
-            let i = dfs.dfs_index(v);
-            assert_eq!(end[v] - i, size[v]);
-            assert_eq!(dfs.subtree_range(v), i..end[v]);
-            assert_eq!(dfs.subtree_size(v), size[v]);
-            let mut actual: Vec<_> = dfs.children(v).collect();
-            actual.sort_unstable();
-            assert_eq!(actual, children[v]);
-            if v != root {
-                let p = parent[v];
-                assert!(dfs.dfs_index(p) < i);
-                end[p] = end[p].max(end[v]);
-            }
-        }
     }
 
     #[test]
@@ -490,5 +473,30 @@ mod tests {
                 }
             }
         });
+    }
+
+    #[test]
+    fn rooted_tree_from_disconnected_prefix() {
+        for n in 4..=32 {
+            // The first `i` edges are connected and the next one is not.
+            for i in 1..n - 2 {
+                let mut edges: Vec<_> = (1..n)
+                    .map(|v| if v % 2 == 0 { (v, v - 1) } else { (v - 1, v) })
+                    .collect();
+                edges.swap(i, n - 2);
+                let graph = UndirectedEdgeListGraph::from_edges(n, edges);
+                for root in 0..n {
+                    let tree = graph.rooted_tree(root);
+                    for (v, p, id) in tree.bottom_up_edges() {
+                        let expected = if v < root { v + 1 } else { v - 1 };
+                        assert_eq!(p, expected);
+                        let (a, b) = graph.edges().as_slice()[id];
+                        assert_eq!((a.min(b), a.max(b)), (v.min(p), v.max(p)));
+                    }
+                    let size: Vec<usize> = tree.subtree_sizes();
+                    assert_eq!(size[root], n);
+                }
+            }
+        }
     }
 }

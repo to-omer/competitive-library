@@ -1188,6 +1188,15 @@ where
         self.compress.values()[idx].clone()
     }
 
+    /// Zero-based order statistic of the concatenated ranges. Use rank
+    /// `(len - 1) / 2` or `len / 2` for the lower or upper median.
+    pub fn quantile_in_ranges(&self, ranges: &[Range<usize>], k: usize) -> T {
+        if let [range] = ranges {
+            return self.quantile(range.clone(), k);
+        }
+        self.select_ranges(ranges, k, |_, _| {}).0
+    }
+
     /// the number of value less than val in range
     pub fn rank_lessthan(&self, val: T, range: Range<usize>) -> usize {
         let index = self.compress.index_lower_bound(&val);
@@ -1291,9 +1300,23 @@ where
     }
 
     /// the number of valrange in range
-    pub fn rank_range(&self, valrange: Range<T>, mut range: Range<usize>) -> usize {
+    pub fn rank_range(&self, valrange: Range<T>, range: Range<usize>) -> usize {
         let lower = self.compress.index_lower_bound(&valrange.start);
         let upper = self.compress.index_lower_bound(&valrange.end);
+        self.rank_range_indices(lower, upper, range)
+    }
+
+    /// Counts values in `valrange` across the given ranges, including multiplicities.
+    pub fn rank_range_in_ranges(&self, valrange: Range<T>, ranges: &[Range<usize>]) -> usize {
+        let lower = self.compress.index_lower_bound(&valrange.start);
+        let upper = self.compress.index_lower_bound(&valrange.end);
+        ranges
+            .iter()
+            .map(|r| self.rank_range_indices(lower, upper, r.clone()))
+            .sum()
+    }
+
+    fn rank_range_indices(&self, lower: usize, upper: usize, mut range: Range<usize>) -> usize {
         if lower >= upper {
             return 0;
         }
@@ -1467,6 +1490,42 @@ where
             wavelet_matrix: self,
             bits,
         }
+    }
+
+    fn select_ranges(
+        &self,
+        ranges: &[Range<usize>],
+        mut k: usize,
+        mut skip: impl FnMut(usize, Range<usize>),
+    ) -> (T, usize) {
+        let mut active: Vec<_> = ranges.iter().map(|r| (r.clone(), 0..0)).collect();
+        let mut index = 0;
+        for (level, &zeros) in self.zeros.iter().enumerate() {
+            let mut count = 0;
+            for (range, low) in &mut active {
+                low.start = range.start - self.rank1(level, range.start);
+                low.end = range.end - self.rank1(level, range.end);
+                count += low.len();
+            }
+            let high = k >= count;
+            index = index * 2 + high as usize;
+            if high {
+                k -= count;
+            }
+            active.retain_mut(|(range, low)| {
+                if high {
+                    if low.start < low.end {
+                        skip(level, low.clone());
+                    }
+                    range.start = zeros + (range.start - low.start);
+                    range.end = zeros + (range.end - low.end);
+                } else {
+                    *range = low.clone();
+                }
+                range.start < range.end
+            });
+        }
+        (self.compress.values()[index].clone(), k)
     }
 }
 
@@ -1653,6 +1712,60 @@ where
         (0, M::unit())
     }
 
+    /// Folds the `k` smallest values in the range, counting duplicates.
+    /// Build with each key converted to its own weight via `Into`.
+    /// Keys that compare equal must convert to the same weight.
+    pub fn fold_smallest(&self, mut range: Range<usize>, mut k: usize) -> M::T
+    where
+        T: Into<M::T>,
+    {
+        let mut result = M::unit();
+        if k == 0 {
+            return result;
+        }
+        let wm = self.wavelet_matrix;
+        let mut index = 0;
+        for (level, &zeros) in wm.zeros.iter().enumerate() {
+            let left = wm.rank1(level, range.start);
+            let right = wm.rank1(level, range.end);
+            let low = range.start - left..range.end - right;
+            index *= 2;
+            if k < low.len() {
+                range = low;
+            } else {
+                k -= low.len();
+                M::operate_assign(&mut result, &self.range_sum(level, low));
+                if k == 0 {
+                    return result;
+                }
+                index += 1;
+                range = zeros + left..zeros + right;
+            }
+        }
+        let value = wm.compress.values()[index].clone();
+        M::operate(&result, &M::pow(value.into(), k))
+    }
+
+    /// As in `fold_smallest`, for the concatenated ranges.
+    pub fn fold_smallest_in_ranges(&self, ranges: &[Range<usize>], k: usize) -> M::T
+    where
+        T: Into<M::T>,
+    {
+        if let [range] = ranges {
+            return self.fold_smallest(range.clone(), k);
+        }
+        let mut result = M::unit();
+        if k == 0 {
+            return result;
+        }
+        let (value, rank) = self
+            .wavelet_matrix
+            .select_ranges(ranges, k - 1, |level, r| {
+                M::operate_assign(&mut result, &self.range_sum(level, r));
+            });
+        M::operate(&result, &M::pow(value.into(), rank + 1))
+    }
+
     #[inline]
     fn range_sum(&self, level: usize, range: Range<usize>) -> M::T {
         let offset = self.offsets[level];
@@ -1745,7 +1858,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::Xorshift;
+    use crate::{algebra::AdditiveOperation, tools::Xorshift};
 
     #[test]
     fn test_wavelet_matrix() {
@@ -2044,6 +2157,39 @@ mod tests {
                         );
                     }
                 });
+            }
+        }
+    }
+
+    #[test]
+    fn test_wavelet_matrix_in_ranges() {
+        for n in 0..=65 {
+            for distinct in [1, 17, 65] {
+                let keys: Vec<i64> = (0..n).map(|i| (i * 31 % distinct) as i64 - 5).collect();
+                let wm = WaveletMatrix::new(keys.clone());
+                let fold = wm.build_fold::<AdditiveOperation<_>>(&keys);
+                for ranges in [
+                    vec![],
+                    std::iter::once(n / 3..n).collect(),
+                    vec![0..0, n..n],
+                    vec![0..n / 2, n..n, n / 3..n, 0..n],
+                ] {
+                    let mut sorted: Vec<_> = ranges.iter().flat_map(|r| &keys[r.clone()]).collect();
+                    sorted.sort_unstable();
+                    for range in [-9..60, -5..0, 0..17, 17..17, 9..60] {
+                        assert_eq!(
+                            wm.rank_range_in_ranges(range.clone(), &ranges),
+                            sorted.iter().filter(|v| range.contains(v)).count()
+                        );
+                    }
+                    assert_eq!(fold.fold_smallest_in_ranges(&ranges, 0), 0);
+                    let mut sum = 0;
+                    for (k, &&v) in sorted.iter().enumerate() {
+                        sum += v;
+                        assert_eq!(wm.quantile_in_ranges(&ranges, k), v);
+                        assert_eq!(fold.fold_smallest_in_ranges(&ranges, k + 1), sum);
+                    }
+                }
             }
         }
     }

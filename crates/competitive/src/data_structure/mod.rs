@@ -50,6 +50,8 @@ pub use self::compressed_segment_tree::{
 pub use self::container::{Container, ContainerEntry};
 #[codesnip::entry("Counter")]
 pub use self::counter::{BTreeCounter, HashCounter};
+#[codesnip::entry("DaryAddKernel")]
+pub use self::dary_add_kernel::{DaryAddKernelI32, DaryAddKernelI64};
 pub use self::dary_affine_kernel::{
     AffineFraction, DaryAffinePointKernel, DaryAffineSumKernel, DaryAssignCompositeKernel,
     DaryInvertibleCompositeKernel, InvertibleAffine, InvertibleAffineBlock, InvertibleAffineValue,
@@ -64,8 +66,7 @@ pub use self::dary_heap::{
 pub use self::dary_lazy_segment_tree::{DaryLazyKernel, DaryLazyPointKernel, DaryLazySegmentTree};
 #[codesnip::entry("DaryNumericKernel")]
 pub use self::dary_numeric_kernel::{
-    DaryAddKernelI32, DaryAddKernelI64, DaryMaxKernelI32, DaryMaxKernelI64, DaryMinKernelI32,
-    DaryMinKernelI64,
+    DaryMaxKernelI32, DaryMaxKernelI64, DaryMinKernelI32, DaryMinKernelI64,
 };
 #[codesnip::entry("DaryPrefixGroup")]
 pub use self::dary_prefix_group::DaryPrefixGroup;
@@ -205,7 +206,7 @@ pub use self::union_find::{
 #[codesnip::entry("VecMap")]
 pub use self::vec_map::VecMap;
 #[codesnip::entry("WaveletMatrix")]
-pub use self::wavelet_matrix::{WaveletMatrix, WaveletMatrixPointAdd};
+pub use self::wavelet_matrix::{WaveletMatrix, WaveletMatrixFold, WaveletMatrixPointAdd};
 
 #[codesnip::entry("Accumulate", include("algebra", "discrete_steps"))]
 mod accumulate;
@@ -237,6 +238,8 @@ mod compressed_segment_tree;
 mod container;
 #[codesnip::entry("Counter")]
 mod counter;
+#[codesnip::entry("DaryAddKernel")]
+mod dary_add_kernel;
 mod dary_affine_kernel;
 #[codesnip::entry("DaryBitSet", include("BitSet"))]
 mod dary_bitset;
@@ -244,7 +247,11 @@ mod dary_dual_segment_tree;
 #[codesnip::entry("DaryHeap", include("_simd"))]
 mod dary_heap;
 mod dary_lazy_segment_tree;
-#[codesnip::entry("DaryNumericKernel", include("DarySegmentTree", "_simd"))]
+#[codesnip::entry(
+    "DaryNumericKernel",
+    when("DaryAddKernel", "DarySegmentTree"),
+    include("_simd")
+)]
 mod dary_numeric_kernel;
 #[codesnip::entry("DaryPrefixGroup", include("SimdMonoid", "DarySegmentTree"))]
 mod dary_prefix_group;

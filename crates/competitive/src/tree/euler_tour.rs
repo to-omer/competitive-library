@@ -76,7 +76,7 @@ where
         let n = self.tree.vertices_size();
         let root = self.tree.root();
         let size = K::size(n);
-        let mut remaining: Vec<u32> = self.tree.sizes();
+        let mut remaining: Vec<u32> = self.tree.subtree_sizes();
         let mut vidx = vec![[0; 2]; n];
         let mut eidx = vec![[0; 2]; n - 1];
         vidx[root][1] = size - usize::from(K::USE_LAST);
@@ -204,7 +204,7 @@ impl<E> RootedTree<E> {
             }
             Vec::new()
         } else {
-            let mut size: Vec<u32> = self.sizes();
+            let mut size: Vec<u32> = self.subtree_sizes();
             let mut labels = vec![0; n];
             labels[0] = self.root() as u32;
             for (v, p) in self.bottom_up().rev() {

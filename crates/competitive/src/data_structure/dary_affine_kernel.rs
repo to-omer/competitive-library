@@ -1838,9 +1838,14 @@ mod dary_invertible_composite_kernel {
     }
     impl DarySegmentGroup for DaryInvertibleCompositeKernel {
         fn inverse(
-            InvertibleAffineValue(a, b, d, _): InvertibleAffineValue,
+            InvertibleAffineValue(a, b, d, raw): InvertibleAffineValue,
         ) -> InvertibleAffineValue {
-            InvertibleAffineValue(d, mod_sub(0, b), a, 0)
+            // `raw` is the reciprocal of `a`, so the denominator stays one.
+            if raw != 0 {
+                InvertibleAffineValue(raw, mod_sub(0, mod_mul(raw, b)), ONE, a)
+            } else {
+                InvertibleAffineValue(d, mod_sub(0, b), a, 0)
+            }
         }
     }
     impl DaryInvertibleCompositeKernel {

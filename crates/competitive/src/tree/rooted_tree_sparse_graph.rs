@@ -10,7 +10,7 @@ impl<D> SparseGraph<D> {
 impl RootedTree<u32> {
     /// Preserves edge IDs and orients each edge from parent to child.
     /// Use DirectedEdge for children with edge IDs, UndirectedEdge for all neighbors.
-    /// If a DFS preorder is already available, its children need no extra storage.
+    /// If a DFS preorder is already available, its children need only one more array.
     pub fn sparse_graph<D>(&self) -> SparseGraph<D>
     where
         D: SparseGraphConstruction,

@@ -3,7 +3,8 @@ use std::ops::Range;
 
 /// Use for subtree intervals, path folds or mixed O(log n) path queries.
 /// For LCA and distance alone use LowestCommonAncestor. For jumps alone use
-/// LevelAncestor on root paths or TreeJump on arbitrary paths.
+/// LevelAncestor on root paths or TreeJump on arbitrary paths. For path folds
+/// over a group use TreePathIndex.
 #[derive(Clone, Debug)]
 pub struct HeavyLightDecomposition {
     index: Vec<u32>,
@@ -112,6 +113,21 @@ impl HeavyLightDecomposition {
         self.order[index]
     }
 
+    /// Reorders values indexed by vertex into DFS order.
+    pub fn rearrange<T>(&self, values: &[T]) -> Vec<T>
+    where
+        T: Clone,
+    {
+        assert_eq!(values.len(), self.len());
+        self.order.iter().map(|&v| values[v].clone()).collect()
+    }
+
+    /// DFS index of the first vertex on the heavy chain containing `index`.
+    #[inline]
+    pub fn chain_head(&self, index: usize) -> usize {
+        self.chain[index].head as usize
+    }
+
     #[inline]
     pub fn subtree_size(&self, v: usize) -> usize {
         self.size[self.index(v)] as usize
@@ -121,6 +137,13 @@ impl HeavyLightDecomposition {
     pub fn subtree_range(&self, v: usize) -> Range<usize> {
         let i = self.index(v);
         i..i + self.size[i] as usize
+    }
+
+    /// Possibly empty DFS-index ranges before and after the subtree of `v`.
+    #[inline]
+    pub fn outside_subtree_ranges(&self, v: usize) -> [Range<usize>; 2] {
+        let range = self.subtree_range(v);
+        [0..range.start, range.end..self.len()]
     }
 
     #[inline]
@@ -205,6 +228,21 @@ impl HeavyLightDecomposition {
     #[inline]
     pub fn path_edges<F: FnMut(usize, usize)>(&self, u: usize, v: usize, f: F) {
         self.path(u, v, true, f);
+    }
+
+    /// Collects the ranges of `path_vertices` for operations on several ranges,
+    /// such as `WaveletMatrix::quantile_in_ranges`.
+    pub fn path_vertex_ranges(&self, u: usize, v: usize) -> Vec<Range<usize>> {
+        let mut ranges = vec![];
+        self.path_vertices(u, v, |l, r| ranges.push(l..r));
+        ranges
+    }
+
+    /// As in `path_vertex_ranges`, for `path_edges`.
+    pub fn path_edge_ranges(&self, u: usize, v: usize) -> Vec<Range<usize>> {
+        let mut ranges = vec![];
+        self.path_edges(u, v, |l, r| ranges.push(l..r));
+        ranges
     }
 
     #[inline]
@@ -516,6 +554,36 @@ impl<M: Monoid> HeavyLightPathFold<'_, M> {
     /// Folds the vertex values in `u`-to-`v` order.
     #[inline(always)]
     pub fn fold_vertices(&self, u: usize, v: usize) -> M::T {
+        self.fold(u, v, false)
+    }
+
+    /// As in `fold_vertices`, for edges stored at their deeper endpoints.
+    #[inline(always)]
+    pub fn fold_edges(&self, u: usize, v: usize) -> M::T {
+        self.fold(u, v, true)
+    }
+
+    /// Returns the number of vertices from `u` toward `v` whose prefix folds
+    /// satisfy a monotone predicate. `HeavyLightDecomposition::jump` with this count
+    /// gives the first vertex that fails.
+    pub fn partition_point_acc_vertices<P>(&self, u: usize, v: usize, pred: P) -> usize
+    where
+        P: FnMut(&M::T) -> bool,
+    {
+        self.partition_point(u, v, false, pred)
+    }
+
+    /// As in `partition_point_acc_vertices`, for edges stored at their deeper endpoints.
+    /// `jump` with this count gives the last vertex reached.
+    pub fn partition_point_acc_edges<P>(&self, u: usize, v: usize, pred: P) -> usize
+    where
+        P: FnMut(&M::T) -> bool,
+    {
+        self.partition_point(u, v, true, pred)
+    }
+
+    #[inline(always)]
+    fn fold(&self, u: usize, v: usize, is_edge: bool) -> M::T {
         let (mut u, mut v) = (self.tree.index(u), self.tree.index(v));
         let (mut left, mut right) = (M::unit(), M::unit());
         while self.tree.chain[u].head != self.tree.chain[v].head {
@@ -527,62 +595,136 @@ impl<M: Monoid> HeavyLightPathFold<'_, M> {
                 v = self.tree.chain[v].parent as usize;
             }
         }
-        let middle = if u > v {
-            self.fold_range::<true>(v, u)
+        let skip = usize::from(is_edge);
+        let middle = if is_edge && u == v {
+            M::unit()
+        } else if u > v {
+            self.fold_range::<true>(v + skip, u)
         } else {
-            self.fold_range::<false>(u, v)
+            self.fold_range::<false>(u + skip, v)
         };
         M::operate(&M::operate(&left, &middle), &right)
+    }
+
+    fn partition_point<P>(&self, u: usize, v: usize, is_edge: bool, mut pred: P) -> usize
+    where
+        P: FnMut(&M::T) -> bool,
+    {
+        let mut acc = M::unit();
+        let mut count = 0;
+        let mut visit = |l: usize, r: usize, reverse: bool| {
+            if l == r {
+                return true;
+            }
+            let mut accept = |part: &M::T| {
+                let next = M::operate(&acc, part);
+                if !pred(&next) {
+                    return false;
+                }
+                acc = next;
+                true
+            };
+            let failed = if reverse {
+                self.first_failure::<true>(l, r, &mut accept)
+            } else {
+                self.first_failure::<false>(l, r, &mut accept)
+            };
+            count += failed.map_or(r - l, |i| if reverse { r - 1 - i } else { i - l });
+            failed.is_none()
+        };
+        let (mut a, mut b) = (self.tree.index(u), self.tree.index(v));
+        // Each light edge at least doubles subtree size in the upward direction.
+        let mut down = [0u32; u32::BITS as usize];
+        let mut depth = 0;
+        while self.tree.chain[a].head != self.tree.chain[b].head {
+            if a > b {
+                let c = self.tree.chain[a];
+                if !visit(c.head as usize, a + 1, true) {
+                    return count;
+                }
+                a = c.parent as usize;
+            } else {
+                down[depth] = b as u32;
+                depth += 1;
+                b = self.tree.chain[b].parent as usize;
+            }
+        }
+        if visit(a.min(b) + usize::from(is_edge), a.max(b) + 1, a > b) {
+            for &i in down[..depth].iter().rev() {
+                let i = i as usize;
+                if !visit(self.tree.chain[i].head as usize, i + 1, false) {
+                    break;
+                }
+            }
+        }
+        count
+    }
+
+    fn first_failure<const REVERSE: bool>(
+        &self,
+        l: usize,
+        r: usize,
+        mut accept: impl FnMut(&M::T) -> bool,
+    ) -> Option<usize> {
+        if self.tree.chain[l].head as usize == l && accept(&self.fold_prefix::<REVERSE>(r - 1)) {
+            return None;
+        }
+        let dir = usize::from(!REVERSE);
+        let (mut i, end) = if REVERSE { (r - 1, l) } else { (l, r - 1) };
+        let mut child = loop {
+            let node = &self.nodes[i];
+            if !accept(&node.value) {
+                return Some(i);
+            }
+            if i == end {
+                return None;
+            }
+            // The next ancestor in traversal order bounds the intervening subtree.
+            let mut next = node.parent;
+            while next != u32::MAX && ((next as usize > i) == REVERSE) {
+                next = self.nodes[next as usize].parent;
+            }
+            let child = node.children[dir];
+            if !(l..r).contains(&(next as usize))
+                || (child != u32::MAX && !accept(&self.nodes[child as usize].aggregate[dir ^ 1]))
+            {
+                break child;
+            }
+            i = next as usize;
+        };
+        while child != u32::MAX {
+            let i = child as usize;
+            let node = &self.nodes[i];
+            let first = node.children[dir ^ 1];
+            if !(l..r).contains(&i)
+                || (first != u32::MAX && !accept(&self.nodes[first as usize].aggregate[dir ^ 1]))
+            {
+                child = first;
+            } else {
+                if !accept(&node.value) {
+                    return Some(i);
+                }
+                if i == end {
+                    return None;
+                }
+                child = node.children[dir];
+            }
+        }
+        None
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::{
-        algebra::ConcatenateOperation,
-        graph::{Graph, UndirectedSparseGraph},
-        tools::{Xorshift, testutil::exhaustive_sequences},
+        algebra::{AdditiveOperation, ConcatenateOperation},
+        graph::UndirectedSparseGraph,
+        tools::{
+            Xorshift,
+            testutil::{exhaustive_sequences, for_each_tree, parent_and_depth, tree_path},
+        },
         tree::{MixedTree, PathTree, StarTree},
     };
-
-    fn parent_and_depth(graph: &UndirectedSparseGraph, root: usize) -> (Vec<usize>, Vec<usize>) {
-        let n = graph.vertices_size();
-        let mut parent = vec![n; n];
-        let mut depth = vec![0; n];
-        let mut stack = vec![root];
-        while let Some(u) = stack.pop() {
-            for a in graph.neighbors(u) {
-                if a.to != parent[u] {
-                    parent[a.to] = u;
-                    depth[a.to] = depth[u] + 1;
-                    stack.push(a.to);
-                }
-            }
-        }
-        (parent, depth)
-    }
-
-    fn path(mut u: usize, mut v: usize, parent: &[usize], depth: &[usize]) -> Vec<usize> {
-        let mut left = vec![];
-        let mut right = vec![];
-        while depth[u] > depth[v] {
-            left.push(u);
-            u = parent[u];
-        }
-        while depth[v] > depth[u] {
-            right.push(v);
-            v = parent[v];
-        }
-        while u != v {
-            left.push(u);
-            right.push(v);
-            u = parent[u];
-            v = parent[v];
-        }
-        left.push(u);
-        left.extend(right.into_iter().rev());
-        left
-    }
 
     fn verify(graph: UndirectedSparseGraph, root: usize) {
         let n = graph.vertices_size();
@@ -595,6 +737,15 @@ mod tests {
         let mut vertex = vec![0; n];
         for v in 0..n {
             vertex[hld.index(v)] = v;
+        }
+        assert_eq!(hld.rearrange(&(0..n).collect::<Vec<_>>()), vertex);
+
+        let mut head = 0;
+        for (i, &v) in vertex.iter().enumerate() {
+            if i != 0 && parent[v] != vertex[i - 1] {
+                head = i;
+            }
+            assert_eq!(hld.chain_head(i), head);
         }
 
         for v in 0..n {
@@ -622,6 +773,8 @@ mod tests {
             actual.sort_unstable();
             assert_eq!(actual, expected);
             assert_eq!(hld.subtree_size(v), range.len());
+            let [before, after] = hld.outside_subtree_ranges(v);
+            assert!(before.chain(range).chain(after).eq(0..n));
             for u in 0..n {
                 assert_eq!(hld.is_ancestor(v, u), expected.contains(&u));
             }
@@ -632,13 +785,11 @@ mod tests {
         for u in 0..n {
             fold.set(u, vec![u + n]);
             for v in 0..n {
-                let expected = path(u, v, &parent, &depth);
+                let expected = tree_path(u, v, &parent, &depth);
+                let key = |&w: &usize| if w <= u { w + n } else { w };
                 assert_eq!(
                     fold.fold_vertices(u, v),
-                    expected
-                        .iter()
-                        .map(|&w| if w <= u { w + n } else { w })
-                        .collect::<Vec<_>>()
+                    expected.iter().map(key).collect::<Vec<_>>()
                 );
                 let lca = *expected.iter().min_by_key(|&&v| depth[v]).unwrap();
                 assert_eq!(hld.lca(u, v), lca);
@@ -655,11 +806,9 @@ mod tests {
                 );
                 assert_eq!(actual, expected);
 
-                let mut actual = vec![];
-                hld.path_vertices(u, v, |l, r| {
-                    assert!(l < r);
-                    actual.extend((l..r).map(|i| vertex[i]));
-                });
+                let ranges = hld.path_vertex_ranges(u, v);
+                assert!(ranges.iter().all(|r| !r.is_empty()));
+                let mut actual: Vec<_> = ranges.into_iter().flatten().map(|i| vertex[i]).collect();
                 actual.sort_unstable();
                 let mut expected_unordered = expected.clone();
                 expected_unordered.sort_unstable();
@@ -667,6 +816,10 @@ mod tests {
 
                 let expected_edges: Vec<_> =
                     expected.iter().copied().filter(|&v| v != lca).collect();
+                assert_eq!(
+                    fold.fold_edges(u, v),
+                    expected_edges.iter().map(key).collect::<Vec<_>>()
+                );
                 let actual = hld.fold_edges::<ConcatenateOperation<_>, _, _>(
                     u,
                     v,
@@ -675,11 +828,9 @@ mod tests {
                 );
                 assert_eq!(actual, expected_edges);
 
-                let mut actual = Vec::new();
-                hld.path_edges(u, v, |l, r| {
-                    assert!(l < r);
-                    actual.extend_from_slice(&vertex[l..r]);
-                });
+                let ranges = hld.path_edge_ranges(u, v);
+                assert!(ranges.iter().all(|r| !r.is_empty()));
+                let mut actual: Vec<_> = ranges.into_iter().flatten().map(|i| vertex[i]).collect();
                 actual.sort_unstable();
                 expected_unordered.retain(|&w| w != lca);
                 assert_eq!(actual, expected_unordered);
@@ -722,7 +873,7 @@ mod tests {
 
     #[test]
     fn dsu_on_tree() {
-        use crate::tools::testutil::{for_each_subtree, for_each_tree};
+        use crate::tools::testutil::for_each_subtree;
 
         for_each_tree(72, |g| {
             let n = g.vertices_size();
@@ -759,6 +910,58 @@ mod tests {
                 }
                 assert_eq!(answers[v], sub.iter().fold(0, |s, &u| s | 1 << u));
             });
+        });
+    }
+
+    #[test]
+    fn partition_point_acc() {
+        let mut rng = Xorshift::default();
+        for_each_tree(100, |graph| {
+            let n = graph.vertices_size();
+            let root = rng.random(0..n);
+            let (parent, depth) = parent_and_depth(graph, root);
+            let hld = graph.rooted_tree(root).hld();
+            let mut keys: Vec<_> = (0..n).map(|v| vec![v]).collect();
+            let mut fold = hld.build_fold::<ConcatenateOperation<_>>(&keys);
+            let weights: Vec<u64> = (0..n).map(|_| rng.random(0..=5)).collect();
+            let sums = hld.build_fold::<AdditiveOperation<_>>(&weights);
+            for i in 0..n {
+                let u = rng.random(0..n);
+                if i != 0 {
+                    keys[u] = vec![n + i];
+                    fold.set(u, keys[u].clone());
+                }
+                for v in [u, root, rng.random(0..n)] {
+                    let vertices = tree_path(u, v, &parent, &depth);
+                    let values: Vec<_> = vertices.iter().map(|&x| keys[x][0]).collect();
+                    let edges: Vec<_> = vertices
+                        .windows(2)
+                        .map(|w| keys[if parent[w[0]] == w[1] { w[0] } else { w[1] }][0])
+                        .collect();
+                    for k in 0..=values.len() {
+                        assert_eq!(
+                            fold.partition_point_acc_vertices(u, v, |x| values[..k].starts_with(x)),
+                            k
+                        );
+                    }
+                    for k in 0..=edges.len() {
+                        assert_eq!(
+                            fold.partition_point_acc_edges(u, v, |x| edges[..k].starts_with(x)),
+                            k
+                        );
+                    }
+                    let limit = rng.random(0..=5 * vertices.len() as u64);
+                    let mut sum = 0;
+                    let expected = vertices.iter().take_while(|&&x| {
+                        sum += weights[x];
+                        sum <= limit
+                    });
+                    assert_eq!(
+                        sums.partition_point_acc_vertices(u, v, |&sum| sum <= limit),
+                        expected.count()
+                    );
+                }
+            }
         });
     }
 }

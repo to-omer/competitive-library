@@ -127,7 +127,12 @@ mod dary_tree {
         }
 
         pub fn from_keys(keys: impl ExactSizeIterator<Item = K::Key>) -> Self {
-            Self::build(keys.map(K::encode), simd_backend())
+            Self::from_values(keys.map(K::encode))
+        }
+
+        /// Builds from kernel values, including inverses of encoded keys.
+        pub fn from_values(values: impl ExactSizeIterator<Item = K::Value>) -> Self {
+            Self::build(values, simd_backend())
         }
 
         pub fn len(&self) -> usize {
@@ -146,6 +151,29 @@ mod dary_tree {
             assert!(index < self.len);
             // SAFETY: the assertion checks the index.
             unsafe { self.set_value::<false>(index, K::encode(key)) };
+        }
+
+        /// Sets the endpoints to `value` and its inverse. Both the open and
+        /// closed intervals between them must already fold to the identity.
+        /// For a truncated sequence, pass `right == len()` to set only `left`.
+        pub fn set_inverse_pair(&mut self, left: usize, right: usize, value: K::Value)
+        where
+            K: DarySegmentGroup,
+        {
+            assert!(left < right && right <= self.len);
+            if right == self.len {
+                // SAFETY: left is strictly below the length.
+                unsafe { self.set_value::<false>(left, value) };
+                return;
+            }
+            // SAFETY: both endpoints are in bounds, and construction selects the ISA.
+            unsafe {
+                match self.backend {
+                    SimdBackend::Scalar => self.replace_pair::<0>(left, right, value),
+                    SimdBackend::Avx2 => self.replace_pair::<1>(left, right, value),
+                    SimdBackend::Avx512 => self.replace_pair::<2>(left, right, value),
+                }
+            }
         }
 
         pub fn clear(&mut self, index: usize) {
@@ -187,19 +215,27 @@ mod dary_tree {
             R: RangeBounds<usize>,
             K: DarySegmentGroup,
         {
+            K::decode(self.fold_by_prefix_value(range))
+        }
+
+        /// Keeps the kernel representation for further composition before decoding.
+        pub fn fold_by_prefix_value<R>(&self, range: R) -> K::Value
+        where
+            R: RangeBounds<usize>,
+            K: DarySegmentGroup,
+        {
             let range = range.to_range_bounded(0, self.len).expect("invalid range");
             if range.is_empty() {
-                return K::decode(K::unit());
+                return K::unit();
             }
             // SAFETY: the range is bounded and the selected ISA is supported.
-            let value = unsafe {
+            unsafe {
                 match self.backend {
                     SimdBackend::Scalar => self.prefix_difference::<0>(range.start, range.end),
                     SimdBackend::Avx2 => self.prefix_difference::<1>(range.start, range.end),
                     SimdBackend::Avx512 => self.prefix_difference::<2>(range.start, range.end),
                 }
-            };
-            K::decode(value)
+            }
         }
 
         /// Prefetches the lower blocks containing index for a later operation.
@@ -278,17 +314,29 @@ mod dary_tree {
             // SAFETY: the caller bounds the index, and construction selects the ISA.
             unsafe {
                 match self.backend {
-                    SimdBackend::Scalar => self.replace::<0, APPEND>(index, value),
-                    SimdBackend::Avx2 => self.replace::<1, APPEND>(index, value),
-                    SimdBackend::Avx512 => self.replace::<2, APPEND>(index, value),
+                    SimdBackend::Scalar => self.replace::<0, APPEND, false>(index, value, 0),
+                    SimdBackend::Avx2 => self.replace::<1, APPEND, false>(index, value, 0),
+                    SimdBackend::Avx512 => self.replace::<2, APPEND, false>(index, value, 0),
                 }
             }
         }
 
-        unsafe fn replace<const ISA: u8, const APPEND: bool>(
+        unsafe fn replace_pair<const ISA: u8>(&mut self, l: usize, r: usize, value: K::Value)
+        where
+            K: DarySegmentGroup,
+        {
+            // SAFETY: the caller guarantees valid indices and ISA.
+            unsafe {
+                self.replace::<ISA, false, true>(l, value, r);
+                self.replace::<ISA, false, true>(r, K::inverse(value), l);
+            }
+        }
+
+        unsafe fn replace<const ISA: u8, const APPEND: bool, const PAIR: bool>(
             &mut self,
             mut index: usize,
             value: K::Value,
+            mut other: usize,
         ) {
             let block = &mut self.levels[0][index / K::B];
             // SAFETY: index is valid and the caller guarantees ISA.
@@ -304,6 +352,12 @@ mod dary_tree {
             };
             index /= K::B;
             for level in &mut self.levels[1..] {
+                if PAIR {
+                    other /= K::B;
+                    if index == other {
+                        return;
+                    }
+                }
                 // SAFETY: the reduced index identifies the updated child, and ISA is supported.
                 let next =
                     unsafe { K::repair::<ISA>(&mut level[index / K::B], index % K::B, change) };
@@ -313,7 +367,9 @@ mod dary_tree {
                 change = next;
                 index /= K::B;
             }
-            self.total = K::repair_value(self.total, change);
+            if !PAIR {
+                self.total = K::repair_value(self.total, change);
+            }
         }
 
         unsafe fn fold_range<const ISA: u8>(&self, mut left: usize, mut right: usize) -> K::Value {
@@ -742,6 +798,16 @@ mod dary_tree {
                     [2, 0, 1],
                     [2, 1, 0],
                 ];
+                for (l, r) in [(0, 2), (B - 1, B + 1), (B - 1, B * B), (0, B * B)] {
+                    let mut tree = DarySegmentTree::<Permutation<B>>::new(B * B + 2);
+                    for (i, j) in [(3, 4), (1, 1), (4, 3)] {
+                        tree.set_inverse_pair(l, r, permutations[i]);
+                        assert_eq!(tree.fold_by_prefix(0..r), permutations[i]);
+                        assert_eq!(tree.fold_by_prefix(l + 1..r), permutations[0]);
+                        assert_eq!(tree.fold_by_prefix(l + 1..r + 1), permutations[j]);
+                        assert_eq!(tree.fold_by_prefix(0..tree.len()), permutations[0]);
+                    }
+                }
                 let mut rng = Xorshift::default();
                 for len in [0, 1, B - 1, B, B + 1, B * B - 1, B * B, B * B + 1, 1025] {
                     let mut values: Vec<_> = (0..len).map(|i| permutations[i % 6]).collect();

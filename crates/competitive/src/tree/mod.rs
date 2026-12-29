@@ -3,12 +3,14 @@
 use crate::{
     algebra::{
         AbelianGroup, AbelianMonoid, Associative, Commutative, Invertible, LazyMapAct,
-        LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma, MapAgg, Monoid, ReversibleMapMonoid, Unital,
+        LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma, MapAgg, Monoid, MonoidAct,
+        ReversibleMapMonoid, Unital,
     },
     algorithm::{CartesianTree, SliceSortExt, previous_occurrences},
     data_structure::{
-        Allocator, BitSet, DaryBitSet, MemoryPool, RangeMinimumQuery, UnionFind, avl_rope,
-        binary_search_tree, splay_operations,
+        Allocator, BitSet, DaryBitSet, DaryDualKernel, DaryDualSegmentTree, DarySegmentGroup,
+        DarySegmentTree, DualSegmentTree, MemoryPool, RangeMinimumQuery, SimdBinaryIndexedTree,
+        SimdFenwickGroup, UnionFind, avl_rope, binary_search_tree, splay_operations,
     },
     graph::{
         EdgeListGraph, Graph, SparseGraph, SparseGraphConstruction, UndirectedEdgeListGraphScanner,
@@ -33,6 +35,8 @@ pub use self::common_interval_decomposition::{
 pub use self::contour_query::{
     ContourAddQuery, ContourFoldQuery, ContourQueryPointAdd, ContourQueryRange,
 };
+#[codesnip::entry("DfsPreorder")]
+pub use self::dfs_preorder::DfsPreorder;
 #[codesnip::entry("DiameterCluster")]
 pub use self::diameter_cluster::DiameterCluster;
 #[codesnip::entry("DynamicAuxiliaryTree")]
@@ -43,6 +47,8 @@ pub use self::euler_tour::LowestCommonAncestor;
 pub use self::generator::*;
 #[codesnip::entry("HeavyLightDecomposition")]
 pub use self::heavy_light_decomposition::{HeavyLightDecomposition, HeavyLightPathFold};
+#[codesnip::entry("HeavyLightPathUpdate")]
+pub use self::heavy_light_path_update::{HeavyLightPathUpdate, HeavyLightPathUpdateBackend};
 #[codesnip::entry("TreeJump")]
 pub use self::jump::TreeJump;
 #[codesnip::entry("LevelAncestor")]
@@ -61,7 +67,7 @@ pub use self::prufer_code::prufer_edges;
 #[codesnip::entry("ReRooting")]
 pub use self::rerooting::ReRooting;
 #[codesnip::entry("RootedTree")]
-pub use self::rooted_tree::{DfsPreorder, RootedTree, TreeEdge};
+pub use self::rooted_tree::{RootedTree, TreeEdge};
 #[codesnip::entry("RootedTreeScanner")]
 pub use self::rooted_tree_scanner::RootedTreeScanner;
 #[codesnip::entry("StaticTopTree")]
@@ -74,12 +80,20 @@ pub use self::top_tree::{NoTopTreeAction, TopTree, TopTreeAction, TopTreeSpec};
 pub use self::tree_center::TreeCenter;
 #[codesnip::entry("tree_hash")]
 pub use self::tree_hash::TreeHasher;
+#[codesnip::entry("TreePathFold")]
+pub use self::tree_path_fold::{TreePathFold, TreePathFoldQuery};
+#[codesnip::entry("TreePathIndex")]
+pub use self::tree_path_index::TreePathIndex;
+#[codesnip::entry("TreePathPointAdd")]
+pub use self::tree_path_point_add::{TreePathPointAdd, TreePathPointAddQuery};
+#[codesnip::entry("TreePathUpdate")]
+pub use self::tree_path_update::TreePathUpdate;
 #[codesnip::entry("VertexSetDiameter")]
 pub use self::vertex_set_diameter::VertexSetDiameter;
 
 #[codesnip::entry("AuxiliaryTree", include("EulerTour", "sort"))]
 mod auxiliary_tree;
-#[codesnip::entry("BfsNumbering", include("RootedTree"))]
+#[codesnip::entry("BfsNumbering", include("DfsPreorder"))]
 mod bfs_numbering;
 #[codesnip::entry("CentroidDecomposition", include("RootedTree"))]
 mod centroid_decomposition;
@@ -87,6 +101,8 @@ mod centroid_decomposition;
 mod common_interval_decomposition;
 #[codesnip::entry("contour_query", include("RootedTree"))]
 mod contour_query;
+#[codesnip::entry("DfsPreorder", include("RootedTree", "avx_helper"))]
+mod dfs_preorder;
 #[codesnip::entry("DiameterCluster", include("StaticTopTree", "zero_one"))]
 mod diameter_cluster;
 #[codesnip::entry(
@@ -105,6 +121,12 @@ mod euler_tour;
 mod generator;
 #[codesnip::entry("HeavyLightDecomposition", include("CartesianTree", "RootedTree"))]
 mod heavy_light_decomposition;
+#[codesnip::entry("HeavyLightPathUpdate", include("HeavyLightDecomposition"))]
+mod heavy_light_path_update;
+#[codesnip::entry(when("HeavyLightPathUpdate", "DaryDualSegmentTree"))]
+mod heavy_light_path_update_dary_dual_segment_tree;
+#[codesnip::entry(when("HeavyLightPathUpdate", "DualSegmentTree"))]
+mod heavy_light_path_update_dual_segment_tree;
 #[codesnip::entry("TreeJump", include("RootedTree"))]
 mod jump;
 #[codesnip::entry("LevelAncestor", include("RootedTree"))]
@@ -155,5 +177,16 @@ mod tree_hash;
     codesnip::entry("tree_mo_algorithm", include("EulerTour", "mo_algorithm"))
 )]
 mod tree_mo_algorithm;
+#[codesnip::entry("TreePathFold", include("TreePathIndex", "DarySegmentTree"))]
+mod tree_path_fold;
+#[codesnip::entry("TreePathIndex", include("DfsPreorder", "RangeMinimumQuery"))]
+mod tree_path_index;
+#[codesnip::entry(
+    "TreePathPointAdd",
+    include("TreePathIndex", "SimdBinaryIndexedTree", "avx_helper")
+)]
+mod tree_path_point_add;
+#[codesnip::entry("TreePathUpdate", include("TreePathIndex", "SimdBinaryIndexedTree"))]
+mod tree_path_update;
 #[codesnip::entry("VertexSetDiameter", include("algebra", "zero_one"))]
 mod vertex_set_diameter;

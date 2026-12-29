@@ -148,6 +148,45 @@ pub fn for_each_tree(max_n: usize, mut check: impl FnMut(&UndirectedSparseGraph)
     }
 }
 
+pub fn parent_and_depth(graph: &UndirectedSparseGraph, root: usize) -> (Vec<usize>, Vec<usize>) {
+    let n = graph.vertices_size();
+    let mut parent = vec![n; n];
+    let mut depth = vec![0; n];
+    let mut stack = vec![root];
+    while let Some(u) = stack.pop() {
+        for a in graph.neighbors(u) {
+            if a.to != parent[u] {
+                parent[a.to] = u;
+                depth[a.to] = depth[u] + 1;
+                stack.push(a.to);
+            }
+        }
+    }
+    (parent, depth)
+}
+
+pub fn tree_path(mut u: usize, mut v: usize, parent: &[usize], depth: &[usize]) -> Vec<usize> {
+    let mut left = vec![];
+    let mut right = vec![];
+    while depth[u] > depth[v] {
+        left.push(u);
+        u = parent[u];
+    }
+    while depth[v] > depth[u] {
+        right.push(v);
+        v = parent[v];
+    }
+    while u != v {
+        left.push(u);
+        right.push(v);
+        u = parent[u];
+        v = parent[v];
+    }
+    left.push(u);
+    left.extend(right.into_iter().rev());
+    left
+}
+
 pub fn for_each_subtree(
     g: &UndirectedSparseGraph,
     mut check: impl FnMut(usize, usize, &[usize], &[(usize, usize)]),

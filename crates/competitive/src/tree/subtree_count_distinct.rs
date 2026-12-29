@@ -19,7 +19,7 @@ impl<E> RootedTree<E> {
             masks.iter_mut().for_each(|x| *x = x.count_ones());
             return masks;
         }
-        let mut size: Vec<u32> = self.sizes();
+        let mut size: Vec<u32> = self.subtree_sizes();
         let mut index = vec![0u32; n];
         let mut parent = vec![0u32; n];
         let mut ordered = vec![&values[self.root()]; n];

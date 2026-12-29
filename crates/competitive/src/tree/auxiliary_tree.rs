@@ -139,7 +139,7 @@ mod tests {
             let parent = tree.parents();
             let lca = tree.lca();
             assert_eq!(lca.vertices_size(), n);
-            let size = tree.subtree_sizes();
+            let size: Vec<usize> = tree.subtree_sizes();
             let mut order: Vec<_> = (0..n).map(|v| lca.dfs_index(v)).collect();
             assert_eq!(order[tree.root()], 0);
             for (v, p) in tree.bottom_up() {

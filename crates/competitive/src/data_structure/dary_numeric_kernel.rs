@@ -1,18 +1,25 @@
 #[cfg(target_arch = "x86_64")]
 use super::simd;
-use super::{DarySegmentGroup, DarySegmentKernel};
+use super::{DaryAddKernelI32, DaryAddKernelI64, DarySegmentGroup, DarySegmentKernel};
 use std::ops::Range;
 
 #[repr(C, align(64))]
 #[derive(Clone, Debug)]
 pub struct DaryNumericBlock<T, const B: usize>([T; B]);
 
+#[derive(Clone, Debug)]
+pub struct DaryMinKernelI32;
+#[derive(Clone, Debug)]
+pub struct DaryMaxKernelI32;
+#[derive(Clone, Debug)]
+pub struct DaryMinKernelI64;
+#[derive(Clone, Debug)]
+pub struct DaryMaxKernelI64;
+
 macro_rules! define_numeric_kernel {
     ($name:ident, $value:ty, $branch:expr, $unit:expr, $operation:ident,
      $sum:literal, $reduce_avx2:ident, $range_avx2:ident,
      $reduce_avx512:ident, $range_avx512:ident) => {
-        #[derive(Clone, Debug)]
-        pub struct $name;
         impl DarySegmentKernel for $name {
             const B: usize = $branch;
             type Key = $value;
