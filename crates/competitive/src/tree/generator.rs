@@ -1,4 +1,4 @@
-use super::{RandomSpec, UndirectedSparseGraph, Xorshift};
+use super::{RandomSpec, UndirectedSparseGraph, Xorshift, prufer_edges};
 
 /// Generate Tree with Prüfer sequence
 pub struct PruferSequence<T>(pub T);
@@ -6,12 +6,13 @@ pub struct PruferSequence<T>(pub T);
 impl<T: RandomSpec<usize>> RandomSpec<UndirectedSparseGraph> for PruferSequence<T> {
     fn rand(&self, rng: &mut Xorshift) -> UndirectedSparseGraph {
         let n = rng.random(&self.0);
-        let edges = from_prufer_sequence(
+        let edges = prufer_edges(
             n,
             &rng.random_iter(0..n)
                 .take(n.saturating_sub(2))
                 .collect::<Vec<usize>>(),
-        );
+        )
+        .collect();
         UndirectedSparseGraph::from_edges(n, edges)
     }
 }
@@ -46,17 +47,16 @@ impl<T: RandomSpec<usize>> RandomSpec<UndirectedSparseGraph> for MixedTree<T> {
                 let k = rng.random(1..n);
                 for n in [k, n - k].iter().cloned() {
                     let ty = rng.rand(6);
-                    edges.extend(match ty {
-                        0 => from_prufer_sequence(
-                            n,
-                            &rng.random_iter(0..n)
-                                .take(n.saturating_sub(2))
-                                .collect::<Vec<usize>>(),
-                        ),
-                        1 => (1..n).map(|u| (u - 1, u)).collect(),
-                        2 => (1..n).map(|u| (0, u)).collect(),
-                        _ => rand_inner(n, rng),
-                    });
+                    match ty {
+                        0 => {
+                            let code: Vec<_> =
+                                rng.random_iter(0..n).take(n.saturating_sub(2)).collect();
+                            edges.extend(prufer_edges(n, &code));
+                        }
+                        1 => edges.extend((1..n).map(|u| (u - 1, u))),
+                        2 => edges.extend((1..n).map(|u| (0, u))),
+                        _ => edges.extend(rand_inner(n, rng)),
+                    }
                 }
                 for (u, v) in edges[k - 1..].iter_mut() {
                     *u += k;
@@ -70,26 +70,6 @@ impl<T: RandomSpec<usize>> RandomSpec<UndirectedSparseGraph> for MixedTree<T> {
         let edges = rand_inner(n, rng);
         UndirectedSparseGraph::from_edges(n, edges)
     }
-}
-
-fn from_prufer_sequence(n: usize, prufer: &[usize]) -> Vec<(usize, usize)> {
-    use std::collections::BinaryHeap;
-    let mut edges = Vec::with_capacity(n.saturating_sub(1));
-    if n >= 2 {
-        let mut deg = vec![0usize; n];
-        prufer.iter().for_each(|&a| deg[a] += 1);
-        let mut heap: BinaryHeap<usize> = (0..n).filter(|&u| deg[u] == 0).collect();
-        for &a in prufer {
-            deg[a] -= 1;
-            let b = heap.pop().unwrap();
-            edges.push((a, b));
-            if deg[a] == 0 {
-                heap.push(a);
-            }
-        }
-        edges.push((heap.pop().unwrap(), heap.pop().unwrap()));
-    }
-    edges
 }
 
 #[cfg(test)]

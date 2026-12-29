@@ -49,27 +49,13 @@ where
 mod tests {
     use crate::graph::UndirectedEdgeListGraph;
     use crate::tools::testutil::exhaustive_sequences;
+    use crate::tree::prufer_edges;
 
     #[test]
     fn test_tree_diameter() {
         for n in 1..=5usize {
             for prufer in exhaustive_sequences(0..n, n.saturating_sub(2)..=n.saturating_sub(2)) {
-                let mut degree = vec![1; n];
-                for &u in &prufer {
-                    degree[u] += 1;
-                }
-                let mut edges = Vec::new();
-                for u in prufer {
-                    let leaf = (0..n).find(|&v| degree[v] == 1).unwrap();
-                    edges.push((leaf, u));
-                    degree[leaf] -= 1;
-                    degree[u] -= 1;
-                }
-                if n > 1 {
-                    let last: Vec<_> = (0..n).filter(|&u| degree[u] == 1).collect();
-                    edges.push((last[0], last[1]));
-                }
-                let graph = UndirectedEdgeListGraph::from_edges(n, edges);
+                let graph = UndirectedEdgeListGraph::from_edges(n, prufer_edges(n, &prufer));
                 let edges = graph.edges().as_slice();
                 for weights in exhaustive_sequences(0..3u64, edges.len()..=edges.len())
                     .chain([vec![u64::MAX / edges.len().max(1) as u64; edges.len()]])

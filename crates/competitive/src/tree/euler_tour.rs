@@ -286,6 +286,15 @@ impl LowestCommonAncestor {
         self.depth[u] as usize
     }
 
+    pub fn vertices_size(&self) -> usize {
+        self.node_to_index.len()
+    }
+
+    /// Preorder index in the DFS used by this LCA structure.
+    pub fn dfs_index(&self, v: usize) -> usize {
+        self.node_to_index[v] as usize
+    }
+
     #[inline]
     pub fn lca(&self, u: usize, v: usize) -> usize {
         if u == v {
@@ -299,6 +308,43 @@ impl LowestCommonAncestor {
         } else {
             self.label_to_node[label] as usize
         }
+    }
+
+    /// The common subpath, possibly a single vertex, oriented from a towards b.
+    pub fn path_intersection(&self, [a, b]: [usize; 2], [c, d]: [usize; 2]) -> Option<[usize; 2]> {
+        // In a triple, two equal LCAs cancel, leaving the projection onto the opposite path.
+        let cd = self.lca(c, d);
+        let ac = self.lca(a, c);
+        let bc = self.lca(b, c);
+        let x = cd ^ ac ^ self.lca(a, d);
+        let y = cd ^ bc ^ self.lca(b, d);
+        (x != y || x == self.lca(a, b) ^ ac ^ bc).then_some([x, y])
+    }
+
+    /// Returns the union if it is a single path. Disjoint paths have no connecting edge.
+    pub fn path_union(&self, [a, b]: [usize; 2], [c, d]: [usize; 2]) -> Option<[usize; 2]> {
+        let ab = self.distance(a, b);
+        let cd = self.distance(c, d);
+        let ac = self.distance(a, c);
+        let bd = self.distance(b, d);
+        let ad = self.distance(a, d);
+        let bc = self.distance(b, c);
+        let sum = ab + cd;
+        if sum < (ac + bd).max(ad + bc) {
+            return None;
+        }
+        // The shorter pairing omits the common edges, the longer counts them twice.
+        let twice_len = sum + (ac + bd).min(ad + bc);
+        [
+            (ab, [a, b]),
+            (cd, [c, d]),
+            (ac, [a, c]),
+            (bd, [b, d]),
+            (ad, [a, d]),
+            (bc, [b, c]),
+        ]
+        .into_iter()
+        .find_map(|(len, path)| (2 * len == twice_len).then_some(path))
     }
 }
 
@@ -574,5 +620,48 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn path_sets() {
+        use crate::tools::testutil::for_each_tree;
+
+        let mut rng = Xorshift::default();
+        for_each_tree(15, |g| {
+            let n = g.vertices_size();
+            let lca = g.rooted_tree(rng.random(0..n)).lca();
+            let mut paths = vec![vec![0u32; n]; n];
+            let mut is_path = vec![false; 1 << n];
+            for (a, row) in paths.iter_mut().enumerate() {
+                let mut stack = vec![(a, 0)];
+                while let Some((v, mask)) = stack.pop() {
+                    row[v] = mask | 1 << v;
+                    is_path[row[v] as usize] = true;
+                    for e in g.neighbors(v) {
+                        if mask >> e.to & 1 == 0 {
+                            stack.push((e.to, row[v]));
+                        }
+                    }
+                }
+            }
+            let mask = |[u, v]: [usize; 2]| paths[u][v];
+            for a in 0..n {
+                for b in 0..n {
+                    for c in 0..n {
+                        for d in 0..n {
+                            let (x, y) = (paths[a][b], paths[c][d]);
+                            let common = lca.path_intersection([a, b], [c, d]);
+                            assert_eq!(common.map(mask), (x & y != 0).then_some(x & y));
+                            if let Some([u, v]) = common {
+                                assert_eq!(paths[a][u] & paths[v][b], u32::from(u == v) << u);
+                            }
+                            let union = lca.path_union([a, b], [c, d]);
+                            let single = x & y != 0 && is_path[(x | y) as usize];
+                            assert_eq!(union.map(mask), single.then_some(x | y));
+                        }
+                    }
+                }
+            }
+        });
     }
 }

@@ -53,6 +53,10 @@ pub use self::graph_base::*;
 pub use self::grid::{Adj4, Adj8, GridAdjacency, GridDirection, GridGraph};
 #[codesnip::entry("IncrementalMinimumSpanningForest")]
 pub use self::incremental_minimum_spanning_forest::IncrementalMinimumSpanningForest;
+#[codesnip::entry("KruskalTree")]
+pub use self::kruskal_tree::KruskalTree;
+#[codesnip::entry("LineTree")]
+pub use self::line_tree::LineTree;
 #[codesnip::entry("LowLink")]
 pub use self::low_link::LowLink;
 #[codesnip::entry("Dinic")]
@@ -182,6 +186,13 @@ mod incremental_minimum_spanning_forest;
     include("EdgeListGraph", "PersistentMeldableHeap", "RadixHeap")
 )]
 mod k_shortest_walk;
+#[codesnip::entry(
+    "KruskalTree",
+    include("EdgeListGraph", "sort", "UnionFind", "avx_helper")
+)]
+mod kruskal_tree;
+#[codesnip::entry("LineTree", include("KruskalTree", "RangeMinimumQuery"))]
+mod line_tree;
 #[codesnip::entry("LowLink", include("_low_link_dfs"))]
 mod low_link;
 #[codesnip::entry("_low_link_dfs", include("_undirected_dfs"))]

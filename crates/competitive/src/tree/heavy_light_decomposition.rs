@@ -292,6 +292,33 @@ impl HeavyLightDecomposition {
         };
         M::operate(&M::operate(&left, &middle), &right)
     }
+
+    /// Calls `answer(state, v)` with exactly the subtree of v added.
+    /// Start with an empty state. `clear` receives all its vertices and must empty it.
+    /// The heavy child's state is retained, so each vertex is added O(log n) times.
+    pub fn dsu_on_tree<S>(
+        &self,
+        state: &mut S,
+        mut add: impl FnMut(&mut S, usize),
+        mut answer: impl FnMut(&mut S, usize),
+        mut clear: impl FnMut(&mut S, &[usize]),
+    ) {
+        let mut kept = 0;
+        for i in (0..self.len()).rev() {
+            let subtree = &self.order[i..i + self.size[i] as usize];
+            for &u in &subtree[1 + kept..] {
+                add(state, u);
+            }
+            add(state, subtree[0]);
+            answer(state, subtree[0]);
+            kept = if self.chain[i].head as usize == i {
+                clear(state, subtree);
+                0
+            } else {
+                subtree.len()
+            };
+        }
+    }
 }
 
 pub struct HeavyLightPathFold<'a, M: Monoid> {
@@ -691,5 +718,47 @@ mod tests {
             let n = rng.random(1..=40);
             verify(rng.random(MixedTree(n)), rng.random(0..n));
         }
+    }
+
+    #[test]
+    fn dsu_on_tree() {
+        use crate::tools::testutil::{for_each_subtree, for_each_tree};
+
+        for_each_tree(72, |g| {
+            let n = g.vertices_size();
+            let mut state = 0u128;
+            let mut answers = vec![0u128; n];
+            for_each_subtree(g, |root, v, sub, _| {
+                if v == 0 {
+                    answers.fill(0);
+                    let mut clears = 0;
+                    g.rooted_tree(root).hld().dsu_on_tree(
+                        &mut state,
+                        |s, u| {
+                            assert_eq!(*s >> u & 1, 0);
+                            *s |= 1 << u;
+                        },
+                        |s, u| {
+                            assert_eq!(answers[u], 0);
+                            answers[u] = *s;
+                        },
+                        |s, vertices| {
+                            clears += 1;
+                            for &u in vertices {
+                                *s ^= 1 << u;
+                            }
+                            assert_eq!(*s, 0);
+                        },
+                    );
+                    assert_eq!(state, 0);
+                    // Each heavy path ends at a distinct leaf.
+                    assert_eq!(
+                        clears,
+                        answers.iter().filter(|s| s.count_ones() == 1).count()
+                    );
+                }
+                assert_eq!(answers[v], sub.iter().fold(0, |s, &u| s | 1 << u));
+            });
+        });
     }
 }

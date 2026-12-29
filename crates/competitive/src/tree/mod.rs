@@ -5,10 +5,10 @@ use crate::{
         AbelianGroup, AbelianMonoid, Associative, Commutative, Invertible, LazyMapAct,
         LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma, MapAgg, Monoid, ReversibleMapMonoid, Unital,
     },
-    algorithm::CartesianTree,
+    algorithm::{CartesianTree, SliceSortExt, previous_occurrences},
     data_structure::{
-        Allocator, MemoryPool, RangeMinimumQuery, UnionFind, avl_rope, binary_search_tree,
-        splay_operations,
+        Allocator, BitSet, DaryBitSet, MemoryPool, RangeMinimumQuery, UnionFind, avl_rope,
+        binary_search_tree, splay_operations,
     },
     graph::{
         EdgeListGraph, Graph, SparseGraph, SparseGraphConstruction, UndirectedEdgeListGraphScanner,
@@ -19,6 +19,8 @@ use crate::{
     tools::{MarkedScan, RandomSpec, Scan, ScanSource, Xorshift, prefetch_block},
 };
 
+#[codesnip::entry("AuxiliaryTree")]
+pub use self::auxiliary_tree::AuxiliaryTree;
 #[codesnip::entry("BfsNumbering")]
 pub use self::bfs_numbering::BfsNumbering;
 #[codesnip::entry("CentroidDecomposition")]
@@ -31,6 +33,10 @@ pub use self::common_interval_decomposition::{
 pub use self::contour_query::{
     ContourAddQuery, ContourFoldQuery, ContourQueryPointAdd, ContourQueryRange,
 };
+#[codesnip::entry("DiameterCluster")]
+pub use self::diameter_cluster::DiameterCluster;
+#[codesnip::entry("DynamicAuxiliaryTree")]
+pub use self::dynamic_auxiliary_tree::DynamicAuxiliaryTree;
 #[codesnip::entry("EulerTour")]
 pub use self::euler_tour::LowestCommonAncestor;
 #[codesnip::entry("tree_generator")]
@@ -50,6 +56,8 @@ pub use self::link_cut_tree::{
 pub use self::offline_dynamic_forest_component_fold::OfflineDynamicForestComponentFold;
 #[codesnip::entry("OfflineDynamicTreePathFold")]
 pub use self::offline_dynamic_tree_path_fold::OfflineDynamicTreePathFold;
+#[codesnip::entry("prufer_code")]
+pub use self::prufer_code::prufer_edges;
 #[codesnip::entry("ReRooting")]
 pub use self::rerooting::ReRooting;
 #[codesnip::entry("RootedTree")]
@@ -66,7 +74,11 @@ pub use self::top_tree::{NoTopTreeAction, TopTree, TopTreeAction, TopTreeSpec};
 pub use self::tree_center::TreeCenter;
 #[codesnip::entry("tree_hash")]
 pub use self::tree_hash::TreeHasher;
+#[codesnip::entry("VertexSetDiameter")]
+pub use self::vertex_set_diameter::VertexSetDiameter;
 
+#[codesnip::entry("AuxiliaryTree", include("EulerTour", "sort"))]
+mod auxiliary_tree;
 #[codesnip::entry("BfsNumbering", include("RootedTree"))]
 mod bfs_numbering;
 #[codesnip::entry("CentroidDecomposition", include("RootedTree"))]
@@ -75,14 +87,21 @@ mod centroid_decomposition;
 mod common_interval_decomposition;
 #[codesnip::entry("contour_query", include("RootedTree"))]
 mod contour_query;
+#[codesnip::entry("DiameterCluster", include("StaticTopTree", "zero_one"))]
+mod diameter_cluster;
 #[codesnip::entry(
     "distance_frequencies",
     include("SparseGraph", "NumberTheoreticTransform")
 )]
 mod distance_frequencies;
+#[codesnip::entry("DynamicAuxiliaryTree", include("EulerTour", "DaryBitSet"))]
+mod dynamic_auxiliary_tree;
 #[codesnip::entry("EulerTour", include("RangeMinimumQuery", "RootedTree"))]
 mod euler_tour;
-#[codesnip::entry("tree_generator", include("SparseGraph", "random_generator"))]
+#[codesnip::entry(
+    "tree_generator",
+    include("SparseGraph", "random_generator", "prufer_code")
+)]
 mod generator;
 #[codesnip::entry("HeavyLightDecomposition", include("CartesianTree", "RootedTree"))]
 mod heavy_light_decomposition;
@@ -102,6 +121,8 @@ mod offline_dynamic_forest_component_fold;
     include("LinkCutTree", "_avl_rope", "avx_helper")
 )]
 mod offline_dynamic_tree_path_fold;
+#[codesnip::entry("prufer_code", include("EdgeListGraph"))]
+mod prufer_code;
 #[codesnip::entry("ReRooting", include("RootedTree"))]
 mod rerooting;
 #[codesnip::entry("_rerooting_subtree", when("ReRooting", "HeavyLightDecomposition"))]
@@ -114,6 +135,11 @@ mod rooted_tree_scanner;
 mod rooted_tree_sparse_graph;
 #[codesnip::entry("StaticTopTree", include("RootedTree"))]
 mod static_top_tree;
+#[codesnip::entry(
+    "subtree_count_distinct",
+    include("RootedTree", "previous_occurrences")
+)]
+mod subtree_count_distinct;
 #[codesnip::entry("SubtreeDiameter", include("ReRooting", "zero_one"))]
 mod subtree_diameter;
 #[codesnip::entry("TopTree", include("_splay_operations", "Allocator", "algebra"))]
@@ -129,3 +155,5 @@ mod tree_hash;
     codesnip::entry("tree_mo_algorithm", include("EulerTour", "mo_algorithm"))
 )]
 mod tree_mo_algorithm;
+#[codesnip::entry("VertexSetDiameter", include("algebra", "zero_one"))]
+mod vertex_set_diameter;

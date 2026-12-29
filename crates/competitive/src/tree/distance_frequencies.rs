@@ -584,7 +584,7 @@ mod tests {
             Xorshift,
             testutil::{exhaustive_sequences, sample_usize, sequence_cases},
         },
-        tree::{MixedTree, PathTree, StarTree},
+        tree::{MixedTree, PathTree, StarTree, prufer_edges},
     };
 
     fn check(g: UndirectedSparseGraph) {
@@ -618,22 +618,10 @@ mod tests {
         // All labelled trees through eight vertices, via every Prüfer sequence.
         for n in 0usize..=8 {
             for sequence in exhaustive_sequences(0..n, n.saturating_sub(2)..=n.saturating_sub(2)) {
-                let mut degree = vec![1; n];
-                for &u in &sequence {
-                    degree[u] += 1;
-                }
-                let mut edges = Vec::new();
-                for u in sequence {
-                    let v = (0..n).find(|&v| degree[v] == 1).unwrap();
-                    edges.push((u, v));
-                    degree[u] -= 1;
-                    degree[v] -= 1;
-                }
-                let rest: Vec<_> = (0..n).filter(|&v| degree[v] == 1).collect();
-                if rest.len() == 2 {
-                    edges.push((rest[0], rest[1]));
-                }
-                check(UndirectedSparseGraph::from_edges(n, edges));
+                check(UndirectedSparseGraph::from_edges(
+                    n,
+                    prufer_edges(n, &sequence).collect(),
+                ));
             }
         }
         for _ in 0..200 {

@@ -48,7 +48,7 @@ mod tests {
             Xorshift,
             testutil::{exhaustive_sequences, sample_usize},
         },
-        tree::{MixedTree, PathTree, PruferSequence, StarTree},
+        tree::{MixedTree, PathTree, PruferSequence, StarTree, prufer_edges},
     };
 
     impl UndirectedSparseGraph {
@@ -87,22 +87,7 @@ mod tests {
         let exhaustive = (1usize..=6).flat_map(|n| {
             let len = n.saturating_sub(2);
             exhaustive_sequences(0..n, len..=len).map(move |sequence| {
-                let mut degrees = vec![1; n];
-                for &v in &sequence {
-                    degrees[v] += 1;
-                }
-                let mut edges = Vec::new();
-                for v in sequence {
-                    let leaf = degrees.iter().position(|&d| d == 1).unwrap();
-                    edges.push((leaf, v));
-                    degrees[leaf] -= 1;
-                    degrees[v] -= 1;
-                }
-                let leaves: Vec<_> = (0..n).filter(|&v| degrees[v] == 1).collect();
-                if let &[a, b] = leaves.as_slice() {
-                    edges.push((a, b));
-                }
-                UndirectedSparseGraph::from_edges(n, edges)
+                UndirectedSparseGraph::from_edges(n, prufer_edges(n, &sequence).collect())
             })
         });
         let mut rng = Xorshift::default();
