@@ -38,10 +38,6 @@ pub trait SemiRing {
         <Self::Multiplicative as Magma>::operate(x, y)
     }
 
-    fn try_matrix_product(_a: &[Vec<Self::T>], _b: &[Vec<Self::T>]) -> Option<Vec<Vec<Self::T>>> {
-        None
-    }
-
     /// Returns the multiplicative inverse of two when available.
     fn inverse_two() -> Option<Self::T> {
         None
@@ -136,10 +132,6 @@ pub trait Field: Ring<Multiplicative: Invertible> {
 impl<F> Field for F where F: Ring<Multiplicative: Invertible> {}
 
 pub trait DotProduct: Sized + Clone + Zero + Add<Output = Self> + Mul<Output = Self> {
-    fn try_matrix_product(_a: &[Vec<Self>], _b: &[Vec<Self>]) -> Option<Vec<Vec<Self>>> {
-        None
-    }
-
     /// Returns the multiplicative inverse of two when available.
     fn inverse_two() -> Option<Self> {
         None
@@ -241,11 +233,6 @@ where
     type T = T;
     type Additive = AdditiveOperation<T>;
     type Multiplicative = MultiplicativeOperation<T>;
-
-    #[inline]
-    fn try_matrix_product(a: &[Vec<T>], b: &[Vec<T>]) -> Option<Vec<Vec<T>>> {
-        T::try_matrix_product(a, b)
-    }
 
     #[inline]
     fn inverse_two() -> Option<Self::T> {

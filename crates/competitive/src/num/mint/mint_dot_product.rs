@@ -1,13 +1,6 @@
 use super::{DotProduct, MInt, MIntBase, ProductSum};
 
 pub trait MIntDotProduct: MIntBase + Sized {
-    fn try_matrix_product(
-        _a: &[Vec<MInt<Self>>],
-        _b: &[Vec<MInt<Self>>],
-    ) -> Option<Vec<Vec<MInt<Self>>>> {
-        None
-    }
-
     /// Returns the inverse of two for odd moduli greater than one.
     fn inverse_two() -> Option<MInt<Self>>;
 
@@ -70,11 +63,6 @@ impl<M> DotProduct for MInt<M>
 where
     M: MIntDotProduct,
 {
-    #[inline]
-    fn try_matrix_product(a: &[Vec<Self>], b: &[Vec<Self>]) -> Option<Vec<Vec<Self>>> {
-        M::try_matrix_product(a, b)
-    }
-
     #[inline]
     fn inverse_two() -> Option<Self> {
         M::inverse_two()

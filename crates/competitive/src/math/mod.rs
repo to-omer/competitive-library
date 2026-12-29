@@ -269,7 +269,7 @@ mod gaussian_gcd;
 mod gcd;
 #[codesnip::entry("GcdConvolve", include("_zeta_transform", "PrimeList"))]
 mod gcd_convolve;
-#[codesnip::entry("hafnian", include("Matrix", "SubsetConvolve"))]
+#[codesnip::entry("hafnian", include("Matrix", "_huge_pages", "avx_helper"))]
 mod hafnian;
 #[codesnip::entry("highly_composite_number")]
 mod highly_composite_number;
@@ -285,7 +285,7 @@ mod lcm_convolve;
 mod linear_congruence;
 #[codesnip::entry(include("integer", "discrete_steps"))]
 mod linear_diophantine;
-#[codesnip::entry("Matrix", include("zero_one", "ring"))]
+#[codesnip::entry("Matrix", include("zero_one", "ring", "_huge_pages"))]
 mod matrix;
 #[codesnip::entry(
     "min_plus_convolution",

@@ -1,22 +1,24 @@
 use super::{Field, Invertible, Ring, SemiRing};
 use std::{
+    borrow::Cow,
     fmt::{self, Debug},
     marker::PhantomData,
     ops::{Add, AddAssign, Index, IndexMut, Mul, MulAssign, Neg, Sub, SubAssign},
 };
 
-pub struct Matrix<R>
+pub struct Matrix<R, D = Vec<Vec<<R as SemiRing>::T>>>
 where
     R: SemiRing,
 {
     pub shape: (usize, usize),
-    pub data: Vec<Vec<R::T>>,
+    pub data: D,
     _marker: PhantomData<fn() -> R>,
 }
 
-impl<R> Debug for Matrix<R>
+impl<R, D> Debug for Matrix<R, D>
 where
-    R: SemiRing<T: Debug>,
+    R: SemiRing,
+    D: Debug,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Matrix")
@@ -27,9 +29,10 @@ where
     }
 }
 
-impl<R> Clone for Matrix<R>
+impl<R, D> Clone for Matrix<R, D>
 where
     R: SemiRing,
+    D: Clone,
 {
     fn clone(&self) -> Self {
         Self {
@@ -40,16 +43,22 @@ where
     }
 }
 
-impl<R> PartialEq for Matrix<R>
+impl<R, D> PartialEq for Matrix<R, D>
 where
-    R: SemiRing<T: PartialEq>,
+    R: SemiRing,
+    D: PartialEq,
 {
     fn eq(&self, other: &Self) -> bool {
         self.shape == other.shape && self.data == other.data
     }
 }
 
-impl<R> Eq for Matrix<R> where R: SemiRing<T: Eq> {}
+impl<R, D> Eq for Matrix<R, D>
+where
+    R: SemiRing,
+    D: Eq,
+{
+}
 
 impl<R> Matrix<R>
 where
@@ -69,6 +78,17 @@ where
         Self {
             shape,
             data,
+            _marker: PhantomData,
+        }
+    }
+
+    /// Keeps a row-major buffer contiguous for indexing and multiplication.
+    /// Use `from_vec` for row operations such as elimination or inversion.
+    pub fn from_flat(shape: (usize, usize), data: Vec<R::T>) -> Matrix<R, Box<[R::T]>> {
+        assert_eq!(shape.0.checked_mul(shape.1), Some(data.len()));
+        Matrix {
+            shape,
+            data: data.into_boxed_slice(),
             _marker: PhantomData,
         }
     }
@@ -155,7 +175,10 @@ impl<R> Matrix<R>
 where
     R: Field<T: PartialEq, Additive: Invertible, Multiplicative: Invertible>,
 {
-    fn eliminate<const DETERMINANT: bool>(&mut self) -> (usize, R::T) {
+    fn eliminate<const DETERMINANT: bool>(
+        &mut self,
+        mut swap: impl FnMut(usize, usize),
+    ) -> (usize, R::T) {
         let (n, m) = self.shape;
         let mut rank = 0;
         let mut determinant = R::one();
@@ -184,6 +207,7 @@ where
                 };
                 if pivot != rank {
                     self.data.swap(rank, pivot);
+                    swap(rank, pivot);
                     negative = !negative;
                 }
                 if DETERMINANT {
@@ -295,12 +319,12 @@ where
     }
 
     pub fn rank(&mut self) -> usize {
-        self.eliminate::<false>().0
+        self.eliminate::<false>(|_, _| {}).0
     }
 
     pub fn determinant(&mut self) -> R::T {
         assert_eq!(self.shape.0, self.shape.1);
-        self.eliminate::<true>().1
+        self.eliminate::<true>(|_, _| {}).1
     }
 
     pub fn solve_system_of_linear_equations(
@@ -316,7 +340,7 @@ where
                 self[i][j].clone()
             }
         });
-        let rank = a.eliminate::<false>().0;
+        let rank = a.eliminate::<false>(|_, _| {}).0;
         let mut pivots = Vec::with_capacity(rank);
         let mut b = Vec::with_capacity(rank);
         for row in &a.data[..rank] {
@@ -379,99 +403,28 @@ where
 
     pub fn inverse(&self) -> Option<Matrix<R>> {
         assert_eq!(self.shape.0, self.shape.1);
-        let n = self.shape.0;
-        if n >= 64 {
-            let m = n / 2;
-            let a = Self::new_with((m, m), |i, j| self[i][j].clone());
-            if let Some(mut ai) = a.inverse() {
-                let b = Self::new_with((m, n - m), |i, j| self[i][j + m].clone());
-                let c = Self::new_with((n - m, m), |i, j| self[i + m][j].clone());
-                let mut d = Self::new_with((n - m, n - m), |i, j| self[i + m][j + m].clone());
-                let u = &ai * &b;
-                let v = &c * &ai;
-                d -= &v * &b;
-                let di = d.inverse()?;
-                let r = &u * &di;
-                let t = &di * &v;
-                ai += &r * &v;
-                let mut inverse = Self::zeros((n, n));
-                for i in 0..m {
-                    inverse[i][..m].clone_from_slice(&ai[i]);
-                    for (x, y) in inverse[i][m..].iter_mut().zip(&r[i]) {
-                        *x = R::neg(y);
-                    }
-                }
-                for i in m..n {
-                    for (x, y) in inverse[i][..m].iter_mut().zip(&t[i - m]) {
-                        *x = R::neg(y);
-                    }
-                    inverse[i][m..].clone_from_slice(&di[i - m]);
-                }
-                return Some(inverse);
-            }
+        if self.shape.0 < 64 {
+            return self.inverse_by_elimination::<false>();
         }
-        let mut a = self.clone();
-        let mut inverse = Self::eye((n, n));
-        let mut ranges: Vec<_> = (0..n).map(|i| (i, i + 1)).collect();
-        for r in 0..n {
-            let pivot = (r..n).find(|&i| !R::is_zero(&a[i][r]))?;
-            a.data.swap(r, pivot);
-            inverse.data.swap(r, pivot);
-            ranges.swap(r, pivot);
+        #[cfg(target_arch = "x86_64")]
+        if let Some(kernel) = simd::Kernel::new::<R>() {
+            // SAFETY: Kernel::new checked AVX2.
+            return unsafe { kernel.inverse::<R, false>(self) };
+        }
+        self.inverse_by_blocks()
+    }
 
-            let d = R::inv(&a[r][r]);
-            for x in &mut a[r][r..] {
-                R::mul_assign(x, &d);
-            }
-            let (left, right) = ranges[r];
-            for x in &mut inverse[r][left..right] {
-                R::mul_assign(x, &d);
-            }
-
-            let (a_upper, a_lower) = a.data.split_at_mut(r + 1);
-            let pivot_a = &a_upper[r];
-            let (inverse_upper, inverse_lower) = inverse.data.split_at_mut(r + 1);
-            let pivot_inverse = &inverse_upper[r];
-            let (ranges_upper, ranges_lower) = ranges.split_at_mut(r + 1);
-            let (left, right) = ranges_upper[r];
-            for ((a, inverse), range) in a_lower.iter_mut().zip(inverse_lower).zip(ranges_lower) {
-                if R::is_zero(&a[r]) {
-                    continue;
-                }
-                let e = a[r].clone();
-                a[r] = R::zero();
-                R::add_scaled_assign(&mut a[(r + 1)..], &pivot_a[(r + 1)..], &R::neg(&e));
-                R::add_scaled_assign(
-                    &mut inverse[left..right],
-                    &pivot_inverse[left..right],
-                    &R::neg(&e),
-                );
-                range.0 = range.0.min(left);
-                range.1 = range.1.max(right);
-            }
+    /// Transpose of the cofactor matrix, including for singular square matrices.
+    pub fn adjugate(&self) -> Self {
+        assert_eq!(self.shape.0, self.shape.1);
+        #[cfg(target_arch = "x86_64")]
+        if self.shape.0 >= 64
+            && let Some(kernel) = simd::Kernel::new::<R>()
+        {
+            // SAFETY: Kernel::new checked AVX2.
+            return unsafe { kernel.inverse::<R, true>(self).unwrap() };
         }
-        for r in (0..n).rev() {
-            let (left, right) = ranges[r];
-            let (inverse_upper, inverse_lower) = inverse.data.split_at_mut(r);
-            let pivot_inverse = &inverse_lower[0];
-            let (ranges_upper, _) = ranges.split_at_mut(r);
-            for ((a, inverse), range) in a.data[..r].iter_mut().zip(inverse_upper).zip(ranges_upper)
-            {
-                if R::is_zero(&a[r]) {
-                    continue;
-                }
-                let e = a[r].clone();
-                a[r] = R::zero();
-                R::add_scaled_assign(
-                    &mut inverse[left..right],
-                    &pivot_inverse[left..right],
-                    &R::neg(&e),
-                );
-                range.0 = range.0.min(left);
-                range.1 = range.1.max(right);
-            }
-        }
-        Some(inverse)
+        self.inverse_by_elimination::<true>().unwrap()
     }
 
     pub fn characteristic_polynomial(&mut self) -> Vec<R::T> {
@@ -521,6 +474,184 @@ where
         }
         dp.into_iter().map(|mut c| c.pop().unwrap()).collect()
     }
+
+    /// Pfaffian of an alternating matrix. Only the strict upper triangle is read.
+    pub fn pfaffian(&mut self) -> R::T {
+        let n = self.shape.0;
+        assert_eq!(n, self.shape.1);
+        if !n.is_multiple_of(2) {
+            return R::zero();
+        }
+        let mut pf = R::one();
+        for i in (0..n).step_by(2) {
+            let j = i + 1;
+            let Some(p) = (j..n).find(|&k| !R::is_zero(&self[i][k])) else {
+                return R::zero();
+            };
+            if p != j {
+                pf = R::neg(&pf);
+                self[i].swap(j, p);
+                // Swapping indices reverses the edges between them in the upper triangle.
+                let (left, right) = self.data.split_at_mut(p);
+                let (row, middle) = left[j..].split_first_mut().unwrap();
+                for (x, other) in row[j + 1..p].iter_mut().zip(middle) {
+                    let y = R::neg(x);
+                    *x = R::neg(&other[p]);
+                    other[p] = y;
+                }
+                row[p] = R::neg(&row[p]);
+                row[p + 1..].swap_with_slice(&mut right[0][p + 1..]);
+            }
+            let (upper, lower) = self.data.split_at_mut(j + 1);
+            let (x, y) = (&upper[i], &upper[j]);
+            R::mul_assign(&mut pf, &x[j]);
+            let inv = R::inv(&x[j]);
+            for (k, row) in (j + 1..n).zip(lower) {
+                if !R::is_zero(&y[k]) {
+                    R::add_scaled_assign(&mut row[k + 1..], &x[k + 1..], &R::mul(&y[k], &inv));
+                }
+                if !R::is_zero(&x[k]) {
+                    let factor = R::neg(&R::mul(&x[k], &inv));
+                    R::add_scaled_assign(&mut row[k + 1..], &y[k + 1..], &factor);
+                }
+            }
+        }
+        pf
+    }
+
+    fn inverse_by_blocks(&self) -> Option<Self> {
+        let n = self.shape.0;
+        let m = n / 2;
+        let a = Self::new_with((m, m), |i, j| self[i][j].clone());
+        if let Some(mut ai) = a.inverse() {
+            let b = Self::new_with((m, n - m), |i, j| self[i][j + m].clone());
+            let c = Self::new_with((n - m, m), |i, j| self[i + m][j].clone());
+            let mut d = Self::new_with((n - m, n - m), |i, j| self[i + m][j + m].clone());
+            let v = &c * &ai;
+            d -= &v * &b;
+            let di = d.inverse()?;
+            let u = &ai * &b;
+            let r = &u * &di;
+            let t = &di * &v;
+            ai += &r * &v;
+            let mut inverse = Self::zeros((n, n));
+            for i in 0..m {
+                inverse[i][..m].clone_from_slice(&ai[i]);
+                for (x, y) in inverse[i][m..].iter_mut().zip(&r[i]) {
+                    *x = R::neg(y);
+                }
+            }
+            for i in m..n {
+                for (x, y) in inverse[i][..m].iter_mut().zip(&t[i - m]) {
+                    *x = R::neg(y);
+                }
+                inverse[i][m..].clone_from_slice(&di[i - m]);
+            }
+            return Some(inverse);
+        }
+        self.inverse_by_elimination::<false>()
+    }
+
+    fn inverse_by_elimination<const ADJUGATE: bool>(&self) -> Option<Self> {
+        let (mut inverse, det) = self.clone().gauss_jordan::<ADJUGATE>()?;
+        if ADJUGATE && !R::is_zero(&det) {
+            inverse *= &det;
+        }
+        Some(inverse)
+    }
+
+    // For an adjugate, return the unscaled inverse and determinant if regular,
+    // or the adjugate itself and zero if singular.
+    fn gauss_jordan<const ADJUGATE: bool>(self) -> Option<(Self, R::T)> {
+        let n = self.shape.0;
+        let mut a = self;
+        let mut inverse = Self::eye((n, n));
+        let mut ranges: Vec<_> = (0..n).map(|i| (i, i + 1)).collect();
+        let mut det = R::one();
+        let mut free = None;
+        for col in 0..n {
+            let r = col - usize::from(free.is_some());
+            let Some(pivot) = (r..n).find(|&i| !R::is_zero(&a[i][col])) else {
+                if !ADJUGATE {
+                    return None;
+                }
+                if free.replace(col).is_some() {
+                    return Some((Self::zeros(a.shape), R::zero()));
+                }
+                continue;
+            };
+            a.data.swap(r, pivot);
+            inverse.data.swap(r, pivot);
+            ranges.swap(r, pivot);
+            if ADJUGATE {
+                if pivot != r {
+                    det = R::neg(&det);
+                }
+                R::mul_assign(&mut det, &a[r][col]);
+            }
+            let d = R::inv(&a[r][col]);
+            for x in &mut a[r][col + 1..] {
+                R::mul_assign(x, &d);
+            }
+            let (left, right) = ranges[r];
+            for x in &mut inverse[r][left..right] {
+                R::mul_assign(x, &d);
+            }
+
+            let (a_upper, a_lower) = a.data.split_at_mut(r + 1);
+            let pivot_a = &a_upper[r];
+            let (inverse_upper, inverse_lower) = inverse.data.split_at_mut(r + 1);
+            let pivot_inverse = &inverse_upper[r];
+            let (ranges_upper, ranges_lower) = ranges.split_at_mut(r + 1);
+            let (left, right) = ranges_upper[r];
+            for ((a, inverse), range) in a_lower.iter_mut().zip(inverse_lower).zip(ranges_lower) {
+                if R::is_zero(&a[col]) {
+                    continue;
+                }
+                let e = R::neg(&a[col]);
+                R::add_scaled_assign(&mut a[col + 1..], &pivot_a[col + 1..], &e);
+                R::add_scaled_assign(&mut inverse[left..right], &pivot_inverse[left..right], &e);
+                range.0 = range.0.min(left);
+                range.1 = range.1.max(right);
+            }
+        }
+        if let Some(f) = free {
+            // The last transformation row spans the left kernel. Moving the free
+            // column to the end gives the sign of the complementary minor.
+            let mut x = vec![R::zero(); n];
+            x[f] = if (n - 1 - f).is_multiple_of(2) {
+                det
+            } else {
+                R::neg(&det)
+            };
+            for i in (0..f).rev() {
+                x[i] = R::neg(&R::dot_product(&a[i][i + 1..=f], &x[i + 1..=f]));
+            }
+            let adjugate = Self::new_with(a.shape, |i, j| R::mul(&x[i], &inverse[n - 1][j]));
+            return Some((adjugate, R::zero()));
+        }
+        for r in (0..n).rev() {
+            let (left, right) = ranges[r];
+            let (inverse_upper, inverse_lower) = inverse.data.split_at_mut(r);
+            let pivot_inverse = &inverse_lower[0];
+            let (ranges_upper, _) = ranges.split_at_mut(r);
+            for ((a, inverse), range) in a.data[..r].iter_mut().zip(inverse_upper).zip(ranges_upper)
+            {
+                if R::is_zero(&a[r]) {
+                    continue;
+                }
+                let e = &a[r];
+                R::add_scaled_assign(
+                    &mut inverse[left..right],
+                    &pivot_inverse[left..right],
+                    &R::neg(e),
+                );
+                range.0 = range.0.min(left);
+                range.1 = range.1.max(right);
+            }
+        }
+        Some((inverse, det))
+    }
 }
 
 impl<R> Index<usize> for Matrix<R>
@@ -542,22 +673,24 @@ where
     }
 }
 
-impl<R> Index<(usize, usize)> for Matrix<R>
+impl<R, D> Index<(usize, usize)> for Matrix<R, D>
 where
     R: SemiRing,
+    D: MatrixData<R::T>,
 {
     type Output = R::T;
     fn index(&self, index: (usize, usize)) -> &Self::Output {
-        &self.data[index.0][index.1]
+        &self.data.row(index.0, self.shape.1)[index.1]
     }
 }
 
-impl<R> IndexMut<(usize, usize)> for Matrix<R>
+impl<R, D> IndexMut<(usize, usize)> for Matrix<R, D>
 where
     R: SemiRing,
+    D: MatrixData<R::T>,
 {
     fn index_mut(&mut self, index: (usize, usize)) -> &mut Self::Output {
-        &mut self.data[index.0][index.1]
+        &mut self.data.row_mut(index.0, self.shape.1)[index.1]
     }
 }
 
@@ -632,47 +765,93 @@ macro_rules! impl_matrix_pairwise_binop {
 impl_matrix_pairwise_binop!(Add, add, AddAssign, add_assign);
 impl_matrix_pairwise_binop!(Sub, sub, SubAssign, sub_assign where [R: SemiRing<Additive: Invertible>]);
 
-impl<R> Mul for Matrix<R>
+impl<R, D> Mul for Matrix<R, D>
 where
     R: SemiRing,
+    D: MatrixData<R::T>,
 {
-    type Output = Matrix<R>;
+    type Output = Matrix<R, D>;
     fn mul(self, rhs: Self) -> Self::Output {
-        (&self).mul(&rhs)
+        Self::product(Cow::Owned(self), &rhs)
     }
 }
-impl<R> Mul<&Matrix<R>> for Matrix<R>
+impl<R, D> Mul<&Matrix<R, D>> for Matrix<R, D>
 where
     R: SemiRing,
+    D: MatrixData<R::T>,
 {
-    type Output = Matrix<R>;
-    fn mul(self, rhs: &Matrix<R>) -> Self::Output {
-        (&self).mul(rhs)
+    type Output = Matrix<R, D>;
+    fn mul(self, rhs: &Matrix<R, D>) -> Self::Output {
+        Self::product(Cow::Owned(self), rhs)
     }
 }
-impl<R> Mul<Matrix<R>> for &Matrix<R>
+impl<R, D> Mul<Matrix<R, D>> for &Matrix<R, D>
 where
     R: SemiRing,
+    D: MatrixData<R::T>,
 {
-    type Output = Matrix<R>;
-    fn mul(self, rhs: Matrix<R>) -> Self::Output {
+    type Output = Matrix<R, D>;
+    fn mul(self, rhs: Matrix<R, D>) -> Self::Output {
         self.mul(&rhs)
     }
 }
-impl<R> Mul<&Matrix<R>> for &Matrix<R>
+impl<R, D> Mul<&Matrix<R, D>> for &Matrix<R, D>
+where
+    R: SemiRing,
+    D: MatrixData<R::T>,
+{
+    type Output = Matrix<R, D>;
+    fn mul(self, rhs: &Matrix<R, D>) -> Self::Output {
+        Matrix::product(Cow::Borrowed(self), rhs)
+    }
+}
+
+impl<R, D> Matrix<R, D>
 where
     R: SemiRing,
 {
-    type Output = Matrix<R>;
-    fn mul(self, rhs: &Matrix<R>) -> Self::Output {
-        assert_eq!(self.shape.1, rhs.shape.0);
-        if let Some(data) = R::try_matrix_product(&self.data, &rhs.data) {
-            return Matrix::from_vec(data);
+    #[inline]
+    fn product(lhs: Cow<'_, Self>, rhs: &Self) -> Self
+    where
+        D: MatrixData<R::T>,
+    {
+        assert_eq!(lhs.shape.1, rhs.shape.0);
+        #[cfg(target_arch = "x86_64")]
+        if lhs.shape.0.min(lhs.shape.1).min(rhs.shape.1) >= 9
+            && let Some(kernel) = simd::Kernel::new::<R>()
+        {
+            // SAFETY: Kernel::new checked AVX2.
+            return unsafe { kernel.product(lhs, rhs) };
         }
-        let rhs = rhs.transpose();
-        Matrix::new_with((self.shape.0, rhs.shape.0), |i, j| {
-            R::dot_product(&self[i], &rhs[j])
-        })
+        lhs.mul_via_dot_products(rhs)
+    }
+
+    fn mul_via_dot_products(&self, rhs: &Self) -> Self
+    where
+        D: MatrixData<R::T>,
+    {
+        let (n, m) = self.shape;
+        let p = rhs.shape.1;
+        let rhs: Box<[R::T]> = MatrixData::from_rows(
+            (p, m),
+            (0..p).map(|i| (0..m).map(move |j| rhs.data.row(j, p)[i].clone())),
+        );
+        let data = if m == 0 {
+            D::from_rows((n, p), (0..n).map(|_| std::iter::repeat_n(R::zero(), p)))
+        } else {
+            D::from_rows(
+                (n, p),
+                (0..n).map(|i| {
+                    let row = self.data.row(i, m);
+                    rhs.chunks_exact(m).map(move |col| R::dot_product(row, col))
+                }),
+            )
+        };
+        Matrix {
+            shape: (n, p),
+            data,
+            _marker: PhantomData,
+        }
     }
 }
 
@@ -832,11 +1011,10 @@ impl<R> Matrix<R>
 where
     R: Ring,
 {
+    /// Uses the same SIMD product as `*` when available. Otherwise uses Strassen
+    /// for dimensions above 256, trading extra space for fewer ring multiplications.
     pub fn mul_strassen(&self, rhs: &Matrix<R>) -> Matrix<R> {
         assert_eq!(self.shape.1, rhs.shape.0);
-        if let Some(data) = R::try_matrix_product(&self.data, &rhs.data) {
-            return Matrix::from_vec(data);
-        }
         let (n, m) = self.shape;
         let p = rhs.shape.1;
         if n == 0 || m == 0 || p == 0 {
@@ -845,6 +1023,11 @@ where
         let split = n.min(m).min(p).div_ceil(128).next_power_of_two();
         if split <= 2 {
             return self * rhs;
+        }
+        #[cfg(target_arch = "x86_64")]
+        if let Some(kernel) = simd::Kernel::new::<R>() {
+            // SAFETY: Kernel::new checked AVX2.
+            return unsafe { kernel.product(Cow::Borrowed(self), rhs) };
         }
         let rows = n.div_ceil(split) * split;
         let inner = m.div_ceil(split) * split;
@@ -927,6 +1110,7 @@ impl<R> Matrix<R>
 where
     R: Ring,
 {
+    /// Binary exponentiation with `mul_strassen`, with the same trade-off versus `pow`.
     pub fn pow_strassen(self, mut n: usize) -> Self {
         assert_eq!(self.shape.0, self.shape.1);
         let mut res = Matrix::eye(self.shape);
@@ -944,12 +1128,67 @@ where
     }
 }
 
+trait MatrixData<T>: Clone {
+    fn from_rows<I>(shape: (usize, usize), rows: impl Iterator<Item = I>) -> Self
+    where
+        I: Iterator<Item = T>;
+    fn row(&self, i: usize, width: usize) -> &[T];
+    fn row_mut(&mut self, i: usize, width: usize) -> &mut [T];
+}
+
+impl<T> MatrixData<T> for Vec<Vec<T>>
+where
+    T: Clone,
+{
+    fn from_rows<I>(_: (usize, usize), rows: impl Iterator<Item = I>) -> Self
+    where
+        I: Iterator<Item = T>,
+    {
+        rows.map(Iterator::collect).collect()
+    }
+
+    fn row(&self, i: usize, _: usize) -> &[T] {
+        &self[i]
+    }
+
+    fn row_mut(&mut self, i: usize, _: usize) -> &mut [T] {
+        &mut self[i]
+    }
+}
+
+impl<T> MatrixData<T> for Box<[T]>
+where
+    T: Clone,
+{
+    fn from_rows<I>(shape: (usize, usize), rows: impl Iterator<Item = I>) -> Self
+    where
+        I: Iterator<Item = T>,
+    {
+        let mut data = Vec::with_capacity(shape.0 * shape.1);
+        for row in rows {
+            data.extend(row);
+        }
+        data.into_boxed_slice()
+    }
+
+    fn row(&self, i: usize, width: usize) -> &[T] {
+        &self[i * width..(i + 1) * width]
+    }
+
+    fn row_mut(&mut self, i: usize, width: usize) -> &mut [T] {
+        &mut self[i * width..(i + 1) * width]
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+mod simd;
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::{
         algebra::AddMulOperation,
-        num::{One, Zero, mint_basic::DynMIntU32},
+        num::{One, Zero, mint_basic::DynMIntU32, montgomery::MInt998244353 as Mont},
         rand, rand_value,
         tools::{
             Xorshift,
@@ -1247,6 +1486,232 @@ mod tests {
                         .count(),
                     m - rank
                 );
+            }
+        }
+        DynMIntU32::set_mod(1_000_000_007);
+    }
+
+    #[test]
+    fn test_adjugate() {
+        let mut rng = Xorshift::default();
+        for p in [2, 3, 998_244_353] {
+            DynMIntU32::set_mod(p);
+            for n in 0usize..=10 {
+                for rank in 0..=n {
+                    let mut a = Matrix::<R>::eye((n, n));
+                    for i in rank..n {
+                        a[i][i] = R::zero();
+                    }
+                    for _ in 0..4 * n {
+                        let i = rng.random(..n);
+                        let j = rng.random(..n);
+                        a.data.swap(i, j);
+                        if i != j {
+                            let c: DynMIntU32 = rng.random(..);
+                            for k in 0..n {
+                                a[i][k] = a[i][k] + c * a[j][k];
+                            }
+                            for k in 0..n {
+                                a[k][j] = a[k][j] + c * a[k][i];
+                            }
+                        }
+                    }
+                    let expected = Matrix::new_with((n, n), |i, j| {
+                        let mut minor = Matrix::<R>::new_with((n - 1, n - 1), |r, c| {
+                            a[r + usize::from(r >= j)][c + usize::from(c >= i)]
+                        });
+                        let d = minor.determinant();
+                        if (i + j) % 2 == 0 { d } else { -d }
+                    });
+                    assert_eq!(a.adjugate(), expected);
+                }
+            }
+        }
+        for (n, shift) in [(96, 2), (96, 3), (185, 2), (355, 2)] {
+            let mut a =
+                Matrix::<R>::new_with((n, n), |i, j| if i <= j { R::one() } else { R::zero() });
+            a.data.rotate_left(shift);
+            let signed = if shift * (n - 1) % 2 == 0 {
+                R::one()
+            } else {
+                -R::one()
+            };
+            let adj = Matrix::<R>::new_with((n, n), |i, j| {
+                let col = (j + shift) % n;
+                if col == i {
+                    signed
+                } else if col == i + 1 {
+                    -signed
+                } else {
+                    R::zero()
+                }
+            });
+            assert_eq!(a.adjugate(), adj);
+            // The largest size only checks padding blocks without any row of the matrix.
+            if n == 355 {
+                continue;
+            }
+            for c in [n / 3, n - 1] {
+                let mut a = a.clone();
+                for copy in [false, true] {
+                    for row in &mut a.data {
+                        row[c] = if copy { row[0] } else { R::zero() };
+                    }
+                    let mut expected = Matrix::<R>::zeros((n, n));
+                    expected[c].copy_from_slice(&adj[c]);
+                    if copy {
+                        for (x, &y) in expected[0].iter_mut().zip(&adj[c]) {
+                            *x = -y;
+                        }
+                    }
+                    assert_eq!(a.adjugate(), expected);
+                }
+                let d = if c == n - 1 { n - 2 } else { n - 1 };
+                for row in &mut a.data {
+                    row[d] = row[0];
+                }
+                assert_eq!(a.adjugate(), Matrix::zeros((n, n)));
+            }
+            for row in &mut a.data {
+                row[1] = R::zero();
+                row[2] = R::zero();
+            }
+            assert_eq!(a.adjugate(), Matrix::zeros((n, n)));
+        }
+        DynMIntU32::set_mod(1_000_000_007);
+    }
+
+    #[test]
+    fn test_pfaffian() {
+        let mut rng = Xorshift::default();
+        for p in [2, 3, 998_244_353] {
+            DynMIntU32::set_mod(p);
+            for n in 0..=16 {
+                for sparse in [false, true] {
+                    let mut a = Matrix::<R>::zeros((n, n));
+                    for i in 0..n {
+                        for j in i + 1..n {
+                            if !sparse || rng.gen_bool(0.25) {
+                                a[i][j] = rng.random(..);
+                                a[j][i] = -a[i][j];
+                            }
+                        }
+                    }
+                    let mut dp = vec![R::zero(); 1 << n];
+                    dp[0] = R::one();
+                    for mask in 1usize..1 << n {
+                        let i = mask.trailing_zeros() as usize;
+                        let rest = mask & (mask - 1);
+                        let mut sum = R::zero();
+                        for j in (i + 1..n).rev() {
+                            if rest >> j & 1 != 0 {
+                                sum = a[i][j] * dp[rest ^ (1 << j)] - sum;
+                            }
+                        }
+                        dp[mask] = sum;
+                    }
+                    assert_eq!(a.pfaffian(), dp[(1 << n) - 1]);
+                }
+            }
+        }
+        DynMIntU32::set_mod(1_000_000_007);
+    }
+
+    #[test]
+    fn test_inverse_blocks() {
+        for n in [63, 64, 65, 95, 97, 127, 129, 192] {
+            let mut a =
+                Matrix::<AddMulOperation<Mont>>::new_with((n, n), |i, j| -Mont::from(i.min(j) + 1));
+            let mut inverse =
+                Matrix::<AddMulOperation<Mont>>::new_with((n, n), |i, j| match i.abs_diff(j) {
+                    0 => -Mont::from(1 + usize::from(i != n - 1)),
+                    1 => Mont::one(),
+                    _ => Mont::zero(),
+                });
+            assert_eq!(a.inverse().unwrap(), inverse);
+            // The first swap makes the leading quarter singular, the second one the leading half.
+            for (i, j) in [(n / 5, 2 * n / 5), (3 * n / 8, n - 1)] {
+                a.data.swap(i, j);
+                inverse.data.iter_mut().for_each(|row| row.swap(i, j));
+                assert_eq!(a.inverse().unwrap(), inverse);
+            }
+            let adjugate = if n % 2 == 0 { inverse } else { -inverse };
+            assert_eq!(a.adjugate(), adjugate);
+            let mut missing = a.clone();
+            for row in &mut missing.data {
+                row[n / 3] = Mont::zero();
+            }
+            let mut expected = Matrix::zeros((n, n));
+            expected[n / 3] = adjugate[n / 3].clone();
+            assert_eq!(missing.adjugate(), expected);
+            let mut singular = a.clone();
+            singular.data[n - 1] = singular[0].clone();
+            assert!(singular.inverse().is_none());
+            let triangular = Matrix::<AddMulOperation<Mont>>::new_with((n, n), |i, j| {
+                Mont::from(usize::from(i + j >= n - 1))
+            });
+            let expected = Matrix::new_with((n, n), |i, j| match i + j {
+                x if x == n - 1 => Mont::one(),
+                x if x == n - 2 => -Mont::one(),
+                _ => Mont::zero(),
+            });
+            assert_eq!(triangular.inverse().unwrap(), expected);
+            let mut reversed = Matrix::<AddMulOperation<Mont>>::eye((n, n));
+            reversed.data.reverse();
+            assert_eq!(reversed.inverse().unwrap(), reversed);
+            assert_eq!(
+                reversed.adjugate(),
+                if n % 4 < 2 { reversed } else { -reversed }
+            );
+        }
+    }
+
+    #[test]
+    fn test_flat_product() {
+        let mut rng = Xorshift::default();
+        for (n, m, k) in [
+            (0, 3, 5),
+            (7, 0, 4),
+            (8, 3, 0),
+            (8, 9, 10),
+            (9, 9, 9),
+            (32, 33, 65),
+            (61, 63, 64),
+            (65, 127, 129),
+            (127, 128, 128),
+        ] {
+            for p in [3, 641, 998_244_353, (1 << 30) - 1, (1 << 30) + 1, u32::MAX] {
+                DynMIntU32::set_mod(p);
+                // The SIMD product multiplies the left entries by 2^32 before centering.
+                let r = DynMIntU32::from(1u64 << 32).inv();
+                let mut entry = |i| {
+                    DynMIntU32::new(match i {
+                        0 => p / 2,
+                        1 => p / 2 + 1,
+                        2 => p - 1,
+                        _ => rng.random(..p),
+                    })
+                };
+                // The offsets carry sums and differences of 64-wide blocks past p / 2.
+                let a = Matrix::<R>::new_with((n, m), |i, l| entry((i + l / 64) % 8) * r);
+                let b = Matrix::<R>::new_with((m, k), |_, j| entry((j + j / 64 * 2) % 8));
+                let mut x = Matrix::<R>::from_flat((n, m), vec![DynMIntU32::zero(); n * m]);
+                for i in 0..n {
+                    for j in 0..m {
+                        x[(i, j)] = a[i][j];
+                    }
+                }
+                let y = Matrix::<R>::from_flat((m, k), b.data.iter().flatten().copied().collect());
+                let c = x * y;
+                assert_eq!(c.shape, (n, k));
+                for i in 0..n {
+                    for j in 0..k {
+                        let sum: u128 = (0..m)
+                            .map(|l| u128::from(a[i][l].inner()) * u128::from(b[l][j].inner()))
+                            .sum();
+                        assert_eq!(u128::from(c[(i, j)].inner()), sum % u128::from(p));
+                    }
+                }
             }
         }
         DynMIntU32::set_mod(1_000_000_007);

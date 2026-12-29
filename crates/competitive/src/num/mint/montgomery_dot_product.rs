@@ -4,17 +4,6 @@ impl<M> MIntDotProduct for M
 where
     M: MontgomeryReduction32,
 {
-    fn try_matrix_product(
-        _a: &[Vec<MInt<Self>>],
-        _b: &[Vec<MInt<Self>>],
-    ) -> Option<Vec<Vec<MInt<Self>>>> {
-        #[cfg(target_arch = "x86_64")]
-        {
-            MInt::try_matrix_product_simd::<true>(_a, _b)
-        }
-        #[cfg(not(target_arch = "x86_64"))]
-        None
-    }
     fn inverse_two() -> Option<MInt<Self>> {
         let modulus = Self::MOD;
         (modulus > 1 && modulus % 2 == 1).then(|| MInt::new(modulus / 2 + 1))

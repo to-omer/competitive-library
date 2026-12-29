@@ -15,9 +15,6 @@ macro_rules! impl_basic_mint_dot_product {
     };
     (@impl #[$inline:meta] $kind:ident, $batch:ident, $name:ident, $basety:ty, $upperty:ty) => {
         impl MIntDotProduct for $name {
-            fn try_matrix_product(_a: &[Vec<MInt<Self>>], _b: &[Vec<MInt<Self>>]) -> Option<Vec<Vec<MInt<Self>>>> {
-                $crate::impl_basic_mint_dot_product!(@matrix_product $kind, _a, _b)
-            }
             fn inverse_two() -> Option<MInt<Self>> {
                 let modulus = Self::get_mod();
                 (modulus > 1 && modulus % 2 == 1).then(|| MInt::new(modulus / 2 + 1))
@@ -175,15 +172,6 @@ macro_rules! impl_basic_mint_dot_product {
             sums.map(|sum| MInt::new_unchecked((sum % modulus) as u64))
         }
     };
-    (@matrix_product scalar, $a:ident, $b:ident) => { None };
-    (@matrix_product simd32, $a:ident, $b:ident) => {{
-        #[cfg(target_arch = "x86_64")]
-        {
-            MInt::try_matrix_product_simd::<false>($a, $b)
-        }
-        #[cfg(not(target_arch = "x86_64"))]
-        None
-    }};
     (@add_scaled scalar, $name:ident, $x:ident, $y:ident, $a:ident) => {};
     (@add_scaled simd32, $name:ident, $x:ident, $y:ident, $a:ident) => {
         #[cfg(target_arch = "x86_64")]

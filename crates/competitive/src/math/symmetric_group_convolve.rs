@@ -23,12 +23,12 @@ where
     fn transform(t: Self::T, len: usize) -> Self::F {
         assert_eq!(t.len(), len);
         let levels = young_lattice(len);
-        Transform::<R, false>::new(&levels).forward(t, &mut Vec::new())
+        Transform::<R, false>::new(&levels).forward(t)
     }
 
     fn inverse_transform(f: Self::F, len: usize) -> Self::T {
         let levels = young_lattice(len);
-        Transform::<R, true>::new(&levels).inverse(f, len, &mut Vec::new())
+        Transform::<R, true>::new(&levels).inverse(f, len)
     }
 
     fn multiply(f: &mut Self::F, g: &Self::F) {
@@ -38,15 +38,22 @@ where
         }
     }
 
-    fn convolve(a: Self::T, b: Self::T) -> Self::T {
+    fn convolve(mut a: Self::T, mut b: Self::T) -> Self::T {
         let len = a.len();
         assert_eq!(len, b.len());
         let levels = young_lattice(len);
         let mut fft = Transform::<R, false>::new(&levels);
-        let mut scratch = Vec::new();
-        let mut f = fft.forward(a, &mut scratch);
-        Self::multiply(&mut f, &fft.forward(b, &mut scratch));
-        Transform::<R, true>::new(&levels).inverse(f, len, &mut scratch)
+        fft.run(&mut a);
+        fft.run(&mut b);
+        for s in levels.last().unwrap() {
+            let range = s.offset..s.offset + s.dim * s.dim;
+            let shape = (s.dim, s.dim);
+            let x = Matrix::<R>::from_flat(shape, a[range.clone()].to_vec());
+            let y = Matrix::<R>::from_flat(shape, b[range.clone()].to_vec());
+            a[range].copy_from_slice(&(x * y).data);
+        }
+        Transform::<R, true>::new(&levels).run(&mut a);
+        a
     }
 }
 
@@ -257,12 +264,8 @@ impl<R> Transform<'_, R, false>
 where
     R: Field<T: Copy + PartialEq + From<usize>, Additive: Invertible, Multiplicative: Invertible>,
 {
-    fn forward(
-        &mut self,
-        mut data: Vec<R::T>,
-        scratch: &mut Vec<R::T>,
-    ) -> Vec<(Vec<usize>, Matrix<R>)> {
-        self.run(&mut data, scratch);
+    fn forward(&mut self, mut data: Vec<R::T>) -> Vec<(Vec<usize>, Matrix<R>)> {
+        self.run(&mut data);
         self.levels
             .last()
             .unwrap()
@@ -282,18 +285,13 @@ impl<R> Transform<'_, R, true>
 where
     R: Field<T: Copy + PartialEq + From<usize>, Additive: Invertible, Multiplicative: Invertible>,
 {
-    fn inverse(
-        &mut self,
-        blocks: Vec<(Vec<usize>, Matrix<R>)>,
-        len: usize,
-        scratch: &mut Vec<R::T>,
-    ) -> Vec<R::T> {
+    fn inverse(&mut self, blocks: Vec<(Vec<usize>, Matrix<R>)>, len: usize) -> Vec<R::T> {
         let mut data = Vec::with_capacity(len);
         for row in blocks.into_iter().flat_map(|(_, m)| m.data) {
             data.extend(row);
         }
         assert_eq!(data.len(), len);
-        self.run(&mut data, scratch);
+        self.run(&mut data);
         data
     }
 }
@@ -429,11 +427,14 @@ where
         }
     }
 
-    fn run(&mut self, data: &mut Vec<R::T>, scratch: &mut Vec<R::T>) {
-        scratch.resize(data.len(), R::zero());
-        // Batch prefixes of length two as adjacent columns for the short rows.
+    fn run(&mut self, data: &mut Vec<R::T>) {
         let n = self.levels.len() - 1;
-        let split = n.saturating_sub(2);
+        if n < 2 {
+            return;
+        }
+        let mut scratch = vec![R::zero(); data.len()];
+        // Batch prefixes of length two as adjacent columns for the short rows.
+        let split = n - 2;
         let size = (1..=split).product::<usize>();
         let batch = data.len() / size;
         let transpose = |a: &[R::T], b: &mut [R::T], width: usize| {
@@ -449,14 +450,14 @@ where
             let m = if INVERSE { n + 2 - step } else { step };
             let w = if m <= split { batch } else { 1 };
             if w > 1 && m == first {
-                transpose(data, scratch, size);
-                std::mem::swap(data, scratch);
+                transpose(data, &mut scratch, size);
+                std::mem::swap(data, &mut scratch);
             }
-            self.stage(m, w, data, scratch);
-            std::mem::swap(data, scratch);
+            self.stage(m, w, data, &mut scratch);
+            std::mem::swap(data, &mut scratch);
             if w > 1 && m == last {
-                transpose(data, scratch, batch);
-                std::mem::swap(data, scratch);
+                transpose(data, &mut scratch, batch);
+                std::mem::swap(data, &mut scratch);
             }
         }
     }

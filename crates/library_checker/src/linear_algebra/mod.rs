@@ -1,13 +1,16 @@
+pub mod adjugate_matrix;
 pub mod characteristic_polynomial;
 pub mod hafnian_of_matrix;
 pub mod inverse_matrix;
 pub mod inverse_matrix_mod_2;
 pub mod matrix_det;
+pub mod matrix_det_arbitrary_mod;
 pub mod matrix_det_mod_2;
 pub mod matrix_product;
 pub mod matrix_product_mod_2;
 pub mod matrix_rank;
 pub mod matrix_rank_mod_2;
+pub mod pfaffian_of_matrix;
 pub mod pow_of_matrix;
 pub mod sparse_matrix_det;
 pub mod system_of_linear_equations;

@@ -1,7 +1,7 @@
 //! modint
 
 #[cfg(target_arch = "x86_64")]
-use crate::tools::{SimdBackend, advise_huge_pages, simd_backend};
+use crate::tools::{SimdBackend, simd_backend};
 use crate::{
     algebra::{DotProduct, ProductSum},
     num::{BarrettReduction, One, Zero},
@@ -29,23 +29,16 @@ pub mod montgomery;
 pub use mint_dot_product::MIntDotProduct;
 #[cfg_attr(
     nightly,
-    codesnip::entry(when("MInt", "MIntDotProduct"), include("simd_matrix", "avx_helper"))
+    codesnip::entry(when("MInt", "MIntDotProduct"), include("avx_helper"))
 )]
 mod mint_basic_dot_product;
 #[codesnip::entry("MIntDotProduct", when("MIntBase", "ring"))]
 mod mint_dot_product;
-#[codesnip::entry(
-    when("montgomery", "MIntDotProduct"),
-    include("simd_matrix", "montgomery_simd")
-)]
+#[codesnip::entry(when("montgomery", "MIntDotProduct"), include("montgomery_simd"))]
 mod montgomery_dot_product;
 #[cfg(target_arch = "x86_64")]
 #[codesnip::entry("montgomery_simd")]
 pub mod montgomery_simd;
-
-#[cfg(target_arch = "x86_64")]
-#[codesnip::entry("simd_matrix", include("MIntBase", "_huge_pages"))]
-mod simd_matrix;
 
 #[codesnip::entry(when("MIntBase", "fastio"))]
 impl<M> FastPrint for MInt<M>
