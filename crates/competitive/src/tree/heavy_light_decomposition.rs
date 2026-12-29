@@ -1,84 +1,76 @@
-use super::{CartesianTree, Graph, Monoid, UndirectedSparseGraph};
+use super::{CartesianTree, Monoid, RootedTree};
 use std::ops::Range;
 
+/// Use for subtree intervals, path folds or mixed O(log n) path queries.
+/// For LCA and distance alone use LowestCommonAncestor. For jumps alone use
+/// LevelAncestor on root paths or TreeJump on arbitrary paths.
 #[derive(Clone, Debug)]
 pub struct HeavyLightDecomposition {
-    nodes: Vec<HeavyLightNode>,
+    index: Vec<u32>,
+    chain: Vec<Chain>,
     order: Vec<usize>,
+    size: Vec<u32>,
 }
 
 #[derive(Clone, Copy, Debug)]
-struct HeavyLightNode {
-    parent: u32,
-    size: u32,
+struct Chain {
     head: u32,
-    index: u32,
+    parent: u32,
 }
 
-impl UndirectedSparseGraph {
-    pub fn hld(&self, root: usize) -> HeavyLightDecomposition {
-        HeavyLightDecomposition::new(root, self)
+impl<E> RootedTree<E> {
+    pub fn hld(&self) -> HeavyLightDecomposition {
+        let n = self.vertices_size();
+        let mut sub = vec![(1u32, 0u32, !0u32); n];
+        for (v, p) in self.bottom_up() {
+            let len = sub[v].0;
+            let (size, max, heavy) = &mut sub[p];
+            *size += len;
+            if *max < len {
+                *max = len;
+                *heavy = v as u32;
+            }
+        }
+        let mut index = vec![0; n];
+        let mut chain = vec![
+            Chain {
+                head: 0,
+                parent: !0
+            };
+            n
+        ];
+        let mut order = vec![0; n];
+        let mut size = vec![0; n];
+        order[0] = self.root();
+        size[0] = n as u32;
+        for (v, p) in self.bottom_up().rev() {
+            let parent = index[p];
+            let len = sub[v].0;
+            // Light subtrees take space from the right of the parent's interval.
+            // This leaves its first slot free for the heavy child in any processing order.
+            let i = if sub[p].2 == v as u32 {
+                chain[parent as usize + 1] = chain[parent as usize];
+                parent + 1
+            } else {
+                sub[p].0 -= len;
+                let head = parent + sub[p].0;
+                chain[head as usize] = Chain { head, parent };
+                head
+            };
+            index[v] = i;
+            order[i as usize] = v;
+            size[i as usize] = len;
+        }
+        HeavyLightDecomposition {
+            index,
+            chain,
+            order,
+            size,
+        }
     }
 }
 
 impl HeavyLightDecomposition {
-    pub fn new(root: usize, graph: &UndirectedSparseGraph) -> Self {
-        let n = graph.vertices_size();
-        assert!(n <= u32::MAX as usize);
-        let mut self_ = Self {
-            nodes: vec![
-                HeavyLightNode {
-                    parent: n as u32,
-                    size: 1,
-                    head: n as u32,
-                    index: 0
-                };
-                n
-            ],
-            order: Vec::with_capacity(n),
-        };
-        self_.order.push(root);
-        for i in 0..n {
-            let u = self_.order[i];
-            for a in graph.neighbors(u) {
-                if a.to != self_.nodes[u].parent as usize {
-                    self_.nodes[a.to].parent = u as u32;
-                    self_.order.push(a.to);
-                }
-            }
-        }
-        for &u in self_.order.iter().skip(1).rev() {
-            let p = self_.nodes[u].parent as usize;
-            self_.nodes[p].size += self_.nodes[u].size;
-            let heavy = self_.nodes[p].head as usize;
-            if heavy == n || self_.nodes[heavy].size <= self_.nodes[u].size {
-                self_.nodes[p].head = u as u32;
-            }
-        }
-        self_.order.clear();
-        let mut stack = vec![root];
-        while let Some(head) = stack.pop() {
-            let chain_start = self_.order.len() as u32;
-            let chain_parent = self_.nodes[head].parent;
-            let mut u = head;
-            while u != n {
-                let heavy = self_.nodes[u].head as usize;
-                let parent = self_.nodes[u].parent as usize;
-                self_.nodes[u].head = chain_start;
-                self_.nodes[u].parent = chain_parent;
-                self_.nodes[u].index = self_.order.len() as u32;
-                self_.order.push(u);
-                for a in graph.neighbors(u).rev() {
-                    if a.to != parent && a.to != heavy {
-                        stack.push(a.to);
-                    }
-                }
-                u = heavy;
-            }
-        }
-        self_
-    }
-
     #[inline]
     pub fn len(&self) -> usize {
         self.order.len()
@@ -96,17 +88,23 @@ impl HeavyLightDecomposition {
 
     #[inline]
     pub fn parent(&self, v: usize) -> Option<usize> {
-        let index = self.nodes[v].index as usize;
-        if index == self.nodes[v].head as usize {
-            ((self.nodes[v].parent as usize) < self.len()).then_some(self.nodes[v].parent as usize)
-        } else {
-            Some(self.order[index - 1])
+        let i = self.index(v);
+        if i == 0 {
+            return None;
         }
+        let c = self.chain[i];
+        Some(
+            self.order[if c.head as usize == i {
+                c.parent as usize
+            } else {
+                i - 1
+            }],
+        )
     }
 
     #[inline]
     pub fn index(&self, v: usize) -> usize {
-        self.nodes[v].index as usize
+        self.index[v] as usize
     }
 
     #[inline]
@@ -116,108 +114,83 @@ impl HeavyLightDecomposition {
 
     #[inline]
     pub fn subtree_size(&self, v: usize) -> usize {
-        self.nodes[v].size as usize
+        self.size[self.index(v)] as usize
     }
 
     #[inline]
     pub fn subtree_range(&self, v: usize) -> Range<usize> {
-        self.nodes[v].index as usize..self.nodes[v].index as usize + self.nodes[v].size as usize
+        let i = self.index(v);
+        i..i + self.size[i] as usize
     }
 
     #[inline]
     pub fn is_ancestor(&self, ancestor: usize, v: usize) -> bool {
-        self.subtree_range(ancestor)
-            .contains(&(self.nodes[v].index as usize))
+        self.subtree_range(ancestor).contains(&self.index(v))
     }
 
     #[inline]
-    pub fn kth_ancestor(&self, mut v: usize, mut k: usize) -> Option<usize> {
+    pub fn kth_ancestor(&self, v: usize, mut k: usize) -> Option<usize> {
+        let mut i = self.index(v);
         loop {
-            let head = self.nodes[v].head as usize;
-            let chain_len = self.nodes[v].index as usize - head;
-            if k <= chain_len {
-                return Some(self.order[self.nodes[v].index as usize - k]);
+            let c = self.chain[i];
+            let len = i - c.head as usize;
+            if k <= len {
+                return Some(self.order[i - k]);
             }
-            k -= chain_len + 1;
-            v = self.nodes[v].parent as usize;
-            if v == self.len() {
+            if c.head == 0 {
                 return None;
             }
+            k -= len + 1;
+            i = c.parent as usize;
         }
     }
 
     #[inline]
-    pub fn lca(&self, mut u: usize, mut v: usize) -> usize {
-        while self.nodes[u].head != self.nodes[v].head {
-            if self.nodes[u].index > self.nodes[v].index {
-                u = self.nodes[u].parent as usize;
+    pub fn lca(&self, u: usize, v: usize) -> usize {
+        let (mut a, mut b) = (self.index(u), self.index(v));
+        while self.chain[a].head != self.chain[b].head {
+            if a > b {
+                a = self.chain[a].parent as usize;
             } else {
-                v = self.nodes[v].parent as usize;
+                b = self.chain[b].parent as usize;
             }
         }
-        if self.nodes[u].index < self.nodes[v].index {
-            u
-        } else {
-            v
-        }
+        self.order[a.min(b)]
     }
 
     #[inline]
     pub fn distance(&self, u: usize, v: usize) -> usize {
-        let (up, down) = self.path_lengths(u, v);
-        up + down
+        let mut distance = 0;
+        self.path_edges(u, v, |l, r| distance += r - l);
+        distance
     }
 
     #[inline]
     pub fn jump(&self, u: usize, v: usize, mut k: usize) -> Option<usize> {
-        let target = v;
-        let mut u = self.nodes[u];
-        let mut v = self.nodes[v];
+        let (mut a, mut b) = (self.index(u), self.index(v));
         let mut down = 0;
-        while u.head != v.head {
-            if u.index > v.index {
-                let up = u.index as usize - u.head as usize + 1;
-                if k < up {
-                    return Some(self.order[u.index as usize - k]);
+        while self.chain[a].head != self.chain[b].head {
+            if a > b {
+                let len = a - self.chain[a].head as usize + 1;
+                if k < len {
+                    return Some(self.order[a - k]);
                 }
-                k -= up;
-                u = self.nodes[u.parent as usize];
+                k -= len;
+                a = self.chain[a].parent as usize;
             } else {
-                down += v.index as usize - v.head as usize + 1;
-                v = self.nodes[v.parent as usize];
+                down += b - self.chain[b].head as usize + 1;
+                b = self.chain[b].parent as usize;
             }
         }
-        if u.index >= v.index {
-            let up = u.index as usize - v.index as usize;
-            if k <= up {
-                return Some(self.order[u.index as usize - k]);
+        if a >= b {
+            if k <= a - b {
+                return Some(self.order[a - k]);
             }
-            k -= up;
+            k -= a - b;
         } else {
-            down += v.index as usize - u.index as usize;
+            down += b - a;
         }
-        down.checked_sub(k)
-            .and_then(|k| self.kth_ancestor(target, k))
-    }
-
-    #[inline]
-    fn path_lengths(&self, mut u: usize, mut v: usize) -> (usize, usize) {
-        let (mut up, mut down) = (0, 0);
-        while self.nodes[u].head != self.nodes[v].head {
-            if self.nodes[u].index > self.nodes[v].index {
-                up += self.nodes[u].index as usize - self.nodes[u].head as usize + 1;
-                u = self.nodes[u].parent as usize;
-            } else {
-                down += self.nodes[v].index as usize - self.nodes[v].head as usize + 1;
-                v = self.nodes[v].parent as usize;
-            }
-        }
-        if self.nodes[u].index > self.nodes[v].index {
-            up += self.nodes[u].index as usize - self.nodes[v].index as usize;
-        } else {
-            down += self.nodes[v].index as usize - self.nodes[u].index as usize;
-        }
-        (up, down)
+        down.checked_sub(k).and_then(|k| self.kth_ancestor(v, k))
     }
 
     /// Calls `f` once for each nonempty DFS-index range on the vertex path.
@@ -235,22 +208,22 @@ impl HeavyLightDecomposition {
     }
 
     #[inline]
-    fn path<F: FnMut(usize, usize)>(&self, mut u: usize, mut v: usize, is_edge: bool, mut f: F) {
-        loop {
-            if self.nodes[u].index > self.nodes[v].index {
-                std::mem::swap(&mut u, &mut v);
+    fn path<F: FnMut(usize, usize)>(&self, u: usize, v: usize, is_edge: bool, mut f: F) {
+        let (mut a, mut b) = (self.index(u), self.index(v));
+        let (mut x, mut y) = (self.chain[a], self.chain[b]);
+        while x.head != y.head {
+            if a > b {
+                f(x.head as usize, a + 1);
+                a = x.parent as usize;
+                x = self.chain[a];
+            } else {
+                f(y.head as usize, b + 1);
+                b = y.parent as usize;
+                y = self.chain[b];
             }
-            if self.nodes[u].head == self.nodes[v].head {
-                break;
-            }
-            f(
-                self.nodes[v].head as usize,
-                self.nodes[v].index as usize + 1,
-            );
-            v = self.nodes[v].parent as usize;
         }
-        let l = self.nodes[u].index as usize + usize::from(is_edge);
-        let r = self.nodes[v].index as usize + 1;
+        let l = a.min(b) + usize::from(is_edge);
+        let r = a.max(b) + 1;
         if l < r {
             f(l, r);
         }
@@ -295,44 +268,27 @@ impl HeavyLightDecomposition {
     #[inline]
     fn fold<M: Monoid, F1: FnMut(usize, usize) -> M::T, F2: FnMut(usize, usize) -> M::T>(
         &self,
-        mut u: usize,
-        mut v: usize,
+        u: usize,
+        v: usize,
         is_edge: bool,
         mut forward: F1,
         mut reverse: F2,
     ) -> M::T {
+        let (mut u, mut v) = (self.index(u), self.index(v));
         let (mut left, mut right) = (M::unit(), M::unit());
-        while self.nodes[u].head != self.nodes[v].head {
-            if self.nodes[u].index > self.nodes[v].index {
-                left = M::operate(
-                    &left,
-                    &reverse(
-                        self.nodes[u].head as usize,
-                        self.nodes[u].index as usize + 1,
-                    ),
-                );
-                u = self.nodes[u].parent as usize;
+        while self.chain[u].head != self.chain[v].head {
+            if u > v {
+                left = M::operate(&left, &reverse(self.chain[u].head as usize, u + 1));
+                u = self.chain[u].parent as usize;
             } else {
-                right = M::operate(
-                    &forward(
-                        self.nodes[v].head as usize,
-                        self.nodes[v].index as usize + 1,
-                    ),
-                    &right,
-                );
-                v = self.nodes[v].parent as usize;
+                right = M::operate(&forward(self.chain[v].head as usize, v + 1), &right);
+                v = self.chain[v].parent as usize;
             }
         }
-        let middle = if self.nodes[u].index > self.nodes[v].index {
-            reverse(
-                self.nodes[v].index as usize + usize::from(is_edge),
-                self.nodes[u].index as usize + 1,
-            )
+        let middle = if u > v {
+            reverse(v + usize::from(is_edge), u + 1)
         } else {
-            forward(
-                self.nodes[u].index as usize + usize::from(is_edge),
-                self.nodes[v].index as usize + 1,
-            )
+            forward(u + usize::from(is_edge), v + 1)
         };
         M::operate(&M::operate(&left, &middle), &right)
     }
@@ -376,15 +332,15 @@ impl HeavyLightDecomposition {
         let mut stack = Vec::new();
         while start < self.len() {
             let mut end = start + 1;
-            while end < self.len() && self.nodes[self.order[end]].head as usize == start {
+            while end < self.len() && self.chain[end].head as usize == start {
                 end += 1;
             }
             priorities.clear();
             let mut sum = 0usize;
             for i in start..end {
-                let weight = self.subtree_size(self.order[i])
+                let weight = self.size[i] as usize
                     - if i + 1 < end {
-                        self.subtree_size(self.order[i + 1])
+                        self.size[i + 1] as usize
                     } else {
                         0
                     };
@@ -532,21 +488,22 @@ impl<M: Monoid> HeavyLightPathFold<'_, M> {
 
     /// Folds the vertex values in `u`-to-`v` order.
     #[inline(always)]
-    pub fn fold_vertices(&self, mut u: usize, mut v: usize) -> M::T {
+    pub fn fold_vertices(&self, u: usize, v: usize) -> M::T {
+        let (mut u, mut v) = (self.tree.index(u), self.tree.index(v));
         let (mut left, mut right) = (M::unit(), M::unit());
-        while self.tree.nodes[u].head != self.tree.nodes[v].head {
-            if self.tree.index(u) > self.tree.index(v) {
-                left = M::operate(&left, &self.fold_prefix::<true>(self.tree.index(u)));
-                u = self.tree.nodes[u].parent as usize;
+        while self.tree.chain[u].head != self.tree.chain[v].head {
+            if u > v {
+                left = M::operate(&left, &self.fold_prefix::<true>(u));
+                u = self.tree.chain[u].parent as usize;
             } else {
-                right = M::operate(&self.fold_prefix::<false>(self.tree.index(v)), &right);
-                v = self.tree.nodes[v].parent as usize;
+                right = M::operate(&self.fold_prefix::<false>(v), &right);
+                v = self.tree.chain[v].parent as usize;
             }
         }
-        let middle = if self.tree.index(u) > self.tree.index(v) {
-            self.fold_range::<true>(self.tree.index(v), self.tree.index(u))
+        let middle = if u > v {
+            self.fold_range::<true>(v, u)
         } else {
-            self.fold_range::<false>(self.tree.index(u), self.tree.index(v))
+            self.fold_range::<false>(u, v)
         };
         M::operate(&M::operate(&left, &middle), &right)
     }
@@ -554,9 +511,9 @@ impl<M: Monoid> HeavyLightPathFold<'_, M> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::{
         algebra::ConcatenateOperation,
+        graph::{Graph, UndirectedSparseGraph},
         tools::{Xorshift, testutil::exhaustive_sequences},
         tree::{MixedTree, PathTree, StarTree},
     };
@@ -603,7 +560,8 @@ mod tests {
     fn verify(graph: UndirectedSparseGraph, root: usize) {
         let n = graph.vertices_size();
         let (parent, depth) = parent_and_depth(&graph, root);
-        let hld = graph.hld(root);
+        let hld = graph.rooted_tree(root).hld();
+        assert!(!hld.is_empty());
         assert_eq!(hld.len(), n);
         assert_eq!(hld.root(), root);
 
@@ -672,6 +630,7 @@ mod tests {
 
                 let mut actual = vec![];
                 hld.path_vertices(u, v, |l, r| {
+                    assert!(l < r);
                     actual.extend((l..r).map(|i| vertex[i]));
                 });
                 actual.sort_unstable();
@@ -688,6 +647,15 @@ mod tests {
                     |l, r| (l..r).rev().map(|i| vertex[i]).collect(),
                 );
                 assert_eq!(actual, expected_edges);
+
+                let mut actual = Vec::new();
+                hld.path_edges(u, v, |l, r| {
+                    assert!(l < r);
+                    actual.extend_from_slice(&vertex[l..r]);
+                });
+                actual.sort_unstable();
+                expected_unordered.retain(|&w| w != lca);
+                assert_eq!(actual, expected_unordered);
             }
         }
     }
@@ -709,8 +677,14 @@ mod tests {
                 }
             }
         }
-        for n in 1..=20 {
-            verify(rng.random(PathTree(n)), rng.random(0..n));
+        for n in 6..=20 {
+            let path = rng.random(PathTree(n));
+            let mut segments = Vec::new();
+            path.rooted_tree(0)
+                .hld()
+                .path_vertices(0, n - 1, |l, r| segments.push((l, r)));
+            assert_eq!(segments, [(0, n)]);
+            verify(path, rng.random(0..n));
             verify(rng.random(StarTree(n)), rng.random(0..n));
         }
         for _ in 0..100 {

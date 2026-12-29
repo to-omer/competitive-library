@@ -1,6 +1,6 @@
 use competitive::prelude::*;
 use competitive::{
-    algebra::LinearOperation, graph::TreeGraphScanner, num::mint_basic::MInt998244353 as M,
+    algebra::LinearOperation, num::mint_basic::MInt998244353 as M, tree::RootedTreeScanner,
 };
 
 #[codesnip::entry("Query", include("MInt"))]
@@ -17,8 +17,8 @@ competitive::define_enum_scan! {
 )]
 pub fn vertex_set_path_composite(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, ab: [(M, M); n], (graph, _): @TreeGraphScanner::<BoundedInt<usize, 199_999>, ()>::new(n));
-    let hld = graph.hld(0);
+    sc!(n, q, ab: [(M, M); n], (tree, _): @RootedTreeScanner::<BoundedInt<usize, 199_999>>::new(n, 0));
+    let hld = tree.hld();
     let mut fold = hld.build_fold::<LinearOperation<_>>(&ab);
     for _ in 0..q {
         sc!(query: Query);

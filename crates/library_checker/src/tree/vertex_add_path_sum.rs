@@ -1,8 +1,6 @@
 use competitive::prelude::*;
 use competitive::{
-    algebra::AdditiveOperation,
-    data_structure::BinaryIndexedTree,
-    tree::{LowestCommonAncestor, XorLinkedRootedTreeScanner},
+    algebra::AdditiveOperation, data_structure::BinaryIndexedTree, tree::RootedTreeScanner,
 };
 
 #[codesnip::entry("Query")]
@@ -15,21 +13,15 @@ competitive::define_enum_scan! {
 
 #[verify::library_checker(
     "vertex_add_path_sum",
-    include(
-        "AdditiveOperation",
-        "BinaryIndexedTree",
-        "EulerTour",
-        "Query",
-        "XorLinkedRootedTree"
-    ),
+    include("AdditiveOperation", "BinaryIndexedTree", "EulerTour", "Query"),
     huge_pages
 )]
 pub fn vertex_add_path_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, mut a: [BoundedInt<i64, 1_000_000_000>; n],
-        (tree, _): @XorLinkedRootedTreeScanner::<BoundedInt<usize, 499_999>, ()>::new(n, 0)
-            .with_parent().with_dfs_preorder());
-    let lca = LowestCommonAncestor::from_dfs_preorder(tree.parents(), tree.dfs_order());
+        (rooted, _): @RootedTreeScanner::<BoundedInt<usize, 499_999>>::new(n, 0));
+    let tree = rooted.dfs_preorder();
+    let lca = rooted.lca();
     let mut values = vec![0; n + 1];
     for (u, &x) in a.iter().enumerate() {
         let range = tree.subtree_range(u);

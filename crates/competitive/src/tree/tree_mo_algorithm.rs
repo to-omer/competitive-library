@@ -1,18 +1,18 @@
-/// `vertices; tree, root, paths; |u| add, |u| remove, |i| answer`, or `edges; ...`.
-/// `paths` yields `(u, v)`. Callbacks receive vertex or original edge IDs and input query IDs.
+/// `vertices; tree, paths; |u| add, |u| remove, |i| answer`, or `edges; ...`.
+/// Pass a `RootedTree<u32>` or a reference to it. `paths` yields `(u, v)`.
+/// Callbacks receive vertex or original edge IDs and input query IDs.
 /// Start with empty state; `answer` preserves it. The final state is unspecified.
 /// Path elements are unordered; answers are visited in Mo order.
 #[macro_export]
 macro_rules! tree_mo_algorithm {
-    (vertices; $tree:expr, $root:expr, $paths:expr;
+    (vertices; $tree:expr, $paths:expr;
         |$u:tt| $add:expr, |$v:tt| $remove:expr, |$i:tt| $answer:expr $(,)?) => {{
-        let tree = $tree;
-        let root: usize = $root;
+        let tree = &$tree;
         let mut trace = Vec::new();
         let tour = tree
-            .path_euler_tour_builder(root)
+            .path_euler_tour_builder()
             .build_with_trace(|u| trace.push(u));
-        let lca = tree.lca(root);
+        let lca = tree.lca();
         let (ranges, extras): (Vec<_>, Vec<_>) = ($paths)
             .into_iter()
             .map(|(mut u, mut v): (usize, usize)| {
@@ -30,12 +30,11 @@ macro_rules! tree_mo_algorithm {
         $crate::tree_mo_algorithm!(@run &trace, tour.vidx.len(), &ranges;
             |j| extras[j]; |$u| $add, |$v| $remove, |$i| $answer);
     }};
-    (edges; $tree:expr, $root:expr, $paths:expr;
+    (edges; $tree:expr, $paths:expr;
         |$u:tt| $add:expr, |$v:tt| $remove:expr, |$i:tt| $answer:expr $(,)?) => {{
-        let tree = $tree;
-        let root: usize = $root;
-        let tour = tree.path_euler_tour_builder(root).build();
-        let lca = tree.lca(root);
+        let tree = &$tree;
+        let tour = tree.path_euler_tour_builder().build();
+        let lca = tree.lca();
         let mut trace = vec![0; 2 * tour.eidx.len()];
         for (e, &[first, after_last]) in tour.eidx.iter().enumerate() {
             trace[first - 1] = e;
@@ -134,8 +133,9 @@ mod tests {
                 expected.push((vertices, edges));
             }
         }
+        let tree = tree.rooted_tree(root);
         let mut count = 0;
-        tree_mo_algorithm!(vertices; tree, root, std::iter::once((root, root));
+        tree_mo_algorithm!(vertices; tree, std::iter::once((root, root));
             |_| count += 1, |_| count -= 1,
             |_| assert_eq!(count, expected[root * n + root].0.iter().filter(|&&v| v).count()));
         let mut paths: Vec<_> = (0..n).flat_map(|u| (0..n).map(move |v| (u, v))).collect();
@@ -144,7 +144,7 @@ mod tests {
         for paths in [&[][..], &paths[..]] {
             let mut present = vec![false; n];
             let mut seen = vec![0; paths.len()];
-            tree_mo_algorithm!(vertices; tree, root, paths.iter().copied();
+            tree_mo_algorithm!(vertices; &tree, paths.iter().copied();
             |u| { assert!(!present[u]); present[u] = true; },
             |u| { assert!(present[u]); present[u] = false; },
             |i| {
@@ -155,7 +155,7 @@ mod tests {
             assert!(seen.iter().all(|&count| count == 1));
             let mut present = vec![false; n - 1];
             let mut seen = vec![0; paths.len()];
-            tree_mo_algorithm!(edges; tree, root, paths.iter().copied();
+            tree_mo_algorithm!(edges; &tree, paths.iter().copied();
             |e| { assert!(!present[e]); present[e] = true; },
             |e| { assert!(present[e]); present[e] = false; },
             |i| {

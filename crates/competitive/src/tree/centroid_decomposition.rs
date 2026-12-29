@@ -1,4 +1,4 @@
-use super::XorLinkedRootedTree;
+use super::RootedTree;
 
 /// Centroid decomposition with relaxed balance. A component at depth `d` has fewer
 /// than `2n / 2^d` vertices, but its split vertex need not be a centroid.
@@ -26,19 +26,39 @@ struct Node {
 }
 
 impl CentroidDecomposition {
-    /// Splits each component at the unique maximum of the XOR of the subtree
-    /// sizes of a vertex and its children in the tree rooted at vertex 0.
-    /// Construction takes O(n) time and space. The decomposition has at most
-    /// floor(log2(n)) + 1 levels.
-    pub fn from_edges(n: usize, edges: impl IntoIterator<Item = (usize, usize)>) -> Self {
-        let mut order = Vec::with_capacity(n - 1);
-        let mut size = vec![1; n];
-        XorLinkedRootedTree::builder(n)
-            .with_eindexed()
-            .run(0, edges, |v, p, e| {
-                order.push((v as u32, p as u32, e as u32));
-                size[p] += size[v];
-            });
+    /// Returns the parent in the decomposition, or `None` at its root.
+    pub fn parent(&self, v: usize) -> Option<usize> {
+        let p = self.nodes[self.index[v] as usize].split_parent;
+        self.nodes.get(p as usize).map(|x| x.vertex as usize)
+    }
+
+    /// Yields the nonempty branches left by removing `v` from the component it splits.
+    pub fn branches(&self, v: usize) -> impl Iterator<Item = CentroidBranch<'_>> {
+        let center = self.index[v] as usize;
+        let nodes = &self.nodes;
+        let root = &nodes[center];
+        let end = root.end as usize;
+        let children = std::iter::successors((center + 1 < end).then_some(center + 1), move |&i| {
+            let next = nodes[i].end as usize;
+            (next < end).then_some(next)
+        });
+        children
+            .chain((root.up != u32::MAX).then_some(root.up as usize))
+            .filter(move |&i| nodes[i].priority < root.priority)
+            .map(move |first| CentroidBranch {
+                nodes,
+                center,
+                first,
+            })
+    }
+}
+
+impl RootedTree<u32> {
+    /// Splits each component at the maximum XOR of a vertex's subtree size
+    /// and its children's sizes. Takes linear time and space.
+    pub fn centroid_decomposition(&self) -> CentroidDecomposition {
+        let n = self.vertices_size();
+        let mut size: Vec<u32> = self.sizes();
         let mut index = vec![0; n];
         let mut nodes = vec![
             Node {
@@ -52,10 +72,10 @@ impl CentroidDecomposition {
             };
             n
         ];
+        nodes[0].vertex = self.root() as u32;
         // Allocate preorder intervals from right to left. Once a vertex is
         // placed, its size slot becomes the end of the space left for children.
-        for &(v, p, e) in order.iter().rev() {
-            let (v, p) = (v as usize, p as usize);
+        for (v, p, e) in self.bottom_up_edges().rev() {
             let up = index[p];
             let end = size[p];
             let len = size[v];
@@ -68,7 +88,7 @@ impl CentroidDecomposition {
             let depth = parent.depth + 1;
             nodes[start as usize] = Node {
                 vertex: v as u32,
-                edge: e,
+                edge: e as u32,
                 depth,
                 end,
                 up,
@@ -97,33 +117,7 @@ impl CentroidDecomposition {
                 }
             }
         }
-        Self { index, nodes }
-    }
-
-    /// Returns the parent in the decomposition, or `None` at its root.
-    pub fn parent(&self, v: usize) -> Option<usize> {
-        let p = self.nodes[self.index[v] as usize].split_parent;
-        self.nodes.get(p as usize).map(|x| x.vertex as usize)
-    }
-
-    /// Yields the nonempty branches left by removing `v` from the component it splits.
-    pub fn branches(&self, v: usize) -> impl Iterator<Item = CentroidBranch<'_>> {
-        let center = self.index[v] as usize;
-        let nodes = &self.nodes;
-        let root = &nodes[center];
-        let end = root.end as usize;
-        let children = std::iter::successors((center + 1 < end).then_some(center + 1), move |&i| {
-            let next = nodes[i].end as usize;
-            (next < end).then_some(next)
-        });
-        children
-            .chain((root.up != u32::MAX).then_some(root.up as usize))
-            .filter(move |&i| nodes[i].priority < root.priority)
-            .map(move |first| CentroidBranch {
-                nodes,
-                center,
-                first,
-            })
+        CentroidDecomposition { index, nodes }
     }
 }
 
@@ -191,15 +185,17 @@ impl CentroidBranch<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::CentroidDecomposition;
     use crate::{
-        graph::{Graph, UndirectedSparseGraph},
-        tools::{Xorshift, testutil::exhaustive_sequences},
-        tree::{MixedTree, PathTree, StarTree},
+        graph::{Graph, GraphOrderExt, UndirectedSparseGraph},
+        tools::testutil::for_each_tree,
+        tree::RootedTree,
     };
 
-    fn priorities(graph: &UndirectedSparseGraph) -> Vec<u64> {
-        let sizes = graph.tree_size(0);
+    fn priorities(graph: &UndirectedSparseGraph, root: usize) -> Vec<u64> {
+        let mut sizes = vec![0u64; graph.vertices_size()];
+        for v in graph.dfs_order(root).into_iter().rev() {
+            sizes[v] = 1 + graph.neighbors(v).map(|a| sizes[a.to]).sum::<u64>();
+        }
         let mut priority = sizes.clone();
         for &(x, y) in &graph.edges {
             let (u, v) = if sizes[x] > sizes[y] { (x, y) } else { (y, x) };
@@ -208,34 +204,12 @@ mod tests {
         priority
     }
 
-    fn for_each_tree(max_n: usize, mut check: impl FnMut(&UndirectedSparseGraph)) {
-        for n in 1..=6 {
-            for parents in exhaustive_sequences(0..n, n - 1..=n - 1) {
-                if parents.iter().enumerate().all(|(i, &p)| p <= i) {
-                    let edges = parents.into_iter().enumerate().map(|(i, p)| (p, i + 1));
-                    let graph = UndirectedSparseGraph::from_edges(n, edges.collect());
-                    check(&graph);
-                }
-            }
-        }
-        let mut rng = Xorshift::default();
-        for n in 7..=max_n {
-            for graph in [
-                rng.random(PathTree(n)),
-                rng.random(StarTree(n)),
-                rng.random(MixedTree(n)),
-            ] {
-                check(&graph);
-            }
-        }
-    }
-
     #[test]
     fn test_centroid_decomposition() {
         for_each_tree(1200, |graph| {
             let n = graph.vertices_size();
-            let result = CentroidDecomposition::from_edges(n, graph.edges.iter().copied());
-            let priority = priorities(graph);
+            let result = graph.rooted_tree(0).centroid_decomposition();
+            let priority = priorities(graph, 0);
             let mut removed = vec![false; n];
             let mut pending = vec![(0, None, 0)];
             while let Some((start, parent, depth)) = pending.pop() {
@@ -272,8 +246,9 @@ mod tests {
     fn test_centroid_branches() {
         for_each_tree(500, |graph| {
             let n = graph.vertices_size();
-            let priority = priorities(graph);
-            let tree = CentroidDecomposition::from_edges(n, graph.edges.iter().copied());
+            let priority = priorities(graph, n - 1);
+            let tree = RootedTree::from_indexed_edges(n, n - 1, graph.edges.iter().copied())
+                .centroid_decomposition();
             for v in graph.vertices() {
                 for limit in [2, n] {
                     let mut expected = vec![];

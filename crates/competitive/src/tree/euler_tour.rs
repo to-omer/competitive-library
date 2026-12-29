@@ -1,4 +1,4 @@
-use super::{Graph, RangeMinimumQuery, UndirectedSparseGraph};
+use super::{RangeMinimumQuery, RootedTree};
 use std::{marker::PhantomData, ops::Range};
 
 pub trait EulerTourKind {
@@ -36,23 +36,13 @@ mod marker {
 }
 
 #[derive(Debug)]
-pub struct EulerTourBuilder<'a, K>
-where
-    K: EulerTourKind,
-{
-    tree: &'a UndirectedSparseGraph,
-    root: usize,
-    vidx: Vec<[usize; 2]>,
-    eidx: Vec<[usize; 2]>,
-    pos: usize,
+pub struct EulerTourBuilder<'a, K> {
+    tree: &'a RootedTree<u32>,
     _marker: PhantomData<fn() -> K>,
 }
 
 #[derive(Debug, Clone)]
-pub struct EulerTour<K>
-where
-    K: EulerTourKind,
-{
+pub struct EulerTour<K> {
     pub root: usize,
     pub vidx: Vec<[usize; 2]>,
     pub eidx: Vec<[usize; 2]>,
@@ -60,56 +50,51 @@ where
     _marker: PhantomData<fn() -> K>,
 }
 
-impl<'a, K> EulerTourBuilder<'a, K>
+impl<K> EulerTourBuilder<'_, K>
 where
     K: EulerTourKind,
 {
-    pub fn new(tree: &'a UndirectedSparseGraph, root: usize) -> Self {
-        let n = tree.vertices_size();
-        Self {
-            tree,
-            root,
-            vidx: vec![[0usize; 2]; n],
-            eidx: vec![[0usize; 2]; n - 1],
-            pos: 0,
-            _marker: PhantomData,
-        }
-    }
-
-    pub fn build_with_trace(mut self, mut trace: impl FnMut(usize)) -> EulerTour<K> {
-        self.dfs(self.root, !0, &mut trace);
-        EulerTour {
-            root: self.root,
-            vidx: self.vidx,
-            eidx: self.eidx,
-            size: self.pos,
-            _marker: PhantomData,
-        }
-    }
-
-    pub fn build(self) -> EulerTour<K> {
-        self.build_with_trace(|_u| {})
-    }
-
-    fn dfs(&mut self, u: usize, parent: usize, trace: &mut impl FnMut(usize)) {
-        self.vidx[u][0] = self.pos;
-        trace(u);
-        self.pos += 1;
-        for a in self.tree.neighbors(u) {
-            if a.to != parent {
-                self.eidx[a.label][0] = self.pos;
-                self.dfs(a.to, u, trace);
-                self.eidx[a.label][1] = self.pos;
-                if K::USE_VISIT {
-                    trace(u);
-                    self.pos += 1;
-                }
+    pub fn build_with_trace(self, mut trace: impl FnMut(usize)) -> EulerTour<K> {
+        let tour = self.build();
+        let mut visits = vec![tour.root; tour.size];
+        for (v, &[l, r]) in tour.vidx.iter().enumerate() {
+            visits[l] = v;
+            if K::USE_LAST {
+                visits[r] = v;
             }
         }
-        self.vidx[u][1] = self.pos;
-        if K::USE_LAST {
-            trace(u);
-            self.pos += 1;
+        if K::USE_VISIT {
+            for (v, p, _) in self.tree.bottom_up_edges() {
+                visits[tour.vidx[v][1]] = p;
+            }
+        }
+        visits.into_iter().for_each(&mut trace);
+        tour
+    }
+
+    pub fn build(&self) -> EulerTour<K> {
+        let n = self.tree.vertices_size();
+        let root = self.tree.root();
+        let size = K::size(n);
+        let mut remaining: Vec<u32> = self.tree.sizes();
+        let mut vidx = vec![[0; 2]; n];
+        let mut eidx = vec![[0; 2]; n - 1];
+        vidx[root][1] = size - usize::from(K::USE_LAST);
+        // Each child occupies its subtree plus one return visit in a full tour.
+        let stride = if K::USE_LAST || K::USE_VISIT { 2 } else { 1 };
+        for (v, p, e) in self.tree.bottom_up_edges().rev() {
+            remaining[p] -= remaining[v];
+            let l = vidx[p][0] + 1 + (remaining[p] as usize - 1) * stride;
+            let r = l + remaining[v] as usize * stride;
+            vidx[v] = [l, r - (stride - 1)];
+            eidx[e] = [l, r - usize::from(K::USE_VISIT)];
+        }
+        EulerTour {
+            root,
+            vidx,
+            eidx,
+            size,
+            _marker: PhantomData,
         }
     }
 }
@@ -166,31 +151,79 @@ impl EulerTourBuilder<'_, marker::Visit> {
     }
 }
 
-impl UndirectedSparseGraph {
-    pub fn subtree_euler_tour_builder<'a>(
-        &'a self,
-        root: usize,
-    ) -> EulerTourBuilder<'a, marker::First> {
-        EulerTourBuilder::new(self, root)
+impl RootedTree<u32> {
+    /// Records each vertex on entry. The second index is the exclusive subtree end.
+    /// `trace` receives the vertex ID on entry.
+    pub fn subtree_euler_tour_builder(&self) -> EulerTourBuilder<'_, marker::First> {
+        EulerTourBuilder {
+            tree: self,
+            _marker: PhantomData,
+        }
     }
 
-    pub fn path_euler_tour_builder<'a>(
-        &'a self,
-        root: usize,
-    ) -> EulerTourBuilder<'a, marker::FirstLast> {
-        EulerTourBuilder::new(self, root)
+    /// Records entry and exit. The second index is the exit for vertices, one past it for edges.
+    /// `trace` receives the vertex ID both times. `inverse` maps its value to the exit value.
+    pub fn path_euler_tour_builder(&self) -> EulerTourBuilder<'_, marker::FirstLast> {
+        EulerTourBuilder {
+            tree: self,
+            _marker: PhantomData,
+        }
     }
 
-    pub fn full_euler_tour_builder<'a>(
-        &'a self,
-        root: usize,
-    ) -> EulerTourBuilder<'a, marker::Visit> {
-        EulerTourBuilder::new(self, root)
+    /// Records entry and every return from a child. The second index is the return to the
+    /// parent, or the tour length for the root. `trace` receives the vertex ID at each visit.
+    pub fn full_euler_tour_builder(&self) -> EulerTourBuilder<'_, marker::Visit> {
+        EulerTourBuilder {
+            tree: self,
+            _marker: PhantomData,
+        }
     }
+}
 
-    pub fn lca(&self, root: usize) -> LowestCommonAncestor {
-        let (order, parents) = self.tree_order(root);
-        LowestCommonAncestor::from_dfs_preorder(&parents, &order)
+impl<E> RootedTree<E> {
+    /// O(1) LCA and distance queries. Use HeavyLightDecomposition for path ranges.
+    pub fn lca(&self) -> LowestCommonAncestor {
+        let n = self.vertices_size();
+        let mut node_to_index = vec![0u32; n];
+        let mut depth = vec![0; n];
+        let mut index_to_parent = vec![0; n];
+        let label_to_node = if self.bottom_up().all(|(v, p)| p < v) {
+            // Vertex IDs are already valid RMQ labels. The two traversals are independent.
+            for ((v, p), (u, q)) in self.bottom_up().zip(self.bottom_up().rev()) {
+                node_to_index[p] += node_to_index[v] + 1;
+                depth[u] = depth[q] + 1;
+            }
+            // Replace descendant counts with right endpoints, then preorder indices.
+            for (v, p) in self.bottom_up().rev() {
+                let descendants = node_to_index[v];
+                node_to_index[v] = node_to_index[p];
+                node_to_index[p] -= descendants + 1;
+            }
+            for (v, p) in self.bottom_up() {
+                index_to_parent[node_to_index[v] as usize] = p as u32;
+            }
+            Vec::new()
+        } else {
+            let mut size: Vec<u32> = self.sizes();
+            let mut labels = vec![0; n];
+            labels[0] = self.root() as u32;
+            for (v, p) in self.bottom_up().rev() {
+                let parent = node_to_index[p];
+                size[p] -= size[v];
+                let i = parent + size[p];
+                node_to_index[v] = i;
+                index_to_parent[i as usize] = parent;
+                labels[i as usize] = v as u32;
+                depth[v] = depth[p] + 1;
+            }
+            labels
+        };
+        LowestCommonAncestor {
+            node_to_index,
+            label_to_node,
+            depth,
+            rmq: RangeMinimumQuery::new(index_to_parent),
+        }
     }
 }
 
@@ -243,85 +276,9 @@ pub struct LowestCommonAncestor {
 }
 
 impl LowestCommonAncestor {
-    /// `parents` must contain one parent per vertex and use `!0` for the root.
-    pub fn from_parents(parents: &[usize]) -> Self {
-        let n = parents.len();
-        if parents[0] == !0 && parents.iter().enumerate().skip(1).all(|(u, &p)| p < u) {
-            let mut depth = vec![0u32; n];
-            for i in 1..n {
-                depth[i] = depth[parents[i]] + 1;
-            }
-            let (node_to_index, rmq) = Self::preorder_indices(n, |i| parents[i]);
-            return Self {
-                node_to_index,
-                label_to_node: Vec::new(),
-                rmq,
-                depth,
-            };
-        }
-        let root = parents.iter().position(|&parent| parent == !0).unwrap();
-        let mut depth = vec![!0u32; n];
-        depth[root] = 0;
-        let mut label_to_node = Vec::with_capacity(n);
-        let mut node_to_label = vec![0u32; n];
-        label_to_node.push(root as u32);
-        let mut path = Vec::new();
-        for mut u in 0..n {
-            if depth[u] != !0 {
-                continue;
-            }
-            if depth[parents[u]] != !0 {
-                depth[u] = depth[parents[u]] + 1;
-                node_to_label[u] = label_to_node.len() as u32;
-                label_to_node.push(u as u32);
-                continue;
-            }
-            while depth[u] == !0 {
-                path.push(u);
-                u = parents[u];
-            }
-            while let Some(u) = path.pop() {
-                depth[u] = depth[parents[u]] + 1;
-                node_to_label[u] = label_to_node.len() as u32;
-                label_to_node.push(u as u32);
-            }
-        }
-
-        let (indices, rmq) = Self::preorder_indices(n, |i| {
-            node_to_label[parents[label_to_node[i] as usize]] as usize
-        });
-        for i in &mut node_to_label {
-            *i = indices[*i as usize];
-        }
-        Self {
-            node_to_index: node_to_label,
-            label_to_node,
-            rmq,
-            depth,
-        }
-    }
-
-    /// `order` must be a DFS preorder containing every vertex in `parents` exactly once.
-    /// `parents` uses `!0` for the root.
-    pub fn from_dfs_preorder(parents: &[usize], order: &[usize]) -> Self {
-        let n = parents.len();
-        let mut node_to_index = vec![0u32; n];
-        for (i, &u) in order.iter().enumerate() {
-            node_to_index[u] = i as u32;
-        }
-        let mut depth = vec![0u32; n];
-        let mut index_to_parent = vec![0u32; n];
-        for (i, &u) in order.iter().enumerate().skip(1) {
-            let p = parents[u];
-            depth[u] = depth[p] + 1;
-            index_to_parent[i] = node_to_index[p];
-        }
-        Self {
-            node_to_index,
-            label_to_node: order.iter().map(|&u| u as u32).collect(),
-            rmq: RangeMinimumQuery::new(index_to_parent),
-            depth,
-        }
+    #[inline]
+    pub fn distance(&self, u: usize, v: usize) -> usize {
+        self.depth(u) + self.depth(v) - 2 * self.depth(self.lca(u, v))
     }
 
     #[inline]
@@ -343,32 +300,6 @@ impl LowestCommonAncestor {
             self.label_to_node[label] as usize
         }
     }
-
-    // Labels increase from parent to child. Allocate each subtree a contiguous
-    // interval, taking the children's intervals from the right.
-    fn preorder_indices(
-        n: usize,
-        parent: impl Fn(usize) -> usize,
-    ) -> (Vec<u32>, RangeMinimumQuery<u32>) {
-        let mut label_to_index = vec![0u32; n];
-        for i in (1..n).rev() {
-            let parent = parent(i);
-            label_to_index[parent] += label_to_index[i] + 1;
-        }
-        for i in 1..n {
-            let parent = parent(i);
-            let descendants = label_to_index[i];
-            let next = label_to_index[parent];
-            label_to_index[i] = next;
-            label_to_index[parent] = next - descendants - 1;
-        }
-
-        let mut index_to_parent = vec![0u32; n];
-        for i in 1..n {
-            index_to_parent[label_to_index[i] as usize] = parent(i) as u32;
-        }
-        (label_to_index, RangeMinimumQuery::new(index_to_parent))
-    }
 }
 
 #[cfg(test)]
@@ -378,6 +309,7 @@ mod tests {
         algebra::{AdditiveOperation, RangeSumRangeAdd},
         crecurse,
         data_structure::{LazySegmentTree, SegmentTree},
+        graph::Graph,
         tools::Xorshift,
         tree::MixedTree,
     };
@@ -385,23 +317,65 @@ mod tests {
     #[test]
     fn test_builder() {
         let mut rng = Xorshift::default();
-        for _ in 0..200 {
-            let n = rng.random(1..=200);
+        for n in 1..=200 {
             let tree = rng.random(MixedTree(n));
             let root = rng.random(0..n);
-            let et1 = tree.subtree_euler_tour_builder(root).build();
-            let et2 = tree.path_euler_tour_builder(root).build();
-            let et3 = tree.full_euler_tour_builder(root).build();
-            assert_eq!(et1.size, marker::First::size(n));
-            assert_eq!(et2.size, marker::FirstLast::size(n));
-            assert_eq!(et3.size, marker::Visit::size(n));
-            for u in 0..n {
-                assert!(et1.vidx[u][0] < et1.vidx[u][1]);
-                assert!(et1.vidx[u][1] <= marker::First::size(n));
-                assert!(et2.vidx[u][0] < et2.vidx[u][1]);
-                assert!(et2.vidx[u][1] < marker::FirstLast::size(n));
-                assert!(et3.vidx[u][0] < et3.vidx[u][1]);
-                assert!(et3.vidx[u][1] <= marker::Visit::size(n));
+            let rooted = tree.rooted_tree(root);
+            let labels: Vec<_> = (1..=n as i64).collect();
+            let (et1, first) = rooted
+                .subtree_euler_tour_builder()
+                .build_with_rearrange(&labels);
+            let (et2, both) = rooted
+                .path_euler_tour_builder()
+                .build_with_rearrange(&labels, |x| -x);
+            let (et3, visit) = rooted
+                .full_euler_tour_builder()
+                .build_with_rearrange(&labels);
+            assert_eq!((et1.size, et2.size, et3.size), (n, 2 * n, 2 * n - 1));
+            assert_eq!((et1.root, et2.root, et3.root), (root, root, root));
+            assert_eq!(et1.vidx[root], [0, n]);
+            assert_eq!(et2.vidx[root], [0, 2 * n - 1]);
+            assert_eq!(et3.vidx[root], [0, 2 * n - 1]);
+            for (indices, values, last, returns) in [
+                (&et1.vidx, &first, false, false),
+                (&et2.vidx, &both, true, false),
+                (&et3.vidx, &visit, false, true),
+            ] {
+                let mut expected = Vec::new();
+                crecurse!(
+                    [expected: Vec<i64>],
+                    fn dfs(v: usize, p: usize) {
+                        let start = expected.len();
+                        expected.push(labels[v]);
+                        let mut children: Vec<_> = tree
+                            .neighbors(v)
+                            .map(|a| a.to)
+                            .filter(|&u| u != p)
+                            .collect();
+                        children.sort_unstable_by_key(|&u| indices[u][0]);
+                        for u in children {
+                            dfs!(u, v);
+                            if returns {
+                                expected.push(labels[v]);
+                            }
+                        }
+                        assert_eq!(indices[v], [start, expected.len()]);
+                        if last {
+                            expected.push(-labels[v]);
+                        }
+                    }
+                )(root, !0);
+                assert_eq!(values, &expected);
+            }
+            let trace: Vec<_> = visit.into_iter().map(|v| v as usize - 1).collect();
+            for (e, &(x, y)) in tree.edges.iter().enumerate() {
+                let [l, r] = et3.eidx[e];
+                let (p, v) = (trace[l - 1], trace[l]);
+                assert!((p, v) == (x, y) || (p, v) == (y, x));
+                assert_eq!((trace[r - 1], trace[r]), (v, p));
+                assert_eq!(et3.vidx[v], [l, r]);
+                assert_eq!(et1.eidx[e], et1.vidx[v]);
+                assert_eq!(et2.eidx[e], [et2.vidx[v][0], et2.vidx[v][1] + 1]);
             }
         }
     }
@@ -416,7 +390,8 @@ mod tests {
             let root = rng.random(0..n);
             let mut a: Vec<_> = rng.random_iter(0..A).take(n).collect();
             let (et, arr) = tree
-                .subtree_euler_tour_builder(root)
+                .rooted_tree(root)
+                .subtree_euler_tour_builder()
                 .build_with_rearrange(&a);
             let mut seg = LazySegmentTree::<RangeSumRangeAdd<i64>>::from_keys(arr.into_iter());
             for _ in 0..200 {
@@ -485,7 +460,8 @@ mod tests {
             let root = rng.random(0..n);
             let mut a: Vec<_> = rng.random_iter(0..A).take(n).collect();
             let (et, arr) = tree
-                .path_euler_tour_builder(root)
+                .rooted_tree(root)
+                .path_euler_tour_builder()
                 .build_with_rearrange(&a, |x| -x);
             let mut seg = SegmentTree::<AdditiveOperation<i64>>::from_vec(arr);
             for _ in 0..200 {
@@ -532,26 +508,29 @@ mod tests {
     #[test]
     fn test_lca() {
         let mut rng = Xorshift::default();
-        for _ in 0..200 {
-            let n = rng.random(1..=200);
+        let non_preorder = RootedTree::from_ordered_parents([0, 0, 1]).lca();
+        assert_eq!(non_preorder.lca(1, 3), 1);
+        assert_eq!(non_preorder.lca(2, 3), 0);
+        for n in 1..=200 {
             let tree = rng.random(MixedTree(n));
             let root = rng.random(0..n);
-            let (order, parents) = tree.tree_order(root);
-            let lcas = [tree.lca(root), LowestCommonAncestor::from_parents(&parents)];
+            let rooted = RootedTree::from_edges(n, root, tree.edges.iter().copied());
+            let parents = rooted.parents();
+            let dfs = rooted.dfs_preorder();
+            let order = dfs.dfs_order();
+            let lca = rooted.lca();
             let mut labels = vec![0; n];
-            let mut ordered = vec![!0; n];
+            let mut ordered = Vec::with_capacity(n - 1);
             let mut depth = vec![0; n];
             for (i, &u) in order.iter().enumerate().skip(1) {
                 labels[u] = i;
-                ordered[i] = labels[parents[u]];
+                ordered.push(labels[parents[u]]);
                 depth[u] = depth[parents[u]] + 1;
             }
-            let relabeled = LowestCommonAncestor::from_parents(&ordered);
+            let relabeled = RootedTree::from_ordered_parents(ordered).lca();
             for u in 0..n {
                 assert_eq!(relabeled.depth(labels[u]), depth[u]);
-                for lca in &lcas {
-                    assert_eq!(lca.depth(u), depth[u]);
-                }
+                assert_eq!(lca.depth(u), depth[u]);
             }
             for _ in 0..200 {
                 let u = rng.random(0..n);
@@ -588,9 +567,11 @@ mod tests {
                 )(root, !0)
                 .unwrap();
                 assert_eq!(relabeled.lca(labels[u], labels[v]), labels[expected]);
-                for lca in &lcas {
-                    assert_eq!(lca.lca(u, v), expected);
-                }
+                assert_eq!(lca.lca(u, v), expected);
+                assert_eq!(
+                    lca.distance(u, v),
+                    depth[u] + depth[v] - 2 * depth[expected]
+                );
             }
         }
     }

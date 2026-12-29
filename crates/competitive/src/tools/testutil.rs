@@ -5,7 +5,9 @@ use crate::{
         LastOperation, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, LinearOperation, Magma,
         MapAgg, MapMonoid, MonoidAct, ReversibleMapMonoid, SemiRing, Unital, UpdateAct,
     },
+    graph::{Graph, UndirectedSparseGraph},
     num::{IntBase, MInt, MIntBase, MIntConvert, One},
+    tree::{MixedTree, PathTree, StarTree},
 };
 use std::{marker::PhantomData, ops::RangeInclusive};
 
@@ -117,6 +119,68 @@ pub fn check_spanning_tree(
     }
     assert_eq!(weight, expected);
     weight
+}
+
+pub fn for_each_tree(max_n: usize, mut check: impl FnMut(&UndirectedSparseGraph)) {
+    for n in 1..=6 {
+        for parents in exhaustive_sequences(0..n, n - 1..=n - 1) {
+            if parents.iter().enumerate().all(|(i, &p)| p <= i) {
+                let edges = parents.into_iter().enumerate().map(|(i, p)| (p, i + 1));
+                let graph = UndirectedSparseGraph::from_edges(n, edges.collect());
+                check(&graph);
+            }
+        }
+    }
+    let mut rng = Xorshift::default();
+    let mut sizes = sample_usize(&mut rng, 32, 7..=max_n, max_n / 2);
+    sizes.sort_unstable();
+    sizes.dedup();
+    for n in sizes {
+        let edges = (1..n).map(|v| (rng.random(0..v), v)).collect();
+        for graph in [
+            rng.random(PathTree(n)),
+            rng.random(StarTree(n)),
+            rng.random(MixedTree(n)),
+            UndirectedSparseGraph::from_edges(n, edges),
+        ] {
+            check(&graph);
+        }
+    }
+}
+
+pub fn for_each_subtree(
+    g: &UndirectedSparseGraph,
+    mut check: impl FnMut(usize, usize, &[usize], &[(usize, usize)]),
+) {
+    let n = g.vertices_size();
+    for root in 0..n {
+        let mut parent = vec![!0; n];
+        let mut order = vec![root];
+        for i in 0..n {
+            let v = order[i];
+            for a in g.neighbors(v) {
+                if a.to != parent[v] {
+                    parent[a.to] = v;
+                    order.push(a.to);
+                }
+            }
+        }
+        for v in 0..n {
+            let mut sub = vec![v];
+            let mut edges = Vec::new();
+            let mut u = 0;
+            while u < sub.len() {
+                for a in g.neighbors(sub[u]) {
+                    if a.to != parent[sub[u]] {
+                        edges.push((u, sub.len()));
+                        sub.push(a.to);
+                    }
+                }
+                u += 1;
+            }
+            check(root, v, &sub, &edges);
+        }
+    }
 }
 
 // Coordinates in tenths. Each row gives an origin and two independent directions.

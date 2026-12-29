@@ -1,7 +1,7 @@
 use competitive::prelude::*;
 use competitive::{
     algebra::AdditiveOperation,
-    tree::{ContourFoldQuery, XorLinkedRootedTreeScanner},
+    tree::{ContourFoldQuery, RootedTreeScanner},
 };
 
 #[codesnip::entry("Query")]
@@ -20,8 +20,7 @@ competitive::define_enum_scan! {
 pub fn vertex_add_range_contour_sum_on_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; n],
-        (tree, _): @XorLinkedRootedTreeScanner::<BoundedInt<usize, 99_999>, ()>::new(n, 0)
-            .with_parent().with_xor_bottom_up_order(),
+        (tree, _): @RootedTreeScanner::<BoundedInt<usize, 99_999>>::new(n, 0),
         queries: [Query; iter q]);
     let answers = tree.contour_fold_batch::<AdditiveOperation<_>>(
         &a,
@@ -41,8 +40,7 @@ pub fn vertex_add_range_contour_sum_on_tree(reader: impl Read, writer: impl Writ
 pub fn vertex_add_range_contour_sum_on_tree_online(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; n],
-        (tree, _): @XorLinkedRootedTreeScanner::<BoundedInt<usize, 99_999>, ()>::new(n, 0)
-            .with_parent().with_xor_bottom_up_order());
+        (tree, _): @RootedTreeScanner::<BoundedInt<usize, 99_999>>::new(n, 0));
     let cq = tree.contour_query_range();
     let mut fold = cq.build_point_add::<AdditiveOperation<_>>(&a);
     for _ in 0..q {

@@ -1,7 +1,5 @@
 use competitive::prelude::*;
-use competitive::{
-    algebra::RangeSumRangeAdd, data_structure::LazySegmentTree, graph::UndirectedSparseGraph,
-};
+use competitive::{algebra::RangeSumRangeAdd, data_structure::LazySegmentTree, tree::RootedTree};
 
 #[codesnip::entry("Query")]
 competitive::define_enum_scan! {
@@ -23,8 +21,8 @@ pub fn grl_5_e(reader: impl Read, writer: impl Write) {
         sc!(k, children: [BoundedInt<usize, 99_999>; iter k]);
         edges.extend(children.map(|v| (u, v)));
     }
-    let graph = UndirectedSparseGraph::from_edges(n, edges);
-    let hld = graph.hld(0);
+    let tree = RootedTree::from_edges(n, 0, edges);
+    let hld = tree.hld();
     let mut seg = LazySegmentTree::<RangeSumRangeAdd<_>>::from_keys(std::iter::repeat_n(0u64, n));
 
     sc!(q);

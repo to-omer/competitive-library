@@ -1,4 +1,4 @@
-use super::XorLinkedRootedTree;
+use super::RootedTree;
 
 /// A path from the parent of its first vertex to its last vertex.
 /// `compress` concatenates paths in that order and must be associative.
@@ -36,13 +36,10 @@ where
     all: C,
 }
 
-impl StaticTopTree {
-    /// Takes a nonempty tree. Edge indices follow the input order.
-    pub fn from_edges(
-        n: usize,
-        root: usize,
-        edges: impl IntoIterator<Item = (usize, usize)>,
-    ) -> Self {
+impl RootedTree<u32> {
+    pub fn static_top_tree(&self) -> StaticTopTree {
+        let n = self.vertices_size();
+        let root = self.root();
         let mut vertices = vec![
             Vertex {
                 size: 1,
@@ -58,22 +55,19 @@ impl StaticTopTree {
             };
             n
         ];
-        XorLinkedRootedTree::builder(n)
-            .with_eindexed()
-            .run(root, edges, |v, p, e| {
-                vertices[v].edge = e as u32;
-                vertices[p].size += vertices[v].size;
-                let mut child = v as u32;
-                let heavy = branches[p].heavy;
-                if heavy == NONE || vertices[v].size > vertices[heavy as usize].size {
-                    std::mem::swap(&mut child, &mut branches[p].heavy);
-                }
-                if child != NONE {
-                    branches[child as usize].next = branches[p].light;
-                    branches[p].light = child;
-                }
-            });
-        assert_eq!(vertices[root].size as usize, n);
+        for (v, p, e) in self.bottom_up_edges() {
+            vertices[v].edge = e as u32;
+            vertices[p].size += vertices[v].size;
+            let mut child = v as u32;
+            let heavy = branches[p].heavy;
+            if heavy == NONE || vertices[v].size > vertices[heavy as usize].size {
+                std::mem::swap(&mut child, &mut branches[p].heavy);
+            }
+            if child != NONE {
+                branches[child as usize].next = branches[p].light;
+                branches[p].light = child;
+            }
+        }
         let mut builder = Builder {
             vertices: &vertices,
             branches,
@@ -81,13 +75,15 @@ impl StaticTopTree {
             children: Vec::with_capacity(n - 1),
         };
         let root = builder.build_path(root as u32);
-        Self {
+        StaticTopTree {
             children: builder.children,
             vertices,
             root,
         }
     }
+}
 
+impl StaticTopTree {
     pub fn vertices_size(&self) -> usize {
         self.vertices.len()
     }
@@ -635,7 +631,7 @@ mod tests {
         let m = graph.edges_size();
         let (mut vertices, mut edges) = gen_weights(rng, n, m);
         let root = rng.random(0..n);
-        let tree = StaticTopTree::from_edges(n, root, graph.edges.iter().copied());
+        let tree = graph.rooted_tree(root).static_top_tree();
         assert_eq!(
             tree.fold_all::<PathPair>(&vertices, &edges).reverse.point(),
             naive_rooted(graph, &vertices, &edges, root)
@@ -685,7 +681,7 @@ mod tests {
         let m = graph.edges_size();
         let (mut vertices, mut edges) = gen_weights(rng, n, m);
         let root = rng.random(0..n);
-        let tree = StaticTopTree::from_edges(n, root, graph.edges.iter().copied());
+        let tree = graph.rooted_tree(root).static_top_tree();
         let mut dp = tree.dp::<PathPair>(vertices.clone(), edges.clone());
         assert_eq!(
             dp.fold_all().forward.point(),
@@ -796,8 +792,7 @@ mod tests {
                 .random_iter(-20i64..=20)
                 .take(graph.edges_size())
                 .collect::<Vec<_>>();
-            let tree =
-                StaticTopTree::from_edges(graph.vertices_size(), 0, graph.edges.iter().copied());
+            let tree = graph.rooted_tree(0).static_top_tree();
             let cluster =
                 tree.fold_all::<MatchingCluster>(&vec![(); graph.vertices_size()], &weights);
             let [_, [_, mut got]] = cluster.0;

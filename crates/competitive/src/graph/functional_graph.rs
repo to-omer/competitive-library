@@ -1,4 +1,4 @@
-use super::{Group, LevelAncestor, UndirectedSparseGraph, advise_huge_pages};
+use super::{Group, LevelAncestor, RootedTree, advise_huge_pages};
 use std::sync::OnceLock;
 
 /// Decomposes a total function into cycles with in-trees in O(n) time and space.
@@ -124,20 +124,15 @@ where
         }
         let index = self.ancestors.get_or_init(|| {
             let root = self.nodes.len();
-            let edges = self
-                .nodes
-                .iter()
-                .enumerate()
-                .map(|(i, x)| {
-                    let parent = if x.depth == 0 {
-                        root
-                    } else {
-                        x.next as usize - 1
-                    };
-                    (i, parent)
-                })
-                .collect();
-            UndirectedSparseGraph::from_edges(root + 1, edges).level_ancestor(root)
+            let edges = self.nodes.iter().enumerate().map(|(v, node)| {
+                let p = if node.depth == 0 {
+                    root
+                } else {
+                    node.next as usize - 1
+                };
+                (v, p)
+            });
+            RootedTree::from_edges(root + 1, root, edges).level_ancestor()
         });
         index.la(u, k).unwrap()
     }

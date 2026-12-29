@@ -1,4 +1,4 @@
-use super::{Bounded, Cluster, StaticTopTree, StaticTopTreeDp, UndirectedEdgeListGraph, Zero};
+use super::{Bounded, Cluster, RootedTree, StaticTopTreeDp, UndirectedEdgeListGraph, Zero};
 use std::{
     iter::{repeat, repeat_n},
     ops::Add,
@@ -29,7 +29,8 @@ where
         assert_eq!(star.len(), n);
         let (parent, boundary) = graph.extreme_set_tree(weight);
         let root = parent.len();
-        let tree = StaticTopTree::from_edges(root + 1, root, parent.into_iter().enumerate());
+        let tree = RootedTree::from_indexed_edges(root + 1, root, parent.into_iter().enumerate())
+            .static_top_tree();
         // Isolating the extra vertex costs at most this, so larger boundaries never matter.
         let limit = C::maximum().into() / 2;
         let vertices = boundary

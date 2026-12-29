@@ -1,41 +1,44 @@
-use super::{UndirectedEdgeListGraph, XorLinkedRootedTree, Zero};
+use super::{RootedTree, TreeEdge, Zero};
 
-impl UndirectedEdgeListGraph {
-    /// `(diameter, vertex_path)` for a nonempty undirected tree; `weight` maps edge IDs to nonnegative values.
-    pub fn tree_diameter<T>(&self, weight: impl Fn(&usize) -> T) -> (T, Vec<usize>)
+impl<E> RootedTree<E>
+where
+    E: TreeEdge,
+{
+    /// `(diameter, vertex_path)` for the whole tree.
+    /// `weight` maps edge labels to nonnegative values.
+    pub fn diameter<T>(&self, weight: impl Fn(E::Id) -> T) -> (T, Vec<usize>)
     where
         T: Clone + Ord + Zero + std::ops::Add<Output = T>,
     {
         let n = self.vertices_size();
-        let mut parent = vec![!0; n];
-        let mut farthest: Vec<_> = (0..n).map(|u| (T::zero(), u)).collect();
-        let (mut diameter, mut left, mut right, mut center) = (T::zero(), 0, 0, 0);
-        XorLinkedRootedTree::builder(n)
-            .with_eindexed()
-            .run(0, self.edges().copied(), |u, p, e| {
-                parent[u] = p;
-                let distance = farthest[u].0.clone() + weight(&e);
-                let candidate = distance.clone() + farthest[p].0.clone();
-                if diameter < candidate {
-                    diameter = candidate;
-                    left = farthest[u].1;
-                    right = farthest[p].1;
-                    center = p;
-                }
-                if farthest[p].0 < distance {
-                    farthest[p] = (distance, farthest[u].1);
-                }
-            });
+        let mut farthest: Vec<_> = (0..n).map(|u| (T::zero(), u as u32, 0u32)).collect();
+        let root = self.root() as u32;
+        let (mut diameter, mut left, mut right, mut center) = (T::zero(), root, root, root);
+        for (u, p, e) in self.bottom_up_edges() {
+            farthest[u].2 = p as u32;
+            let distance = farthest[u].0.clone() + weight(e);
+            let candidate = distance.clone() + farthest[p].0.clone();
+            if diameter < candidate {
+                diameter = candidate;
+                left = farthest[u].1;
+                right = farthest[p].1;
+                center = p as u32;
+            }
+            if farthest[p].0 < distance {
+                farthest[p].0 = distance;
+                farthest[p].1 = farthest[u].1;
+            }
+        }
         let mut path = Vec::new();
         while left != center {
-            path.push(left);
-            left = parent[left];
+            path.push(left as usize);
+            left = farthest[left as usize].2;
         }
-        path.push(center);
+        path.push(center as usize);
         let middle = path.len();
         while right != center {
-            path.push(right);
-            right = parent[right];
+            path.push(right as usize);
+            right = farthest[right as usize].2;
         }
         path[middle..].reverse();
         (diameter, path)
@@ -44,7 +47,7 @@ impl UndirectedEdgeListGraph {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::graph::UndirectedEdgeListGraph;
     use crate::tools::testutil::exhaustive_sequences;
 
     #[test]
@@ -87,7 +90,7 @@ mod tests {
                             }
                         }
                     }
-                    let (diameter, path) = graph.tree_diameter(|&e| weights[e]);
+                    let (diameter, path) = graph.rooted_tree(0).diameter(|e| weights[e]);
                     assert_eq!(diameter, *distance.iter().flatten().max().unwrap());
                     assert!(!path.is_empty());
                     assert_eq!(

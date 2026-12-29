@@ -1,7 +1,7 @@
 use competitive::prelude::*;
 use competitive::{
     num::{One, Zero, mint_basic::MInt998244353 as M},
-    tree::{Cluster, StaticTopTree},
+    tree::{Cluster, RootedTree},
 };
 
 #[codesnip::entry("Dp", include("MInt", "StaticTopTree"))]
@@ -61,7 +61,8 @@ pub fn point_set_tree_path_composite_sum_fixed_root(reader: impl Read, writer: i
         edges: [(BoundedInt<usize, 199_999>, BoundedInt<usize, 199_999>, M, M); n - 1],
         queries: [Query; q],
     );
-    let tree = StaticTopTree::from_edges(n, 0, edges.iter().map(|&(u, v, _, _)| (u, v)));
+    let tree = RootedTree::from_indexed_edges(n, 0, edges.iter().map(|&(u, v, _, _)| (u, v)))
+        .static_top_tree();
     let mut dp = tree.dp::<Dp>(values, edges.into_iter().map(|(_, _, a, b)| (a, b)));
 
     for query in queries {

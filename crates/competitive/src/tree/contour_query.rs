@@ -1,7 +1,4 @@
-use super::{
-    AbelianGroup, DepthComponent, DfsPreorderComponent, EdgeChildComponent, ParentEdgeComponent,
-    RecordParent, RecordXorBottomUpOrder, XorLinkedRootedTree,
-};
+use super::{AbelianGroup, RootedTree};
 
 #[derive(Clone, Copy, Debug)]
 pub enum ContourFoldQuery<T> {
@@ -154,13 +151,7 @@ where
     }
 }
 
-impl<D, H, PE, EC> XorLinkedRootedTree<RecordParent, D, H, PE, EC, RecordXorBottomUpOrder>
-where
-    D: DfsPreorderComponent,
-    H: DepthComponent,
-    PE: ParentEdgeComponent,
-    EC: EdgeChildComponent,
-{
+impl<E> RootedTree<E> {
     /// Preprocesses the tree for online contour queries. If all operations are known in
     /// advance, `contour_fold_batch` and `contour_add_batch` are faster.
     pub fn contour_query_range(&self) -> ContourQueryRange {
@@ -321,8 +312,8 @@ where
         // The first field starts as subtree size. Assign children from the end
         // of their parent's DFS interval, leaving its own index plus one.
         let mut info = vec![(1u32, 0u32); n];
-        for &v in self.xor_bottom_up_order() {
-            info[self.parent(v)].0 += info[v].0;
+        for (v, p) in self.bottom_up() {
+            info[p].0 += info[v].0;
         }
         let mut nodes = vec![
             Node {
@@ -333,8 +324,7 @@ where
             n
         ];
         place(self.root(), 0);
-        for v in self.xor_top_down_order() {
-            let p = self.parent(v);
+        for (v, p) in self.bottom_up().rev() {
             let (r, d) = info[p];
             let size = info[v].0;
             let position = r - size;
@@ -800,12 +790,12 @@ mod tests {
     use super::{ContourAddQuery, ContourFoldQuery, SMALL};
     use crate::{
         algebra::AdditiveOperation,
-        graph::UndirectedSparseGraph,
+        graph::{ShortestPathExt, UndirectedSparseGraph},
         tools::{
             Xorshift,
             testutil::{exhaustive_sequences, sample_usize},
         },
-        tree::{MixedTree, PathTree, StarTree, XorLinkedRootedTree},
+        tree::{MixedTree, PathTree, RootedTree, StarTree},
     };
 
     #[test]
@@ -826,10 +816,7 @@ mod tests {
         graphs.extend((0..200).map(|_| rng.random(MixedTree(1usize..80))));
         for graph in graphs {
             let n = graph.vertices_size();
-            let query = XorLinkedRootedTree::builder(n)
-                .with_parent()
-                .with_xor_bottom_up_order()
-                .build(rng.random(0..n), graph.edges.iter().copied())
+            let query = RootedTree::from_edges(n, rng.random(0..n), graph.edges.iter().copied())
                 .contour_query_range();
             let mut values: Vec<_> = (0..n).map(|v| v as i64 + 1).collect();
             let mut point_add = query.build_point_add::<AdditiveOperation<_>>(&values);
@@ -862,9 +849,9 @@ mod tests {
                     vec![(v, l, rng.random(l..=n + 1))]
                 };
                 for (v, l, r) in ranges {
-                    let distances = graph.tree_depth(v);
+                    let distances = graph.standard_sp_additive().bfs_distance([v], |_| 1usize);
                     let expected: i64 = (0..n)
-                        .filter(|&u| (l..r).contains(&(distances[u] as usize)))
+                        .filter(|&u| (l..r).contains(&distances[u]))
                         .map(|u| values[u])
                         .sum();
                     let mut actual = 0;
@@ -890,10 +877,7 @@ mod tests {
         }
         for graph in graphs {
             let n = graph.vertices_size();
-            let tree = XorLinkedRootedTree::builder(n)
-                .with_parent()
-                .with_xor_bottom_up_order()
-                .build(rng.random(0..n), graph.edges.iter().copied());
+            let tree = RootedTree::from_edges(n, rng.random(0..n), graph.edges.iter().copied());
             let values: Vec<_> = rng.random_iter(-100i64..=100).take(n).collect();
             let mut points = values.clone();
             let mut ranges = values.clone();
@@ -919,10 +903,10 @@ mod tests {
                 fold_queries.push(ContourFoldQuery::Add { v: u, x });
                 points[u] += x;
                 add_queries.push(ContourAddQuery::Add { v, l, r, x });
-                let distances = graph.tree_depth(v);
+                let distances = graph.standard_sp_additive().bfs_distance([v], |_| 1usize);
                 let mut sum = 0;
                 for w in 0..n {
-                    if (l..r).contains(&(distances[w] as usize)) {
+                    if (l..r).contains(&distances[w]) {
                         sum += points[w];
                         ranges[w] += x;
                     }

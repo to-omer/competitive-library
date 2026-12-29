@@ -775,10 +775,9 @@ mod tests {
         let (symbols, snippets, resolver) = load_library(&root).unwrap();
         let text = fs::read_to_string(root.join("crates/library_checker/src/tree/lca.rs")).unwrap();
         let mut libraries = Vec::new();
-        for text in [
-            text.clone(),
-            text.replace("graph.hld(0)", "UndirectedSparseGraph::hld(&graph, 0)"),
-        ] {
+        let associated = text.replace("tree.hld()", "RootedTree::hld(&tree)");
+        assert_ne!(text, associated);
+        for text in [text, associated] {
             let file = syn::parse_file(&text).unwrap();
             let function = file
                 .items

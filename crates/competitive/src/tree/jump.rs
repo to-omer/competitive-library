@@ -1,3 +1,5 @@
+use super::RootedTree;
+
 /// Path jumps on a static tree. Use `HeavyLightDecomposition` to also fold paths.
 #[derive(Clone, Debug)]
 pub struct TreeJump {
@@ -14,84 +16,65 @@ struct Node {
     mask: u32,
 }
 
-impl TreeJump {
-    /// Builds the index from the undirected edges of a tree on `0..n`.
-    pub fn from_edges<I>(n: usize, edges: I) -> Self
-    where
-        I: IntoIterator<Item = (usize, usize)>,
-    {
+impl<E> RootedTree<E> {
+    pub fn tree_jump(&self) -> TreeJump {
         #[derive(Clone, Copy)]
         struct Subtree {
-            degree: u32,
-            xor: u32,
             size: u32,
             heavy: u32,
         }
-
+        let n = self.vertices_size();
+        let mut nodes = vec![Node::default(); n];
+        let mut order = vec![0; n];
+        let root = self.root() as u32;
+        order[0] = root;
+        nodes[root as usize].depth = 1;
+        // If every vertex fits in one path mask, no chain boundaries are needed.
+        if n <= u32::BITS as usize {
+            nodes[root as usize].mask = 1;
+            for (i, (v, p)) in self.bottom_up().rev().enumerate() {
+                order[i + 1] = v as u32;
+                nodes[v].depth = nodes[p].depth + 1;
+                nodes[v].mask = nodes[p].mask | 1 << (i + 1);
+            }
+            return TreeJump {
+                nodes,
+                order,
+                chains: Vec::new(),
+            };
+        }
         let mut sub = vec![
             Subtree {
-                degree: 0,
-                xor: 0,
                 size: 1,
-                heavy: n as u32,
+                heavy: n as u32
             };
             n
         ];
-        for (u, v) in edges {
-            sub[u].degree += 1;
-            sub[u].xor ^= v as u32;
-            sub[v].degree += 1;
-            sub[v].xor ^= u as u32;
-        }
-
-        // Record the only remaining neighbor when each leaf enters the
-        // queue. The last vertex is the root; its neighbor is never read.
-        // The spare slot permits an unconditional store after it is queued.
-        let mut queue = vec![(0, 0); n + 1];
-        let mut tail = 0;
-        for (u, s) in sub.iter().enumerate() {
-            queue[tail] = (u as u32, s.xor);
-            tail += usize::from(s.degree <= 1);
-        }
-        for i in 0..n - 1 {
-            let (u, p) = queue[i];
-            let child = sub[u as usize];
-            let mut parent = sub[p as usize];
-            parent.degree -= 1;
-            parent.xor ^= u;
-            parent.size += child.size;
-            if child.size > u32::BITS
-                && (parent.heavy == n as u32 || sub[parent.heavy as usize].size < child.size)
-            {
-                parent.heavy = u;
+        for (u, p) in self.bottom_up() {
+            let size = sub[u].size;
+            sub[p].size += size;
+            let h = sub[p].heavy as usize;
+            if size > u32::BITS && (h == n || sub[h].size < size) {
+                sub[p].heavy = u as u32;
             }
-            sub[p as usize] = parent;
-            queue[tail] = (p, parent.xor);
-            tail += usize::from(parent.degree == 1);
         }
 
-        let mut nodes = vec![Node::default(); n];
-        let mut order = vec![0; n];
-        let root = queue[n - 1].0;
-        order[0] = root;
-        nodes[root as usize].depth = 1;
         let mut chains = vec![(1, 0), (u32::MAX, 0)];
-        for &(u, p) in queue[..n - 1].iter().rev() {
-            let child = sub[u as usize];
-            let p = p as usize;
+        for (u, p) in self.bottom_up().rev() {
+            let child = sub[u];
             let parent = nodes[p];
             let depth = parent.depth + 1;
             // After visiting a vertex, size is the exclusive end of the
             // unassigned part of its preorder range. Light children take
             // space from the right, leaving the next slot for the heavy child.
-            let pos = if sub[p].heavy == u {
+            let pos = if sub[p].heavy == u as u32 {
                 parent.base + 1
             } else {
                 sub[p].size -= child.size;
                 sub[p].size
             };
-            sub[u as usize].size = pos + child.size;
-            order[pos as usize] = u;
+            sub[u].size = pos + child.size;
+            order[pos as usize] = u as u32;
             let mut chain = parent.chain;
             let mut base = pos;
             let mut mask = 0;
@@ -102,7 +85,7 @@ impl TreeJump {
                     base = parent.base;
                 }
                 mask = parent.mask | (1 << (pos - base));
-            } else if sub[p].heavy != u {
+            } else if sub[p].heavy != u as u32 {
                 chain = chains.len() as u32;
                 let mut i = parent.chain as usize;
                 while chains[i].0 != u32::MAX {
@@ -112,20 +95,22 @@ impl TreeJump {
                 chains.push((depth, pos));
                 chains.push((u32::MAX, 0));
             }
-            nodes[u as usize] = Node {
+            nodes[u] = Node {
                 depth,
                 chain,
                 base,
                 mask,
             };
         }
-        Self {
+        TreeJump {
             nodes,
             order,
             chains,
         }
     }
+}
 
+impl TreeJump {
     /// The vertex `k` edges from `u` on the path to `v`, or `None` past `v`.
     #[inline]
     pub fn jump(&self, u: usize, v: usize, k: usize) -> Option<usize> {
@@ -172,16 +157,20 @@ impl TreeJump {
 
 #[cfg(test)]
 mod tests {
-    use super::TreeJump;
     use crate::{
         graph::{Graph, UndirectedSparseGraph},
         tools::{Xorshift, testutil::sample_usize},
-        tree::{MixedTree, PathTree, StarTree},
+        tree::{MixedTree, PathTree, RootedTree, StarTree},
     };
 
-    fn check(g: UndirectedSparseGraph) {
+    fn check(g: UndirectedSparseGraph, root: Option<usize>) {
         let n = g.vertices_size();
-        let tree = TreeJump::from_edges(n, g.edges.iter().copied());
+        let edges = g.edges.iter().copied();
+        let tree = match root {
+            Some(v) => RootedTree::from_edges(n, v, edges),
+            None => RootedTree::from_edges_at_center(n, edges),
+        }
+        .tree_jump();
         let mut parent = vec![0; n];
         let mut order = Vec::with_capacity(n);
         for target in 0..n {
@@ -215,16 +204,21 @@ mod tests {
     #[test]
     fn jump_on_path() {
         let mut rng = Xorshift::default();
-        for n in [1, 2, 63, 64, 65, 66, 67, 129, 255] {
-            check(rng.random(PathTree(n)));
-            check(rng.random(StarTree(n)));
+        for n in [1, 2, 31, 32, 33, 63, 64, 65, 66, 67, 129, 255] {
+            check(rng.random(PathTree(n)), None);
+            if n > 2 {
+                check(rng.random(StarTree(n)), None);
+            }
+        }
+        for n in [31, 32, 33] {
+            check(rng.random(PathTree(n)), Some(0));
         }
         for n in [127, 255, 511] {
             let edges = (1..n).map(|i| ((i - 1) / 2, i)).collect();
-            check(UndirectedSparseGraph::from_edges(n, edges));
+            check(UndirectedSparseGraph::from_edges(n, edges), None);
         }
-        for n in sample_usize(&mut rng, 8, 1..=192, 80) {
-            check(rng.random(MixedTree(n)));
+        for n in sample_usize(&mut rng, 8, 3..=192, 40) {
+            check(rng.random(MixedTree(n)), None);
         }
     }
 }

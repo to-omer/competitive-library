@@ -1,6 +1,6 @@
 use competitive::prelude::*;
 use competitive::{
-    algebra::AdditiveOperation, data_structure::BinaryIndexedTree, graph::UndirectedSparseGraph,
+    algebra::AdditiveOperation, data_structure::BinaryIndexedTree, tree::RootedTree,
 };
 
 #[codesnip::entry("Query")]
@@ -23,8 +23,8 @@ pub fn grl_5_d(reader: impl Read, writer: impl Write) {
         sc!(k, children: [BoundedInt<usize, 99_999>; iter k]);
         edges.extend(children.map(|v| (u, v)));
     }
-    let graph = UndirectedSparseGraph::from_edges(n, edges);
-    let et = graph.path_euler_tour_builder(0).build();
+    let tree = RootedTree::from_indexed_edges(n, 0, edges);
+    let et = tree.path_euler_tour_builder().build();
     let mut bit = BinaryIndexedTree::<AdditiveOperation<_>>::new(et.size);
 
     sc!(q);

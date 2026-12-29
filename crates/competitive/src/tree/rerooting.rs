@@ -1,220 +1,197 @@
-//! dynamic programming on all-rooted trees
+use super::{AbelianMonoid, RootedTree, TreeEdge};
 
-use crate::algebra::{AbelianGroup, Monoid};
-use crate::graph::{Graph, Neighbor, UndirectedSparseGraph};
-
-#[codesnip::entry("ReRooting", include("algebra", "tree_order"))]
-/// dynamic programming on all-rooted trees
-///
-/// Neighbors are merged in adjacency order before applying `rooting`.
+/// All roots and both components of every cut, indexed by the child in the original tree.
 #[derive(Clone, Debug)]
-pub struct ReRooting<'a, M: Monoid, F: Fn(&M::T, usize, Option<usize>) -> M::T> {
-    graph: &'a UndirectedSparseGraph,
-    /// dp\[v\]: result of v-rooted tree
-    pub dp: Vec<M::T>,
-    /// ep\[e\]: result of e-subtree; e >= m denotes the reverse direction.
-    pub ep: Vec<M::T>,
-    /// rooting(data, vid, (Optional)eid): add root node(vid), result subtree is edge(eid)
-    rooting: F,
+pub struct ReRooting<T> {
+    index: Vec<u32>,
+    values: Vec<T>,
+    sides: Vec<[T; 2]>,
 }
-#[codesnip::entry("ReRooting")]
-impl<'a, M, F> ReRooting<'a, M, F>
+
+impl<E> RootedTree<E>
 where
-    M: Monoid,
-    F: Fn(&M::T, usize, Option<usize>) -> M::T,
+    E: TreeEdge,
 {
-    pub fn new(graph: &'a UndirectedSparseGraph, rooting: F) -> Self {
-        Self::build(graph, rooting, None::<fn(&M::T, &M::T) -> M::T>)
+    /// At every root, `vertex(aggregate, vertex_id)` adds the vertex to the combined
+    /// contributions. `edge(value, from, to, edge_id)` transports the result across an edge.
+    /// Use `reroot_with_sides` to retain the values before transport on both sides.
+    pub fn reroot<M>(
+        &self,
+        vertex: impl Fn(&M::T, usize) -> M::T,
+        edge: impl Fn(&M::T, usize, usize, E::Id) -> M::T,
+    ) -> Vec<M::T>
+    where
+        M: AbelianMonoid,
+    {
+        let mut acc = vec![M::unit(); self.vertices_size()];
+        let mut children = Vec::with_capacity(self.edges_size());
+        for (v, p, e) in self.bottom_up_edges() {
+            let x = edge(&vertex(&acc[v], v), v, p, e);
+            let sum = M::operate(&acc[p], &x);
+            // The finished child's slot holds the fold of its earlier siblings.
+            acc[v] = std::mem::replace(&mut acc[p], sum);
+            children.push(x);
+        }
+        acc[self.root()] = M::unit();
+        for ((v, p, e), x) in self.bottom_up_edges().zip(children).rev() {
+            let up = vertex(&M::operate(&acc[v], &acc[p]), p);
+            M::operate_assign(&mut acc[p], &x);
+            acc[v] = edge(&up, p, v, e);
+        }
+        for (v, value) in acc.iter_mut().enumerate() {
+            *value = vertex(value, v);
+        }
+        acc
     }
 
-    pub fn new_with_inverse(graph: &'a UndirectedSparseGraph, rooting: F) -> Self
+    /// Like `reroot`, also storing the two rooted trees obtained by cutting each edge.
+    /// The child-to-parent transfer is evaluated twice and must give the same result.
+    /// For (distance sum, count) under any root, use
+    /// `tree.reroot_with_sides::<(AdditiveOperation<i64>, AdditiveOperation<i64>)>(
+    /// |&(s,n),_| (s,n+1), |&(s,n),_,_,_| (s+n,n)).subtree(&hld, v, root)`.
+    pub fn reroot_with_sides<M>(
+        &self,
+        vertex: impl Fn(&M::T, usize) -> M::T,
+        edge: impl Fn(&M::T, usize, usize, E::Id) -> M::T,
+    ) -> ReRooting<M::T>
     where
-        M: AbelianGroup,
+        M: AbelianMonoid,
     {
-        Self::build(graph, rooting, Some(M::rinv_operate))
+        let n = self.vertices_size();
+        // Store the large values in traversal order. Each parent has already
+        // been assigned its position when walking the edges in reverse.
+        let mut index = vec![0u32; n];
+        index[self.root()] = (n - 1) as u32;
+        let mut parents = vec![0u32; n - 1];
+        for (i, (v, p)) in self.bottom_up().enumerate().rev() {
+            index[v] = i as u32;
+            parents[i] = index[p];
+        }
+        let mut values = vec![M::unit(); n];
+        let mut sides = Vec::with_capacity(n - 1);
+        for (i, (v, p, e)) in self.bottom_up_edges().enumerate() {
+            let j = parents[i] as usize;
+            let child = vertex(&values[i], v);
+            let sum = M::operate(&values[j], &edge(&child, v, p, e));
+            values[i] = std::mem::replace(&mut values[j], sum);
+            sides.push([child, M::unit()]);
+        }
+        values[n - 1] = M::unit();
+        for (i, (v, p, e)) in self.bottom_up_edges().enumerate().rev() {
+            let j = parents[i] as usize;
+            let parent = vertex(&M::operate(&values[i], &values[j]), p);
+            let child = edge(&sides[i][0], v, p, e);
+            M::operate_assign(&mut values[j], &child);
+            values[i] = edge(&parent, p, v, e);
+            sides[i][1] = parent;
+        }
+        let vertices = self.bottom_up().map(|(v, _)| v).chain([self.root()]);
+        for (x, v) in values.iter_mut().zip(vertices) {
+            *x = vertex(x, v);
+        }
+        ReRooting {
+            index,
+            values,
+            sides,
+        }
+    }
+}
+
+impl<T> ReRooting<T> {
+    pub fn all(&self, root: usize) -> &T {
+        &self.values[self.index[root] as usize]
     }
 
-    fn build<I>(graph: &'a UndirectedSparseGraph, rooting: F, inverse: Option<I>) -> Self
-    where
-        I: Fn(&M::T, &M::T) -> M::T,
-    {
-        let dp = vec![M::unit(); graph.vertices_size()];
-        let ep = vec![M::unit(); graph.vertices_size() * 2];
-        let mut self_ = Self {
-            graph,
-            dp,
-            ep,
-            rooting,
-        };
-        self_.rerooting(inverse);
-        self_
-    }
-    #[inline]
-    fn eidx(&self, u: usize, a: Neighbor<usize, usize>) -> usize {
-        a.label + self.graph.edges_size() * (u > a.to) as usize
-    }
-    #[inline]
-    fn reidx(&self, u: usize, a: Neighbor<usize, usize>) -> usize {
-        a.label + self.graph.edges_size() * (u < a.to) as usize
-    }
-    #[inline]
-    fn merge(&self, x: &M::T, y: &M::T) -> M::T {
-        M::operate(x, y)
-    }
-    #[inline]
-    fn add_subroot(&self, x: &M::T, vid: usize, eid: usize) -> M::T {
-        (self.rooting)(x, vid, Some(eid))
-    }
-    #[inline]
-    fn add_root(&self, x: &M::T, vid: usize) -> M::T {
-        (self.rooting)(x, vid, None)
-    }
-    fn rerooting<I: Fn(&M::T, &M::T) -> M::T>(&mut self, inverse: Option<I>) {
-        let (order, parents) = self.graph.tree_order(0);
-        for &u in order.iter().skip(1).rev() {
-            let mut sum = M::unit();
-            let mut parent = None;
-            for a in self.graph.neighbors(u) {
-                if a.to == parents[u] {
-                    parent = Some(a);
-                } else {
-                    sum = self.merge(&sum, &self.ep[self.eidx(u, a)]);
-                }
-            }
-            let a = parent.unwrap();
-            let i = self.reidx(u, a);
-            self.ep[i] = self.add_subroot(&sum, u, a.label);
-            if inverse.is_some() {
-                self.dp[u] = sum;
-            }
-        }
-        if let Some(inverse) = inverse {
-            self.dp[0] = self.graph.neighbors(0).fold(M::unit(), |sum, a| {
-                self.merge(&sum, &self.ep[self.eidx(0, a)])
-            });
-            for u in order {
-                let sum = std::mem::replace(&mut self.dp[u], M::unit());
-                self.dp[u] = self.add_root(&sum, u);
-                for a in self.graph.neighbors(u) {
-                    if a.to != parents[u] {
-                        let value = inverse(&sum, &self.ep[self.eidx(u, a)]);
-                        let i = self.reidx(u, a);
-                        let value = self.add_subroot(&value, u, a.label);
-                        self.dp[a.to] = self.merge(&self.dp[a.to], &value);
-                        self.ep[i] = value;
-                    }
-                }
-            }
-            return;
-        }
-        let mut prefix = Vec::new();
-        for u in order {
-            prefix.clear();
-            prefix.push(M::unit());
-            for a in self.graph.neighbors(u) {
-                prefix.push(self.merge(prefix.last().unwrap(), &self.ep[self.eidx(u, a)]));
-            }
-            self.dp[u] = self.add_root(prefix.last().unwrap(), u);
-            let mut suffix = M::unit();
-            for (k, a) in self.graph.neighbors(u).enumerate().rev() {
-                if a.to != parents[u] {
-                    let i = self.reidx(u, a);
-                    self.ep[i] = self.add_subroot(&self.merge(&prefix[k], &suffix), u, a.label);
-                }
-                suffix = self.merge(&self.ep[self.eidx(u, a)], &suffix);
-            }
-        }
+    /// For a non-root child, returns the child side and the parent side, each rooted at its endpoint.
+    pub fn sides(&self, child: usize) -> (&T, &T) {
+        let [down, up] = &self.sides[self.index[child] as usize];
+        (down, up)
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::{
-        algebra::{AdditiveOperation, ConcatenateOperation},
-        tools::{Xorshift, testutil::exhaustive_sequences},
-        tree::{MixedTree, PathTree, StarTree},
+        algebra::{AdditiveOperation, MaxOperation},
+        graph::Graph,
+        tools::{
+            Xorshift,
+            testutil::{for_each_subtree, for_each_tree},
+        },
     };
 
     #[test]
-    fn test_rerooting() {
+    fn reroot() {
         let mut rng = Xorshift::default();
-        let mut graphs = Vec::new();
-        for n in 1..=5 {
-            for parents in exhaustive_sequences(0..n, n - 1..=n - 1) {
-                if parents.iter().enumerate().all(|(i, &p)| p <= i) {
-                    graphs.push(UndirectedSparseGraph::from_edges(
-                        n,
-                        parents
-                            .into_iter()
-                            .enumerate()
-                            .map(|(i, p)| (p, i + 1))
-                            .collect(),
-                    ));
-                }
-            }
-        }
-        for n in 1..=32 {
-            graphs.extend([
-                rng.random(PathTree(n)),
-                rng.random(StarTree(n)),
-                rng.random(MixedTree(n)),
-            ]);
-        }
-        for graph in graphs {
-            let n = graph.vertices_size();
-            let dp = ReRooting::<ConcatenateOperation<_>, _>::new(&graph, |xs, v, edge| {
-                let mut xs = xs.clone();
-                xs.push((v, edge));
-                xs
-            });
-            let sums = ReRooting::<AdditiveOperation<i64>, _>::new_with_inverse(
-                &graph,
-                |&sum, v, edge| sum + v as i64 + edge.map_or(0, |e| e as i64),
+        for_each_tree(240, |g| {
+            let n = g.vertices_size();
+            let tree = g.rooted_tree(rng.random(0..n));
+            let far = tree.reroot::<MaxOperation<u64>>(
+                |&x, v| x + v as u64,
+                |&x, v, p, e| x + e as u64 + u64::from(v > p),
             );
-            for root in 0..n {
-                for parent in std::iter::once(None).chain(graph.neighbors(root).map(Some)) {
-                    let mut expected = Vec::new();
-                    let mut stack = vec![(
-                        root,
-                        parent.map_or(n, |a| a.to),
-                        parent.map(|a| a.label),
-                        false,
-                    )];
-                    while let Some((u, p, edge, visited)) = stack.pop() {
-                        if visited {
-                            expected.push((u, edge));
-                        } else {
-                            stack.push((u, p, edge, true));
-                            stack.extend(
-                                graph
-                                    .neighbors(u)
-                                    .rev()
-                                    .filter(|a| a.to != p)
-                                    .map(|a| (a.to, u, Some(a.label), false)),
-                            );
+            for (root, d) in far.into_iter().enumerate() {
+                let mut expected = 0;
+                let mut stack = vec![(root, !0, root as u64)];
+                while let Some((v, p, x)) = stack.pop() {
+                    expected = expected.max(x);
+                    for a in g.neighbors(v) {
+                        if a.to != p {
+                            stack.push((
+                                a.to,
+                                v,
+                                x + a.to as u64 + a.label as u64 + u64::from(a.to > v),
+                            ));
                         }
                     }
-                    let actual = if let Some(parent) = parent {
-                        &dp.ep[dp.reidx(root, parent)]
-                    } else {
-                        &dp.dp[root]
-                    };
-                    assert_eq!(*actual, expected);
-                    let sum = if let Some(parent) = parent {
-                        sums.ep[sums.reidx(root, parent)]
-                    } else {
-                        sums.dp[root]
-                    };
-                    assert_eq!(
-                        sum,
-                        expected
-                            .iter()
-                            .map(|&(v, e)| v as i64 + e.map_or(0, |e| e as i64))
-                            .sum()
-                    );
+                }
+                assert_eq!(d, expected);
+            }
+        });
+    }
+
+    #[test]
+    fn reroot_subtrees() {
+        let mut rng = Xorshift::default();
+        for_each_tree(48, |g| {
+            let n = g.vertices_size();
+            let tree = g.rooted_tree(rng.random(0..n));
+            let hld = tree.hld();
+            let cost = |from: usize, to: usize, e: usize| (2 * from + to + e % 5) as i64;
+            let vertex = |&(s, n): &(i64, i64), v: usize| (s + v as i64, n + 1);
+            let edge = |&(s, n): &(i64, i64), from, to, e| (s + cost(from, to, e) * n, n);
+            type Sum = (AdditiveOperation<i64>, AdditiveOperation<i64>);
+            let all = tree.reroot::<Sum>(vertex, edge);
+            let sums = tree.reroot_with_sides::<Sum>(vertex, edge);
+            let mut distance = vec![vec![0; n]; n];
+            let mut parent = vec![vec![!0; n]; n];
+            for root in 0..n {
+                let mut order = vec![root];
+                for i in 0..n {
+                    let v = order[i];
+                    for a in g.neighbors(v) {
+                        if a.to != parent[root][v] {
+                            parent[root][a.to] = v;
+                            distance[root][a.to] = distance[root][v] + cost(a.to, v, a.label);
+                            order.push(a.to);
+                        }
+                    }
                 }
             }
-        }
+            for_each_subtree(g, |root, v, sub, _| {
+                let sum = sub.iter().map(|&u| distance[v][u] + u as i64).sum();
+                let expected = (sum, sub.len() as i64);
+                let p = parent[root][v];
+                if p == !0 {
+                    assert_eq!(all[v], expected);
+                    assert_eq!(*sums.all(v), expected);
+                } else if parent[tree.root()][v] == p {
+                    assert_eq!(*sums.sides(v).0, expected);
+                } else {
+                    assert_eq!(*sums.sides(p).1, expected);
+                }
+                assert_eq!(*sums.subtree(&hld, v, root), expected);
+            });
+        });
     }
 }

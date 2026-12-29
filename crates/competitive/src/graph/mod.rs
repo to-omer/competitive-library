@@ -18,7 +18,7 @@ use crate::{
         DecimalField, MarkedScan, PartialIgnoredOrd, Scan, ScanSource, advise_huge_pages,
         prefetch_block,
     },
-    tree::{Cluster, LevelAncestor, StaticTopTree, StaticTopTreeDp, XorLinkedRootedTree},
+    tree::{Cluster, LevelAncestor, RootedTree, StaticTopTreeDp},
 };
 
 #[codesnip::entry("AdjacencyListGraph")]
@@ -162,13 +162,7 @@ mod eulerian_trail;
 mod extreme_set_tree;
 #[codesnip::entry(
     "FunctionalGraph",
-    include(
-        "algebra",
-        "TupleOperation",
-        "SparseGraph",
-        "LevelAncestor",
-        "_huge_pages"
-    )
+    include("algebra", "TupleOperation", "LevelAncestor", "_huge_pages")
 )]
 mod functional_graph;
 #[codesnip::entry("GeneralMatching")]
@@ -259,11 +253,6 @@ mod topological_sort;
     include("EdgeListGraph", "_packed_neighbors", "avx_helper")
 )]
 mod tree_decomposition_width_2;
-#[codesnip::entry(
-    "tree_diameter",
-    include("EdgeListGraph", "XorLinkedRootedTree", "zero_one")
-)]
-mod tree_diameter;
 #[codesnip::entry("TwoSatisfiability", include("avx_helper"))]
 mod two_satisfiability;
 #[codesnip::entry("_undirected_dfs", include("_huge_pages", "_packed_neighbors"))]

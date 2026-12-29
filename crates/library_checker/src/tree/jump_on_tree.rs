@@ -1,12 +1,11 @@
-use competitive::graph::TreeGraphScanner;
 use competitive::prelude::*;
-use competitive::tree::TreeJump;
+use competitive::tree::{RootedTree, RootedTreeScanner};
 
 #[verify::library_checker("jump_on_tree", include("TreeJump"), huge_pages)]
 pub fn jump_on_tree(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, edges: [(BoundedInt<usize, 499_999>, BoundedInt<usize, 499_999>); iter n - 1]);
-    let tree = TreeJump::from_edges(n, edges);
+    let tree = RootedTree::from_edges_at_center(n, edges).tree_jump();
     sc!(queries: [(BoundedInt<u32, 499_999>, BoundedInt<u32, 499_999>, BoundedInt<u32, 499_999>); q]);
     let answers: Vec<_> = queries
         .into_iter()
@@ -18,8 +17,8 @@ pub fn jump_on_tree(reader: impl Read, writer: impl Write) {
 #[verify::library_checker("jump_on_tree", include("HeavyLightDecomposition"))]
 pub fn jump_on_tree_hld(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, (g, _): @TreeGraphScanner::<BoundedInt<usize, 499_999>>::new(n));
-    let hld = g.hld(0);
+    sc!(n, q, (tree, _): @RootedTreeScanner::<BoundedInt<usize, 499_999>>::new(n, 0));
+    let hld = tree.hld();
     for _ in 0..q / 4 {
         sc!(queries: [(BoundedInt<u32, 499_999>, BoundedInt<u32, 499_999>, BoundedInt<u32, 499_999>); const 4]);
         pp!(@lf @it queries.map(|(s, t, i)| hld.jump(s as usize, t as usize, i as usize).unwrap_or(!0) as isize));
@@ -33,9 +32,10 @@ pub fn jump_on_tree_hld(reader: impl Read, writer: impl Write) {
 #[verify::library_checker("jump_on_tree", include("EulerTour", "LevelAncestor"), huge_pages)]
 pub fn jump_on_tree_level_ancestor(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q, (g, _): @TreeGraphScanner::<BoundedInt<usize, 499_999>>::new(n));
-    let la = g.level_ancestor(0);
-    let lca = g.lca(0);
+    sc!(n, q, edges: [(BoundedInt<usize, 499_999>, BoundedInt<usize, 499_999>); iter n - 1]);
+    let tree = RootedTree::from_edges(n, 0, edges);
+    let la = tree.level_ancestor();
+    let lca = tree.lca();
     for _ in 0..q {
         sc!(s: BoundedInt<usize, 499_999>, t: BoundedInt<usize, 499_999>, i: BoundedInt<usize, 499_999>);
         let l = lca.lca(s, t);

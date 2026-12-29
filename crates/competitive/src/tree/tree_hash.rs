@@ -1,44 +1,24 @@
-use crate::{
-    graph::{Graph, UndirectedSparseGraph},
-    tools::Xorshift,
-    tree::TreeCenter,
+use super::{
+    Associative, Commutative, EdgeListGraph, Magma, ReRooting, RootedTree, TreeEdge, Unital,
+    Xorshift,
 };
 
-#[codesnip::entry("tree_hash", include("Xorshift", "tree_center"))]
+/// Compare hashes only within one seed. Equal hashes may collide.
 #[derive(Default, Debug)]
 pub struct TreeHasher {
     rv: Vec<u64>,
     rng: Xorshift,
 }
-#[codesnip::entry("tree_hash")]
+
+impl<D> EdgeListGraph<D> {
+    /// Hash of the unrooted tree, ignoring edge directions.
+    pub fn tree_hash(&self, hasher: &mut TreeHasher) -> u64 {
+        let tree = RootedTree::from_edges_at_center(self.vertices_size(), self.edges().copied());
+        hasher.hash_branches(&tree, true)
+    }
+}
+
 impl TreeHasher {
-    const MASK30: u64 = (1 << 30) - 1;
-    const MASK31: u64 = (1 << 31) - 1;
-    const MASK61: u64 = (1 << 61) - 1;
-    const MOD: u64 = Self::MASK61;
-    #[inline]
-    fn mersenne_mod(a: u64) -> u64 {
-        let mut res = (a >> 61) + (a & Self::MASK61);
-        if res >= Self::MASK61 {
-            res -= Self::MASK61;
-        }
-        res
-    }
-    #[inline]
-    fn mersenne_mul(a: u64, b: u64) -> u64 {
-        let au = a >> 31;
-        let ad = a & Self::MASK31;
-        let bu = b >> 31;
-        let bd = b & Self::MASK31;
-        let mid = ad * bu + au * bd;
-        let midu = mid >> 30;
-        let midd = mid & Self::MASK30;
-        au * bu * 2 + midu + (midd << 31) + ad * bd
-    }
-    #[inline]
-    fn mersenne_mul_mod(a: u64, b: u64) -> u64 {
-        Self::mersenne_mod(Self::mersenne_mul(a, b))
-    }
     pub fn new() -> Self {
         Self {
             rv: Vec::new(),
@@ -51,39 +31,81 @@ impl TreeHasher {
             rng: Xorshift::new_with_seed(seed),
         }
     }
-    pub fn hash(&mut self, g: &UndirectedSparseGraph) -> u64 {
-        match g.tree_center() {
-            TreeCenter::One(u) => self.hash_rec(g, u, !0, 0),
-            TreeCenter::Two(u, v) => {
-                Self::mersenne_mul_mod(self.hash_rooted(g, u, v), self.hash_rooted(g, v, u))
+    pub fn hash_rooted<E>(&mut self, tree: &RootedTree<E>) -> u64 {
+        self.hash_branches(tree, false)
+    }
+
+    /// Returns (height in vertices, hash) for all roots and both sides of each edge.
+    pub fn subtree_hashes<E>(&mut self, tree: &RootedTree<E>) -> ReRooting<(u32, u64)>
+    where
+        E: TreeEdge,
+    {
+        self.reserve_bases(tree.vertices_size());
+        tree.reroot_with_sides::<HashProduct>(|&x, _| self.add_root(x), |&x, _, _, _| x)
+    }
+
+    fn hash_branches<E>(&mut self, tree: &RootedTree<E>, unrooted: bool) -> u64 {
+        let mut data = vec![HashProduct::unit(); tree.vertices_size()];
+        let mut other = 1;
+        for (i, (v, p)) in tree.bottom_up().enumerate() {
+            self.reserve_bases(data[v].0 as usize + 1);
+            let x = self.add_root(data[v]);
+            // Peeling in rounds leaves a center last. With two centers, its
+            // last child is strictly taller than all its other branches.
+            if unrooted && i + 1 == tree.edges_size() && x.0 > data[p].0 {
+                other = x.1;
+            } else {
+                HashProduct::operate_assign(&mut data[p], &x);
             }
         }
+        let x = data[tree.root()];
+        self.reserve_bases(x.0 as usize + 1);
+        multiply(other, self.add_root(x).1)
     }
-    pub fn hash_rooted(&mut self, g: &UndirectedSparseGraph, root: usize, parent: usize) -> u64 {
-        self.hash_rec(g, root, parent, 0)
+
+    fn reserve_bases(&mut self, n: usize) {
+        while self.rv.len() < n {
+            self.rv.push(self.rng.rand(MOD));
+        }
     }
-    fn hash_rec(&mut self, g: &UndirectedSparseGraph, u: usize, p: usize, d: usize) -> u64 {
-        let mut s = 1u64;
-        if self.rv.len() <= d {
-            self.rv.push(Self::mersenne_mod(self.rng.rand64()));
-        }
-        for a in g.neighbors(u) {
-            if a.to != p {
-                s = Self::mersenne_mul_mod(s, self.hash_rec(g, a.to, u, d + 1));
-            }
-        }
-        s += self.rv[d];
-        if s >= Self::MOD {
-            s -= Self::MOD;
-        }
-        s
+
+    fn add_root(&self, (height, product): (u32, u64)) -> (u32, u64) {
+        let x = product + self.rv[height as usize];
+        (height + 1, if x >= MOD { x - MOD } else { x })
+    }
+}
+
+const MOD: u64 = (1 << 61) - 1;
+
+fn multiply(a: u64, b: u64) -> u64 {
+    let product = a as u128 * b as u128;
+    let x = (product as u64 & MOD) + (product >> 61) as u64;
+    if x >= MOD { x - MOD } else { x }
+}
+
+struct HashProduct;
+impl Magma for HashProduct {
+    type T = (u32, u64);
+    fn operate(a: &Self::T, b: &Self::T) -> Self::T {
+        (a.0.max(b.0), multiply(a.1, b.1))
+    }
+}
+impl Associative for HashProduct {}
+impl Commutative for HashProduct {}
+impl Unital for HashProduct {
+    fn unit() -> Self::T {
+        (0, 1)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tree::MixedTree;
+    use crate::{
+        graph::{Graph, UndirectedEdgeListGraph, UndirectedSparseGraph},
+        tools::testutil::{for_each_subtree, for_each_tree},
+        tree::{MixedTree, PathTree, StarTree, TreeCenter},
+    };
     use std::{
         cmp::Ordering,
         collections::{BTreeMap, HashMap},
@@ -98,7 +120,7 @@ mod tests {
 
     impl UndirectedSparseGraph {
         fn canonical(&self) -> Vec<bool> {
-            match self.tree_center() {
+            match self.rooted_tree(0).center() {
                 TreeCenter::One(u) => self.canonical_dfs(u, !0),
                 TreeCenter::Two(u, v) => {
                     let mut a = self.canonical_dfs(u, v);
@@ -134,25 +156,75 @@ mod tests {
         const N: usize = 200;
         const Q: usize = 1000;
         let mut rng = Xorshift::default();
-        let mut hasher = TreeHasher::new();
+        let mut hasher = TreeHasher::default();
         let mut h2s = HashMap::<u64, Vec<bool>>::new();
         let mut s2h = BTreeMap::new();
-        for g in rng.random_iter(MixedTree(1..=N)).take(Q) {
-            let h = hasher.hash(&g);
+        let mut shape_rng = Xorshift::default();
+        let shapes = (1..=N).flat_map(|n| {
+            let path = shape_rng.random(PathTree(n));
+            let star = (n > 2).then(|| shape_rng.random(StarTree(n)));
+            std::iter::once(path).chain(star)
+        });
+        for g in rng.random_iter(MixedTree(1..=N)).take(Q).chain(shapes) {
+            let edges =
+                UndirectedEdgeListGraph::from_edges(g.vertices_size(), g.edges.iter().copied());
+            let h = edges.tree_hash(&mut hasher);
             let s = g.canonical();
             h2s.entry(h)
                 .and_modify(|v| assert_eq!(v, &s))
                 .or_insert_with(|| s.clone());
             s2h.entry(s).and_modify(|v| assert_eq!(*v, h)).or_insert(h);
-            assert_eq!(h2s.len(), s2h.len());
         }
-        let mut v: Vec<_> = s2h.values().collect();
-        v.sort();
-        v.dedup();
-        assert_eq!(v.len(), s2h.len());
-        let mut v: Vec<_> = h2s.values().collect();
-        v.sort();
-        v.dedup();
-        assert_eq!(v.len(), h2s.len());
+        for (n, a, b, edges) in [
+            (6, 2, 5, vec![(0, 1), (1, 2), (0, 3), (3, 4), (3, 5)]),
+            (
+                7,
+                0,
+                5,
+                vec![(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (2, 6)],
+            ),
+        ] {
+            let mut labels: Vec<_> = (0..n).collect();
+            let graph = UndirectedEdgeListGraph::from_edges(n, edges.iter().copied());
+            let expected = graph.tree_hash(&mut hasher);
+            labels.swap(a, b);
+            let renamed = edges.iter().map(|&(u, v)| (labels[v], labels[u]));
+            for g in [
+                UndirectedEdgeListGraph::from_edges(n, renamed.clone()),
+                UndirectedEdgeListGraph::from_edges(n, renamed.rev()),
+            ] {
+                assert_eq!(g.tree_hash(&mut hasher), expected);
+            }
+        }
+    }
+
+    #[test]
+    fn subtree_hashes() {
+        let mut rng = Xorshift::default();
+        let mut bases = Xorshift::new_with_seed(7);
+        let modulus = (1u64 << 61) - 1;
+        let salt: Vec<_> = (0..48).map(|_| bases.rand(modulus)).collect();
+        for_each_tree(48, |g| {
+            let tree = g.rooted_tree(rng.random(0..g.vertices_size()));
+            let hld = tree.hld();
+            let mut hasher = TreeHasher::with_seed(7);
+            let hashes = hasher.subtree_hashes(&tree);
+            for_each_subtree(g, |root, v, sub, edges| {
+                let mut expected = vec![(0usize, 1u64); sub.len()];
+                for &(p, u) in edges.iter().rev() {
+                    let (h, product) = expected[u];
+                    let hash = (product + salt[h]) % modulus;
+                    expected[p].0 = expected[p].0.max(h + 1);
+                    expected[p].1 = (expected[p].1 as u128 * hash as u128 % modulus as u128) as u64;
+                }
+                let (height, product) = expected[0];
+                assert_eq!(
+                    *hashes.subtree(&hld, v, root),
+                    ((height + 1) as u32, (product + salt[height]) % modulus)
+                );
+                let branch = RootedTree::from_edges(sub.len(), 0, edges.iter().copied());
+                assert_eq!(hashes.subtree(&hld, v, root).1, hasher.hash_rooted(&branch));
+            });
+        });
     }
 }

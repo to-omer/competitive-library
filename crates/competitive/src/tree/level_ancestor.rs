@@ -1,5 +1,6 @@
-use super::UndirectedSparseGraph;
+use super::RootedTree;
 
+/// Ladders for ancestor-only queries. Use TreeJump for arbitrary paths.
 pub struct LevelAncestor {
     nodes: Vec<LadderNode>,
     ladder: Vec<u32>,
@@ -13,11 +14,10 @@ struct LadderNode {
     heavy: u32,
 }
 
-impl UndirectedSparseGraph {
-    pub fn level_ancestor(&self, root: usize) -> LevelAncestor {
+impl<E> RootedTree<E> {
+    pub fn level_ancestor(&self) -> LevelAncestor {
+        let root = self.root();
         let n = self.vertices_size();
-        // Until a vertex is placed, `depth` and `start` hold the number and XOR of its
-        // remaining neighbors, and `index` holds its height.
         let mut nodes = vec![
             LadderNode {
                 depth: 0,
@@ -27,47 +27,23 @@ impl UndirectedSparseGraph {
             };
             n
         ];
-        for &(u, v) in &self.edges {
-            nodes[u].depth += 1;
-            nodes[u].start ^= v as u32;
-            nodes[v].depth += 1;
-            nodes[v].start ^= u as u32;
-        }
-        nodes[root].depth += 1;
-
-        // Pairs of a leaf and its parent, with a spare slot for an unconditional store.
-        let mut queue = vec![(0, 0); n + 1];
-        let mut tail = 0;
-        for (u, node) in nodes.iter().enumerate() {
-            queue[tail] = (u as u32, node.start);
-            tail += usize::from(node.depth == 1);
-        }
-        for i in 0..n - 1 {
-            let (u, p) = queue[i];
-            let height = nodes[u as usize].index;
-            let mut parent = nodes[p as usize];
-            parent.depth -= 1;
-            parent.start ^= u;
-            if parent.index <= height {
-                parent.index = height + 1;
-                parent.heavy = u;
+        for (u, p) in self.bottom_up() {
+            let height = nodes[u].index;
+            if nodes[p].index <= height {
+                nodes[p].index = height + 1;
+                nodes[p].heavy = u as u32;
             }
-            nodes[p as usize] = parent;
-            queue[tail] = (p, parent.start);
-            tail += usize::from(parent.depth == 1);
         }
-
         let mut ladder = vec![root as u32; nodes[root].index as usize];
-        nodes[root].depth = 0;
         nodes[root].index = 0;
-        for &(u, p) in queue[..n - 1].iter().rev() {
-            let parent = nodes[p as usize];
-            let height = nodes[u as usize].index;
+        for (u, p) in self.bottom_up().rev() {
+            let parent = nodes[p];
+            let height = nodes[u].index;
             let depth = parent.depth + 1;
             let mut start = parent.start;
             let mut index = parent.index + 1;
-            if parent.heavy == u {
-                ladder[index as usize] = u;
+            if parent.heavy == u as u32 {
+                ladder[index as usize] = u as u32;
             } else if height > 1 {
                 let end = index as usize;
                 let extension = depth.min(3 * height) as usize;
@@ -78,13 +54,13 @@ impl UndirectedSparseGraph {
                 start = ladder.len() as u32;
                 ladder.extend_from_within(end - extension..end);
                 index = ladder.len() as u32;
-                ladder.resize(ladder.len() + height as usize, u);
+                ladder.resize(ladder.len() + height as usize, u as u32);
             }
-            nodes[u as usize] = LadderNode {
+            nodes[u] = LadderNode {
                 depth,
                 start,
                 index,
-                ..nodes[u as usize]
+                ..nodes[u]
             };
         }
         LevelAncestor { nodes, ladder }
@@ -133,11 +109,10 @@ mod tests {
     #[test]
     fn test_level_ancestor() {
         let mut rng = Xorshift::default();
-        for _ in 0..500 {
-            let n = rng.random(1..=200);
+        for n in (1..=200).chain((1..=200).rev()) {
             let tree = rng.random(MixedTree(n));
             let root = rng.random(0..n);
-            let la = tree.level_ancestor(root);
+            let la = tree.rooted_tree(root).level_ancestor();
             let mut parent = vec![None; n];
             let mut stack = vec![(root, None)];
             while let Some((u, p)) = stack.pop() {
@@ -149,6 +124,8 @@ mod tests {
                 }
             }
             for u in 0..n {
+                let depth = std::iter::successors(Some(u), |&v| parent[v]).count() - 1;
+                assert_eq!(la.depth(u), depth);
                 let mut v = Some(u);
                 for d in 0..=n {
                     assert_eq!(la.la(u, d), v);

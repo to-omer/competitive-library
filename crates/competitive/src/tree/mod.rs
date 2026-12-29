@@ -2,20 +2,25 @@
 
 use crate::{
     algebra::{
-        AbelianGroup, Invertible, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma,
-        MapAgg, Monoid, ReversibleMapMonoid, Unital,
+        AbelianGroup, AbelianMonoid, Associative, Commutative, Invertible, LazyMapAct,
+        LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma, MapAgg, Monoid, ReversibleMapMonoid, Unital,
     },
     algorithm::CartesianTree,
     data_structure::{
         Allocator, MemoryPool, RangeMinimumQuery, UnionFind, avl_rope, binary_search_tree,
         splay_operations,
     },
-    graph::{Graph, UndirectedSparseGraph},
+    graph::{
+        EdgeListGraph, Graph, SparseGraph, SparseGraphConstruction, UndirectedEdgeListGraphScanner,
+        UndirectedSparseGraph,
+    },
     math::{Convolve998244353, ConvolveSteps, U64Convolve},
-    num::MInt,
+    num::{MInt, Zero},
     tools::{MarkedScan, RandomSpec, Scan, ScanSource, Xorshift, prefetch_block},
 };
 
+#[codesnip::entry("BfsNumbering")]
+pub use self::bfs_numbering::BfsNumbering;
 #[codesnip::entry("CentroidDecomposition")]
 pub use self::centroid_decomposition::{CentroidBranch, CentroidDecomposition};
 #[codesnip::entry("common_interval_decomposition")]
@@ -45,40 +50,45 @@ pub use self::link_cut_tree::{
 pub use self::offline_dynamic_forest_component_fold::OfflineDynamicForestComponentFold;
 #[codesnip::entry("OfflineDynamicTreePathFold")]
 pub use self::offline_dynamic_tree_path_fold::OfflineDynamicTreePathFold;
+#[codesnip::entry("ReRooting")]
 pub use self::rerooting::ReRooting;
+#[codesnip::entry("RootedTree")]
+pub use self::rooted_tree::{DfsPreorder, RootedTree, TreeEdge};
+#[codesnip::entry("RootedTreeScanner")]
+pub use self::rooted_tree_scanner::RootedTreeScanner;
 #[codesnip::entry("StaticTopTree")]
 pub use self::static_top_tree::{Cluster, StaticTopTree, StaticTopTreeDp};
+#[codesnip::entry("SubtreeDiameter")]
+pub use self::subtree_diameter::SubtreeDiameter;
 #[codesnip::entry("TopTree")]
 pub use self::top_tree::{NoTopTreeAction, TopTree, TopTreeAction, TopTreeSpec};
-pub use self::tree_center::*;
+#[codesnip::entry("tree_center")]
+pub use self::tree_center::TreeCenter;
+#[codesnip::entry("tree_hash")]
 pub use self::tree_hash::TreeHasher;
-#[codesnip::entry("XorLinkedRootedTree")]
-pub use self::xor_linked_tree::*;
 
-#[codesnip::entry("CentroidDecomposition", include("XorLinkedRootedTree"))]
+#[codesnip::entry("BfsNumbering", include("RootedTree"))]
+mod bfs_numbering;
+#[codesnip::entry("CentroidDecomposition", include("RootedTree"))]
 mod centroid_decomposition;
 #[codesnip::entry("common_interval_decomposition")]
 mod common_interval_decomposition;
-#[codesnip::entry("contour_query", include("XorLinkedRootedTree", "algebra"))]
+#[codesnip::entry("contour_query", include("RootedTree"))]
 mod contour_query;
-mod depth;
 #[codesnip::entry(
     "distance_frequencies",
     include("SparseGraph", "NumberTheoreticTransform")
 )]
 mod distance_frequencies;
-#[codesnip::entry("EulerTour", include("RangeMinimumQuery", "SparseGraph", "tree_order"))]
+#[codesnip::entry("EulerTour", include("RangeMinimumQuery", "RootedTree"))]
 mod euler_tour;
 #[codesnip::entry("tree_generator", include("SparseGraph", "random_generator"))]
 mod generator;
-#[codesnip::entry(
-    "HeavyLightDecomposition",
-    include("algebra", "SparseGraph", "CartesianTree")
-)]
+#[codesnip::entry("HeavyLightDecomposition", include("CartesianTree", "RootedTree"))]
 mod heavy_light_decomposition;
-#[codesnip::entry("TreeJump")]
+#[codesnip::entry("TreeJump", include("RootedTree"))]
 mod jump;
-#[codesnip::entry("LevelAncestor", include("SparseGraph"))]
+#[codesnip::entry("LevelAncestor", include("RootedTree"))]
 mod level_ancestor;
 #[codesnip::entry("LinkCutTree", include("_splay_operations"))]
 mod link_cut_tree;
@@ -92,21 +102,30 @@ mod offline_dynamic_forest_component_fold;
     include("LinkCutTree", "_avl_rope", "avx_helper")
 )]
 mod offline_dynamic_tree_path_fold;
+#[codesnip::entry("ReRooting", include("RootedTree"))]
 mod rerooting;
-#[codesnip::entry("StaticTopTree", include("XorLinkedRootedTree"))]
+#[codesnip::entry("_rerooting_subtree", when("ReRooting", "HeavyLightDecomposition"))]
+mod rerooting_subtree;
+#[codesnip::entry("RootedTree", include("EdgeListGraph", "algebra"))]
+mod rooted_tree;
+#[codesnip::entry("RootedTreeScanner", when("RootedTree", "scanner"))]
+mod rooted_tree_scanner;
+#[codesnip::entry(when("RootedTree", "SparseGraph"))]
+mod rooted_tree_sparse_graph;
+#[codesnip::entry("StaticTopTree", include("RootedTree"))]
 mod static_top_tree;
+#[codesnip::entry("SubtreeDiameter", include("ReRooting", "zero_one"))]
+mod subtree_diameter;
 #[codesnip::entry("TopTree", include("_splay_operations", "Allocator", "algebra"))]
 mod top_tree;
+#[codesnip::entry("tree_center", include("RootedTree"))]
 mod tree_center;
-#[codesnip::entry("tree_centroid", include("SparseGraph"))]
-mod tree_centroid;
-mod tree_dp;
+#[codesnip::entry("tree_diameter", include("RootedTree", "zero_one"))]
+mod tree_diameter;
+#[codesnip::entry("tree_hash", include("Xorshift", "ReRooting"))]
 mod tree_hash;
 #[cfg_attr(
     nightly,
     codesnip::entry("tree_mo_algorithm", include("EulerTour", "mo_algorithm"))
 )]
 mod tree_mo_algorithm;
-mod tree_order;
-#[codesnip::entry("XorLinkedRootedTree", include("scanner"))]
-mod xor_linked_tree;
