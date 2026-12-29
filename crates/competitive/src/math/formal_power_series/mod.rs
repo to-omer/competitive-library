@@ -77,6 +77,7 @@ pub trait FormalPowerSeriesCoefficient:
     fn memorized_fact(mf: &MemorizedFactorial<Self::Base>) -> &[Self];
     fn memorized_inv_fact(mf: &MemorizedFactorial<Self::Base>) -> &[Self];
     fn memorized_inv(mf: &MemorizedFactorial<Self::Base>, n: usize) -> Self;
+    fn montgomery_words(values: &mut [Self]) -> Option<&mut [u32]>;
 }
 
 impl<M> FormalPowerSeriesCoefficient for MInt<M>
@@ -96,6 +97,9 @@ where
     fn memorized_inv(mf: &MemorizedFactorial<Self::Base>, n: usize) -> Self {
         mf.inv(n)
     }
+    fn montgomery_words(values: &mut [Self]) -> Option<&mut [u32]> {
+        M::montgomery_words(values)
+    }
 }
 
 pub trait FormalPowerSeriesCoefficientSqrt: FormalPowerSeriesCoefficient {
@@ -111,7 +115,8 @@ where
     }
 }
 
-mod berlekamp_massey;
 mod formal_power_series_impls;
 mod formal_power_series_nums;
+mod polynomial_gcd;
+mod polynomial_roots;
 mod sparse;

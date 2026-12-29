@@ -257,7 +257,8 @@ mod floor_sum;
         "montgomery",
         "mod_sqrt",
         "factorial",
-        "gcd"
+        "gcd",
+        "Xorshift"
     )
 )]
 mod formal_power_series;

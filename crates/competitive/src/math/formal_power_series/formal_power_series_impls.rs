@@ -888,7 +888,10 @@ where
             return (divisor.inv(n) * self).prefix(n);
         }
         let half = n.next_power_of_two() / 2;
-        if C::CYCLIC && divisor.length() <= half + 1 && n > half + 4 {
+        if C::CYCLIC
+            && divisor.length() <= half + 1
+            && (n > half + 4 || half >= 8192 && divisor.length() <= half / 2 + 1)
+        {
             let mut result = self.resized(n);
             result.divide_short(divisor, n);
             return result;
@@ -1008,7 +1011,12 @@ where
         // can use the shorter transform if the overlap is small.
         let short = n <= half + half / 4 && self.length() <= 2 * half + half / 2;
         let paired = len <= half || !short && (half < 1 << 17 || n > half + half / 2 + 4);
-        if C::CYCLIC && n > 64 && self.length() <= 4 * half && paired {
+        if C::CYCLIC
+            && n > 64
+            && self.length() <= 4 * half
+            && paired
+            && len.min(n).max(n.div_ceil(8)) <= C::MAX_CYCLIC_LEN
+        {
             self.data.reverse();
             self.divide_short(&rhs.reversed(), n);
             let mut rem = Self::from_vec(self.data.split_off(n)).reversed();
@@ -1044,8 +1052,10 @@ where
             q.clear();
             q.reserve(size);
             q.extend_from_slice(&div.data[..size.min(n)]);
-            for (x, y) in q.iter_mut().zip(div.iter().skip(size)) {
-                *x += y;
+            for chunk in div.data[size.min(n)..].chunks(size) {
+                for (x, y) in q.iter_mut().zip(chunk) {
+                    *x += y;
+                }
             }
             let q = C::transform(q, size);
             if len >= size {
@@ -2040,9 +2050,33 @@ where
         C::F: Clone,
     {
         let n = points.len();
-        if n <= 32 || self.length() <= 32 {
-            return points.iter().map(|p| self.eval(p.clone())).collect();
+        let eval = |p: &T| self.eval(p.clone());
+        if n.min(C::MAX_CYCLIC_LEN) <= 32 || self.length() <= 32 {
+            return points.iter().map(eval).collect();
         }
+        if n <= C::MAX_CYCLIC_LEN {
+            return self.evaluate_chunk(points);
+        }
+        // The root of each product tree needs a transform covering all its points.
+        let (head, tail) = points.split_at(n - C::MAX_CYCLIC_LEN);
+        let mut values = Vec::with_capacity(n);
+        for chunk in head.chunks(C::MAX_CYCLIC_LEN) {
+            if chunk.len() <= 32 {
+                values.extend(chunk.iter().map(eval));
+            } else {
+                values.extend(self.clone().evaluate_chunk(chunk));
+            }
+        }
+        values.extend(self.evaluate_chunk(tail));
+        values
+    }
+    #[inline(always)]
+    fn evaluate_chunk(self, points: &[T]) -> Vec<T>
+    where
+        C: NttReuse<T = Vec<T>>,
+        C::F: Clone,
+    {
+        let n = points.len();
         let width = C::max_interleaved_width();
         if width > 1 && n > 16 * width {
             return self.evaluate_tree_batched(points, width);
@@ -2084,7 +2118,7 @@ where
         let mut uptree_t = Vec::with_capacity(leaves * 2);
         uptree_t.resize_with(1, Zero::zero);
         let m = self.length();
-        let v = Self::from_vec(product).reversed().resized(m);
+        let v = Self::from_vec(product).reversed().prefix(m);
         uptree_t.push(
             self.reversed()
                 .quotient_prefix(&v, m)
@@ -5652,6 +5686,17 @@ mod tests {
             let expected: Vec<_> = points.iter().map(|&x| f.eval(x)).collect();
             assert_eq!(f.multipoint_evaluation(&points), expected);
         }
+
+        fn check<P: Montgomery32NttModulus>(rng: &mut Xorshift, n: usize, m: usize) {
+            let mut values = rng.random_iter(0..P::MOD).map(MInt::<P>::from);
+            let f: FormalPowerSeries<_, Convolve<P>> = values.by_ref().take(n).collect();
+            let points: Vec<_> = values.take(m).collect();
+            let expected: Vec<_> = points.iter().map(|&x| f.eval(x)).collect();
+            assert_eq!(f.multipoint_evaluation(&points), expected);
+        }
+        check::<Modulo97>(&mut rng, 40, 40);
+        check::<Modulo<193>>(&mut rng, 40, 96);
+        check::<Modulo<193>>(&mut rng, 513, 193);
     }
 
     #[test]
@@ -6148,6 +6193,18 @@ mod tests {
             assert_eq!(div, q);
             assert_eq!(rem, Small::zero());
         }
+
+        type Short = FormalPowerSeries<MInt<Modulo<193>>, Convolve<Modulo<193>>>;
+        for n in [149, 513] {
+            for degree in [1, 64, 65] {
+                let mut q: Short = rng.random_iter(..).take(n).collect();
+                q[n - 1] = MInt::one();
+                let mut g: Short = rng.random_iter(..).take(degree + 1).collect();
+                g[degree] = MInt::one();
+                let r: Short = rng.random_iter(..).take(degree).collect();
+                assert_eq!((&q * &g + &r).div_rem(g), (q, r.trimmed()));
+            }
+        }
     }
 
     #[test]
@@ -6184,6 +6241,7 @@ mod tests {
             &[31, 32, 33, 65, 255, 256, 257],
             &[1, 31, 32, 33],
         );
+        check::<Modulo998244353, Convolve998244353>(&mut rng, &[8193, 8196], &[4096, 4097]);
         check::<Modulo<1_000_000_009>, Convolve<Modulo<1_000_000_009>>>(
             &mut rng,
             &[8, 9, 16, 17],

@@ -49,7 +49,7 @@ const fn mod_pow(mut x: u32, mut y: u32, p: u32, r: u32, mut z: u32) -> u32 {
 
 pub trait Montgomery32NttModulus: Sized + MontgomeryReduction32 {
     const PRIMITIVE_ROOT: u32 = {
-        let mut g = 3u32;
+        let mut g = if Self::MOD == 3 { 2u32 } else { 3 };
         loop {
             let mut ok = true;
             let mut d = 1u32;
@@ -1162,6 +1162,9 @@ unsafe fn convolve_u64_block(a: &[u64], b: &[u64]) -> Vec<u64> {
 pub trait NttReuse: ConvolveSteps {
     const MULTIPLE: bool = true;
 
+    /// Generator of a prime field with 32-bit modulus for bit-reversed NTT evaluations.
+    const PRIMITIVE_ROOT: Option<usize> = None;
+
     /// Transform at both n and 2n for a power of two n and at most n input coefficients.
     fn transform_pair(t: Self::T, n: usize, _scratch: Self::T) -> (Self::F, Self::F)
     where
@@ -1257,6 +1260,29 @@ pub trait NttReuse: ConvolveSteps {
         layers: Option<&mut Vec<(Self::F, Self::F)>>,
         blocks: Option<&mut Vec<Vec<Self::F>>>,
     ) -> Option<Self::T>;
+
+    /// Writes a two-term dot product per row at interleaving width one.
+    /// All slices must have equal length, zero or a power of two.
+    /// Unlike `multiply_add`, this accepts the block residues returned by
+    /// `transform_interleaved`.
+    /// Available when `max_interleaved_width()` is positive.
+    fn multiply_pairs<const K: usize>(
+        _pair: [&[<Self::T as IntoIterator>::Item]; 2],
+        _matrix: [[&[<Self::T as IntoIterator>::Item]; 2]; K],
+        _out: [&mut [<Self::T as IntoIterator>::Item]; K],
+    ) where
+        Self::T: IntoIterator,
+    {
+        unreachable!()
+    }
+
+    /// Returns the dot product of two pairs produced by `transform` at the same length.
+    /// Handles block residues, including each component of a CRT transform.
+    /// For `transform_ntt` use `multiply_add` instead. Returns `None` if unsupported
+    /// or two products cannot be reconstructed together.
+    fn try_dot_product(_a: [&Self::F; 2], _b: [&Self::F; 2]) -> Option<Self::F> {
+        None
+    }
 }
 
 fn chirp_seeds<M>(
@@ -1628,6 +1654,7 @@ where
     M: Montgomery32NttModulus,
 {
     const MULTIPLE: bool = false;
+    const PRIMITIVE_ROOT: Option<usize> = Some(M::PRIMITIVE_ROOT as usize);
 
     fn transform_pair(t: Self::T, n: usize, mut scratch: Self::T) -> (Self::F, Self::F) {
         assert!(n.is_power_of_two() && t.len() <= n);
@@ -1937,6 +1964,36 @@ where
         }
         Some(p)
     }
+
+    fn multiply_pairs<const K: usize>(
+        pair: [&[<Self::T as IntoIterator>::Item]; 2],
+        matrix: [[&[<Self::T as IntoIterator>::Item]; 2]; K],
+        out: [&mut [<Self::T as IntoIterator>::Item]; K],
+    ) {
+        let n = pair[0].len();
+        assert_eq!(pair[1].len(), n);
+        assert!(matrix.iter().flatten().all(|x| x.len() == n) && out.iter().all(|x| x.len() == n));
+        #[cfg(target_arch = "x86_64")]
+        if use_block_ntt::<M>(n) {
+            // SAFETY: all slices have the checked block length, p < 2^30 and AVX2 is available.
+            unsafe {
+                ntt_simd::multiply_pairs_avx2(pair, matrix, out);
+            }
+            return;
+        }
+        let [x, y] = pair;
+        for ([a, b], z) in matrix.into_iter().zip(out) {
+            for i in 0..n {
+                z[i] = a[i] * x[i] + b[i] * y[i];
+            }
+        }
+    }
+
+    fn try_dot_product(a: [&Self::F; 2], b: [&Self::F; 2]) -> Option<Self::F> {
+        let mut sum = vec![MInt::zero(); a[0].len()];
+        Self::multiply_pairs([a[0], a[1]], [[b[0], b[1]]], [&mut sum]);
+        Some(sum)
+    }
 }
 
 impl<M, N1, N2, N3> NttReuse for Convolve<(M, (N1, N2, N3))>
@@ -2090,6 +2147,17 @@ where
         _: Option<&mut Vec<Vec<Self::F>>>,
     ) -> Option<Self::T> {
         Some(reversion_norms::<Self, _>(p, precision, layers))
+    }
+
+    fn try_dot_product([a, c]: [&Self::F; 2], [b, d]: [&Self::F; 2]) -> Option<Self::F> {
+        if Self::max_product_sum_count(a) < 2 {
+            return None;
+        }
+        Some((
+            Convolve::<N1>::try_dot_product([&a.0, &c.0], [&b.0, &d.0])?,
+            Convolve::<N2>::try_dot_product([&a.1, &c.1], [&b.1, &d.1])?,
+            Convolve::<N3>::try_dot_product([&a.2, &c.2], [&b.2, &d.2])?,
+        ))
     }
 }
 
@@ -2441,6 +2509,11 @@ mod tests {
                             let mut square = f.clone();
                             unsafe { ntt_simd::multiply_blocks_avx2(&mut square, None) };
                             assert_eq!(square, expected);
+                        }
+                        let mut sum = vec![MInt::<M>::zero(); n * 8];
+                        Convolve::<M>::multiply_pairs([&f, &g], [[&g, &f]], [&mut sum]);
+                        for (x, &y) in sum.iter().zip(&expected) {
+                            assert_eq!(*x, y + y);
                         }
                         Convolve::<M>::multiply(&mut f, &g);
                         assert_eq!(f, expected);
@@ -2919,6 +2992,21 @@ mod tests {
                         expected = next;
                     }
                     assert_eq!(f.pow(rhs, deg).data, expected);
+                }
+            }
+        }
+        for modulus in [1031, 2503] {
+            Mint::set_mod(modulus);
+            for log_n in 0..=8 {
+                let n = 1 << log_n;
+                let f = C::transform(vec![-Mint::one(); n], n);
+                let sum = C::try_dot_product([&f, &f], [&f, &f]);
+                assert_eq!(sum.is_some(), C::max_product_sum_count(&f) >= 2);
+                if let Some(sum) = sum {
+                    assert_eq!(
+                        C::inverse_transform(sum, n),
+                        vec![Mint::from(2 * n as u32); n]
+                    );
                 }
             }
         }

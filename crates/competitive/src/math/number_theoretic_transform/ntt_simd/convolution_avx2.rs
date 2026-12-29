@@ -820,6 +820,87 @@ fn reduce_sum_avx2(even: __m256i, odd: __m256i, r_vec: __m256i, mod_vec: __m256i
     _mm256_or_si256(_mm256_bsrli_epi128::<4>(even), odd)
 }
 
+// SAFETY: the slices have one common power-of-two length >= 64 and p < 2^30.
+#[target_feature(enable = "avx2")]
+pub unsafe fn multiply_pairs_avx2<M, const K: usize>(
+    pair: [&[MInt<M>]; 2],
+    matrix: [[&[MInt<M>]; 2]; K],
+    mut out: [&mut [MInt<M>]; K],
+) where
+    M: Montgomery32NttModulus,
+{
+    let n = pair[0].len();
+    let res = out.each_mut().map(|a| a.as_mut_ptr().cast::<u32>());
+    let pair = pair.map(|a| a.as_ptr().cast::<u32>());
+    let matrix = [0, 1].map(|z| matrix.map(|row| row[z].as_ptr().cast::<u32>()));
+    let p = _mm256_set1_epi32(M::MOD as i32);
+    let p2 = _mm256_add_epi32(p, p);
+    let r = _mm256_set1_epi32(M::R.wrapping_neg() as i32);
+    let mut root = M::N1;
+    const TILE: usize = 32;
+    for start in (0..n / 8).step_by(TILE) {
+        let count = TILE.min(n / 8 - start);
+        // Each block represents a polynomial modulo X^8 - rate. Prepend
+        // its wrapped coefficients for both products and all output rows.
+        let mut work = std::mem::MaybeUninit::<[__m256i; 4 * TILE + 1]>::uninit();
+        let w = work.as_mut_ptr().cast::<u32>();
+        // The last shifted load reads one extra, unused word.
+        w.add(32 * count).write(0);
+        for i in (0..count).step_by(4) {
+            let u = M::mod_mul(root, M::INFO.root[2]);
+            for (j, rate) in [root, M::MOD - root, u, M::MOD - u].into_iter().enumerate() {
+                let a = _mm256_set1_epi32(rate as i32);
+                let b = _mm256_set1_epi32(rate.wrapping_mul(M::R) as i32);
+                for (z, src) in pair.into_iter().enumerate() {
+                    let x = load_block_avx2(src, start + i + j);
+                    let y = montgomery_simd::montgomery_mul_256_fixed(x, a, b, p);
+                    let off = 4 * (i + j) + 2 * z;
+                    store_block_avx2(w, off, shrink_avx2(y, p));
+                    store_block_avx2(w, off + 1, x);
+                }
+            }
+            root = M::mod_mul(
+                root,
+                M::INFO.rate3_packed[((start + i + 4) >> 2).trailing_zeros() as usize][1],
+            );
+        }
+        for i in (0..count).step_by(2) {
+            let mut ev = [[_mm256_setzero_si256(); K]; 2];
+            let mut od = ev;
+            for (z, column) in matrix.iter().enumerate() {
+                for k in 0..8 {
+                    for j in 0..2 {
+                        let q = w.add((i + j) * 32 + 16 * z + 8 - k);
+                        let x = _mm256_loadu_si256(q.cast());
+                        let y = _mm256_loadu_si256(q.add(1).cast());
+                        for t in 0..K {
+                            let c =
+                                _mm256_set1_epi32(*column[t].add((start + i + j) * 8 + k) as i32);
+                            ev[j][t] = _mm256_add_epi64(ev[j][t], _mm256_mul_epu32(x, c));
+                            od[j][t] = _mm256_add_epi64(od[j][t], _mm256_mul_epu32(y, c));
+                        }
+                    }
+                }
+            }
+            for j in 0..2 {
+                for t in 0..K {
+                    let x = ev[j][t];
+                    let y = od[j][t];
+                    // Sixteen canonical products fit in u64, but adding the
+                    // Montgomery correction can overflow. Subtract its high
+                    // word instead, reducing the sum's high word (< 4p) first.
+                    let a = _mm256_mul_epu32(_mm256_mul_epu32(x, r), p);
+                    let b = _mm256_mul_epu32(_mm256_mul_epu32(y, r), p);
+                    let hi = _mm256_blend_epi32::<170>(_mm256_srli_epi64::<32>(x), y);
+                    let low = _mm256_blend_epi32::<170>(_mm256_srli_epi64::<32>(a), b);
+                    let v = _mm256_sub_epi32(_mm256_add_epi32(normalize_avx2(hi, p, p2), p), low);
+                    store_block_avx2(res[t], start + i + j, shrink_avx2(v, p));
+                }
+            }
+        }
+    }
+}
+
 #[target_feature(enable = "avx2")]
 unsafe fn convolve_8_avx2<M, const SYMMETRIC: bool>(f: *mut u32, g: *const u32, n: usize)
 where
