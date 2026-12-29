@@ -88,6 +88,9 @@ where
 
 /// A sequence with ordered range aggregation and no lazy updates.
 /// With O(1) monoid operations, folds and amortized updates take O(sqrt(N)).
+/// For online sums of the smallest k values with large changes in k, keep
+/// this sorted with `partition_point` and use `fold(..k)`. For small changes
+/// or medians, use `SplitMultiset`.
 pub struct SqrtFoldVec<M>
 where
     M: Monoid,
@@ -155,6 +158,9 @@ where
             .to_range_bounded(0, self.len())
             .expect("invalid range");
         self.inner.fold(range)
+    }
+    pub fn partition_point(&self, pred: impl FnMut(&M::T) -> bool) -> usize {
+        self.inner.position(self.inner.partition_point(pred))
     }
 }
 

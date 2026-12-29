@@ -1059,7 +1059,7 @@ mod tests {
     use super::super::{SqrtFoldMap, SqrtFoldVec};
     use super::*;
     use crate::{
-        algebra::ConcatenateOperation,
+        algebra::{AdditiveOperation, ConcatenateOperation},
         tools::{Xorshift, testutil::sequence_cases},
     };
     use std::{
@@ -1489,6 +1489,30 @@ mod tests {
                 assert_eq!(multi.range(key..=key).count(), 1024 - count);
             }
             check_buckets(&multi.inner);
+        }
+    }
+
+    #[test]
+    fn sorted_prefix_fold() {
+        let mut rng = Xorshift::default();
+        let mut values = vec![];
+        let mut seq = SqrtFoldVec::<AdditiveOperation<i64>>::new();
+        for i in 0..32768 {
+            let x = match i % 8 {
+                0 => -4096,
+                1 => 4096,
+                _ => rng.random(-64..=64),
+            };
+            let p = seq.partition_point(|&y| y < x);
+            assert_eq!(p, values.partition_point(|&y| y < x));
+            if i % 3 == 0 && values.get(p) == Some(&x) {
+                assert_eq!(seq.remove(p), values.remove(p));
+            } else {
+                seq.insert(p, x);
+                values.insert(p, x);
+            }
+            let k = rng.random(0..=values.len());
+            assert_eq!(seq.fold(..k), values[..k].iter().sum::<i64>());
         }
     }
 }

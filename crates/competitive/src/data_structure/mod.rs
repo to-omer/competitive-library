@@ -2,20 +2,21 @@
 
 use crate::algebra::{
     AbelianGroup, AbelianMonoid, AdditiveOperation, Associative, BitXorOperation, Commutative,
-    EmptyAct, EmptyActLazy, Group, Invertible, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct,
-    Magma, MapAgg, MapMonoid, MaxOperation, MinOperation, Monoid, MonoidAct, ReversibleMapMonoid,
-    SemiGroup, SemiRing, Unital, UpdateAct,
+    EmptyAct, EmptyActLazy, Group, Idempotent, Invertible, LazyMapAct, LazyMapMonoid,
+    LazyMapMonoidWithKeyAct, Magma, MapAgg, MapMonoid, MaxOperation, MinOperation, Monoid,
+    MonoidAct, ReversibleMapMonoid, SemiGroup, SemiRing, Unital, UpdateAct,
 };
 use crate::algorithm::{BitDpExt, RadixSortKey, SliceSortExt, previous_occurrences};
 use crate::math::{Matrix, gcd};
 #[cfg(target_arch = "x86_64")]
 use crate::num::montgomery_simd;
 use crate::num::{
-    Bounded, DiscreteSteps, IntBase, One, RangeBoundsExt, Saturating, Unsigned, Zero,
+    Bounded, DiscreteSteps, IntBase, One, RangeBoundsExt, Saturating, Signed, Unsigned, Zero,
 };
 use crate::num::{MIntBase, MIntConvert, mint_basic, montgomery};
 use crate::tools::{
-    Comparator, SimdBackend, Xorshift, advise_huge_pages, comparator, prefetch_block, simd_backend,
+    Comparator, IteratorExt, SimdBackend, Xorshift, advise_huge_pages, comparator, prefetch_block,
+    simd_backend,
 };
 
 #[codesnip::entry("Accumulate")]
@@ -178,6 +179,8 @@ pub use self::sortable_segment_tree::SortableSegmentTree;
 pub use self::sparse_set::SparseSet;
 #[codesnip::entry("SplayTree")]
 pub use self::splay_tree::SplayTree;
+#[codesnip::entry("SplitMultiset")]
+pub use self::split_multiset::SplitMultiset;
 #[codesnip::entry("SqrtTree")]
 pub use self::sqrt_tree::{
     SqrtFoldMap, SqrtFoldVec, SqrtIntoIter, SqrtIter, SqrtLazyMap, SqrtLazyVec, SqrtMap,
@@ -190,6 +193,8 @@ pub use self::static_range_product::StaticRangeProduct;
 pub use self::static_search::{SimdKey, StaticSearch};
 #[codesnip::entry("SubmaskRangeQuery")]
 pub use self::submask_range_query::SubmaskRangeQuery;
+#[codesnip::entry("SuffixAggregation")]
+pub use self::suffix_aggregation::SuffixAggregation;
 #[codesnip::entry("transducer")]
 pub use self::transducer::*;
 #[codesnip::entry("TransitionTable")]
@@ -207,6 +212,8 @@ pub use self::union_find::{
 pub use self::vec_map::VecMap;
 #[codesnip::entry("WaveletMatrix")]
 pub use self::wavelet_matrix::{WaveletMatrix, WaveletMatrixFold, WaveletMatrixPointAdd};
+#[codesnip::entry("WeightedSlopeTrick")]
+pub use self::weighted_slope_trick::WeightedSlopeTrick;
 
 #[codesnip::entry("Accumulate", include("algebra", "discrete_steps"))]
 mod accumulate;
@@ -393,7 +400,7 @@ mod simd_monoid_act;
 mod simd_operations;
 #[codesnip::entry("sliding_window_aggregation", include("algebra"))]
 mod sliding_window_aggregation;
-#[codesnip::entry("slope_trick")]
+#[codesnip::entry("slope_trick", include("zero_one"))]
 mod slope_trick;
 #[codesnip::entry("SortableSegmentTree", include("DaryBitSet", "SegmentTree", "integer"))]
 mod sortable_segment_tree;
@@ -403,6 +410,8 @@ mod sparse_set;
 pub mod splay_operations;
 #[codesnip::entry("SplayTree", include("_splay_operations"))]
 mod splay_tree;
+#[codesnip::entry("SplitMultiset", include("RemovableHeap", "LazyMapMonoid"))]
+mod split_multiset;
 #[codesnip::entry("SqrtTree", include("LazyMapMonoid", "discrete_steps"))]
 mod sqrt_tree;
 #[codesnip::entry("StaticRangeProduct", include("DisjointSparseTable"))]
@@ -411,6 +420,8 @@ mod static_range_product;
 mod static_search;
 #[codesnip::entry("SubmaskRangeQuery", include("algebra", "BitDp", "Xorshift"))]
 pub mod submask_range_query;
+#[codesnip::entry("SuffixAggregation", include("algebra"))]
+mod suffix_aggregation;
 #[cfg_attr(
     nightly,
     codesnip::entry("transducer", include("AdditiveOperation", "container"))
@@ -432,3 +443,8 @@ mod vec_map;
     include("BinaryIndexedTree", "BitVector", "compress", "algebra")
 )]
 mod wavelet_matrix;
+#[codesnip::entry(
+    "WeightedSlopeTrick",
+    include("ImplicitAvlTree", "integer", "IteratorExt")
+)]
+mod weighted_slope_trick;

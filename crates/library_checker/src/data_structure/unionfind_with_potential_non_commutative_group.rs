@@ -42,7 +42,7 @@ pub fn unionfind_with_potential_non_commutative_group(reader: impl Read, writer:
         sc!(query: Query);
         match query {
             Query::Unite { u, v, x } => {
-                let ok = uf.unite_with(v, u, x) || uf.difference(v, u) == Some(x);
+                let ok = uf.unite_with(v, u, x).is_some() || uf.difference(v, u) == Some(x);
                 pp!(ok as u8);
             }
             Query::Diff { u, v } => {

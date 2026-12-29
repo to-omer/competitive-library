@@ -223,11 +223,10 @@ where
                 return;
             }
         }
-        if self.uf.unite_with(u, v, e.delta.clone()) {
+        if let Some((u, v)) = self.uf.unite_with(u, v, e.delta.clone()) {
             if size_of::<G::T>() == 0 {
                 return;
             }
-            let (u, v) = self.uf.last_union().unwrap();
             self.values[u] = G::operate(&self.values[u], &self.values[v]);
         } else if size_of::<P::T>() != 0
             && self.consistent

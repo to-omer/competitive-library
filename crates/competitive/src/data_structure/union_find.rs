@@ -507,11 +507,13 @@ where
         }
     }
 
-    pub fn unite_with(&mut self, x: usize, y: usize, potential: P::T) -> bool {
+    /// Returns the roots `(parent, child)` that were joined, or `None` if already in one component.
+    /// They let the caller merge data kept outside, passing `()` as the potential of `UnionFind`.
+    pub fn unite_with(&mut self, x: usize, y: usize, potential: P::T) -> Option<(usize, usize)> {
         let (mut rx, potx) = self.find(x);
         let (mut ry, poty) = self.find(y);
         if rx == ry {
-            return false;
+            return None;
         }
         let mut xinfo = self.root_info(rx).unwrap();
         let mut yinfo = self.root_info(ry).unwrap();
@@ -528,11 +530,11 @@ where
         self.merge_roots(rx, ry);
         self.set_root_info(rx, U::unite(&xinfo, &yinfo));
         self.cells[ry].set_child(rx, potential);
-        true
+        Some((rx, ry))
     }
 
     pub fn unite(&mut self, x: usize, y: usize) -> bool {
-        self.unite_with(x, y, P::unit())
+        self.unite_with(x, y, P::unit()).is_some()
     }
 }
 
@@ -569,6 +571,13 @@ where
             .last()
             .map(|[(u, _), (v, _)]| (*u as usize, *v as usize))
     }
+
+    /// Undoes unions until `history_len()` is at most the given length.
+    pub fn rollback(&mut self, history_len: usize) {
+        while self.history.len() > history_len {
+            self.undo();
+        }
+    }
 }
 
 impl<U, F, M, P, H> UnionFindBase<U, F, M, P, H, MemberLink>
@@ -592,7 +601,7 @@ where
 pub type UnionFind = UnionFindBase<UnionBySize, PathCompression, (), (), ()>;
 /// Links the members of each component for enumeration.
 pub type UnionFindWithMembers = UnionFindBase<UnionBySize, PathCompression, (), (), (), MemberLink>;
-/// Merges user data when two components join.
+/// Merges owned data automatically. For separate storage use `UnionFind::unite_with`.
 pub type MergingUnionFind<T, M> =
     UnionFindBase<UnionBySize, PathCompression, FnMerger<T, M>, (), ()>;
 /// Maintains differences between vertices in the same component.
@@ -876,11 +885,18 @@ mod tests {
                     let y = if i % 5 == 0 { x } else { rng.random(0..n) };
                     let (a, b) = (labels[x], labels[y]);
                     if rollback && i % 7 == 6 && !history.is_empty() {
-                        uf.undo();
-                        labels = history.pop().unwrap();
+                        assert_eq!(uf.history_len(), history.len());
+                        let k = rng.random(0..history.len());
+                        uf.rollback(k);
+                        labels = history.swap_remove(k);
+                        history.truncate(k);
                     } else {
-                        assert_eq!(uf.unite_with(x, y, (M::from(1u32), M::from(i))), a != b);
-                        if a != b {
+                        let roots = [uf.find_root(x), uf.find_root(y)];
+                        let united = uf.unite_with(x, y, (M::from(1u32), M::from(i)));
+                        assert_eq!(united.is_some(), a != b);
+                        if let Some((parent, child)) = united {
+                            assert_eq!(parent, uf.find_root(x));
+                            assert_eq!(child, roots[usize::from(parent == roots[0])]);
                             history.push(labels.clone());
                             for id in &mut labels {
                                 if *id == b {

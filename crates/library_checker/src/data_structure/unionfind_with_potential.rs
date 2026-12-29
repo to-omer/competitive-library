@@ -24,7 +24,7 @@ pub fn unionfind_with_potential(reader: impl Read, writer: impl Write) {
         sc!(query: Query);
         match query {
             Query::Unite { u, v, x } => {
-                let ok = uf.unite_with(u, v, x) || uf.difference(u, v) == Some(x);
+                let ok = uf.unite_with(u, v, x).is_some() || uf.difference(u, v) == Some(x);
                 pp!(ok as u8);
             }
             Query::Diff { u, v } => {
