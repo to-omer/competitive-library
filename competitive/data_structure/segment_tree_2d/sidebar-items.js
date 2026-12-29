@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["cover"],"struct":["SegmentTree2D"]};

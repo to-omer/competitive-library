@@ -76,7 +76,7 @@
   });
 </script>
 
-</head><body class="rustdoc macro"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">mo_algorithm</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">competitive</a></div><h1>Macro <span class="macro">mo_<wbr>algorithm</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/competitive/algorithm/mo_algorithm.rs.html#30-128">Source</a> </span></div><pre class="rust item-decl"><code>macro_rules! mo_algorithm {
+</head><body class="rustdoc macro"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">mo_algorithm</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="index.html">competitive</a></div><h1>Macro <span class="macro">mo_<wbr>algorithm</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../src/competitive/algorithm/mo_algorithm.rs.html#42-252">Source</a> </span></div><pre class="rust item-decl"><code>macro_rules! mo_algorithm {
     (
         $lr:expr,
         ($l:ident, $r:ident),
@@ -93,6 +93,17 @@
         |$dr:tt| $decr:expr,
         |$a:tt| $answer:expr $(,)?
     ) =&gt; { ... };
+    (rollback; $lr:expr,
+        |$dl:tt| $decl:expr, |$ir:tt| $incr:expr,
+        $reset:expr, $save:expr, |$s:tt, $rg:tt| $restore:expr, |$a:tt| $answer:expr $(,)?
+    ) =&gt; { ... };
+    (updates; $lrt:expr, ($l:ident, $r:ident, $t:ident),
+        |$il:tt| $incl:expr, |$dl:tt| $decl:expr, |$ir:tt| $incr:expr, |$dr:tt| $decr:expr,
+        |$it:tt| $apply:expr, |$dt:tt| $undo:expr, |$a:tt| $answer:expr $(,)?
+    ) =&gt; { ... };
+    (@move ($l:ident, $r:ident), ($nl:ident, $nr:ident),
+        |$il:tt| $incl:expr, |$dl:tt| $decl:expr, |$ir:tt| $incr:expr, |$dr:tt| $decr:expr
+    ) =&gt; { ... };
 }</code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>solve with Mo’s algorithm</p>
 <p>arg:</p>
 <ul>
@@ -105,6 +116,14 @@
 <li>answer: |i| expr: answer i-th pair of lr</li>
 </ul>
 <p>incr and decr can be omitted, if simultaneous</p>
+<p><code>rollback; lr, |range| add_left, |range| add_right, reset, save, |s, range| restore, |i| answer</code> uses only additions. Each block starts
+empty after <code>reset</code>. Append the right range, save the state, then prepend
+the left range (iterate in reverse for individual pushes to the front).
+After each answer, restore receives the saved state and the temporary
+left range, which can be empty. Uses O(queries) extra space.</p>
+<p><code>updates; lrt, (l, r, t), |i| incl, |i| decl, |i| incr, |i| decr, |j| apply, |j| undo, |i| answer</code> takes triples (left, right, update count).
+Start at time zero. Apply or undo update j both in the array and, if
+affected, in the current half-open interval l..r. The final time is unspecified.</p>
 
 <div class="example-wrap"><pre class="rust rust-example-rendered"><code><span class="kw">let </span>(a, lr) = ([<span class="number">1</span>, <span class="number">2</span>, <span class="number">3</span>], [(<span class="number">0</span>, <span class="number">1</span>), (<span class="number">0</span>, <span class="number">2</span>), (<span class="number">1</span>, <span class="number">3</span>)]);
 <span class="kw">let </span>(<span class="kw-2">mut </span>ans, <span class="kw-2">mut </span>acc) = (<span class="number">0</span>, <span class="number">0</span>);

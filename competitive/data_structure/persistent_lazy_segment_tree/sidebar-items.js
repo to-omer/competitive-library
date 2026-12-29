@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["Edge","Node","PersistentLazySegmentTree","PersistentLazySegmentTreeVersion"]};
+window.SIDEBAR_ITEMS = {"constant":["ALIGN_HEIGHT","MIDPOINT"],"struct":["Edge","Node","PersistentLazySegmentTree","PersistentLazySegmentTreeVersion"],"trait":["InitialProduct"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["LazySegmentTreeMap"]};
+window.SIDEBAR_ITEMS = {"enum":["Body"],"struct":["Branch","LazySegmentTreeMap","Piece","Root"]};

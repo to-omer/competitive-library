@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["Node"],"fn":["first_bit"],"struct":["SparseBinaryIndexedTree2D"],"type":["Column"]};

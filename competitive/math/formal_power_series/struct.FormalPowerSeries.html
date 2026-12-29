@@ -3317,7 +3317,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3273</span>        <span class="comment">// Multiply the moment series by product (1-kx), then evaluate the
 <span data-nosnippet>3274</span>        // reversed numerator at k and divide by the other linear factors.
 <span data-nosnippet>3275</span>        </span><span class="kw">let </span>q = <span class="self">Self</span>::stirling_first(n).reversed().prefix(n);
-<span data-nosnippet>3276</span>        <span class="kw">let </span>p = (<span class="self">self </span>* q).resized(n).reversed();
+<span data-nosnippet>3276</span>        <span class="kw">let </span>p = (<span class="self">self </span>* <a href="../../algebra/operations.rs.html#3047">q</a>).resized(n).reversed();
 <span data-nosnippet>3277</span>        <span class="kw">let </span><span class="kw-2">mut </span>values = p.multipoint_evaluation_arithmetic(T::zero(), T::one(), n);
 <span data-nosnippet>3278</span>        <span class="kw">let </span>inv = T::memorized_inv_fact(<span class="kw-2">&amp;</span>table);
 <span data-nosnippet>3279</span>        <span class="kw">for </span>(i, x) <span class="kw">in </span>values.iter_mut().enumerate() {
@@ -3380,7 +3380,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3336</span>    /// prime field of characteristic at least deg. Negative k requires nonzero a.
 <span data-nosnippet>3337</span>    </span><span class="kw">pub fn </span>product_linear_powers&lt;I&gt;(factors: I, deg: usize) -&gt; <span class="self">Self
 <span data-nosnippet>3338</span>    </span><span class="kw">where
-<span data-nosnippet>3339</span>        </span>I: IntoIterator&lt;Item = (<a href="../../algebra/ring_operations.rs.html#105">T</a>, T, isize)&gt;,
+<span data-nosnippet>3339</span>        </span>I: IntoIterator&lt;Item = (T, T, isize)&gt;,
 <span data-nosnippet>3340</span>        T: From&lt;isize&gt;,
 <span data-nosnippet>3341</span>        C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
 <span data-nosnippet>3342</span>        C::F: Clone,
@@ -3442,7 +3442,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3398</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
 <span data-nosnippet>3399</span>        C::F: Clone,
 <span data-nosnippet>3400</span>    {
-<span data-nosnippet>3401</span>        <span class="kw">if </span>deg &lt;= <span class="number">1 </span>{
+<span data-nosnippet>3401</span>        <span class="kw">if </span><a href="../../algebra/ring_operations.rs.html#22">deg</a> &lt;= <span class="number">1 </span>{
 <span data-nosnippet>3402</span>            <span class="kw">return </span><span class="self">Self</span>::one().resized(deg);
 <span data-nosnippet>3403</span>        }
 <span data-nosnippet>3404</span>        <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="self">self</span>.log_derivative(deg);
@@ -3477,7 +3477,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3433</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>log.iter_mut().skip(<span class="number">1</span>).zip(T::memorized_fact(<span class="kw-2">&amp;</span>table)) {
 <span data-nosnippet>3434</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= -y.clone();
 <span data-nosnippet>3435</span>        }
-<span data-nosnippet>3436</span>        log.exp(<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.new">deg</a>)
+<span data-nosnippet>3436</span>        log.exp(deg)
 <span data-nosnippet>3437</span>    }
 <span data-nosnippet>3438</span>
 <span data-nosnippet>3439</span>    <span class="comment">// Coefficient k-1 of f'/f is the negative k-th power sum.
@@ -3512,7 +3512,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3468</span>        <span class="kw">let </span>n = points.len();
 <span data-nosnippet>3469</span>        <span class="kw">let </span>(p, q) = <span class="kw">if let </span><span class="prelude-val">Some</span>(width) = <span class="self">Self</span>::product_tree_width(n) {
 <span data-nosnippet>3470</span>            <span class="kw">let </span>(tree, product) = <span class="self">Self</span>::batched_product_tree::&lt;<span class="number">4</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;</span>points, width);
-<span data-nosnippet>3471</span>            <span class="kw">let </span>p = <span class="self">Self</span>::weighted_numerator(<span class="kw-2">&amp;</span>points, weights, tree, Vec::new());
+<span data-nosnippet>3471</span>            <span class="kw">let </span><a href="../../algebra/ring_operations.rs.html#106">p</a> = <span class="self">Self</span>::weighted_numerator(<span class="kw-2">&amp;</span>points, weights, tree, Vec::new());
 <span data-nosnippet>3472</span>            <span class="comment">// Reversal changes X-p into 1-pX, including p=0 and repeated p.
 <span data-nosnippet>3473</span>            </span>(
 <span data-nosnippet>3474</span>                p.reversed(),
@@ -3525,11 +3525,11 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3481</span>    }
 <span data-nosnippet>3482</span>
 <span data-nosnippet>3483</span>    <span class="attr">#[inline(always)]
-<span data-nosnippet>3484</span>    </span><span class="kw">fn </span>power_sums(<span class="kw-2">mut </span>points: Vec&lt;<a href="../../algebra/ring_operations.rs.html#263">T</a>&gt;, <span class="kw-2">mut </span>weights: Vec&lt;T&gt;, deg: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>3484</span>    </span><span class="kw">fn </span>power_sums(<span class="kw-2">mut </span>points: Vec&lt;T&gt;, <span class="kw-2">mut </span>weights: Vec&lt;T&gt;, deg: usize) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>3485</span>        <span class="kw">const </span>LANES: usize = <span class="number">32</span>;
 <span data-nosnippet>3486</span>        <span class="kw">const </span>ROWS: usize = <span class="number">64</span>;
 <span data-nosnippet>3487</span>        points.resize(points.len().next_multiple_of(LANES), T::zero());
-<span data-nosnippet>3488</span>        <a href="https://doc.rust-lang.org/nightly/core/array/fn.from_fn.html">weights</a>.resize(points.len(), T::zero());
+<span data-nosnippet>3488</span>        weights.resize(points.len(), T::zero());
 <span data-nosnippet>3489</span>        <span class="kw">let </span>(points, <span class="kw">_</span>) = points.as_chunks::&lt;LANES&gt;();
 <span data-nosnippet>3490</span>        <span class="kw">let </span>(weights, <span class="kw">_</span>) = weights.as_chunks_mut::&lt;LANES&gt;();
 <span data-nosnippet>3491</span>        <span class="kw">let </span><span class="kw-2">mut </span>out = <span class="self">Self</span>::zeros(deg);
@@ -3573,7 +3573,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3529</span>                    p[j] += t;
 <span data-nosnippet>3530</span>                }
 <span data-nosnippet>3531</span>                p[<span class="number">0</span>] += w;
-<span data-nosnippet>3532</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">1</span>..=i + <span class="number">1</span>).rev() {
+<span data-nosnippet>3532</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">1</span>..=<a href="../../algebra/ring_operations.rs.html#198">i</a> + <span class="number">1</span>).rev() {
 <span data-nosnippet>3533</span>                    <span class="kw">let </span>t = q[j - <span class="number">1</span>].clone() * x;
 <span data-nosnippet>3534</span>                    q[j] -= t;
 <span data-nosnippet>3535</span>                }
@@ -3602,7 +3602,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3558</span>        </span><span class="kw">for </span>(i, a) <span class="kw">in </span><span class="self">self</span>.iter().take(deg).enumerate().skip(<span class="number">1</span>) {
 <span data-nosnippet>3559</span>            <span class="kw">if </span>!a.is_zero() {
 <span data-nosnippet>3560</span>                <span class="kw">let </span>weight = T::from(i) * a;
-<span data-nosnippet>3561</span>                <span class="kw">for </span>(j, x) <span class="kw">in </span>f.data[i..].iter_mut().step_by(i).enumerate() {
+<span data-nosnippet>3561</span>                <span class="kw">for </span>(j, <a href="../../algebra/ring_operations.rs.html#217">x</a>) <span class="kw">in </span>f.data[i..].iter_mut().step_by(i).enumerate() {
 <span data-nosnippet>3562</span>                    <span class="kw">if </span>MULTI || j.is_multiple_of(<span class="number">2</span>) {
 <span data-nosnippet>3563</span>                        <span class="kw-2">*</span>x += <span class="kw-2">&amp;</span>weight;
 <span data-nosnippet>3564</span>                    } <span class="kw">else </span>{
@@ -3726,7 +3726,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3682</span>    C: ConvolveSteps&lt;T = Vec&lt;T&gt;&gt;,
 <span data-nosnippet>3683</span>{
 <span data-nosnippet>3684</span>    <span class="doccomment">/// Coefficients of self / q in the half-open range. q[0] must be a unit.
-<span data-nosnippet>3685</span>    </span><span class="kw">pub fn </span>quotient_range(<span class="self">self</span>, <span class="kw-2">mut </span>q: <span class="self">Self</span>, range: Range&lt;usize&gt;) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>3685</span>    </span><span class="kw">pub fn </span>quotient_range(<span class="self">self</span>, <span class="kw-2">mut </span>q: <span class="self">Self</span>, range: Range&lt;<a href="../../algebra/ring_operations.rs.html#337">usize</a>&gt;) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>3686</span>        <span class="kw">let </span>count = range.len();
 <span data-nosnippet>3687</span>        <span class="kw">if </span>count == <span class="number">0 </span>|| <span class="self">self</span>.data.is_empty() {
 <span data-nosnippet>3688</span>            <span class="kw">return </span><span class="self">Self</span>::zeros(count);
@@ -3856,7 +3856,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3812</span>            }
 <span data-nosnippet>3813</span>            <span class="kw">return </span>result;
 <span data-nosnippet>3814</span>        }
-<span data-nosnippet>3815</span>        <span class="kw">let </span>direct = <span class="kw">if </span>C::CYCLIC { <span class="number">800 </span>} <span class="kw">else </span>{ <span class="number">1536 </span>};
+<span data-nosnippet>3815</span>        <span class="kw">let </span>direct = <span class="kw">if </span><a href="../../algebra/ring_operations.rs.html#469">C</a>::CYCLIC { <span class="number">800 </span>} <span class="kw">else </span>{ <span class="number">1536 </span>};
 <span data-nosnippet>3816</span>        <span class="kw">if </span>a.len() &lt;= direct || a.len().div_ceil(<span class="number">2</span>) &gt; C::MAX_CYCLIC_LEN {
 <span data-nosnippet>3817</span>            <span class="kw">let </span><span class="kw-2">mut </span>products: [<span class="kw">_</span>; <span class="number">32</span>] = std::array::from_fn(|<span class="kw">_</span>| T::one());
 <span data-nosnippet>3818</span>            <span class="kw">for </span>(i, x) <span class="kw">in </span>a.iter().enumerate() {
@@ -4375,7 +4375,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4331</span><span class="kw">impl</span>&lt;T, C&gt; Substitution&lt;C&gt;
 <span data-nosnippet>4332</span><span class="kw">where
 <span data-nosnippet>4333</span>    </span>T: FormalPowerSeriesCoefficient,
-<span data-nosnippet>4334</span>    C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
+<span data-nosnippet>4334</span>    C: NttReuse&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.new">Vec</a>&lt;T&gt;&gt;,
 <span data-nosnippet>4335</span>    C::F: Clone,
 <span data-nosnippet>4336</span>{
 <span data-nosnippet>4337</span>    <span class="comment">// Pack Q(x,y) = y^w - x A(x,y) at x=y^w, with deg_y A &lt; w.
@@ -4686,7 +4686,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4642</span>        <span class="kw">let </span>size = n.next_power_of_two();
 <span data-nosnippet>4643</span>        <span class="kw">let </span>half = size / <span class="number">2</span>;
 <span data-nosnippet>4644</span>        <span class="kw">let </span>(left, right) = out.split_at_mut(half);
-<span data-nosnippet>4645</span>        <span class="kw">let </span><span class="kw-2">mut </span><a href="../../num/mint/mint_base.rs.html#27-60">transfer</a> = <span class="self">self</span>.solve_range(l, left, <span class="kw-2">&amp;</span>p[..half]);
+<span data-nosnippet>4645</span>        <span class="kw">let </span><span class="kw-2">mut </span>transfer = <span class="self">self</span>.solve_range(l, left, <span class="kw-2">&amp;</span>p[..half]);
 <span data-nosnippet>4646</span>        <span class="kw">let </span>lead = transfer.a[half].clone();
 <span data-nosnippet>4647</span>        <span class="kw">let </span>a = C::transform_ntt(std::mem::take(<span class="kw-2">&amp;mut </span>transfer.a), size);
 <span data-nosnippet>4648</span>        <span class="kw">let </span>b = C::transform_ntt(std::mem::take(<span class="kw-2">&amp;mut </span>transfer.b), size);
@@ -4721,14 +4721,14 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4677</span>            <span class="kw">for </span>(y, z) <span class="kw">in </span>y.iter_mut().zip(C::inverse_transform_ntt(s, n)) {
 <span data-nosnippet>4678</span>                <span class="kw-2">*</span>y += z;
 <span data-nosnippet>4679</span>            }
-<span data-nosnippet>4680</span>            <span class="kw">if </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">len</a> &gt; size {
+<span data-nosnippet>4680</span>            <span class="kw">if </span>len &gt; size {
 <span data-nosnippet>4681</span>                x[<span class="number">0</span>] -= <span class="kw-2">&amp;</span>top;
 <span data-nosnippet>4682</span>                x[size] = top;
 <span data-nosnippet>4683</span>            }
 <span data-nosnippet>4684</span>            (x, y)
 <span data-nosnippet>4685</span>        };
-<span data-nosnippet>4686</span>        <span class="kw">if </span>l + n &lt; <span class="self">self</span>.b.<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">len</a>() {
-<span data-nosnippet>4687</span>            (transfer.a, transfer.b) = merge(next.a, <span class="macro">vec!</span>[], next.<a href="../../num/mint/montgomery.rs.html#169-183">b</a>, n + <span class="number">1</span>);
+<span data-nosnippet>4686</span>        <span class="kw">if </span>l + n &lt; <span class="self">self</span>.b.len() {
+<span data-nosnippet>4687</span>            (transfer.a, transfer.b) = merge(next.a, <span class="macro">vec!</span>[], next.b, n + <span class="number">1</span>);
 <span data-nosnippet>4688</span>        }
 <span data-nosnippet>4689</span>        <span class="kw">if </span>observe {
 <span data-nosnippet>4690</span>            (transfer.u, transfer.v) = merge(next.u, transfer.u, transfer.v, n);
@@ -4775,7 +4775,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4731</span>        <span class="comment">// Keep J = anchor o T. Only T changes at high precision.
 <span data-nosnippet>4732</span>        </span><span class="kw">let </span>plan = Substitution::&lt;C&gt;::new(<span class="kw-2">&amp;</span>anchor.data, n - <span class="number">1</span>);
 <span data-nosnippet>4733</span>        <span class="kw">let </span>image = plan.compose(<span class="self">self</span>.f, <span class="kw-2">&amp;</span>anchor, n);
-<span data-nosnippet>4734</span>        <span class="kw">let </span>d = base - derivation.<a href="../../data_structure/dary_affine_kernel.rs.html#98">as_ref</a>().map_or(<span class="number">0</span>, |m| m.g);
+<span data-nosnippet>4734</span>        <span class="kw">let </span>d = base - derivation.as_ref().map_or(<span class="number">0</span>, |m| m.g);
 <span data-nosnippet>4735</span>        <span class="kw">let </span><span class="kw-2">mut </span>change = FormalPowerSeries::&lt;T, C&gt;::zeros(n - d);
 <span data-nosnippet>4736</span>        <span class="kw">let </span><span class="kw-2">mut </span>j = anchor.clone();
 <span data-nosnippet>4737</span>        <span class="kw">let </span><span class="kw-2">mut </span>m = base;
@@ -4872,7 +4872,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4828</span>        <span class="kw">let </span>g = <span class="kw">loop </span>{
 <span data-nosnippet>4829</span>            <span class="kw">let </span>m = j.length();
 <span data-nosnippet>4830</span>            <span class="kw">if </span>m == n {
-<span data-nosnippet>4831</span>                <span class="kw">return </span>(j, NormalForm::Rotation(<span class="prelude-val">None</span>));
+<span data-nosnippet>4831</span>                <span class="kw">return </span>(j, <a href="../../data_structure/bit_vector.rs.html#1-473">NormalForm</a>::Rotation(<span class="prelude-val">None</span>));
 <span data-nosnippet>4832</span>            }
 <span data-nosnippet>4833</span>            <span class="kw">let </span>t = <span class="self">Self</span>::next_precision(n, m, <span class="number">1</span>);
 <span data-nosnippet>4834</span>            <span class="kw">let </span><span class="kw-2">mut </span>rhs = j.clone();
@@ -5017,7 +5017,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4973</span>        exp.scale_variable(<span class="kw-2">&amp;</span>T::from(k));
 <span data-nosnippet>4974</span>        <span class="kw">let </span><span class="kw-2">mut </span>moments = <span class="macro">vec!</span>[<span class="macro">vec!</span>[T::zero(); len]; period];
 <span data-nosnippet>4975</span>        <span class="kw">for </span>s <span class="kw">in </span><span class="number">0</span>..g {
-<span data-nosnippet>4976</span>            <span class="kw">let </span>b: Vec&lt;<span class="kw">_</span>&gt; = j.data[<a href="../../data_structure/dary_affine_kernel.rs.html#331">s</a>..].iter().step_by(<a href="../../data_structure/dary_affine_kernel.rs.html#331">g</a>).cloned().collect();
+<span data-nosnippet>4976</span>            <span class="kw">let </span>b: Vec&lt;<span class="kw">_</span>&gt; = j.data[s..].iter().step_by(g).cloned().collect();
 <span data-nosnippet>4977</span>            <span class="kw">let </span>w: Vec&lt;<span class="kw">_</span>&gt; = weights[s..].iter().step_by(g).cloned().collect();
 <span data-nosnippet>4978</span>            <span class="kw">let </span>(values, row) = derivation.solve_residue::&lt;C&gt;(s, <span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>exp.data, <span class="kw-2">&amp;</span>w);
 <span data-nosnippet>4979</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>j.data[s..].iter_mut().step_by(g).zip(values) {
@@ -9033,7 +9033,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3318</span>                <span class="kw-2">*</span>x <span class="kw-2">*</span>= T::from(count);
 <span data-nosnippet>3319</span>            } <span class="kw">else </span>{
 <span data-nosnippet>3320</span>                <span class="kw-2">*</span>x <span class="kw-2">*</span>= (b.clone() - T::one()) * <span class="kw-2">&amp;</span>product;
-<span data-nosnippet>3321</span>                product <span class="kw-2">*</span>= a.clone() - <a href="../../algebra/ring_operations.rs.html#53">T</a>::one();
+<span data-nosnippet>3321</span>                product <span class="kw-2">*</span>= a.clone() - T::one();
 <span data-nosnippet>3322</span>            }
 <span data-nosnippet>3323</span>            factors.push(a.clone());
 <span data-nosnippet>3324</span>        }
@@ -9121,7 +9121,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3406</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>a.iter_mut().zip(b) {
 <span data-nosnippet>3407</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= -y;
 <span data-nosnippet>3408</span>        }
-<span data-nosnippet>3409</span>        a.integral().exp(<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">deg</a>)
+<span data-nosnippet>3409</span>        a.integral().exp(deg)
 <span data-nosnippet>3410</span>    }
 <span data-nosnippet>3411</span>
 <span data-nosnippet>3412</span>    <span class="doccomment">/// As composed_product, with factors 1 - (a_i + b_j) x.
@@ -9180,7 +9180,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3465</span>        <span class="kw">if </span>deg &lt;= <span class="number">160 </span>{
 <span data-nosnippet>3466</span>            <span class="kw">return </span><span class="self">Self</span>::power_sums(points, weights, deg);
 <span data-nosnippet>3467</span>        }
-<span data-nosnippet>3468</span>        <span class="kw">let </span>n = points.<a href="../../algebra/ring_operations.rs.html#216">len</a>();
+<span data-nosnippet>3468</span>        <span class="kw">let </span>n = points.len();
 <span data-nosnippet>3469</span>        <span class="kw">let </span>(p, q) = <span class="kw">if let </span><span class="prelude-val">Some</span>(width) = <span class="self">Self</span>::product_tree_width(n) {
 <span data-nosnippet>3470</span>            <span class="kw">let </span>(tree, product) = <span class="self">Self</span>::batched_product_tree::&lt;<span class="number">4</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;</span>points, width);
 <span data-nosnippet>3471</span>            <span class="kw">let </span>p = <span class="self">Self</span>::weighted_numerator(<span class="kw-2">&amp;</span>points, weights, tree, Vec::new());
@@ -9206,8 +9206,8 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3491</span>        <span class="kw">let </span><span class="kw-2">mut </span>out = <span class="self">Self</span>::zeros(deg);
 <span data-nosnippet>3492</span>        <span class="kw">let </span><span class="kw-2">mut </span>sums = <span class="macro">vec!</span>[T::zero(); LANES * deg.min(ROWS)];
 <span data-nosnippet>3493</span>        <span class="kw">for </span>out <span class="kw">in </span>out.data.chunks_mut(ROWS) {
-<span data-nosnippet>3494</span>            <span class="kw">let </span>sums = <span class="kw-2">&amp;mut </span>sums[..LANES * out.<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">len</a>()];
-<span data-nosnippet>3495</span>            sums.fill(<a href="../../algebra/ring_operations.rs.html#257">T</a>::zero());
+<span data-nosnippet>3494</span>            <span class="kw">let </span>sums = <span class="kw-2">&amp;mut </span>sums[..LANES * out.len()];
+<span data-nosnippet>3495</span>            sums.fill(T::zero());
 <span data-nosnippet>3496</span>            <span class="kw">let </span>(rows, <span class="kw">_</span>) = sums.as_chunks_mut::&lt;LANES&gt;();
 <span data-nosnippet>3497</span>            <span class="kw">for </span>(weights, points) <span class="kw">in </span>weights.iter_mut().zip(points) {
 <span data-nosnippet>3498</span>                <span class="kw">for </span>row <span class="kw">in </span>rows.iter_mut() {
@@ -9220,7 +9220,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3505</span>            <span class="kw">for </span>(x, row) <span class="kw">in </span>out.iter_mut().zip(rows) {
 <span data-nosnippet>3506</span>                <span class="kw">let </span><span class="kw-2">mut </span>half = LANES / <span class="number">2</span>;
 <span data-nosnippet>3507</span>                <span class="kw">while </span>half &gt; <span class="number">0 </span>{
-<span data-nosnippet>3508</span>                    <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..half {
+<span data-nosnippet>3508</span>                    <span class="kw">for </span><a href="../../algebra/ring_operations.rs.html#132">j</a> <span class="kw">in </span><span class="number">0</span>..half {
 <span data-nosnippet>3509</span>                        <span class="kw">let </span>t = row[j + half].clone();
 <span data-nosnippet>3510</span>                        row[j] += t;
 <span data-nosnippet>3511</span>                    }
@@ -9234,7 +9234,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3519</span>
 <span data-nosnippet>3520</span>    <span class="kw">fn </span>fraction_sum(points: <span class="kw-2">&amp;</span>[T], weights: <span class="kw-2">&amp;</span>[T], deg: usize) -&gt; (<span class="self">Self</span>, <span class="self">Self</span>) {
 <span data-nosnippet>3521</span>        <span class="kw">let </span>blocks = points.chunks(<span class="number">16</span>).zip(weights.chunks(<span class="number">16</span>));
-<span data-nosnippet>3522</span>        <span class="kw">let </span>fractions = blocks.map(|(points, <a href="https://doc.rust-lang.org/nightly/core/array/fn.from_fn.html">weights</a>)| {
+<span data-nosnippet>3522</span>        <span class="kw">let </span>fractions = blocks.map(|(points, weights)| {
 <span data-nosnippet>3523</span>            <span class="kw">let </span><span class="kw-2">mut </span>p = <span class="self">Self</span>::zeros(points.len());
 <span data-nosnippet>3524</span>            <span class="kw">let </span><span class="kw-2">mut </span>q = <span class="self">Self</span>::zeros(points.len() + <span class="number">1</span>);
 <span data-nosnippet>3525</span>            q[<span class="number">0</span>] = T::one();
@@ -9301,7 +9301,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3586</span>            <span class="comment">// Start with S(j+1, 1) = 1. Each column divides the previous one by 1-ix.
 <span data-nosnippet>3587</span>            </span><span class="kw">let </span><span class="kw-2">mut </span>data = <span class="macro">vec!</span>[T::one(); len];
 <span data-nosnippet>3588</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">2</span>..=k {
-<span data-nosnippet>3589</span>                <span class="kw">let </span>c = T::from(i);
+<span data-nosnippet>3589</span>                <span class="kw">let </span>c = T::from(<a href="../../algebra/ring_operations.rs.html#217">i</a>);
 <span data-nosnippet>3590</span>                <span class="kw">for </span>j <span class="kw">in </span><span class="number">1</span>..len {
 <span data-nosnippet>3591</span>                    <span class="kw">let </span>term = data[j - <span class="number">1</span>].clone() * <span class="kw-2">&amp;</span>c;
 <span data-nosnippet>3592</span>                    data[j] += term;
@@ -10070,7 +10070,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4355</span>
 <span data-nosnippet>4356</span>    <span class="kw">fn </span>normalize(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>v: Vec&lt;T&gt;) -&gt; Vec&lt;T&gt; {
 <span data-nosnippet>4357</span>        <span class="kw">if </span>!C::MULTIPLE {
-<span data-nosnippet>4358</span>            <span class="kw">let </span>scale = T::one() / T::from(<span class="self">self</span>.n &gt;&gt; <span class="self">self</span>.blocks.len());
+<span data-nosnippet>4358</span>            <span class="kw">let </span>scale = T::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">one</a>() / T::from(<span class="self">self</span>.n &gt;&gt; <span class="self">self</span>.blocks.len());
 <span data-nosnippet>4359</span>            <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>v {
 <span data-nosnippet>4360</span>                <span class="kw-2">*</span>x <span class="kw-2">*</span>= <span class="kw-2">&amp;</span>scale;
 <span data-nosnippet>4361</span>            }
@@ -10386,7 +10386,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4671</span>            C::multiply_prefix(<span class="kw-2">&amp;mut </span>s, <span class="kw-2">&amp;</span>b);
 <span data-nosnippet>4672</span>            x.resize(len, T::zero());
 <span data-nosnippet>4673</span>            y.resize(n, T::zero());
-<span data-nosnippet>4674</span>            <span class="kw">for </span>(<a href="../../../../../data_structure/dary_affine_kernel/dary_affine_arithmetic/constant.B.html">x</a>, z) <span class="kw">in </span>x.iter_mut().zip(C::inverse_transform_ntt(t, len.min(size))) {
+<span data-nosnippet>4674</span>            <span class="kw">for </span>(x, z) <span class="kw">in </span>x.iter_mut().zip(C::inverse_transform_ntt(t, len.min(size))) {
 <span data-nosnippet>4675</span>                <span class="kw-2">*</span>x += z;
 <span data-nosnippet>4676</span>            }
 <span data-nosnippet>4677</span>            <span class="kw">for </span>(y, z) <span class="kw">in </span>y.iter_mut().zip(C::inverse_transform_ntt(s, n)) {
@@ -10546,7 +10546,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4831</span>                <span class="kw">return </span>(j, NormalForm::Rotation(<span class="prelude-val">None</span>));
 <span data-nosnippet>4832</span>            }
 <span data-nosnippet>4833</span>            <span class="kw">let </span>t = <span class="self">Self</span>::next_precision(n, m, <span class="number">1</span>);
-<span data-nosnippet>4834</span>            <span class="kw">let </span><span class="kw-2">mut </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">rhs</a> = j.clone();
+<span data-nosnippet>4834</span>            <span class="kw">let </span><span class="kw-2">mut </span>rhs = j.clone();
 <span data-nosnippet>4835</span>            rhs.scale_variable(a);
 <span data-nosnippet>4836</span>            <span class="kw">let </span><span class="kw-2">mut </span>error = <span class="self">Self</span>::residual(<span class="self">self</span>.f.compose(<span class="kw-2">&amp;</span>j, t), rhs, m, t);
 <span data-nosnippet>4837</span>            <span class="kw">let </span><span class="kw-2">mut </span>resonance = <span class="prelude-val">None</span>;
@@ -10688,7 +10688,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4973</span>        exp.scale_variable(<span class="kw-2">&amp;</span>T::from(k));
 <span data-nosnippet>4974</span>        <span class="kw">let </span><span class="kw-2">mut </span>moments = <span class="macro">vec!</span>[<span class="macro">vec!</span>[T::zero(); len]; period];
 <span data-nosnippet>4975</span>        <span class="kw">for </span>s <span class="kw">in </span><span class="number">0</span>..g {
-<span data-nosnippet>4976</span>            <span class="kw">let </span><a href="../../data_structure/dary_affine_kernel.rs.html#308">b</a>: Vec&lt;<span class="kw">_</span>&gt; = j.data[s..].iter().step_by(g).cloned().collect();
+<span data-nosnippet>4976</span>            <span class="kw">let </span>b: Vec&lt;<span class="kw">_</span>&gt; = j.data[s..].iter().step_by(g).cloned().collect();
 <span data-nosnippet>4977</span>            <span class="kw">let </span>w: Vec&lt;<span class="kw">_</span>&gt; = weights[s..].iter().step_by(g).cloned().collect();
 <span data-nosnippet>4978</span>            <span class="kw">let </span>(values, row) = derivation.solve_residue::&lt;C&gt;(s, <span class="kw-2">&amp;</span>b, <span class="kw-2">&amp;</span>exp.data, <span class="kw-2">&amp;</span>w);
 <span data-nosnippet>4979</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>j.data[s..].iter_mut().step_by(g).zip(values) {
@@ -21025,7 +21025,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3485</span>        <span class="kw">const </span>LANES: usize = <span class="number">32</span>;
 <span data-nosnippet>3486</span>        <span class="kw">const </span>ROWS: usize = <span class="number">64</span>;
 <span data-nosnippet>3487</span>        points.resize(points.len().next_multiple_of(LANES), T::zero());
-<span data-nosnippet>3488</span>        weights.resize(points.len(), <a href="../../algebra/ring_operations.rs.html#162">T</a>::zero());
+<span data-nosnippet>3488</span>        weights.resize(points.len(), T::zero());
 <span data-nosnippet>3489</span>        <span class="kw">let </span>(points, <span class="kw">_</span>) = points.as_chunks::&lt;LANES&gt;();
 <span data-nosnippet>3490</span>        <span class="kw">let </span>(weights, <span class="kw">_</span>) = weights.as_chunks_mut::&lt;LANES&gt;();
 <span data-nosnippet>3491</span>        <span class="kw">let </span><span class="kw-2">mut </span>out = <span class="self">Self</span>::zeros(deg);
@@ -21065,7 +21065,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3525</span>            q[<span class="number">0</span>] = T::one();
 <span data-nosnippet>3526</span>            <span class="kw">for </span>(i, (x, w)) <span class="kw">in </span>points.iter().zip(weights).enumerate() {
 <span data-nosnippet>3527</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">1</span>..=i).rev() {
-<span data-nosnippet>3528</span>                    <span class="kw">let </span>t = q[j].clone() * w - p[<a href="../../algebra/ring_operations.rs.html#217">j</a> - <span class="number">1</span>].clone() * x;
+<span data-nosnippet>3528</span>                    <span class="kw">let </span>t = q[j].clone() * w - p[j - <span class="number">1</span>].clone() * x;
 <span data-nosnippet>3529</span>                    p[j] += t;
 <span data-nosnippet>3530</span>                }
 <span data-nosnippet>3531</span>                p[<span class="number">0</span>] += w;
@@ -21115,10 +21115,10 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3575</span>
 <span data-nosnippet>3576</span>    <span class="kw">fn </span>stirling_column&lt;<span class="kw">const </span>FIRST: bool&gt;(n: usize, k: usize) -&gt; <span class="self">Self
 <span data-nosnippet>3577</span>    </span><span class="kw">where
-<span data-nosnippet>3578</span>        </span>C: NttReuse&lt;T = Vec&lt;<a href="../../algebra/ring_operations.rs.html#263">T</a>&gt;&gt;,
+<span data-nosnippet>3578</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
 <span data-nosnippet>3579</span>        C::F: Clone,
 <span data-nosnippet>3580</span>    {
-<span data-nosnippet>3581</span>        <span class="kw">if </span><a href="../../algebra/ring_operations.rs.html#262">k</a> == <span class="number">0 </span>{
+<span data-nosnippet>3581</span>        <span class="kw">if </span>k == <span class="number">0 </span>{
 <span data-nosnippet>3582</span>            <span class="kw">return </span><span class="self">Self</span>::one().resized(n + <span class="number">1</span>);
 <span data-nosnippet>3583</span>        }
 <span data-nosnippet>3584</span>        <span class="kw">let </span>len = n - k + <span class="number">1</span>;
@@ -21152,7 +21152,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3612</span>        <span class="comment">// Remove x^k from log(1+x)^k / k! or (exp(x)-1)^k / k!.
 <span data-nosnippet>3613</span>        </span><span class="kw">let </span>series = <span class="kw">if </span>FIRST {
 <span data-nosnippet>3614</span>            (<span class="number">1</span>..=len)
-<span data-nosnippet>3615</span>                .<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">map</a>(|i| T::memorized_inv(<span class="kw-2">&amp;</span>f, i))
+<span data-nosnippet>3615</span>                .map(|i| T::memorized_inv(<span class="kw-2">&amp;</span>f, i))
 <span data-nosnippet>3616</span>                .collect::&lt;<span class="self">Self</span>&gt;()
 <span data-nosnippet>3617</span>                .parity_inversion()
 <span data-nosnippet>3618</span>        } <span class="kw">else </span>{
@@ -21181,11 +21181,11 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3641</span>
 <span data-nosnippet>3642</span>    <span class="kw">fn </span>middle_product_inner&lt;<span class="kw">const </span>REVERSED: bool&gt;(<span class="self">self</span>, a: <span class="self">Self</span>) -&gt; <span class="self">Self
 <span data-nosnippet>3643</span>    </span><span class="kw">where
-<span data-nosnippet>3644</span>        </span>T: Zero + Clone + AddAssign + <a href="https://doc.rust-lang.org/nightly/std/primitive.i64.html">Mul</a>&lt;Output = T&gt;,
+<span data-nosnippet>3644</span>        </span>T: Zero + Clone + AddAssign + Mul&lt;Output = T&gt;,
 <span data-nosnippet>3645</span>    {
 <span data-nosnippet>3646</span>        <span class="kw">let </span>(n, m) = (<span class="self">self</span>.length(), a.length());
 <span data-nosnippet>3647</span>        <span class="kw">if </span>m == <span class="number">0 </span>{
-<span data-nosnippet>3648</span>            <span class="kw">return </span><span class="self">Self</span>::zeros(<a href="../../algebra/ring_operations.rs.html#339">n</a> + <span class="number">1</span>);
+<span data-nosnippet>3648</span>            <span class="kw">return </span><span class="self">Self</span>::zeros(n + <span class="number">1</span>);
 <span data-nosnippet>3649</span>        }
 <span data-nosnippet>3650</span>        <span class="kw">if </span>n &lt; m {
 <span data-nosnippet>3651</span>            <span class="kw">return </span><span class="self">Self</span>::zero();
@@ -24990,7 +24990,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3357</span>            }
 <span data-nosnippet>3358</span>            <span class="kw">if </span>a.is_zero() {
 <span data-nosnippet>3359</span>                <span class="macro">assert!</span>(k &gt; <span class="number">0</span>);
-<span data-nosnippet>3360</span>                <span class="kw">let </span><a href="../../algebra/ring_operations.rs.html#15">k</a> = k <span class="kw">as </span>usize;
+<span data-nosnippet>3360</span>                <span class="kw">let </span>k = k <span class="kw">as </span>usize;
 <span data-nosnippet>3361</span>                <span class="kw">if </span>k &gt;= deg - shift {
 <span data-nosnippet>3362</span>                    <span class="kw">return </span><span class="self">Self</span>::zeros(deg);
 <span data-nosnippet>3363</span>                }
@@ -24998,7 +24998,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3365</span>                scale <span class="kw-2">*</span>= b.pow(k);
 <span data-nosnippet>3366</span>            } <span class="kw">else </span>{
 <span data-nosnippet>3367</span>                <span class="kw">if </span>k &lt; <span class="number">0 </span>{
-<span data-nosnippet>3368</span>                    denominator <span class="kw-2">*</span>= a.clone().pow(k.unsigned_abs());
+<span data-nosnippet>3368</span>                    denominator <span class="kw-2">*</span>= <a href="../../algebra/operations.rs.html#3047">a</a>.clone().pow(k.unsigned_abs());
 <span data-nosnippet>3369</span>                } <span class="kw">else </span>{
 <span data-nosnippet>3370</span>                    scale <span class="kw-2">*</span>= a.clone().pow(k <span class="kw">as </span>usize);
 <span data-nosnippet>3371</span>                }
@@ -25192,7 +25192,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3559</span>            <span class="kw">if </span>!a.is_zero() {
 <span data-nosnippet>3560</span>                <span class="kw">let </span>weight = T::from(i) * a;
 <span data-nosnippet>3561</span>                <span class="kw">for </span>(j, x) <span class="kw">in </span>f.data[i..].iter_mut().step_by(i).enumerate() {
-<span data-nosnippet>3562</span>                    <span class="kw">if </span>MULTI || <a href="../../algebra/ring_operations.rs.html#257">j</a>.is_multiple_of(<span class="number">2</span>) {
+<span data-nosnippet>3562</span>                    <span class="kw">if </span>MULTI || j.is_multiple_of(<span class="number">2</span>) {
 <span data-nosnippet>3563</span>                        <span class="kw-2">*</span>x += <span class="kw-2">&amp;</span>weight;
 <span data-nosnippet>3564</span>                    } <span class="kw">else </span>{
 <span data-nosnippet>3565</span>                        <span class="kw-2">*</span>x -= <span class="kw-2">&amp;</span>weight;
@@ -25214,7 +25214,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3581</span>        <span class="kw">if </span>k == <span class="number">0 </span>{
 <span data-nosnippet>3582</span>            <span class="kw">return </span><span class="self">Self</span>::one().resized(n + <span class="number">1</span>);
 <span data-nosnippet>3583</span>        }
-<span data-nosnippet>3584</span>        <span class="kw">let </span>len = n - k + <span class="number">1</span>;
+<span data-nosnippet>3584</span>        <span class="kw">let </span>len = n - <a href="../../algebra/ring_operations.rs.html#133">k</a> + <span class="number">1</span>;
 <span data-nosnippet>3585</span>        <span class="kw">if </span>!FIRST &amp;&amp; (k - <span class="number">1</span>).saturating_mul(len) &lt;= <span class="number">128 </span>{
 <span data-nosnippet>3586</span>            <span class="comment">// Start with S(j+1, 1) = 1. Each column divides the previous one by 1-ix.
 <span data-nosnippet>3587</span>            </span><span class="kw">let </span><span class="kw-2">mut </span>data = <span class="macro">vec!</span>[T::one(); len];
@@ -25674,7 +25674,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4041</span>                }
 <span data-nosnippet>4042</span>                index /= <span class="number">2</span>;
 <span data-nosnippet>4043</span>                <span class="kw">let </span>start = data.len() - <span class="number">2 </span>* degree;
-<span data-nosnippet>4044</span>                <span class="kw">let </span>(left, right) = data[start..].split_at_mut(degree);
+<span data-nosnippet>4044</span>                <span class="kw">let </span>(left, right) = <a href="../../algorithm/sort.rs.html#1-544">data</a>[start..].split_at_mut(degree);
 <span data-nosnippet>4045</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>(products) =
 <span data-nosnippet>4046</span>                    tree[layer.clone()].get(index * <span class="number">2 </span>* degree..(index + <span class="number">1</span>) * <span class="number">2 </span>* degree)
 <span data-nosnippet>4047</span>                {
@@ -26394,12 +26394,12 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4761</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>((r, s)) = <span class="kw-2">&amp;</span>tail {
 <span data-nosnippet>4762</span>                    rhs = rhs.translate(<span class="kw-2">*</span>r, s, t, <span class="prelude-val">None</span>);
 <span data-nosnippet>4763</span>                }
-<span data-nosnippet>4764</span>                <span class="kw">let </span><span class="kw-2">mut </span>diff = <span class="self">Self</span>::residual(lhs, <a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">rhs</a>, m, t);
+<span data-nosnippet>4764</span>                <span class="kw">let </span><span class="kw-2">mut </span>diff = <span class="self">Self</span>::residual(lhs, rhs, m, t);
 <span data-nosnippet>4765</span>                <span class="kw">for </span>(i, x) <span class="kw">in </span>diff.<span class="highlight">iter_mut</span>().enumerate() {
 <span data-nosnippet>4766</span>                    <span class="kw">let </span>h = m + i;
 <span data-nosnippet>4767</span>                    <span class="kw">if </span><span class="self">self</span>.powers[h - <span class="number">1</span>] == T::one() &amp;&amp; !x.is_zero() {
 <span data-nosnippet>4768</span>                        <span class="kw">let </span>(r, s) =
-<span data-nosnippet>4769</span>                            tail.get_or_insert_with(|| (<a href="../../data_structure/dary_affine_kernel.rs.html#53">h</a>, FormalPowerSeries::zeros(n - h)));
+<span data-nosnippet>4769</span>                            tail.get_or_insert_with(|| (h, FormalPowerSeries::zeros(n - h)));
 <span data-nosnippet>4770</span>                        s.resize(n - <span class="kw-2">*</span>r);
 <span data-nosnippet>4771</span>                        s[h - <span class="kw-2">*</span>r] = x.clone();
 <span data-nosnippet>4772</span>                    }
@@ -26445,11 +26445,11 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4812</span>
 <span data-nosnippet>4813</span>    <span class="kw">fn </span>residual(
 <span data-nosnippet>4814</span>        lhs: FormalPowerSeries&lt;T, C&gt;,
-<span data-nosnippet>4815</span>        <a href="../../data_structure/dary_affine_kernel.rs.html#96">rhs</a>: FormalPowerSeries&lt;T, C&gt;,
+<span data-nosnippet>4815</span>        rhs: FormalPowerSeries&lt;T, C&gt;,
 <span data-nosnippet>4816</span>        m: usize,
 <span data-nosnippet>4817</span>        t: usize,
 <span data-nosnippet>4818</span>    ) -&gt; FormalPowerSeries&lt;T, C&gt; {
-<span data-nosnippet>4819</span>        <span class="kw">let </span>diff: FormalPowerSeries&lt;T, C&gt; = (m..t).<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">map</a>(|i| lhs[i].clone() - rhs.coeff(i)).collect();
+<span data-nosnippet>4819</span>        <span class="kw">let </span>diff: FormalPowerSeries&lt;T, C&gt; = (m..t).map(|i| lhs[i].clone() - rhs.coeff(i)).collect();
 <span data-nosnippet>4820</span>        diff.quotient_prefix(<span class="kw-2">&amp;</span>rhs.prefix(t - m + <span class="number">1</span>).diff(), t - m)
 <span data-nosnippet>4821</span>    }
 <span data-nosnippet>4822</span>
@@ -30552,7 +30552,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3273</span>        <span class="comment">// Multiply the moment series by product (1-kx), then evaluate the
 <span data-nosnippet>3274</span>        // reversed numerator at k and divide by the other linear factors.
 <span data-nosnippet>3275</span>        </span><span class="kw">let </span>q = <span class="self">Self</span>::stirling_first(n).reversed().prefix(n);
-<span data-nosnippet>3276</span>        <span class="kw">let </span>p = (<span class="self">self </span>* q).resized(n).reversed();
+<span data-nosnippet>3276</span>        <span class="kw">let </span>p = (<a class="self" href="https://doc.rust-lang.org/nightly/core/marker/derive.Copy.html">self</a> * q).resized(n).reversed();
 <span data-nosnippet>3277</span>        <span class="kw">let </span><span class="kw-2">mut </span>values = p.multipoint_evaluation_arithmetic(T::zero(), T::one(), n);
 <span data-nosnippet>3278</span>        <span class="kw">let </span>inv = T::memorized_inv_fact(<span class="kw-2">&amp;</span>table);
 <span data-nosnippet>3279</span>        <span class="kw">for </span>(i, x) <span class="kw">in </span>values.iter_mut().enumerate() {
@@ -30583,7 +30583,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3304</span>        };
 <span data-nosnippet>3305</span>        <span class="kw">let </span>shift = k * count;
 <span data-nosnippet>3306</span>        <span class="kw">let </span>scale =
-<span data-nosnippet>3307</span>            <span class="self">self</span>[k].clone().pow(count) * r.clone().<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">pow</a>(k).pow(count / <span class="number">2</span>).pow(count - <span class="number">1 </span>+ count % <span class="number">2</span>);
+<span data-nosnippet>3307</span>            <span class="self">self</span>[k].clone().pow(count) * r.clone().pow(<a href="../../algebra/operations.rs.html#3068">k</a>).pow(count / <span class="number">2</span>).pow(count - <span class="number">1 </span>+ count % <span class="number">2</span>);
 <span data-nosnippet>3308</span>        <span class="kw">let </span>n = deg - shift;
 <span data-nosnippet>3309</span>        <span class="kw">let </span><span class="kw-2">mut </span>log = (<span class="self">self </span>&gt;&gt; k).log(n);
 <span data-nosnippet>3310</span>        <span class="kw">let </span>rm = r.clone().pow(count);
@@ -30656,7 +30656,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3377</span>                }
 <span data-nosnippet>3378</span>            }
 <span data-nosnippet>3379</span>        }
-<span data-nosnippet>3380</span>        <span class="kw">let </span>reciprocal = <a href="../../algebra/ring_operations.rs.html#132">T</a>::one() / (product.clone() * <span class="kw-2">&amp;</span>denominator);
+<span data-nosnippet>3380</span>        <span class="kw">let </span>reciprocal = T::one() / (product.clone() * <span class="kw-2">&amp;</span>denominator);
 <span data-nosnippet>3381</span>        scale <span class="kw-2">*</span>= product * <span class="kw-2">&amp;</span>reciprocal;
 <span data-nosnippet>3382</span>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = reciprocal * denominator;
 <span data-nosnippet>3383</span>        <span class="kw">for </span>((w, x), a) <span class="kw">in </span>weights.iter_mut().zip(<span class="kw-2">&amp;mut </span>points).zip(constants).rev() {
@@ -30674,7 +30674,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3395</span>    /// and (deg-1)! must be invertible.
 <span data-nosnippet>3396</span>    </span><span class="kw">pub fn </span>composed_product(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>, deg: usize) -&gt; <span class="self">Self
 <span data-nosnippet>3397</span>    </span><span class="kw">where
-<span data-nosnippet>3398</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
+<span data-nosnippet>3398</span>        </span>C: NttReuse&lt;T = <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">Vec</a>&lt;T&gt;&gt;,
 <span data-nosnippet>3399</span>        C::F: Clone,
 <span data-nosnippet>3400</span>    {
 <span data-nosnippet>3401</span>        <span class="kw">if </span>deg &lt;= <span class="number">1 </span>{
@@ -30808,7 +30808,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3529</span>                    p[j] += t;
 <span data-nosnippet>3530</span>                }
 <span data-nosnippet>3531</span>                p[<span class="number">0</span>] += w;
-<span data-nosnippet>3532</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">1</span>..=i + <span class="number">1</span>).rev() {
+<span data-nosnippet>3532</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">1</span>..=i + <span class="number">1</span>).<a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">rev</a>() {
 <span data-nosnippet>3533</span>                    <span class="kw">let </span>t = q[j - <span class="number">1</span>].clone() * x;
 <span data-nosnippet>3534</span>                    q[j] -= t;
 <span data-nosnippet>3535</span>                }
@@ -30839,7 +30839,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3560</span>                <span class="kw">let </span>weight = T::from(i) * a;
 <span data-nosnippet>3561</span>                <span class="kw">for </span>(j, x) <span class="kw">in </span>f.data[i..].iter_mut().step_by(i).enumerate() {
 <span data-nosnippet>3562</span>                    <span class="kw">if </span>MULTI || j.is_multiple_of(<span class="number">2</span>) {
-<span data-nosnippet>3563</span>                        <span class="kw-2">*</span><a href="../../algebra/ring_operations.rs.html#335">x</a> += <span class="kw-2">&amp;</span>weight;
+<span data-nosnippet>3563</span>                        <span class="kw-2">*</span>x += <span class="kw-2">&amp;</span>weight;
 <span data-nosnippet>3564</span>                    } <span class="kw">else </span>{
 <span data-nosnippet>3565</span>                        <span class="kw-2">*</span>x -= <span class="kw-2">&amp;</span>weight;
 <span data-nosnippet>3566</span>                    }
@@ -30969,7 +30969,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3690</span>        q.trim_tail_zeros();
 <span data-nosnippet>3691</span>        <span class="kw">let </span>d = q.length() - <span class="number">1</span>;
 <span data-nosnippet>3692</span>        <span class="kw">if </span>d == <span class="number">0 </span>{
-<span data-nosnippet>3693</span>            <span class="kw">return </span>(<span class="self">self </span>&gt;&gt; range.start).resized(count) / q[<span class="number">0</span>].clone();
+<span data-nosnippet>3693</span>            <span class="kw">return </span>(<span class="self">self </span>&gt;&gt; range.start).resized(<a href="../../algebra/ring_operations.rs.html#337">count</a>) / q[<span class="number">0</span>].clone();
 <span data-nosnippet>3694</span>        }
 <span data-nosnippet>3695</span>        <span class="kw">let </span>start = range
 <span data-nosnippet>3696</span>            .start
@@ -31440,7 +31440,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4161</span>        <span class="kw">let </span>denominators = derivative.evaluate_with_tree(points, <span class="kw-2">&amp;</span>tree, product);
 <span data-nosnippet>4162</span>        <span class="comment">// Independent prefix products shorten the dependency chain of batch inversion.
 <span data-nosnippet>4163</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>weights = Vec::with_capacity(n);
-<span data-nosnippet>4164</span>        <span class="kw">let </span><span class="kw-2">mut </span>totals = [<a href="../../algebra/map_monoid.rs.html#6-33">MInt::one</a>(); <span class="number">32</span>];
+<span data-nosnippet>4164</span>        <span class="kw">let </span><span class="kw-2">mut </span>totals = [MInt::one(); <span class="number">32</span>];
 <span data-nosnippet>4165</span>        <span class="kw">for </span>row <span class="kw">in </span>denominators.chunks(<span class="number">32</span>) {
 <span data-nosnippet>4166</span>            weights.extend_from_slice(<span class="kw-2">&amp;</span>totals[..row.len()]);
 <span data-nosnippet>4167</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>totals.iter_mut().zip(row) {
@@ -31825,7 +31825,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4546</span>        kernel.resize(n.div_ceil(<span class="self">self</span>.g), T::zero());
 <span data-nosnippet>4547</span>        <span class="kw">for </span>start <span class="kw">in </span><span class="number">0</span>..<span class="self">self</span>.g.min(n) {
 <span data-nosnippet>4548</span>            <span class="kw">let </span>input: Vec&lt;<span class="kw">_</span>&gt; = b.data[start..].iter().step_by(<span class="self">self</span>.g).cloned().collect();
-<span data-nosnippet>4549</span>            <span class="kw">let </span>(out, <span class="kw">_</span>) = <span class="self">self</span>.solve_residue::&lt;C&gt;(start, <span class="kw-2">&amp;</span>input, <span class="kw-2">&amp;</span>kernel, <span class="kw-2">&amp;</span>[]);
+<span data-nosnippet>4549</span>            <span class="kw">let </span>(out, <span class="kw">_</span>) = <span class="self">self</span>.solve_residue::&lt;C&gt;(start, <span class="kw-2">&amp;</span>input, <span class="kw-2">&amp;</span><a href="../../num/integer.rs.html#136-167">kernel</a>, <span class="kw-2">&amp;</span>[]);
 <span data-nosnippet>4550</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>result.data[start..].iter_mut().step_by(<span class="self">self</span>.g).zip(out) {
 <span data-nosnippet>4551</span>                <span class="kw-2">*</span>x = y;
 <span data-nosnippet>4552</span>            }
@@ -31962,7 +31962,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4683</span>            }
 <span data-nosnippet>4684</span>            (x, y)
 <span data-nosnippet>4685</span>        };
-<span data-nosnippet>4686</span>        <span class="kw">if </span>l + n &lt; <span class="self">self</span>.b.<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">len</a>() {
+<span data-nosnippet>4686</span>        <span class="kw">if </span>l + n &lt; <span class="self">self</span>.b.len() {
 <span data-nosnippet>4687</span>            (transfer.a, transfer.b) = merge(next.a, <span class="macro">vec!</span>[], next.b, n + <span class="number">1</span>);
 <span data-nosnippet>4688</span>        }
 <span data-nosnippet>4689</span>        <span class="kw">if </span>observe {
@@ -35900,7 +35900,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3423</span>        <span class="kw">let </span>egf = |f: <span class="kw-2">&amp;</span><span class="self">Self</span>| {
 <span data-nosnippet>3424</span>            <span class="kw">let </span><span class="kw-2">mut </span>a = f.log_derivative(deg);
 <span data-nosnippet>3425</span>            a.data.insert(<span class="number">0</span>, -T::from(f.length() - <span class="number">1</span>));
-<span data-nosnippet>3426</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>a.iter_mut().zip(T::memorized_inv_fact(<span class="kw-2">&amp;</span>table)) {
+<span data-nosnippet>3426</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>a.iter_mut().zip(<a href="../../algebra/operations.rs.html#3068">T</a>::memorized_inv_fact(<span class="kw-2">&amp;</span>table)) {
 <span data-nosnippet>3427</span>                <span class="kw-2">*</span>x <span class="kw-2">*</span>= y;
 <span data-nosnippet>3428</span>            }
 <span data-nosnippet>3429</span>            a
@@ -35961,7 +35961,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3484</span>    </span><span class="kw">fn </span>power_sums(<span class="kw-2">mut </span>points: Vec&lt;T&gt;, <span class="kw-2">mut </span>weights: Vec&lt;T&gt;, deg: usize) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>3485</span>        <span class="kw">const </span>LANES: usize = <span class="number">32</span>;
 <span data-nosnippet>3486</span>        <span class="kw">const </span>ROWS: usize = <span class="number">64</span>;
-<span data-nosnippet>3487</span>        points.resize(points.len().next_multiple_of(LANES), <a href="../../algebra/ring_operations.rs.html#121">T</a>::zero());
+<span data-nosnippet>3487</span>        points.resize(points.len().next_multiple_of(LANES), T::zero());
 <span data-nosnippet>3488</span>        weights.resize(points.len(), T::zero());
 <span data-nosnippet>3489</span>        <span class="kw">let </span>(points, <span class="kw">_</span>) = points.as_chunks::&lt;LANES&gt;();
 <span data-nosnippet>3490</span>        <span class="kw">let </span>(weights, <span class="kw">_</span>) = weights.as_chunks_mut::&lt;LANES&gt;();
@@ -35994,7 +35994,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3517</span>        out
 <span data-nosnippet>3518</span>    }
 <span data-nosnippet>3519</span>
-<span data-nosnippet>3520</span>    <span class="kw">fn </span>fraction_sum(points: <span class="kw-2">&amp;</span>[<a href="../../algebra/ring_operations.rs.html#162">T</a>], weights: <span class="kw-2">&amp;</span>[T], deg: usize) -&gt; (<span class="self">Self</span>, <span class="self">Self</span>) {
+<span data-nosnippet>3520</span>    <span class="kw">fn </span>fraction_sum(points: <span class="kw-2">&amp;</span>[T], weights: <span class="kw-2">&amp;</span>[T], deg: usize) -&gt; (<span class="self">Self</span>, <span class="self">Self</span>) {
 <span data-nosnippet>3521</span>        <span class="kw">let </span>blocks = points.chunks(<span class="number">16</span>).zip(weights.chunks(<span class="number">16</span>));
 <span data-nosnippet>3522</span>        <span class="kw">let </span>fractions = blocks.map(|(points, weights)| {
 <span data-nosnippet>3523</span>            <span class="kw">let </span><span class="kw-2">mut </span>p = <span class="self">Self</span>::zeros(points.len());
@@ -36032,7 +36032,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3555</span>        <span class="kw">let </span><span class="kw-2">mut </span>f = <span class="self">Self</span>::zeros(deg);
 <span data-nosnippet>3556</span>        <span class="comment">// In x(log F)' the contribution of i is i a_i at its multiples,
 <span data-nosnippet>3557</span>        // with alternating signs for log(1 + x^i).
-<span data-nosnippet>3558</span>        </span><span class="kw">for </span>(i, <a href="../../algebra/ring_operations.rs.html#197">a</a>) <span class="kw">in </span><span class="self">self</span>.iter().take(deg).enumerate().skip(<span class="number">1</span>) {
+<span data-nosnippet>3558</span>        </span><span class="kw">for </span>(i, a) <span class="kw">in </span><span class="self">self</span>.iter().take(deg).enumerate().skip(<span class="number">1</span>) {
 <span data-nosnippet>3559</span>            <span class="kw">if </span>!a.is_zero() {
 <span data-nosnippet>3560</span>                <span class="kw">let </span>weight = T::from(i) * a;
 <span data-nosnippet>3561</span>                <span class="kw">for </span>(j, x) <span class="kw">in </span>f.data[i..].iter_mut().step_by(i).enumerate() {
@@ -36072,7 +36072,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3595</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(data);
 <span data-nosnippet>3596</span>        }
 <span data-nosnippet>3597</span>        <span class="kw">let </span>size = len.next_power_of_two();
-<span data-nosnippet>3598</span>        <span class="kw">if </span>!FIRST &amp;&amp; <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">len</a> &gt; <span class="self">Self</span>::POW_DIRECT &amp;&amp; k &lt;= size.min(C::MAX_CYCLIC_LEN) {
+<span data-nosnippet>3598</span>        <span class="kw">if </span>!FIRST &amp;&amp; len &gt; <span class="self">Self</span>::POW_DIRECT &amp;&amp; k &lt;= size.min(C::MAX_CYCLIC_LEN) {
 <span data-nosnippet>3599</span>            <span class="comment">// Reversing the falling factorial of degree k+1 gives
 <span data-nosnippet>3600</span>            // (1-x)...(1-kx), the denominator of the ordinary generating function.
 <span data-nosnippet>3601</span>            </span><span class="kw">let </span>q = <span class="self">Self</span>::stirling_first(k + <span class="number">1</span>).reversed().prefix(k + <span class="number">1</span>);
@@ -36082,7 +36082,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3605</span>            </span><span class="kw">if </span>(!C::CYCLIC || k &gt; size / <span class="number">2</span>) &amp;&amp; len &lt;= C::MAX_CYCLIC_LEN {
 <span data-nosnippet>3606</span>                <span class="kw">return </span>q.inv(len);
 <span data-nosnippet>3607</span>            }
-<span data-nosnippet>3608</span>            <span class="kw">return </span><span class="self">Self</span>::one().quotient_prefix(<span class="kw-2">&amp;</span>q, len);
+<span data-nosnippet>3608</span>            <span class="kw">return </span><span class="self">Self</span>::one().quotient_prefix(<span class="kw-2">&amp;</span>q, <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">len</a>);
 <span data-nosnippet>3609</span>        }
 <span data-nosnippet>3610</span>        <span class="kw">let </span>f = T::memorized_factorial(n);
 <span data-nosnippet>3611</span>        <span class="kw">let </span>inv_fact = T::memorized_inv_fact(<span class="kw-2">&amp;</span>f);
@@ -36120,7 +36120,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3643</span>    </span><span class="kw">where
 <span data-nosnippet>3644</span>        </span>T: Zero + Clone + AddAssign + Mul&lt;Output = T&gt;,
 <span data-nosnippet>3645</span>    {
-<span data-nosnippet>3646</span>        <span class="kw">let </span>(n, m) = (<span class="self">self</span>.length(), a.length());
+<span data-nosnippet>3646</span>        <span class="kw">let </span>(n, m) = (<span class="self">self</span>.length(), <a href="../../algebra/ring_operations.rs.html#162">a</a>.length());
 <span data-nosnippet>3647</span>        <span class="kw">if </span>m == <span class="number">0 </span>{
 <span data-nosnippet>3648</span>            <span class="kw">return </span><span class="self">Self</span>::zeros(n + <span class="number">1</span>);
 <span data-nosnippet>3649</span>        }
@@ -36248,7 +36248,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3771</span>        <span class="kw">for </span>(x, a) <span class="kw">in </span>values.iter_mut().zip(inv) {
 <span data-nosnippet>3772</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= a;
 <span data-nosnippet>3773</span>        }
-<span data-nosnippet>3774</span>        (<span class="self">Self</span>::from_vec(values) * <span class="self">Self</span>::from_vec(inv.to_vec()).parity_inversion()).prefix(n)
+<span data-nosnippet>3774</span>        (<span class="self">Self</span>::<a href="../../../../../algebra/nimber/fn.multiply.html">from_vec</a>(values) * <span class="self">Self</span>::from_vec(inv.to_vec()).parity_inversion()).prefix(n)
 <span data-nosnippet>3775</span>    }
 <span data-nosnippet>3776</span>
 <span data-nosnippet>3777</span>    <span class="doccomment">/// Evaluates falling factorial coefficients at 0, ..., n - 1.
@@ -36275,10 +36275,10 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3798</span>    }
 <span data-nosnippet>3799</span>
 <span data-nosnippet>3800</span>    <span class="doccomment">/// Product of a[i] - a[j] over i &lt; j, including repeated points.
-<span data-nosnippet>3801</span>    </span><span class="kw">pub fn </span>product_of_differences(a: <span class="kw-2">&amp;</span>[T]) -&gt; T
+<span data-nosnippet>3801</span>    </span><span class="kw">pub fn </span>product_of_differences(<a href="../../algebra/ring_operations.rs.html#342">a</a>: <span class="kw-2">&amp;</span>[T]) -&gt; T
 <span data-nosnippet>3802</span>    <span class="kw">where
 <span data-nosnippet>3803</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
-<span data-nosnippet>3804</span>        C::F: Clone,
+<span data-nosnippet>3804</span>        C::<a href="../../algebra/ring_operations.rs.html#344">F</a>: Clone,
 <span data-nosnippet>3805</span>    {
 <span data-nosnippet>3806</span>        <span class="kw">if </span>a.len() &lt;= <span class="number">6 </span>{
 <span data-nosnippet>3807</span>            <span class="kw">let </span><span class="kw-2">mut </span>result = T::one();
@@ -36423,7 +36423,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3946</span>        <span class="kw">let </span>n = data.len();
 <span data-nosnippet>3947</span>        <span class="kw">if </span>n &lt;= <span class="number">96 </span>|| n &gt; C::MAX_CYCLIC_LEN {
 <span data-nosnippet>3948</span>            <span class="kw">for </span>(i, p) <span class="kw">in </span>points.iter().enumerate() {
-<span data-nosnippet>3949</span>                <span class="kw">for </span>j <span class="kw">in </span>(i + <span class="number">1</span>..n).rev() {
+<span data-nosnippet>3949</span>                <span class="kw">for </span><a href="../../algebra/ring_operations.rs.html#486">j</a> <span class="kw">in </span>(i + <span class="number">1</span>..n).rev() {
 <span data-nosnippet>3950</span>                    <span class="kw">let </span>add = data[j].clone() * p;
 <span data-nosnippet>3951</span>                    data[j - <span class="number">1</span>] += add;
 <span data-nosnippet>3952</span>                }
@@ -36995,7 +36995,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4518</span>        <span class="kw">let </span>weight = (<span class="self">self</span>.prefix_ref(n).diff() * power).<span class="highlight">resized</span>(d);
 <span data-nosnippet>4519</span>        <span class="kw">let </span><span class="kw-2">mut </span>projection = plan.project(<span class="kw-2">&amp;</span>weight.data, d);
 <span data-nosnippet>4520</span>        projection.reverse();
-<span data-nosnippet>4521</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="self">Self</span>::from_vec(projection).<a href="../../data_structure/sqrt_tree/plain.rs.html#527-532">integral</a>();
+<span data-nosnippet>4521</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="self">Self</span>::from_vec(projection).integral();
 <span data-nosnippet>4522</span>        result[<span class="number">0</span>] = <span class="self">self</span>.coeff(<span class="number">0</span>);
 <span data-nosnippet>4523</span>        result
 <span data-nosnippet>4524</span>    }
@@ -37324,7 +37324,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4847</span>                    <span class="kw">let </span><span class="kw-2">mut </span>tail = FormalPowerSeries::zeros(n - r);
 <span data-nosnippet>4848</span>                    <span class="kw">for </span>i <span class="kw">in </span>r..n {
 <span data-nosnippet>4849</span>                        <span class="kw">if </span><span class="self">self</span>.powers[i - <span class="number">1</span>] == T::one() {
-<span data-nosnippet>4850</span>                            tail[<a href="../../data_structure/dary_affine_kernel.rs.html#16">i</a> - r] = error[i - m].clone();
+<span data-nosnippet>4850</span>                            tail[i - r] = error[i - m].clone();
 <span data-nosnippet>4851</span>                        }
 <span data-nosnippet>4852</span>                        error[i - m] <span class="kw-2">*</span>= <span class="kw-2">&amp;</span><span class="self">self</span>.inverse_divisors[i - <span class="number">1</span>];
 <span data-nosnippet>4853</span>                    }
@@ -40621,7 +40621,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3559</span>            <span class="kw">if </span>!a.is_zero() {
 <span data-nosnippet>3560</span>                <span class="kw">let </span>weight = T::from(i) * a;
 <span data-nosnippet>3561</span>                <span class="kw">for </span>(j, x) <span class="kw">in </span>f.data[i..].iter_mut().step_by(i).enumerate() {
-<span data-nosnippet>3562</span>                    <span class="kw">if </span>MULTI || j.is_multiple_of(<span class="number">2</span>) {
+<span data-nosnippet>3562</span>                    <span class="kw">if </span><a href="../../algebra/mod.rs.html#43">MULTI</a> || j.is_multiple_of(<span class="number">2</span>) {
 <span data-nosnippet>3563</span>                        <span class="kw-2">*</span>x += <span class="kw-2">&amp;</span>weight;
 <span data-nosnippet>3564</span>                    } <span class="kw">else </span>{
 <span data-nosnippet>3565</span>                        <span class="kw-2">*</span>x -= <span class="kw-2">&amp;</span>weight;
@@ -40738,7 +40738,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3676</span>    }
 <span data-nosnippet>3677</span>}
 <span data-nosnippet>3678</span>
-<span data-nosnippet>3679</span><span class="kw">impl</span>&lt;T, C&gt; FormalPowerSeries&lt;T, C&gt;
+<span data-nosnippet>3679</span><span class="kw">impl</span>&lt;T, C&gt; FormalPowerSeries&lt;T, <a href="../../algebra/ring_operations.rs.html#133">C</a>&gt;
 <span data-nosnippet>3680</span><span class="kw">where
 <span data-nosnippet>3681</span>    </span>T: FormalPowerSeriesCoefficient,
 <span data-nosnippet>3682</span>    C: ConvolveSteps&lt;T = Vec&lt;T&gt;&gt;,
@@ -40841,7 +40841,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3779</span>    </span><span class="kw">pub fn </span>falling_factorial_to_samples(<span class="self">self</span>) -&gt; Vec&lt;T&gt; {
 <span data-nosnippet>3780</span>        <span class="kw">let </span>n = <span class="self">self</span>.length();
 <span data-nosnippet>3781</span>        <span class="kw">let </span>f = T::memorized_factorial(n.saturating_sub(<span class="number">1</span>));
-<span data-nosnippet>3782</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = (<span class="self">self </span>* <span class="self">Self</span>::from_vec(T::memorized_inv_fact(<span class="kw-2">&amp;</span>f).to_vec())).prefix(n);
+<span data-nosnippet>3782</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = (<span class="self">self </span>* <span class="self">Self</span>::from_vec(T::memorized_inv_fact(<span class="kw-2">&amp;</span><a href="../../algebra/ring_operations.rs.html#263">f</a>).to_vec())).prefix(n);
 <span data-nosnippet>3783</span>        <span class="kw">for </span>(x, a) <span class="kw">in </span>result.iter_mut().zip(T::memorized_fact(<span class="kw-2">&amp;</span>f)) {
 <span data-nosnippet>3784</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= a;
 <span data-nosnippet>3785</span>        }
@@ -40863,11 +40863,11 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3801</span>    </span><span class="kw">pub fn </span>product_of_differences(a: <span class="kw-2">&amp;</span>[T]) -&gt; T
 <span data-nosnippet>3802</span>    <span class="kw">where
 <span data-nosnippet>3803</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
-<span data-nosnippet>3804</span>        C::F: Clone,
+<span data-nosnippet>3804</span>        C::<a href="../../algebra/ring_operations.rs.html#282">F</a>: Clone,
 <span data-nosnippet>3805</span>    {
 <span data-nosnippet>3806</span>        <span class="kw">if </span>a.len() &lt;= <span class="number">6 </span>{
 <span data-nosnippet>3807</span>            <span class="kw">let </span><span class="kw-2">mut </span>result = T::one();
-<span data-nosnippet>3808</span>            <span class="kw">for </span>(i, x) <span class="kw">in </span>a.iter().enumerate() {
+<span data-nosnippet>3808</span>            <span class="kw">for </span>(i, x) <span class="kw">in </span><a href="../../algebra/ring_operations.rs.html#287">a</a>.iter().enumerate() {
 <span data-nosnippet>3809</span>                <span class="kw">for </span>y <span class="kw">in </span><span class="kw-2">&amp;</span>a[i + <span class="number">1</span>..] {
 <span data-nosnippet>3810</span>                    result <span class="kw-2">*</span>= x.clone() - y;
 <span data-nosnippet>3811</span>                }
@@ -41793,7 +41793,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4731</span>        <span class="comment">// Keep J = anchor o T. Only T changes at high precision.
 <span data-nosnippet>4732</span>        </span><span class="kw">let </span>plan = Substitution::&lt;C&gt;::new(<span class="kw-2">&amp;</span>anchor.data, n - <span class="number">1</span>);
 <span data-nosnippet>4733</span>        <span class="kw">let </span>image = plan.compose(<span class="self">self</span>.f, <span class="kw-2">&amp;</span>anchor, n);
-<span data-nosnippet>4734</span>        <span class="kw">let </span>d = base - derivation.as_ref().map_or(<span class="number">0</span>, |m| m.g);
+<span data-nosnippet>4734</span>        <span class="kw">let </span>d = base - <a href="../../data_structure/accumulate.rs.html#9-14">derivation</a>.as_ref().map_or(<span class="number">0</span>, |m| m.g);
 <span data-nosnippet>4735</span>        <span class="kw">let </span><span class="kw-2">mut </span>change = FormalPowerSeries::&lt;T, C&gt;::zeros(n - d);
 <span data-nosnippet>4736</span>        <span class="kw">let </span><span class="kw-2">mut </span>j = anchor.clone();
 <span data-nosnippet>4737</span>        <span class="kw">let </span><span class="kw-2">mut </span>m = base;
@@ -41850,7 +41850,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4788</span>            m = t;
 <span data-nosnippet>4789</span>        }
 <span data-nosnippet>4790</span>        <span class="kw">let </span>unit = (<span class="kw-2">&amp;</span>j &gt;&gt; <span class="number">1</span>).pow((-T::from(n - <span class="number">1</span>)).into(), n - <span class="number">1</span>);
-<span data-nosnippet>4791</span>        <span class="kw">let </span>scale = T::memorized_inv(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial, n - <span class="number">1</span>);
+<span data-nosnippet>4791</span>        <span class="kw">let </span>scale = <a href="../../data_structure/dary_numeric_kernel.rs.html#11">T::memorized_inv</a>(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial, n - <span class="number">1</span>);
 <span data-nosnippet>4792</span>        <span class="kw">let </span>weights: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n)
 <span data-nosnippet>4793</span>            .map(|i| T::from(i) * unit.<span class="highlight">coeff</span>(n - <span class="number">1 </span>- i) * <span class="kw-2">&amp;</span>scale)
 <span data-nosnippet>4794</span>            .collect();
@@ -45857,10 +45857,10 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3326</span>        <span class="kw">for </span>(x, a) <span class="kw">in </span>log.iter_mut().skip(<span class="number">1</span>).zip(factors).rev() {
 <span data-nosnippet>3327</span>            <span class="kw">if </span>!a.is_one() {
 <span data-nosnippet>3328</span>                <span class="kw-2">*</span>x <span class="kw-2">*</span>= <span class="kw-2">&amp;</span>inverse;
-<span data-nosnippet>3329</span>                inverse <span class="kw-2">*</span>= a - <a href="../../algebra/ring_operations.rs.html#53">T</a>::one();
+<span data-nosnippet>3329</span>                inverse <span class="kw-2">*</span>= a - T::one();
 <span data-nosnippet>3330</span>            }
 <span data-nosnippet>3331</span>        }
-<span data-nosnippet>3332</span>        (log.exp(n) * scale) &lt;&lt; shift
+<span data-nosnippet>3332</span>        (log.<a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html#method.min">exp</a>(<a href="../../algebra/operations.rs.html#3068">n</a>) * scale) &lt;&lt; shift
 <span data-nosnippet>3333</span>    }
 <span data-nosnippet>3334</span>
 <span data-nosnippet>3335</span>    <span class="doccomment">/// Product of (a + bx)^k modulo x^deg for triples (a, b, k) over a
@@ -45904,7 +45904,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3373</span>                    weights.push(T::from(k));
 <span data-nosnippet>3374</span>                    points.push(-b * <span class="kw-2">&amp;</span>product);
 <span data-nosnippet>3375</span>                    product <span class="kw-2">*</span>= <span class="kw-2">&amp;</span>a;
-<span data-nosnippet>3376</span>                    constants.push(<a href="../../algebra/ring_operations.rs.html#106">a</a>);
+<span data-nosnippet>3376</span>                    constants.push(a);
 <span data-nosnippet>3377</span>                }
 <span data-nosnippet>3378</span>            }
 <span data-nosnippet>3379</span>        }
@@ -45953,7 +45953,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3422</span>        <span class="kw">let </span>table = T::memorized_factorial(deg - <span class="number">1</span>);
 <span data-nosnippet>3423</span>        <span class="kw">let </span>egf = |f: <span class="kw-2">&amp;</span><span class="self">Self</span>| {
 <span data-nosnippet>3424</span>            <span class="kw">let </span><span class="kw-2">mut </span>a = f.log_derivative(deg);
-<span data-nosnippet>3425</span>            a.data.insert(<span class="number">0</span>, -T::from(<a href="../../algebra/ring_operations.rs.html#162">f</a>.length() - <span class="number">1</span>));
+<span data-nosnippet>3425</span>            a.data.insert(<span class="number">0</span>, -T::from(f.length() - <span class="number">1</span>));
 <span data-nosnippet>3426</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>a.iter_mut().zip(T::memorized_inv_fact(<span class="kw-2">&amp;</span>table)) {
 <span data-nosnippet>3427</span>                <span class="kw-2">*</span>x <span class="kw-2">*</span>= y;
 <span data-nosnippet>3428</span>            }
@@ -45981,7 +45981,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3450</span>        <span class="comment">// SAFETY: the dispatch checks AVX2.
 <span data-nosnippet>3451</span>        </span><span class="macro">crate::avx_helper!</span>(@dispatch_avx2;
 <span data-nosnippet>3452</span>            <span class="kw">unsafe </span>{ <span class="self">Self</span>::linear_fractions_avx2(points, weights, deg) },
-<span data-nosnippet>3453</span>            <span class="self">Self</span>::linear_fractions_inner(points, weights, <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">deg</a>)
+<span data-nosnippet>3453</span>            <span class="self">Self</span>::linear_fractions_inner(points, weights, deg)
 <span data-nosnippet>3454</span>        )
 <span data-nosnippet>3455</span>    }
 <span data-nosnippet>3456</span>
@@ -46025,7 +46025,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3494</span>            <span class="kw">let </span>sums = <span class="kw-2">&amp;mut </span>sums[..LANES * out.len()];
 <span data-nosnippet>3495</span>            sums.fill(T::zero());
 <span data-nosnippet>3496</span>            <span class="kw">let </span>(rows, <span class="kw">_</span>) = sums.as_chunks_mut::&lt;LANES&gt;();
-<span data-nosnippet>3497</span>            <span class="kw">for </span>(weights, points) <span class="kw">in </span>weights.<a href="https://doc.rust-lang.org/nightly/std/sync/lazy_lock/struct.LazyLock.html">iter_mut</a>().zip(points) {
+<span data-nosnippet>3497</span>            <span class="kw">for </span>(weights, points) <span class="kw">in </span>weights.iter_mut().zip(points) {
 <span data-nosnippet>3498</span>                <span class="kw">for </span>row <span class="kw">in </span>rows.iter_mut() {
 <span data-nosnippet>3499</span>                    <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..LANES {
 <span data-nosnippet>3500</span>                        row[j] += <span class="kw-2">&amp;</span>weights[j];
@@ -46034,7 +46034,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3503</span>                }
 <span data-nosnippet>3504</span>            }
 <span data-nosnippet>3505</span>            <span class="kw">for </span>(x, row) <span class="kw">in </span>out.iter_mut().zip(rows) {
-<span data-nosnippet>3506</span>                <span class="kw">let </span><span class="kw-2">mut </span><a href="../../algebra/ring_operations.rs.html#257">half</a> = LANES / <span class="number">2</span>;
+<span data-nosnippet>3506</span>                <span class="kw">let </span><span class="kw-2">mut </span>half = LANES / <span class="number">2</span>;
 <span data-nosnippet>3507</span>                <span class="kw">while </span>half &gt; <span class="number">0 </span>{
 <span data-nosnippet>3508</span>                    <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..half {
 <span data-nosnippet>3509</span>                        <span class="kw">let </span>t = row[j + half].clone();
@@ -46056,7 +46056,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3525</span>            q[<span class="number">0</span>] = T::one();
 <span data-nosnippet>3526</span>            <span class="kw">for </span>(i, (x, w)) <span class="kw">in </span>points.iter().zip(weights).enumerate() {
 <span data-nosnippet>3527</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">1</span>..=i).rev() {
-<span data-nosnippet>3528</span>                    <span class="kw">let </span>t = q[j].clone() * w - p[<a href="../../algebra/ring_operations.rs.html#280">j</a> - <span class="number">1</span>].clone() * x;
+<span data-nosnippet>3528</span>                    <span class="kw">let </span>t = q[j].clone() * w - p[j - <span class="number">1</span>].clone() * x;
 <span data-nosnippet>3529</span>                    p[j] += t;
 <span data-nosnippet>3530</span>                }
 <span data-nosnippet>3531</span>                p[<span class="number">0</span>] += w;
@@ -46106,7 +46106,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3575</span>
 <span data-nosnippet>3576</span>    <span class="kw">fn </span>stirling_column&lt;<span class="kw">const </span>FIRST: bool&gt;(n: usize, k: usize) -&gt; <span class="self">Self
 <span data-nosnippet>3577</span>    </span><span class="kw">where
-<span data-nosnippet>3578</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
+<span data-nosnippet>3578</span>        </span>C: NttReuse&lt;T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;T&gt;&gt;,
 <span data-nosnippet>3579</span>        C::F: Clone,
 <span data-nosnippet>3580</span>    {
 <span data-nosnippet>3581</span>        <span class="kw">if </span>k == <span class="number">0 </span>{
@@ -46232,7 +46232,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3701</span>            <span class="kw">return </span><span class="self">self</span>.quotient_prefix(<span class="kw-2">&amp;</span>q, range.end) &gt;&gt; skip;
 <span data-nosnippet>3702</span>        }
 <span data-nosnippet>3703</span>        <span class="comment">// A window of d coefficients determines the entire tail of 1/q.
-<span data-nosnippet>3704</span>        </span><span class="kw">let </span>window = q.clone().bostan_mori_msb(start + (d - <span class="number">1</span>));
+<span data-nosnippet>3704</span>        </span><span class="kw">let </span>window = q.clone().bostan_mori_msb(<a href="../../algebra/ring_operations.rs.html#337">start</a> + (d - <span class="number">1</span>));
 <span data-nosnippet>3705</span>        <span class="kw">let </span>numerator = (window * <span class="kw-2">&amp;</span>q).prefix(d);
 <span data-nosnippet>3706</span>        (<span class="self">self </span>* numerator).quotient_prefix(<span class="kw-2">&amp;</span>q, skip + count) &gt;&gt; skip
 <span data-nosnippet>3707</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_nums.rs.html#216&#34;,&#34;line 216&#34;],[[2,2],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_nums.rs.html#217&#34;,&#34;line 217&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/formal_power_series_nums.rs (<a href="../../../src/competitive/math/formal_power_series/formal_power_series_nums.rs.html#216">line 216</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>215</span>    <span class="kw">fn </span>div(<span class="kw-2">mut </span><span class="self">self</span>, <span class="kw-2">mut </span>rhs: <span class="self">Self</span>) -&gt; <span class="self">Self</span>::Output {
@@ -50431,7 +50431,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3395</span>    /// and (deg-1)! must be invertible.
 <span data-nosnippet>3396</span>    </span><span class="kw">pub fn </span>composed_product(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>, deg: usize) -&gt; <span class="self">Self
 <span data-nosnippet>3397</span>    </span><span class="kw">where
-<span data-nosnippet>3398</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
+<span data-nosnippet>3398</span>        </span><a href="../../algebra/operations.rs.html#3068">C</a>: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
 <span data-nosnippet>3399</span>        C::F: Clone,
 <span data-nosnippet>3400</span>    {
 <span data-nosnippet>3401</span>        <span class="kw">if </span>deg &lt;= <span class="number">1 </span>{
@@ -50508,7 +50508,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3472</span>            <span class="comment">// Reversal changes X-p into 1-pX, including p=0 and repeated p.
 <span data-nosnippet>3473</span>            </span>(
 <span data-nosnippet>3474</span>                p.reversed(),
-<span data-nosnippet>3475</span>                <span class="self">Self</span>::from_vec(<a href="../../algebra/magma.rs.html#9">product</a>).reversed().prefix(n + <span class="number">1</span>),
+<span data-nosnippet>3475</span>                <span class="self">Self</span>::from_vec(product).reversed().prefix(n + <span class="number">1</span>),
 <span data-nosnippet>3476</span>            )
 <span data-nosnippet>3477</span>        } <span class="kw">else </span>{
 <span data-nosnippet>3478</span>            <span class="self">Self</span>::fraction_sum(<span class="kw-2">&amp;</span>points, <span class="kw-2">&amp;</span>weights, deg)
@@ -50749,7 +50749,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3713</span>            <span class="kw">return </span>a[range].to_vec();
 <span data-nosnippet>3714</span>        }
 <span data-nosnippet>3715</span>        <span class="kw">let </span>n = a.len();
-<span data-nosnippet>3716</span>        <span class="kw">let </span>p = (<span class="self">Self</span>::from_vec(a) * <span class="kw-2">&amp;</span><span class="self">self</span>).prefix(n);
+<span data-nosnippet>3716</span>        <span class="kw">let </span>p = (<span class="self">Self</span>::from_vec(a) * <span class="kw-2">&amp;</span><a class="self" href="../../algebra/ring_operations.rs.html#257">self</a>).prefix(n);
 <span data-nosnippet>3717</span>        p.quotient_range(<span class="self">self</span>, range).data
 <span data-nosnippet>3718</span>    }
 <span data-nosnippet>3719</span>
@@ -50777,7 +50777,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3741</span>    <span class="doccomment">/// Coefficients of sum_{i=1}^x i^k, including the zero constant.
 <span data-nosnippet>3742</span>    /// Unlike polynomial_prefix_sum, this includes x and excludes 0.
 <span data-nosnippet>3743</span>    /// (k + 1)! must be a unit.
-<span data-nosnippet>3744</span>    </span><span class="kw">pub fn </span>faulhaber(k: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>3744</span>    </span><span class="kw">pub fn </span>faulhaber(<a href="../../algebra/ring_operations.rs.html#293">k</a>: usize) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>3745</span>        <span class="kw">if </span>k == <span class="number">0 </span>{
 <span data-nosnippet>3746</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(<span class="macro">vec!</span>[T::zero(), T::one()]);
 <span data-nosnippet>3747</span>        }
@@ -50787,7 +50787,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3751</span>        <span class="kw">let </span>even = <span class="self">Self</span>::even_bernoulli(<span class="kw-2">&amp;</span>inv[..k + <span class="number">2 </span>- k % <span class="number">2</span>]);
 <span data-nosnippet>3752</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="self">Self</span>::zeros(k + <span class="number">2</span>);
 <span data-nosnippet>3753</span>        <span class="kw">let </span><span class="kw-2">mut </span>weight = scale.clone();
-<span data-nosnippet>3754</span>        <span class="kw">let </span>half = inv[<span class="number">2</span>].clone();
+<span data-nosnippet>3754</span>        <span class="kw">let </span>half = <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">inv</a>[<span class="number">2</span>].clone();
 <span data-nosnippet>3755</span>        <span class="kw">let </span>quarter = half.clone() * <span class="kw-2">&amp;</span>half;
 <span data-nosnippet>3756</span>        <span class="kw">for </span>(i, x) <span class="kw">in </span>even.into_iter().enumerate() {
 <span data-nosnippet>3757</span>            <span class="kw">let </span>j = k + <span class="number">1 </span>- <span class="number">2 </span>* i;
@@ -51791,7 +51791,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4755</span>            rhs.scale_variable(<span class="kw-2">&amp;</span><span class="self">self</span>.f[<span class="number">1</span>]);
 <span data-nosnippet>4756</span>            <span class="kw">let </span>(pos, fix) = <span class="kw">if let </span><span class="prelude-val">Some</span>(derivation) = <span class="kw-2">&amp;</span>derivation {
 <span data-nosnippet>4757</span>                rhs = derivation.apply(<span class="kw-2">&amp;</span>rhs, T::memorized_inv_fact(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial));
-<span data-nosnippet>4758</span>                <span class="kw">let </span>diff = <span class="self">Self</span>::residual(lhs, rhs, m, <a href="../../../../../data_structure/dary_affine_kernel/dary_affine_arithmetic/constant.B.html">t</a>);
+<span data-nosnippet>4758</span>                <span class="kw">let </span>diff = <span class="self">Self</span>::residual(lhs, rhs, m, t);
 <span data-nosnippet>4759</span>                (m - derivation.g, <span class="self">self</span>.correction(derivation, diff, m, t))
 <span data-nosnippet>4760</span>            } <span class="kw">else </span>{
 <span data-nosnippet>4761</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>((r, s)) = <span class="kw-2">&amp;</span>tail {
@@ -51823,7 +51823,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4787</span>            }
 <span data-nosnippet>4788</span>            m = t;
 <span data-nosnippet>4789</span>        }
-<span data-nosnippet>4790</span>        <span class="kw">let </span>unit = (<span class="kw-2">&amp;</span>j &gt;&gt; <span class="number">1</span>).<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">pow</a>((-T::from(n - <span class="number">1</span>)).into(), n - <span class="number">1</span>);
+<span data-nosnippet>4790</span>        <span class="kw">let </span>unit = (<span class="kw-2">&amp;</span>j &gt;&gt; <span class="number">1</span>).pow((-T::from(n - <span class="number">1</span>)).into(), n - <span class="number">1</span>);
 <span data-nosnippet>4791</span>        <span class="kw">let </span>scale = T::memorized_inv(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial, n - <span class="number">1</span>);
 <span data-nosnippet>4792</span>        <span class="kw">let </span>weights: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n)
 <span data-nosnippet>4793</span>            .map(|i| T::from(i) * unit.coeff(n - <span class="number">1 </span>- i) * <span class="kw-2">&amp;</span>scale)
@@ -55022,7 +55022,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3395</span>    /// and (deg-1)! must be invertible.
 <span data-nosnippet>3396</span>    </span><span class="kw">pub fn </span>composed_product(<span class="kw-2">&amp;</span><span class="self">self</span>, other: <span class="kw-2">&amp;</span><span class="self">Self</span>, deg: usize) -&gt; <span class="self">Self
 <span data-nosnippet>3397</span>    </span><span class="kw">where
-<span data-nosnippet>3398</span>        </span>C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
+<span data-nosnippet>3398</span>        </span><a href="../../algebra/operations.rs.html#3068">C</a>: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
 <span data-nosnippet>3399</span>        C::F: Clone,
 <span data-nosnippet>3400</span>    {
 <span data-nosnippet>3401</span>        <span class="kw">if </span>deg &lt;= <span class="number">1 </span>{
@@ -55099,7 +55099,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3472</span>            <span class="comment">// Reversal changes X-p into 1-pX, including p=0 and repeated p.
 <span data-nosnippet>3473</span>            </span>(
 <span data-nosnippet>3474</span>                p.reversed(),
-<span data-nosnippet>3475</span>                <span class="self">Self</span>::from_vec(<a href="../../algebra/magma.rs.html#9">product</a>).reversed().<span class="highlight">prefix</span>(n + <span class="number">1</span>),
+<span data-nosnippet>3475</span>                <span class="self">Self</span>::from_vec(product).reversed().<span class="highlight">prefix</span>(n + <span class="number">1</span>),
 <span data-nosnippet>3476</span>            )
 <span data-nosnippet>3477</span>        } <span class="kw">else </span>{
 <span data-nosnippet>3478</span>            <span class="self">Self</span>::fraction_sum(<span class="kw-2">&amp;</span>points, <span class="kw-2">&amp;</span>weights, deg)
@@ -55340,7 +55340,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3713</span>            <span class="kw">return </span>a[range].to_vec();
 <span data-nosnippet>3714</span>        }
 <span data-nosnippet>3715</span>        <span class="kw">let </span>n = a.len();
-<span data-nosnippet>3716</span>        <span class="kw">let </span>p = (<span class="self">Self</span>::from_vec(a) * <span class="kw-2">&amp;</span><span class="self">self</span>).<span class="highlight">prefix</span>(n);
+<span data-nosnippet>3716</span>        <span class="kw">let </span>p = (<span class="self">Self</span>::from_vec(a) * <span class="kw-2">&amp;</span><a class="self" href="../../algebra/ring_operations.rs.html#257">self</a>).<span class="highlight">prefix</span>(n);
 <span data-nosnippet>3717</span>        p.quotient_range(<span class="self">self</span>, range).data
 <span data-nosnippet>3718</span>    }
 <span data-nosnippet>3719</span>
@@ -55368,7 +55368,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3741</span>    <span class="doccomment">/// Coefficients of sum_{i=1}^x i^k, including the zero constant.
 <span data-nosnippet>3742</span>    /// Unlike polynomial_prefix_sum, this includes x and excludes 0.
 <span data-nosnippet>3743</span>    /// (k + 1)! must be a unit.
-<span data-nosnippet>3744</span>    </span><span class="kw">pub fn </span>faulhaber(k: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>3744</span>    </span><span class="kw">pub fn </span>faulhaber(<a href="../../algebra/ring_operations.rs.html#293">k</a>: usize) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>3745</span>        <span class="kw">if </span>k == <span class="number">0 </span>{
 <span data-nosnippet>3746</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(<span class="macro">vec!</span>[T::zero(), T::one()]);
 <span data-nosnippet>3747</span>        }
@@ -55378,7 +55378,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3751</span>        <span class="kw">let </span>even = <span class="self">Self</span>::even_bernoulli(<span class="kw-2">&amp;</span>inv[..k + <span class="number">2 </span>- k % <span class="number">2</span>]);
 <span data-nosnippet>3752</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = <span class="self">Self</span>::zeros(k + <span class="number">2</span>);
 <span data-nosnippet>3753</span>        <span class="kw">let </span><span class="kw-2">mut </span>weight = scale.clone();
-<span data-nosnippet>3754</span>        <span class="kw">let </span>half = inv[<span class="number">2</span>].clone();
+<span data-nosnippet>3754</span>        <span class="kw">let </span>half = <a href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">inv</a>[<span class="number">2</span>].clone();
 <span data-nosnippet>3755</span>        <span class="kw">let </span>quarter = half.clone() * <span class="kw-2">&amp;</span>half;
 <span data-nosnippet>3756</span>        <span class="kw">for </span>(i, x) <span class="kw">in </span>even.into_iter().enumerate() {
 <span data-nosnippet>3757</span>            <span class="kw">let </span>j = k + <span class="number">1 </span>- <span class="number">2 </span>* i;
@@ -56382,7 +56382,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4755</span>            rhs.scale_variable(<span class="kw-2">&amp;</span><span class="self">self</span>.f[<span class="number">1</span>]);
 <span data-nosnippet>4756</span>            <span class="kw">let </span>(pos, fix) = <span class="kw">if let </span><span class="prelude-val">Some</span>(derivation) = <span class="kw-2">&amp;</span>derivation {
 <span data-nosnippet>4757</span>                rhs = derivation.apply(<span class="kw-2">&amp;</span>rhs, T::memorized_inv_fact(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial));
-<span data-nosnippet>4758</span>                <span class="kw">let </span>diff = <span class="self">Self</span>::residual(lhs, rhs, m, <a href="../../../../../data_structure/dary_affine_kernel/dary_affine_arithmetic/constant.B.html">t</a>);
+<span data-nosnippet>4758</span>                <span class="kw">let </span>diff = <span class="self">Self</span>::residual(lhs, rhs, m, t);
 <span data-nosnippet>4759</span>                (m - derivation.g, <span class="self">self</span>.correction(derivation, diff, m, t))
 <span data-nosnippet>4760</span>            } <span class="kw">else </span>{
 <span data-nosnippet>4761</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>((r, s)) = <span class="kw-2">&amp;</span>tail {
@@ -56414,7 +56414,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4787</span>            }
 <span data-nosnippet>4788</span>            m = t;
 <span data-nosnippet>4789</span>        }
-<span data-nosnippet>4790</span>        <span class="kw">let </span>unit = (<span class="kw-2">&amp;</span>j &gt;&gt; <span class="number">1</span>).<a href="https://doc.rust-lang.org/nightly/std/primitive.u32.html">pow</a>((-T::from(n - <span class="number">1</span>)).into(), n - <span class="number">1</span>);
+<span data-nosnippet>4790</span>        <span class="kw">let </span>unit = (<span class="kw-2">&amp;</span>j &gt;&gt; <span class="number">1</span>).pow((-T::from(n - <span class="number">1</span>)).into(), n - <span class="number">1</span>);
 <span data-nosnippet>4791</span>        <span class="kw">let </span>scale = T::memorized_inv(<span class="kw-2">&amp;</span><span class="self">self</span>.factorial, n - <span class="number">1</span>);
 <span data-nosnippet>4792</span>        <span class="kw">let </span>weights: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n)
 <span data-nosnippet>4793</span>            .map(|i| T::from(i) * unit.coeff(n - <span class="number">1 </span>- i) * <span class="kw-2">&amp;</span>scale)
@@ -70238,7 +70238,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4011</span>            top.extend(lanes[j..].iter().step_by(width).cloned());
 <span data-nosnippet>4012</span>        }
 <span data-nosnippet>4013</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = lanes;
-<span data-nosnippet>4014</span>        <span class="self">Self</span>::ascend_interpolation(<span class="kw-2">&amp;</span>top, <span class="kw-2">&amp;</span>tree.top, <span class="kw-2">&amp;</span>tree.upper, <span class="number">1</span>, <span class="kw-2">&amp;mut </span>result);
+<span data-nosnippet>4014</span>        <span class="self">Self</span>::ascend_interpolation(<span class="kw-2">&amp;</span>top, <span class="kw-2">&amp;</span>tree.top, <span class="kw-2">&amp;</span>tree.<a href="https://doc.rust-lang.org/nightly/core/fmt/macros/derive.Debug.html">upper</a>, <span class="number">1</span>, <span class="kw-2">&amp;mut </span>result);
 <span data-nosnippet>4015</span>        <span class="comment">// Each padded leaf contributes a factor of x to the numerator.
 <span data-nosnippet>4016</span>        </span>result.drain(..size - n);
 <span data-nosnippet>4017</span>        <span class="self">Self</span>::from_vec(result)
@@ -70326,7 +70326,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4099</span>                <span class="comment">// Synthetic division by X - x also evaluates the quotient at x.
 <span data-nosnippet>4100</span>                </span><span class="kw">let </span><span class="kw-2">mut </span>derivative = MInt::one();
 <span data-nosnippet>4101</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">1</span>..n).rev() {
-<span data-nosnippet>4102</span>                    quotient[j - <span class="number">1</span>] = quotient[j] * x + product[<a href="../../algebra/ring_operations.rs.html#132">j</a>];
+<span data-nosnippet>4102</span>                    quotient[j - <span class="number">1</span>] = quotient[j] * x + product[j];
 <span data-nosnippet>4103</span>                    derivative = derivative * x + quotient[j - <span class="number">1</span>];
 <span data-nosnippet>4104</span>                }
 <span data-nosnippet>4105</span>                <span class="kw">let </span>weight = y / derivative;
@@ -70385,7 +70385,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4158</span>        <span class="kw">const </span>BASE: usize = <span class="number">4</span>;
 <span data-nosnippet>4159</span>        <span class="kw">let </span>(tree, product) = <span class="self">Self</span>::batched_product_tree::&lt;BASE, <span class="bool-val">false</span>&gt;(points, width);
 <span data-nosnippet>4160</span>        <span class="kw">let </span>derivative = <span class="self">Self</span>::from_vec(product[size - n..].to_vec()).diff();
-<span data-nosnippet>4161</span>        <span class="kw">let </span>denominators = derivative.evaluate_with_tree(points, <span class="kw-2">&amp;</span>tree, <a href="https://doc.rust-lang.org/nightly/core/array/fn.from_fn.html">product</a>);
+<span data-nosnippet>4161</span>        <span class="kw">let </span>denominators = derivative.evaluate_with_tree(points, <span class="kw-2">&amp;</span>tree, product);
 <span data-nosnippet>4162</span>        <span class="comment">// Independent prefix products shorten the dependency chain of batch inversion.
 <span data-nosnippet>4163</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>weights = Vec::with_capacity(n);
 <span data-nosnippet>4164</span>        <span class="kw">let </span><span class="kw-2">mut </span>totals = [MInt::one(); <span class="number">32</span>];
@@ -70454,7 +70454,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4227</span>        <span class="kw">while </span>!rest.is_empty() {
 <span data-nosnippet>4228</span>            <span class="kw">let </span>len = rest.len().min(modulus - offset);
 <span data-nosnippet>4229</span>            <span class="kw">if </span>offset &lt; n {
-<span data-nosnippet>4230</span>                <span class="kw">let </span>known = len.min(n - <a href="../../algebra/ring_operations.rs.html#269-277">offset</a>);
+<span data-nosnippet>4230</span>                <span class="kw">let </span>known = len.min(n - offset);
 <span data-nosnippet>4231</span>                rest[..known].copy_from_slice(<span class="kw-2">&amp;</span>values[offset..offset + known]);
 <span data-nosnippet>4232</span>            }
 <span data-nosnippet>4233</span>            rest = <span class="kw-2">&amp;mut </span>rest[len..];
@@ -70557,7 +70557,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4330</span>
 <span data-nosnippet>4331</span><span class="kw">impl</span>&lt;T, C&gt; Substitution&lt;C&gt;
 <span data-nosnippet>4332</span><span class="kw">where
-<span data-nosnippet>4333</span>    </span>T: FormalPowerSeriesCoefficient,
+<span data-nosnippet>4333</span>    </span><a href="../../algebra/ring_operations.rs.html#257">T</a>: FormalPowerSeriesCoefficient,
 <span data-nosnippet>4334</span>    C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
 <span data-nosnippet>4335</span>    C::F: Clone,
 <span data-nosnippet>4336</span>{
@@ -70632,7 +70632,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4405</span>            <span class="kw">return </span>FormalPowerSeries::from_vec(<span class="self">self</span>.apply(<span class="kw-2">&amp;</span>outer.data, deg));
 <span data-nosnippet>4406</span>        }
 <span data-nosnippet>4407</span>        <span class="comment">// At precision 2^k + 1, separate the constant to halve the transform length.
-<span data-nosnippet>4408</span>        </span><span class="kw">let </span>tail = <span class="self">self</span>.apply(outer.data.get(<span class="number">1</span>..).unwrap_or_default(), deg - <span class="number">1</span>);
+<span data-nosnippet>4408</span>        </span><span class="kw">let </span>tail = <span class="self">self</span>.apply(<a href="../../algebra/ring_operations.rs.html#337">outer</a>.data.get(<span class="number">1</span>..).unwrap_or_default(), deg - <span class="number">1</span>);
 <span data-nosnippet>4409</span>        <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::with_capacity(deg);
 <span data-nosnippet>4410</span>        out.push(outer.coeff(<span class="number">0</span>));
 <span data-nosnippet>4411</span>        <span class="kw">if </span>inner.length() &gt; <span class="number">1 </span>{
@@ -73919,7 +73919,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3558</span>        </span><span class="kw">for </span>(i, a) <span class="kw">in </span><span class="self">self</span>.iter().take(deg).enumerate().skip(<span class="number">1</span>) {
 <span data-nosnippet>3559</span>            <span class="kw">if </span>!a.is_zero() {
 <span data-nosnippet>3560</span>                <span class="kw">let </span>weight = T::from(i) * a;
-<span data-nosnippet>3561</span>                <span class="kw">for </span>(j, x) <span class="kw">in </span>f.data[i..].iter_mut().step_by(i).enumerate() {
+<span data-nosnippet>3561</span>                <span class="kw">for </span>(j, x) <span class="kw">in </span>f.data[<a href="../../algebra/operations.rs.html#3068">i</a>..].iter_mut().step_by(i).enumerate() {
 <span data-nosnippet>3562</span>                    <span class="kw">if </span>MULTI || j.is_multiple_of(<span class="number">2</span>) {
 <span data-nosnippet>3563</span>                        <span class="kw-2">*</span>x += <span class="kw-2">&amp;</span>weight;
 <span data-nosnippet>3564</span>                    } <span class="kw">else </span>{
@@ -77520,7 +77520,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>3961</span>        <span class="kw">let </span>(q, r) = <span class="self">Self</span>::from_vec(data.to_vec()).div_rem(product);
 <span data-nosnippet>3962</span>        <span class="kw">let </span>(left, right) = data.split_at_mut(mid);
 <span data-nosnippet>3963</span>        left.clone_from_slice(<span class="kw-2">&amp;</span>r.resized(mid).data);
-<span data-nosnippet>3964</span>        right.clone_from_slice(<span class="kw-2">&amp;</span>q.resized(n - mid).data);
+<span data-nosnippet>3964</span>        right.clone_from_slice(<span class="kw-2">&amp;</span><a href="../../algebra/operations.rs.html#3068">q</a>.resized(n - mid).data);
 <span data-nosnippet>3965</span>        <span class="self">Self</span>::newton_coefficients(left, <span class="kw-2">&amp;</span>points[..mid]);
 <span data-nosnippet>3966</span>        <span class="self">Self</span>::newton_coefficients(right, <span class="kw-2">&amp;</span>points[mid..]);
 <span data-nosnippet>3967</span>    }
@@ -77599,14 +77599,14 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4040</span>                    <span class="kw">break</span>;
 <span data-nosnippet>4041</span>                }
 <span data-nosnippet>4042</span>                index /= <span class="number">2</span>;
-<span data-nosnippet>4043</span>                <span class="kw">let </span>start = data.len() - <span class="number">2 </span>* degree;
+<span data-nosnippet>4043</span>                <span class="kw">let </span>start = data.len() - <span class="number">2 </span>* <a href="../../algebra/ring_operations.rs.html#9">degree</a>;
 <span data-nosnippet>4044</span>                <span class="kw">let </span>(left, right) = data[start..].split_at_mut(degree);
 <span data-nosnippet>4045</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>(products) =
 <span data-nosnippet>4046</span>                    tree[layer.clone()].get(index * <span class="number">2 </span>* degree..(index + <span class="number">1</span>) * <span class="number">2 </span>* degree)
 <span data-nosnippet>4047</span>                {
 <span data-nosnippet>4048</span>                    C::multiply_interleaved(left, <span class="kw-2">&amp;</span>products[degree..], width);
 <span data-nosnippet>4049</span>                    C::multiply_interleaved(right, <span class="kw-2">&amp;</span>products[..degree], width);
-<span data-nosnippet>4050</span>                    <span class="kw">for </span>(x, y) <span class="kw">in </span>left.iter_mut().zip(<span class="kw-2">&amp;*</span>right) {
+<span data-nosnippet>4050</span>                    <span class="kw">for </span>(x, y) <span class="kw">in </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">left</a>.iter_mut().zip(<span class="kw-2">&amp;*</span>right) {
 <span data-nosnippet>4051</span>                        <span class="kw-2">*</span>x += y;
 <span data-nosnippet>4052</span>                    }
 <span data-nosnippet>4053</span>                    <span class="kw">if </span>degree &lt; size {
@@ -77781,7 +77781,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4222</span>        <span class="kw">for </span>(y, s) <span class="kw">in </span>scale.iter_mut().zip(sums) {
 <span data-nosnippet>4223</span>            <span class="kw-2">*</span>y <span class="kw-2">*</span>= s;
 <span data-nosnippet>4224</span>        }
-<span data-nosnippet>4225</span>        <span class="kw">let </span><span class="kw-2">mut </span>offset = usize::from(c);
+<span data-nosnippet>4225</span>        <span class="kw">let </span><span class="kw-2">mut </span>offset = <a href="../../algebra/ring_operations.rs.html#247-253">usize</a>::from(c);
 <span data-nosnippet>4226</span>        <span class="kw">let </span><span class="kw-2">mut </span>rest = <span class="kw-2">&amp;mut </span>scale[..];
 <span data-nosnippet>4227</span>        <span class="kw">while </span>!rest.is_empty() {
 <span data-nosnippet>4228</span>            <span class="kw">let </span>len = rest.len().min(modulus - offset);
@@ -77796,7 +77796,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4237</span>    }
 <span data-nosnippet>4238</span>
 <span data-nosnippet>4239</span>    <span class="macro">crate::avx_helper!</span>(@versions <span class="kw">_</span>, geometric_avx2;
-<span data-nosnippet>4240</span>        (a: MInt&lt;M&gt;, r: MInt&lt;M&gt;, values: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>4240</span>        (a: MInt&lt;M&gt;, r: MInt&lt;<a href="../../algebra/ring_operations.rs.html#262">M</a>&gt;, values: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>4241</span>            <span class="self">Self</span>::geometric_inner(a, r, values)
 <span data-nosnippet>4242</span>        }
 <span data-nosnippet>4243</span>    );
@@ -77814,7 +77814,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4255</span>        <span class="comment">// r^(ij) = L D L^t, L[i,j] = F[i]/(F[j] F[i-j]),
 <span data-nosnippet>4256</span>        // F[i] = product_{k=1}^i (r^k - 1), D[i] = F[i] r^binom(i,2).
 <span data-nosnippet>4257</span>        </span><span class="kw">let </span>inv_r = r.inv();
-<span data-nosnippet>4258</span>        <span class="kw">let </span>[<span class="kw-2">mut </span>fact, <span class="kw-2">mut </span>inv] = progression_products::&lt;M, <span class="bool-val">true</span>&gt;(n - <span class="number">1</span>, r);
+<span data-nosnippet>4258</span>        <span class="kw">let </span>[<span class="kw-2">mut </span>fact, <span class="kw-2">mut </span>inv] = progression_products::&lt;M, <span class="bool-val">true</span>&gt;(n - <span class="number">1</span>, <a href="../../algebra/ring_operations.rs.html#280">r</a>);
 <span data-nosnippet>4259</span>        <span class="kw">let </span><span class="kw-2">mut </span>kernel = <span class="macro">vec!</span>[MInt::zero(); n];
 <span data-nosnippet>4260</span>        apply_chirp(<span class="kw-2">&amp;mut </span>values, <span class="kw-2">&amp;mut </span>inv, <span class="kw-2">&amp;mut </span>kernel, -MInt::one(), r);
 <span data-nosnippet>4261</span>        <span class="kw">let </span>len = <span class="number">2 </span>* n - <span class="number">1</span>;
@@ -77855,7 +77855,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4296</span>    merge: <span class="kw">impl </span>Fn(A, A) -&gt; A,
 <span data-nosnippet>4297</span>) -&gt; <span class="prelude-ty">Option</span>&lt;A&gt; {
 <span data-nosnippet>4298</span>    <span class="kw">let </span><span class="kw-2">mut </span>bins = Vec::new();
-<span data-nosnippet>4299</span>    <span class="kw">for </span><span class="kw-2">mut </span>item <span class="kw">in </span>items {
+<span data-nosnippet>4299</span>    <span class="kw">for </span><span class="kw-2">mut </span>item <span class="kw">in </span><a href="../../algebra/ring_operations.rs.html#319">items</a> {
 <span data-nosnippet>4300</span>        <span class="kw">loop </span>{
 <span data-nosnippet>4301</span>            <span class="comment">// Pair equal transform sizes, keeping constants separate.
 <span data-nosnippet>4302</span>            </span><span class="kw">let </span>degree = length(<span class="kw-2">&amp;</span>item).saturating_sub(<span class="number">1</span>);
@@ -77867,7 +77867,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4308</span>            <span class="kw">if </span>index &gt;= bins.len() {
 <span data-nosnippet>4309</span>                bins.resize_with(index + <span class="number">1</span>, || <span class="prelude-val">None</span>);
 <span data-nosnippet>4310</span>            }
-<span data-nosnippet>4311</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(other) = bins[index].take() {
+<span data-nosnippet>4311</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(other) = bins[<a href="../../algebra/ring_operations.rs.html#337">index</a>].take() {
 <span data-nosnippet>4312</span>                item = merge(other, item);
 <span data-nosnippet>4313</span>            } <span class="kw">else </span>{
 <span data-nosnippet>4314</span>                bins[index] = <span class="prelude-val">Some</span>(item);
@@ -77919,7 +77919,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4360</span>                <span class="kw-2">*</span>x <span class="kw-2">*</span>= <span class="kw-2">&amp;</span>scale;
 <span data-nosnippet>4361</span>            }
 <span data-nosnippet>4362</span>        }
-<span data-nosnippet>4363</span>        <a href="../../algebra/ring_operations.rs.html#486">v</a>
+<span data-nosnippet>4363</span>        v
 <span data-nosnippet>4364</span>    }
 <span data-nosnippet>4365</span>
 <span data-nosnippet>4366</span>    <span class="comment">// Differentiate the norm in direction x B(x). Its final negative derivative
@@ -91992,7 +91992,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4011</span>            top.extend(lanes[j..].iter().step_by(width).cloned());
 <span data-nosnippet>4012</span>        }
 <span data-nosnippet>4013</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = lanes;
-<span data-nosnippet>4014</span>        <span class="self">Self</span>::ascend_interpolation(<span class="kw-2">&amp;</span>top, <span class="kw-2">&amp;</span>tree.top, <span class="kw-2">&amp;</span>tree.upper, <span class="number">1</span>, <span class="kw-2">&amp;mut </span>result);
+<span data-nosnippet>4014</span>        <span class="self">Self</span>::ascend_interpolation(<span class="kw-2">&amp;</span>top, <span class="kw-2">&amp;</span>tree.top, <span class="kw-2">&amp;</span>tree.<a href="https://doc.rust-lang.org/nightly/core/fmt/macros/derive.Debug.html">upper</a>, <span class="number">1</span>, <span class="kw-2">&amp;mut </span>result);
 <span data-nosnippet>4015</span>        <span class="comment">// Each padded leaf contributes a factor of x to the numerator.
 <span data-nosnippet>4016</span>        </span>result.drain(..size - n);
 <span data-nosnippet>4017</span>        <span class="self">Self</span>::from_vec(result)
@@ -92080,7 +92080,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4099</span>                <span class="comment">// Synthetic division by X - x also evaluates the quotient at x.
 <span data-nosnippet>4100</span>                </span><span class="kw">let </span><span class="kw-2">mut </span>derivative = MInt::one();
 <span data-nosnippet>4101</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">1</span>..n).rev() {
-<span data-nosnippet>4102</span>                    quotient[j - <span class="number">1</span>] = quotient[j] * x + product[<a href="../../algebra/ring_operations.rs.html#132">j</a>];
+<span data-nosnippet>4102</span>                    quotient[j - <span class="number">1</span>] = quotient[j] * x + product[j];
 <span data-nosnippet>4103</span>                    derivative = derivative * x + quotient[j - <span class="number">1</span>];
 <span data-nosnippet>4104</span>                }
 <span data-nosnippet>4105</span>                <span class="kw">let </span>weight = y / derivative;
@@ -92139,7 +92139,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4158</span>        <span class="kw">const </span>BASE: usize = <span class="number">4</span>;
 <span data-nosnippet>4159</span>        <span class="kw">let </span>(tree, product) = <span class="self">Self</span>::batched_product_tree::&lt;BASE, <span class="bool-val">false</span>&gt;(points, width);
 <span data-nosnippet>4160</span>        <span class="kw">let </span>derivative = <span class="self">Self</span>::from_vec(product[size - n..].to_vec()).diff();
-<span data-nosnippet>4161</span>        <span class="kw">let </span>denominators = derivative.evaluate_with_tree(points, <span class="kw-2">&amp;</span>tree, <a href="https://doc.rust-lang.org/nightly/core/array/fn.from_fn.html">product</a>);
+<span data-nosnippet>4161</span>        <span class="kw">let </span>denominators = derivative.evaluate_with_tree(points, <span class="kw-2">&amp;</span>tree, product);
 <span data-nosnippet>4162</span>        <span class="comment">// Independent prefix products shorten the dependency chain of batch inversion.
 <span data-nosnippet>4163</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>weights = Vec::with_capacity(n);
 <span data-nosnippet>4164</span>        <span class="kw">let </span><span class="kw-2">mut </span>totals = [MInt::one(); <span class="number">32</span>];
@@ -92208,7 +92208,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4227</span>        <span class="kw">while </span>!rest.is_empty() {
 <span data-nosnippet>4228</span>            <span class="kw">let </span>len = rest.len().min(modulus - offset);
 <span data-nosnippet>4229</span>            <span class="kw">if </span>offset &lt; n {
-<span data-nosnippet>4230</span>                <span class="kw">let </span>known = len.min(n - <a href="../../algebra/ring_operations.rs.html#269-277">offset</a>);
+<span data-nosnippet>4230</span>                <span class="kw">let </span>known = len.min(n - offset);
 <span data-nosnippet>4231</span>                rest[..known].copy_from_slice(<span class="kw-2">&amp;</span>values[offset..offset + known]);
 <span data-nosnippet>4232</span>            }
 <span data-nosnippet>4233</span>            rest = <span class="kw-2">&amp;mut </span>rest[len..];
@@ -92311,7 +92311,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4330</span>
 <span data-nosnippet>4331</span><span class="kw">impl</span>&lt;T, C&gt; Substitution&lt;C&gt;
 <span data-nosnippet>4332</span><span class="kw">where
-<span data-nosnippet>4333</span>    </span>T: FormalPowerSeriesCoefficient,
+<span data-nosnippet>4333</span>    </span><a href="../../algebra/ring_operations.rs.html#257">T</a>: FormalPowerSeriesCoefficient,
 <span data-nosnippet>4334</span>    C: NttReuse&lt;T = Vec&lt;T&gt;&gt;,
 <span data-nosnippet>4335</span>    C::F: Clone,
 <span data-nosnippet>4336</span>{
@@ -92386,7 +92386,7 @@ e.g. with floating-point or saturating arithmetic.</p>
 <span data-nosnippet>4405</span>            <span class="kw">return </span>FormalPowerSeries::from_vec(<span class="self">self</span>.apply(<span class="kw-2">&amp;</span>outer.data, deg));
 <span data-nosnippet>4406</span>        }
 <span data-nosnippet>4407</span>        <span class="comment">// At precision 2^k + 1, separate the constant to halve the transform length.
-<span data-nosnippet>4408</span>        </span><span class="kw">let </span>tail = <span class="self">self</span>.apply(outer.data.get(<span class="number">1</span>..).unwrap_or_default(), deg - <span class="number">1</span>);
+<span data-nosnippet>4408</span>        </span><span class="kw">let </span>tail = <span class="self">self</span>.apply(<a href="../../algebra/ring_operations.rs.html#337">outer</a>.data.get(<span class="number">1</span>..).unwrap_or_default(), deg - <span class="number">1</span>);
 <span data-nosnippet>4409</span>        <span class="kw">let </span><span class="kw-2">mut </span>out = Vec::with_capacity(deg);
 <span data-nosnippet>4410</span>        out.push(outer.coeff(<span class="number">0</span>));
 <span data-nosnippet>4411</span>        <span class="kw">if </span>inner.length() &gt; <span class="number">1 </span>{

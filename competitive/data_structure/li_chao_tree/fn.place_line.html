@@ -86,7 +86,7 @@
     candidate_right: L::<a class="associatedtype" href="trait.LiChaoLine.html#associatedtype.Output" title="type competitive::data_structure::li_chao_tree::LiChaoLine::Output">Output</a>,
 ) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;(<a class="enum" href="enum.Branch.html" title="enum competitive::data_structure::li_chao_tree::Branch">Branch</a>, L::<a class="associatedtype" href="trait.LiChaoLine.html#associatedtype.Output" title="type competitive::data_structure::li_chao_tree::LiChaoLine::Output">Output</a>, L::<a class="associatedtype" href="trait.LiChaoLine.html#associatedtype.Output" title="type competitive::data_structure::li_chao_tree::LiChaoLine::Output">Output</a>)&gt;<div class="where">where
     X: <a class="trait" href="https://doc.rust-lang.org/nightly/core/marker/trait.Copy.html" title="trait core::marker::Copy">Copy</a>,
-    L: <a class="trait" href="trait.LiChaoLine.html" title="trait competitive::data_structure::li_chao_tree::LiChaoLine">LiChaoLine</a>&lt;X&gt;,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[19,27],&#34;../../../src/competitive/data_structure/li_chao_tree.rs.html#185-193&#34;,&#34;lines 185-193&#34;],[[327,327],&#34;../../../src/competitive/data_structure/li_chao_tree.rs.html#493&#34;,&#34;line 493&#34;],[[477,485],&#34;../../../src/competitive/data_structure/li_chao_tree.rs.html#643-651&#34;,&#34;lines 643-651&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/li_chao_tree.rs (<a href="../../../src/competitive/data_structure/li_chao_tree.rs.html#185-193">lines 185-193</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>166</span>    <span class="kw">fn </span>add_segment_at(
+    L: <a class="trait" href="trait.LiChaoLine.html" title="trait competitive::data_structure::li_chao_tree::LiChaoLine">LiChaoLine</a>&lt;X&gt;,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[19,27],&#34;../../../src/competitive/data_structure/li_chao_tree.rs.html#185-193&#34;,&#34;lines 185-193&#34;],[[339,339],&#34;../../../src/competitive/data_structure/li_chao_tree.rs.html#505&#34;,&#34;line 505&#34;],[[489,497],&#34;../../../src/competitive/data_structure/li_chao_tree.rs.html#655-663&#34;,&#34;lines 655-663&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/li_chao_tree.rs (<a href="../../../src/competitive/data_structure/li_chao_tree.rs.html#185-193">lines 185-193</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>166</span>    <span class="kw">fn </span>add_segment_at(
 <span data-nosnippet>167</span>        <span class="kw-2">&amp;mut </span><span class="self">self</span>,
 <span data-nosnippet>168</span>        <span class="kw-2">mut </span>index: u32,
 <span data-nosnippet>169</span>        <span class="kw-2">mut </span>segment: LiChaoSegment&lt;X, L&gt;,
@@ -324,265 +324,277 @@
 <span data-nosnippet>401</span>        <span class="kw">let </span><span class="kw-2">mut </span>tree = IndexedLiChaoTree::new(<span class="kw-2">&amp;</span>coordinates);
 <span data-nosnippet>402</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = Vec::with_capacity(<span class="self">self</span>.queries);
 <span data-nosnippet>403</span>        <span class="kw">let </span><span class="kw-2">mut </span>lines = <span class="self">self</span>.lines.into_iter();
-<span data-nosnippet>404</span>        <span class="kw">for </span>pair <span class="kw">in </span>positions {
-<span data-nosnippet>405</span>            <span class="kw">match </span>pair {
-<span data-nosnippet>406</span>                [u32::MAX, <span class="kw">_</span>] =&gt; tree.add_line(lines.next().unwrap()),
-<span data-nosnippet>407</span>                [i, u32::MAX] =&gt; result.push(tree.query_min(i <span class="kw">as </span>usize)),
-<span data-nosnippet>408</span>                [l, r] =&gt; tree.add_segment(l <span class="kw">as </span>usize..r <span class="kw">as </span>usize, lines.next().unwrap()),
-<span data-nosnippet>409</span>            }
-<span data-nosnippet>410</span>        }
-<span data-nosnippet>411</span>        result
-<span data-nosnippet>412</span>    }
-<span data-nosnippet>413</span>}
-<span data-nosnippet>414</span>
-<span data-nosnippet>415</span><span class="doccomment">/// Range minima and vertical shifts on a dense integer domain. Its length must fit in X.
-<span data-nosnippet>416</span>/// Values, accumulated shifts and lines minus accumulated shifts must fit in Y, where
-<span data-nosnippet>417</span>/// `Y::maximum()` is infinity.
-<span data-nosnippet>418</span></span><span class="attr">#[derive(Debug, Clone)]
-<span data-nosnippet>419</span></span><span class="kw">pub struct </span>RangeLiChaoTree&lt;X, Y&gt; {
-<span data-nosnippet>420</span>    range: Range&lt;X&gt;,
-<span data-nosnippet>421</span>    nodes: Vec&lt;RangeNode&lt;X, Y&gt;&gt;,
-<span data-nosnippet>422</span>}
-<span data-nosnippet>423</span>
-<span data-nosnippet>424</span><span class="kw">impl</span>&lt;X, Y&gt; RangeLiChaoTree&lt;X, Y&gt;
-<span data-nosnippet>425</span><span class="kw">where
-<span data-nosnippet>426</span>    </span>X: IntBase + Into&lt;Y&gt;,
-<span data-nosnippet>427</span>    Y: IntBase,
-<span data-nosnippet>428</span>{
-<span data-nosnippet>429</span>    <span class="kw">pub fn </span>new(range: Range&lt;X&gt;) -&gt; <span class="self">Self
-<span data-nosnippet>430</span>    </span><span class="kw">where
-<span data-nosnippet>431</span>        </span>X: TryInto&lt;usize&gt;,
-<span data-nosnippet>432</span>    {
-<span data-nosnippet>433</span>        <span class="macro">assert!</span>(range.start &lt; range.end);
-<span data-nosnippet>434</span>        <span class="kw">let </span>len: usize = (range.end - range.start)
-<span data-nosnippet>435</span>            .try_into()
-<span data-nosnippet>436</span>            .ok()
-<span data-nosnippet>437</span>            .expect(<span class="string">"invalid length"</span>);
-<span data-nosnippet>438</span>        <span class="self">Self </span>{
-<span data-nosnippet>439</span>            range,
-<span data-nosnippet>440</span>            nodes: <span class="macro">vec!</span>[
-<span data-nosnippet>441</span>                RangeNode {
-<span data-nosnippet>442</span>                    line: LiChaoLine::infinity(),
-<span data-nosnippet>443</span>                    min: Y::maximum(),
-<span data-nosnippet>444</span>                    add: Y::zero()
-<span data-nosnippet>445</span>                };
-<span data-nosnippet>446</span>                <span class="number">2 </span>* len.next_power_of_two()
-<span data-nosnippet>447</span>            ],
-<span data-nosnippet>448</span>        }
-<span data-nosnippet>449</span>    }
-<span data-nosnippet>450</span>
-<span data-nosnippet>451</span>    <span class="kw">pub fn </span>add_line(<span class="kw-2">&amp;mut </span><span class="self">self</span>, line: (X, Y)) {
-<span data-nosnippet>452</span>        <span class="self">self</span>.insert(<span class="number">1</span>, <span class="self">self</span>.range.start, <span class="self">self</span>.range.end, line);
-<span data-nosnippet>453</span>    }
-<span data-nosnippet>454</span>
-<span data-nosnippet>455</span>    <span class="kw">pub fn </span>add_segment(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: Range&lt;X&gt;, line: (X, Y)) {
-<span data-nosnippet>456</span>        <span class="macro">assert!</span>(<span class="self">self</span>.range.start &lt;= range.start &amp;&amp; range.end &lt;= <span class="self">self</span>.range.end);
-<span data-nosnippet>457</span>        <span class="kw">if </span>!range.is_empty() {
-<span data-nosnippet>458</span>            <span class="self">self</span>.insert_range(<span class="number">1</span>, <span class="self">self</span>.range.start, <span class="self">self</span>.range.end, range, line);
-<span data-nosnippet>459</span>        }
-<span data-nosnippet>460</span>    }
-<span data-nosnippet>461</span>
-<span data-nosnippet>462</span>    <span class="doccomment">/// Shifts the values already present in the range, leaving empty points empty.
-<span data-nosnippet>463</span>    </span><span class="kw">pub fn </span>add_constant(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: Range&lt;X&gt;, value: Y) {
-<span data-nosnippet>464</span>        <span class="macro">assert!</span>(<span class="self">self</span>.range.start &lt;= range.start &amp;&amp; range.end &lt;= <span class="self">self</span>.range.end);
-<span data-nosnippet>465</span>        <span class="kw">if </span>!range.is_empty() {
-<span data-nosnippet>466</span>            <span class="self">self</span>.shift(<span class="number">1</span>, <span class="self">self</span>.range.start, <span class="self">self</span>.range.end, <span class="kw-2">&amp;</span>range, value);
-<span data-nosnippet>467</span>        }
-<span data-nosnippet>468</span>    }
-<span data-nosnippet>469</span>
-<span data-nosnippet>470</span>    <span class="kw">pub fn </span>query_min(<span class="kw-2">&amp;</span><span class="self">self</span>, range: Range&lt;X&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;Y&gt; {
-<span data-nosnippet>471</span>        <span class="macro">assert!</span>(<span class="self">self</span>.range.start &lt;= range.start &amp;&amp; range.end &lt;= <span class="self">self</span>.range.end);
-<span data-nosnippet>472</span>        <span class="kw">if </span>range.is_empty() {
-<span data-nosnippet>473</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>474</span>        }
-<span data-nosnippet>475</span>        <span class="kw">let </span><span class="kw-2">mut </span>best = Y::maximum();
-<span data-nosnippet>476</span>        <span class="kw">let </span>Range { start, end } = <span class="self">self</span>.range;
-<span data-nosnippet>477</span>        <span class="self">self</span>.query(<span class="number">1</span>, start, end, range, Y::zero(), <span class="kw-2">&amp;mut </span>best);
-<span data-nosnippet>478</span>        (best != Y::maximum()).then_some(best)
-<span data-nosnippet>479</span>    }
-<span data-nosnippet>480</span>
-<span data-nosnippet>481</span>    <span class="kw">fn </span>midpoint(l: X, r: X) -&gt; X {
-<span data-nosnippet>482</span>        l + (r - l) / (X::one() + X::one())
-<span data-nosnippet>483</span>    }
-<span data-nosnippet>484</span>
-<span data-nosnippet>485</span>    <span class="kw">fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>k: usize, <span class="kw-2">mut </span>l: X, <span class="kw-2">mut </span>r: X, <span class="kw-2">mut </span>line: (X, Y)) {
-<span data-nosnippet>486</span>        <span class="kw">loop </span>{
-<span data-nosnippet>487</span>            <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nodes[k];
-<span data-nosnippet>488</span>            <span class="kw">let </span>last = r - X::one();
-<span data-nosnippet>489</span>            <span class="kw">let </span>left = line.evaluate(l);
-<span data-nosnippet>490</span>            <span class="kw">let </span>right = line.evaluate(last);
-<span data-nosnippet>491</span>            node.min = node.min.min(left.min(right));
-<span data-nosnippet>492</span>            <span class="kw">let </span>m = <span class="self">Self</span>::midpoint(l, r);
-<span data-nosnippet>493</span>            <span class="kw">match </span><span class="highlight">place_line</span>(<span class="kw-2">&amp;mut </span>node.line, <span class="kw-2">&amp;mut </span>line, l, m, last, left, right) {
-<span data-nosnippet>494</span>                <span class="prelude-val">None </span>=&gt; <span class="kw">return</span>,
-<span data-nosnippet>495</span>                <span class="prelude-val">Some</span>((Branch::Left, ..)) =&gt; {
-<span data-nosnippet>496</span>                    k <span class="kw-2">*</span>= <span class="number">2</span>;
-<span data-nosnippet>497</span>                    r = m;
-<span data-nosnippet>498</span>                }
-<span data-nosnippet>499</span>                <span class="prelude-val">Some</span>((Branch::Right, ..)) =&gt; {
-<span data-nosnippet>500</span>                    k = k * <span class="number">2 </span>+ <span class="number">1</span>;
-<span data-nosnippet>501</span>                    l = m;
-<span data-nosnippet>502</span>                }
-<span data-nosnippet>503</span>            }
-<span data-nosnippet>504</span>            line.<span class="number">1 </span>-= node.add;
-<span data-nosnippet>505</span>        }
-<span data-nosnippet>506</span>    }
-<span data-nosnippet>507</span>
-<span data-nosnippet>508</span>    <span class="kw">fn </span>insert_range(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, l: X, r: X, range: Range&lt;X&gt;, <span class="kw-2">mut </span>line: (X, Y)) {
-<span data-nosnippet>509</span>        <span class="kw">if </span>range.start == l &amp;&amp; range.end == r {
-<span data-nosnippet>510</span>            <span class="self">self</span>.insert(k, l, r, line);
-<span data-nosnippet>511</span>            <span class="kw">return</span>;
-<span data-nosnippet>512</span>        }
-<span data-nosnippet>513</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nodes[k];
-<span data-nosnippet>514</span>        <span class="kw">let </span>left = line.evaluate(range.start);
-<span data-nosnippet>515</span>        <span class="kw">let </span>right = line.evaluate(range.end - X::one());
-<span data-nosnippet>516</span>        <span class="kw">if </span>node.line.evaluate(range.start) &lt;= left
-<span data-nosnippet>517</span>            &amp;&amp; node.line.evaluate(range.end - X::one()) &lt;= right
-<span data-nosnippet>518</span>        {
-<span data-nosnippet>519</span>            <span class="kw">return</span>;
-<span data-nosnippet>520</span>        }
-<span data-nosnippet>521</span>        node.min = node.min.min(left.min(right));
-<span data-nosnippet>522</span>        line.<span class="number">1 </span>-= node.add;
-<span data-nosnippet>523</span>        <span class="kw">let </span>m = <span class="self">Self</span>::midpoint(l, r);
-<span data-nosnippet>524</span>        <span class="kw">if </span>range.start &lt; m {
-<span data-nosnippet>525</span>            <span class="self">self</span>.insert_range(<span class="number">2 </span>* k, l, m, range.start..m.min(range.end), line);
-<span data-nosnippet>526</span>        }
-<span data-nosnippet>527</span>        <span class="kw">if </span>m &lt; range.end {
-<span data-nosnippet>528</span>            <span class="self">self</span>.insert_range(<span class="number">2 </span>* k + <span class="number">1</span>, m, r, m.max(range.start)..range.end, line);
-<span data-nosnippet>529</span>        }
-<span data-nosnippet>530</span>    }
-<span data-nosnippet>531</span>
-<span data-nosnippet>532</span>    <span class="kw">fn </span>shift(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, l: X, r: X, range: <span class="kw-2">&amp;</span>Range&lt;X&gt;, value: Y) {
-<span data-nosnippet>533</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nodes[k];
-<span data-nosnippet>534</span>        <span class="kw">if </span>node.min == Y::maximum() {
-<span data-nosnippet>535</span>            <span class="kw">return</span>;
-<span data-nosnippet>536</span>        }
-<span data-nosnippet>537</span>        <span class="kw">if </span>range.start &lt;= l &amp;&amp; r &lt;= range.end {
-<span data-nosnippet>538</span>            node.add += value;
-<span data-nosnippet>539</span>            node.min += value;
-<span data-nosnippet>540</span>            <span class="kw">if </span>node.line.<span class="number">1 </span>!= Y::maximum() {
-<span data-nosnippet>541</span>                node.line.<span class="number">1 </span>+= value;
-<span data-nosnippet>542</span>            }
-<span data-nosnippet>543</span>            <span class="kw">return</span>;
-<span data-nosnippet>544</span>        }
-<span data-nosnippet>545</span>        <span class="kw">let </span>m = <span class="self">Self</span>::midpoint(l, r);
-<span data-nosnippet>546</span>        <span class="kw">let </span>delta = node.add;
-<span data-nosnippet>547</span>        <span class="comment">// A partial shift breaks the line at the boundary, so move it into both children first.
-<span data-nosnippet>548</span>        </span><span class="kw">if </span>node.line.<span class="number">1 </span>!= Y::maximum() {
-<span data-nosnippet>549</span>            <span class="kw">let </span><span class="kw-2">mut </span>line = node.line;
-<span data-nosnippet>550</span>            node.line = LiChaoLine::infinity();
-<span data-nosnippet>551</span>            line.<span class="number">1 </span>-= delta;
-<span data-nosnippet>552</span>            <span class="self">self</span>.insert(k * <span class="number">2</span>, l, m, line);
-<span data-nosnippet>553</span>            <span class="self">self</span>.insert(k * <span class="number">2 </span>+ <span class="number">1</span>, m, r, line);
-<span data-nosnippet>554</span>        }
-<span data-nosnippet>555</span>        <span class="kw">if </span>range.start &lt; m {
-<span data-nosnippet>556</span>            <span class="self">self</span>.shift(k * <span class="number">2</span>, l, m, range, value);
-<span data-nosnippet>557</span>        }
-<span data-nosnippet>558</span>        <span class="kw">if </span>m &lt; range.end {
-<span data-nosnippet>559</span>            <span class="self">self</span>.shift(k * <span class="number">2 </span>+ <span class="number">1</span>, m, r, range, value);
-<span data-nosnippet>560</span>        }
-<span data-nosnippet>561</span>        <span class="self">self</span>.nodes[k].min = <span class="self">self</span>.nodes[k * <span class="number">2</span>].min.min(<span class="self">self</span>.nodes[k * <span class="number">2 </span>+ <span class="number">1</span>].min) + delta;
-<span data-nosnippet>562</span>    }
-<span data-nosnippet>563</span>
-<span data-nosnippet>564</span>    <span class="kw">fn </span>query(<span class="kw-2">&amp;</span><span class="self">self</span>, k: usize, l: X, r: X, range: Range&lt;X&gt;, delta: Y, best: <span class="kw-2">&amp;mut </span>Y) {
-<span data-nosnippet>565</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[k];
-<span data-nosnippet>566</span>        <span class="kw">if </span>node.min == Y::maximum() || node.min + delta &gt;= <span class="kw-2">*</span>best {
-<span data-nosnippet>567</span>            <span class="kw">return</span>;
-<span data-nosnippet>568</span>        }
-<span data-nosnippet>569</span>        <span class="kw">if </span>range.start == l &amp;&amp; range.end == r {
-<span data-nosnippet>570</span>            <span class="kw-2">*</span>best = node.min + delta;
-<span data-nosnippet>571</span>            <span class="kw">return</span>;
+<span data-nosnippet>404</span>        <span class="kw">let </span><span class="kw-2">mut </span>positions = positions.into_iter();
+<span data-nosnippet>405</span>        <span class="kw">while let </span><span class="prelude-val">Some</span>(pair) = positions.next() {
+<span data-nosnippet>406</span>            <span class="kw">match </span>pair {
+<span data-nosnippet>407</span>                [u32::MAX, <span class="kw">_</span>] =&gt; tree.add_line(lines.next().unwrap()),
+<span data-nosnippet>408</span>                [i, u32::MAX] =&gt; result.push(tree.query_min(i <span class="kw">as </span>usize)),
+<span data-nosnippet>409</span>                [l, r] =&gt; tree.add_segment(l <span class="kw">as </span>usize..r <span class="kw">as </span>usize, lines.next().unwrap()),
+<span data-nosnippet>410</span>            }
+<span data-nosnippet>411</span>            <span class="comment">// Once all lines are in, a dense tail can share a single sweep.
+<span data-nosnippet>412</span>            </span><span class="kw">if </span>lines.len() == <span class="number">0 </span>&amp;&amp; positions.len() &gt;= tree.size.div_ceil(<span class="number">2</span>) {
+<span data-nosnippet>413</span>                tree.finish();
+<span data-nosnippet>414</span>                <span class="kw">for </span>[i, <span class="kw">_</span>] <span class="kw">in </span>positions {
+<span data-nosnippet>415</span>                    <span class="kw">let </span>index = i <span class="kw">as </span>usize;
+<span data-nosnippet>416</span>                    <span class="kw">let </span>infinity = L::infinity().evaluate(coordinates[index]);
+<span data-nosnippet>417</span>                    <span class="kw">let </span>value = tree.values[index];
+<span data-nosnippet>418</span>                    result.push((value &lt; infinity).then_some(value));
+<span data-nosnippet>419</span>                }
+<span data-nosnippet>420</span>                <span class="kw">break</span>;
+<span data-nosnippet>421</span>            }
+<span data-nosnippet>422</span>        }
+<span data-nosnippet>423</span>        result
+<span data-nosnippet>424</span>    }
+<span data-nosnippet>425</span>}
+<span data-nosnippet>426</span>
+<span data-nosnippet>427</span><span class="doccomment">/// Range minima and vertical shifts on a dense integer domain. Its length must fit in X.
+<span data-nosnippet>428</span>/// Values, accumulated shifts and lines minus accumulated shifts must fit in Y, where
+<span data-nosnippet>429</span>/// `Y::maximum()` is infinity.
+<span data-nosnippet>430</span></span><span class="attr">#[derive(Debug, Clone)]
+<span data-nosnippet>431</span></span><span class="kw">pub struct </span>RangeLiChaoTree&lt;X, Y&gt; {
+<span data-nosnippet>432</span>    range: Range&lt;X&gt;,
+<span data-nosnippet>433</span>    nodes: Vec&lt;RangeNode&lt;X, Y&gt;&gt;,
+<span data-nosnippet>434</span>}
+<span data-nosnippet>435</span>
+<span data-nosnippet>436</span><span class="kw">impl</span>&lt;X, Y&gt; RangeLiChaoTree&lt;X, Y&gt;
+<span data-nosnippet>437</span><span class="kw">where
+<span data-nosnippet>438</span>    </span>X: IntBase + Into&lt;Y&gt;,
+<span data-nosnippet>439</span>    Y: IntBase,
+<span data-nosnippet>440</span>{
+<span data-nosnippet>441</span>    <span class="kw">pub fn </span>new(range: Range&lt;X&gt;) -&gt; <span class="self">Self
+<span data-nosnippet>442</span>    </span><span class="kw">where
+<span data-nosnippet>443</span>        </span>X: TryInto&lt;usize&gt;,
+<span data-nosnippet>444</span>    {
+<span data-nosnippet>445</span>        <span class="macro">assert!</span>(range.start &lt; range.end);
+<span data-nosnippet>446</span>        <span class="kw">let </span>len: usize = (range.end - range.start)
+<span data-nosnippet>447</span>            .try_into()
+<span data-nosnippet>448</span>            .ok()
+<span data-nosnippet>449</span>            .expect(<span class="string">"invalid length"</span>);
+<span data-nosnippet>450</span>        <span class="self">Self </span>{
+<span data-nosnippet>451</span>            range,
+<span data-nosnippet>452</span>            nodes: <span class="macro">vec!</span>[
+<span data-nosnippet>453</span>                RangeNode {
+<span data-nosnippet>454</span>                    line: LiChaoLine::infinity(),
+<span data-nosnippet>455</span>                    min: Y::maximum(),
+<span data-nosnippet>456</span>                    add: Y::zero()
+<span data-nosnippet>457</span>                };
+<span data-nosnippet>458</span>                <span class="number">2 </span>* len.next_power_of_two()
+<span data-nosnippet>459</span>            ],
+<span data-nosnippet>460</span>        }
+<span data-nosnippet>461</span>    }
+<span data-nosnippet>462</span>
+<span data-nosnippet>463</span>    <span class="kw">pub fn </span>add_line(<span class="kw-2">&amp;mut </span><span class="self">self</span>, line: (X, Y)) {
+<span data-nosnippet>464</span>        <span class="self">self</span>.insert(<span class="number">1</span>, <span class="self">self</span>.range.start, <span class="self">self</span>.range.end, line);
+<span data-nosnippet>465</span>    }
+<span data-nosnippet>466</span>
+<span data-nosnippet>467</span>    <span class="kw">pub fn </span>add_segment(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: Range&lt;X&gt;, line: (X, Y)) {
+<span data-nosnippet>468</span>        <span class="macro">assert!</span>(<span class="self">self</span>.range.start &lt;= range.start &amp;&amp; range.end &lt;= <span class="self">self</span>.range.end);
+<span data-nosnippet>469</span>        <span class="kw">if </span>!range.is_empty() {
+<span data-nosnippet>470</span>            <span class="self">self</span>.insert_range(<span class="number">1</span>, <span class="self">self</span>.range.start, <span class="self">self</span>.range.end, range, line);
+<span data-nosnippet>471</span>        }
+<span data-nosnippet>472</span>    }
+<span data-nosnippet>473</span>
+<span data-nosnippet>474</span>    <span class="doccomment">/// Shifts the values already present in the range, leaving empty points empty.
+<span data-nosnippet>475</span>    </span><span class="kw">pub fn </span>add_constant(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: Range&lt;X&gt;, value: Y) {
+<span data-nosnippet>476</span>        <span class="macro">assert!</span>(<span class="self">self</span>.range.start &lt;= range.start &amp;&amp; range.end &lt;= <span class="self">self</span>.range.end);
+<span data-nosnippet>477</span>        <span class="kw">if </span>!range.is_empty() {
+<span data-nosnippet>478</span>            <span class="self">self</span>.shift(<span class="number">1</span>, <span class="self">self</span>.range.start, <span class="self">self</span>.range.end, <span class="kw-2">&amp;</span>range, value);
+<span data-nosnippet>479</span>        }
+<span data-nosnippet>480</span>    }
+<span data-nosnippet>481</span>
+<span data-nosnippet>482</span>    <span class="kw">pub fn </span>query_min(<span class="kw-2">&amp;</span><span class="self">self</span>, range: Range&lt;X&gt;) -&gt; <span class="prelude-ty">Option</span>&lt;Y&gt; {
+<span data-nosnippet>483</span>        <span class="macro">assert!</span>(<span class="self">self</span>.range.start &lt;= range.start &amp;&amp; range.end &lt;= <span class="self">self</span>.range.end);
+<span data-nosnippet>484</span>        <span class="kw">if </span>range.is_empty() {
+<span data-nosnippet>485</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>486</span>        }
+<span data-nosnippet>487</span>        <span class="kw">let </span><span class="kw-2">mut </span>best = Y::maximum();
+<span data-nosnippet>488</span>        <span class="kw">let </span>Range { start, end } = <span class="self">self</span>.range;
+<span data-nosnippet>489</span>        <span class="self">self</span>.query(<span class="number">1</span>, start, end, range, Y::zero(), <span class="kw-2">&amp;mut </span>best);
+<span data-nosnippet>490</span>        (best != Y::maximum()).then_some(best)
+<span data-nosnippet>491</span>    }
+<span data-nosnippet>492</span>
+<span data-nosnippet>493</span>    <span class="kw">fn </span>midpoint(l: X, r: X) -&gt; X {
+<span data-nosnippet>494</span>        l + (r - l) / (X::one() + X::one())
+<span data-nosnippet>495</span>    }
+<span data-nosnippet>496</span>
+<span data-nosnippet>497</span>    <span class="kw">fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>k: usize, <span class="kw-2">mut </span>l: X, <span class="kw-2">mut </span>r: X, <span class="kw-2">mut </span>line: (X, Y)) {
+<span data-nosnippet>498</span>        <span class="kw">loop </span>{
+<span data-nosnippet>499</span>            <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nodes[k];
+<span data-nosnippet>500</span>            <span class="kw">let </span>last = r - X::one();
+<span data-nosnippet>501</span>            <span class="kw">let </span>left = line.evaluate(l);
+<span data-nosnippet>502</span>            <span class="kw">let </span>right = line.evaluate(last);
+<span data-nosnippet>503</span>            node.min = node.min.min(left.min(right));
+<span data-nosnippet>504</span>            <span class="kw">let </span>m = <span class="self">Self</span>::midpoint(l, r);
+<span data-nosnippet>505</span>            <span class="kw">match </span><span class="highlight">place_line</span>(<span class="kw-2">&amp;mut </span>node.line, <span class="kw-2">&amp;mut </span>line, l, m, last, left, right) {
+<span data-nosnippet>506</span>                <span class="prelude-val">None </span>=&gt; <span class="kw">return</span>,
+<span data-nosnippet>507</span>                <span class="prelude-val">Some</span>((Branch::Left, ..)) =&gt; {
+<span data-nosnippet>508</span>                    k <span class="kw-2">*</span>= <span class="number">2</span>;
+<span data-nosnippet>509</span>                    r = m;
+<span data-nosnippet>510</span>                }
+<span data-nosnippet>511</span>                <span class="prelude-val">Some</span>((Branch::Right, ..)) =&gt; {
+<span data-nosnippet>512</span>                    k = k * <span class="number">2 </span>+ <span class="number">1</span>;
+<span data-nosnippet>513</span>                    l = m;
+<span data-nosnippet>514</span>                }
+<span data-nosnippet>515</span>            }
+<span data-nosnippet>516</span>            line.<span class="number">1 </span>-= node.add;
+<span data-nosnippet>517</span>        }
+<span data-nosnippet>518</span>    }
+<span data-nosnippet>519</span>
+<span data-nosnippet>520</span>    <span class="kw">fn </span>insert_range(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, l: X, r: X, range: Range&lt;X&gt;, <span class="kw-2">mut </span>line: (X, Y)) {
+<span data-nosnippet>521</span>        <span class="kw">if </span>range.start == l &amp;&amp; range.end == r {
+<span data-nosnippet>522</span>            <span class="self">self</span>.insert(k, l, r, line);
+<span data-nosnippet>523</span>            <span class="kw">return</span>;
+<span data-nosnippet>524</span>        }
+<span data-nosnippet>525</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nodes[k];
+<span data-nosnippet>526</span>        <span class="kw">let </span>left = line.evaluate(range.start);
+<span data-nosnippet>527</span>        <span class="kw">let </span>right = line.evaluate(range.end - X::one());
+<span data-nosnippet>528</span>        <span class="kw">if </span>node.line.evaluate(range.start) &lt;= left
+<span data-nosnippet>529</span>            &amp;&amp; node.line.evaluate(range.end - X::one()) &lt;= right
+<span data-nosnippet>530</span>        {
+<span data-nosnippet>531</span>            <span class="kw">return</span>;
+<span data-nosnippet>532</span>        }
+<span data-nosnippet>533</span>        node.min = node.min.min(left.min(right));
+<span data-nosnippet>534</span>        line.<span class="number">1 </span>-= node.add;
+<span data-nosnippet>535</span>        <span class="kw">let </span>m = <span class="self">Self</span>::midpoint(l, r);
+<span data-nosnippet>536</span>        <span class="kw">if </span>range.start &lt; m {
+<span data-nosnippet>537</span>            <span class="self">self</span>.<a href="../algebra/magma.rs.html#253">insert_range</a>(<span class="number">2 </span>* k, l, m, range.start..m.min(range.end), line);
+<span data-nosnippet>538</span>        }
+<span data-nosnippet>539</span>        <span class="kw">if </span>m &lt; range.end {
+<span data-nosnippet>540</span>            <span class="self">self</span>.insert_range(<span class="number">2 </span>* k + <span class="number">1</span>, m, r, m.max(range.start)..range.end, line);
+<span data-nosnippet>541</span>        }
+<span data-nosnippet>542</span>    }
+<span data-nosnippet>543</span>
+<span data-nosnippet>544</span>    <span class="kw">fn </span>shift(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, l: X, r: X, range: <span class="kw-2">&amp;</span>Range&lt;X&gt;, value: Y) {
+<span data-nosnippet>545</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nodes[k];
+<span data-nosnippet>546</span>        <span class="kw">if </span>node.min == Y::maximum() {
+<span data-nosnippet>547</span>            <span class="kw">return</span>;
+<span data-nosnippet>548</span>        }
+<span data-nosnippet>549</span>        <span class="kw">if </span>range.start &lt;= l &amp;&amp; r &lt;= range.end {
+<span data-nosnippet>550</span>            node.add += value;
+<span data-nosnippet>551</span>            node.min += value;
+<span data-nosnippet>552</span>            <span class="kw">if </span>node.line.<span class="number">1 </span>!= Y::maximum() {
+<span data-nosnippet>553</span>                node.line.<span class="number">1 </span>+= value;
+<span data-nosnippet>554</span>            }
+<span data-nosnippet>555</span>            <span class="kw">return</span>;
+<span data-nosnippet>556</span>        }
+<span data-nosnippet>557</span>        <span class="kw">let </span>m = <span class="self">Self</span>::midpoint(l, r);
+<span data-nosnippet>558</span>        <span class="kw">let </span>delta = node.add;
+<span data-nosnippet>559</span>        <span class="comment">// A partial shift breaks the line at the boundary, so move it into both children first.
+<span data-nosnippet>560</span>        </span><span class="kw">if </span>node.line.<span class="number">1 </span>!= Y::maximum() {
+<span data-nosnippet>561</span>            <span class="kw">let </span><span class="kw-2">mut </span>line = node.line;
+<span data-nosnippet>562</span>            node.line = LiChaoLine::infinity();
+<span data-nosnippet>563</span>            line.<span class="number">1 </span>-= delta;
+<span data-nosnippet>564</span>            <span class="self">self</span>.insert(k * <span class="number">2</span>, l, m, line);
+<span data-nosnippet>565</span>            <span class="self">self</span>.insert(k * <span class="number">2 </span>+ <span class="number">1</span>, m, r, line);
+<span data-nosnippet>566</span>        }
+<span data-nosnippet>567</span>        <span class="kw">if </span>range.start &lt; m {
+<span data-nosnippet>568</span>            <span class="self">self</span>.shift(k * <span class="number">2</span>, l, m, range, value);
+<span data-nosnippet>569</span>        }
+<span data-nosnippet>570</span>        <span class="kw">if </span>m &lt; range.end {
+<span data-nosnippet>571</span>            <span class="self">self</span>.shift(k * <span class="number">2 </span>+ <span class="number">1</span>, m, r, range, value);
 <span data-nosnippet>572</span>        }
-<span data-nosnippet>573</span>        <span class="kw">if </span>node.line.<span class="number">1 </span>!= Y::maximum() {
-<span data-nosnippet>574</span>            <span class="kw">let </span>x = <span class="kw">if </span>node.line.<span class="number">0 </span>&lt; X::zero() {
-<span data-nosnippet>575</span>                range.end - X::one()
-<span data-nosnippet>576</span>            } <span class="kw">else </span>{
-<span data-nosnippet>577</span>                range.start
-<span data-nosnippet>578</span>            };
-<span data-nosnippet>579</span>            <span class="kw-2">*</span>best = (<span class="kw-2">*</span>best).min(node.line.evaluate(x) + delta);
+<span data-nosnippet>573</span>        <span class="self">self</span>.nodes[k].min = <span class="self">self</span>.nodes[k * <span class="number">2</span>].min.min(<span class="self">self</span>.nodes[k * <span class="number">2 </span>+ <span class="number">1</span>].min) + delta;
+<span data-nosnippet>574</span>    }
+<span data-nosnippet>575</span>
+<span data-nosnippet>576</span>    <span class="kw">fn </span>query(<span class="kw-2">&amp;</span><span class="self">self</span>, k: usize, l: X, r: X, range: Range&lt;X&gt;, delta: Y, best: <span class="kw-2">&amp;mut </span>Y) {
+<span data-nosnippet>577</span>        <span class="kw">let </span>node = <span class="kw-2">&amp;</span><span class="self">self</span>.nodes[k];
+<span data-nosnippet>578</span>        <span class="kw">if </span>node.min == Y::maximum() || node.min + delta &gt;= <span class="kw-2">*</span>best {
+<span data-nosnippet>579</span>            <span class="kw">return</span>;
 <span data-nosnippet>580</span>        }
-<span data-nosnippet>581</span>        <span class="kw">let </span>m = <span class="self">Self</span>::midpoint(l, r);
-<span data-nosnippet>582</span>        <span class="kw">let </span>delta = delta + node.add;
-<span data-nosnippet>583</span>        <span class="kw">if </span>range.start &lt; m {
-<span data-nosnippet>584</span>            <span class="self">self</span>.query(k * <span class="number">2</span>, l, m, range.start..m.min(range.end), delta, best);
-<span data-nosnippet>585</span>        }
-<span data-nosnippet>586</span>        <span class="kw">if </span>m &lt; range.end {
-<span data-nosnippet>587</span>            <span class="self">self</span>.query(k * <span class="number">2 </span>+ <span class="number">1</span>, m, r, m.max(range.start)..range.end, delta, best);
-<span data-nosnippet>588</span>        }
-<span data-nosnippet>589</span>    }
-<span data-nosnippet>590</span>}
-<span data-nosnippet>591</span>
-<span data-nosnippet>592</span><span class="attr">#[derive(Debug, Clone, Copy)]
-<span data-nosnippet>593</span></span><span class="kw">struct </span>RangeNode&lt;X, Y&gt; {
-<span data-nosnippet>594</span>    line: (X, Y),
-<span data-nosnippet>595</span>    min: Y,
-<span data-nosnippet>596</span>    add: Y,
-<span data-nosnippet>597</span>}
-<span data-nosnippet>598</span>
-<span data-nosnippet>599</span><span class="kw">const </span>LEAF_SIZE: usize = <span class="number">16</span>;
-<span data-nosnippet>600</span>
-<span data-nosnippet>601</span><span class="kw">struct </span>IndexedLiChaoTree&lt;<span class="lifetime">'a</span>, X, L&gt;
-<span data-nosnippet>602</span><span class="kw">where
-<span data-nosnippet>603</span>    </span>L: LiChaoLine&lt;X&gt;,
-<span data-nosnippet>604</span>{
-<span data-nosnippet>605</span>    size: usize,
-<span data-nosnippet>606</span>    coordinates: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[X],
-<span data-nosnippet>607</span>    lines: Vec&lt;L&gt;,
-<span data-nosnippet>608</span>    values: Vec&lt;L::Output&gt;,
+<span data-nosnippet>581</span>        <span class="kw">if </span>range.start == l &amp;&amp; range.end == r {
+<span data-nosnippet>582</span>            <span class="kw-2">*</span>best = node.min + delta;
+<span data-nosnippet>583</span>            <span class="kw">return</span>;
+<span data-nosnippet>584</span>        }
+<span data-nosnippet>585</span>        <span class="kw">if </span>node.line.<span class="number">1 </span>!= Y::maximum() {
+<span data-nosnippet>586</span>            <span class="kw">let </span>x = <span class="kw">if </span>node.line.<span class="number">0 </span>&lt; X::zero() {
+<span data-nosnippet>587</span>                range.end - X::one()
+<span data-nosnippet>588</span>            } <span class="kw">else </span>{
+<span data-nosnippet>589</span>                range.start
+<span data-nosnippet>590</span>            };
+<span data-nosnippet>591</span>            <span class="kw-2">*</span>best = (<span class="kw-2">*</span>best).min(node.line.evaluate(x) + delta);
+<span data-nosnippet>592</span>        }
+<span data-nosnippet>593</span>        <span class="kw">let </span>m = <span class="self">Self</span>::midpoint(l, r);
+<span data-nosnippet>594</span>        <span class="kw">let </span>delta = delta + node.add;
+<span data-nosnippet>595</span>        <span class="kw">if </span>range.start &lt; m {
+<span data-nosnippet>596</span>            <span class="self">self</span>.query(k * <span class="number">2</span>, l, m, range.start..m.min(range.end), delta, best);
+<span data-nosnippet>597</span>        }
+<span data-nosnippet>598</span>        <span class="kw">if </span>m &lt; range.end {
+<span data-nosnippet>599</span>            <span class="self">self</span>.query(k * <span class="number">2 </span>+ <span class="number">1</span>, m, r, m.max(range.start)..range.end, delta, best);
+<span data-nosnippet>600</span>        }
+<span data-nosnippet>601</span>    }
+<span data-nosnippet>602</span>}
+<span data-nosnippet>603</span>
+<span data-nosnippet>604</span><span class="attr">#[derive(Debug, Clone, Copy)]
+<span data-nosnippet>605</span></span><span class="kw">struct </span>RangeNode&lt;X, Y&gt; {
+<span data-nosnippet>606</span>    line: (X, Y),
+<span data-nosnippet>607</span>    min: Y,
+<span data-nosnippet>608</span>    add: Y,
 <span data-nosnippet>609</span>}
 <span data-nosnippet>610</span>
-<span data-nosnippet>611</span><span class="kw">impl</span>&lt;X, L&gt; IndexedLiChaoTree&lt;<span class="lifetime">'_</span>, X, L&gt;
-<span data-nosnippet>612</span><span class="kw">where
-<span data-nosnippet>613</span>    </span>X: Copy,
-<span data-nosnippet>614</span>    L: LiChaoLine&lt;X&gt;,
-<span data-nosnippet>615</span>{
-<span data-nosnippet>616</span>    <span class="kw">fn </span>new(coordinates: <span class="kw-2">&amp;</span>[X]) -&gt; IndexedLiChaoTree&lt;<span class="lifetime">'_</span>, X, L&gt; {
-<span data-nosnippet>617</span>        <span class="kw">let </span>size = coordinates.len() - <span class="number">1</span>;
-<span data-nosnippet>618</span>        IndexedLiChaoTree {
-<span data-nosnippet>619</span>            size,
-<span data-nosnippet>620</span>            coordinates,
-<span data-nosnippet>621</span>            lines: <span class="macro">vec!</span>[L::infinity(); size / LEAF_SIZE],
-<span data-nosnippet>622</span>            values: <span class="macro">vec!</span>[L::Output::maximum(); size],
-<span data-nosnippet>623</span>        }
-<span data-nosnippet>624</span>    }
-<span data-nosnippet>625</span>
-<span data-nosnippet>626</span>    <span class="kw">fn </span>add_line(<span class="kw-2">&amp;mut </span><span class="self">self</span>, line: L) {
-<span data-nosnippet>627</span>        <span class="self">self</span>.add_line_at(<span class="number">1</span>, <span class="self">self</span>.size.trailing_zeros() <span class="kw">as </span>usize, line);
-<span data-nosnippet>628</span>    }
-<span data-nosnippet>629</span>
-<span data-nosnippet>630</span>    <span class="kw">fn </span>add_line_at(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>index: usize, height: usize, <span class="kw-2">mut </span>line: L) {
-<span data-nosnippet>631</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = (index &lt;&lt; height) - <span class="self">self</span>.size;
-<span data-nosnippet>632</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = left + (<span class="number">1 </span>&lt;&lt; height);
-<span data-nosnippet>633</span>        <span class="kw">let </span><span class="kw-2">mut </span>values = (
-<span data-nosnippet>634</span>            line.evaluate(<span class="self">self</span>.coordinates[left]),
-<span data-nosnippet>635</span>            line.evaluate(<span class="self">self</span>.coordinates[right]),
-<span data-nosnippet>636</span>        );
-<span data-nosnippet>637</span>        <span class="kw">loop </span>{
-<span data-nosnippet>638</span>            <span class="kw">if </span>right - left &lt;= LEAF_SIZE {
-<span data-nosnippet>639</span>                <span class="self">self</span>.update_values(left..right, line);
-<span data-nosnippet>640</span>                <span class="kw">return</span>;
-<span data-nosnippet>641</span>            }
-<span data-nosnippet>642</span>            <span class="kw">let </span>middle = (left + right) / <span class="number">2</span>;
-<span data-nosnippet>643</span>            <span class="kw">match </span><span class="highlight">place_line</span>(
-<span data-nosnippet>644</span>                <span class="kw-2">&amp;mut </span><span class="self">self</span>.lines[index],
-<span data-nosnippet>645</span>                <span class="kw-2">&amp;mut </span>line,
-<span data-nosnippet>646</span>                <span class="self">self</span>.coordinates[left],
-<span data-nosnippet>647</span>                <span class="self">self</span>.coordinates[middle],
-<span data-nosnippet>648</span>                <span class="self">self</span>.coordinates[right],
-<span data-nosnippet>649</span>                values.<span class="number">0</span>,
-<span data-nosnippet>650</span>                values.<span class="number">1</span>,
-<span data-nosnippet>651</span>            ) {
-<span data-nosnippet>652</span>                <span class="prelude-val">None </span>=&gt; <span class="kw">return</span>,
-<span data-nosnippet>653</span>                <span class="prelude-val">Some</span>((Branch::Left, left_value, right_value)) =&gt; {
-<span data-nosnippet>654</span>                    index <span class="kw-2">*</span>= <span class="number">2</span>;
-<span data-nosnippet>655</span>                    right = middle;
-<span data-nosnippet>656</span>                    values = (left_value, right_value);
-<span data-nosnippet>657</span>                }
-<span data-nosnippet>658</span>                <span class="prelude-val">Some</span>((Branch::Right, left_value, right_value)) =&gt; {
-<span data-nosnippet>659</span>                    index = <span class="number">2 </span>* index + <span class="number">1</span>;
-<span data-nosnippet>660</span>                    left = middle;
-<span data-nosnippet>661</span>                    values = (left_value, right_value);
-<span data-nosnippet>662</span>                }
-<span data-nosnippet>663</span>            }
-<span data-nosnippet>664</span>        }
-<span data-nosnippet>665</span>    }</code></pre></div></div></div></section></div></main></body></html>
+<span data-nosnippet>611</span><span class="kw">const </span>LEAF_SIZE: usize = <span class="number">16</span>;
+<span data-nosnippet>612</span>
+<span data-nosnippet>613</span><span class="kw">struct </span>IndexedLiChaoTree&lt;<span class="lifetime">'a</span>, X, L&gt;
+<span data-nosnippet>614</span><span class="kw">where
+<span data-nosnippet>615</span>    </span>L: LiChaoLine&lt;X&gt;,
+<span data-nosnippet>616</span>{
+<span data-nosnippet>617</span>    size: usize,
+<span data-nosnippet>618</span>    coordinates: <span class="kw-2">&amp;</span><span class="lifetime">'a </span>[X],
+<span data-nosnippet>619</span>    lines: Vec&lt;L&gt;,
+<span data-nosnippet>620</span>    values: Vec&lt;L::Output&gt;,
+<span data-nosnippet>621</span>}
+<span data-nosnippet>622</span>
+<span data-nosnippet>623</span><span class="kw">impl</span>&lt;X, L&gt; IndexedLiChaoTree&lt;<span class="lifetime">'_</span>, X, L&gt;
+<span data-nosnippet>624</span><span class="kw">where
+<span data-nosnippet>625</span>    </span>X: Copy,
+<span data-nosnippet>626</span>    L: LiChaoLine&lt;X&gt;,
+<span data-nosnippet>627</span>{
+<span data-nosnippet>628</span>    <span class="kw">fn </span>new(coordinates: <span class="kw-2">&amp;</span>[X]) -&gt; IndexedLiChaoTree&lt;<span class="lifetime">'_</span>, X, L&gt; {
+<span data-nosnippet>629</span>        <span class="kw">let </span>size = coordinates.len() - <span class="number">1</span>;
+<span data-nosnippet>630</span>        IndexedLiChaoTree {
+<span data-nosnippet>631</span>            size,
+<span data-nosnippet>632</span>            coordinates,
+<span data-nosnippet>633</span>            lines: <span class="macro">vec!</span>[L::infinity(); size / LEAF_SIZE],
+<span data-nosnippet>634</span>            values: <span class="macro">vec!</span>[L::Output::maximum(); size],
+<span data-nosnippet>635</span>        }
+<span data-nosnippet>636</span>    }
+<span data-nosnippet>637</span>
+<span data-nosnippet>638</span>    <span class="kw">fn </span>add_line(<span class="kw-2">&amp;mut </span><span class="self">self</span>, line: L) {
+<span data-nosnippet>639</span>        <span class="self">self</span>.add_line_at(<span class="number">1</span>, <span class="self">self</span>.size.trailing_zeros() <span class="kw">as </span>usize, line);
+<span data-nosnippet>640</span>    }
+<span data-nosnippet>641</span>
+<span data-nosnippet>642</span>    <span class="kw">fn </span>add_line_at(<span class="kw-2">&amp;mut </span><span class="self">self</span>, <span class="kw-2">mut </span>index: usize, height: usize, <span class="kw-2">mut </span>line: L) {
+<span data-nosnippet>643</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = (index &lt;&lt; height) - <span class="self">self</span>.size;
+<span data-nosnippet>644</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = left + (<span class="number">1 </span>&lt;&lt; height);
+<span data-nosnippet>645</span>        <span class="kw">let </span><span class="kw-2">mut </span>values = (
+<span data-nosnippet>646</span>            line.evaluate(<span class="self">self</span>.coordinates[left]),
+<span data-nosnippet>647</span>            line.evaluate(<span class="self">self</span>.coordinates[right]),
+<span data-nosnippet>648</span>        );
+<span data-nosnippet>649</span>        <span class="kw">loop </span>{
+<span data-nosnippet>650</span>            <span class="kw">if </span>right - left &lt;= LEAF_SIZE {
+<span data-nosnippet>651</span>                <span class="self">self</span>.update_values(left..right, line);
+<span data-nosnippet>652</span>                <span class="kw">return</span>;
+<span data-nosnippet>653</span>            }
+<span data-nosnippet>654</span>            <span class="kw">let </span>middle = (left + right) / <span class="number">2</span>;
+<span data-nosnippet>655</span>            <span class="kw">match </span><span class="highlight">place_line</span>(
+<span data-nosnippet>656</span>                <span class="kw-2">&amp;mut </span><span class="self">self</span>.lines[index],
+<span data-nosnippet>657</span>                <span class="kw-2">&amp;mut </span>line,
+<span data-nosnippet>658</span>                <span class="self">self</span>.coordinates[left],
+<span data-nosnippet>659</span>                <span class="self">self</span>.coordinates[middle],
+<span data-nosnippet>660</span>                <span class="self">self</span>.coordinates[right],
+<span data-nosnippet>661</span>                values.<span class="number">0</span>,
+<span data-nosnippet>662</span>                values.<span class="number">1</span>,
+<span data-nosnippet>663</span>            ) {
+<span data-nosnippet>664</span>                <span class="prelude-val">None </span>=&gt; <span class="kw">return</span>,
+<span data-nosnippet>665</span>                <span class="prelude-val">Some</span>((Branch::Left, left_value, right_value)) =&gt; {
+<span data-nosnippet>666</span>                    index <span class="kw-2">*</span>= <span class="number">2</span>;
+<span data-nosnippet>667</span>                    right = middle;
+<span data-nosnippet>668</span>                    values = (left_value, right_value);
+<span data-nosnippet>669</span>                }
+<span data-nosnippet>670</span>                <span class="prelude-val">Some</span>((Branch::Right, left_value, right_value)) =&gt; {
+<span data-nosnippet>671</span>                    index = <span class="number">2 </span>* index + <span class="number">1</span>;
+<span data-nosnippet>672</span>                    left = middle;
+<span data-nosnippet>673</span>                    values = (left_value, right_value);
+<span data-nosnippet>674</span>                }
+<span data-nosnippet>675</span>            }
+<span data-nosnippet>676</span>        }
+<span data-nosnippet>677</span>    }</code></pre></div></div></div></section></div></main></body></html>

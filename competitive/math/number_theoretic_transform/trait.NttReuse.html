@@ -5200,7 +5200,7 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>3961</span>        <span class="kw">let </span>(q, r) = <span class="self">Self</span>::from_vec(data.to_vec()).div_rem(product);
 <span data-nosnippet>3962</span>        <span class="kw">let </span>(left, right) = data.split_at_mut(mid);
 <span data-nosnippet>3963</span>        left.clone_from_slice(<span class="kw-2">&amp;</span>r.resized(mid).data);
-<span data-nosnippet>3964</span>        right.clone_from_slice(<span class="kw-2">&amp;</span>q.resized(n - mid).data);
+<span data-nosnippet>3964</span>        right.clone_from_slice(<span class="kw-2">&amp;</span><a href="../../algebra/operations.rs.html#3068">q</a>.resized(n - mid).data);
 <span data-nosnippet>3965</span>        <span class="self">Self</span>::newton_coefficients(left, <span class="kw-2">&amp;</span>points[..mid]);
 <span data-nosnippet>3966</span>        <span class="self">Self</span>::newton_coefficients(right, <span class="kw-2">&amp;</span>points[mid..]);
 <span data-nosnippet>3967</span>    }
@@ -5279,14 +5279,14 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>4040</span>                    <span class="kw">break</span>;
 <span data-nosnippet>4041</span>                }
 <span data-nosnippet>4042</span>                index /= <span class="number">2</span>;
-<span data-nosnippet>4043</span>                <span class="kw">let </span>start = data.len() - <span class="number">2 </span>* degree;
+<span data-nosnippet>4043</span>                <span class="kw">let </span>start = data.len() - <span class="number">2 </span>* <a href="../../algebra/ring_operations.rs.html#9">degree</a>;
 <span data-nosnippet>4044</span>                <span class="kw">let </span>(left, right) = data[start..].split_at_mut(degree);
 <span data-nosnippet>4045</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>(products) =
 <span data-nosnippet>4046</span>                    tree[layer.clone()].get(index * <span class="number">2 </span>* degree..(index + <span class="number">1</span>) * <span class="number">2 </span>* degree)
 <span data-nosnippet>4047</span>                {
 <span data-nosnippet>4048</span>                    C::multiply_interleaved(left, <span class="kw-2">&amp;</span>products[degree..], width);
 <span data-nosnippet>4049</span>                    C::multiply_interleaved(right, <span class="kw-2">&amp;</span>products[..degree], width);
-<span data-nosnippet>4050</span>                    <span class="kw">for </span>(x, y) <span class="kw">in </span>left.iter_mut().zip(<span class="kw-2">&amp;*</span>right) {
+<span data-nosnippet>4050</span>                    <span class="kw">for </span>(x, y) <span class="kw">in </span><a href="https://doc.rust-lang.org/nightly/std/primitive.u128.html">left</a>.iter_mut().zip(<span class="kw-2">&amp;*</span>right) {
 <span data-nosnippet>4051</span>                        <span class="kw-2">*</span>x += y;
 <span data-nosnippet>4052</span>                    }
 <span data-nosnippet>4053</span>                    <span class="kw">if </span>degree &lt; size {
@@ -5461,7 +5461,7 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>4222</span>        <span class="kw">for </span>(y, s) <span class="kw">in </span>scale.iter_mut().zip(sums) {
 <span data-nosnippet>4223</span>            <span class="kw-2">*</span>y <span class="kw-2">*</span>= s;
 <span data-nosnippet>4224</span>        }
-<span data-nosnippet>4225</span>        <span class="kw">let </span><span class="kw-2">mut </span>offset = usize::from(c);
+<span data-nosnippet>4225</span>        <span class="kw">let </span><span class="kw-2">mut </span>offset = <a href="../../algebra/ring_operations.rs.html#247-253">usize</a>::from(c);
 <span data-nosnippet>4226</span>        <span class="kw">let </span><span class="kw-2">mut </span>rest = <span class="kw-2">&amp;mut </span>scale[..];
 <span data-nosnippet>4227</span>        <span class="kw">while </span>!rest.is_empty() {
 <span data-nosnippet>4228</span>            <span class="kw">let </span>len = rest.len().min(modulus - offset);
@@ -5476,7 +5476,7 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>4237</span>    }
 <span data-nosnippet>4238</span>
 <span data-nosnippet>4239</span>    <span class="macro">crate::avx_helper!</span>(@versions <span class="kw">_</span>, geometric_avx2;
-<span data-nosnippet>4240</span>        (a: MInt&lt;M&gt;, r: MInt&lt;M&gt;, values: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>4240</span>        (a: MInt&lt;M&gt;, r: MInt&lt;<a href="../../algebra/ring_operations.rs.html#262">M</a>&gt;, values: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>4241</span>            <span class="self">Self</span>::geometric_inner(a, r, values)
 <span data-nosnippet>4242</span>        }
 <span data-nosnippet>4243</span>    );
@@ -5494,7 +5494,7 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>4255</span>        <span class="comment">// r^(ij) = L D L^t, L[i,j] = F[i]/(F[j] F[i-j]),
 <span data-nosnippet>4256</span>        // F[i] = product_{k=1}^i (r^k - 1), D[i] = F[i] r^binom(i,2).
 <span data-nosnippet>4257</span>        </span><span class="kw">let </span>inv_r = r.inv();
-<span data-nosnippet>4258</span>        <span class="kw">let </span>[<span class="kw-2">mut </span>fact, <span class="kw-2">mut </span>inv] = progression_products::&lt;M, <span class="bool-val">true</span>&gt;(n - <span class="number">1</span>, r);
+<span data-nosnippet>4258</span>        <span class="kw">let </span>[<span class="kw-2">mut </span>fact, <span class="kw-2">mut </span>inv] = progression_products::&lt;M, <span class="bool-val">true</span>&gt;(n - <span class="number">1</span>, <a href="../../algebra/ring_operations.rs.html#280">r</a>);
 <span data-nosnippet>4259</span>        <span class="kw">let </span><span class="kw-2">mut </span>kernel = <span class="macro">vec!</span>[MInt::zero(); n];
 <span data-nosnippet>4260</span>        apply_chirp(<span class="kw-2">&amp;mut </span>values, <span class="kw-2">&amp;mut </span>inv, <span class="kw-2">&amp;mut </span>kernel, -MInt::one(), r);
 <span data-nosnippet>4261</span>        <span class="kw">let </span>len = <span class="number">2 </span>* n - <span class="number">1</span>;
@@ -5535,7 +5535,7 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>4296</span>    merge: <span class="kw">impl </span>Fn(A, A) -&gt; A,
 <span data-nosnippet>4297</span>) -&gt; <span class="prelude-ty">Option</span>&lt;A&gt; {
 <span data-nosnippet>4298</span>    <span class="kw">let </span><span class="kw-2">mut </span>bins = Vec::new();
-<span data-nosnippet>4299</span>    <span class="kw">for </span><span class="kw-2">mut </span>item <span class="kw">in </span>items {
+<span data-nosnippet>4299</span>    <span class="kw">for </span><span class="kw-2">mut </span>item <span class="kw">in </span><a href="../../algebra/ring_operations.rs.html#319">items</a> {
 <span data-nosnippet>4300</span>        <span class="kw">loop </span>{
 <span data-nosnippet>4301</span>            <span class="comment">// Pair equal transform sizes, keeping constants separate.
 <span data-nosnippet>4302</span>            </span><span class="kw">let </span>degree = length(<span class="kw-2">&amp;</span>item).saturating_sub(<span class="number">1</span>);
@@ -5547,7 +5547,7 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>4308</span>            <span class="kw">if </span>index &gt;= bins.len() {
 <span data-nosnippet>4309</span>                bins.resize_with(index + <span class="number">1</span>, || <span class="prelude-val">None</span>);
 <span data-nosnippet>4310</span>            }
-<span data-nosnippet>4311</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(other) = bins[index].take() {
+<span data-nosnippet>4311</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(other) = bins[<a href="../../algebra/ring_operations.rs.html#337">index</a>].take() {
 <span data-nosnippet>4312</span>                item = merge(other, item);
 <span data-nosnippet>4313</span>            } <span class="kw">else </span>{
 <span data-nosnippet>4314</span>                bins[index] = <span class="prelude-val">Some</span>(item);
@@ -5599,7 +5599,7 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>4360</span>                <span class="kw-2">*</span>x <span class="kw-2">*</span>= <span class="kw-2">&amp;</span>scale;
 <span data-nosnippet>4361</span>            }
 <span data-nosnippet>4362</span>        }
-<span data-nosnippet>4363</span>        <a href="../../algebra/ring_operations.rs.html#486">v</a>
+<span data-nosnippet>4363</span>        v
 <span data-nosnippet>4364</span>    }
 <span data-nosnippet>4365</span>
 <span data-nosnippet>4366</span>    <span class="comment">// Differentiate the norm in direction x B(x). Its final negative derivative
@@ -9242,7 +9242,7 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>3984</span>        <span class="kw">for </span>(((out, product), xs), ws) <span class="kw">in </span>polynomials
 <span data-nosnippet>3985</span>            .chunks_exact_mut(leaf)
 <span data-nosnippet>3986</span>            .zip(tree.products)
-<span data-nosnippet>3987</span>            .<a href="../../algebra/ring_operations.rs.html#128">zip</a>(points.chunks(leaf))
+<span data-nosnippet>3987</span>            .zip(points.chunks(leaf))
 <span data-nosnippet>3988</span>            .zip(weights.chunks(leaf))
 <span data-nosnippet>3989</span>        {
 <span data-nosnippet>3990</span>            <span class="kw">for </span>(row, weights) <span class="kw">in </span>xs.chunks(width).zip(ws.chunks(width)) {
@@ -9311,7 +9311,7 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>4053</span>                    <span class="kw">if </span>degree &lt; size {
 <span data-nosnippet>4054</span>                        right.clone_from_slice(left);
 <span data-nosnippet>4055</span>                        C::transform_interleaved(right, width, <span class="bool-val">true</span>);
-<span data-nosnippet>4056</span>                        <a href="../../algebra/ring_operations.rs.html#197">C</a>::transform_interleaved_negacyclic(right, width, <span class="bool-val">false</span>);
+<span data-nosnippet>4056</span>                        C::transform_interleaved_negacyclic(right, width, <span class="bool-val">false</span>);
 <span data-nosnippet>4057</span>                    }
 <span data-nosnippet>4058</span>                }
 <span data-nosnippet>4059</span>                degree <span class="kw-2">*</span>= <span class="number">2</span>;
@@ -9422,7 +9422,7 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>4164</span>        <span class="kw">let </span><span class="kw-2">mut </span>totals = [MInt::one(); <span class="number">32</span>];
 <span data-nosnippet>4165</span>        <span class="kw">for </span>row <span class="kw">in </span>denominators.chunks(<span class="number">32</span>) {
 <span data-nosnippet>4166</span>            weights.extend_from_slice(<span class="kw-2">&amp;</span>totals[..row.len()]);
-<span data-nosnippet>4167</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>totals.iter_mut().zip(row) {
+<span data-nosnippet>4167</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>totals.iter_mut().<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">zip</a>(row) {
 <span data-nosnippet>4168</span>                <span class="kw-2">*</span>x <span class="kw-2">*</span>= y;
 <span data-nosnippet>4169</span>            }
 <span data-nosnippet>4170</span>        }
@@ -9516,7 +9516,7 @@ cover every level and the final norm may be skipped, returning None.</p>
 <span data-nosnippet>4258</span>        <span class="kw">let </span>[<span class="kw-2">mut </span>fact, <span class="kw-2">mut </span>inv] = progression_products::&lt;M, <span class="bool-val">true</span>&gt;(n - <span class="number">1</span>, r);
 <span data-nosnippet>4259</span>        <span class="kw">let </span><span class="kw-2">mut </span>kernel = <span class="macro">vec!</span>[MInt::zero(); n];
 <span data-nosnippet>4260</span>        apply_chirp(<span class="kw-2">&amp;mut </span>values, <span class="kw-2">&amp;mut </span>inv, <span class="kw-2">&amp;mut </span>kernel, -MInt::one(), r);
-<span data-nosnippet>4261</span>        <span class="kw">let </span>len = <span class="number">2 </span>* n - <span class="number">1</span>;
+<span data-nosnippet>4261</span>        <span class="kw">let </span>len = <span class="number">2 </span>* <a href="../../algebra/ring_operations.rs.html#311">n</a> - <span class="number">1</span>;
 <span data-nosnippet>4262</span>        <span class="kw">let </span>spectrum =
 <span data-nosnippet>4263</span>            (len &lt;= C::MAX_CYCLIC_LEN).then(|| C::transform(std::mem::take(<span class="kw-2">&amp;mut </span>kernel), len));
 <span data-nosnippet>4264</span>        <span class="kw">let </span>convolve = |data| {

@@ -91,7 +91,19 @@
 <span data-nosnippet>21</span>            entries: <span class="macro">vec!</span>[(<span class="number">0</span>, <span class="number">0</span>); n],
 <span data-nosnippet>22</span>            len: <span class="number">0</span>,
 <span data-nosnippet>23</span>        }
-<span data-nosnippet>24</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.len" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#24-26">Source</a><h4 class="code-header">pub fn <a href="#method.len" class="fn">len</a>(&amp;self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#33&#34;,&#34;line 33&#34;],[[7,7],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#39&#34;,&#34;line 39&#34;],[[49,49],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#81&#34;,&#34;line 81&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#33">line 33</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>32</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; bool {
+<span data-nosnippet>24</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../src/competitive/data_structure/dense_range_map.rs.html#31&#34;,&#34;line 31&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dense_range_map.rs (<a href="../../../src/competitive/data_structure/dense_range_map.rs.html#31">line 31</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>21</span>    <span class="kw">pub fn </span>new(n: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>22</span>        <span class="kw">let </span>count = n.div_ceil(<span class="number">64</span>);
+<span data-nosnippet>23</span>        <span class="self">Self </span>{
+<span data-nosnippet>24</span>            len: n,
+<span data-nosnippet>25</span>            blocks: (<span class="number">0</span>..count)
+<span data-nosnippet>26</span>                .map(|<span class="kw">_</span>| Block {
+<span data-nosnippet>27</span>                    bounds: Bounds::default(),
+<span data-nosnippet>28</span>                    values: Vec::new(),
+<span data-nosnippet>29</span>                })
+<span data-nosnippet>30</span>                .collect(),
+<span data-nosnippet>31</span>            nonempty: (count &gt; <span class="number">1</span>).then(|| Box::new(<span class="highlight focus">DaryBitSet::new</span>(count))),
+<span data-nosnippet>32</span>        }
+<span data-nosnippet>33</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.len" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#24-26">Source</a><h4 class="code-header">pub fn <a href="#method.len" class="fn">len</a>(&amp;self) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#33&#34;,&#34;line 33&#34;],[[7,7],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#39&#34;,&#34;line 39&#34;],[[49,49],&#34;../../../src/competitive/data_structure/dary_bitset.rs.html#81&#34;,&#34;line 81&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_bitset.rs (<a href="../../../src/competitive/data_structure/dary_bitset.rs.html#33">line 33</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>32</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; bool {
 <span data-nosnippet>33</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.<span class="highlight focus">len</span>());
 <span data-nosnippet>34</span>        <span class="self">self</span>.bits.words()[index / <span class="number">64</span>] &gt;&gt; (index % <span class="number">64</span>) &amp; <span class="number">1 </span>!= <span class="number">0
 <span data-nosnippet>35</span>    </span>}
@@ -245,7 +257,182 @@
 <span data-nosnippet>27</span>        }
 <span data-nosnippet>28</span>    });
 <span data-nosnippet>29</span>    <span class="macro">pp!</span>(@lf @it answers);
-<span data-nosnippet>30</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.set" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#38-64">Source</a><h4 class="code-header">pub fn <a href="#method.set" class="fn">set</a>(&amp;mut self, index: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, value: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#86&#34;,&#34;line 86&#34;],[[14,14],&#34;../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#92&#34;,&#34;line 92&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/dynamic_auxiliary_tree.rs (<a href="../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#86">line 86</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>78</span>    <span class="kw">fn </span>adjust(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, add: bool) {
+<span data-nosnippet>30</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.set" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#38-64">Source</a><h4 class="code-header">pub fn <a href="#method.set" class="fn">set</a>(&amp;mut self, index: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, value: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../../src/competitive/data_structure/dense_range_map.rs.html#41&#34;,&#34;line 41&#34;],[[156,156],&#34;../../../src/competitive/data_structure/dense_range_map.rs.html#191&#34;,&#34;line 191&#34;],[[172,172],&#34;../../../src/competitive/data_structure/dense_range_map.rs.html#207&#34;,&#34;line 207&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dense_range_map.rs (<a href="../../../src/competitive/data_structure/dense_range_map.rs.html#41">line 41</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>35</span>    <span class="kw">pub fn </span>clear(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<span data-nosnippet>36</span>        <span class="kw">for </span>(i, b) <span class="kw">in </span><span class="self">self</span>.blocks.iter_mut().enumerate() {
+<span data-nosnippet>37</span>            <span class="kw">if </span>b.bounds.starts != <span class="number">0 </span>{
+<span data-nosnippet>38</span>                b.bounds = Bounds::default();
+<span data-nosnippet>39</span>                b.values.clear();
+<span data-nosnippet>40</span>                <span class="kw">if let </span><span class="prelude-val">Some</span>(index) = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nonempty {
+<span data-nosnippet>41</span>                    index.<span class="highlight focus">set</span>(i, <span class="bool-val">false</span>);
+<span data-nosnippet>42</span>                }
+<span data-nosnippet>43</span>            }
+<span data-nosnippet>44</span>        }
+<span data-nosnippet>45</span>    }
+<span data-nosnippet>46</span>
+<span data-nosnippet>47</span>    <span class="kw">pub fn </span>contains_key(<span class="kw-2">&amp;</span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>usize) -&gt; bool {
+<span data-nosnippet>48</span>        <span class="self">self</span>.get(key).is_some()
+<span data-nosnippet>49</span>    }
+<span data-nosnippet>50</span>
+<span data-nosnippet>51</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>V&gt; {
+<span data-nosnippet>52</span>        <span class="self">self</span>.get_range_value(key).map(|(<span class="kw">_</span>, v)| v)
+<span data-nosnippet>53</span>    }
+<span data-nosnippet>54</span>
+<span data-nosnippet>55</span>    <span class="kw">pub fn </span>get_range_value(<span class="kw-2">&amp;</span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>usize) -&gt; <span class="prelude-ty">Option</span>&lt;((usize, usize), <span class="kw-2">&amp;</span>V)&gt; {
+<span data-nosnippet>56</span>        <span class="kw">if </span><span class="kw-2">*</span>key &gt;= <span class="self">self</span>.len {
+<span data-nosnippet>57</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>58</span>        }
+<span data-nosnippet>59</span>        <span class="self">self</span>.get_left_if(<span class="kw-2">&amp;</span>(key + <span class="number">1</span>), |r, <span class="kw">_</span>| <span class="kw-2">*</span>key &lt; r.<span class="number">1</span>)
+<span data-nosnippet>60</span>    }
+<span data-nosnippet>61</span>
+<span data-nosnippet>62</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: (usize, usize), value: V)
+<span data-nosnippet>63</span>    <span class="kw">where
+<span data-nosnippet>64</span>        </span>V: Clone + Eq,
+<span data-nosnippet>65</span>    {
+<span data-nosnippet>66</span>        <span class="self">self</span>.insert_with(range, value, |<span class="kw">_</span>, <span class="kw">_</span>| {});
+<span data-nosnippet>67</span>    }
+<span data-nosnippet>68</span>
+<span data-nosnippet>69</span>    <span class="doccomment">/// Reports the overwritten portions of the old intervals in order.
+<span data-nosnippet>70</span>    </span><span class="kw">pub fn </span>insert_with&lt;F&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: (usize, usize), value: V, f: F)
+<span data-nosnippet>71</span>    <span class="kw">where
+<span data-nosnippet>72</span>        </span>V: Clone + Eq,
+<span data-nosnippet>73</span>        F: FnMut((usize, usize), V),
+<span data-nosnippet>74</span>    {
+<span data-nosnippet>75</span>        <span class="self">self</span>.update(range, <span class="prelude-val">Some</span>(value), V::eq, f);
+<span data-nosnippet>76</span>    }
+<span data-nosnippet>77</span>
+<span data-nosnippet>78</span>    <span class="kw">pub fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: (usize, usize))
+<span data-nosnippet>79</span>    <span class="kw">where
+<span data-nosnippet>80</span>        </span>V: Clone,
+<span data-nosnippet>81</span>    {
+<span data-nosnippet>82</span>        <span class="self">self</span>.drain_with(range, |<span class="kw">_</span>, <span class="kw">_</span>| {});
+<span data-nosnippet>83</span>    }
+<span data-nosnippet>84</span>
+<span data-nosnippet>85</span>    <span class="kw">pub fn </span>get_left_if&lt;F&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>usize, <span class="kw-2">mut </span>pred: F) -&gt; <span class="prelude-ty">Option</span>&lt;((usize, usize), <span class="kw-2">&amp;</span>V)&gt;
+<span data-nosnippet>86</span>    <span class="kw">where
+<span data-nosnippet>87</span>        </span>F: FnMut(<span class="kw-2">&amp;</span>(usize, usize), <span class="kw-2">&amp;</span>V) -&gt; bool,
+<span data-nosnippet>88</span>    {
+<span data-nosnippet>89</span>        <span class="kw">let </span>i = <span class="self">self</span>.prev((<span class="kw-2">*</span>key).min(<span class="self">self</span>.len))<span class="question-mark">?</span>;
+<span data-nosnippet>90</span>        <span class="kw">let </span>(range, v) = <span class="self">self</span>.entry(i);
+<span data-nosnippet>91</span>        pred(<span class="kw-2">&amp;</span>range, v).then_some((range, v))
+<span data-nosnippet>92</span>    }
+<span data-nosnippet>93</span>
+<span data-nosnippet>94</span>    <span class="kw">pub fn </span>get_right_if&lt;F&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>usize, <span class="kw-2">mut </span>pred: F) -&gt; <span class="prelude-ty">Option</span>&lt;((usize, usize), <span class="kw-2">&amp;</span>V)&gt;
+<span data-nosnippet>95</span>    <span class="kw">where
+<span data-nosnippet>96</span>        </span>F: FnMut(<span class="kw-2">&amp;</span>(usize, usize), <span class="kw-2">&amp;</span>V) -&gt; bool,
+<span data-nosnippet>97</span>    {
+<span data-nosnippet>98</span>        <span class="kw">let </span>i = <span class="self">self</span>.next(<span class="kw-2">*</span>key)<span class="question-mark">?</span>;
+<span data-nosnippet>99</span>        <span class="kw">let </span>(range, v) = <span class="self">self</span>.entry(i);
+<span data-nosnippet>100</span>        pred(<span class="kw-2">&amp;</span>range, v).then_some((range, v))
+<span data-nosnippet>101</span>    }
+<span data-nosnippet>102</span>
+<span data-nosnippet>103</span>    <span class="kw">pub fn </span>pop_left_if&lt;F&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>usize, pred: F) -&gt; <span class="prelude-ty">Option</span>&lt;((usize, usize), V)&gt;
+<span data-nosnippet>104</span>    <span class="kw">where
+<span data-nosnippet>105</span>        </span>F: FnMut(<span class="kw-2">&amp;</span>(usize, usize), <span class="kw-2">&amp;</span>V) -&gt; bool,
+<span data-nosnippet>106</span>    {
+<span data-nosnippet>107</span>        <span class="kw">let </span>((i, <span class="kw">_</span>), <span class="kw">_</span>) = <span class="self">self</span>.get_left_if(key, pred)<span class="question-mark">?</span>;
+<span data-nosnippet>108</span>        <span class="prelude-val">Some</span>(<span class="self">self</span>.take(i))
+<span data-nosnippet>109</span>    }
+<span data-nosnippet>110</span>
+<span data-nosnippet>111</span>    <span class="kw">pub fn </span>pop_right_if&lt;F&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, key: <span class="kw-2">&amp;</span>usize, pred: F) -&gt; <span class="prelude-ty">Option</span>&lt;((usize, usize), V)&gt;
+<span data-nosnippet>112</span>    <span class="kw">where
+<span data-nosnippet>113</span>        </span>F: FnMut(<span class="kw-2">&amp;</span>(usize, usize), <span class="kw-2">&amp;</span>V) -&gt; bool,
+<span data-nosnippet>114</span>    {
+<span data-nosnippet>115</span>        <span class="kw">let </span>((i, <span class="kw">_</span>), <span class="kw">_</span>) = <span class="self">self</span>.get_right_if(key, pred)<span class="question-mark">?</span>;
+<span data-nosnippet>116</span>        <span class="prelude-val">Some</span>(<span class="self">self</span>.take(i))
+<span data-nosnippet>117</span>    }
+<span data-nosnippet>118</span>
+<span data-nosnippet>119</span>    <span class="kw">pub fn </span>drain_with&lt;F&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: (usize, usize), f: F)
+<span data-nosnippet>120</span>    <span class="kw">where
+<span data-nosnippet>121</span>        </span>V: Clone,
+<span data-nosnippet>122</span>        F: FnMut((usize, usize), V),
+<span data-nosnippet>123</span>    {
+<span data-nosnippet>124</span>        <span class="self">self</span>.update(range, <span class="prelude-val">None</span>, |<span class="kw">_</span>, <span class="kw">_</span>| <span class="bool-val">false</span>, f);
+<span data-nosnippet>125</span>    }
+<span data-nosnippet>126</span>
+<span data-nosnippet>127</span>    <span class="kw">pub fn </span>iter(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw">impl </span>DoubleEndedIterator&lt;Item = ((usize, usize), <span class="kw-2">&amp;</span>V)&gt; {
+<span data-nosnippet>128</span>        <span class="self">self</span>.blocks
+<span data-nosnippet>129</span>            .iter()
+<span data-nosnippet>130</span>            .enumerate()
+<span data-nosnippet>131</span>            .flat_map(|(i, b)| b.bounds.ranges(i).zip(b.values.iter()))
+<span data-nosnippet>132</span>    }
+<span data-nosnippet>133</span>
+<span data-nosnippet>134</span>    <span class="kw">pub fn </span>iter_mut(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="kw">impl </span>DoubleEndedIterator&lt;Item = ((usize, usize), <span class="kw-2">&amp;mut </span>V)&gt; {
+<span data-nosnippet>135</span>        <span class="self">self</span>.blocks
+<span data-nosnippet>136</span>            .iter_mut()
+<span data-nosnippet>137</span>            .enumerate()
+<span data-nosnippet>138</span>            .flat_map(|(i, b)| b.bounds.ranges(i).zip(b.values.iter_mut()))
+<span data-nosnippet>139</span>    }
+<span data-nosnippet>140</span>
+<span data-nosnippet>141</span>    <span class="kw">pub fn </span>keys(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw">impl </span>DoubleEndedIterator&lt;Item = (usize, usize)&gt; {
+<span data-nosnippet>142</span>        <span class="self">self</span>.iter().map(|(r, <span class="kw">_</span>)| r)
+<span data-nosnippet>143</span>    }
+<span data-nosnippet>144</span>
+<span data-nosnippet>145</span>    <span class="kw">pub fn </span>values(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw">impl </span>DoubleEndedIterator&lt;Item = <span class="kw-2">&amp;</span>V&gt; {
+<span data-nosnippet>146</span>        <span class="self">self</span>.iter().map(|(<span class="kw">_</span>, v)| v)
+<span data-nosnippet>147</span>    }
+<span data-nosnippet>148</span>
+<span data-nosnippet>149</span>    <span class="kw">pub fn </span>values_mut(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="kw">impl </span>DoubleEndedIterator&lt;Item = <span class="kw-2">&amp;mut </span>V&gt; {
+<span data-nosnippet>150</span>        <span class="self">self</span>.iter_mut().map(|(<span class="kw">_</span>, v)| v)
+<span data-nosnippet>151</span>    }
+<span data-nosnippet>152</span>
+<span data-nosnippet>153</span>    <span class="attr">#[inline]
+<span data-nosnippet>154</span>    </span><span class="kw">fn </span>prev(<span class="kw-2">&amp;</span><span class="self">self</span>, end: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>155</span>        <span class="kw">let </span>last = end.checked_sub(<span class="number">1</span>)<span class="question-mark">?</span>;
+<span data-nosnippet>156</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = last / <span class="number">64</span>;
+<span data-nosnippet>157</span>        <span class="kw">let </span><span class="kw-2">mut </span>mask = <span class="self">self</span>.blocks[b].bounds.starts &amp; (u64::MAX &gt;&gt; (<span class="number">63 </span>- last % <span class="number">64</span>));
+<span data-nosnippet>158</span>        <span class="kw">if </span>mask == <span class="number">0 </span>{
+<span data-nosnippet>159</span>            b = <span class="self">self</span>.nonempty.as_ref()<span class="question-mark">?</span>.prev_one(b)<span class="question-mark">?</span>;
+<span data-nosnippet>160</span>            mask = <span class="self">self</span>.blocks[b].bounds.starts;
+<span data-nosnippet>161</span>        }
+<span data-nosnippet>162</span>        <span class="prelude-val">Some</span>(b * <span class="number">64 </span>+ <span class="number">63 </span>- mask.leading_zeros() <span class="kw">as </span>usize)
+<span data-nosnippet>163</span>    }
+<span data-nosnippet>164</span>
+<span data-nosnippet>165</span>    <span class="attr">#[inline]
+<span data-nosnippet>166</span>    </span><span class="kw">fn </span>next(<span class="kw-2">&amp;</span><span class="self">self</span>, start: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>167</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = start / <span class="number">64</span>;
+<span data-nosnippet>168</span>        <span class="kw">let </span><span class="kw-2">mut </span>mask = <span class="self">self</span>.blocks.get(b)<span class="question-mark">?</span>.bounds.starts &amp; (u64::MAX &lt;&lt; (start % <span class="number">64</span>));
+<span data-nosnippet>169</span>        <span class="kw">if </span>mask == <span class="number">0 </span>{
+<span data-nosnippet>170</span>            b = <span class="self">self</span>.nonempty.as_ref()<span class="question-mark">?</span>.next_one(b + <span class="number">1</span>)<span class="question-mark">?</span>;
+<span data-nosnippet>171</span>            mask = <span class="self">self</span>.blocks[b].bounds.starts;
+<span data-nosnippet>172</span>        }
+<span data-nosnippet>173</span>        <span class="prelude-val">Some</span>(b * <span class="number">64 </span>+ mask.trailing_zeros() <span class="kw">as </span>usize)
+<span data-nosnippet>174</span>    }
+<span data-nosnippet>175</span>
+<span data-nosnippet>176</span>    <span class="kw">fn </span>is_start(<span class="kw-2">&amp;</span><span class="self">self</span>, l: usize) -&gt; bool {
+<span data-nosnippet>177</span>        <span class="self">self</span>.blocks[l / <span class="number">64</span>].bounds.starts &gt;&gt; (l % <span class="number">64</span>) &amp; <span class="number">1 </span>!= <span class="number">0
+<span data-nosnippet>178</span>    </span>}
+<span data-nosnippet>179</span>
+<span data-nosnippet>180</span>    <span class="kw">fn </span>entry(<span class="kw-2">&amp;</span><span class="self">self</span>, l: usize) -&gt; ((usize, usize), <span class="kw-2">&amp;</span>V) {
+<span data-nosnippet>181</span>        <span class="kw">let </span>b = <span class="kw-2">&amp;</span><span class="self">self</span>.blocks[l / <span class="number">64</span>];
+<span data-nosnippet>182</span>        ((l, b.bounds.end(l)), <span class="kw-2">&amp;</span>b.values[b.bounds.rank(l)])
+<span data-nosnippet>183</span>    }
+<span data-nosnippet>184</span>
+<span data-nosnippet>185</span>    <span class="attr">#[inline]
+<span data-nosnippet>186</span>    </span><span class="kw">fn </span>put(<span class="kw-2">&amp;mut </span><span class="self">self</span>, (l, r): (usize, usize), v: V) {
+<span data-nosnippet>187</span>        <span class="kw">let </span>b = <span class="kw-2">&amp;mut </span><span class="self">self</span>.blocks[l / <span class="number">64</span>];
+<span data-nosnippet>188</span>        <span class="kw">if </span>b.bounds.starts == <span class="number">0
+<span data-nosnippet>189</span>            </span>&amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(index) = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nonempty
+<span data-nosnippet>190</span>        {
+<span data-nosnippet>191</span>            index.<span class="highlight">set</span>(l / <span class="number">64</span>, <span class="bool-val">true</span>);
+<span data-nosnippet>192</span>        }
+<span data-nosnippet>193</span>        b.values.insert(b.bounds.rank(l), v);
+<span data-nosnippet>194</span>        b.bounds.starts |= <span class="number">1 </span>&lt;&lt; (l % <span class="number">64</span>);
+<span data-nosnippet>195</span>        b.bounds.set_end(l, r);
+<span data-nosnippet>196</span>    }
+<span data-nosnippet>197</span>
+<span data-nosnippet>198</span>    <span class="attr">#[inline]
+<span data-nosnippet>199</span>    </span><span class="kw">fn </span>take(<span class="kw-2">&amp;mut </span><span class="self">self</span>, l: usize) -&gt; ((usize, usize), V) {
+<span data-nosnippet>200</span>        <span class="kw">let </span>b = <span class="kw-2">&amp;mut </span><span class="self">self</span>.blocks[l / <span class="number">64</span>];
+<span data-nosnippet>201</span>        <span class="kw">let </span>r = b.bounds.end(l);
+<span data-nosnippet>202</span>        b.bounds.remove_end(r);
+<span data-nosnippet>203</span>        b.bounds.starts &amp;= !(<span class="number">1 </span>&lt;&lt; (l % <span class="number">64</span>));
+<span data-nosnippet>204</span>        <span class="kw">if </span>b.bounds.starts == <span class="number">0
+<span data-nosnippet>205</span>            </span>&amp;&amp; <span class="kw">let </span><span class="prelude-val">Some</span>(index) = <span class="kw-2">&amp;mut </span><span class="self">self</span>.nonempty
+<span data-nosnippet>206</span>        {
+<span data-nosnippet>207</span>            index.<span class="highlight">set</span>(l / <span class="number">64</span>, <span class="bool-val">false</span>);
+<span data-nosnippet>208</span>        }
+<span data-nosnippet>209</span>        ((l, r), b.values.remove(b.bounds.rank(l)))
+<span data-nosnippet>210</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#86&#34;,&#34;line 86&#34;],[[14,14],&#34;../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#92&#34;,&#34;line 92&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/dynamic_auxiliary_tree.rs (<a href="../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#86">line 86</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>78</span>    <span class="kw">fn </span>adjust(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, add: bool) {
 <span data-nosnippet>79</span>        <span class="kw">let </span>i = <span class="self">self</span>.lca.dfs_index(v);
 <span data-nosnippet>80</span>        <span class="comment">// Count the vertex itself and the adjacent active pairs with this LCA.
 <span data-nosnippet>81</span>        </span><span class="kw">let </span>(id, count) = <span class="kw-2">&amp;mut </span><span class="self">self</span>.entries[i];
@@ -263,7 +450,7 @@
 <span data-nosnippet>93</span>                <span class="self">self</span>.len -= <span class="number">1</span>;
 <span data-nosnippet>94</span>            }
 <span data-nosnippet>95</span>        }
-<span data-nosnippet>96</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/data_structure/predecessor_problem.rs.html#14&#34;,&#34;line 14&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/predecessor_problem.rs (<a href="../../../src/library_checker/data_structure/predecessor_problem.rs.html#14">line 14</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>predecessor_problem(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+<span data-nosnippet>96</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../../src/library_checker/data_structure/predecessor_problem.rs.html#14&#34;,&#34;line 14&#34;]]"><div class="scraped-example-title">crates/library_checker/src/data_structure/predecessor_problem.rs (<a href="../../../src/library_checker/data_structure/predecessor_problem.rs.html#14">line 14</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>5</span><span class="kw">pub fn </span>predecessor_problem(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>6</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>7</span>    <span class="macro">sc!</span>(_n, q, bits: @BitSet::from_binary);
 <span data-nosnippet>8</span>    <span class="kw">let </span><span class="kw-2">mut </span>set = DaryBitSet::from(bits);
@@ -391,7 +578,15 @@
 <span data-nosnippet>323</span>        <span class="self">self</span>.count += <span class="number">1</span>;
 <span data-nosnippet>324</span>        <span class="self">self</span>.write(index, Run::new(b, len - (index - start) <span class="kw">as </span>u32, rev));
 <span data-nosnippet>325</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.next_one" class="method"><a class="src rightside" href="../../../src/competitive/data_structure/dary_bitset.rs.html#67-69">Source</a><h4 class="code-header">pub fn <a href="#method.next_one" class="fn">next_one</a>(&amp;self, start: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section></summary><div class="docblock"><p>Returns the first set bit in <code>start..self.len()</code>.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-4"><a href="#scraped-examples-4">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[10,10],&#34;../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#64&#34;,&#34;line 64&#34;],[[54,54],&#34;../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#108&#34;,&#34;line 108&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/dynamic_auxiliary_tree.rs (<a href="../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#64">line 64</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>54</span>    <span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, active: bool) {
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-4"><a href="#scraped-examples-4">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[4,4],&#34;../../../src/competitive/data_structure/dense_range_map.rs.html#170&#34;,&#34;line 170&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dense_range_map.rs (<a href="../../../src/competitive/data_structure/dense_range_map.rs.html#170">line 170</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>166</span>    <span class="kw">fn </span>next(<span class="kw-2">&amp;</span><span class="self">self</span>, start: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>167</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = start / <span class="number">64</span>;
+<span data-nosnippet>168</span>        <span class="kw">let </span><span class="kw-2">mut </span>mask = <span class="self">self</span>.blocks.get(b)<span class="question-mark">?</span>.bounds.starts &amp; (u64::MAX &lt;&lt; (start % <span class="number">64</span>));
+<span data-nosnippet>169</span>        <span class="kw">if </span>mask == <span class="number">0 </span>{
+<span data-nosnippet>170</span>            b = <span class="self">self</span>.nonempty.as_ref()<span class="question-mark">?</span>.<span class="highlight focus">next_one</span>(b + <span class="number">1</span>)<span class="question-mark">?</span>;
+<span data-nosnippet>171</span>            mask = <span class="self">self</span>.blocks[b].bounds.starts;
+<span data-nosnippet>172</span>        }
+<span data-nosnippet>173</span>        <span class="prelude-val">Some</span>(b * <span class="number">64 </span>+ mask.trailing_zeros() <span class="kw">as </span>usize)
+<span data-nosnippet>174</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[10,10],&#34;../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#64&#34;,&#34;line 64&#34;],[[54,54],&#34;../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#108&#34;,&#34;line 108&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/dynamic_auxiliary_tree.rs (<a href="../../../src/competitive/tree/dynamic_auxiliary_tree.rs.html#64">line 64</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>54</span>    <span class="kw">pub fn </span>set(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, active: bool) {
 <span data-nosnippet>55</span>        <span class="kw">if </span>active == <span class="self">self</span>.is_active(v) {
 <span data-nosnippet>56</span>            <span class="kw">return</span>;
 <span data-nosnippet>57</span>        }
@@ -451,7 +646,7 @@
 <span data-nosnippet>111</span>        }
 <span data-nosnippet>112</span>        <span class="self">self</span>.range.start = i + <span class="number">1</span>;
 <span data-nosnippet>113</span>        <span class="prelude-val">Some</span>(<span class="self">self</span>.tree.entries[i].<span class="number">0 </span><span class="kw">as </span>usize)
-<span data-nosnippet>114</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[30,30],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#174&#34;,&#34;line 174&#34;],[[145,145],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#289&#34;,&#34;line 289&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/sortable_segment_tree.rs (<a href="../../../src/competitive/data_structure/sortable_segment_tree.rs.html#174">line 174</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>144</span>    <span class="kw">pub fn </span>fold&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R) -&gt; M::T
+<span data-nosnippet>114</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[30,30],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#174&#34;,&#34;line 174&#34;],[[145,145],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#289&#34;,&#34;line 289&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/sortable_segment_tree.rs (<a href="../../../src/competitive/data_structure/sortable_segment_tree.rs.html#174">line 174</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>144</span>    <span class="kw">pub fn </span>fold&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R) -&gt; M::T
 <span data-nosnippet>145</span>    <span class="kw">where
 <span data-nosnippet>146</span>        </span>R: RangeBounds&lt;usize&gt;,
 <span data-nosnippet>147</span>    {
@@ -680,7 +875,16 @@
 <span data-nosnippet>122</span>        }
 <span data-nosnippet>123</span>        <span class="self">self</span>.range.end = i;
 <span data-nosnippet>124</span>        <span class="prelude-val">Some</span>(<span class="self">self</span>.tree.entries[i].<span class="number">0 </span><span class="kw">as </span>usize)
-<span data-nosnippet>125</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#101&#34;,&#34;line 101&#34;],[[54,54],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#154&#34;,&#34;line 154&#34;],[[55,55],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#155&#34;,&#34;line 155&#34;],[[134,134],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#234&#34;,&#34;line 234&#34;],[[207,207],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#307&#34;,&#34;line 307&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/sortable_segment_tree.rs (<a href="../../../src/competitive/data_structure/sortable_segment_tree.rs.html#101">line 101</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>100</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; (K, M::T) {
+<span data-nosnippet>125</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example expanded" data-locs="[[[5,5],&#34;../../../src/competitive/data_structure/dense_range_map.rs.html#159&#34;,&#34;line 159&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dense_range_map.rs (<a href="../../../src/competitive/data_structure/dense_range_map.rs.html#159">line 159</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>154</span>    <span class="kw">fn </span>prev(<span class="kw-2">&amp;</span><span class="self">self</span>, end: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>155</span>        <span class="kw">let </span>last = end.checked_sub(<span class="number">1</span>)<span class="question-mark">?</span>;
+<span data-nosnippet>156</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = last / <span class="number">64</span>;
+<span data-nosnippet>157</span>        <span class="kw">let </span><span class="kw-2">mut </span>mask = <span class="self">self</span>.blocks[b].bounds.starts &amp; (u64::MAX &gt;&gt; (<span class="number">63 </span>- last % <span class="number">64</span>));
+<span data-nosnippet>158</span>        <span class="kw">if </span>mask == <span class="number">0 </span>{
+<span data-nosnippet>159</span>            b = <span class="self">self</span>.nonempty.as_ref()<span class="question-mark">?</span>.<span class="highlight focus">prev_one</span>(b)<span class="question-mark">?</span>;
+<span data-nosnippet>160</span>            mask = <span class="self">self</span>.blocks[b].bounds.starts;
+<span data-nosnippet>161</span>        }
+<span data-nosnippet>162</span>        <span class="prelude-val">Some</span>(b * <span class="number">64 </span>+ <span class="number">63 </span>- mask.leading_zeros() <span class="kw">as </span>usize)
+<span data-nosnippet>163</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#101&#34;,&#34;line 101&#34;],[[54,54],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#154&#34;,&#34;line 154&#34;],[[55,55],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#155&#34;,&#34;line 155&#34;],[[134,134],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#234&#34;,&#34;line 234&#34;],[[207,207],&#34;../../../src/competitive/data_structure/sortable_segment_tree.rs.html#307&#34;,&#34;line 307&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/sortable_segment_tree.rs (<a href="../../../src/competitive/data_structure/sortable_segment_tree.rs.html#101">line 101</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>100</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; (K, M::T) {
 <span data-nosnippet>101</span>        <span class="kw">let </span>start = <span class="self">self</span>.starts.<span class="highlight focus">prev_one</span>(index + <span class="number">1</span>).unwrap();
 <span data-nosnippet>102</span>        <span class="kw">let </span>run = <span class="self">self</span>.runs[start];
 <span data-nosnippet>103</span>        <span class="kw">let </span><span class="kw-2">mut </span>k = run.id();

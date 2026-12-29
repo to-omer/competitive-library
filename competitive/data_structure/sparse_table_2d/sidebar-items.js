@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["level","offset"],"struct":["SparseTable2D"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["SegmentTreeMap"]};
+window.SIDEBAR_ITEMS = {"constant":["B"],"enum":["Root"],"struct":["Branches","Child","Node","SegmentTreeMap"]};

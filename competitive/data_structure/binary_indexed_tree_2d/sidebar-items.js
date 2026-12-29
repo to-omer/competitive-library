@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["BinaryIndexedTree2D"]};
+window.SIDEBAR_ITEMS = {"fn":["mask","row_offset"],"struct":["BinaryIndexedTree2D"]};

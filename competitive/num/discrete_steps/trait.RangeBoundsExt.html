@@ -112,160 +112,140 @@
     T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html" title="trait core::cmp::Ord">Ord</a>,</div></h4></section><section id="tymethod.start_bound_excluded_bounded" class="method"><a class="src rightside" href="../../../src/competitive/num/discrete_steps.rs.html#146-148">Source</a><h4 class="code-header">fn <a href="#tymethod.start_bound_excluded_bounded" class="fn">start_bound_excluded_bounded</a>(&amp;self, lb: T) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;T&gt;<div class="where">where
     T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html" title="trait core::cmp::Ord">Ord</a>,</div></h4></section><section id="tymethod.end_bound_included_bounded" class="method"><a class="src rightside" href="../../../src/competitive/num/discrete_steps.rs.html#149-151">Source</a><h4 class="code-header">fn <a href="#tymethod.end_bound_included_bounded" class="fn">end_bound_included_bounded</a>(&amp;self, ub: T) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;T&gt;<div class="where">where
     T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html" title="trait core::cmp::Ord">Ord</a>,</div></h4></section><section id="tymethod.end_bound_excluded_bounded" class="method"><a class="src rightside" href="../../../src/competitive/num/discrete_steps.rs.html#152-154">Source</a><h4 class="code-header">fn <a href="#tymethod.end_bound_excluded_bounded" class="fn">end_bound_excluded_bounded</a>(&amp;self, ub: T) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;T&gt;<div class="where">where
-    T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html" title="trait core::cmp::Ord">Ord</a>,</div></h4></section></div><h2 id="provided-methods" class="section-header">Provided Methods<a href="#provided-methods" class="anchor">§</a></h2><div class="methods"><section id="method.to_range_checked" class="method"><a class="src rightside" href="../../../src/competitive/num/discrete_steps.rs.html#156-164">Source</a><h4 class="code-header">fn <a href="#method.to_range_checked" class="fn">to_range_checked</a>(&amp;self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;T&gt;&gt;</h4></section><details class="toggle method-toggle" open><summary><section id="method.to_range" class="method"><a class="src rightside" href="../../../src/competitive/num/discrete_steps.rs.html#165-167">Source</a><h4 class="code-header">fn <a href="#method.to_range" class="fn">to_range</a>(&amp;self) -&gt; <a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;T&gt; <span tabindex=0 class="tooltip" data-notable-ty="Range&lt;T&gt;">ⓘ</span></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/competitive/data_structure/segment_tree_map.rs.html#89&#34;,&#34;line 89&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/segment_tree_map.rs (<a href="../../../src/competitive/data_structure/segment_tree_map.rs.html#89">line 89</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>85</span>    <span class="kw">pub fn </span>fold&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; M::T
-<span data-nosnippet>86</span>    <span class="kw">where
-<span data-nosnippet>87</span>        </span>R: RangeBounds&lt;usize&gt;,
-<span data-nosnippet>88</span>    {
-<span data-nosnippet>89</span>        <span class="kw">let </span>range = range.<span class="highlight focus">to_range</span>();
-<span data-nosnippet>90</span>        <span class="macro">debug_assert!</span>(range.end &lt;= <span class="self">self</span>.n);
-<span data-nosnippet>91</span>        <span class="kw">let </span><span class="kw-2">mut </span>l = range.start + <span class="self">self</span>.n;
-<span data-nosnippet>92</span>        <span class="kw">let </span><span class="kw-2">mut </span>r = range.end + <span class="self">self</span>.n;
-<span data-nosnippet>93</span>        <span class="kw">let </span><span class="kw-2">mut </span>vl = M::unit();
-<span data-nosnippet>94</span>        <span class="kw">let </span><span class="kw-2">mut </span>vr = M::unit();
-<span data-nosnippet>95</span>        <span class="kw">while </span>l &lt; r {
-<span data-nosnippet>96</span>            <span class="kw">if </span>l &amp; <span class="number">1 </span>!= <span class="number">0 </span>{
-<span data-nosnippet>97</span>                vl = M::operate(<span class="kw-2">&amp;</span>vl, <span class="self">self</span>.get_ref(l));
-<span data-nosnippet>98</span>                l += <span class="number">1</span>;
-<span data-nosnippet>99</span>            }
-<span data-nosnippet>100</span>            <span class="kw">if </span>r &amp; <span class="number">1 </span>!= <span class="number">0 </span>{
-<span data-nosnippet>101</span>                r -= <span class="number">1</span>;
-<span data-nosnippet>102</span>                vr = M::operate(<span class="self">self</span>.get_ref(r), <span class="kw-2">&amp;</span>vr);
-<span data-nosnippet>103</span>            }
-<span data-nosnippet>104</span>            l /= <span class="number">2</span>;
-<span data-nosnippet>105</span>            r /= <span class="number">2</span>;
-<span data-nosnippet>106</span>        }
-<span data-nosnippet>107</span>        M::operate(<span class="kw-2">&amp;</span>vl, <span class="kw-2">&amp;</span>vr)
-<span data-nosnippet>108</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.to_range_bounded" class="method"><a class="src rightside" href="../../../src/competitive/num/discrete_steps.rs.html#168-173">Source</a><h4 class="code-header">fn <a href="#method.to_range_bounded" class="fn">to_range_bounded</a>(&amp;self, min: T, max: T) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;T&gt;&gt;<div class="where">where
-    T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html" title="trait core::cmp::Ord">Ord</a>,</div></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/data_structure/sqrt_tree/fold.rs.html#155&#34;,&#34;line 155&#34;],[[117,117],&#34;../../../src/competitive/data_structure/sqrt_tree/fold.rs.html#267&#34;,&#34;line 267&#34;],[[126,126],&#34;../../../src/competitive/data_structure/sqrt_tree/fold.rs.html#276&#34;,&#34;line 276&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/sqrt_tree/fold.rs (<a href="../../../src/competitive/data_structure/sqrt_tree/fold.rs.html#155">line 155</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>150</span>    <span class="kw">pub fn </span>fold&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; M::T
-<span data-nosnippet>151</span>    <span class="kw">where
-<span data-nosnippet>152</span>        </span>R: RangeBounds&lt;usize&gt;,
-<span data-nosnippet>153</span>    {
-<span data-nosnippet>154</span>        <span class="kw">let </span>range = range
-<span data-nosnippet>155</span>            .<span class="highlight focus">to_range_bounded</span>(<span class="number">0</span>, <span class="self">self</span>.len())
-<span data-nosnippet>156</span>            .expect(<span class="string">"invalid range"</span>);
-<span data-nosnippet>157</span>        <span class="self">self</span>.inner.fold(range)
-<span data-nosnippet>158</span>    }
-<span data-nosnippet>159</span>}
-<span data-nosnippet>160</span>
-<span data-nosnippet>161</span><span class="kw">impl</span>&lt;M&gt; Default <span class="kw">for </span>SqrtFoldVec&lt;M&gt;
-<span data-nosnippet>162</span><span class="kw">where
-<span data-nosnippet>163</span>    </span>M: Monoid,
-<span data-nosnippet>164</span>{
-<span data-nosnippet>165</span>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
-<span data-nosnippet>166</span>        <span class="self">Self</span>::new()
-<span data-nosnippet>167</span>    }
-<span data-nosnippet>168</span>}
-<span data-nosnippet>169</span>
-<span data-nosnippet>170</span><span class="kw">impl</span>&lt;M&gt; FromIterator&lt;M::T&gt; <span class="kw">for </span>SqrtFoldVec&lt;M&gt;
-<span data-nosnippet>171</span><span class="kw">where
-<span data-nosnippet>172</span>    </span>M: Monoid,
-<span data-nosnippet>173</span>{
-<span data-nosnippet>174</span>    <span class="kw">fn </span>from_iter&lt;I&gt;(iter: I) -&gt; <span class="self">Self
-<span data-nosnippet>175</span>    </span><span class="kw">where
-<span data-nosnippet>176</span>        </span>I: IntoIterator&lt;Item = M::T&gt;,
-<span data-nosnippet>177</span>    {
-<span data-nosnippet>178</span>        <span class="kw">let </span>values: Vec&lt;<span class="kw">_</span>&gt; = iter.into_iter().collect();
-<span data-nosnippet>179</span>        <span class="self">Self </span>{
-<span data-nosnippet>180</span>            inner: Buckets::build(values.len(), values.into_iter()),
-<span data-nosnippet>181</span>        }
-<span data-nosnippet>182</span>    }
-<span data-nosnippet>183</span>}
-<span data-nosnippet>184</span>
-<span data-nosnippet>185</span><span class="kw">impl</span>&lt;M&gt; Extend&lt;M::T&gt; <span class="kw">for </span>SqrtFoldVec&lt;M&gt;
-<span data-nosnippet>186</span><span class="kw">where
-<span data-nosnippet>187</span>    </span>M: Monoid,
-<span data-nosnippet>188</span>{
-<span data-nosnippet>189</span>    <span class="kw">fn </span>extend&lt;I&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, iter: I)
-<span data-nosnippet>190</span>    <span class="kw">where
-<span data-nosnippet>191</span>        </span>I: IntoIterator&lt;Item = M::T&gt;,
-<span data-nosnippet>192</span>    {
-<span data-nosnippet>193</span>        <span class="kw">for </span>value <span class="kw">in </span>iter {
-<span data-nosnippet>194</span>            <span class="self">self</span>.push(value);
-<span data-nosnippet>195</span>        }
-<span data-nosnippet>196</span>    }
-<span data-nosnippet>197</span>}
-<span data-nosnippet>198</span>
-<span data-nosnippet>199</span><span class="doccomment">/// A sequence with range reversal and aggregation, without lazy updates.
-<span data-nosnippet>200</span>/// With O(1) monoid operations and `toggle`, range reversal is amortized O(sqrt(N)).
-<span data-nosnippet>201</span></span><span class="kw">pub struct </span>SqrtReversibleFoldVec&lt;M&gt;
-<span data-nosnippet>202</span><span class="kw">where
-<span data-nosnippet>203</span>    </span>M: MapMonoid,
-<span data-nosnippet>204</span>{
-<span data-nosnippet>205</span>    inner: Buckets&lt;M::Key, FoldState&lt;M, SequenceValue, bool&gt;&gt;,
-<span data-nosnippet>206</span>}
-<span data-nosnippet>207</span>
-<span data-nosnippet>208</span><span class="kw">impl</span>&lt;M&gt; SqrtReversibleFoldVec&lt;M&gt;
-<span data-nosnippet>209</span><span class="kw">where
-<span data-nosnippet>210</span>    </span>M: MapMonoid,
-<span data-nosnippet>211</span>{
-<span data-nosnippet>212</span>    <span class="kw">pub fn </span>new() -&gt; <span class="self">Self </span>{
-<span data-nosnippet>213</span>        <span class="self">Self </span>{
-<span data-nosnippet>214</span>            inner: Buckets::new(),
-<span data-nosnippet>215</span>        }
-<span data-nosnippet>216</span>    }
-<span data-nosnippet>217</span>    <span class="kw">pub fn </span>len(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
-<span data-nosnippet>218</span>        <span class="self">self</span>.inner.len
-<span data-nosnippet>219</span>    }
-<span data-nosnippet>220</span>    <span class="kw">pub fn </span>is_empty(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
-<span data-nosnippet>221</span>        <span class="self">self</span>.len() == <span class="number">0
-<span data-nosnippet>222</span>    </span>}
-<span data-nosnippet>223</span>    <span class="kw">pub fn </span>clear(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
-<span data-nosnippet>224</span>        <span class="kw-2">*</span><span class="self">self </span>= <span class="self">Self</span>::new();
+    T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html" title="trait core::cmp::Ord">Ord</a>,</div></h4></section></div><h2 id="provided-methods" class="section-header">Provided Methods<a href="#provided-methods" class="anchor">§</a></h2><div class="methods"><section id="method.to_range_checked" class="method"><a class="src rightside" href="../../../src/competitive/num/discrete_steps.rs.html#156-164">Source</a><h4 class="code-header">fn <a href="#method.to_range_checked" class="fn">to_range_checked</a>(&amp;self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;T&gt;&gt;</h4></section><section id="method.to_range" class="method"><a class="src rightside" href="../../../src/competitive/num/discrete_steps.rs.html#165-167">Source</a><h4 class="code-header">fn <a href="#method.to_range" class="fn">to_range</a>(&amp;self) -&gt; <a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;T&gt; <span tabindex=0 class="tooltip" data-notable-ty="Range&lt;T&gt;">ⓘ</span></h4></section><details class="toggle method-toggle" open><summary><section id="method.to_range_bounded" class="method"><a class="src rightside" href="../../../src/competitive/num/discrete_steps.rs.html#168-173">Source</a><h4 class="code-header">fn <a href="#method.to_range_bounded" class="fn">to_range_bounded</a>(&amp;self, min: T, max: T) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;T&gt;&gt;<div class="where">where
+    T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html" title="trait core::cmp::Ord">Ord</a>,</div></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/data_structure/sqrt_tree/fold.rs.html#158&#34;,&#34;line 158&#34;],[[120,120],&#34;../../../src/competitive/data_structure/sqrt_tree/fold.rs.html#273&#34;,&#34;line 273&#34;],[[129,129],&#34;../../../src/competitive/data_structure/sqrt_tree/fold.rs.html#282&#34;,&#34;line 282&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/sqrt_tree/fold.rs (<a href="../../../src/competitive/data_structure/sqrt_tree/fold.rs.html#158">line 158</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>153</span>    <span class="kw">pub fn </span>fold&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; M::T
+<span data-nosnippet>154</span>    <span class="kw">where
+<span data-nosnippet>155</span>        </span>R: RangeBounds&lt;usize&gt;,
+<span data-nosnippet>156</span>    {
+<span data-nosnippet>157</span>        <span class="kw">let </span>range = range
+<span data-nosnippet>158</span>            .<span class="highlight focus">to_range_bounded</span>(<span class="number">0</span>, <span class="self">self</span>.len())
+<span data-nosnippet>159</span>            .expect(<span class="string">"invalid range"</span>);
+<span data-nosnippet>160</span>        <span class="self">self</span>.inner.fold(range)
+<span data-nosnippet>161</span>    }
+<span data-nosnippet>162</span>    <span class="kw">pub fn </span>partition_point(<span class="kw-2">&amp;</span><span class="self">self</span>, pred: <span class="kw">impl </span>FnMut(<span class="kw-2">&amp;</span>M::T) -&gt; bool) -&gt; usize {
+<span data-nosnippet>163</span>        <span class="self">self</span>.inner.position(<span class="self">self</span>.inner.partition_point(pred))
+<span data-nosnippet>164</span>    }
+<span data-nosnippet>165</span>}
+<span data-nosnippet>166</span>
+<span data-nosnippet>167</span><span class="kw">impl</span>&lt;M&gt; Default <span class="kw">for </span>SqrtFoldVec&lt;M&gt;
+<span data-nosnippet>168</span><span class="kw">where
+<span data-nosnippet>169</span>    </span>M: Monoid,
+<span data-nosnippet>170</span>{
+<span data-nosnippet>171</span>    <span class="kw">fn </span>default() -&gt; <span class="self">Self </span>{
+<span data-nosnippet>172</span>        <span class="self">Self</span>::new()
+<span data-nosnippet>173</span>    }
+<span data-nosnippet>174</span>}
+<span data-nosnippet>175</span>
+<span data-nosnippet>176</span><span class="kw">impl</span>&lt;M&gt; FromIterator&lt;M::T&gt; <span class="kw">for </span>SqrtFoldVec&lt;M&gt;
+<span data-nosnippet>177</span><span class="kw">where
+<span data-nosnippet>178</span>    </span>M: Monoid,
+<span data-nosnippet>179</span>{
+<span data-nosnippet>180</span>    <span class="kw">fn </span>from_iter&lt;I&gt;(iter: I) -&gt; <span class="self">Self
+<span data-nosnippet>181</span>    </span><span class="kw">where
+<span data-nosnippet>182</span>        </span>I: IntoIterator&lt;Item = M::T&gt;,
+<span data-nosnippet>183</span>    {
+<span data-nosnippet>184</span>        <span class="kw">let </span>values: Vec&lt;<span class="kw">_</span>&gt; = iter.into_iter().collect();
+<span data-nosnippet>185</span>        <span class="self">Self </span>{
+<span data-nosnippet>186</span>            inner: Buckets::build(values.len(), values.into_iter()),
+<span data-nosnippet>187</span>        }
+<span data-nosnippet>188</span>    }
+<span data-nosnippet>189</span>}
+<span data-nosnippet>190</span>
+<span data-nosnippet>191</span><span class="kw">impl</span>&lt;M&gt; Extend&lt;M::T&gt; <span class="kw">for </span>SqrtFoldVec&lt;M&gt;
+<span data-nosnippet>192</span><span class="kw">where
+<span data-nosnippet>193</span>    </span>M: Monoid,
+<span data-nosnippet>194</span>{
+<span data-nosnippet>195</span>    <span class="kw">fn </span>extend&lt;I&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, iter: I)
+<span data-nosnippet>196</span>    <span class="kw">where
+<span data-nosnippet>197</span>        </span>I: IntoIterator&lt;Item = M::T&gt;,
+<span data-nosnippet>198</span>    {
+<span data-nosnippet>199</span>        <span class="kw">for </span>value <span class="kw">in </span>iter {
+<span data-nosnippet>200</span>            <span class="self">self</span>.push(value);
+<span data-nosnippet>201</span>        }
+<span data-nosnippet>202</span>    }
+<span data-nosnippet>203</span>}
+<span data-nosnippet>204</span>
+<span data-nosnippet>205</span><span class="doccomment">/// A sequence with range reversal and aggregation, without lazy updates.
+<span data-nosnippet>206</span>/// With O(1) monoid operations and `toggle`, range reversal is amortized O(sqrt(N)).
+<span data-nosnippet>207</span></span><span class="kw">pub struct </span>SqrtReversibleFoldVec&lt;M&gt;
+<span data-nosnippet>208</span><span class="kw">where
+<span data-nosnippet>209</span>    </span>M: MapMonoid,
+<span data-nosnippet>210</span>{
+<span data-nosnippet>211</span>    inner: Buckets&lt;M::Key, FoldState&lt;M, SequenceValue, bool&gt;&gt;,
+<span data-nosnippet>212</span>}
+<span data-nosnippet>213</span>
+<span data-nosnippet>214</span><span class="kw">impl</span>&lt;M&gt; SqrtReversibleFoldVec&lt;M&gt;
+<span data-nosnippet>215</span><span class="kw">where
+<span data-nosnippet>216</span>    </span>M: MapMonoid,
+<span data-nosnippet>217</span>{
+<span data-nosnippet>218</span>    <span class="kw">pub fn </span>new() -&gt; <span class="self">Self </span>{
+<span data-nosnippet>219</span>        <span class="self">Self </span>{
+<span data-nosnippet>220</span>            inner: Buckets::new(),
+<span data-nosnippet>221</span>        }
+<span data-nosnippet>222</span>    }
+<span data-nosnippet>223</span>    <span class="kw">pub fn </span>len(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
+<span data-nosnippet>224</span>        <span class="self">self</span>.inner.len
 <span data-nosnippet>225</span>    }
-<span data-nosnippet>226</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>M::Key&gt; {
-<span data-nosnippet>227</span>        <span class="kw">if </span>index &gt;= <span class="self">self</span>.len() {
-<span data-nosnippet>228</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
-<span data-nosnippet>229</span>        }
-<span data-nosnippet>230</span>        <span class="self">self</span>.inner.at(<span class="self">self</span>.inner.locate(index))
+<span data-nosnippet>226</span>    <span class="kw">pub fn </span>is_empty(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; bool {
+<span data-nosnippet>227</span>        <span class="self">self</span>.len() == <span class="number">0
+<span data-nosnippet>228</span>    </span>}
+<span data-nosnippet>229</span>    <span class="kw">pub fn </span>clear(<span class="kw-2">&amp;mut </span><span class="self">self</span>) {
+<span data-nosnippet>230</span>        <span class="kw-2">*</span><span class="self">self </span>= <span class="self">Self</span>::new();
 <span data-nosnippet>231</span>    }
-<span data-nosnippet>232</span>    <span class="kw">pub fn </span>modify(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, f: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;</span>M::Key) -&gt; M::Key) {
-<span data-nosnippet>233</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.len());
-<span data-nosnippet>234</span>        <span class="kw">let </span>(i, j) = <span class="self">self</span>.inner.locate(index);
-<span data-nosnippet>235</span>        <span class="kw">let </span>Bucket { values, state } = <span class="kw-2">&amp;mut </span><span class="self">self</span>.inner.buckets[i];
-<span data-nosnippet>236</span>        state.push(values);
-<span data-nosnippet>237</span>        values[j] = f(<span class="kw-2">&amp;</span>values[j]);
-<span data-nosnippet>238</span>        <span class="kw-2">*</span>state = FoldState::new(values);
-<span data-nosnippet>239</span>    }
-<span data-nosnippet>240</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, value: M::Key) {
-<span data-nosnippet>241</span>        <span class="macro">assert!</span>(index &lt;= <span class="self">self</span>.len());
-<span data-nosnippet>242</span>        <span class="self">self</span>.inner.insert(<span class="self">self</span>.inner.locate(index), value);
-<span data-nosnippet>243</span>    }
-<span data-nosnippet>244</span>    <span class="kw">pub fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize) -&gt; M::Key {
-<span data-nosnippet>245</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.len());
-<span data-nosnippet>246</span>        <span class="self">self</span>.inner.remove(<span class="self">self</span>.inner.locate(index))
-<span data-nosnippet>247</span>    }
-<span data-nosnippet>248</span>    <span class="kw">pub fn </span>push(<span class="kw-2">&amp;mut </span><span class="self">self</span>, value: M::Key) {
-<span data-nosnippet>249</span>        <span class="self">self</span>.inner.insert((<span class="self">self</span>.inner.buckets.len(), <span class="number">0</span>), value);
-<span data-nosnippet>250</span>    }
-<span data-nosnippet>251</span>    <span class="kw">pub fn </span>pop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;M::Key&gt; {
-<span data-nosnippet>252</span>        <span class="kw">let </span>i = <span class="self">self</span>.inner.buckets.len().checked_sub(<span class="number">1</span>)<span class="question-mark">?</span>;
-<span data-nosnippet>253</span>        <span class="prelude-val">Some</span>(
-<span data-nosnippet>254</span>            <span class="self">self</span>.inner
-<span data-nosnippet>255</span>                .remove((i, <span class="self">self</span>.inner.buckets[i].values.len() - <span class="number">1</span>)),
-<span data-nosnippet>256</span>        )
-<span data-nosnippet>257</span>    }
-<span data-nosnippet>258</span>    <span class="kw">pub fn </span>iter(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw">impl </span>DoubleEndedIterator&lt;Item = <span class="kw-2">&amp;</span>M::Key&gt; {
-<span data-nosnippet>259</span>        <span class="self">self</span>.inner.buckets.iter().flat_map(|b| b.iter())
-<span data-nosnippet>260</span>    }
-<span data-nosnippet>261</span>    <span class="kw">pub fn </span>reverse&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R)
-<span data-nosnippet>262</span>    <span class="kw">where
-<span data-nosnippet>263</span>        </span>M: ReversibleMapMonoid,
-<span data-nosnippet>264</span>        R: RangeBounds&lt;usize&gt;,
-<span data-nosnippet>265</span>    {
-<span data-nosnippet>266</span>        <span class="kw">let </span>range = range
-<span data-nosnippet>267</span>            .<span class="highlight">to_range_bounded</span>(<span class="number">0</span>, <span class="self">self</span>.len())
-<span data-nosnippet>268</span>            .expect(<span class="string">"invalid range"</span>);
-<span data-nosnippet>269</span>        <span class="self">self</span>.inner.reverse(range);
-<span data-nosnippet>270</span>    }
-<span data-nosnippet>271</span>    <span class="kw">pub fn </span>fold&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; MapAgg&lt;M&gt;
-<span data-nosnippet>272</span>    <span class="kw">where
-<span data-nosnippet>273</span>        </span>R: RangeBounds&lt;usize&gt;,
-<span data-nosnippet>274</span>    {
-<span data-nosnippet>275</span>        <span class="kw">let </span>range = range
-<span data-nosnippet>276</span>            .<span class="highlight">to_range_bounded</span>(<span class="number">0</span>, <span class="self">self</span>.len())
-<span data-nosnippet>277</span>            .expect(<span class="string">"invalid range"</span>);
-<span data-nosnippet>278</span>        <span class="self">self</span>.inner.fold(range)
-<span data-nosnippet>279</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example expanded" data-locs="[[[5,5],&#34;../../../src/competitive/data_structure/sqrt_tree/plain.rs.html#478&#34;,&#34;line 478&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/sqrt_tree/plain.rs (<a href="../../../src/competitive/data_structure/sqrt_tree/plain.rs.html#478">line 478</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>473</span>    <span class="kw">pub fn </span>reverse&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R)
+<span data-nosnippet>232</span>    <span class="kw">pub fn </span>get(<span class="kw-2">&amp;</span><span class="self">self</span>, index: usize) -&gt; <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>M::Key&gt; {
+<span data-nosnippet>233</span>        <span class="kw">if </span>index &gt;= <span class="self">self</span>.len() {
+<span data-nosnippet>234</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
+<span data-nosnippet>235</span>        }
+<span data-nosnippet>236</span>        <span class="self">self</span>.inner.at(<span class="self">self</span>.inner.locate(index))
+<span data-nosnippet>237</span>    }
+<span data-nosnippet>238</span>    <span class="kw">pub fn </span>modify(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, f: <span class="kw">impl </span>FnOnce(<span class="kw-2">&amp;</span>M::Key) -&gt; M::Key) {
+<span data-nosnippet>239</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.len());
+<span data-nosnippet>240</span>        <span class="kw">let </span>(i, j) = <span class="self">self</span>.inner.locate(index);
+<span data-nosnippet>241</span>        <span class="kw">let </span>Bucket { values, state } = <span class="kw-2">&amp;mut </span><span class="self">self</span>.inner.buckets[i];
+<span data-nosnippet>242</span>        state.push(values);
+<span data-nosnippet>243</span>        values[j] = f(<span class="kw-2">&amp;</span>values[j]);
+<span data-nosnippet>244</span>        <span class="kw-2">*</span>state = FoldState::new(values);
+<span data-nosnippet>245</span>    }
+<span data-nosnippet>246</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize, value: M::Key) {
+<span data-nosnippet>247</span>        <span class="macro">assert!</span>(index &lt;= <span class="self">self</span>.len());
+<span data-nosnippet>248</span>        <span class="self">self</span>.inner.insert(<span class="self">self</span>.inner.locate(index), value);
+<span data-nosnippet>249</span>    }
+<span data-nosnippet>250</span>    <span class="kw">pub fn </span>remove(<span class="kw-2">&amp;mut </span><span class="self">self</span>, index: usize) -&gt; M::Key {
+<span data-nosnippet>251</span>        <span class="macro">assert!</span>(index &lt; <span class="self">self</span>.len());
+<span data-nosnippet>252</span>        <span class="self">self</span>.inner.remove(<span class="self">self</span>.inner.locate(index))
+<span data-nosnippet>253</span>    }
+<span data-nosnippet>254</span>    <span class="kw">pub fn </span>push(<span class="kw-2">&amp;mut </span><span class="self">self</span>, value: M::Key) {
+<span data-nosnippet>255</span>        <span class="self">self</span>.inner.insert((<span class="self">self</span>.inner.buckets.len(), <span class="number">0</span>), value);
+<span data-nosnippet>256</span>    }
+<span data-nosnippet>257</span>    <span class="kw">pub fn </span>pop(<span class="kw-2">&amp;mut </span><span class="self">self</span>) -&gt; <span class="prelude-ty">Option</span>&lt;M::Key&gt; {
+<span data-nosnippet>258</span>        <span class="kw">let </span>i = <span class="self">self</span>.inner.buckets.len().checked_sub(<span class="number">1</span>)<span class="question-mark">?</span>;
+<span data-nosnippet>259</span>        <span class="prelude-val">Some</span>(
+<span data-nosnippet>260</span>            <span class="self">self</span>.inner
+<span data-nosnippet>261</span>                .remove((i, <span class="self">self</span>.inner.buckets[i].values.len() - <span class="number">1</span>)),
+<span data-nosnippet>262</span>        )
+<span data-nosnippet>263</span>    }
+<span data-nosnippet>264</span>    <span class="kw">pub fn </span>iter(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; <span class="kw">impl </span>DoubleEndedIterator&lt;Item = <span class="kw-2">&amp;</span>M::Key&gt; {
+<span data-nosnippet>265</span>        <span class="self">self</span>.inner.buckets.iter().flat_map(|b| b.iter())
+<span data-nosnippet>266</span>    }
+<span data-nosnippet>267</span>    <span class="kw">pub fn </span>reverse&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R)
+<span data-nosnippet>268</span>    <span class="kw">where
+<span data-nosnippet>269</span>        </span>M: ReversibleMapMonoid,
+<span data-nosnippet>270</span>        R: RangeBounds&lt;usize&gt;,
+<span data-nosnippet>271</span>    {
+<span data-nosnippet>272</span>        <span class="kw">let </span>range = range
+<span data-nosnippet>273</span>            .<span class="highlight">to_range_bounded</span>(<span class="number">0</span>, <span class="self">self</span>.len())
+<span data-nosnippet>274</span>            .expect(<span class="string">"invalid range"</span>);
+<span data-nosnippet>275</span>        <span class="self">self</span>.inner.reverse(range);
+<span data-nosnippet>276</span>    }
+<span data-nosnippet>277</span>    <span class="kw">pub fn </span>fold&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, range: R) -&gt; MapAgg&lt;M&gt;
+<span data-nosnippet>278</span>    <span class="kw">where
+<span data-nosnippet>279</span>        </span>R: RangeBounds&lt;usize&gt;,
+<span data-nosnippet>280</span>    {
+<span data-nosnippet>281</span>        <span class="kw">let </span>range = range
+<span data-nosnippet>282</span>            .<span class="highlight">to_range_bounded</span>(<span class="number">0</span>, <span class="self">self</span>.len())
+<span data-nosnippet>283</span>            .expect(<span class="string">"invalid range"</span>);
+<span data-nosnippet>284</span>        <span class="self">self</span>.inner.fold(range)
+<span data-nosnippet>285</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example expanded" data-locs="[[[5,5],&#34;../../../src/competitive/data_structure/sqrt_tree/plain.rs.html#478&#34;,&#34;line 478&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/sqrt_tree/plain.rs (<a href="../../../src/competitive/data_structure/sqrt_tree/plain.rs.html#478">line 478</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>473</span>    <span class="kw">pub fn </span>reverse&lt;R&gt;(<span class="kw-2">&amp;mut </span><span class="self">self</span>, range: R)
 <span data-nosnippet>474</span>    <span class="kw">where
 <span data-nosnippet>475</span>        </span>R: RangeBounds&lt;usize&gt;,
 <span data-nosnippet>476</span>    {
@@ -723,7 +703,7 @@
 <span data-nosnippet>331</span>            }
 <span data-nosnippet>332</span>        }
 <span data-nosnippet>333</span>        acc
-<span data-nosnippet>334</span>    }</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../src/competitive/data_structure/range_linear_add_range_min.rs.html#93">crates/competitive/src/data_structure/range_linear_add_range_min.rs</a></li><li><a href="../../../src/competitive/data_structure/range_frequency.rs.html#53">crates/competitive/src/data_structure/range_frequency.rs</a></li><li><a href="../../../src/competitive/data_structure/persistent_lazy_segment_tree.rs.html#95">crates/competitive/src/data_structure/persistent_lazy_segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/dary_lazy_segment_tree.rs.html#232">crates/competitive/src/data_structure/dary_lazy_segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/dary_segment_tree.rs.html#196">crates/competitive/src/data_structure/dary_segment_tree.rs</a></li><li><a href="../../../src/competitive/algorithm/sqrt_decomposition.rs.html#65">crates/competitive/src/algorithm/sqrt_decomposition.rs</a></li><li><a href="../../../src/competitive/data_structure/bitset.rs.html#247">crates/competitive/src/data_structure/bitset.rs</a></li><li><a href="../../../src/competitive/data_structure/lazy_segment_tree_map.rs.html#121">crates/competitive/src/data_structure/lazy_segment_tree_map.rs</a></li><li><a href="../../../src/competitive/data_structure/segment_tree.rs.html#89">crates/competitive/src/data_structure/segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/dual_segment_tree.rs.html#83">crates/competitive/src/data_structure/dual_segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/dary_dual_segment_tree.rs.html#183">crates/competitive/src/data_structure/dary_dual_segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/lazy_segment_tree.rs.html#69">crates/competitive/src/data_structure/lazy_segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/sortable_segment_tree.rs.html#149">crates/competitive/src/data_structure/sortable_segment_tree.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.to_range_inclusive_checked" class="method"><a class="src rightside" href="../../../src/competitive/num/discrete_steps.rs.html#174-182">Source</a><h4 class="code-header">fn <a href="#method.to_range_inclusive_checked" class="fn">to_range_inclusive_checked</a>(&amp;self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="https://doc.rust-lang.org/nightly/core/ops/range/struct.RangeInclusive.html" title="struct core::ops::range::RangeInclusive">RangeInclusive</a>&lt;T&gt;&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/data_structure/rectangle_fold.rs.html#285&#34;,&#34;line 285&#34;],[[9,9],&#34;../../../src/competitive/data_structure/rectangle_fold.rs.html#286&#34;,&#34;line 286&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/rectangle_fold.rs (<a href="../../../src/competitive/data_structure/rectangle_fold.rs.html#285">line 285</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>277</span><span class="kw">fn </span>rectangle&lt;X, Y, R, S&gt;(x: R, y: S) -&gt; (X, X, Y, Y)
+<span data-nosnippet>334</span>    }</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../src/competitive/data_structure/range_linear_add_range_min.rs.html#93">crates/competitive/src/data_structure/range_linear_add_range_min.rs</a></li><li><a href="../../../src/competitive/data_structure/range_frequency.rs.html#53">crates/competitive/src/data_structure/range_frequency.rs</a></li><li><a href="../../../src/competitive/data_structure/persistent_lazy_segment_tree.rs.html#171">crates/competitive/src/data_structure/persistent_lazy_segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/sparse_binary_indexed_tree_2d.rs.html#101">crates/competitive/src/data_structure/sparse_binary_indexed_tree_2d.rs</a></li><li><a href="../../../src/competitive/data_structure/lazy_segment_tree_map.rs.html#92">crates/competitive/src/data_structure/lazy_segment_tree_map.rs</a></li><li><a href="../../../src/competitive/data_structure/dary_lazy_segment_tree.rs.html#232">crates/competitive/src/data_structure/dary_lazy_segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/dary_segment_tree.rs.html#196">crates/competitive/src/data_structure/dary_segment_tree.rs</a></li><li><a href="../../../src/competitive/algorithm/sqrt_decomposition.rs.html#65">crates/competitive/src/algorithm/sqrt_decomposition.rs</a></li><li><a href="../../../src/competitive/data_structure/bitset.rs.html#247">crates/competitive/src/data_structure/bitset.rs</a></li><li><a href="../../../src/competitive/data_structure/sparse_table_2d.rs.html#111">crates/competitive/src/data_structure/sparse_table_2d.rs</a></li><li><a href="../../../src/competitive/data_structure/segment_tree.rs.html#89">crates/competitive/src/data_structure/segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/segment_tree_2d.rs.html#122">crates/competitive/src/data_structure/segment_tree_2d.rs</a></li><li><a href="../../../src/competitive/data_structure/range_add_binary_indexed_tree_2d.rs.html#53">crates/competitive/src/data_structure/range_add_binary_indexed_tree_2d.rs</a></li><li><a href="../../../src/competitive/data_structure/dual_segment_tree.rs.html#83">crates/competitive/src/data_structure/dual_segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/imos_2d.rs.html#58">crates/competitive/src/data_structure/imos_2d.rs</a></li><li><a href="../../../src/competitive/data_structure/range_add_binary_indexed_tree_3d.rs.html#61">crates/competitive/src/data_structure/range_add_binary_indexed_tree_3d.rs</a></li><li><a href="../../../src/competitive/data_structure/dary_dual_segment_tree.rs.html#183">crates/competitive/src/data_structure/dary_dual_segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/lazy_segment_tree.rs.html#69">crates/competitive/src/data_structure/lazy_segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/binary_indexed_tree_2d.rs.html#173">crates/competitive/src/data_structure/binary_indexed_tree_2d.rs</a></li><li><a href="../../../src/competitive/data_structure/sortable_segment_tree.rs.html#149">crates/competitive/src/data_structure/sortable_segment_tree.rs</a></li><li><a href="../../../src/competitive/data_structure/binary_indexed_tree_3d.rs.html#164">crates/competitive/src/data_structure/binary_indexed_tree_3d.rs</a></li><li><a href="../../../src/competitive/data_structure/segment_tree_map.rs.html#97">crates/competitive/src/data_structure/segment_tree_map.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.to_range_inclusive_checked" class="method"><a class="src rightside" href="../../../src/competitive/num/discrete_steps.rs.html#174-182">Source</a><h4 class="code-header">fn <a href="#method.to_range_inclusive_checked" class="fn">to_range_inclusive_checked</a>(&amp;self) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="https://doc.rust-lang.org/nightly/core/ops/range/struct.RangeInclusive.html" title="struct core::ops::range::RangeInclusive">RangeInclusive</a>&lt;T&gt;&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/data_structure/rectangle_fold.rs.html#285&#34;,&#34;line 285&#34;],[[9,9],&#34;../../../src/competitive/data_structure/rectangle_fold.rs.html#286&#34;,&#34;line 286&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/rectangle_fold.rs (<a href="../../../src/competitive/data_structure/rectangle_fold.rs.html#285">line 285</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>277</span><span class="kw">fn </span>rectangle&lt;X, Y, R, S&gt;(x: R, y: S) -&gt; (X, X, Y, Y)
 <span data-nosnippet>278</span><span class="kw">where
 <span data-nosnippet>279</span>    </span>R: RangeBoundsExt&lt;X&gt;,
 <span data-nosnippet>280</span>    S: RangeBoundsExt&lt;Y&gt;,
