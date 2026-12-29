@@ -119,10 +119,12 @@ where
     }
 }
 
-pub struct FlattenLazy<M> {
-    _marker: PhantomData<fn() -> M>,
+/// Uses the same action on individual keys and their products. It must distribute
+/// over M. For range chmax and minimum use `MinOperation` with `FlattenAct<MaxOperation<T>>`.
+pub struct FlattenLazy<M, A = FlattenAct<M>> {
+    _marker: PhantomData<fn() -> (M, A)>,
 }
-impl<M> MapMonoid for FlattenLazy<M>
+impl<M, A> MapMonoid for FlattenLazy<M, A>
 where
     M: Monoid,
 {
@@ -135,33 +137,35 @@ where
         M::operate(agg, key)
     }
 }
-impl<M> ReversibleMapMonoid for FlattenLazy<M>
+impl<M, A> ReversibleMapMonoid for FlattenLazy<M, A>
 where
     M: AbelianMonoid,
 {
     fn toggle(_: &mut MapAgg<Self>) {}
 }
-impl<M> LazyMapMonoid for FlattenLazy<M>
+impl<M, A> LazyMapMonoid for FlattenLazy<M, A>
 where
     M: Monoid,
-    M::T: PartialEq,
+    A: MonoidAct<Key = M::T, Act: PartialEq>,
 {
-    type ActMonoid = M;
+    type ActMonoid = A::ActMonoid;
 
     fn act_agg(x: &MapAgg<Self>, a: &LazyMapAct<Self>) -> Option<MapAgg<Self>> {
-        Some(M::operate(x, a))
+        Some(A::act(x, a))
     }
 }
-impl<M> LazyMapMonoidWithKeyAct for FlattenLazy<M>
+impl<M, A> LazyMapMonoidWithKeyAct for FlattenLazy<M, A>
 where
     M: Monoid,
-    M::T: PartialEq,
+    A: MonoidAct<Key = M::T, Act: PartialEq>,
 {
     fn act_key(key: &Self::Key, act: &LazyMapAct<Self>) -> Self::Key {
-        FlattenAct::<M>::act(key, act)
+        A::act(key, act)
     }
 }
 
+/// With `from_vec`, use (value, weight) leaves for weighted addition.
+/// Each update adds the increment times the weight to the value.
 pub struct RangeSumRangeAdd<T> {
     _marker: PhantomData<fn() -> T>,
 }
@@ -576,6 +580,191 @@ where
 {
     fn act_key(key: &Self::Key, act: &LazyMapAct<Self>) -> Self::Key {
         FlattenAct::<Self::ActMonoid>::act(key, act)
+    }
+}
+
+/// Supply `MinOperation<(T, I)>` for minima or `MaxOperation<(T, Reverse<I>)>`
+/// for maxima to break ties by the smallest index. Reserve the index of
+/// the monoid identity for empty intervals.
+pub struct RangeArgExtremumRangeAdd<M> {
+    _marker: PhantomData<fn() -> M>,
+}
+impl<M> MapMonoid for RangeArgExtremumRangeAdd<M>
+where
+    M: Monoid,
+{
+    type Key = M::T;
+    type AggMonoid = M;
+    fn single_agg(key: &Self::Key) -> MapAgg<Self> {
+        key.clone()
+    }
+}
+impl<M> ReversibleMapMonoid for RangeArgExtremumRangeAdd<M>
+where
+    M: AbelianMonoid,
+{
+    fn toggle(_: &mut MapAgg<Self>) {}
+}
+impl<M, T, I> LazyMapMonoid for RangeArgExtremumRangeAdd<M>
+where
+    M: Monoid<T = (T, I)>,
+    T: Copy + PartialEq + Zero + Add<Output = T>,
+    I: Copy + PartialEq,
+{
+    type ActMonoid = AdditiveOperation<T>;
+    fn act_agg(x: &MapAgg<Self>, a: &T) -> Option<MapAgg<Self>> {
+        Some(if x.1 == M::unit().1 {
+            *x
+        } else {
+            Self::act_key(x, a)
+        })
+    }
+}
+impl<M, T, I> LazyMapMonoidWithKeyAct for RangeArgExtremumRangeAdd<M>
+where
+    M: Monoid<T = (T, I)>,
+    T: Copy + PartialEq + Zero + Add<Output = T>,
+    I: Copy + PartialEq,
+{
+    fn act_key(&(x, i): &(T, I), &a: &T) -> (T, I) {
+        (x + a, i)
+    }
+}
+
+pub struct RangeMinMaxRangeAdd<T> {
+    _marker: PhantomData<fn() -> T>,
+}
+impl<T> MapMonoid for RangeMinMaxRangeAdd<T>
+where
+    T: Copy + Ord + Bounded,
+{
+    type Key = T;
+    type AggMonoid = (MinOperation<T>, MaxOperation<T>);
+    fn single_agg(&x: &T) -> (T, T) {
+        (x, x)
+    }
+}
+impl<T> ReversibleMapMonoid for RangeMinMaxRangeAdd<T>
+where
+    T: Copy + Ord + Bounded,
+{
+    fn toggle(_: &mut MapAgg<Self>) {}
+}
+impl<T> LazyMapMonoid for RangeMinMaxRangeAdd<T>
+where
+    T: Copy + Ord + Bounded + Zero + Add<Output = T>,
+{
+    type ActMonoid = AdditiveOperation<T>;
+    fn act_agg(&(lo, hi): &(T, T), &a: &T) -> Option<(T, T)> {
+        Some(if lo > hi { (lo, hi) } else { (lo + a, hi + a) })
+    }
+}
+impl<T> LazyMapMonoidWithKeyAct for RangeMinMaxRangeAdd<T>
+where
+    T: Copy + Ord + Bounded + Zero + Add<Output = T>,
+{
+    fn act_key(&x: &T, &a: &T) -> T {
+        x + a
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RangeAddUpdate<T> {
+    Update(T),
+    Add(T),
+}
+impl<T> From<T> for RangeAddUpdate<T> {
+    fn from(x: T) -> Self {
+        Self::Add(x)
+    }
+}
+impl<T> From<Option<T>> for RangeAddUpdate<T>
+where
+    T: Zero,
+{
+    fn from(x: Option<T>) -> Self {
+        x.map_or_else(|| Self::Add(T::zero()), Self::Update)
+    }
+}
+impl<T> Magma for RangeAddUpdate<T>
+where
+    T: Copy + Add<Output = T>,
+{
+    type T = Self;
+    fn operate(x: &Self, y: &Self) -> Self {
+        if let Self::Add(a) = *y {
+            match *x {
+                Self::Add(v) => Self::Add(v + a),
+                Self::Update(v) => Self::Update(v + a),
+            }
+        } else {
+            *y
+        }
+    }
+}
+impl<T> Associative for RangeAddUpdate<T> where T: Copy + Add<Output = T> {}
+impl<T> Unital for RangeAddUpdate<T>
+where
+    T: Copy + Zero + Add<Output = T>,
+{
+    fn unit() -> Self {
+        Self::Add(T::zero())
+    }
+}
+
+/// Aggregates (sum, extremum, length). Use MinOperation or MaxOperation for M.
+/// Only the default `RangeAddUpdate<T>` (both operations), `AdditiveOperation<T>`
+/// (addition) and `LastOperation<T>` (assignment) are valid choices for A.
+pub struct RangeSumExtremumRangeAddUpdate<M, A = RangeAddUpdate<<M as Magma>::T>> {
+    _marker: PhantomData<fn() -> (M, A)>,
+}
+impl<M, A, T> MapMonoid for RangeSumExtremumRangeAddUpdate<M, A>
+where
+    M: Monoid<T = T>,
+    T: Copy + Zero + One + Add<Output = T>,
+{
+    type Key = T;
+    type AggMonoid = (AdditiveOperation<T>, M, AdditiveOperation<T>);
+    fn single_agg(&x: &T) -> (T, T, T) {
+        (x, x, T::one())
+    }
+}
+impl<M, A, T> ReversibleMapMonoid for RangeSumExtremumRangeAddUpdate<M, A>
+where
+    M: AbelianMonoid<T = T>,
+    T: Copy + Zero + One + Add<Output = T>,
+{
+    fn toggle(_: &mut MapAgg<Self>) {}
+}
+impl<M, A, T> LazyMapMonoid for RangeSumExtremumRangeAddUpdate<M, A>
+where
+    M: Monoid<T = T>,
+    A: Monoid<T: Copy + PartialEq + Into<RangeAddUpdate<T>>>,
+    T: Copy + PartialEq + Zero + One + Add<Output = T> + Mul<Output = T>,
+{
+    type ActMonoid = A;
+    fn act_agg(&(sum, v, n): &(T, T, T), a: &LazyMapAct<Self>) -> Option<(T, T, T)> {
+        Some(if n.is_zero() {
+            (sum, v, n)
+        } else {
+            match (*a).into() {
+                RangeAddUpdate::Add(x) => (sum + x * n, v + x, n),
+                RangeAddUpdate::Update(x) => (x * n, x, n),
+            }
+        })
+    }
+}
+impl<M, A, T> LazyMapMonoidWithKeyAct for RangeSumExtremumRangeAddUpdate<M, A>
+where
+    M: Monoid<T = T>,
+    A: Monoid<T: Copy + PartialEq + Into<RangeAddUpdate<T>>>,
+    T: Copy + PartialEq + Zero + One + Add<Output = T> + Mul<Output = T>,
+{
+    fn act_key(&v: &T, a: &LazyMapAct<Self>) -> T {
+        match (*a).into() {
+            RangeAddUpdate::Add(x) => v + x,
+            RangeAddUpdate::Update(x) => x,
+        }
     }
 }
 
@@ -1005,6 +1194,148 @@ where
     }
 }
 
+/// Four values per aggregate for chmin alone. Use RangeSumRangeChminChmaxAdd
+/// if chmax or addition is also needed. Sums, counts, differences and their
+/// products must fit in T.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RangeSumRangeChmin<T> {
+    pub sum: T,
+    pub max: T,
+    // Equal to max iff all keys are equal.
+    second: T,
+    count: T,
+}
+
+impl<T> Magma for RangeSumRangeChmin<T>
+where
+    T: Copy + Ord + Zero + Add<Output = T>,
+{
+    type T = Self;
+    #[inline]
+    fn operate(a: &Self, b: &Self) -> Self {
+        if a.count.is_zero() {
+            return *b;
+        }
+        if b.count.is_zero() {
+            return *a;
+        }
+        let sum = a.sum + b.sum;
+        if a.max == b.max {
+            let second = if a.second == a.max {
+                b.second
+            } else if b.second == b.max {
+                a.second
+            } else {
+                a.second.max(b.second)
+            };
+            Self {
+                sum,
+                max: a.max,
+                second,
+                count: a.count + b.count,
+            }
+        } else {
+            let (hi, lo) = if a.max > b.max { (a, b) } else { (b, a) };
+            let second = if hi.second == hi.max {
+                lo.max
+            } else {
+                hi.second.max(lo.max)
+            };
+            Self {
+                sum,
+                max: hi.max,
+                second,
+                count: hi.count,
+            }
+        }
+    }
+}
+impl<T> Associative for RangeSumRangeChmin<T> where T: Copy + Ord + Zero + Add<Output = T> {}
+impl<T> Unital for RangeSumRangeChmin<T>
+where
+    T: Copy + Ord + Zero + Bounded + Add<Output = T>,
+{
+    fn unit() -> Self {
+        Self {
+            sum: T::zero(),
+            max: T::minimum(),
+            second: T::minimum(),
+            count: T::zero(),
+        }
+    }
+}
+impl<T> MapMonoid for RangeSumRangeChmin<T>
+where
+    T: Copy + Ord + Zero + One + Bounded + Add<Output = T>,
+{
+    type Key = T;
+    type AggMonoid = Self;
+    fn single_agg(&x: &T) -> Self {
+        Self {
+            sum: x,
+            max: x,
+            second: x,
+            count: T::one(),
+        }
+    }
+}
+impl<T> ReversibleMapMonoid for RangeSumRangeChmin<T>
+where
+    T: Copy + Ord + Zero + One + Bounded + Add<Output = T>,
+{
+    fn toggle(_: &mut Self) {}
+}
+impl<T> LazyMapMonoid for RangeSumRangeChmin<T>
+where
+    T: Copy + Ord + Zero + One + Bounded + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
+{
+    type ActMonoid = MinOperation<T>;
+    fn act_agg(x: &Self, a: &T) -> Option<Self> {
+        let mut v = *x;
+        Self::try_act_agg(&mut v, a).then_some(v)
+    }
+
+    const PUSH: Option<LazyMapPush<Self>> = Some(|parent, children| {
+        for child in children {
+            if child.max > parent.max {
+                child.lower(parent.max);
+            }
+        }
+    });
+
+    #[inline]
+    fn try_act_agg(x: &mut Self, &a: &T) -> bool {
+        if x.max > a {
+            if x.second != x.max && a <= x.second {
+                return false;
+            }
+            x.lower(a);
+        }
+        true
+    }
+}
+impl<T> LazyMapMonoidWithKeyAct for RangeSumRangeChmin<T>
+where
+    T: Copy + Ord + Zero + One + Bounded + Add<Output = T> + Sub<Output = T> + Mul<Output = T>,
+{
+    fn act_key(&x: &T, &a: &T) -> T {
+        x.min(a)
+    }
+}
+impl<T> RangeSumRangeChmin<T>
+where
+    T: Copy + PartialEq + Sub<Output = T> + Mul<Output = T>,
+{
+    #[inline]
+    fn lower(&mut self, a: T) {
+        if self.max == self.second {
+            self.second = a;
+        }
+        self.sum = self.sum - (self.max - a) * self.count;
+        self.max = a;
+    }
+}
+
 #[cfg(kani)]
 mod verification {
     use super::*;
@@ -1135,7 +1466,7 @@ mod tests {
         data_structure::LazySegmentTree,
         num::mint_basic::MInt998244353 as M,
         tools::{
-            Xorshift,
+            WithEmptySegment, Xorshift,
             testutil::{exhaustive_sequences, sequence_cases},
         },
     };
@@ -1254,6 +1585,248 @@ mod tests {
                     let i = rng.random(0..n);
                     assert_eq!(seg.get(i), std::array::from_fn(|k| values[i].pow(k)));
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn test_extrema_under_clamps() {
+        let mut rng = Xorshift::default();
+        let mut inputs = Xorshift::default();
+        for mut a in
+            sequence_cases(&mut inputs, -100i64..=100, 0..=257).chain([vec![i64::MIN, 0, i64::MAX]])
+        {
+            let n = a.len();
+            let mut min =
+                LazySegmentTree::<FlattenLazy<MinOperation<_>, RangeChminChmaxAdd<i64>>>::from_keys(
+                    a.iter().copied(),
+                );
+            let mut max =
+                LazySegmentTree::<FlattenLazy<MaxOperation<_>, RangeChminChmaxAdd<i64>>>::from_keys(
+                    a.iter().copied(),
+                );
+            let mut lower = LazySegmentTree::<
+                FlattenLazy<MinOperation<_>, FlattenAct<MaxOperation<i64>>>,
+            >::from_keys(a.iter().copied());
+            let mut upper = LazySegmentTree::<
+                FlattenLazy<MaxOperation<_>, FlattenAct<MinOperation<i64>>>,
+            >::from_keys(a.iter().copied());
+            let mut b = a.clone();
+            let mut c = a.clone();
+            for i in 0..=n {
+                let (l, r) = if i < 2 {
+                    (0, n)
+                } else {
+                    rng.random(WithEmptySegment(n))
+                };
+                let v = rng.random(-50..=50);
+                lower.update(l..r, v);
+                upper.update(l..r, v);
+                for j in l..r {
+                    b[j] = b[j].max(v);
+                    c[j] = c[j].min(v);
+                }
+                let act = match i % 3 {
+                    0 => RangeChminChmaxAdd::chmin(v),
+                    1 => RangeChminChmaxAdd::chmax(v),
+                    _ => RangeChminChmaxAdd::add(v),
+                };
+                min.update(l..r, act);
+                max.update(l..r, act);
+                for x in &mut a[l..r] {
+                    *x = match i % 3 {
+                        0 => v.min(*x),
+                        1 => v.max(*x),
+                        _ => *x + v,
+                    };
+                }
+                let (l, r) = rng.random(WithEmptySegment(n));
+                assert_eq!(
+                    lower.fold(l..r),
+                    b[l..r].iter().copied().min().unwrap_or(i64::MAX)
+                );
+                assert_eq!(
+                    upper.fold(l..r),
+                    c[l..r].iter().copied().max().unwrap_or(i64::MIN)
+                );
+                assert_eq!(
+                    min.fold(l..r),
+                    a[l..r].iter().copied().min().unwrap_or(i64::MAX)
+                );
+                assert_eq!(
+                    max.fold(l..r),
+                    a[l..r].iter().copied().max().unwrap_or(i64::MIN)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_range_add() {
+        let mut rng = Xorshift::default();
+        let mut inputs = Xorshift::default();
+        for mut a in sequence_cases(&mut inputs, -4i64..=4, 0..=257).chain([vec![-100, 100, 0, 0]])
+        {
+            let n = a.len();
+            let weights: Vec<_> = (0..n).map(|i| [-3, 3, 0, 1][i % 4]).collect();
+            let mut weighted = a.clone();
+            let mut tree = LazySegmentTree::<RangeSumRangeAdd<i64>>::from_vec(
+                a.iter().copied().zip(weights.iter().copied()).collect(),
+            );
+            let mut add = LazySegmentTree::<
+                RangeSumExtremumRangeAddUpdate<MinOperation<_>, AdditiveOperation<i64>>,
+            >::from_keys(a.iter().copied());
+            let indexed = a.iter().enumerate().map(|(i, &x)| (x, i));
+            let mut min = LazySegmentTree::<RangeArgExtremumRangeAdd<MinOperation<_>>>::from_keys(
+                indexed.clone(),
+            );
+            let mut max = LazySegmentTree::<RangeArgExtremumRangeAdd<MaxOperation<_>>>::from_keys(
+                indexed.map(|(x, i)| (x, std::cmp::Reverse(i))),
+            );
+            let mut pair = LazySegmentTree::<RangeMinMaxRangeAdd<_>>::from_keys(a.iter().copied());
+            for i in 0..=n {
+                let (l, r) = if i == 0 {
+                    (0, n)
+                } else {
+                    rng.random(WithEmptySegment(n))
+                };
+                let v = rng.random(-4..=4);
+                min.update(l..r, v);
+                max.update(l..r, v);
+                pair.update(l..r, v);
+                add.update(l..r, v);
+                tree.update(l..r, v);
+                for j in l..r {
+                    a[j] += v;
+                    weighted[j] += v * weights[j];
+                }
+                let (l, r) = rng.random(WithEmptySegment(n));
+                let lo = (l..r)
+                    .min_by_key(|&i| a[i])
+                    .map_or((i64::MAX, usize::MAX), |i| (a[i], i));
+                let hi = (l..r)
+                    .min_by_key(|&i| std::cmp::Reverse(a[i]))
+                    .map_or((i64::MIN, usize::MAX), |i| (a[i], i));
+                assert_eq!(min.fold(l..r), lo);
+                assert_eq!(max.fold(l..r), (hi.0, std::cmp::Reverse(hi.1)));
+                assert_eq!(pair.fold(l..r), (lo.0, hi.0));
+                assert_eq!(add.fold(l..r), (a[l..r].iter().sum(), lo.0, (r - l) as i64));
+                assert_eq!(
+                    tree.fold(l..r),
+                    (weighted[l..r].iter().sum(), weights[l..r].iter().sum())
+                );
+                assert_eq!(
+                    tree.fold_all(),
+                    (weighted.iter().sum(), weights.iter().sum())
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_sum_extrema_under_add_and_update() {
+        let mut rng = Xorshift::default();
+        let mut inputs = Xorshift::default();
+        for mut a in sequence_cases(&mut inputs, -100i64..=100, 0..=257) {
+            let n = a.len();
+            let mut min =
+                LazySegmentTree::<RangeSumExtremumRangeAddUpdate<MinOperation<_>>>::from_keys(
+                    a.iter().copied(),
+                );
+            let mut max =
+                LazySegmentTree::<RangeSumExtremumRangeAddUpdate<MaxOperation<_>>>::from_keys(
+                    a.iter().copied(),
+                );
+            let mut assign = LazySegmentTree::<
+                RangeSumExtremumRangeAddUpdate<MaxOperation<_>, LastOperation<i64>>,
+            >::from_keys(a.iter().copied());
+            let mut assigned = a.clone();
+            for i in 0..=n {
+                let (l, r) = if i < 3 {
+                    (0, n)
+                } else {
+                    rng.random(WithEmptySegment(n))
+                };
+                let v = rng.random(-50..=50);
+                assign.update(l..r, Some(v));
+                assigned[l..r].fill(v);
+                let act = if i % 2 == 0 {
+                    a[l..r].fill(v);
+                    RangeAddUpdate::Update(v)
+                } else {
+                    for x in &mut a[l..r] {
+                        *x += v;
+                    }
+                    RangeAddUpdate::Add(v)
+                };
+                min.update(l..r, act);
+                max.update(l..r, act);
+                let (l, r) = rng.random(WithEmptySegment(n));
+                let sum = a[l..r].iter().sum();
+                let len = (r - l) as i64;
+                assert_eq!(
+                    assign.fold(l..r),
+                    (
+                        assigned[l..r].iter().sum(),
+                        assigned[l..r].iter().copied().max().unwrap_or(i64::MIN),
+                        len
+                    )
+                );
+                assert_eq!(
+                    min.fold(l..r),
+                    (sum, a[l..r].iter().copied().min().unwrap_or(i64::MAX), len)
+                );
+                assert_eq!(
+                    max.fold(l..r),
+                    (sum, a[l..r].iter().copied().max().unwrap_or(i64::MIN), len)
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn test_chmin_and_sum() {
+        let mut inputs = Xorshift::default();
+        let mut rng = Xorshift::default();
+        for mut a in sequence_cases(&mut inputs, -100i64..=100, 0..=513).chain([
+            vec![i64::MIN, i64::MAX],
+            vec![i64::MIN + 1],
+            vec![i64::MAX],
+        ]) {
+            let n = a.len();
+            let mut tree = LazySegmentTree::<RangeSumRangeChmin<_>>::from_keys(a.iter().copied());
+            assert_eq!(tree.fold_all().sum, a.iter().sum());
+            if a.iter().any(|x| x.unsigned_abs() > 100) {
+                if n == 1 {
+                    tree.update(.., a[0] - 1);
+                    assert_eq!(tree.get(0).sum, a[0] - 1);
+                }
+                continue;
+            }
+            for step in 0..=n {
+                let (l, r) = if step % 11 == 0 {
+                    (0, n)
+                } else {
+                    rng.random(WithEmptySegment(n))
+                };
+                let cap = rng.random(-100..=100);
+                tree.update(l..r, cap);
+                for x in &mut a[l..r] {
+                    *x = cap.min(*x);
+                }
+                if n > 0 && step % 3 == 0 {
+                    let k = rng.random(0..n);
+                    a[k] = rng.random(-100..=100);
+                    tree.set(k, RangeSumRangeChmin::single_agg(&a[k]));
+                }
+                let (l, r) = rng.random(WithEmptySegment(n));
+                let result = tree.fold(l..r);
+                assert_eq!(result.sum, a[l..r].iter().sum());
+                assert_eq!(
+                    result.max,
+                    a[l..r].iter().copied().max().unwrap_or(i64::MIN)
+                );
+                assert_eq!(tree.fold_all().sum, a.iter().sum());
             }
         }
     }

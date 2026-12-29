@@ -300,10 +300,7 @@ mod kdtree;
     include("LazyMapMonoid", "discrete_steps", "avx_helper")
 )]
 mod lazy_segment_tree;
-#[codesnip::entry(
-    "LazySegmentTreeMap",
-    include("FibonacciHash", "LazyMapMonoid", "discrete_steps")
-)]
+#[codesnip::entry("LazySegmentTreeMap", include("LazyMapMonoid", "discrete_steps"))]
 mod lazy_segment_tree_map;
 #[codesnip::entry("LiChaoTree", include("bounded", "integer", "sort", "zero_one"))]
 mod li_chao_tree;
@@ -325,7 +322,7 @@ pub mod partially_retroactive_priority_queue;
 mod persistent_array;
 #[codesnip::entry(
     "PersistentLazySegmentTree",
-    include("StaticRangeProduct", "LazyMapMonoid", "discrete_steps")
+    include("StaticRangeProduct", "Accumulate", "LazyMapMonoid", "discrete_steps")
 )]
 mod persistent_lazy_segment_tree;
 #[codesnip::entry("PersistentMeldableHeap")]
@@ -387,10 +384,7 @@ mod removable_dary_heap;
 mod removable_heap;
 #[codesnip::entry("SegmentTree", include("algebra", "discrete_steps", "_huge_pages"))]
 mod segment_tree;
-#[codesnip::entry(
-    "SegmentTreeMap",
-    include("FibonacciHash", "algebra", "discrete_steps")
-)]
+#[codesnip::entry("SegmentTreeMap", include("algebra", "discrete_steps"))]
 mod segment_tree_map;
 #[codesnip::entry("_simd", include("avx_helper"))]
 pub mod simd;

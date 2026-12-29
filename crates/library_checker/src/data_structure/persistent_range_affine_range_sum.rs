@@ -21,7 +21,7 @@ competitive::define_enum_scan! {
 pub fn persistent_range_affine_range_sum(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [M; iter n]);
-    let mut seg = PersistentLazySegmentTree::<RangeSumRangeLinear<M>>::from_keys(a);
+    let mut seg = PersistentLazySegmentTree::<RangeSumRangeLinear<M>>::from_group_keys(a);
     let mut versions = vec![seg.base(); q + 1];
     for i in 1..=q {
         sc!(query: Query);

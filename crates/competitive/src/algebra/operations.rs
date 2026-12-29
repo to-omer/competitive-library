@@ -3015,3 +3015,131 @@ mod minimum_interval_movement_impl {
         }
     }
 }
+
+#[codesnip::entry("SubarraySumOperation")]
+pub use self::subarray_sum_impl::{SubarraySum, SubarraySumOperation};
+#[codesnip::entry("SubarraySumOperation", include("algebra", "zero_one"))]
+mod subarray_sum_impl {
+    use super::*;
+    use std::{marker::PhantomData, ops::Add};
+
+    pub struct SubarraySumOperation<T> {
+        _marker: PhantomData<fn() -> T>,
+    }
+    /// Sums of nonempty subarrays, prefixes and suffixes. For the empty sequence
+    /// all fields are zero. All contiguous sums must fit in T.
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct SubarraySum<T> {
+        pub len: usize,
+        pub sum: T,
+        pub max: T,
+        pub min: T,
+        pub prefix_max: T,
+        pub prefix_min: T,
+        pub suffix_max: T,
+        pub suffix_min: T,
+    }
+
+    impl<T> SubarraySum<T>
+    where
+        T: Copy,
+    {
+        pub fn single(x: T) -> Self {
+            Self {
+                len: 1,
+                sum: x,
+                max: x,
+                min: x,
+                prefix_max: x,
+                prefix_min: x,
+                suffix_max: x,
+                suffix_min: x,
+            }
+        }
+    }
+
+    impl<T> Magma for SubarraySumOperation<T>
+    where
+        T: Copy + Ord + Add<Output = T>,
+    {
+        type T = SubarraySum<T>;
+
+        #[inline]
+        fn operate(a: &Self::T, b: &Self::T) -> Self::T {
+            if a.len == 0 {
+                return *b;
+            }
+            if b.len == 0 {
+                return *a;
+            }
+            SubarraySum {
+                len: a.len + b.len,
+                sum: a.sum + b.sum,
+                max: a.max.max(b.max).max(a.suffix_max + b.prefix_max),
+                min: a.min.min(b.min).min(a.suffix_min + b.prefix_min),
+                prefix_max: a.prefix_max.max(a.sum + b.prefix_max),
+                prefix_min: a.prefix_min.min(a.sum + b.prefix_min),
+                suffix_max: b.suffix_max.max(a.suffix_max + b.sum),
+                suffix_min: b.suffix_min.min(a.suffix_min + b.sum),
+            }
+        }
+    }
+
+    impl<T> Associative for SubarraySumOperation<T> where T: Copy + Ord + Add<Output = T> {}
+    impl<T> Unital for SubarraySumOperation<T>
+    where
+        T: Copy + Ord + Zero + Add<Output = T>,
+    {
+        fn unit() -> Self::T {
+            SubarraySum {
+                len: 0,
+                ..SubarraySum::single(T::zero())
+            }
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use crate::tools::testutil::exhaustive_sequences;
+
+        #[test]
+        fn test_subarray_sums() {
+            type S = SubarraySumOperation<i32>;
+            for a in exhaustive_sequences(-1..=1, 0..=9).chain([vec![i32::MIN], vec![i32::MAX]]) {
+                let mut expected = S::unit();
+                if let Some(&first) = a.first() {
+                    expected = SubarraySum::single(first);
+                    expected.len = a.len();
+                    expected.sum = a.iter().sum();
+                    expected.suffix_min = a[a.len() - 1];
+                    expected.suffix_max = expected.suffix_min;
+                    for l in 0..a.len() {
+                        for r in l + 1..=a.len() {
+                            let sum = a[l..r].iter().sum();
+                            expected.min = expected.min.min(sum);
+                            expected.max = expected.max.max(sum);
+                            if l == 0 {
+                                expected.prefix_min = expected.prefix_min.min(sum);
+                                expected.prefix_max = expected.prefix_max.max(sum);
+                            }
+                            if r == a.len() {
+                                expected.suffix_min = expected.suffix_min.min(sum);
+                                expected.suffix_max = expected.suffix_max.max(sum);
+                            }
+                        }
+                    }
+                }
+                for i in 0..=a.len() {
+                    let left = a[..i]
+                        .iter()
+                        .fold(S::unit(), |x, &v| S::operate(&x, &SubarraySum::single(v)));
+                    let right = a[i..]
+                        .iter()
+                        .rfold(S::unit(), |x, &v| S::operate(&SubarraySum::single(v), &x));
+                    assert_eq!(S::operate(&left, &right), expected);
+                }
+            }
+        }
+    }
+}
