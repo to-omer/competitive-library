@@ -1683,15 +1683,20 @@ where
 // At width w, rows hold A(x,y) in Q=y^w+x A, evaluated at y^w=1.
 // Retain them and interpolate only the missing rows y^w=-1. In the
 // transpose these rows contribute with the opposite sign.
+// The input values are already at width 2^first.
+// BUILD without SAVE returns the final norm instead of the transform table.
 #[target_feature(enable = "avx2")]
-pub fn substitution_avx2<M, const TRANSPOSE: bool, const BUILD: bool>(
+pub fn substitution_avx2<M, const TRANSPOSE: bool, const BUILD: bool, const SAVE: bool>(
     mut values: Vec<MInt<M>>,
     table: Option<&[MInt<M>]>,
+    first: usize,
 ) -> Vec<MInt<M>>
 where
     M: Montgomery32NttModulus,
 {
     assert_eq!(BUILD, table.is_none());
+    assert!(!SAVE || BUILD);
+    assert!(first == 0 || BUILD && !SAVE && first <= 4);
     let n = values.len();
     assert!(n.is_power_of_two() && n >= 128 && (!TRANSPOSE || !BUILD) && M::MOD < LAZY_THRESHOLD);
     let levels = n.ilog2() as usize - 4;
@@ -1703,7 +1708,7 @@ where
         assert_eq!(x.len(), len);
     }
     let wide = matches!(simd_backend(), SimdBackend::Avx512);
-    let mut saved = Vec::<MInt<M>>::with_capacity(if BUILD { len } else { 0 });
+    let mut saved = Vec::<MInt<M>>::with_capacity(if SAVE { len } else { 0 });
     // SAFETY: the first 2n words hold the rows, then n words of scratch
     // and n of roots. No operation grows the vector past 2n. A batch reads
     // eight rows before overwriting them, in reverse order when expanding.
@@ -1745,11 +1750,9 @@ where
             }
             transform_rows::<M, false, false>(&mut values, 2, wide, std::ptr::null_mut(), roots);
         } else {
+            packed_levels::<M, BUILD, false, SAVE>(&mut values, &mut saved, table, fr, first);
             if BUILD {
-                packed_levels::<M, true, false>(&mut values, &mut saved, table, fr);
                 values[0] -= MInt::one();
-            } else {
-                packed_levels::<M, false, false>(&mut values, &mut saved, table, fr);
             }
             let src = values.as_ptr().cast::<u32>();
             let dst = buf.cast::<u32>();
@@ -1801,7 +1804,7 @@ where
                 };
                 let src = values.as_ptr().add(row * a);
                 let block = row * h * if h <= 32 { 1 } else { 2 };
-                let input = if BUILD {
+                let input = if SAVE {
                     saved.as_mut_ptr().add(start + block)
                 } else {
                     temp
@@ -1809,26 +1812,15 @@ where
                 if h <= 32 {
                     let dst = values.as_mut_ptr().add(row * b);
                     let q = layer.map(|t| &t[block..]);
+                    let neg = row >= width;
                     if h == 4 {
-                        short_rows_avx2::<M, 4, TRANSPOSE, BUILD>(src, dst, input, q, row >= width);
+                        short_rows_avx2::<M, 4, TRANSPOSE, BUILD, SAVE>(src, dst, input, q, neg);
                     } else if h == 8 {
-                        short_rows_avx2::<M, 8, TRANSPOSE, BUILD>(src, dst, input, q, row >= width);
+                        short_rows_avx2::<M, 8, TRANSPOSE, BUILD, SAVE>(src, dst, input, q, neg);
                     } else if h == 16 {
-                        short_rows_avx2::<M, 16, TRANSPOSE, BUILD>(
-                            src,
-                            dst,
-                            input,
-                            q,
-                            row >= width,
-                        );
+                        short_rows_avx2::<M, 16, TRANSPOSE, BUILD, SAVE>(src, dst, input, q, neg);
                     } else {
-                        short_rows_avx2::<M, 32, TRANSPOSE, BUILD>(
-                            src,
-                            dst,
-                            input,
-                            q,
-                            row >= width,
-                        );
+                        short_rows_avx2::<M, 32, TRANSPOSE, BUILD, SAVE>(src, dst, input, q, neg);
                     }
                     continue;
                 }
@@ -1890,12 +1882,14 @@ where
                     };
                     let c = std::array::from_fn(|j| load_block_avx2(g, 8 * i + j));
                     let data = if BUILD {
-                        for j in [1, 3, 5, 7] {
-                            store_block_avx2(
-                                input.cast(),
-                                8 * i + j,
-                                _mm256_sub_epi32(modulus, c[j]),
-                            );
+                        if SAVE {
+                            for j in [1, 3, 5, 7] {
+                                store_block_avx2(
+                                    input.cast(),
+                                    8 * i + j,
+                                    _mm256_sub_epi32(modulus, c[j]),
+                                );
+                            }
                         }
                         let z = std::array::from_fn(|j| times(c[j]));
                         norm_product::<M, 0, true, false>(c, c, z)
@@ -2014,9 +2008,9 @@ where
                 }
             }
             std::ptr::copy_nonoverlapping(buf, values.as_mut_ptr(), n);
-            packed_levels::<M, false, true>(&mut values, &mut saved, table, fr);
+            packed_levels::<M, false, true, false>(&mut values, &mut saved, table, fr, 0);
         } else {
-            if BUILD {
+            if SAVE {
                 for i in 0..n / 2 {
                     values[i] = values[2 * i];
                 }
@@ -2032,22 +2026,29 @@ where
                 values.truncate(n / 2);
             }
             transform_blocks_avx2(&mut values, n);
-            if BUILD {
+            if SAVE {
                 std::ptr::copy_nonoverlapping(values.as_ptr(), saved.as_mut_ptr().add(len - n), n);
                 saved.set_len(len);
                 return saved;
             }
-            convolve_8_avx2::<M, false>(
-                values.as_mut_ptr().cast(),
-                table.unwrap().as_ptr().add(len - n).cast(),
-                n / 8,
-            );
-            inverse_transform_blocks_avx2::<M, false, 1>(&mut values, M::N1);
-            for i in 0..n / 2 {
-                values[n / 2 + i] -= *buf.add(i);
-            }
-            for x in &mut values {
-                *x = -(*x + *x);
+            multiply_blocks_avx2(&mut values, table.map(|t| &t[len - n..]));
+            if BUILD {
+                // For Q = y^(n/2) + x A + x² B, the last norm gives
+                // 1 - A² + 2 y^(n/2) B modulo y^n in the packed representation.
+                inverse_transform_blocks_avx2::<M, false, 1>(&mut values, M::MOD - M::N1);
+                values[0] += MInt::one();
+                for i in 0..n / 2 {
+                    let y = *buf.add(i);
+                    values[n / 2 + i] += y + y;
+                }
+            } else {
+                inverse_transform_blocks_avx2::<M, false, 1>(&mut values, M::N1);
+                for i in 0..n / 2 {
+                    values[n / 2 + i] -= *buf.add(i);
+                }
+                for x in &mut values {
+                    *x = -(*x + *x);
+                }
             }
         }
     }
@@ -2055,31 +2056,31 @@ where
 }
 
 // Widths 1, 2 and 4 reflect within each block. Width 8 swaps paired roots.
-// Construction saves the forward transform. The other two operations
-// read that transform and replace v by the differential or its transpose.
+// The differential and its transpose use the saved forward transform.
+// Reversion can overwrite each transform with its norm.
 #[inline]
 #[target_feature(enable = "avx2")]
-unsafe fn packed_levels<M, const BUILD: bool, const TRANSPOSE: bool>(
+unsafe fn packed_levels<M, const BUILD: bool, const TRANSPOSE: bool, const SAVE: bool>(
     v: &mut Vec<MInt<M>>,
     saved: &mut Vec<MInt<M>>,
     table: Option<&[MInt<M>]>,
     roots: &[[u32; 2]],
+    first: usize,
 ) where
     M: Montgomery32NttModulus,
 {
     let n = v.len();
-    for i in 0..4 {
+    for i in first..4 {
         let level = if TRANSPOSE { 3 - i } else { i };
         let offset = level * 2 * n;
         let a = v.as_mut_ptr();
-        let dst = if BUILD {
-            saved.as_mut_ptr().add(offset)
+        let dst = if SAVE {
+            let dst = saved.as_mut_ptr().add(offset);
+            std::ptr::copy_nonoverlapping(a, dst, n);
+            dst
         } else {
             a
         };
-        if BUILD {
-            std::ptr::copy_nonoverlapping(a, dst, n);
-        }
         ntt_blocks_avx2::<M, false, false, 1>(dst.cast(), n / 4, Some(n), std::ptr::null_mut(), 0);
         let p = table
             .map_or(dst.cast_const(), |t| t.as_ptr().add(offset))
@@ -2263,10 +2264,16 @@ unsafe fn packed_product<M, const WIDTH: usize, const BUILD: bool, const TRANSPO
 }
 
 // H is a power of two from 4 to 32. src and dst span eight rows, H to H/2 or vice versa.
-// On construction buf receives 8*H reflected coefficients, otherwise q supplies them.
+// SAVE writes 8*H reflected coefficients to buf. The differential reads them from q.
 #[inline]
 #[target_feature(enable = "avx2")]
-unsafe fn short_rows_avx2<M, const H: usize, const TRANSPOSE: bool, const BUILD: bool>(
+unsafe fn short_rows_avx2<
+    M,
+    const H: usize,
+    const TRANSPOSE: bool,
+    const BUILD: bool,
+    const SAVE: bool,
+>(
     src: *const MInt<M>,
     dst: *mut MInt<M>,
     buf: *mut MInt<M>,
@@ -2327,7 +2334,9 @@ unsafe fn short_rows_avx2<M, const H: usize, const TRANSPOSE: bool, const BUILD:
             } else {
                 x[i]
             };
-            store_block_avx2(buf.cast(), i, v);
+            if SAVE {
+                store_block_avx2(buf.cast(), i, v);
+            }
             v
         };
     }
@@ -2382,11 +2391,12 @@ unsafe fn short_rows_avx2<M, const H: usize, const TRANSPOSE: bool, const BUILD:
             add(add(v, v), if BUILD { sum } else { add(sum, sum) })
         }
     };
-    // The highest coefficient stays highest at every later level and
-    // never reaches the final first column. Keep dot product indices constant.
+    // When saving the table, the highest coefficient stays highest at
+    // every later level and never reaches the final first column.
+    // Keep dot product indices constant.
     macro_rules! terms {
         ($($j:literal),*) => {
-            $(if $j < b && (!BUILD || $j + 1 < b) { out[$j] = term($j); })*
+            $(if $j < b && (!SAVE || $j + 1 < b) { out[$j] = term($j); })*
         };
     }
     terms!(
@@ -2882,13 +2892,12 @@ mod tests {
             }
         }
         let mut dst = [[0u32; 16]; 8];
-        let mut buf = [[0u32; 32]; 8];
-        // SAFETY: AVX2 is available and the buffers span eight rows of the required lengths.
+        // SAFETY: AVX2 is available, src and dst span eight rows, and buf is unused.
         unsafe {
-            short_rows_avx2::<M, 32, false, true>(
+            short_rows_avx2::<M, 32, false, true, false>(
                 src.as_ptr().cast(),
                 dst.as_mut_ptr().cast(),
-                buf.as_mut_ptr().cast(),
+                std::ptr::null_mut(),
                 None,
                 false,
             );
@@ -2897,7 +2906,7 @@ mod tests {
         for (row, out) in src.iter().zip(&dst) {
             let x = |k: usize| u64::from(row[k]);
             let y = |k: usize| if k.is_multiple_of(2) { p - x(k) } else { x(k) };
-            for (j, &value) in out.iter().enumerate().take(15) {
+            for (j, &value) in out.iter().enumerate() {
                 let sum: u64 = (0..=j)
                     .map(|k| {
                         let v = if k == j { x(k) } else { 2 * x(k) };

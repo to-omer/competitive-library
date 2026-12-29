@@ -1478,20 +1478,31 @@ where
     let mut width = 1;
     while width < precision {
         if layers.is_none() && width * 2 >= precision {
-            // Only the square of the low block contributes below precision.
-            let low = p[..width.min(p.len())].to_vec();
-            let square = C::convolve(low.clone(), low);
-            p.resize_with(precision, A::zero);
-            for x in &mut p {
-                *x += x.clone();
-            }
-            for (x, y) in p.iter_mut().zip(square) {
-                *x -= y;
-            }
-            break;
+            return last_reversion_norm(p, width, precision, |low| C::convolve(low.clone(), low));
         }
         p = reversion_product::<C, A>(p, width, precision, layers.as_deref_mut());
         width *= 2;
+    }
+    p
+}
+
+fn last_reversion_norm<A>(
+    mut p: Vec<A>,
+    width: usize,
+    precision: usize,
+    square: impl FnOnce(Vec<A>) -> Vec<A>,
+) -> Vec<A>
+where
+    A: Clone + Zero + AddAssign + SubAssign,
+{
+    // Only the square of the low block contributes below precision.
+    let square = square(p[..width.min(p.len())].to_vec());
+    p.resize_with(precision, A::zero);
+    for x in &mut p {
+        *x += x.clone();
+    }
+    for (x, y) in p.iter_mut().zip(square) {
+        *x -= y;
     }
     p
 }
@@ -1809,7 +1820,9 @@ where
         #[cfg(target_arch = "x86_64")]
         if q.is_empty() && substitution_avx2::enabled::<M>(n) {
             // SAFETY: enabled checks AVX2, the length and the modulus.
-            return unsafe { ntt_simd::substitution_avx2::<M, TRANSPOSE, false>(v, Some(p)) };
+            return unsafe {
+                ntt_simd::substitution_avx2::<M, TRANSPOSE, false, false>(v, Some(p), 0)
+            };
         }
         let (mut a, b) = projection_products::<Self, _, TRANSPOSE>(v, p, q, width);
         assert!(a.len() == b.len() && width.is_power_of_two());
@@ -1852,7 +1865,8 @@ where
         mut layers: Option<&mut Vec<(Self::F, Self::F)>>,
         mut save_blocks: Option<&mut Vec<Vec<Self::F>>>,
     ) -> Option<Self::T> {
-        if precision.next_power_of_two() > 1usize << M::RANK {
+        let n = precision.next_power_of_two();
+        if n > 1usize << M::RANK {
             return Some(reversion_norms::<Self, _>(p, precision, layers));
         }
         #[cfg(target_arch = "x86_64")]
@@ -1862,13 +1876,31 @@ where
             && substitution_avx2::enabled::<M>(precision)
         {
             // SAFETY: enabled checks AVX2, the length and the modulus.
-            let table = unsafe { ntt_simd::substitution_avx2::<M, false, true>(p, None) };
+            let table = unsafe { ntt_simd::substitution_avx2::<M, false, true, true>(p, None, 0) };
             saved.push((table, Vec::new()));
             return None;
         }
         let mut width = 1;
         let direct = precision.div_ceil(16);
         while width < direct {
+            // Join the row transform only when the packed product needs the full length.
+            // At precision 2^k+1 its last coefficient can still be handled separately.
+            #[cfg(target_arch = "x86_64")]
+            if width <= 16
+                && p.len() > n / 2
+                && layers.is_none()
+                && save_blocks.is_none()
+                && !(precision - 1).is_power_of_two()
+                && substitution_avx2::enabled::<M>(n)
+            {
+                p.resize(n, MInt::zero());
+                let first = width.ilog2() as usize;
+                // SAFETY: enabled checks AVX2, the length and the modulus.
+                let mut result =
+                    unsafe { ntt_simd::substitution_avx2::<M, false, true, false>(p, None, first) };
+                result.truncate(precision);
+                return Some(result);
+            }
             #[cfg(target_arch = "x86_64")]
             if p.len() == precision && use_block_ntt::<M>(2 * (precision - 1).next_power_of_two()) {
                 let half = (precision - 1).next_power_of_two();
@@ -1910,25 +1942,58 @@ where
             p = reversion_product::<Self, _>(p, width, precision, layers.as_deref_mut());
             width *= 2;
         }
-        p.resize(precision, MInt::zero());
+        if save_blocks.is_some() {
+            p.resize(precision, MInt::zero());
+        }
         while width < precision {
-            let blocks = (precision - 1) / (2 * width) * 2 + 1;
+            if width * 2 >= precision && save_blocks.is_none() {
+                return Some(last_reversion_norm(p, width, precision, |low| {
+                    Self::square(low, 2 * width)
+                }));
+            }
+            let mut end = precision;
+            let last = precision - 1;
+            if save_blocks.is_none() && p.len() == precision && last.is_multiple_of(2 * width) {
+                // For a one-term tail only the constant terms of the blocks contribute.
+                // Products carrying from the preceding odd block cancel by reflection.
+                let mut tail = p[last] + p[last];
+                for i in (0..=last).step_by(width) {
+                    let term = p[i] * p[last - i];
+                    if i & width == 0 {
+                        tail -= term;
+                    } else {
+                        tail += term;
+                    }
+                }
+                p[last] = tail;
+                end = last;
+            }
+            let blocks = (end - 1) / (2 * width) * 2 + 1;
             let mut spectra: Vec<_> = p
                 .chunks(width)
                 .take(blocks)
-                .map(|v| Self::transform(v.to_vec(), 2 * width))
+                .map(|v| {
+                    let mut row = Vec::with_capacity(2 * width);
+                    row.extend_from_slice(v);
+                    Self::transform(row, 2 * width)
+                })
                 .collect();
-            for v in &mut p {
+            // The norm doubles the degree. For short inputs, higher blocks are still zero.
+            p.resize(precision.min(2 * p.len() - 1), MInt::zero());
+            let size = end.min(p.len());
+            let p = &mut p[..size];
+            for v in p.iter_mut() {
                 *v += *v;
             }
+            let mut product = Vec::new();
             for (j, out) in p.chunks_mut(2 * width).enumerate() {
                 let mut sum = spectra[j].clone();
                 Self::multiply(&mut sum, &spectra[j]);
                 // Only pairs of block indices adding to 2*j survive reflection.
-                for i in 0..j {
-                    let mut product = spectra[i].clone();
+                for i in (2 * j + 1).saturating_sub(spectra.len())..j {
+                    product.clone_from(&spectra[i]);
                     Self::multiply(&mut product, &spectra[2 * j - i]);
-                    for (v, t) in sum.iter_mut().zip(product) {
+                    for (v, &t) in sum.iter_mut().zip(&product) {
                         if (i ^ j) & 1 == 0 {
                             *v += t + t;
                         } else {

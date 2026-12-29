@@ -3581,18 +3581,44 @@ where
         if k == 0 {
             return Self::one().resized(n + 1);
         }
+        let len = n - k + 1;
+        if !FIRST && (k - 1).saturating_mul(len) <= 128 {
+            // Start with S(j+1, 1) = 1. Each column divides the previous one by 1-ix.
+            let mut data = vec![T::one(); len];
+            for i in 2..=k {
+                let c = T::from(i);
+                for j in 1..len {
+                    let term = data[j - 1].clone() * &c;
+                    data[j] += term;
+                }
+            }
+            return Self::from_vec(data);
+        }
+        let size = len.next_power_of_two();
+        if !FIRST && len > Self::POW_DIRECT && k <= size.min(C::MAX_CYCLIC_LEN) {
+            // Reversing the falling factorial of degree k+1 gives
+            // (1-x)...(1-kx), the denominator of the ordinary generating function.
+            let q = Self::stirling_first(k + 1).reversed().prefix(k + 1);
+            // Within the transform limit, only cyclic convolution can use block
+            // division for a short denominator.
+            // Beyond the transform limit quotient_prefix also handles the tail.
+            if (!C::CYCLIC || k > size / 2) && len <= C::MAX_CYCLIC_LEN {
+                return q.inv(len);
+            }
+            return Self::one().quotient_prefix(&q, len);
+        }
         let f = T::memorized_factorial(n);
         let inv_fact = T::memorized_inv_fact(&f);
         // Remove x^k from log(1+x)^k / k! or (exp(x)-1)^k / k!.
         let series = if FIRST {
-            (1..=n - k + 1)
+            (1..=len)
                 .map(|i| T::memorized_inv(&f, i))
                 .collect::<Self>()
                 .parity_inversion()
         } else {
-            Self::from_vec(inv_fact[1..=n - k + 1].to_vec())
+            Self::from_vec(inv_fact[1..=len].to_vec())
         };
-        let mut result = series.pow(k, n - k + 1);
+        let mut result = series.pow(k, len);
         for (x, c) in result.iter_mut().zip(&T::memorized_fact(&f)[k..]) {
             *x *= c.clone() * &inv_fact[k];
         }
@@ -5899,6 +5925,12 @@ mod tests {
                 deg,
             );
         }
+        for (deg, len) in [(131, 9), (259, 18), (515, 33)] {
+            let mut f = vec![MInt998244353::one(); len];
+            f[0] = MInt998244353::zero();
+            f[1] = MInt998244353::from(17);
+            check(Fps998244353::from_vec(f), deg);
+        }
         for deg in (255..=258).chain(1023..=1026).chain(8191..=8194) {
             for (a, b) in [(1isize, -1isize), (-1, 7), (17, -3)] {
                 let a = MInt998244353::from(a);
@@ -5960,6 +5992,22 @@ mod tests {
         }
         check::<MInt998244353, Convolve998244353>();
         check::<MInt<Modulo1000000009>, MIntConvolve<Modulo1000000009>>();
+
+        // The longest transform modulo 7681 has length 512.
+        for (n, k) in [(512, 2), (768, 384), (1024, 512), (1030, 513)] {
+            let mut column = vec![MInt::zero(); n - k + 1];
+            column[0] = MInt::one();
+            for i in 1..=k {
+                let factor = MInt::from(i);
+                for j in 1..column.len() {
+                    let term = column[j - 1] * factor;
+                    column[j] += term;
+                }
+            }
+            let actual: FormalPowerSeries<MInt<Modulo<7681>>, Convolve<Modulo<7681>>> =
+                FormalPowerSeries::stirling_second_fixed_k(n, k);
+            assert_eq!(actual.data, column, "{n} {k}");
+        }
     }
 
     #[test]
