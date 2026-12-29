@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["adjugate_matrix","test_adjugate_matrix"]};

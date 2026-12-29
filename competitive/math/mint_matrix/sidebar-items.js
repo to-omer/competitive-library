@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["frobenius_decomposition","generate_frobenius_block","taylor_shift"],"struct":["EchelonRow","FrobeniusDecomposition","Polynomial"],"trait":["MIntMatrix"]};
+window.SIDEBAR_ITEMS = {"fn":["add_rows","add_rows_avx2","frobenius_decomposition","generate_frobenius_block","reduce_rows","taylor_shift"],"struct":["Delayed","EchelonRow","FrobeniusDecomposition","Polynomial"],"trait":["MIntMatrix"]};

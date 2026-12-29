@@ -1,1 +1,0 @@
-window.SIDEBAR_ITEMS = {"fn":["blocks","combine","leaf_avx2","leaf_avx512","multiply"],"macro":[["leaf",1],["load",1],["store",1]],"struct":["Kernel"]};

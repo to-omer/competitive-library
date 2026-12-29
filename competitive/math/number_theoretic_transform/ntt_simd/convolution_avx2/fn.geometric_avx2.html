@@ -83,24 +83,24 @@
     count: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     h: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
 ) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt;<div class="where">where
-    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[16,16],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1796&#34;,&#34;line 1796&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1796">line 1796</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1780</span>    <span class="kw">fn </span>multipoint_evaluation_geometric(
-<span data-nosnippet>1781</span>        data: <span class="self">Self</span>::T,
-<span data-nosnippet>1782</span>        a: &lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item,
-<span data-nosnippet>1783</span>        r: &lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item,
-<span data-nosnippet>1784</span>        count: usize,
-<span data-nosnippet>1785</span>    ) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>1786</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1787</span>        </span>{
-<span data-nosnippet>1788</span>            <span class="kw">let </span>size = (data.len() + count - <span class="number">1</span>).next_power_of_two();
-<span data-nosnippet>1789</span>            <span class="kw">let </span>half = size / <span class="number">2</span>;
-<span data-nosnippet>1790</span>            <span class="kw">if </span>size.ilog2().is_multiple_of(<span class="number">2</span>)
-<span data-nosnippet>1791</span>                &amp;&amp; half &gt;= data.len().max(count)
-<span data-nosnippet>1792</span>                &amp;&amp; size &lt;= <span class="self">Self</span>::MAX_CYCLIC_LEN
-<span data-nosnippet>1793</span>                &amp;&amp; use_block_ntt::&lt;M&gt;(half)
-<span data-nosnippet>1794</span>            {
-<span data-nosnippet>1795</span>                <span class="comment">// SAFETY: use_block_ntt checked AVX2 and the modulus.
-<span data-nosnippet>1796</span>                </span><span class="kw">return unsafe </span>{ <span class="highlight focus">ntt_simd::geometric_avx2</span>(data, a, r, count, half) };
-<span data-nosnippet>1797</span>            }
-<span data-nosnippet>1798</span>        }
-<span data-nosnippet>1799</span>        geometric_evaluation::&lt;<span class="self">Self</span>, <span class="kw">_</span>&gt;(data, a, r, count)
-<span data-nosnippet>1800</span>    }</code></pre></div></div></div></section></div></main></body></html>
+    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[16,16],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1807&#34;,&#34;line 1807&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1807">line 1807</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1791</span>    <span class="kw">fn </span>multipoint_evaluation_geometric(
+<span data-nosnippet>1792</span>        data: <span class="self">Self</span>::T,
+<span data-nosnippet>1793</span>        a: &lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item,
+<span data-nosnippet>1794</span>        r: &lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item,
+<span data-nosnippet>1795</span>        count: usize,
+<span data-nosnippet>1796</span>    ) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>1797</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1798</span>        </span>{
+<span data-nosnippet>1799</span>            <span class="kw">let </span>size = (data.len() + count - <span class="number">1</span>).next_power_of_two();
+<span data-nosnippet>1800</span>            <span class="kw">let </span>half = size / <span class="number">2</span>;
+<span data-nosnippet>1801</span>            <span class="kw">if </span>size.ilog2().is_multiple_of(<span class="number">2</span>)
+<span data-nosnippet>1802</span>                &amp;&amp; half &gt;= data.len().max(count)
+<span data-nosnippet>1803</span>                &amp;&amp; size &lt;= <span class="self">Self</span>::MAX_CYCLIC_LEN
+<span data-nosnippet>1804</span>                &amp;&amp; use_block_ntt::&lt;M&gt;(half)
+<span data-nosnippet>1805</span>            {
+<span data-nosnippet>1806</span>                <span class="comment">// SAFETY: use_block_ntt checked AVX2 and the modulus.
+<span data-nosnippet>1807</span>                </span><span class="kw">return unsafe </span>{ <span class="highlight focus">ntt_simd::geometric_avx2</span>(data, a, r, count, half) };
+<span data-nosnippet>1808</span>            }
+<span data-nosnippet>1809</span>        }
+<span data-nosnippet>1810</span>        geometric_evaluation::&lt;<span class="self">Self</span>, <span class="kw">_</span>&gt;(data, a, r, count)
+<span data-nosnippet>1811</span>    }</code></pre></div></div></div></section></div></main></body></html>

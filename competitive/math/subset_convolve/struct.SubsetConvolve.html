@@ -85,49 +85,7 @@ The input has power-of-two length and zero constant term over a commutative ring
 <span data-nosnippet>12</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>13</span>    <span class="macro">sc!</span>(n, a: [M; <span class="number">1 </span>&lt;&lt; n]);
 <span data-nosnippet>14</span>    <span class="macro">pp!</span>(@words <span class="highlight focus">SubsetConvolve::&lt;AddMulOperation&lt;<span class="kw">_</span>&gt;&gt;::exp</span>(<span class="kw-2">&amp;</span>a));
-<span data-nosnippet>15</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[41,41],&#34;../../../src/competitive/math/hafnian.rs.html#49&#34;,&#34;line 49&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/hafnian.rs (<a href="../../../src/competitive/math/hafnian.rs.html#49">line 49</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>8</span>    <span class="kw">pub fn </span>hafnian(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; R::T {
-<span data-nosnippet>9</span>        <span class="macro">assert_eq!</span>(<span class="self">self</span>.shape.<span class="number">0</span>, <span class="self">self</span>.shape.<span class="number">1</span>);
-<span data-nosnippet>10</span>        <span class="kw">let </span>n = <span class="self">self</span>.shape.<span class="number">0</span>;
-<span data-nosnippet>11</span>        <span class="kw">let </span>matrix = <span class="kw-2">&amp;</span><span class="self">self</span>.data;
-<span data-nosnippet>12</span>        <span class="kw">if </span>n == <span class="number">0 </span>{
-<span data-nosnippet>13</span>            <span class="kw">return </span>R::one();
-<span data-nosnippet>14</span>        }
-<span data-nosnippet>15</span>        <span class="kw">if </span>!n.is_multiple_of(<span class="number">2</span>) {
-<span data-nosnippet>16</span>            <span class="kw">return </span>R::zero();
-<span data-nosnippet>17</span>        }
-<span data-nosnippet>18</span>        <span class="kw">let </span>pairs = n / <span class="number">2</span>;
-<span data-nosnippet>19</span>        <span class="kw">let </span><span class="kw-2">mut </span>cycles = <span class="macro">vec!</span>[R::zero(); <span class="number">1 </span>&lt;&lt; pairs];
-<span data-nosnippet>20</span>        <span class="kw">for </span>anchor <span class="kw">in </span><span class="number">0</span>..pairs {
-<span data-nosnippet>21</span>            <span class="kw">let </span>width = <span class="number">2 </span>* anchor;
-<span data-nosnippet>22</span>            <span class="kw">let </span>base = <span class="number">1 </span>&lt;&lt; anchor;
-<span data-nosnippet>23</span>            cycles[base] = matrix[width][width + <span class="number">1</span>].clone();
-<span data-nosnippet>24</span>            <span class="kw">let </span><span class="kw-2">mut </span>paths = <span class="macro">vec!</span>[R::zero(); base * width];
-<span data-nosnippet>25</span>            <span class="kw">for </span>mask <span class="kw">in </span><span class="number">1</span>..base {
-<span data-nosnippet>26</span>                <span class="kw">let </span><span class="kw-2">mut </span>remaining = mask;
-<span data-nosnippet>27</span>                <span class="kw">while </span>remaining != <span class="number">0 </span>{
-<span data-nosnippet>28</span>                    <span class="kw">let </span>pair = remaining.trailing_zeros() <span class="kw">as </span>usize;
-<span data-nosnippet>29</span>                    remaining &amp;= remaining - <span class="number">1</span>;
-<span data-nosnippet>30</span>                    <span class="kw">let </span>previous = mask ^ (<span class="number">1 </span>&lt;&lt; pair);
-<span data-nosnippet>31</span>                    <span class="kw">for </span>end <span class="kw">in </span><span class="number">2 </span>* pair..<span class="number">2 </span>* pair + <span class="number">2 </span>{
-<span data-nosnippet>32</span>                        <span class="comment">// Enter the final fixed pair at the vertex opposite the endpoint.
-<span data-nosnippet>33</span>                        </span><span class="kw">let </span>value = <span class="kw">if </span>previous == <span class="number">0 </span>{
-<span data-nosnippet>34</span>                            matrix[width][end ^ <span class="number">1</span>].clone()
-<span data-nosnippet>35</span>                        } <span class="kw">else </span>{
-<span data-nosnippet>36</span>                            <span class="kw">let </span>row = <span class="kw-2">&amp;</span>paths[previous * width..(previous + <span class="number">1</span>) * width];
-<span data-nosnippet>37</span>                            R::dot_product(row, <span class="kw-2">&amp;</span>matrix[end ^ <span class="number">1</span>][..width])
-<span data-nosnippet>38</span>                        };
-<span data-nosnippet>39</span>                        paths[mask * width + end] = value;
-<span data-nosnippet>40</span>                    }
-<span data-nosnippet>41</span>                }
-<span data-nosnippet>42</span>                <span class="kw">let </span>row = <span class="kw-2">&amp;</span>paths[mask * width..(mask + <span class="number">1</span>) * width];
-<span data-nosnippet>43</span>                cycles[base + mask] = R::dot_product(row, <span class="kw-2">&amp;</span>matrix[width + <span class="number">1</span>][..width]);
-<span data-nosnippet>44</span>            }
-<span data-nosnippet>45</span>        }
-<span data-nosnippet>46</span>        <span class="kw">let </span>(other_cycles, last_cycle) = cycles.split_at_mut(<span class="number">1 </span>&lt;&lt; (pairs - <span class="number">1</span>));
-<span data-nosnippet>47</span>        <span class="comment">// Reversing subset order pairs each last cycle with its complement.
-<span data-nosnippet>48</span>        </span>last_cycle.reverse();
-<span data-nosnippet>49</span>        R::dot_product(<span class="kw-2">&amp;</span><span class="highlight focus">SubsetConvolve::&lt;R&gt;::exp</span>(other_cycles), last_cycle)
-<span data-nosnippet>50</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.log" class="method"><a class="src rightside" href="../../../src/competitive/math/subset_convolve.rs.html#30-47">Source</a><h4 class="code-header">pub fn <a href="#method.log" class="fn">log</a>(series: &amp;[R::<a class="associatedtype" href="../../algebra/trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>]) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;R::<a class="associatedtype" href="../../algebra/trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>&gt;</h4></section></summary><div class="docblock"><p>Logarithm of a set series with constant term one over a commutative ring.</p>
+<span data-nosnippet>15</span>}</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.log" class="method"><a class="src rightside" href="../../../src/competitive/math/subset_convolve.rs.html#30-47">Source</a><h4 class="code-header">pub fn <a href="#method.log" class="fn">log</a>(series: &amp;[R::<a class="associatedtype" href="../../algebra/trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>]) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;R::<a class="associatedtype" href="../../algebra/trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>&gt;</h4></section></summary><div class="docblock"><p>Logarithm of a set series with constant term one over a commutative ring.</p>
 </div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[3,3],&#34;../../../src/library_checker/set_power_series/log_of_set_power_series.rs.html#14&#34;,&#34;line 14&#34;]]"><div class="scraped-example-title">crates/library_checker/src/set_power_series/log_of_set_power_series.rs (<a href="../../../src/library_checker/set_power_series/log_of_set_power_series.rs.html#14">line 14</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>11</span><span class="kw">pub fn </span>log_of_set_power_series(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>12</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>13</span>    <span class="macro">sc!</span>(n, a: [M; <span class="number">1 </span>&lt;&lt; n]);

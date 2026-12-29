@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["strassen_rec"],"macro":[["impl_matrix_pairwise_binop",1]],"struct":["Matrix","SystemOfLinearEquationsSolution"]};
+window.SIDEBAR_ITEMS = {"fn":["strassen_rec"],"macro":[["impl_matrix_pairwise_binop",1]],"mod":["simd"],"struct":["Matrix","SystemOfLinearEquationsSolution"],"trait":["MatrixData"]};

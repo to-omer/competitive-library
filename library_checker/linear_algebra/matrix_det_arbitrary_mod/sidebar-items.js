@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["matrix_det_arbitrary_mod","test_matrix_det_arbitrary_mod"]};

@@ -83,92 +83,92 @@
     M: <a class="trait" href="../../num/mint_base/trait.MIntConvert.html" title="trait competitive::num::mint_base::MIntConvert">MIntConvert</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;,</div></code></pre><details class="toggle top-doc" open><summary class="hideme"><span>Expand description</span></summary><div class="docblock"><p>Products of the first i factors for 0 &lt;= i &lt;= n, and their reciprocals.
 The factors are first, first + 1, … with zero counted as one,
 or first - 1, first^2 - 1, … when GEOMETRIC.</p>
-</div></details><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4172&#34;,&#34;line 4172&#34;],[[10,10],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4177&#34;,&#34;line 4177&#34;],[[65,65],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4232&#34;,&#34;line 4232&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/formal_power_series_impls.rs (<a href="../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4172">line 4172</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>4167</span>    <span class="kw">fn </span>shift_samples_inner(values: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;], c: MInt&lt;M&gt;, count: usize) -&gt; Vec&lt;MInt&lt;M&gt;&gt; {
-<span data-nosnippet>4168</span>        <span class="kw">let </span>n = values.len();
-<span data-nosnippet>4169</span>        <span class="kw">if </span>n == <span class="number">0 </span>|| count == <span class="number">0 </span>{
-<span data-nosnippet>4170</span>            <span class="kw">return </span><span class="macro">vec!</span>[MInt::zero(); count];
-<span data-nosnippet>4171</span>        }
-<span data-nosnippet>4172</span>        <span class="kw">let </span>[<span class="kw">_</span>, inv_fact] = <span class="highlight focus">progression_products::&lt;M, <span class="bool-val">false</span>&gt;</span>(n - <span class="number">1</span>, MInt::one());
-<span data-nosnippet>4173</span>        <span class="kw">let </span>len = n + count - <span class="number">1</span>;
-<span data-nosnippet>4174</span>        <span class="kw">let </span>first = c - MInt::from(n - <span class="number">1</span>);
-<span data-nosnippet>4175</span>        <span class="kw">let </span>modulus = M::mod_into();
-<span data-nosnippet>4176</span>        <span class="comment">// Ignore poles in the barycentric formula and restore their samples below.
-<span data-nosnippet>4177</span>        </span><span class="kw">let </span>[<span class="kw-2">mut </span>prefix, inverse] = <span class="highlight">progression_products::&lt;M, <span class="bool-val">false</span>&gt;</span>(len, first);
-<span data-nosnippet>4178</span>        <span class="kw">let </span><span class="kw-2">mut </span>scale = prefix[n..].to_vec();
-<span data-nosnippet>4179</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>scale.iter_mut().zip(<span class="kw-2">&amp;</span>inverse) {
-<span data-nosnippet>4180</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= y;
-<span data-nosnippet>4181</span>        }
-<span data-nosnippet>4182</span>        prefix.truncate(len);
-<span data-nosnippet>4183</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>prefix.iter_mut().zip(<span class="kw-2">&amp;</span>inverse[<span class="number">1</span>..]) {
-<span data-nosnippet>4184</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= y;
-<span data-nosnippet>4185</span>        }
-<span data-nosnippet>4186</span>        <span class="kw">let </span><span class="kw-2">mut </span>weights: <span class="self">Self </span>= values
-<span data-nosnippet>4187</span>            .iter()
-<span data-nosnippet>4188</span>            .zip(<span class="kw-2">&amp;</span>inv_fact)
-<span data-nosnippet>4189</span>            .zip(inv_fact.iter().rev())
-<span data-nosnippet>4190</span>            .map(|((<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>a), <span class="kw-2">&amp;</span>b)| x * a * b)
-<span data-nosnippet>4191</span>            .collect();
-<span data-nosnippet>4192</span>        <span class="kw">for </span>x <span class="kw">in </span>weights.iter_mut().skip(n % <span class="number">2</span>).step_by(<span class="number">2</span>) {
-<span data-nosnippet>4193</span>            <span class="kw-2">*</span>x = -<span class="kw-2">*</span>x;
-<span data-nosnippet>4194</span>        }
-<span data-nosnippet>4195</span>        <span class="kw">let </span>sums = <span class="self">Self</span>::from_vec(prefix).middle_product_inner::&lt;<span class="bool-val">true</span>&gt;(weights);
-<span data-nosnippet>4196</span>        <span class="kw">for </span>(y, s) <span class="kw">in </span>scale.iter_mut().zip(sums) {
-<span data-nosnippet>4197</span>            <span class="kw-2">*</span>y <span class="kw-2">*</span>= s;
-<span data-nosnippet>4198</span>        }
-<span data-nosnippet>4199</span>        <span class="kw">let </span><span class="kw-2">mut </span>offset = usize::from(c);
-<span data-nosnippet>4200</span>        <span class="kw">let </span><span class="kw-2">mut </span>rest = <span class="kw-2">&amp;mut </span>scale[..];
-<span data-nosnippet>4201</span>        <span class="kw">while </span>!rest.is_empty() {
-<span data-nosnippet>4202</span>            <span class="kw">let </span>len = rest.len().min(modulus - offset);
-<span data-nosnippet>4203</span>            <span class="kw">if </span>offset &lt; n {
-<span data-nosnippet>4204</span>                <span class="kw">let </span>known = len.min(n - offset);
-<span data-nosnippet>4205</span>                rest[..known].copy_from_slice(<span class="kw-2">&amp;</span>values[offset..offset + known]);
-<span data-nosnippet>4206</span>            }
-<span data-nosnippet>4207</span>            rest = <span class="kw-2">&amp;mut </span>rest[len..];
-<span data-nosnippet>4208</span>            offset = <span class="number">0</span>;
-<span data-nosnippet>4209</span>        }
-<span data-nosnippet>4210</span>        scale
-<span data-nosnippet>4211</span>    }
-<span data-nosnippet>4212</span>
-<span data-nosnippet>4213</span>    <span class="macro">crate::avx_helper!</span>(@versions <span class="kw">_</span>, geometric_avx2;
-<span data-nosnippet>4214</span>        (a: MInt&lt;M&gt;, r: MInt&lt;M&gt;, values: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>4215</span>            <span class="self">Self</span>::geometric_inner(a, r, values)
-<span data-nosnippet>4216</span>        }
-<span data-nosnippet>4217</span>    );
-<span data-nosnippet>4218</span>
-<span data-nosnippet>4219</span>    <span class="attr">#[inline(always)]
-<span data-nosnippet>4220</span>    </span><span class="kw">fn </span>geometric_inner(a: MInt&lt;M&gt;, r: MInt&lt;M&gt;, <span class="kw-2">mut </span>values: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>4221</span>        <span class="kw">let </span>n = values.len();
-<span data-nosnippet>4222</span>        <span class="kw">if </span>n &lt;= <span class="number">1 </span>{
-<span data-nosnippet>4223</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(values);
+</div></details><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4198&#34;,&#34;line 4198&#34;],[[10,10],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4203&#34;,&#34;line 4203&#34;],[[65,65],&#34;../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4258&#34;,&#34;line 4258&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/formal_power_series_impls.rs (<a href="../../../src/competitive/math/formal_power_series/formal_power_series_impls.rs.html#4198">line 4198</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>4193</span>    <span class="kw">fn </span>shift_samples_inner(values: <span class="kw-2">&amp;</span>[MInt&lt;M&gt;], c: MInt&lt;M&gt;, count: usize) -&gt; Vec&lt;MInt&lt;M&gt;&gt; {
+<span data-nosnippet>4194</span>        <span class="kw">let </span>n = values.len();
+<span data-nosnippet>4195</span>        <span class="kw">if </span>n == <span class="number">0 </span>|| count == <span class="number">0 </span>{
+<span data-nosnippet>4196</span>            <span class="kw">return </span><span class="macro">vec!</span>[MInt::zero(); count];
+<span data-nosnippet>4197</span>        }
+<span data-nosnippet>4198</span>        <span class="kw">let </span>[<span class="kw">_</span>, inv_fact] = <span class="highlight focus">progression_products::&lt;M, <span class="bool-val">false</span>&gt;</span>(n - <span class="number">1</span>, MInt::one());
+<span data-nosnippet>4199</span>        <span class="kw">let </span>len = n + count - <span class="number">1</span>;
+<span data-nosnippet>4200</span>        <span class="kw">let </span>first = c - MInt::from(n - <span class="number">1</span>);
+<span data-nosnippet>4201</span>        <span class="kw">let </span>modulus = M::mod_into();
+<span data-nosnippet>4202</span>        <span class="comment">// Ignore poles in the barycentric formula and restore their samples below.
+<span data-nosnippet>4203</span>        </span><span class="kw">let </span>[<span class="kw-2">mut </span>prefix, inverse] = <span class="highlight">progression_products::&lt;M, <span class="bool-val">false</span>&gt;</span>(len, first);
+<span data-nosnippet>4204</span>        <span class="kw">let </span><span class="kw-2">mut </span>scale = prefix[n..].to_vec();
+<span data-nosnippet>4205</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>scale.iter_mut().zip(<span class="kw-2">&amp;</span>inverse) {
+<span data-nosnippet>4206</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= y;
+<span data-nosnippet>4207</span>        }
+<span data-nosnippet>4208</span>        prefix.truncate(len);
+<span data-nosnippet>4209</span>        <span class="kw">for </span>(x, y) <span class="kw">in </span>prefix.iter_mut().zip(<span class="kw-2">&amp;</span>inverse[<span class="number">1</span>..]) {
+<span data-nosnippet>4210</span>            <span class="kw-2">*</span>x <span class="kw-2">*</span>= y;
+<span data-nosnippet>4211</span>        }
+<span data-nosnippet>4212</span>        <span class="kw">let </span><span class="kw-2">mut </span>weights: <span class="self">Self </span>= values
+<span data-nosnippet>4213</span>            .iter()
+<span data-nosnippet>4214</span>            .zip(<span class="kw-2">&amp;</span>inv_fact)
+<span data-nosnippet>4215</span>            .zip(inv_fact.iter().rev())
+<span data-nosnippet>4216</span>            .map(|((<span class="kw-2">&amp;</span>x, <span class="kw-2">&amp;</span>a), <span class="kw-2">&amp;</span>b)| x * a * b)
+<span data-nosnippet>4217</span>            .collect();
+<span data-nosnippet>4218</span>        <span class="kw">for </span>x <span class="kw">in </span>weights.iter_mut().skip(n % <span class="number">2</span>).step_by(<span class="number">2</span>) {
+<span data-nosnippet>4219</span>            <span class="kw-2">*</span>x = -<span class="kw-2">*</span>x;
+<span data-nosnippet>4220</span>        }
+<span data-nosnippet>4221</span>        <span class="kw">let </span>sums = <span class="self">Self</span>::from_vec(prefix).middle_product_inner::&lt;<span class="bool-val">true</span>&gt;(weights);
+<span data-nosnippet>4222</span>        <span class="kw">for </span>(y, s) <span class="kw">in </span>scale.iter_mut().zip(sums) {
+<span data-nosnippet>4223</span>            <span class="kw-2">*</span>y <span class="kw-2">*</span>= s;
 <span data-nosnippet>4224</span>        }
-<span data-nosnippet>4225</span>        <span class="kw">if </span>n == <span class="number">2 </span>{
-<span data-nosnippet>4226</span>            <span class="kw">let </span>slope = (values[<span class="number">1</span>] - values[<span class="number">0</span>]) / (a * (r - MInt::one()));
-<span data-nosnippet>4227</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(<span class="macro">vec!</span>[values[<span class="number">0</span>] - a * slope, slope]);
-<span data-nosnippet>4228</span>        }
-<span data-nosnippet>4229</span>        <span class="comment">// r^(ij) = L D L^t, L[i,j] = F[i]/(F[j] F[i-j]),
-<span data-nosnippet>4230</span>        // F[i] = product_{k=1}^i (r^k - 1), D[i] = F[i] r^binom(i,2).
-<span data-nosnippet>4231</span>        </span><span class="kw">let </span>inv_r = r.inv();
-<span data-nosnippet>4232</span>        <span class="kw">let </span>[<span class="kw-2">mut </span>fact, <span class="kw-2">mut </span>inv] = <span class="highlight">progression_products::&lt;M, <span class="bool-val">true</span>&gt;</span>(n - <span class="number">1</span>, r);
-<span data-nosnippet>4233</span>        <span class="kw">let </span><span class="kw-2">mut </span>kernel = <span class="macro">vec!</span>[MInt::zero(); n];
-<span data-nosnippet>4234</span>        apply_chirp(<span class="kw-2">&amp;mut </span>values, <span class="kw-2">&amp;mut </span>inv, <span class="kw-2">&amp;mut </span>kernel, -MInt::one(), r);
-<span data-nosnippet>4235</span>        <span class="kw">let </span>len = <span class="number">2 </span>* n - <span class="number">1</span>;
-<span data-nosnippet>4236</span>        <span class="kw">let </span>spectrum =
-<span data-nosnippet>4237</span>            (len &lt;= C::MAX_CYCLIC_LEN).then(|| C::transform(std::mem::take(<span class="kw-2">&amp;mut </span>kernel), len));
-<span data-nosnippet>4238</span>        <span class="kw">let </span>convolve = |data| {
-<span data-nosnippet>4239</span>            <span class="kw">let </span><span class="prelude-val">Some</span>(spectrum) = <span class="kw-2">&amp;</span>spectrum <span class="kw">else </span>{
-<span data-nosnippet>4240</span>                <span class="kw">let </span><span class="kw-2">mut </span>result = C::convolve(data, kernel.clone());
-<span data-nosnippet>4241</span>                result.truncate(n);
-<span data-nosnippet>4242</span>                <span class="kw">return </span>result;
-<span data-nosnippet>4243</span>            };
-<span data-nosnippet>4244</span>            <span class="kw">let </span><span class="kw-2">mut </span>product = C::transform(data, len);
-<span data-nosnippet>4245</span>            C::multiply(<span class="kw-2">&amp;mut </span>product, spectrum);
-<span data-nosnippet>4246</span>            C::inverse_transform(product, n)
-<span data-nosnippet>4247</span>        };
-<span data-nosnippet>4248</span>        <span class="kw">let </span><span class="kw-2">mut </span>data = convolve(values);
-<span data-nosnippet>4249</span>        apply_chirp(<span class="kw-2">&amp;mut </span>data, <span class="kw-2">&amp;mut </span>fact, <span class="kw-2">&amp;mut </span>[], MInt::one(), inv_r);
-<span data-nosnippet>4250</span>        data.reverse();
-<span data-nosnippet>4251</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = convolve(data);
-<span data-nosnippet>4252</span>        result.reverse();
-<span data-nosnippet>4253</span>        apply_chirp(<span class="kw-2">&amp;mut </span>result, <span class="kw-2">&amp;mut </span>inv, <span class="kw-2">&amp;mut </span>[], a.inv(), MInt::one());
-<span data-nosnippet>4254</span>        <span class="self">Self</span>::from_vec(result)
-<span data-nosnippet>4255</span>    }</code></pre></div></div></div></section></div></main></body></html>
+<span data-nosnippet>4225</span>        <span class="kw">let </span><span class="kw-2">mut </span>offset = usize::from(c);
+<span data-nosnippet>4226</span>        <span class="kw">let </span><span class="kw-2">mut </span>rest = <span class="kw-2">&amp;mut </span>scale[..];
+<span data-nosnippet>4227</span>        <span class="kw">while </span>!rest.is_empty() {
+<span data-nosnippet>4228</span>            <span class="kw">let </span>len = rest.len().min(modulus - offset);
+<span data-nosnippet>4229</span>            <span class="kw">if </span>offset &lt; n {
+<span data-nosnippet>4230</span>                <span class="kw">let </span>known = len.min(n - offset);
+<span data-nosnippet>4231</span>                rest[..known].copy_from_slice(<span class="kw-2">&amp;</span>values[offset..offset + known]);
+<span data-nosnippet>4232</span>            }
+<span data-nosnippet>4233</span>            rest = <span class="kw-2">&amp;mut </span>rest[len..];
+<span data-nosnippet>4234</span>            offset = <span class="number">0</span>;
+<span data-nosnippet>4235</span>        }
+<span data-nosnippet>4236</span>        scale
+<span data-nosnippet>4237</span>    }
+<span data-nosnippet>4238</span>
+<span data-nosnippet>4239</span>    <span class="macro">crate::avx_helper!</span>(@versions <span class="kw">_</span>, geometric_avx2;
+<span data-nosnippet>4240</span>        (a: MInt&lt;M&gt;, r: MInt&lt;M&gt;, values: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>4241</span>            <span class="self">Self</span>::geometric_inner(a, r, values)
+<span data-nosnippet>4242</span>        }
+<span data-nosnippet>4243</span>    );
+<span data-nosnippet>4244</span>
+<span data-nosnippet>4245</span>    <span class="attr">#[inline(always)]
+<span data-nosnippet>4246</span>    </span><span class="kw">fn </span>geometric_inner(a: MInt&lt;M&gt;, r: MInt&lt;M&gt;, <span class="kw-2">mut </span>values: Vec&lt;MInt&lt;M&gt;&gt;) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>4247</span>        <span class="kw">let </span>n = values.len();
+<span data-nosnippet>4248</span>        <span class="kw">if </span>n &lt;= <span class="number">1 </span>{
+<span data-nosnippet>4249</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(values);
+<span data-nosnippet>4250</span>        }
+<span data-nosnippet>4251</span>        <span class="kw">if </span>n == <span class="number">2 </span>{
+<span data-nosnippet>4252</span>            <span class="kw">let </span>slope = (values[<span class="number">1</span>] - values[<span class="number">0</span>]) / (a * (r - MInt::one()));
+<span data-nosnippet>4253</span>            <span class="kw">return </span><span class="self">Self</span>::from_vec(<span class="macro">vec!</span>[values[<span class="number">0</span>] - a * slope, slope]);
+<span data-nosnippet>4254</span>        }
+<span data-nosnippet>4255</span>        <span class="comment">// r^(ij) = L D L^t, L[i,j] = F[i]/(F[j] F[i-j]),
+<span data-nosnippet>4256</span>        // F[i] = product_{k=1}^i (r^k - 1), D[i] = F[i] r^binom(i,2).
+<span data-nosnippet>4257</span>        </span><span class="kw">let </span>inv_r = r.inv();
+<span data-nosnippet>4258</span>        <span class="kw">let </span>[<span class="kw-2">mut </span>fact, <span class="kw-2">mut </span>inv] = <span class="highlight">progression_products::&lt;M, <span class="bool-val">true</span>&gt;</span>(n - <span class="number">1</span>, r);
+<span data-nosnippet>4259</span>        <span class="kw">let </span><span class="kw-2">mut </span>kernel = <span class="macro">vec!</span>[MInt::zero(); n];
+<span data-nosnippet>4260</span>        apply_chirp(<span class="kw-2">&amp;mut </span>values, <span class="kw-2">&amp;mut </span>inv, <span class="kw-2">&amp;mut </span>kernel, -MInt::one(), r);
+<span data-nosnippet>4261</span>        <span class="kw">let </span>len = <span class="number">2 </span>* n - <span class="number">1</span>;
+<span data-nosnippet>4262</span>        <span class="kw">let </span>spectrum =
+<span data-nosnippet>4263</span>            (len &lt;= C::MAX_CYCLIC_LEN).then(|| C::transform(std::mem::take(<span class="kw-2">&amp;mut </span>kernel), len));
+<span data-nosnippet>4264</span>        <span class="kw">let </span>convolve = |data| {
+<span data-nosnippet>4265</span>            <span class="kw">let </span><span class="prelude-val">Some</span>(spectrum) = <span class="kw-2">&amp;</span>spectrum <span class="kw">else </span>{
+<span data-nosnippet>4266</span>                <span class="kw">let </span><span class="kw-2">mut </span>result = C::convolve(data, kernel.clone());
+<span data-nosnippet>4267</span>                result.truncate(n);
+<span data-nosnippet>4268</span>                <span class="kw">return </span>result;
+<span data-nosnippet>4269</span>            };
+<span data-nosnippet>4270</span>            <span class="kw">let </span><span class="kw-2">mut </span>product = C::transform(data, len);
+<span data-nosnippet>4271</span>            C::multiply(<span class="kw-2">&amp;mut </span>product, spectrum);
+<span data-nosnippet>4272</span>            C::inverse_transform(product, n)
+<span data-nosnippet>4273</span>        };
+<span data-nosnippet>4274</span>        <span class="kw">let </span><span class="kw-2">mut </span>data = convolve(values);
+<span data-nosnippet>4275</span>        apply_chirp(<span class="kw-2">&amp;mut </span>data, <span class="kw-2">&amp;mut </span>fact, <span class="kw-2">&amp;mut </span>[], MInt::one(), inv_r);
+<span data-nosnippet>4276</span>        data.reverse();
+<span data-nosnippet>4277</span>        <span class="kw">let </span><span class="kw-2">mut </span>result = convolve(data);
+<span data-nosnippet>4278</span>        result.reverse();
+<span data-nosnippet>4279</span>        apply_chirp(<span class="kw-2">&amp;mut </span>result, <span class="kw-2">&amp;mut </span>inv, <span class="kw-2">&amp;mut </span>[], a.inv(), MInt::one());
+<span data-nosnippet>4280</span>        <span class="self">Self</span>::from_vec(result)
+<span data-nosnippet>4281</span>    }</code></pre></div></div></div></section></div></main></body></html>

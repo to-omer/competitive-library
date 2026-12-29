@@ -76,44 +76,50 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">frobenius_decomposition</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>mint_<wbr>matrix</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">mint_matrix</a></div><h1>Function <span class="fn">frobenius_<wbr>decomposition</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/mint_matrix.rs.html#255-344">Source</a> </span></div><pre class="rust item-decl"><code>fn frobenius_decomposition&lt;M&gt;(
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">frobenius_decomposition</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>math::<wbr>mint_<wbr>matrix</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../index.html">competitive</a>::<wbr><a href="../index.html">math</a>::<wbr><a href="index.html">mint_matrix</a></div><h1>Function <span class="fn">frobenius_<wbr>decomposition</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../src/competitive/math/mint_matrix.rs.html#495-610">Source</a> </span></div><pre class="rust item-decl"><code>fn frobenius_decomposition&lt;M&gt;(
     a: &amp;<a class="struct" href="../matrix/struct.Matrix.html" title="struct competitive::math::matrix::Matrix">Matrix</a>&lt;<a class="struct" href="../../algebra/struct.AddMulOperation.html" title="struct competitive::algebra::AddMulOperation">AddMulOperation</a>&lt;<a class="struct" href="../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;&gt;&gt;,
     rng: &amp;mut <a class="struct" href="../../tools/xorshift/struct.Xorshift.html" title="struct competitive::tools::xorshift::Xorshift">Xorshift</a>,
+    delayed: <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="struct.Delayed.html" title="struct competitive::math::mint_matrix::Delayed">Delayed</a>&gt;,
 ) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="struct" href="struct.FrobeniusDecomposition.html" title="struct competitive::math::mint_matrix::FrobeniusDecomposition">FrobeniusDecomposition</a>&lt;M&gt;&gt;<div class="where">where
-    M: <a class="trait" href="../../num/mint_dot_product/trait.MIntDotProduct.html" title="trait competitive::num::mint_dot_product::MIntDotProduct">MIntDotProduct</a> + <a class="trait" href="../../num/mint_base/trait.MIntConvert.html" title="trait competitive::num::mint_base::MIntConvert">MIntConvert</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[8,8],&#34;../../../src/competitive/math/mint_matrix.rs.html#49&#34;,&#34;line 49&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/mint_matrix.rs (<a href="../../../src/competitive/math/mint_matrix.rs.html#49">line 49</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>41</span>    <span class="kw">fn </span>pow_frobenius(<span class="self">self</span>, k: usize) -&gt; <span class="self">Self
-<span data-nosnippet>42</span>    </span><span class="kw">where
-<span data-nosnippet>43</span>        </span>M: MIntConvert&lt;u64&gt;,
-<span data-nosnippet>44</span>    {
-<span data-nosnippet>45</span>        <span class="macro">assert_eq!</span>(<span class="self">self</span>.shape.<span class="number">0</span>, <span class="self">self</span>.shape.<span class="number">1</span>);
-<span data-nosnippet>46</span>        <span class="kw">let </span>a = <span class="self">self</span>.transpose();
-<span data-nosnippet>47</span>        <span class="kw">let </span><span class="kw-2">mut </span>rng = Xorshift::new();
-<span data-nosnippet>48</span>        <span class="kw">let </span>f = <span class="kw">loop </span>{
-<span data-nosnippet>49</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(f) = <span class="highlight focus">frobenius_decomposition</span>(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;mut </span>rng) {
-<span data-nosnippet>50</span>                <span class="kw">break </span>f;
-<span data-nosnippet>51</span>            }
-<span data-nosnippet>52</span>        };
-<span data-nosnippet>53</span>        <span class="kw">let </span>fk = f.pow(k);
-<span data-nosnippet>54</span>        <span class="kw">let </span>n = f.t.shape.<span class="number">0</span>;
-<span data-nosnippet>55</span>        <span class="kw">if </span>f.blocks
-<span data-nosnippet>56</span>            .iter()
-<span data-nosnippet>57</span>            .map(|p| (p.<span class="number">0</span>.len() - <span class="number">1</span>).pow(<span class="number">2</span>))
-<span data-nosnippet>58</span>            .sum::&lt;usize&gt;()
-<span data-nosnippet>59</span>            * <span class="number">4
-<span data-nosnippet>60</span>            </span>&lt;= n * n
-<span data-nosnippet>61</span>        {
-<span data-nosnippet>62</span>            <span class="kw">let </span><span class="kw-2">mut </span>ft = Matrix::zeros((n, n));
-<span data-nosnippet>63</span>            <span class="kw">let </span><span class="kw-2">mut </span>first = <span class="number">0</span>;
-<span data-nosnippet>64</span>            <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">&amp;</span>f.blocks {
-<span data-nosnippet>65</span>                <span class="kw">let </span>d = p.<span class="number">0</span>.len() - <span class="number">1</span>;
-<span data-nosnippet>66</span>                <span class="kw">for </span>i <span class="kw">in </span>first..first + d {
-<span data-nosnippet>67</span>                    <span class="kw">for </span>j <span class="kw">in </span>first..first + d {
-<span data-nosnippet>68</span>                        MInt::add_scaled_assign(<span class="kw-2">&amp;mut </span>ft[i], <span class="kw-2">&amp;</span>f.t[j], <span class="kw-2">&amp;</span>fk[i][j]);
-<span data-nosnippet>69</span>                    }
-<span data-nosnippet>70</span>                }
-<span data-nosnippet>71</span>                first += d;
-<span data-nosnippet>72</span>            }
-<span data-nosnippet>73</span>            <span class="kw-2">&amp;</span>f.t_inv * <span class="kw-2">&amp;</span>ft
-<span data-nosnippet>74</span>        } <span class="kw">else </span>{
-<span data-nosnippet>75</span>            <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>f.t_inv * <span class="kw-2">&amp;</span>fk) * <span class="kw-2">&amp;</span>f.t
-<span data-nosnippet>76</span>        }
-<span data-nosnippet>77</span>    }</code></pre></div></div></div></section></div></main></body></html>
+    M: <a class="trait" href="../../num/mint_dot_product/trait.MIntDotProduct.html" title="trait competitive::num::mint_dot_product::MIntDotProduct">MIntDotProduct</a> + <a class="trait" href="../../num/mint_base/trait.MIntConvert.html" title="trait competitive::num::mint_base::MIntConvert">MIntConvert</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>&gt;,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[13,13],&#34;../../../src/competitive/math/mint_matrix.rs.html#63&#34;,&#34;line 63&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/mint_matrix.rs (<a href="../../../src/competitive/math/mint_matrix.rs.html#63">line 63</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>50</span>    <span class="kw">fn </span>pow_frobenius(<span class="self">self</span>, k: usize) -&gt; <span class="self">Self
+<span data-nosnippet>51</span>    </span><span class="kw">where
+<span data-nosnippet>52</span>        </span>M: MIntConvert&lt;u64&gt;,
+<span data-nosnippet>53</span>    {
+<span data-nosnippet>54</span>        <span class="macro">assert_eq!</span>(<span class="self">self</span>.shape.<span class="number">0</span>, <span class="self">self</span>.shape.<span class="number">1</span>);
+<span data-nosnippet>55</span>        <span class="kw">let </span>delayed = Delayed::new::&lt;M&gt;().filter(|<span class="kw">_</span>| <span class="self">self</span>.shape.<span class="number">0 </span>&gt;= <span class="number">8</span>);
+<span data-nosnippet>56</span>        <span class="kw">let </span>a = <span class="kw">if </span>delayed.is_some() {
+<span data-nosnippet>57</span>            <span class="self">self
+<span data-nosnippet>58</span>        </span>} <span class="kw">else </span>{
+<span data-nosnippet>59</span>            <span class="self">self</span>.transpose()
+<span data-nosnippet>60</span>        };
+<span data-nosnippet>61</span>        <span class="kw">let </span><span class="kw-2">mut </span>rng = Xorshift::new();
+<span data-nosnippet>62</span>        <span class="kw">let </span>f = <span class="kw">loop </span>{
+<span data-nosnippet>63</span>            <span class="kw">if let </span><span class="prelude-val">Some</span>(f) = <span class="highlight focus">frobenius_decomposition</span>(<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;mut </span>rng, delayed) {
+<span data-nosnippet>64</span>                <span class="kw">break </span>f;
+<span data-nosnippet>65</span>            }
+<span data-nosnippet>66</span>        };
+<span data-nosnippet>67</span>        <span class="kw">let </span>fk = f.pow(k, delayed);
+<span data-nosnippet>68</span>        <span class="kw">let </span>n = f.t.shape.<span class="number">0</span>;
+<span data-nosnippet>69</span>        <span class="kw">if </span>f.blocks
+<span data-nosnippet>70</span>            .iter()
+<span data-nosnippet>71</span>            .map(|p| (p.<span class="number">0</span>.len() - <span class="number">1</span>).pow(<span class="number">2</span>))
+<span data-nosnippet>72</span>            .sum::&lt;usize&gt;()
+<span data-nosnippet>73</span>            * <span class="number">4
+<span data-nosnippet>74</span>            </span>&lt;= n * n
+<span data-nosnippet>75</span>        {
+<span data-nosnippet>76</span>            <span class="kw">let </span><span class="kw-2">mut </span>ft = Matrix::zeros((n, n));
+<span data-nosnippet>77</span>            <span class="kw">let </span><span class="kw-2">mut </span>first = <span class="number">0</span>;
+<span data-nosnippet>78</span>            <span class="kw">for </span>p <span class="kw">in </span><span class="kw-2">&amp;</span>f.blocks {
+<span data-nosnippet>79</span>                <span class="kw">let </span>d = p.<span class="number">0</span>.len() - <span class="number">1</span>;
+<span data-nosnippet>80</span>                <span class="kw">for </span>i <span class="kw">in </span>first..first + d {
+<span data-nosnippet>81</span>                    <span class="kw">for </span>j <span class="kw">in </span>first..first + d {
+<span data-nosnippet>82</span>                        MInt::add_scaled_assign(<span class="kw-2">&amp;mut </span>ft[i], <span class="kw-2">&amp;</span>f.t[j], <span class="kw-2">&amp;</span>fk[i][j]);
+<span data-nosnippet>83</span>                    }
+<span data-nosnippet>84</span>                }
+<span data-nosnippet>85</span>                first += d;
+<span data-nosnippet>86</span>            }
+<span data-nosnippet>87</span>            <span class="kw-2">&amp;</span>f.t_inv * <span class="kw-2">&amp;</span>ft
+<span data-nosnippet>88</span>        } <span class="kw">else </span>{
+<span data-nosnippet>89</span>            <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>f.t_inv * <span class="kw-2">&amp;</span>fk) * <span class="kw-2">&amp;</span>f.t
+<span data-nosnippet>90</span>        }
+<span data-nosnippet>91</span>    }</code></pre></div></div></div></section></div></main></body></html>

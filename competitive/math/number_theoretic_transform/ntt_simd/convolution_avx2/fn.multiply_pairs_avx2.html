@@ -81,26 +81,26 @@
     matrix: [[&amp;[<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;]; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">K</a>],
     out: [&amp;mut [<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;]; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">K</a>],
 )<div class="where">where
-    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[12,12],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1980&#34;,&#34;line 1980&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1980">line 1980</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1968</span>    <span class="kw">fn </span>multiply_pairs&lt;<span class="kw">const </span>K: usize&gt;(
-<span data-nosnippet>1969</span>        pair: [<span class="kw-2">&amp;</span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item]; <span class="number">2</span>],
-<span data-nosnippet>1970</span>        matrix: [[<span class="kw-2">&amp;</span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item]; <span class="number">2</span>]; K],
-<span data-nosnippet>1971</span>        out: [<span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item]; K],
-<span data-nosnippet>1972</span>    ) {
-<span data-nosnippet>1973</span>        <span class="kw">let </span>n = pair[<span class="number">0</span>].len();
-<span data-nosnippet>1974</span>        <span class="macro">assert_eq!</span>(pair[<span class="number">1</span>].len(), n);
-<span data-nosnippet>1975</span>        <span class="macro">assert!</span>(matrix.iter().flatten().all(|x| x.len() == n) &amp;&amp; out.iter().all(|x| x.len() == n));
-<span data-nosnippet>1976</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1977</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(n) {
-<span data-nosnippet>1978</span>            <span class="comment">// SAFETY: all slices have the checked block length, p &lt; 2^30 and AVX2 is available.
-<span data-nosnippet>1979</span>            </span><span class="kw">unsafe </span>{
-<span data-nosnippet>1980</span>                <span class="highlight focus">ntt_simd::multiply_pairs_avx2</span>(pair, matrix, out);
-<span data-nosnippet>1981</span>            }
-<span data-nosnippet>1982</span>            <span class="kw">return</span>;
-<span data-nosnippet>1983</span>        }
-<span data-nosnippet>1984</span>        <span class="kw">let </span>[x, y] = pair;
-<span data-nosnippet>1985</span>        <span class="kw">for </span>([a, b], z) <span class="kw">in </span>matrix.into_iter().zip(out) {
-<span data-nosnippet>1986</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
-<span data-nosnippet>1987</span>                z[i] = a[i] * x[i] + b[i] * y[i];
-<span data-nosnippet>1988</span>            }
-<span data-nosnippet>1989</span>        }
-<span data-nosnippet>1990</span>    }</code></pre></div></div></div></section></div></main></body></html>
+    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[12,12],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#2045&#34;,&#34;line 2045&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#2045">line 2045</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>2033</span>    <span class="kw">fn </span>multiply_pairs&lt;<span class="kw">const </span>K: usize&gt;(
+<span data-nosnippet>2034</span>        pair: [<span class="kw-2">&amp;</span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item]; <span class="number">2</span>],
+<span data-nosnippet>2035</span>        matrix: [[<span class="kw-2">&amp;</span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item]; <span class="number">2</span>]; K],
+<span data-nosnippet>2036</span>        out: [<span class="kw-2">&amp;mut </span>[&lt;<span class="self">Self</span>::T <span class="kw">as </span>IntoIterator&gt;::Item]; K],
+<span data-nosnippet>2037</span>    ) {
+<span data-nosnippet>2038</span>        <span class="kw">let </span>n = pair[<span class="number">0</span>].len();
+<span data-nosnippet>2039</span>        <span class="macro">assert_eq!</span>(pair[<span class="number">1</span>].len(), n);
+<span data-nosnippet>2040</span>        <span class="macro">assert!</span>(matrix.iter().flatten().all(|x| x.len() == n) &amp;&amp; out.iter().all(|x| x.len() == n));
+<span data-nosnippet>2041</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>2042</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(n) {
+<span data-nosnippet>2043</span>            <span class="comment">// SAFETY: all slices have the checked block length, p &lt; 2^30 and AVX2 is available.
+<span data-nosnippet>2044</span>            </span><span class="kw">unsafe </span>{
+<span data-nosnippet>2045</span>                <span class="highlight focus">ntt_simd::multiply_pairs_avx2</span>(pair, matrix, out);
+<span data-nosnippet>2046</span>            }
+<span data-nosnippet>2047</span>            <span class="kw">return</span>;
+<span data-nosnippet>2048</span>        }
+<span data-nosnippet>2049</span>        <span class="kw">let </span>[x, y] = pair;
+<span data-nosnippet>2050</span>        <span class="kw">for </span>([a, b], z) <span class="kw">in </span>matrix.into_iter().zip(out) {
+<span data-nosnippet>2051</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
+<span data-nosnippet>2052</span>                z[i] = a[i] * x[i] + b[i] * y[i];
+<span data-nosnippet>2053</span>            }
+<span data-nosnippet>2054</span>        }
+<span data-nosnippet>2055</span>    }</code></pre></div></div></div></section></div></main></body></html>

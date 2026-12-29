@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["pfaffian_of_matrix","test_pfaffian_of_matrix"]};

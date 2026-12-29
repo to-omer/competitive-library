@@ -82,7 +82,7 @@
     other: &amp;mut [<a class="struct" href="../../../../num/mint_base/struct.MInt.html" title="struct competitive::num::mint_base::MInt">MInt</a>&lt;M&gt;],
     width: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
 )<div class="where">where
-    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#651&#34;,&#34;line 651&#34;],[[1017,1017],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1662&#34;,&#34;line 1662&#34;],[[1279,1279],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1924&#34;,&#34;line 1924&#34;],[[1281,1281],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1926&#34;,&#34;line 1926&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#651">line 651</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>645</span><span class="kw">pub unsafe fn </span>inverse_transform_blocks_avx2&lt;M, <span class="kw">const </span>NEGACYCLIC: bool, <span class="kw">const </span>STRIDE: usize&gt;(
+    M: <a class="trait" href="../../trait.Montgomery32NttModulus.html" title="trait competitive::math::number_theoretic_transform::Montgomery32NttModulus">Montgomery32NttModulus</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[6,6],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#651&#34;,&#34;line 651&#34;],[[1017,1017],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1662&#34;,&#34;line 1662&#34;],[[1273,1273],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1918&#34;,&#34;line 1918&#34;],[[1275,1275],&#34;../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1920&#34;,&#34;line 1920&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#651">line 651</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>645</span><span class="kw">pub unsafe fn </span>inverse_transform_blocks_avx2&lt;M, <span class="kw">const </span>NEGACYCLIC: bool, <span class="kw">const </span>STRIDE: usize&gt;(
 <span data-nosnippet>646</span>    f: <span class="kw-2">&amp;mut </span>[MInt&lt;M&gt;],
 <span data-nosnippet>647</span>    scale: u32,
 <span data-nosnippet>648</span>) <span class="kw">where
@@ -1123,418 +1123,421 @@
 <span data-nosnippet>1683</span><span class="comment">// At width w, rows hold A(x,y) in Q=y^w+x A, evaluated at y^w=1.
 <span data-nosnippet>1684</span>// Retain them and interpolate only the missing rows y^w=-1. In the
 <span data-nosnippet>1685</span>// transpose these rows contribute with the opposite sign.
-<span data-nosnippet>1686</span></span><span class="attr">#[target_feature(enable = <span class="string">"avx2"</span>)]
-<span data-nosnippet>1687</span></span><span class="kw">pub fn </span>substitution_avx2&lt;M, <span class="kw">const </span>TRANSPOSE: bool, <span class="kw">const </span>BUILD: bool&gt;(
-<span data-nosnippet>1688</span>    <span class="kw-2">mut </span>values: Vec&lt;MInt&lt;M&gt;&gt;,
-<span data-nosnippet>1689</span>    table: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>[MInt&lt;M&gt;]&gt;,
-<span data-nosnippet>1690</span>) -&gt; Vec&lt;MInt&lt;M&gt;&gt;
-<span data-nosnippet>1691</span><span class="kw">where
-<span data-nosnippet>1692</span>    </span>M: Montgomery32NttModulus,
-<span data-nosnippet>1693</span>{
-<span data-nosnippet>1694</span>    <span class="macro">assert_eq!</span>(BUILD, table.is_none());
-<span data-nosnippet>1695</span>    <span class="kw">let </span>n = values.len();
-<span data-nosnippet>1696</span>    <span class="macro">assert!</span>(n.is_power_of_two() &amp;&amp; n &gt;= <span class="number">128 </span>&amp;&amp; (!TRANSPOSE || !BUILD) &amp;&amp; M::MOD &lt; LAZY_THRESHOLD);
-<span data-nosnippet>1697</span>    <span class="kw">let </span>levels = n.ilog2() <span class="kw">as </span>usize - <span class="number">4</span>;
-<span data-nosnippet>1698</span>    <span class="kw">let </span>split = levels.saturating_sub(<span class="number">5</span>);
-<span data-nosnippet>1699</span>    <span class="comment">// Four packed levels of 2n, then 4n per long level, 2n per
-<span data-nosnippet>1700</span>    // short level, and one final column of n instead of 2n.
-<span data-nosnippet>1701</span>    </span><span class="kw">let </span>len = <span class="number">2 </span>* n * (levels + split) + <span class="number">7 </span>* n;
-<span data-nosnippet>1702</span>    <span class="kw">if let </span><span class="prelude-val">Some</span>(x) = table {
-<span data-nosnippet>1703</span>        <span class="macro">assert_eq!</span>(x.len(), len);
-<span data-nosnippet>1704</span>    }
-<span data-nosnippet>1705</span>    <span class="kw">let </span>wide = <span class="macro">matches!</span>(simd_backend(), SimdBackend::Avx512);
-<span data-nosnippet>1706</span>    <span class="kw">let </span><span class="kw-2">mut </span>saved = Vec::&lt;MInt&lt;M&gt;&gt;::with_capacity(<span class="kw">if </span>BUILD { len } <span class="kw">else </span>{ <span class="number">0 </span>});
-<span data-nosnippet>1707</span>    <span class="comment">// SAFETY: the first 2n words hold the rows, then n words of scratch
-<span data-nosnippet>1708</span>    // and n of roots. No operation grows the vector past 2n. A batch reads
-<span data-nosnippet>1709</span>    // eight rows before overwriting them, in reverse order when expanding.
-<span data-nosnippet>1710</span>    </span><span class="kw">unsafe </span>{
-<span data-nosnippet>1711</span>        values.reserve(<span class="number">3 </span>* n);
-<span data-nosnippet>1712</span>        <span class="kw">let </span>buf = values.as_mut_ptr().add(<span class="number">2 </span>* n);
-<span data-nosnippet>1713</span>        <span class="kw">let </span>factors = buf.add(n).cast::&lt;[u32; <span class="number">2</span>]&gt;();
-<span data-nosnippet>1714</span>        factors.write_bytes(<span class="number">0</span>, n / <span class="number">2</span>);
-<span data-nosnippet>1715</span>        <span class="kw">let </span>(fr, ir) = std::slice::from_raw_parts_mut(factors, n / <span class="number">2</span>).split_at_mut(n / <span class="number">4</span>);
-<span data-nosnippet>1716</span>        <span class="kw">for </span>(v, powers) <span class="kw">in </span>[(<span class="kw-2">&amp;mut *</span>fr, <span class="kw-2">&amp;</span>M::INFO.root), (<span class="kw-2">&amp;mut *</span>ir, <span class="kw-2">&amp;</span>M::INFO.inv_root)] {
-<span data-nosnippet>1717</span>            <span class="kw">let </span>unit = |x: u32| [M::reduce(x <span class="kw">as </span>u64), x.wrapping_mul(M::R)];
-<span data-nosnippet>1718</span>            v[<span class="number">0</span>] = unit(M::N1);
-<span data-nosnippet>1719</span>            <span class="comment">// Each half of the bit-reversed table differs by one fixed root.
-<span data-nosnippet>1720</span>            </span><span class="kw">for </span>log <span class="kw">in </span><span class="number">0</span>..v.len().ilog2() <span class="kw">as </span>usize {
-<span data-nosnippet>1721</span>                <span class="kw">let </span>w = M::mod_mul(powers[log + <span class="number">2</span>], M::N2);
-<span data-nosnippet>1722</span>                <span class="kw">let </span>(l, r) = v.split_at_mut(<span class="number">1 </span>&lt;&lt; log);
-<span data-nosnippet>1723</span>                <span class="kw">for </span>(<span class="kw-2">&amp;</span>[x, <span class="kw">_</span>], y) <span class="kw">in </span>l.iter().zip(r) {
-<span data-nosnippet>1724</span>                    <span class="kw-2">*</span>y = unit(M::mod_mul(x, w));
-<span data-nosnippet>1725</span>                }
-<span data-nosnippet>1726</span>            }
-<span data-nosnippet>1727</span>        }
-<span data-nosnippet>1728</span>        <span class="kw">let </span>roots = [<span class="kw-2">&amp;*</span>fr, <span class="kw-2">&amp;*</span>ir];
-<span data-nosnippet>1729</span>        <span class="kw">if </span>TRANSPOSE {
-<span data-nosnippet>1730</span>            <span class="comment">// For Q=y^(n/2)+xU+O(x²) only the upper half of vU contributes.
-<span data-nosnippet>1731</span>            </span>std::ptr::copy_nonoverlapping(values.as_ptr(), buf, n / <span class="number">2</span>);
-<span data-nosnippet>1732</span>            <span class="kw">let </span>lo = std::slice::from_raw_parts(buf, n / <span class="number">2</span>);
-<span data-nosnippet>1733</span>            transform_blocks_avx2(<span class="kw-2">&amp;mut </span>values, n);
-<span data-nosnippet>1734</span>            convolve_8_avx2::&lt;M, <span class="bool-val">false</span>&gt;(
-<span data-nosnippet>1735</span>                values.as_mut_ptr().cast(),
-<span data-nosnippet>1736</span>                table.unwrap().as_ptr().add(len - n).cast(),
-<span data-nosnippet>1737</span>                n / <span class="number">8</span>,
-<span data-nosnippet>1738</span>            );
-<span data-nosnippet>1739</span>            inverse_transform_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>values, M::N1);
-<span data-nosnippet>1740</span>            <span class="kw">let </span>p = values.as_mut_ptr();
-<span data-nosnippet>1741</span>            <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>lo.iter().enumerate() {
-<span data-nosnippet>1742</span>                <span class="kw">let </span>z = <span class="kw-2">*</span>p.add(n / <span class="number">2 </span>+ i);
-<span data-nosnippet>1743</span>                <span class="kw-2">*</span>p.add(<span class="number">2 </span>* i) = x + x;
-<span data-nosnippet>1744</span>                <span class="kw-2">*</span>p.add(<span class="number">2 </span>* i + <span class="number">1</span>) = -(z + z);
-<span data-nosnippet>1745</span>            }
-<span data-nosnippet>1746</span>            transform_rows::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>values, <span class="number">2</span>, wide, std::ptr::null_mut(), roots);
-<span data-nosnippet>1747</span>        } <span class="kw">else </span>{
-<span data-nosnippet>1748</span>            <span class="kw">if </span>BUILD {
-<span data-nosnippet>1749</span>                packed_levels::&lt;M, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>values, <span class="kw-2">&amp;mut </span>saved, table, fr);
-<span data-nosnippet>1750</span>                values[<span class="number">0</span>] -= MInt::one();
-<span data-nosnippet>1751</span>            } <span class="kw">else </span>{
-<span data-nosnippet>1752</span>                packed_levels::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>values, <span class="kw-2">&amp;mut </span>saved, table, fr);
-<span data-nosnippet>1753</span>            }
-<span data-nosnippet>1754</span>            <span class="kw">let </span>src = values.as_ptr().cast::&lt;u32&gt;();
-<span data-nosnippet>1755</span>            <span class="kw">let </span>dst = buf.cast::&lt;u32&gt;();
-<span data-nosnippet>1756</span>            <span class="kw">for </span>i <span class="kw">in </span>[<span class="number">0</span>, <span class="number">8</span>] {
-<span data-nosnippet>1757</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..n / <span class="number">16</span>).step_by(<span class="number">8</span>) {
-<span data-nosnippet>1758</span>                    transpose_eight(src.add(<span class="number">16 </span>* j + i), <span class="number">16</span>, dst.add(i * n / <span class="number">16 </span>+ j), n / <span class="number">16</span>);
-<span data-nosnippet>1759</span>                }
-<span data-nosnippet>1760</span>            }
-<span data-nosnippet>1761</span>            std::ptr::copy_nonoverlapping(buf, values.as_mut_ptr(), n);
-<span data-nosnippet>1762</span>            transform_rows::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(
-<span data-nosnippet>1763</span>                <span class="kw-2">&amp;mut </span>values,
-<span data-nosnippet>1764</span>                n / <span class="number">16</span>,
-<span data-nosnippet>1765</span>                wide,
-<span data-nosnippet>1766</span>                std::ptr::null_mut(),
-<span data-nosnippet>1767</span>                roots,
-<span data-nosnippet>1768</span>            );
-<span data-nosnippet>1769</span>        }
-<span data-nosnippet>1770</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..levels - <span class="number">1 </span>{
-<span data-nosnippet>1771</span>            <span class="kw">let </span>level = <span class="kw">if </span>TRANSPOSE { levels - <span class="number">2 </span>- i } <span class="kw">else </span>{ i };
-<span data-nosnippet>1772</span>            <span class="kw">let </span>start = <span class="number">2 </span>* n * (<span class="number">4 </span>+ level + level.min(split));
-<span data-nosnippet>1773</span>            <span class="kw">let </span>layer = table.map(|t| <span class="kw-2">&amp;</span>t[start..]);
-<span data-nosnippet>1774</span>            <span class="kw">let </span>width = <span class="number">16 </span>&lt;&lt; level;
-<span data-nosnippet>1775</span>            <span class="kw">let </span>h = n / width;
-<span data-nosnippet>1776</span>            <span class="comment">// In the transpose retain eight consecutive frequencies per
-<span data-nosnippet>1777</span>            // vector between long levels. Only the upper rows need a shift.
-<span data-nosnippet>1778</span>            </span><span class="kw">let </span>packed = TRANSPOSE &amp;&amp; h &gt;= <span class="number">64 </span>&amp;&amp; h &lt; n / <span class="number">16</span>;
-<span data-nosnippet>1779</span>            <span class="kw">let </span>a = <span class="kw">if </span>TRANSPOSE { h / <span class="number">2 </span>} <span class="kw">else </span>{ h };
-<span data-nosnippet>1780</span>            <span class="kw">let </span>b = <span class="kw">if </span>TRANSPOSE { h } <span class="kw">else </span>{ h / <span class="number">2 </span>};
-<span data-nosnippet>1781</span>            <span class="kw">if </span>!TRANSPOSE {
-<span data-nosnippet>1782</span>                <a href="https://doc.rust-lang.org/nightly/core/ops/bit/trait.BitXor.html">values</a>.extend_from_within(..);
-<span data-nosnippet>1783</span>                transform_rows::&lt;M, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(
-<span data-nosnippet>1784</span>                    <span class="kw-2">&amp;mut </span>values[n..],
-<span data-nosnippet>1785</span>                    h,
-<span data-nosnippet>1786</span>                    wide,
-<span data-nosnippet>1787</span>                    std::ptr::null_mut(),
-<span data-nosnippet>1788</span>                    roots,
-<span data-nosnippet>1789</span>                );
-<span data-nosnippet>1790</span>            }
-<span data-nosnippet>1791</span>            <span class="comment">// The input and output share n words: 16h &lt;= n. Expansion
-<span data-nosnippet>1792</span>            // starts halfway into the buffer, so unread blocks stay ahead.
-<span data-nosnippet>1793</span>            </span><span class="kw">let </span>temp = <span class="kw">if </span>TRANSPOSE { buf.add(<span class="number">8 </span>* b) } <span class="kw">else </span>{ buf };
-<span data-nosnippet>1794</span>            <span class="kw">let </span>modulus = _mm256_set1_epi32(M::MOD <span class="kw">as </span>i32);
-<span data-nosnippet>1795</span>            <span class="kw">let </span>modulus2 = _mm256_add_epi32(modulus, modulus);
-<span data-nosnippet>1796</span>            <span class="kw">for </span>offset <span class="kw">in </span>(<span class="number">0</span>..<span class="number">2 </span>* width).step_by(<span class="number">8</span>) {
-<span data-nosnippet>1797</span>                <span class="kw">let </span>row = <span class="kw">if </span>TRANSPOSE {
-<span data-nosnippet>1798</span>                    <span class="number">2 </span>* width - <span class="number">8 </span>- offset
-<span data-nosnippet>1799</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1800</span>                    offset
-<span data-nosnippet>1801</span>                };
-<span data-nosnippet>1802</span>                <span class="kw">let </span>src = values.as_ptr().add(row * a);
-<span data-nosnippet>1803</span>                <span class="kw">let </span>block = row * h * <span class="kw">if </span>h &lt;= <span class="number">32 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ <span class="number">2 </span>};
-<span data-nosnippet>1804</span>                <span class="kw">let </span>input = <span class="kw">if </span>BUILD {
-<span data-nosnippet>1805</span>                    saved.as_mut_ptr().add(start + block)
-<span data-nosnippet>1806</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1807</span>                    temp
-<span data-nosnippet>1808</span>                };
-<span data-nosnippet>1809</span>                <span class="kw">if </span>h &lt;= <span class="number">32 </span>{
-<span data-nosnippet>1810</span>                    <span class="kw">let </span>dst = values.as_mut_ptr().add(row * b);
-<span data-nosnippet>1811</span>                    <span class="kw">let </span>q = layer.map(|t| <span class="kw-2">&amp;</span>t[block..]);
-<span data-nosnippet>1812</span>                    <span class="kw">if </span>h == <span class="number">4 </span>{
-<span data-nosnippet>1813</span>                        short_rows_avx2::&lt;M, <span class="number">4</span>, TRANSPOSE, BUILD&gt;(src, dst, input, q, row &gt;= width);
-<span data-nosnippet>1814</span>                    } <span class="kw">else if </span>h == <span class="number">8 </span>{
-<span data-nosnippet>1815</span>                        short_rows_avx2::&lt;M, <span class="number">8</span>, TRANSPOSE, BUILD&gt;(src, dst, input, q, row &gt;= width);
-<span data-nosnippet>1816</span>                    } <span class="kw">else if </span>h == <span class="number">16 </span>{
-<span data-nosnippet>1817</span>                        short_rows_avx2::&lt;M, <span class="number">16</span>, TRANSPOSE, BUILD&gt;(
-<span data-nosnippet>1818</span>                            src,
-<span data-nosnippet>1819</span>                            dst,
-<span data-nosnippet>1820</span>                            input,
-<span data-nosnippet>1821</span>                            q,
-<span data-nosnippet>1822</span>                            row &gt;= width,
-<span data-nosnippet>1823</span>                        );
-<span data-nosnippet>1824</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>1825</span>                        short_rows_avx2::&lt;M, <span class="number">32</span>, TRANSPOSE, BUILD&gt;(
-<span data-nosnippet>1826</span>                            src,
-<span data-nosnippet>1827</span>                            dst,
-<span data-nosnippet>1828</span>                            input,
-<span data-nosnippet>1829</span>                            q,
-<span data-nosnippet>1830</span>                            row &gt;= width,
-<span data-nosnippet>1831</span>                        );
-<span data-nosnippet>1832</span>                    }
-<span data-nosnippet>1833</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>1686</span>// The input values are already at width 2^first.
+<span data-nosnippet>1687</span>// BUILD without SAVE returns the final norm instead of the transform table.
+<span data-nosnippet>1688</span></span><span class="attr">#[target_feature(enable = <span class="string">"avx2"</span>)]
+<span data-nosnippet>1689</span></span><span class="kw">pub fn </span>substitution_avx2&lt;M, <span class="kw">const </span>TRANSPOSE: bool, <span class="kw">const </span>BUILD: bool, <span class="kw">const </span>SAVE: bool&gt;(
+<span data-nosnippet>1690</span>    <span class="kw-2">mut </span>values: Vec&lt;MInt&lt;M&gt;&gt;,
+<span data-nosnippet>1691</span>    table: <span class="prelude-ty">Option</span>&lt;<span class="kw-2">&amp;</span>[MInt&lt;M&gt;]&gt;,
+<span data-nosnippet>1692</span>    first: usize,
+<span data-nosnippet>1693</span>) -&gt; Vec&lt;MInt&lt;M&gt;&gt;
+<span data-nosnippet>1694</span><span class="kw">where
+<span data-nosnippet>1695</span>    </span>M: Montgomery32NttModulus,
+<span data-nosnippet>1696</span>{
+<span data-nosnippet>1697</span>    <span class="macro">assert_eq!</span>(BUILD, table.is_none());
+<span data-nosnippet>1698</span>    <span class="macro">assert!</span>(!SAVE || BUILD);
+<span data-nosnippet>1699</span>    <span class="macro">assert!</span>(first == <span class="number">0 </span>|| BUILD &amp;&amp; !SAVE &amp;&amp; first &lt;= <span class="number">4</span>);
+<span data-nosnippet>1700</span>    <span class="kw">let </span>n = values.len();
+<span data-nosnippet>1701</span>    <span class="macro">assert!</span>(n.is_power_of_two() &amp;&amp; n &gt;= <span class="number">128 </span>&amp;&amp; (!TRANSPOSE || !<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">BUILD</a>) &amp;&amp; M::MOD &lt; LAZY_THRESHOLD);
+<span data-nosnippet>1702</span>    <span class="kw">let </span>levels = n.ilog2() <span class="kw">as </span>usize - <span class="number">4</span>;
+<span data-nosnippet>1703</span>    <span class="kw">let </span>split = levels.saturating_sub(<span class="number">5</span>);
+<span data-nosnippet>1704</span>    <span class="comment">// Four packed levels of 2n, then 4n per long level, 2n per
+<span data-nosnippet>1705</span>    // short level, and one final column of n instead of 2n.
+<span data-nosnippet>1706</span>    </span><span class="kw">let </span>len = <span class="number">2 </span>* n * (levels + split) + <span class="number">7 </span>* n;
+<span data-nosnippet>1707</span>    <span class="kw">if let </span><span class="prelude-val">Some</span>(x) = table {
+<span data-nosnippet>1708</span>        <span class="macro">assert_eq!</span>(x.len(), len);
+<span data-nosnippet>1709</span>    }
+<span data-nosnippet>1710</span>    <span class="kw">let </span>wide = <span class="macro">matches!</span>(simd_backend(), SimdBackend::Avx512);
+<span data-nosnippet>1711</span>    <span class="kw">let </span><span class="kw-2">mut </span>saved = Vec::&lt;MInt&lt;M&gt;&gt;::with_capacity(<span class="kw">if </span>SAVE { len } <span class="kw">else </span>{ <span class="number">0 </span>});
+<span data-nosnippet>1712</span>    <span class="comment">// SAFETY: the first 2n words hold the rows, then n words of scratch
+<span data-nosnippet>1713</span>    // and n of roots. No operation grows the vector past 2n. A batch reads
+<span data-nosnippet>1714</span>    // eight rows before overwriting them, in reverse order when expanding.
+<span data-nosnippet>1715</span>    </span><span class="kw">unsafe </span>{
+<span data-nosnippet>1716</span>        values.reserve(<span class="number">3 </span>* n);
+<span data-nosnippet>1717</span>        <span class="kw">let </span>buf = values.as_mut_ptr().add(<span class="number">2 </span>* n);
+<span data-nosnippet>1718</span>        <span class="kw">let </span>factors = buf.add(n).cast::&lt;[u32; <span class="number">2</span>]&gt;();
+<span data-nosnippet>1719</span>        factors.write_bytes(<span class="number">0</span>, n / <span class="number">2</span>);
+<span data-nosnippet>1720</span>        <span class="kw">let </span>(fr, ir) = std::slice::from_raw_parts_mut(factors, n / <span class="number">2</span>).split_at_mut(n / <span class="number">4</span>);
+<span data-nosnippet>1721</span>        <span class="kw">for </span>(v, powers) <span class="kw">in </span>[(<span class="kw-2">&amp;mut *</span>fr, <span class="kw-2">&amp;</span>M::INFO.root), (<span class="kw-2">&amp;mut *</span>ir, <span class="kw-2">&amp;</span>M::INFO.inv_root)] {
+<span data-nosnippet>1722</span>            <span class="kw">let </span>unit = |x: u32| [M::reduce(x <span class="kw">as </span>u64), x.wrapping_mul(M::R)];
+<span data-nosnippet>1723</span>            v[<span class="number">0</span>] = unit(M::N1);
+<span data-nosnippet>1724</span>            <span class="comment">// Each half of the bit-reversed table differs by one fixed root.
+<span data-nosnippet>1725</span>            </span><span class="kw">for </span>log <span class="kw">in </span><span class="number">0</span>..v.len().ilog2() <span class="kw">as </span>usize {
+<span data-nosnippet>1726</span>                <span class="kw">let </span>w = M::mod_mul(powers[log + <span class="number">2</span>], M::N2);
+<span data-nosnippet>1727</span>                <span class="kw">let </span>(l, r) = v.split_at_mut(<span class="number">1 </span>&lt;&lt; log);
+<span data-nosnippet>1728</span>                <span class="kw">for </span>(<span class="kw-2">&amp;</span>[x, <span class="kw">_</span>], y) <span class="kw">in </span>l.iter().zip(r) {
+<span data-nosnippet>1729</span>                    <span class="kw-2">*</span>y = unit(M::mod_mul(x, w));
+<span data-nosnippet>1730</span>                }
+<span data-nosnippet>1731</span>            }
+<span data-nosnippet>1732</span>        }
+<span data-nosnippet>1733</span>        <span class="kw">let </span>roots = [<span class="kw-2">&amp;*</span>fr, <span class="kw-2">&amp;*</span>ir];
+<span data-nosnippet>1734</span>        <span class="kw">if </span>TRANSPOSE {
+<span data-nosnippet>1735</span>            <span class="comment">// For Q=y^(n/2)+xU+O(x²) only the upper half of vU contributes.
+<span data-nosnippet>1736</span>            </span>std::ptr::copy_nonoverlapping(values.as_ptr(), buf, n / <span class="number">2</span>);
+<span data-nosnippet>1737</span>            <span class="kw">let </span>lo = std::slice::from_raw_parts(buf, n / <span class="number">2</span>);
+<span data-nosnippet>1738</span>            transform_blocks_avx2(<span class="kw-2">&amp;mut </span>values, n);
+<span data-nosnippet>1739</span>            convolve_8_avx2::&lt;M, <span class="bool-val">false</span>&gt;(
+<span data-nosnippet>1740</span>                values.as_mut_ptr().cast(),
+<span data-nosnippet>1741</span>                table.unwrap().as_ptr().add(len - n).cast(),
+<span data-nosnippet>1742</span>                n / <span class="number">8</span>,
+<span data-nosnippet>1743</span>            );
+<span data-nosnippet>1744</span>            inverse_transform_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>values, M::N1);
+<span data-nosnippet>1745</span>            <span class="kw">let </span>p = values.as_mut_ptr();
+<span data-nosnippet>1746</span>            <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>lo.iter().enumerate() {
+<span data-nosnippet>1747</span>                <span class="kw">let </span>z = <span class="kw-2">*</span>p.add(n / <span class="number">2 </span>+ i);
+<span data-nosnippet>1748</span>                <span class="kw-2">*</span>p.add(<span class="number">2 </span>* i) = x + x;
+<span data-nosnippet>1749</span>                <span class="kw-2">*</span>p.add(<span class="number">2 </span>* i + <span class="number">1</span>) = -(z + z);
+<span data-nosnippet>1750</span>            }
+<span data-nosnippet>1751</span>            transform_rows::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>values, <span class="number">2</span>, wide, std::ptr::null_mut(), roots);
+<span data-nosnippet>1752</span>        } <span class="kw">else </span>{
+<span data-nosnippet>1753</span>            packed_levels::&lt;M, BUILD, <span class="bool-val">false</span>, SAVE&gt;(<span class="kw-2">&amp;mut </span>values, <span class="kw-2">&amp;mut </span>saved, table, fr, first);
+<span data-nosnippet>1754</span>            <span class="kw">if </span>BUILD {
+<span data-nosnippet>1755</span>                values[<span class="number">0</span>] -= MInt::one();
+<span data-nosnippet>1756</span>            }
+<span data-nosnippet>1757</span>            <span class="kw">let </span>src = values.as_ptr().cast::&lt;u32&gt;();
+<span data-nosnippet>1758</span>            <span class="kw">let </span>dst = buf.cast::&lt;u32&gt;();
+<span data-nosnippet>1759</span>            <span class="kw">for </span>i <span class="kw">in </span>[<span class="number">0</span>, <span class="number">8</span>] {
+<span data-nosnippet>1760</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..n / <span class="number">16</span>).step_by(<span class="number">8</span>) {
+<span data-nosnippet>1761</span>                    transpose_eight(src.add(<span class="number">16 </span>* j + i), <span class="number">16</span>, dst.add(i * n / <span class="number">16 </span>+ j), n / <span class="number">16</span>);
+<span data-nosnippet>1762</span>                }
+<span data-nosnippet>1763</span>            }
+<span data-nosnippet>1764</span>            std::ptr::copy_nonoverlapping(buf, values.as_mut_ptr(), n);
+<span data-nosnippet>1765</span>            transform_rows::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(
+<span data-nosnippet>1766</span>                <span class="kw-2">&amp;mut </span>values,
+<span data-nosnippet>1767</span>                n / <span class="number">16</span>,
+<span data-nosnippet>1768</span>                wide,
+<span data-nosnippet>1769</span>                std::ptr::null_mut(),
+<span data-nosnippet>1770</span>                roots,
+<span data-nosnippet>1771</span>            );
+<span data-nosnippet>1772</span>        }
+<span data-nosnippet>1773</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..levels - <span class="number">1 </span>{
+<span data-nosnippet>1774</span>            <span class="kw">let </span>level = <span class="kw">if </span>TRANSPOSE { levels - <span class="number">2 </span>- i } <span class="kw">else </span>{ i };
+<span data-nosnippet>1775</span>            <span class="kw">let </span>start = <span class="number">2 </span>* n * (<span class="number">4 </span>+ level + level.min(split));
+<span data-nosnippet>1776</span>            <span class="kw">let </span>layer = table.map(|t| <span class="kw-2">&amp;</span>t[start..]);
+<span data-nosnippet>1777</span>            <span class="kw">let </span>width = <span class="number">16 </span>&lt;&lt; level;
+<span data-nosnippet>1778</span>            <span class="kw">let </span>h = n / width;
+<span data-nosnippet>1779</span>            <span class="comment">// In the transpose retain eight consecutive frequencies per
+<span data-nosnippet>1780</span>            // vector between long levels. Only the upper rows need a shift.
+<span data-nosnippet>1781</span>            </span><span class="kw">let </span>packed = TRANSPOSE &amp;&amp; h &gt;= <span class="number">64 </span>&amp;&amp; h &lt; n / <span class="number">16</span>;
+<span data-nosnippet>1782</span>            <span class="kw">let </span>a = <span class="kw">if </span>TRANSPOSE { h / <span class="number">2 </span>} <span class="kw">else </span>{ h };
+<span data-nosnippet>1783</span>            <span class="kw">let </span>b = <span class="kw">if </span>TRANSPOSE { h } <span class="kw">else </span>{ h / <span class="number">2 </span>};
+<span data-nosnippet>1784</span>            <span class="kw">if </span>!TRANSPOSE {
+<span data-nosnippet>1785</span>                values.extend_from_within(..);
+<span data-nosnippet>1786</span>                transform_rows::&lt;M, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(
+<span data-nosnippet>1787</span>                    <span class="kw-2">&amp;mut </span>values[n..],
+<span data-nosnippet>1788</span>                    h,
+<span data-nosnippet>1789</span>                    wide,
+<span data-nosnippet>1790</span>                    std::ptr::null_mut(),
+<span data-nosnippet>1791</span>                    roots,
+<span data-nosnippet>1792</span>                );
+<span data-nosnippet>1793</span>            }
+<span data-nosnippet>1794</span>            <span class="comment">// The input and output share n words: 16h &lt;= n. Expansion
+<span data-nosnippet>1795</span>            // starts halfway into the buffer, so unread blocks stay ahead.
+<span data-nosnippet>1796</span>            </span><span class="kw">let </span>temp = <span class="kw">if </span>TRANSPOSE { buf.add(<span class="number">8 </span>* b) } <span class="kw">else </span>{ buf };
+<span data-nosnippet>1797</span>            <span class="kw">let </span>modulus = _mm256_set1_epi32(M::MOD <span class="kw">as </span>i32);
+<span data-nosnippet>1798</span>            <span class="kw">let </span>modulus2 = _mm256_add_epi32(modulus, modulus);
+<span data-nosnippet>1799</span>            <span class="kw">for </span>offset <span class="kw">in </span>(<span class="number">0</span>..<span class="number">2 </span>* width).step_by(<span class="number">8</span>) {
+<span data-nosnippet>1800</span>                <span class="kw">let </span>row = <span class="kw">if </span>TRANSPOSE {
+<span data-nosnippet>1801</span>                    <span class="number">2 </span>* width - <span class="number">8 </span>- offset
+<span data-nosnippet>1802</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1803</span>                    offset
+<span data-nosnippet>1804</span>                };
+<span data-nosnippet>1805</span>                <span class="kw">let </span>src = values.as_ptr().add(row * a);
+<span data-nosnippet>1806</span>                <span class="kw">let </span>block = row * h * <span class="kw">if </span>h &lt;= <span class="number">32 </span>{ <span class="number">1 </span>} <span class="kw">else </span>{ <span class="number">2 </span>};
+<span data-nosnippet>1807</span>                <span class="kw">let </span>input = <span class="kw">if </span>SAVE {
+<span data-nosnippet>1808</span>                    saved.as_mut_ptr().add(start + block)
+<span data-nosnippet>1809</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1810</span>                    temp
+<span data-nosnippet>1811</span>                };
+<span data-nosnippet>1812</span>                <span class="kw">if </span>h &lt;= <span class="number">32 </span>{
+<span data-nosnippet>1813</span>                    <span class="kw">let </span>dst = values.as_mut_ptr().add(row * b);
+<span data-nosnippet>1814</span>                    <span class="kw">let </span>q = layer.map(|t| <span class="kw-2">&amp;</span>t[block..]);
+<span data-nosnippet>1815</span>                    <span class="kw">let </span>neg = row &gt;= width;
+<span data-nosnippet>1816</span>                    <span class="kw">if </span>h == <span class="number">4 </span>{
+<span data-nosnippet>1817</span>                        short_rows_avx2::&lt;M, <span class="number">4</span>, TRANSPOSE, BUILD, SAVE&gt;(src, dst, input, q, neg);
+<span data-nosnippet>1818</span>                    } <span class="kw">else if </span>h == <span class="number">8 </span>{
+<span data-nosnippet>1819</span>                        short_rows_avx2::&lt;M, <span class="number">8</span>, TRANSPOSE, BUILD, SAVE&gt;(src, dst, input, q, neg);
+<span data-nosnippet>1820</span>                    } <span class="kw">else if </span>h == <span class="number">16 </span>{
+<span data-nosnippet>1821</span>                        short_rows_avx2::&lt;M, <span class="number">16</span>, TRANSPOSE, BUILD, SAVE&gt;(src, dst, input, q, neg);
+<span data-nosnippet>1822</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>1823</span>                        short_rows_avx2::&lt;M, <span class="number">32</span>, TRANSPOSE, BUILD, SAVE&gt;(src, dst, input, q, neg);
+<span data-nosnippet>1824</span>                    }
+<span data-nosnippet>1825</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>1826</span>                }
+<span data-nosnippet>1827</span>                <span class="kw">let </span>shift = usize::from(!TRANSPOSE);
+<span data-nosnippet>1828</span>                <span class="kw">if </span>TRANSPOSE &amp;&amp; a &gt;= <span class="number">64 </span>{
+<span data-nosnippet>1829</span>                    std::ptr::copy_nonoverlapping(src, input, <span class="number">8 </span>* a);
+<span data-nosnippet>1830</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1831</span>                    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..a).step_by(<span class="number">8</span>) {
+<span data-nosnippet>1832</span>                        transpose_eight(src.add(i).cast(), a, input.add(<span class="number">8 </span>* (i + shift)).cast(), <span class="number">8</span>);
+<span data-nosnippet>1833</span>                    }
 <span data-nosnippet>1834</span>                }
-<span data-nosnippet>1835</span>                <span class="kw">let </span>shift = usize::from(!TRANSPOSE);
-<span data-nosnippet>1836</span>                <span class="kw">if </span>TRANSPOSE &amp;&amp; a &gt;= <span class="number">64 </span>{
-<span data-nosnippet>1837</span>                    std::ptr::copy_nonoverlapping(src, input, <span class="number">8 </span>* a);
+<span data-nosnippet>1835</span>                <span class="comment">// Only multiplication by the constant sees the omitted x^h.
+<span data-nosnippet>1836</span>                </span><span class="kw">let </span>extra = <span class="kw">if </span>TRANSPOSE {
+<span data-nosnippet>1837</span>                    _mm256_setzero_si256()
 <span data-nosnippet>1838</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1839</span>                    <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..a).step_by(<span class="number">8</span>) {
-<span data-nosnippet>1840</span>                        transpose_eight(src.add(i).cast(), a, input.add(<span class="number">8 </span>* (i + shift)).cast(), <span class="number">8</span>);
-<span data-nosnippet>1841</span>                    }
-<span data-nosnippet>1842</span>                }
-<span data-nosnippet>1843</span>                <span class="comment">// Only multiplication by the constant sees the omitted x^h.
-<span data-nosnippet>1844</span>                </span><span class="kw">let </span>extra = <span class="kw">if </span>TRANSPOSE {
-<span data-nosnippet>1845</span>                    _mm256_setzero_si256()
-<span data-nosnippet>1846</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1847</span>                    <span class="kw">let </span>sign = <span class="kw">if </span>row &lt; width {
-<span data-nosnippet>1848</span>                        MInt::one()
-<span data-nosnippet>1849</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>1850</span>                        -MInt::one()
-<span data-nosnippet>1851</span>                    };
-<span data-nosnippet>1852</span>                    <span class="kw">let </span>c = <span class="kw">if </span>BUILD { sign } <span class="kw">else </span>{ MInt::zero() };
-<span data-nosnippet>1853</span>                    input.cast::&lt;[MInt&lt;M&gt;; <span class="number">8</span>]&gt;().write([c; <span class="number">8</span>]);
-<span data-nosnippet>1854</span>                    load_block_avx2(input.cast(), a)
-<span data-nosnippet>1855</span>                };
-<span data-nosnippet>1856</span>                <span class="kw">if </span>TRANSPOSE {
-<span data-nosnippet>1857</span>                    ntt_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>, <span class="number">4</span>&gt;(
+<span data-nosnippet>1839</span>                    <span class="kw">let </span>sign = <span class="kw">if </span>row &lt; width {
+<span data-nosnippet>1840</span>                        MInt::one()
+<span data-nosnippet>1841</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>1842</span>                        -MInt::one()
+<span data-nosnippet>1843</span>                    };
+<span data-nosnippet>1844</span>                    <span class="kw">let </span>c = <span class="kw">if </span>BUILD { sign } <span class="kw">else </span>{ MInt::zero() };
+<span data-nosnippet>1845</span>                    input.cast::&lt;[MInt&lt;M&gt;; <span class="number">8</span>]&gt;().write([c; <span class="number">8</span>]);
+<span data-nosnippet>1846</span>                    load_block_avx2(input.cast(), a)
+<span data-nosnippet>1847</span>                };
+<span data-nosnippet>1848</span>                <span class="kw">if </span>TRANSPOSE {
+<span data-nosnippet>1849</span>                    ntt_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>, <span class="number">4</span>&gt;(
+<span data-nosnippet>1850</span>                        input.cast(),
+<span data-nosnippet>1851</span>                        <span class="number">2 </span>* a,
+<span data-nosnippet>1852</span>                        <span class="prelude-val">Some</span>(<span class="number">8 </span>* a),
+<span data-nosnippet>1853</span>                        std::ptr::null_mut(),
+<span data-nosnippet>1854</span>                        <span class="number">0</span>,
+<span data-nosnippet>1855</span>                    );
+<span data-nosnippet>1856</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1857</span>                    ntt_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>, <span class="number">8</span>&gt;(
 <span data-nosnippet>1858</span>                        input.cast(),
 <span data-nosnippet>1859</span>                        <span class="number">2 </span>* a,
 <span data-nosnippet>1860</span>                        <span class="prelude-val">Some</span>(<span class="number">8 </span>* a),
 <span data-nosnippet>1861</span>                        std::ptr::null_mut(),
 <span data-nosnippet>1862</span>                        <span class="number">0</span>,
 <span data-nosnippet>1863</span>                    );
-<span data-nosnippet>1864</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1865</span>                    ntt_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">false</span>, <span class="number">8</span>&gt;(
-<span data-nosnippet>1866</span>                        input.cast(),
-<span data-nosnippet>1867</span>                        <span class="number">2 </span>* a,
-<span data-nosnippet>1868</span>                        <span class="prelude-val">Some</span>(<span class="number">8 </span>* a),
-<span data-nosnippet>1869</span>                        std::ptr::null_mut(),
-<span data-nosnippet>1870</span>                        <span class="number">0</span>,
-<span data-nosnippet>1871</span>                    );
-<span data-nosnippet>1872</span>                }
-<span data-nosnippet>1873</span>                <span class="kw">let </span>add = |x, y| montgomery_simd::add_mod_256(x, y, modulus2);
-<span data-nosnippet>1874</span>                <span class="kw">let </span>f = input.cast_const().cast();
-<span data-nosnippet>1875</span>                <span class="kw">let </span>g = layer.map_or(f, |t| t.as_ptr().add(block).cast());
-<span data-nosnippet>1876</span>                <span class="kw">let </span>d = buf.cast();
-<span data-nosnippet>1877</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..h / <span class="number">4 </span>{
-<span data-nosnippet>1878</span>                    <span class="kw">let </span>[w, t] = fr[i / <span class="number">2</span>];
-<span data-nosnippet>1879</span>                    <span class="kw">let </span>(w, t) = <span class="kw">if </span>i % <span class="number">2 </span>== <span class="number">0 </span>{ (w, t) } <span class="kw">else </span>{ (M::MOD - w, !t) };
-<span data-nosnippet>1880</span>                    <span class="kw">let </span>times = |x| {
-<span data-nosnippet>1881</span>                        shrink_avx2(
-<span data-nosnippet>1882</span>                            shoup_mul_256(
-<span data-nosnippet>1883</span>                                x,
-<span data-nosnippet>1884</span>                                _mm256_set1_epi32(w <span class="kw">as </span>i32),
-<span data-nosnippet>1885</span>                                _mm256_set1_epi32(t <span class="kw">as </span>i32),
-<span data-nosnippet>1886</span>                                modulus,
-<span data-nosnippet>1887</span>                            ),
-<span data-nosnippet>1888</span>                            modulus,
-<span data-nosnippet>1889</span>                        )
-<span data-nosnippet>1890</span>                    };
-<span data-nosnippet>1891</span>                    <span class="kw">let </span>c = std::array::from_fn(|j| load_block_avx2(g, <span class="number">8 </span>* i + j));
-<span data-nosnippet>1892</span>                    <span class="kw">let </span>data = <span class="kw">if </span>BUILD {
-<span data-nosnippet>1893</span>                        <span class="kw">for </span>j <span class="kw">in </span>[<span class="number">1</span>, <span class="number">3</span>, <span class="number">5</span>, <span class="number">7</span>] {
-<span data-nosnippet>1894</span>                            store_block_avx2(
-<span data-nosnippet>1895</span>                                input.cast(),
-<span data-nosnippet>1896</span>                                <span class="number">8 </span>* i + j,
-<span data-nosnippet>1897</span>                                _mm256_sub_epi32(modulus, c[j]),
-<span data-nosnippet>1898</span>                            );
-<span data-nosnippet>1899</span>                        }
-<span data-nosnippet>1900</span>                        <span class="kw">let </span>z = std::array::from_fn(|j| times(c[j]));
-<span data-nosnippet>1901</span>                        norm_product::&lt;M, <span class="number">0</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(c, c, z)
-<span data-nosnippet>1902</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>1903</span>                        <span class="kw">let </span>x = std::array::from_fn(|j| {
-<span data-nosnippet>1904</span>                            <span class="kw">if </span>TRANSPOSE {
-<span data-nosnippet>1905</span>                                <span class="kw">if </span>j % <span class="number">2 </span>== <span class="number">0 </span>{
-<span data-nosnippet>1906</span>                                    load_block_avx2(f, <span class="number">4 </span>* i + j / <span class="number">2</span>)
-<span data-nosnippet>1907</span>                                } <span class="kw">else </span>{
-<span data-nosnippet>1908</span>                                    _mm256_setzero_si256()
-<span data-nosnippet>1909</span>                                }
-<span data-nosnippet>1910</span>                            } <span class="kw">else </span>{
-<span data-nosnippet>1911</span>                                load_block_avx2(f, <span class="number">8 </span>* i + j)
-<span data-nosnippet>1912</span>                            }
-<span data-nosnippet>1913</span>                        });
-<span data-nosnippet>1914</span>                        <span class="kw">let </span>z = std::array::from_fn(|j| times(x[j]));
-<span data-nosnippet>1915</span>                        norm_product::&lt;M, <span class="number">0</span>, <span class="bool-val">false</span>, TRANSPOSE&gt;(c, x, z)
-<span data-nosnippet>1916</span>                    };
-<span data-nosnippet>1917</span>                    <span class="kw">let </span>len = <span class="kw">if </span>TRANSPOSE { <span class="number">8 </span>} <span class="kw">else </span>{ <span class="number">4 </span>};
-<span data-nosnippet>1918</span>                    <span class="kw">for </span>(j, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>data[..len].iter().enumerate() {
-<span data-nosnippet>1919</span>                        store_block_avx2(d, len * i + j, x);
-<span data-nosnippet>1920</span>                    }
+<span data-nosnippet>1864</span>                }
+<span data-nosnippet>1865</span>                <span class="kw">let </span>add = |x, y| montgomery_simd::add_mod_256(x, y, modulus2);
+<span data-nosnippet>1866</span>                <span class="kw">let </span>f = input.cast_const().cast();
+<span data-nosnippet>1867</span>                <span class="kw">let </span>g = layer.map_or(f, |t| t.as_ptr().add(block).cast());
+<span data-nosnippet>1868</span>                <span class="kw">let </span>d = buf.cast();
+<span data-nosnippet>1869</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..h / <span class="number">4 </span>{
+<span data-nosnippet>1870</span>                    <span class="kw">let </span>[w, t] = fr[i / <span class="number">2</span>];
+<span data-nosnippet>1871</span>                    <span class="kw">let </span>(w, t) = <span class="kw">if </span>i % <span class="number">2 </span>== <span class="number">0 </span>{ (w, t) } <span class="kw">else </span>{ (M::MOD - w, !t) };
+<span data-nosnippet>1872</span>                    <span class="kw">let </span>times = |x| {
+<span data-nosnippet>1873</span>                        shrink_avx2(
+<span data-nosnippet>1874</span>                            shoup_mul_256(
+<span data-nosnippet>1875</span>                                x,
+<span data-nosnippet>1876</span>                                _mm256_set1_epi32(w <span class="kw">as </span>i32),
+<span data-nosnippet>1877</span>                                _mm256_set1_epi32(t <span class="kw">as </span>i32),
+<span data-nosnippet>1878</span>                                modulus,
+<span data-nosnippet>1879</span>                            ),
+<span data-nosnippet>1880</span>                            modulus,
+<span data-nosnippet>1881</span>                        )
+<span data-nosnippet>1882</span>                    };
+<span data-nosnippet>1883</span>                    <span class="kw">let </span>c = std::array::from_fn(|j| load_block_avx2(g, <span class="number">8 </span>* i + j));
+<span data-nosnippet>1884</span>                    <span class="kw">let </span>data = <span class="kw">if </span>BUILD {
+<span data-nosnippet>1885</span>                        <span class="kw">if </span>SAVE {
+<span data-nosnippet>1886</span>                            <span class="kw">for </span>j <span class="kw">in </span>[<span class="number">1</span>, <span class="number">3</span>, <span class="number">5</span>, <span class="number">7</span>] {
+<span data-nosnippet>1887</span>                                store_block_avx2(
+<span data-nosnippet>1888</span>                                    input.cast(),
+<span data-nosnippet>1889</span>                                    <span class="number">8 </span>* i + j,
+<span data-nosnippet>1890</span>                                    _mm256_sub_epi32(modulus, c[j]),
+<span data-nosnippet>1891</span>                                );
+<span data-nosnippet>1892</span>                            }
+<span data-nosnippet>1893</span>                        }
+<span data-nosnippet>1894</span>                        <span class="kw">let </span>z = std::array::from_fn(|j| times(c[j]));
+<span data-nosnippet>1895</span>                        norm_product::&lt;M, <span class="number">0</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(c, c, z)
+<span data-nosnippet>1896</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>1897</span>                        <span class="kw">let </span>x = std::array::from_fn(|j| {
+<span data-nosnippet>1898</span>                            <span class="kw">if </span>TRANSPOSE {
+<span data-nosnippet>1899</span>                                <span class="kw">if </span>j % <span class="number">2 </span>== <span class="number">0 </span>{
+<span data-nosnippet>1900</span>                                    load_block_avx2(f, <span class="number">4 </span>* i + j / <span class="number">2</span>)
+<span data-nosnippet>1901</span>                                } <span class="kw">else </span>{
+<span data-nosnippet>1902</span>                                    _mm256_setzero_si256()
+<span data-nosnippet>1903</span>                                }
+<span data-nosnippet>1904</span>                            } <span class="kw">else </span>{
+<span data-nosnippet>1905</span>                                load_block_avx2(f, <span class="number">8 </span>* i + j)
+<span data-nosnippet>1906</span>                            }
+<span data-nosnippet>1907</span>                        });
+<span data-nosnippet>1908</span>                        <span class="kw">let </span>z = std::array::from_fn(|j| times(x[j]));
+<span data-nosnippet>1909</span>                        norm_product::&lt;M, <span class="number">0</span>, <span class="bool-val">false</span>, TRANSPOSE&gt;(c, x, z)
+<span data-nosnippet>1910</span>                    };
+<span data-nosnippet>1911</span>                    <span class="kw">let </span>len = <span class="kw">if </span>TRANSPOSE { <span class="number">8 </span>} <span class="kw">else </span>{ <span class="number">4 </span>};
+<span data-nosnippet>1912</span>                    <span class="kw">for </span>(j, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>data[..len].iter().enumerate() {
+<span data-nosnippet>1913</span>                        store_block_avx2(d, len * i + j, x);
+<span data-nosnippet>1914</span>                    }
+<span data-nosnippet>1915</span>                }
+<span data-nosnippet>1916</span>                <span class="kw">let </span>out = std::slice::from_raw_parts_mut(buf, <span class="number">16 </span>* b);
+<span data-nosnippet>1917</span>                <span class="kw">if </span>TRANSPOSE {
+<span data-nosnippet>1918</span>                    <span class="highlight">inverse_pair_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">8</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;</span>(out, M::N1, <span class="kw-2">&amp;mut </span>[], <span class="number">0</span>);
+<span data-nosnippet>1919</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1920</span>                    <span class="highlight">inverse_pair_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">4</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;</span>(out, M::N1, <span class="kw-2">&amp;mut </span>[], <span class="number">0</span>);
 <span data-nosnippet>1921</span>                }
-<span data-nosnippet>1922</span>                <span class="kw">let </span>out = std::slice::from_raw_parts_mut(buf, <span class="number">16 </span>* b);
-<span data-nosnippet>1923</span>                <span class="kw">if </span>TRANSPOSE {
-<span data-nosnippet>1924</span>                    <span class="highlight">inverse_pair_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">8</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;</span>(out, M::N1, <span class="kw-2">&amp;mut </span>[], <span class="number">0</span>);
-<span data-nosnippet>1925</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1926</span>                    <span class="highlight">inverse_pair_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">4</span>, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;</span>(out, M::N1, <span class="kw-2">&amp;mut </span>[], <span class="number">0</span>);
-<span data-nosnippet>1927</span>                }
-<span data-nosnippet>1928</span>                <span class="kw">let </span>dst = values.as_mut_ptr().add(row * b);
-<span data-nosnippet>1929</span>                <span class="kw">let </span>direct = packed &amp;&amp; row &lt; width;
-<span data-nosnippet>1930</span>                <span class="kw">let </span>q = out.as_mut_ptr().cast();
-<span data-nosnippet>1931</span>                <span class="kw">let </span>dest = <span class="kw">if </span>direct { dst.cast() } <span class="kw">else </span>{ q };
-<span data-nosnippet>1932</span>                <span class="kw">let </span>sub = |x, y| montgomery_simd::sub_mod_256(x, y, modulus2);
-<span data-nosnippet>1933</span>                <span class="kw">let </span>sh = |x| shrink_avx2(x, modulus);
-<span data-nosnippet>1934</span>                <span class="kw">if </span>h.ilog2() % <span class="number">2 </span>== <span class="number">1 </span>{
-<span data-nosnippet>1935</span>                    <span class="kw">if </span>!TRANSPOSE {
-<span data-nosnippet>1936</span>                        <span class="kw">let </span>v = sh(sub(load_block_avx2(q, <span class="number">0</span>), load_block_avx2(q, b)));
-<span data-nosnippet>1937</span>                        store_block_avx2(q, b, v);
-<span data-nosnippet>1938</span>                    }
-<span data-nosnippet>1939</span>                    <span class="kw">for </span>j <span class="kw">in </span>shift..b {
-<span data-nosnippet>1940</span>                        <span class="kw">let </span>v = sh(add(load_block_avx2(q, j), load_block_avx2(q, b + j)));
-<span data-nosnippet>1941</span>                        store_block_avx2(dest, j, v);
-<span data-nosnippet>1942</span>                    }
-<span data-nosnippet>1943</span>                } <span class="kw">else </span>{
-<span data-nosnippet>1944</span>                    <span class="kw">let </span>t = b / <span class="number">2</span>;
-<span data-nosnippet>1945</span>                    <span class="kw">let </span>w = M::INFO.root[<span class="number">2</span>];
-<span data-nosnippet>1946</span>                    <span class="kw">let </span>imag = _mm256_set1_epi32(M::reduce(w <span class="kw">as </span>u64) <span class="kw">as </span>i32);
-<span data-nosnippet>1947</span>                    <span class="kw">let </span>ir = _mm256_set1_epi32(w.wrapping_mul(M::R) <span class="kw">as </span>i32);
-<span data-nosnippet>1948</span>                    <span class="kw">let </span>ix = |x| shoup_mul_256(x, imag, ir, modulus);
-<span data-nosnippet>1949</span>                    <span class="kw">if </span>!TRANSPOSE {
-<span data-nosnippet>1950</span>                        <span class="kw">let </span>hi = add(load_block_avx2(q, <span class="number">2 </span>* t), load_block_avx2(q, <span class="number">3 </span>* t));
-<span data-nosnippet>1951</span>                        <span class="kw">let </span>lo = add(load_block_avx2(q, <span class="number">0</span>), load_block_avx2(q, t));
-<span data-nosnippet>1952</span>                        <span class="kw">let </span>x = ix(lazy_sub_avx2(
-<span data-nosnippet>1953</span>                            load_block_avx2(q, <span class="number">3 </span>* t),
-<span data-nosnippet>1954</span>                            load_block_avx2(q, <span class="number">2 </span>* t),
-<span data-nosnippet>1955</span>                            modulus2,
-<span data-nosnippet>1956</span>                        ));
-<span data-nosnippet>1957</span>                        <span class="kw">let </span>y = sub(load_block_avx2(q, <span class="number">0</span>), load_block_avx2(q, t));
-<span data-nosnippet>1958</span>                        store_block_avx2(q, <span class="number">2 </span>* t, sh(sub(lo, hi)));
-<span data-nosnippet>1959</span>                        store_block_avx2(q, t, sh(add(y, x)));
-<span data-nosnippet>1960</span>                    }
-<span data-nosnippet>1961</span>                    <span class="kw">for </span>j <span class="kw">in </span>shift..t {
-<span data-nosnippet>1962</span>                        <span class="kw">let </span>a = load_block_avx2(q, j);
-<span data-nosnippet>1963</span>                        <span class="kw">let </span>b = load_block_avx2(q, j + t);
-<span data-nosnippet>1964</span>                        <span class="kw">let </span>c = load_block_avx2(q, j + <span class="number">2 </span>* t);
-<span data-nosnippet>1965</span>                        <span class="kw">let </span>d = load_block_avx2(q, j + <span class="number">3 </span>* t);
-<span data-nosnippet>1966</span>                        <span class="kw">let </span>x = ix(lazy_sub_avx2(d, c, modulus2));
-<span data-nosnippet>1967</span>                        store_block_avx2(dest, j, sh(add(add(a, b), add(c, d))));
-<span data-nosnippet>1968</span>                        store_block_avx2(dest, j + t, sh(add(sub(a, b), x)));
-<span data-nosnippet>1969</span>                    }
-<span data-nosnippet>1970</span>                }
-<span data-nosnippet>1971</span>                <span class="kw">if </span>!TRANSPOSE {
-<span data-nosnippet>1972</span>                    <span class="kw">let </span>d = out.as_mut_ptr().cast();
-<span data-nosnippet>1973</span>                    <span class="kw">let </span>x = load_block_avx2(d, b);
-<span data-nosnippet>1974</span>                    <span class="kw">let </span>y = _mm256_add_epi32(extra, extra);
-<span data-nosnippet>1975</span>                    <span class="kw">let </span>z = <span class="kw">if </span>row &lt; width {
-<span data-nosnippet>1976</span>                        _mm256_add_epi32(x, y)
-<span data-nosnippet>1977</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>1978</span>                        lazy_sub_avx2(x, y, modulus2)
-<span data-nosnippet>1979</span>                    };
-<span data-nosnippet>1980</span>                    store_block_avx2(d, b, normalize_avx2(z, modulus, modulus2));
-<span data-nosnippet>1981</span>                }
-<span data-nosnippet>1982</span>                <span class="kw">if </span>direct {
-<span data-nosnippet>1983</span>                    <span class="kw">continue</span>;
-<span data-nosnippet>1984</span>                }
-<span data-nosnippet>1985</span>                <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..b).step_by(<span class="number">8</span>) {
-<span data-nosnippet>1986</span>                    transpose_eight(
-<span data-nosnippet>1987</span>                        out.as_ptr().add(<span class="number">8 </span>* (i + shift)).cast(),
-<span data-nosnippet>1988</span>                        <span class="number">8</span>,
-<span data-nosnippet>1989</span>                        dst.add(i).cast(),
-<span data-nosnippet>1990</span>                        b,
-<span data-nosnippet>1991</span>                    );
-<span data-nosnippet>1992</span>                }
-<span data-nosnippet>1993</span>            }
-<span data-nosnippet>1994</span>            <span class="kw">if </span>TRANSPOSE {
-<span data-nosnippet>1995</span>                values.set_len(<span class="number">2 </span>* n);
-<span data-nosnippet>1996</span>                <span class="kw">let </span>(lo, hi) = values.split_at_mut(n);
-<span data-nosnippet>1997</span>                transform_rows::&lt;M, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(hi, h, wide, lo.as_mut_ptr().cast(), roots);
-<span data-nosnippet>1998</span>            }
-<span data-nosnippet>1999</span>            values.truncate(n);
-<span data-nosnippet>2000</span>        }
-<span data-nosnippet>2001</span>        <span class="kw">if </span>TRANSPOSE {
-<span data-nosnippet>2002</span>            transform_rows::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(
-<span data-nosnippet>2003</span>                <span class="kw-2">&amp;mut </span>values,
-<span data-nosnippet>2004</span>                n / <span class="number">16</span>,
-<span data-nosnippet>2005</span>                wide,
-<span data-nosnippet>2006</span>                std::ptr::null_mut(),
-<span data-nosnippet>2007</span>                roots,
-<span data-nosnippet>2008</span>            );
-<span data-nosnippet>2009</span>            <span class="kw">let </span>src = values.as_ptr().cast::&lt;u32&gt;();
-<span data-nosnippet>2010</span>            <span class="kw">let </span>dst = buf.cast::&lt;u32&gt;();
-<span data-nosnippet>2011</span>            <span class="kw">for </span><a href="../../../algebra/operations.rs.html#1281">i</a> <span class="kw">in </span>[<span class="number">0</span>, <span class="number">8</span>] {
-<span data-nosnippet>2012</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..n / <span class="number">16</span>).step_by(<span class="number">8</span>) {
-<span data-nosnippet>2013</span>                    transpose_eight(src.add(i * n / <span class="number">16 </span>+ j), n / <span class="number">16</span>, dst.add(<span class="number">16 </span>* j + i), <span class="number">16</span>);
-<span data-nosnippet>2014</span>                }
-<span data-nosnippet>2015</span>            }
-<span data-nosnippet>2016</span>            std::ptr::copy_nonoverlapping(buf, values.as_mut_ptr(), n);
-<span data-nosnippet>2017</span>            packed_levels::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>values, <span class="kw-2">&amp;mut </span>saved, table, fr);
-<span data-nosnippet>2018</span>        } <span class="kw">else </span>{
-<span data-nosnippet>2019</span>            <span class="kw">if </span>BUILD {
-<span data-nosnippet>2020</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n / <span class="number">2 </span>{
-<span data-nosnippet>2021</span>                    values[i] = values[<span class="number">2 </span>* i];
-<span data-nosnippet>2022</span>                }
-<span data-nosnippet>2023</span>                values.truncate(n / <span class="number">2</span>);
-<span data-nosnippet>2024</span>                <span class="kw">super</span>::finish_blocks::&lt;M, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>values);
-<span data-nosnippet>2025</span>                inverse_transform_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>values, M::N1);
-<span data-nosnippet>2026</span>            } <span class="kw">else </span>{
-<span data-nosnippet>2027</span>                transform_rows::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>values, <span class="number">2</span>, wide, std::ptr::null_mut(), roots);
-<span data-nosnippet>2028</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n / <span class="number">2 </span>{
-<span data-nosnippet>2029</span>                    <span class="kw-2">*</span>buf.add(i) = values[<span class="number">2 </span>* i + <span class="number">1</span>];
-<span data-nosnippet>2030</span>                    values[i] = values[<span class="number">2 </span>* i];
-<span data-nosnippet>2031</span>                }
-<span data-nosnippet>2032</span>                values.truncate(n / <span class="number">2</span>);
+<span data-nosnippet>1922</span>                <span class="kw">let </span>dst = values.as_mut_ptr().add(row * b);
+<span data-nosnippet>1923</span>                <span class="kw">let </span>direct = packed &amp;&amp; row &lt; width;
+<span data-nosnippet>1924</span>                <span class="kw">let </span>q = out.as_mut_ptr().cast();
+<span data-nosnippet>1925</span>                <span class="kw">let </span>dest = <span class="kw">if </span>direct { dst.cast() } <span class="kw">else </span>{ q };
+<span data-nosnippet>1926</span>                <span class="kw">let </span>sub = |x, y| montgomery_simd::sub_mod_256(x, y, modulus2);
+<span data-nosnippet>1927</span>                <span class="kw">let </span>sh = |x| shrink_avx2(x, modulus);
+<span data-nosnippet>1928</span>                <span class="kw">if </span>h.ilog2() % <span class="number">2 </span>== <span class="number">1 </span>{
+<span data-nosnippet>1929</span>                    <span class="kw">if </span>!TRANSPOSE {
+<span data-nosnippet>1930</span>                        <span class="kw">let </span>v = sh(sub(load_block_avx2(q, <span class="number">0</span>), load_block_avx2(q, b)));
+<span data-nosnippet>1931</span>                        store_block_avx2(q, b, v);
+<span data-nosnippet>1932</span>                    }
+<span data-nosnippet>1933</span>                    <span class="kw">for </span>j <span class="kw">in </span>shift..b {
+<span data-nosnippet>1934</span>                        <span class="kw">let </span>v = sh(add(load_block_avx2(q, j), load_block_avx2(q, b + j)));
+<span data-nosnippet>1935</span>                        store_block_avx2(dest, j, v);
+<span data-nosnippet>1936</span>                    }
+<span data-nosnippet>1937</span>                } <span class="kw">else </span>{
+<span data-nosnippet>1938</span>                    <span class="kw">let </span>t = b / <span class="number">2</span>;
+<span data-nosnippet>1939</span>                    <span class="kw">let </span>w = M::INFO.root[<span class="number">2</span>];
+<span data-nosnippet>1940</span>                    <span class="kw">let </span>imag = _mm256_set1_epi32(M::reduce(w <span class="kw">as </span>u64) <span class="kw">as </span>i32);
+<span data-nosnippet>1941</span>                    <span class="kw">let </span>ir = _mm256_set1_epi32(w.wrapping_mul(M::R) <span class="kw">as </span>i32);
+<span data-nosnippet>1942</span>                    <span class="kw">let </span>ix = |x| shoup_mul_256(x, imag, ir, modulus);
+<span data-nosnippet>1943</span>                    <span class="kw">if </span>!TRANSPOSE {
+<span data-nosnippet>1944</span>                        <span class="kw">let </span>hi = add(load_block_avx2(q, <span class="number">2 </span>* t), load_block_avx2(q, <span class="number">3 </span>* t));
+<span data-nosnippet>1945</span>                        <span class="kw">let </span>lo = add(load_block_avx2(q, <span class="number">0</span>), load_block_avx2(q, t));
+<span data-nosnippet>1946</span>                        <span class="kw">let </span>x = ix(lazy_sub_avx2(
+<span data-nosnippet>1947</span>                            load_block_avx2(q, <span class="number">3 </span>* t),
+<span data-nosnippet>1948</span>                            load_block_avx2(q, <span class="number">2 </span>* t),
+<span data-nosnippet>1949</span>                            modulus2,
+<span data-nosnippet>1950</span>                        ));
+<span data-nosnippet>1951</span>                        <span class="kw">let </span>y = sub(load_block_avx2(q, <span class="number">0</span>), load_block_avx2(q, t));
+<span data-nosnippet>1952</span>                        store_block_avx2(q, <span class="number">2 </span>* t, sh(sub(lo, hi)));
+<span data-nosnippet>1953</span>                        store_block_avx2(q, t, sh(add(y, x)));
+<span data-nosnippet>1954</span>                    }
+<span data-nosnippet>1955</span>                    <span class="kw">for </span>j <span class="kw">in </span>shift..t {
+<span data-nosnippet>1956</span>                        <span class="kw">let </span>a = load_block_avx2(q, j);
+<span data-nosnippet>1957</span>                        <span class="kw">let </span>b = load_block_avx2(q, j + t);
+<span data-nosnippet>1958</span>                        <span class="kw">let </span>c = load_block_avx2(q, j + <span class="number">2 </span>* t);
+<span data-nosnippet>1959</span>                        <span class="kw">let </span>d = load_block_avx2(q, j + <span class="number">3 </span>* t);
+<span data-nosnippet>1960</span>                        <span class="kw">let </span>x = ix(lazy_sub_avx2(d, c, modulus2));
+<span data-nosnippet>1961</span>                        store_block_avx2(dest, j, sh(add(add(a, b), add(c, d))));
+<span data-nosnippet>1962</span>                        store_block_avx2(dest, j + t, sh(add(sub(a, b), x)));
+<span data-nosnippet>1963</span>                    }
+<span data-nosnippet>1964</span>                }
+<span data-nosnippet>1965</span>                <span class="kw">if </span>!TRANSPOSE {
+<span data-nosnippet>1966</span>                    <span class="kw">let </span>d = out.as_mut_ptr().cast();
+<span data-nosnippet>1967</span>                    <span class="kw">let </span>x = load_block_avx2(d, b);
+<span data-nosnippet>1968</span>                    <span class="kw">let </span>y = _mm256_add_epi32(extra, extra);
+<span data-nosnippet>1969</span>                    <span class="kw">let </span>z = <span class="kw">if </span>row &lt; width {
+<span data-nosnippet>1970</span>                        _mm256_add_epi32(x, y)
+<span data-nosnippet>1971</span>                    } <span class="kw">else </span>{
+<span data-nosnippet>1972</span>                        lazy_sub_avx2(x, y, modulus2)
+<span data-nosnippet>1973</span>                    };
+<span data-nosnippet>1974</span>                    store_block_avx2(d, b, normalize_avx2(z, modulus, modulus2));
+<span data-nosnippet>1975</span>                }
+<span data-nosnippet>1976</span>                <span class="kw">if </span>direct {
+<span data-nosnippet>1977</span>                    <span class="kw">continue</span>;
+<span data-nosnippet>1978</span>                }
+<span data-nosnippet>1979</span>                <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..b).step_by(<span class="number">8</span>) {
+<span data-nosnippet>1980</span>                    transpose_eight(
+<span data-nosnippet>1981</span>                        out.as_ptr().add(<span class="number">8 </span>* (i + shift)).cast(),
+<span data-nosnippet>1982</span>                        <span class="number">8</span>,
+<span data-nosnippet>1983</span>                        dst.add(i).cast(),
+<span data-nosnippet>1984</span>                        b,
+<span data-nosnippet>1985</span>                    );
+<span data-nosnippet>1986</span>                }
+<span data-nosnippet>1987</span>            }
+<span data-nosnippet>1988</span>            <span class="kw">if </span>TRANSPOSE {
+<span data-nosnippet>1989</span>                values.set_len(<span class="number">2 </span>* n);
+<span data-nosnippet>1990</span>                <span class="kw">let </span>(lo, hi) = values.split_at_mut(n);
+<span data-nosnippet>1991</span>                transform_rows::&lt;M, <span class="bool-val">true</span>, <span class="bool-val">true</span>&gt;(hi, h, wide, lo.as_mut_ptr().cast(), roots);
+<span data-nosnippet>1992</span>            }
+<span data-nosnippet>1993</span>            values.truncate(n);
+<span data-nosnippet>1994</span>        }
+<span data-nosnippet>1995</span>        <span class="kw">if </span>TRANSPOSE {
+<span data-nosnippet>1996</span>            transform_rows::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(
+<span data-nosnippet>1997</span>                <span class="kw-2">&amp;mut </span>values,
+<span data-nosnippet>1998</span>                n / <span class="number">16</span>,
+<span data-nosnippet>1999</span>                wide,
+<span data-nosnippet>2000</span>                std::ptr::null_mut(),
+<span data-nosnippet>2001</span>                roots,
+<span data-nosnippet>2002</span>            );
+<span data-nosnippet>2003</span>            <span class="kw">let </span>src = values.as_ptr().cast::&lt;u32&gt;();
+<span data-nosnippet>2004</span>            <span class="kw">let </span>dst = buf.cast::&lt;u32&gt;();
+<span data-nosnippet>2005</span>            <span class="kw">for </span>i <span class="kw">in </span>[<span class="number">0</span>, <span class="number">8</span>] {
+<span data-nosnippet>2006</span>                <span class="kw">for </span>j <span class="kw">in </span>(<span class="number">0</span>..n / <span class="number">16</span>).step_by(<span class="number">8</span>) {
+<span data-nosnippet>2007</span>                    transpose_eight(src.add(i * n / <span class="number">16 </span>+ j), n / <span class="number">16</span>, dst.add(<span class="number">16 </span>* j + i), <span class="number">16</span>);
+<span data-nosnippet>2008</span>                }
+<span data-nosnippet>2009</span>            }
+<span data-nosnippet>2010</span>            std::ptr::copy_nonoverlapping(buf, values.as_mut_ptr(), n);
+<span data-nosnippet>2011</span>            packed_levels::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>values, <span class="kw-2">&amp;mut </span>saved, table, fr, <span class="number">0</span>);
+<span data-nosnippet>2012</span>        } <span class="kw">else </span>{
+<span data-nosnippet>2013</span>            <span class="kw">if </span>SAVE {
+<span data-nosnippet>2014</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n / <span class="number">2 </span>{
+<span data-nosnippet>2015</span>                    values[i] = values[<span class="number">2 </span>* i];
+<span data-nosnippet>2016</span>                }
+<span data-nosnippet>2017</span>                values.truncate(n / <span class="number">2</span>);
+<span data-nosnippet>2018</span>                <span class="kw">super</span>::finish_blocks::&lt;M, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;(<span class="kw-2">&amp;mut </span>values);
+<span data-nosnippet>2019</span>                inverse_transform_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>values, M::N1);
+<span data-nosnippet>2020</span>            } <span class="kw">else </span>{
+<span data-nosnippet>2021</span>                transform_rows::&lt;M, <span class="bool-val">false</span>, <span class="bool-val">true</span>&gt;(<span class="kw-2">&amp;mut </span>values, <span class="number">2</span>, wide, std::ptr::null_mut(), roots);
+<span data-nosnippet>2022</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n / <span class="number">2 </span>{
+<span data-nosnippet>2023</span>                    <span class="kw-2">*</span>buf.add(i) = values[<span class="number">2 </span>* i + <span class="number">1</span>];
+<span data-nosnippet>2024</span>                    values[i] = values[<span class="number">2 </span>* i];
+<span data-nosnippet>2025</span>                }
+<span data-nosnippet>2026</span>                values.truncate(n / <span class="number">2</span>);
+<span data-nosnippet>2027</span>            }
+<span data-nosnippet>2028</span>            transform_blocks_avx2(<span class="kw-2">&amp;mut </span>values, n);
+<span data-nosnippet>2029</span>            <span class="kw">if </span>SAVE {
+<span data-nosnippet>2030</span>                std::ptr::copy_nonoverlapping(values.as_ptr(), saved.as_mut_ptr().add(len - n), n);
+<span data-nosnippet>2031</span>                saved.set_len(len);
+<span data-nosnippet>2032</span>                <span class="kw">return </span>saved;
 <span data-nosnippet>2033</span>            }
-<span data-nosnippet>2034</span>            transform_blocks_avx2(<span class="kw-2">&amp;mut </span>values, n);
+<span data-nosnippet>2034</span>            multiply_blocks_avx2(<span class="kw-2">&amp;mut </span>values, table.map(|t| <span class="kw-2">&amp;</span>t[len - n..]));
 <span data-nosnippet>2035</span>            <span class="kw">if </span>BUILD {
-<span data-nosnippet>2036</span>                std::ptr::copy_nonoverlapping(values.as_ptr(), saved.as_mut_ptr().add(len - n), n);
-<span data-nosnippet>2037</span>                saved.set_len(len);
-<span data-nosnippet>2038</span>                <span class="kw">return </span>saved;
-<span data-nosnippet>2039</span>            }
-<span data-nosnippet>2040</span>            convolve_8_avx2::&lt;M, <span class="bool-val">false</span>&gt;(
-<span data-nosnippet>2041</span>                values.as_mut_ptr().cast(),
-<span data-nosnippet>2042</span>                table.unwrap().as_ptr().add(len - n).cast(),
-<span data-nosnippet>2043</span>                n / <span class="number">8</span>,
-<span data-nosnippet>2044</span>            );
-<span data-nosnippet>2045</span>            inverse_transform_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>values, M::N1);
-<span data-nosnippet>2046</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n / <span class="number">2 </span>{
-<span data-nosnippet>2047</span>                values[n / <span class="number">2 </span>+ i] -= <span class="kw-2">*</span>buf.add(i);
-<span data-nosnippet>2048</span>            }
-<span data-nosnippet>2049</span>            <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>values {
-<span data-nosnippet>2050</span>                <span class="kw-2">*</span>x = -(<span class="kw-2">*</span>x + <span class="kw-2">*</span>x);
-<span data-nosnippet>2051</span>            }
-<span data-nosnippet>2052</span>        }
-<span data-nosnippet>2053</span>    }
-<span data-nosnippet>2054</span>    values
-<span data-nosnippet>2055</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[26,31],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1828-1833&#34;,&#34;lines 1828-1833&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1828-1833">lines 1828-1833</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1802</span>    <span class="kw">fn </span>power_projection_step&lt;<span class="kw">const </span>TRANSPOSE: bool&gt;(
-<span data-nosnippet>1803</span>        v: <span class="self">Self</span>::T,
-<span data-nosnippet>1804</span>        p: <span class="kw-2">&amp;</span><span class="self">Self</span>::F,
-<span data-nosnippet>1805</span>        q: <span class="kw-2">&amp;</span><span class="self">Self</span>::F,
-<span data-nosnippet>1806</span>        width: usize,
-<span data-nosnippet>1807</span>    ) -&gt; <span class="self">Self</span>::T {
-<span data-nosnippet>1808</span>        <span class="kw">let </span>n = v.len();
-<span data-nosnippet>1809</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1810</span>        </span><span class="kw">if </span>q.is_empty() &amp;&amp; substitution_avx2::enabled::&lt;M&gt;(n) {
-<span data-nosnippet>1811</span>            <span class="comment">// SAFETY: enabled checks AVX2, the length and the modulus.
-<span data-nosnippet>1812</span>            </span><span class="kw">return unsafe </span>{ ntt_simd::substitution_avx2::&lt;M, TRANSPOSE, <span class="bool-val">false</span>&gt;(v, <span class="prelude-val">Some</span>(p)) };
-<span data-nosnippet>1813</span>        }
-<span data-nosnippet>1814</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>a, b) = projection_products::&lt;<span class="self">Self</span>, <span class="kw">_</span>, TRANSPOSE&gt;(v, p, q, width);
-<span data-nosnippet>1815</span>        <span class="macro">assert!</span>(a.len() == b.len() &amp;&amp; width.is_power_of_two());
-<span data-nosnippet>1816</span>        <span class="kw">if </span>!TRANSPOSE {
-<span data-nosnippet>1817</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>a.iter_mut().zip(b) {
-<span data-nosnippet>1818</span>                <span class="kw-2">*</span>x += y;
-<span data-nosnippet>1819</span>            }
-<span data-nosnippet>1820</span>            <span class="kw">return </span><span class="self">Self</span>::inverse_transform(a, n);
-<span data-nosnippet>1821</span>        }
-<span data-nosnippet>1822</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1823</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(a.len()) &amp;&amp; (<span class="number">8</span>..=n / <span class="number">8</span>).contains(<span class="kw-2">&amp;</span>width) {
-<span data-nosnippet>1824</span>            <span class="comment">// SAFETY: both buffers have the checked block length, and the
-<span data-nosnippet>1825</span>            // reflection joins at a radix-four stage below the final butterfly.
-<span data-nosnippet>1826</span>            </span><span class="kw">let </span><span class="kw-2">mut </span>b = b;
-<span data-nosnippet>1827</span>            <span class="kw">unsafe </span>{
-<span data-nosnippet>1828</span>                <span class="highlight focus">ntt_simd::inverse_pair_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">1</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;</span>(
-<span data-nosnippet>1829</span>                    <span class="kw-2">&amp;mut </span>a,
-<span data-nosnippet>1830</span>                    M::N1,
-<span data-nosnippet>1831</span>                    <span class="kw-2">&amp;mut </span>b,
-<span data-nosnippet>1832</span>                    width,
-<span data-nosnippet>1833</span>                )
-<span data-nosnippet>1834</span>            };
-<span data-nosnippet>1835</span>            a.truncate(n);
-<span data-nosnippet>1836</span>            <span class="kw">return </span>a;
-<span data-nosnippet>1837</span>        }
-<span data-nosnippet>1838</span>        <span class="kw">let </span><span class="kw-2">mut </span>v = <span class="self">Self</span>::inverse_transform(a, n);
-<span data-nosnippet>1839</span>        <span class="kw">for </span>(i, (x, y)) <span class="kw">in </span>v.iter_mut().zip(<span class="self">Self</span>::inverse_transform(b, n)).enumerate() {
-<span data-nosnippet>1840</span>            <span class="kw">if </span>i &amp; width == <span class="number">0 </span>{
-<span data-nosnippet>1841</span>                <span class="kw-2">*</span>x += y;
-<span data-nosnippet>1842</span>            } <span class="kw">else </span>{
-<span data-nosnippet>1843</span>                <span class="kw-2">*</span>x -= y;
-<span data-nosnippet>1844</span>            }
-<span data-nosnippet>1845</span>        }
-<span data-nosnippet>1846</span>        v
-<span data-nosnippet>1847</span>    }</code></pre></div></div></div></details></div></section></div></main></body></html>
+<span data-nosnippet>2036</span>                <span class="comment">// For Q = y^(n/2) + x A + x² B, the last norm gives
+<span data-nosnippet>2037</span>                // 1 - A² + 2 y^(n/2) B modulo y^n in the packed representation.
+<span data-nosnippet>2038</span>                </span>inverse_transform_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>values, M::MOD - M::N1);
+<span data-nosnippet>2039</span>                values[<span class="number">0</span>] += MInt::one();
+<span data-nosnippet>2040</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n / <span class="number">2 </span>{
+<span data-nosnippet>2041</span>                    <span class="kw">let </span>y = <span class="kw-2">*</span>buf.add(i);
+<span data-nosnippet>2042</span>                    values[n / <span class="number">2 </span>+ <a href="../../../algebra/operations.rs.html#1332">i</a>] += y + <a href="../../../algebra/operations.rs.html#1332">y</a>;
+<span data-nosnippet>2043</span>                }
+<span data-nosnippet>2044</span>            } <span class="kw">else </span>{
+<span data-nosnippet>2045</span>                inverse_transform_blocks_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">1</span>&gt;(<span class="kw-2">&amp;mut </span>values, M::N1);
+<span data-nosnippet>2046</span>                <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n / <span class="number">2 </span>{
+<span data-nosnippet>2047</span>                    values[n / <span class="number">2 </span>+ i] -= <span class="kw-2">*</span>buf.add(i);
+<span data-nosnippet>2048</span>                }
+<span data-nosnippet>2049</span>                <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>values {
+<span data-nosnippet>2050</span>                    <span class="kw-2">*</span>x = -(<span class="kw-2">*</span>x + <span class="kw-2">*</span>x);
+<span data-nosnippet>2051</span>                }
+<span data-nosnippet>2052</span>            }
+<span data-nosnippet>2053</span>        }
+<span data-nosnippet>2054</span>    }
+<span data-nosnippet>2055</span>    values
+<span data-nosnippet>2056</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[28,33],&#34;../../../../../src/competitive/math/number_theoretic_transform.rs.html#1841-1846&#34;,&#34;lines 1841-1846&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/number_theoretic_transform.rs (<a href="../../../../../src/competitive/math/number_theoretic_transform.rs.html#1841-1846">lines 1841-1846</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>1813</span>    <span class="kw">fn </span>power_projection_step&lt;<span class="kw">const </span>TRANSPOSE: bool&gt;(
+<span data-nosnippet>1814</span>        v: <span class="self">Self</span>::T,
+<span data-nosnippet>1815</span>        p: <span class="kw-2">&amp;</span><span class="self">Self</span>::F,
+<span data-nosnippet>1816</span>        q: <span class="kw-2">&amp;</span><span class="self">Self</span>::F,
+<span data-nosnippet>1817</span>        width: usize,
+<span data-nosnippet>1818</span>    ) -&gt; <span class="self">Self</span>::T {
+<span data-nosnippet>1819</span>        <span class="kw">let </span>n = v.len();
+<span data-nosnippet>1820</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1821</span>        </span><span class="kw">if </span>q.is_empty() &amp;&amp; substitution_avx2::enabled::&lt;M&gt;(n) {
+<span data-nosnippet>1822</span>            <span class="comment">// SAFETY: enabled checks AVX2, the length and the modulus.
+<span data-nosnippet>1823</span>            </span><span class="kw">return unsafe </span>{
+<span data-nosnippet>1824</span>                ntt_simd::substitution_avx2::&lt;M, TRANSPOSE, <span class="bool-val">false</span>, <span class="bool-val">false</span>&gt;(v, <span class="prelude-val">Some</span>(p), <span class="number">0</span>)
+<span data-nosnippet>1825</span>            };
+<span data-nosnippet>1826</span>        }
+<span data-nosnippet>1827</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>a, b) = projection_products::&lt;<span class="self">Self</span>, <span class="kw">_</span>, TRANSPOSE&gt;(v, p, q, width);
+<span data-nosnippet>1828</span>        <span class="macro">assert!</span>(a.len() == b.len() &amp;&amp; width.is_power_of_two());
+<span data-nosnippet>1829</span>        <span class="kw">if </span>!TRANSPOSE {
+<span data-nosnippet>1830</span>            <span class="kw">for </span>(x, y) <span class="kw">in </span>a.iter_mut().zip(b) {
+<span data-nosnippet>1831</span>                <span class="kw-2">*</span>x += y;
+<span data-nosnippet>1832</span>            }
+<span data-nosnippet>1833</span>            <span class="kw">return </span><span class="self">Self</span>::inverse_transform(a, n);
+<span data-nosnippet>1834</span>        }
+<span data-nosnippet>1835</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1836</span>        </span><span class="kw">if </span>use_block_ntt::&lt;M&gt;(a.len()) &amp;&amp; (<span class="number">8</span>..=n / <span class="number">8</span>).contains(<span class="kw-2">&amp;</span>width) {
+<span data-nosnippet>1837</span>            <span class="comment">// SAFETY: both buffers have the checked block length, and the
+<span data-nosnippet>1838</span>            // reflection joins at a radix-four stage below the final butterfly.
+<span data-nosnippet>1839</span>            </span><span class="kw">let </span><span class="kw-2">mut </span>b = b;
+<span data-nosnippet>1840</span>            <span class="kw">unsafe </span>{
+<span data-nosnippet>1841</span>                <span class="highlight focus">ntt_simd::inverse_pair_avx2::&lt;M, <span class="bool-val">false</span>, <span class="number">1</span>, <span class="bool-val">true</span>, <span class="bool-val">false</span>&gt;</span>(
+<span data-nosnippet>1842</span>                    <span class="kw-2">&amp;mut </span>a,
+<span data-nosnippet>1843</span>                    M::N1,
+<span data-nosnippet>1844</span>                    <span class="kw-2">&amp;mut </span>b,
+<span data-nosnippet>1845</span>                    width,
+<span data-nosnippet>1846</span>                )
+<span data-nosnippet>1847</span>            };
+<span data-nosnippet>1848</span>            a.truncate(n);
+<span data-nosnippet>1849</span>            <span class="kw">return </span>a;
+<span data-nosnippet>1850</span>        }
+<span data-nosnippet>1851</span>        <span class="kw">let </span><span class="kw-2">mut </span>v = <span class="self">Self</span>::inverse_transform(a, n);
+<span data-nosnippet>1852</span>        <span class="kw">for </span>(i, (x, y)) <span class="kw">in </span>v.iter_mut().zip(<span class="self">Self</span>::inverse_transform(b, n)).enumerate() {
+<span data-nosnippet>1853</span>            <span class="kw">if </span>i &amp; width == <span class="number">0 </span>{
+<span data-nosnippet>1854</span>                <span class="kw-2">*</span>x += y;
+<span data-nosnippet>1855</span>            } <span class="kw">else </span>{
+<span data-nosnippet>1856</span>                <span class="kw-2">*</span>x -= y;
+<span data-nosnippet>1857</span>            }
+<span data-nosnippet>1858</span>        }
+<span data-nosnippet>1859</span>        v
+<span data-nosnippet>1860</span>    }</code></pre></div></div></div></details></div></section></div></main></body></html>
