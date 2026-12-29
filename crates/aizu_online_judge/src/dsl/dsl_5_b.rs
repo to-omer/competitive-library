@@ -1,7 +1,7 @@
 use competitive::prelude::*;
 use competitive::{algebra::AdditiveOperation, data_structure::Imos2D};
 
-#[verify::aizu_online_judge("DSL_5_B")]
+#[verify::aizu_online_judge("DSL_5_B", include("AdditiveOperation", "Imos2D"))]
 pub fn dsl_5_b(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, xyxy: [(BoundedInt<usize, 999>, BoundedInt<usize, 999>, BoundedInt<usize, 1_000>, BoundedInt<usize, 1_000>); iter n]);
