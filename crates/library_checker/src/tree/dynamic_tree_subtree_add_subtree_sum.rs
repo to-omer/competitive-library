@@ -259,16 +259,8 @@ pub fn dynamic_tree_subtree_add_subtree_sum_offline(reader: impl Read, writer: i
                 forest.cut(u, v);
                 forest.link(w, x);
             }
-            Query::Add { v, p, x } => {
-                forest.cut(v, p);
-                forest.update_component(v, x as i64);
-                forest.link(v, p);
-            }
-            Query::Sum { v, p } => {
-                forest.cut(v, p);
-                forest.push_fold_component(v);
-                forest.link(v, p);
-            }
+            Query::Add { v, p, x } => forest.update_subtree(v, p, x as i64),
+            Query::Sum { v, p } => forest.push_fold_subtree(v, p),
         }
     }
     for (sum, _) in forest.solve() {

@@ -7,12 +7,13 @@ use crate::{
     },
     algorithm::CartesianTree,
     data_structure::{
-        Allocator, MemoryPool, RangeMinimumQuery, avl_rope, binary_search_tree, splay_operations,
+        Allocator, MemoryPool, RangeMinimumQuery, UnionFind, avl_rope, binary_search_tree,
+        splay_operations,
     },
     graph::{Graph, UndirectedSparseGraph},
     math::{Convolve998244353, ConvolveSteps, U64Convolve},
     num::MInt,
-    tools::{MarkedScan, RandomSpec, Scan, ScanSource, Xorshift},
+    tools::{MarkedScan, RandomSpec, Scan, ScanSource, Xorshift, prefetch_block},
 };
 
 #[codesnip::entry("CentroidDecomposition")]
@@ -37,7 +38,7 @@ pub use self::jump::TreeJump;
 pub use self::level_ancestor::LevelAncestor;
 #[codesnip::entry("LinkCutTree")]
 pub use self::link_cut_tree::{
-    LinkCutTree, LinkCutTreePathFold, LinkCutTreePathUpdate, LinkCutTreeSpec,
+    LinkCutTree, LinkCutTreePathFold, LinkCutTreePathSize, LinkCutTreePathUpdate, LinkCutTreeSpec,
     LinkCutTreeSubtreeFold, LinkCutTreeSubtreeUpdate, PathFoldLinkCutTree, PathLinkCutTree,
 };
 #[codesnip::entry("OfflineDynamicForestComponentFold")]
@@ -79,14 +80,17 @@ mod heavy_light_decomposition;
 mod jump;
 #[codesnip::entry("LevelAncestor", include("SparseGraph"))]
 mod level_ancestor;
-#[codesnip::entry(
-    "LinkCutTree",
-    include("_splay_operations", "Allocator", "LazyMapMonoid")
-)]
+#[codesnip::entry("LinkCutTree", include("_splay_operations"))]
 mod link_cut_tree;
-#[codesnip::entry("OfflineDynamicForestComponentFold", include("LazyMapMonoid"))]
+#[codesnip::entry(
+    "OfflineDynamicForestComponentFold",
+    include("LazyMapMonoid", "UnionFind", "avx_helper")
+)]
 mod offline_dynamic_forest_component_fold;
-#[codesnip::entry("OfflineDynamicTreePathFold", include("LinkCutTree", "_avl_rope"))]
+#[codesnip::entry(
+    "OfflineDynamicTreePathFold",
+    include("LinkCutTree", "_avl_rope", "avx_helper")
+)]
 mod offline_dynamic_tree_path_fold;
 mod rerooting;
 #[codesnip::entry("StaticTopTree", include("XorLinkedRootedTree"))]

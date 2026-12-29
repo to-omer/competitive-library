@@ -1,12 +1,11 @@
 use super::{
-    Allocator, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, MapAgg, MemoryPool,
-    ReversibleMapMonoid,
+    LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, MapAgg, ReversibleMapMonoid,
     binary_search_tree::{
         BstDataMutRef, BstNode, BstRoot, BstSeeker, BstSpec, EqualSide, node::WithParent,
     },
     splay_operations,
 };
-use std::{marker::PhantomData, mem::replace, ptr::NonNull};
+use std::{cell::UnsafeCell, marker::PhantomData, mem::replace, ptr::NonNull};
 
 pub trait LinkCutTreeSpec: Sized {
     type Value;
@@ -16,6 +15,8 @@ pub trait LinkCutTreeSpec: Sized {
     const ROOT_TO_NODE_TOP_DOWN: bool = true;
     /// Whether `modify` must expose the node to update virtual subtree state.
     const MODIFY_REQUIRES_ACCESS: bool = true;
+    /// Set to false only when all three virtual-edge hooks are no-ops.
+    const MAINTAINS_VIRTUAL: bool = true;
 
     fn new(value: Self::Value) -> Self::Data;
     fn value(data: &Self::Data) -> &Self::Value;
@@ -51,12 +52,51 @@ pub trait LinkCutTreeSubtreeUpdate: LinkCutTreeSpec {
     fn update_subtree(data: &mut Self::Data, action: &Self::SubtreeAction);
 }
 
+/// The number of vertices in an auxiliary tree, excluding virtual children.
+/// Implement this for custom path aggregates to enable rank queries.
+pub trait LinkCutTreePathSize: LinkCutTreeSpec {
+    fn path_size(data: &Self::Data) -> usize;
+}
+
+impl LinkCutTreeSpec for () {
+    type Value = ();
+    type Data = ((), u32);
+
+    const ROOT_TO_NODE_TOP_DOWN: bool = false;
+    const MAINTAINS_VIRTUAL: bool = false;
+    const MODIFY_REQUIRES_ACCESS: bool = false;
+
+    fn new(_: ()) -> Self::Data {
+        ((), 1)
+    }
+
+    fn value(data: &Self::Data) -> &() {
+        &data.0
+    }
+
+    fn value_mut(data: &mut Self::Data) -> &mut () {
+        &mut data.0
+    }
+
+    fn bottom_up(data: &mut Self::Data, children: [Option<&Self::Data>; 2]) {
+        data.1 = 1 + children[0].map_or(0, |c| c.1) + children[1].map_or(0, |c| c.1);
+    }
+
+    fn reverse(_: &mut Self::Data) {}
+}
+
+impl LinkCutTreePathSize for () {
+    fn path_size(data: &Self::Data) -> usize {
+        data.1 as usize
+    }
+}
+
 struct LinkCutData<S>
 where
     S: LinkCutTreeSpec,
 {
     inner: S::Data,
-    index_and_reverse: usize,
+    index_and_reverse: u32,
 }
 
 struct LinkCutBstSpec<S>(PhantomData<fn() -> S>);
@@ -140,14 +180,18 @@ where
 
 /// A link-cut forest with stable insertion-order node identifiers.
 ///
+/// Use `LinkCutTree<()>` for navigation alone. Only specs implementing
+/// `LinkCutTreePathSize` need to maintain sizes for rank queries.
 /// Its dynamic-tree operations take amortized `O(log n)` time when the spec
 /// hooks take constant time.
 pub struct LinkCutTree<S>
 where
     S: LinkCutTreeSpec,
 {
-    nodes: Vec<LinkCutPtr<S>>,
-    allocator: MemoryPool<LinkCutNode<S>>,
+    // Each buffer keeps its original allocation while pointers into it are live.
+    nodes: Vec<UnsafeCell<LinkCutNode<S>>>,
+    extra: Vec<Vec<UnsafeCell<LinkCutNode<S>>>>,
+    len: usize,
 }
 
 impl<S> LinkCutTree<S>
@@ -157,49 +201,93 @@ where
     pub fn with_capacity(capacity: usize) -> Self {
         Self {
             nodes: Vec::with_capacity(capacity),
-            allocator: MemoryPool::with_capacity(capacity),
+            extra: Vec::new(),
+            len: 0,
         }
     }
 
-    /// `edges` must form a tree over the values in iteration order.
+    /// `edges` must form a tree over the values in iteration order. Its root is 0.
     pub fn from_edges<T>(values: T, edges: &[(usize, usize)]) -> Self
     where
         T: IntoIterator<Item = S::Value>,
     {
         let tree: Self = values.into_iter().collect();
-        for (child, parent, preferred) in
-            splay_operations::rooted_heavy_order(tree.nodes.len(), edges)
-                .into_iter()
-                .rev()
-        {
-            let child = tree.node(child);
-            let mut parent = tree.node(parent);
+        if tree.len <= 1 {
+            return tree;
+        }
+        let mut links = vec![(0u32, 0u32); tree.nodes.len()];
+        for &(u, v) in edges {
+            links[u].0 += 1;
+            links[u].1 ^= v as u32;
+            links[v].0 += 1;
+            links[v].1 ^= u as u32;
+        }
+        // Keep 0 until all other vertices have been peeled. After a
+        // leaf is removed its neighbor XOR is exactly its path parent.
+        links[0].0 += 2;
+        let mut leaves = Vec::with_capacity(links.len() - 1);
+        for (i, &(degree, _)) in links.iter().enumerate() {
+            if degree == 1 {
+                leaves.push(i as u32);
+            }
+        }
+        let mut i = 0;
+        while i < leaves.len() {
+            let u = leaves[i];
+            let p = links[u as usize].1 as usize;
+            links[p].0 -= 1;
+            links[p].1 ^= u;
+            if links[p].0 == 1 {
+                leaves.push(p as u32);
+            }
+            i += 1;
+        }
+        assert_eq!(leaves.len() + 1, tree.len, "edges must form a tree");
+        for (child, &(_, p)) in tree.nodes.iter().zip(&links).skip(1) {
             unsafe {
-                (*child.as_ptr()).parent.parent = Some(parent);
-                if preferred {
-                    parent.as_mut().child[1] = Some(child);
-                } else {
+                (*child.get()).parent.parent = NonNull::new(tree.nodes[p as usize].get());
+            }
+        }
+        if S::MAINTAINS_VIRTUAL {
+            for u in leaves {
+                let child = tree.node(u as usize);
+                unsafe {
+                    let parent = child.as_ref().parent.parent.unwrap();
                     LinkCutBstSpec::<S>::with_two_inner_mut(parent, child, S::attach_virtual);
+                    Self::pull(parent);
                 }
-                Self::pull(parent);
             }
         }
         tree
     }
 
     pub fn add_node(&mut self, value: S::Value) -> usize {
-        let index = self.nodes.len();
-        let node = self.allocator.allocate(BstNode::new(LinkCutData {
-            inner: S::new(value),
-            index_and_reverse: index << 1,
-        }));
-        self.nodes.push(node);
+        let index = self.len;
+        let node = Self::singleton(index, value);
+        if index < self.nodes.capacity() {
+            self.nodes.push(node);
+        } else {
+            // Keep existing pointers stable. Overflow chunks hold 1, 2, 4, ... nodes.
+            let i = index - self.nodes.len() + 1;
+            if i.is_power_of_two() {
+                self.extra.push(Vec::with_capacity(i));
+            }
+            self.extra.last_mut().unwrap().push(node);
+        }
+        self.len += 1;
         index
     }
 
     #[inline]
     fn node(&self, index: usize) -> LinkCutPtr<S> {
-        self.nodes[index]
+        let node = if index < self.nodes.len() {
+            &self.nodes[index]
+        } else {
+            let i = index - self.nodes.len() + 1;
+            let k = i.ilog2() as usize;
+            &self.extra[k][i - (1 << k)]
+        };
+        NonNull::new(node.get()).unwrap()
     }
 
     #[inline]
@@ -230,27 +318,52 @@ where
         }
     }
 
-    fn access_node(mut node: LinkCutPtr<S>) {
+    fn access_node(node: LinkCutPtr<S>) -> LinkCutPtr<S> {
+        Self::expose::<false>(node)
+    }
+
+    fn expose<const SELECT: bool>(mut node: LinkCutPtr<S>) -> LinkCutPtr<S> {
+        let batch = SELECT && !S::MAINTAINS_VIRTUAL;
+        let mut last = node;
         unsafe {
             Self::splay(node);
             if let Some(right) = node.as_mut().child[1].take() {
                 LinkCutBstSpec::<S>::with_two_inner_mut(node, right, S::attach_virtual);
             }
-            Self::pull(node);
-            while let Some(mut parent) = node.as_ref().parent.parent {
-                Self::splay(parent);
-                if let Some(right) = parent.as_mut().child[1].take() {
-                    LinkCutBstSpec::<S>::with_two_inner_mut(parent, right, S::attach_virtual);
-                }
-                LinkCutBstSpec::<S>::with_two_inner_mut(parent, node, S::detach_virtual);
-                parent.as_mut().child[1] = Some(node);
-                node.as_mut().parent.parent = Some(parent);
-                LinkCutBstSpec::<S>::top_down(BstDataMutRef::new_unchecked(node));
-                splay_operations::with_parent::rotate::<LinkCutBstSpec<S>, LinkCutData<S>>(node);
+            if !batch {
                 Self::pull(node);
-                LinkCutBstSpec::<S>::with_two_inner_mut(parent, node, S::transfer_path_parent);
+            }
+            while let Some(mut parent) = node.as_ref().parent.parent {
+                last = parent;
+                Self::splay(parent);
+                if !batch {
+                    if let Some(right) = parent.as_mut().child[1].take() {
+                        LinkCutBstSpec::<S>::with_two_inner_mut(parent, right, S::attach_virtual);
+                    }
+                    LinkCutBstSpec::<S>::with_two_inner_mut(parent, node, S::detach_virtual);
+                    LinkCutBstSpec::<S>::top_down(BstDataMutRef::new_unchecked(node));
+                } else {
+                    for _ in 0..6 {
+                        let Some(grandparent) = parent.as_ref().parent.parent else {
+                            break;
+                        };
+                        // Group successive paths to shorten the spine before rank selection.
+                        Self::splay(grandparent);
+                        Self::prepend(parent, grandparent);
+                        last = grandparent;
+                    }
+                }
+                Self::prepend(node, parent);
+                if !batch {
+                    Self::pull(node);
+                    LinkCutBstSpec::<S>::with_two_inner_mut(parent, node, S::transfer_path_parent);
+                }
+            }
+            if batch {
+                Self::pull(node);
             }
         }
+        last
     }
 
     pub fn get(&mut self, node: usize) -> &S::Value {
@@ -292,11 +405,15 @@ where
         self.reroot(child);
         let child = self.node(child);
         let parent = self.node(parent);
-        Self::access_node(parent);
+        if S::MAINTAINS_VIRTUAL {
+            Self::access_node(parent);
+            unsafe {
+                LinkCutBstSpec::<S>::with_two_inner_mut(parent, child, S::attach_virtual);
+                Self::pull(parent);
+            }
+        }
         unsafe {
             (*child.as_ptr()).parent.parent = Some(parent);
-            LinkCutBstSpec::<S>::with_two_inner_mut(parent, child, S::attach_virtual);
-            Self::pull(parent);
         }
     }
 
@@ -315,24 +432,175 @@ where
         }
     }
 
-    pub fn root(&mut self, node: usize) -> usize {
-        let mut root = self.node(node);
-        Self::access_node(root);
-        unsafe {
-            loop {
-                LinkCutBstSpec::<S>::top_down(BstDataMutRef::new_unchecked(root));
-                match root.as_ref().child[0] {
-                    Some(left) => root = left,
-                    None => break,
-                }
-            }
-            Self::splay(root);
-            root.as_ref().data.index_and_reverse >> 1
+    /// Replaces an existing edge (u, v) with (w, x). The new edge must join
+    /// the two resulting components. The root may change.
+    pub fn relink(&mut self, u: usize, v: usize, w: usize, x: usize) {
+        if S::MAINTAINS_VIRTUAL {
+            self.cut(u, v);
+            self.link(w, x);
+            return;
         }
+        assert_ne!(u, v);
+        assert_ne!(w, x);
+        let mut u = self.node(u);
+        let mut v = self.node(v);
+        let mut x = self.node(x);
+        // On one preferred path the endpoints are consecutive in order.
+        // After both splays u is a child of v. Otherwise the edge is virtual.
+        unsafe {
+            Self::splay(u);
+            Self::splay(v);
+            if v.as_ref().child[0] == Some(u) {
+                u.as_mut().parent.parent = v.as_ref().parent.parent;
+                v.as_mut().parent.parent = None;
+                v.as_mut().child[0] = None;
+                Self::pull(v);
+            } else if v.as_ref().child[1] == Some(u) {
+                u.as_mut().parent.parent = None;
+                v.as_mut().child[1] = None;
+                Self::pull(v);
+            } else if u.as_ref().parent.parent == Some(v) {
+                u.as_mut().parent.parent = None;
+            } else {
+                assert_eq!(v.as_ref().parent.parent, Some(u));
+                v.as_mut().parent.parent = None;
+            }
+
+            // A path-only tree has no virtual aggregate to update at the parent.
+            if x.as_ref().parent.parent.is_none() && x.as_ref().child[0].is_none() {
+                x.as_mut().parent.parent = Some(self.node(w));
+                return;
+            }
+        }
+        self.reroot(w);
+        unsafe { self.node(w).as_mut().parent.parent = Some(x) };
+    }
+
+    pub fn root(&mut self, node: usize) -> usize {
+        let node = self.node(node);
+        Self::access_node(node);
+        Self::extreme(node, 0)
     }
 
     pub fn is_connected(&mut self, u: usize, v: usize) -> bool {
-        self.root(u) == self.root(v)
+        self.lca(u, v).is_some()
+    }
+
+    /// Returns the lowest common ancestor under the current root, or
+    /// `None` for vertices in different trees.
+    pub fn lca(&mut self, u: usize, v: usize) -> Option<usize> {
+        let (u, v) = (self.node(u), self.node(v));
+        Self::access_node(u);
+        let last = Self::access_node(v);
+        // The second access finishes on the first exposed path iff connected.
+        unsafe {
+            (u == v || u.as_ref().parent.parent.is_some())
+                .then_some(last.as_ref().data.index_and_reverse as usize >> 1)
+        }
+    }
+
+    /// Returns the parent under the current root, or `None` at a root.
+    pub fn parent(&mut self, node: usize) -> Option<usize> {
+        let node = self.node(node);
+        unsafe {
+            Self::splay(node);
+            if let Some(left) = node.as_ref().child[0] {
+                Some(Self::extreme(left, 1))
+            } else {
+                node.as_ref()
+                    .parent
+                    .parent
+                    .map(|p| p.as_ref().data.index_and_reverse as usize >> 1)
+            }
+        }
+    }
+
+    /// Returns the vertex at depth `k` on the root-to-`node` path, if present.
+    pub fn kth_from_root(&mut self, node: usize, k: usize) -> Option<usize>
+    where
+        S: LinkCutTreePathSize,
+    {
+        let node = self.node(node);
+        Self::expose::<true>(node);
+        Self::select(node, k)
+    }
+
+    /// Reroots at `u` and moves `k` edges toward `v`. Returns `None` if
+    /// the path is too short or the vertices are disconnected.
+    pub fn jump(&mut self, u: usize, v: usize, k: usize) -> Option<usize>
+    where
+        S: LinkCutTreePathSize,
+    {
+        self.reroot(u);
+        let (u, v) = (self.node(u), self.node(v));
+        Self::expose::<true>(v);
+        if u != v && unsafe { u.as_ref().parent.parent.is_none() } {
+            return None;
+        }
+        Self::select(v, k)
+    }
+
+    fn singleton(index: usize, value: S::Value) -> UnsafeCell<LinkCutNode<S>> {
+        UnsafeCell::new(BstNode::new(LinkCutData {
+            inner: S::new(value),
+            index_and_reverse: (index as u32) << 1,
+        }))
+    }
+
+    // Splice two splayed paths and rotate the lower root to the top.
+    // The caller refreshes the aggregate at the new root.
+    #[inline]
+    unsafe fn prepend(mut node: LinkCutPtr<S>, mut parent: LinkCutPtr<S>) {
+        unsafe {
+            node.as_mut().parent.parent = parent.as_ref().parent.parent;
+            parent.as_mut().parent.parent = Some(node);
+            parent.as_mut().child[1] = node.as_ref().child[0];
+            if let Some(mut middle) = node.as_ref().child[0] {
+                middle.as_mut().parent.parent = Some(parent);
+            }
+            node.as_mut().child[0] = Some(parent);
+            Self::pull(parent);
+        }
+    }
+
+    fn select(mut node: LinkCutPtr<S>, mut k: usize) -> Option<usize>
+    where
+        S: LinkCutTreePathSize,
+    {
+        unsafe {
+            if k >= S::path_size(&node.as_ref().data.inner) {
+                return None;
+            }
+            loop {
+                LinkCutBstSpec::<S>::top_down(BstDataMutRef::new_unchecked(node));
+                let [l, r] = node.as_ref().child;
+                let size = l.map_or(0, |l| S::path_size(&l.as_ref().data.inner));
+                if k == size {
+                    Self::splay(node);
+                    return Some(node.as_ref().data.index_and_reverse as usize >> 1);
+                }
+                if k < size {
+                    node = l.unwrap();
+                } else {
+                    k -= size + 1;
+                    node = r.unwrap();
+                }
+            }
+        }
+    }
+
+    fn extreme(mut node: LinkCutPtr<S>, dir: usize) -> usize {
+        unsafe {
+            loop {
+                LinkCutBstSpec::<S>::top_down(BstDataMutRef::new_unchecked(node));
+                match node.as_ref().child[dir] {
+                    Some(next) => node = next,
+                    None => break,
+                }
+            }
+            Self::splay(node);
+            node.as_ref().data.index_and_reverse as usize >> 1
+        }
     }
 
     fn detach_left<R>(node: LinkCutPtr<S>, f: impl FnOnce(&mut S::Data) -> R) -> R {
@@ -359,13 +627,16 @@ where
     S: LinkCutTreeSpec,
 {
     fn from_iter<T: IntoIterator<Item = S::Value>>(iter: T) -> Self {
-        let iter = iter.into_iter();
-        let (lower, _) = iter.size_hint();
-        let mut tree = Self::with_capacity(lower);
-        for value in iter {
-            tree.add_node(value);
+        let nodes: Vec<_> = iter
+            .into_iter()
+            .enumerate()
+            .map(|(i, v)| Self::singleton(i, v))
+            .collect();
+        Self {
+            len: nodes.len(),
+            nodes,
+            extra: Vec::new(),
         }
-        tree
     }
 }
 
@@ -498,6 +769,7 @@ where
     type Data = PathLinkCutTreeData<M, A>;
 
     const ROOT_TO_NODE_TOP_DOWN: bool = false;
+    const MAINTAINS_VIRTUAL: bool = false;
     const MODIFY_REQUIRES_ACCESS: bool = false;
 
     fn new(key: Self::Value) -> Self::Data {
@@ -561,50 +833,6 @@ where
     }
 }
 
-impl<M, A> LinkCutTree<PathLinkCutTreeSpec<M, A>>
-where
-    PathLinkCutTreeSpec<M, A>: LinkCutTreeSpec,
-{
-    /// Replaces an existing edge (u, v) with (w, x). The new edge must join
-    /// the two resulting components. The root may change.
-    pub fn relink(&mut self, u: usize, v: usize, w: usize, x: usize) {
-        assert_ne!(u, v);
-        assert_ne!(w, x);
-        let mut u = self.node(u);
-        let mut v = self.node(v);
-        let mut x = self.node(x);
-        // On one preferred path the endpoints are consecutive in order.
-        // After both splays u is a child of v. Otherwise the edge is virtual.
-        unsafe {
-            Self::splay(u);
-            Self::splay(v);
-            if v.as_ref().child[0] == Some(u) {
-                u.as_mut().parent.parent = v.as_ref().parent.parent;
-                v.as_mut().parent.parent = None;
-                v.as_mut().child[0] = None;
-                Self::pull(v);
-            } else if v.as_ref().child[1] == Some(u) {
-                u.as_mut().parent.parent = None;
-                v.as_mut().child[1] = None;
-                Self::pull(v);
-            } else if u.as_ref().parent.parent == Some(v) {
-                u.as_mut().parent.parent = None;
-            } else {
-                assert_eq!(v.as_ref().parent.parent, Some(u));
-                v.as_mut().parent.parent = None;
-            }
-
-            // A path-only tree has no virtual aggregate to update at the parent.
-            if x.as_ref().parent.parent.is_none() && x.as_ref().child[0].is_none() {
-                x.as_mut().parent.parent = Some(self.node(w));
-                return;
-            }
-        }
-        self.reroot(w);
-        unsafe { self.node(w).as_mut().parent.parent = Some(x) };
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -612,7 +840,7 @@ mod tests {
         algebra::{Associative, Magma, MapMonoid, RangeSumRangeLinear, Unital},
         graph::{Graph, UndirectedSparseGraph},
         tools::Xorshift,
-        tree::{MixedTree, PathTree, StarTree},
+        tree::{MixedTree, PathTree, PruferSequence, StarTree},
     };
 
     fn adjacency(graph: &UndirectedSparseGraph) -> Vec<Vec<usize>> {
@@ -705,6 +933,7 @@ mod tests {
         virtual_size: i64,
         sum: i64,
         size: i64,
+        path_size: usize,
         lazy: i64,
         virtual_lazy: i64,
         path_parent_lazy: i64,
@@ -731,6 +960,7 @@ mod tests {
                 virtual_size: 0,
                 sum: value,
                 size: 1,
+                path_size: 1,
                 lazy: 0,
                 virtual_lazy: 0,
                 path_parent_lazy: 0,
@@ -767,6 +997,11 @@ mod tests {
                     .flatten()
                     .map(|child| child.size)
                     .sum::<i64>();
+            data.path_size = 1 + children
+                .into_iter()
+                .flatten()
+                .map(|child| child.path_size)
+                .sum::<usize>();
         }
 
         fn reverse(_data: &mut Self::Data) {}
@@ -801,6 +1036,12 @@ mod tests {
 
         fn update_subtree(data: &mut Self::Data, action: &Self::SubtreeAction) {
             Self::apply(data, *action);
+        }
+    }
+
+    impl LinkCutTreePathSize for SubtreeSum {
+        fn path_size(data: &Self::Data) -> usize {
+            data.path_size
         }
     }
 
@@ -959,12 +1200,16 @@ mod tests {
         let mut values = (0..n).map(|_| rng.random(-20i64..=20)).collect::<Vec<_>>();
         let mut tree = LinkCutTree::<SubtreeSum>::from_edges(values.iter().copied(), &edges);
 
-        for _ in 0..rounds {
+        for step in 0..rounds {
             match rng.random(0..3) {
                 0 => {
                     let (u, v, a, b) = rewire(&mut adjacency, &mut edges, rng);
-                    tree.cut(u, v);
-                    tree.link(a, b);
+                    if step % 2 == 0 {
+                        tree.cut(u, v);
+                        tree.link(a, b);
+                    } else {
+                        tree.relink(u, v, a, b);
+                    }
                 }
                 1 => {
                     let u = rng.random(0..n);
@@ -993,6 +1238,16 @@ mod tests {
                 }
             }
 
+            let start = rng.random(0..n);
+            let end = rng.random(0..n);
+            let path = naive_path(&adjacency, start, end);
+            let k = rng.random(0..path.len());
+            if step % 2 == 0 {
+                tree.reroot(start);
+                assert_eq!(tree.kth_from_root(end, k), Some(path[k]));
+            } else {
+                assert_eq!(tree.jump(start, end, k), Some(path[k]));
+            }
             let &(u, v) = &edges[rng.random(0..edges.len())];
             for (node, parent) in [(u, v), (v, u)] {
                 let subtree = naive_subtree(&adjacency, node, parent);
@@ -1033,6 +1288,92 @@ mod tests {
         for _ in 0..20 {
             let graph = rng.random(MixedTree(2..=14usize));
             run_subtree_case(&graph, 300, &mut rng);
+        }
+    }
+
+    #[test]
+    fn rooted_forest_navigation() {
+        let mut rng = Xorshift::default();
+        for n in (1..=12).chain([31, 32, 33, 127, 256, 511]) {
+            for graph in [
+                rng.random(PathTree(n)),
+                rng.random(StarTree(n)),
+                rng.random(PruferSequence(n)),
+            ] {
+                let mut adj = adjacency(&graph);
+                let mut edges = graph.edges;
+                let mut tree = LinkCutTree::<()>::from_edges(std::iter::repeat_n((), n), &edges);
+                assert_eq!(tree.parent(0), None);
+                for i in 0..n * 3 {
+                    if n > 1 && i != 0 {
+                        let (a, b, c, d) = rewire(&mut adj, &mut edges, &mut rng);
+                        if i % 2 == 0 {
+                            tree.relink(a, b, c, d);
+                        } else {
+                            tree.cut(a, b);
+                            assert_eq!(tree.lca(a, b), None);
+                            assert_eq!(tree.jump(c, d, 1), None);
+                            assert_eq!(tree.root(a), c);
+                            assert_eq!(tree.jump(d, c, 0), None);
+                            assert_eq!(tree.root(b), d);
+                            tree.link(c, d);
+                        }
+                    }
+                    let root = rng.random(0..n);
+                    let (u, v) = if i == 0 {
+                        (0, n - 1)
+                    } else {
+                        (rng.random(0..n), rng.random(0..n))
+                    };
+                    tree.reroot(root);
+                    let a = naive_path(&adj, root, u);
+                    let b = naive_path(&adj, root, v);
+                    let lca = a
+                        .iter()
+                        .zip(&b)
+                        .take_while(|(x, y)| x == y)
+                        .last()
+                        .map(|(&x, _)| x);
+                    assert_eq!(tree.lca(u, v), lca);
+                    assert_eq!(tree.lca(u, u), Some(u));
+                    assert_eq!(tree.parent(v), b.iter().rev().nth(1).copied());
+                    for k in [0, b.len() - 1, rng.random(0..b.len()), b.len(), usize::MAX] {
+                        assert_eq!(tree.kth_from_root(v, k), b.get(k).copied());
+                    }
+                    assert_eq!(tree.root(v), root);
+                    let path = naive_path(&adj, u, v);
+                    for k in [
+                        0,
+                        path.len() - 1,
+                        rng.random(0..path.len()),
+                        path.len(),
+                        usize::MAX,
+                    ] {
+                        assert_eq!(tree.jump(u, v, k), path.get(k).copied());
+                    }
+                    assert_eq!(tree.root(v), u);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn growing_forest() {
+        // Collecting an iterator of unknown length leaves spare capacity.
+        let collected = [(); 4].into_iter().filter(|_| true).take(1).collect();
+        for (mut tree, len) in [0, 1, 3, 8, 31]
+            .map(|capacity| (LinkCutTree::<()>::with_capacity(capacity), 0))
+            .into_iter()
+            .chain([(collected, 1)])
+        {
+            for u in len..=1024 {
+                assert_eq!(tree.add_node(()), u);
+                if u > 0 {
+                    tree.link(u, u - 1);
+                    assert_eq!(tree.kth_from_root(u, u / 2), Some(u / 2));
+                    assert_eq!(tree.parent(u), Some(u - 1));
+                }
+            }
         }
     }
 }

@@ -176,11 +176,7 @@ pub fn dynamic_tree_vertex_add_subtree_sum_offline(reader: impl Read, writer: im
                 forest.link(w, x);
             }
             Query::Add { p, x } => forest.add_vertex(p, x as i64),
-            Query::Sum { v, p } => {
-                forest.cut(v, p);
-                forest.push_fold_component(v);
-                forest.link(v, p);
-            }
+            Query::Sum { v, p } => forest.push_fold_subtree(v, p),
         }
     }
     for sum in forest.solve() {
