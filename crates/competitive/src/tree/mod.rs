@@ -2,15 +2,16 @@
 
 use crate::{
     algebra::{
-        AbelianGroup, AbelianMonoid, Associative, Commutative, Invertible, LazyMapAct,
-        LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma, MapAgg, Monoid, MonoidAct,
+        AbelianGroup, AbelianMonoid, AdditiveOperation, Associative, Commutative, Invertible,
+        LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma, MapAgg, Monoid, MonoidAct,
         ReversibleMapMonoid, Unital,
     },
     algorithm::{CartesianTree, SliceSortExt, previous_occurrences},
     data_structure::{
-        Allocator, BitSet, DaryBitSet, DaryDualKernel, DaryDualSegmentTree, DarySegmentGroup,
-        DarySegmentTree, DualSegmentTree, MemoryPool, RangeMinimumQuery, SimdBinaryIndexedTree,
-        SimdFenwickGroup, UnionFind, avl_rope, binary_search_tree, splay_operations,
+        Allocator, BinaryIndexedTree, BitSet, DaryBitSet, DaryDualKernel, DaryDualSegmentTree,
+        DarySegmentGroup, DarySegmentTree, DualSegmentTree, MemoryPool, RangeMinimumQuery,
+        SimdBinaryIndexedTree, SimdFenwickGroup, UnionFind, avl_rope, binary_search_tree,
+        splay_operations,
     },
     graph::{
         EdgeListGraph, Graph, SparseGraph, SparseGraphConstruction, UndirectedEdgeListGraphScanner,
@@ -25,6 +26,8 @@ use crate::{
 pub use self::auxiliary_tree::AuxiliaryTree;
 #[codesnip::entry("BfsNumbering")]
 pub use self::bfs_numbering::BfsNumbering;
+#[codesnip::entry("BracketTree")]
+pub use self::bracket_tree::BracketTree;
 #[codesnip::entry("CentroidDecomposition")]
 pub use self::centroid_decomposition::{CentroidBranch, CentroidDecomposition};
 #[codesnip::entry("common_interval_decomposition")]
@@ -39,6 +42,8 @@ pub use self::contour_query::{
 pub use self::dfs_preorder::DfsPreorder;
 #[codesnip::entry("DiameterCluster")]
 pub use self::diameter_cluster::DiameterCluster;
+#[codesnip::entry("DistanceSumCluster")]
+pub use self::distance_sum_cluster::DistanceSumCluster;
 #[codesnip::entry("DynamicAuxiliaryTree")]
 pub use self::dynamic_auxiliary_tree::DynamicAuxiliaryTree;
 #[codesnip::entry("EulerTour")]
@@ -49,6 +54,10 @@ pub use self::generator::*;
 pub use self::heavy_light_decomposition::{HeavyLightDecomposition, HeavyLightPathFold};
 #[codesnip::entry("HeavyLightPathUpdate")]
 pub use self::heavy_light_path_update::{HeavyLightPathUpdate, HeavyLightPathUpdateBackend};
+#[codesnip::entry("inclusion_tree")]
+pub use self::inclusion_tree::inclusion_tree;
+#[codesnip::entry("IncrementalCentroid")]
+pub use self::incremental_centroid::IncrementalCentroid;
 #[codesnip::entry("TreeJump")]
 pub use self::jump::TreeJump;
 #[codesnip::entry("LevelAncestor")]
@@ -95,6 +104,8 @@ pub use self::vertex_set_diameter::VertexSetDiameter;
 mod auxiliary_tree;
 #[codesnip::entry("BfsNumbering", include("DfsPreorder"))]
 mod bfs_numbering;
+#[codesnip::entry("BracketTree", include("RootedTree"))]
+mod bracket_tree;
 #[codesnip::entry("CentroidDecomposition", include("RootedTree"))]
 mod centroid_decomposition;
 #[codesnip::entry("common_interval_decomposition")]
@@ -110,6 +121,8 @@ mod diameter_cluster;
     include("SparseGraph", "NumberTheoreticTransform")
 )]
 mod distance_frequencies;
+#[codesnip::entry("DistanceSumCluster", include("StaticTopTree", "zero_one"))]
+mod distance_sum_cluster;
 #[codesnip::entry("DynamicAuxiliaryTree", include("EulerTour", "DaryBitSet"))]
 mod dynamic_auxiliary_tree;
 #[codesnip::entry("EulerTour", include("RangeMinimumQuery", "RootedTree"))]
@@ -127,6 +140,13 @@ mod heavy_light_path_update;
 mod heavy_light_path_update_dary_dual_segment_tree;
 #[codesnip::entry(when("HeavyLightPathUpdate", "DualSegmentTree"))]
 mod heavy_light_path_update_dual_segment_tree;
+#[codesnip::entry("inclusion_tree", include("RootedTree"))]
+mod inclusion_tree;
+#[codesnip::entry(
+    "IncrementalCentroid",
+    include("HeavyLightDecomposition", "BinaryIndexedTree", "AdditiveOperation")
+)]
+mod incremental_centroid;
 #[codesnip::entry("TreeJump", include("RootedTree"))]
 mod jump;
 #[codesnip::entry("LevelAncestor", include("RootedTree"))]
