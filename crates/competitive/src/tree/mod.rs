@@ -4,7 +4,7 @@ use crate::{
     algebra::{
         AbelianGroup, AbelianMonoid, AdditiveOperation, Associative, Commutative, Invertible,
         LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, Magma, MapAgg, Monoid, MonoidAct,
-        ReversibleMapMonoid, Unital,
+        ReversibleMapMonoid, SemiGroup, Unital,
     },
     algorithm::{CartesianTree, SliceSortExt, previous_occurrences},
     data_structure::{
@@ -163,6 +163,8 @@ mod offline_dynamic_forest_component_fold;
     include("LinkCutTree", "_avl_rope", "avx_helper")
 )]
 mod offline_dynamic_tree_path_fold;
+#[codesnip::entry("optimal_product", include("RootedTree"))]
+mod optimal_product;
 #[codesnip::entry("prufer_code", include("EdgeListGraph"))]
 mod prufer_code;
 #[codesnip::entry("ReRooting", include("RootedTree"))]
@@ -192,6 +194,8 @@ mod tree_center;
 mod tree_diameter;
 #[codesnip::entry("tree_hash", include("Xorshift", "ReRooting"))]
 mod tree_hash;
+#[codesnip::entry("tree_isomorphism", include("RootedTree"))]
+mod tree_isomorphism;
 #[cfg_attr(
     nightly,
     codesnip::entry("tree_mo_algorithm", include("EulerTour", "mo_algorithm"))

@@ -2,8 +2,7 @@
 
 use crate::algebra::{Field, Invertible, Magma, Monoid, Unital};
 use crate::data_structure::{
-    BitSet, FibonacciHasheru64, RankSelectBitSet, RankSelectDictionaries, UnionFind, UnionFindBase,
-    union_find,
+    BitSet, FibonacciHasheru64, RankSelectBitSet, RankSelectDictionaries, UnionFind,
 };
 use crate::graph::{Graph, Neighbor, TopologicalSortExt, UsizeGraph, VertexMap};
 use crate::math::{Convolve998244353, ConvolveSteps, Matrix};
@@ -53,8 +52,6 @@ pub use self::quotient_index::{CeilQuotientIndex, FloorQuotientIndex};
 pub use self::rho_path::RhoPath;
 #[codesnip::entry("smawk")]
 pub use self::smawk::smawk;
-#[codesnip::entry("01_on_tree")]
-pub use self::solve_01_on_tree::solve_01_on_tree;
 #[codesnip::entry("sort")]
 pub use self::sort::{RadixSortKey, SliceSortExt};
 #[codesnip::entry("SqrtDecomposition")]
@@ -126,8 +123,6 @@ mod quotient_index;
 mod rho_path;
 #[codesnip::entry("smawk")]
 mod smawk;
-#[codesnip::entry("01_on_tree", include("UnionFind"))]
-mod solve_01_on_tree;
 #[codesnip::entry("sort")]
 mod sort;
 #[codesnip::entry("SqrtDecomposition", include("algebra", "discrete_steps"))]
