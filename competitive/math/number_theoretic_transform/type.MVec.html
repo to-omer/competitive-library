@@ -2656,7 +2656,78 @@ v.sort_by(|a, b| a.cmp(b));
 <span data-nosnippet>325</span>                .cmp(<span class="kw-2">&amp;</span>(i1.value <span class="kw">as </span>i128 * i2.weight <span class="kw">as </span>i128, i1.value))
 <span data-nosnippet>326</span>        });
 <span data-nosnippet>327</span>        <span class="self">Self </span>{ items, gap }
-<span data-nosnippet>328</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.sort_by_key" class="method"><span class="rightside"><span class="since" title="Stable since Rust version 1.7.0">1.7.0</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/alloc/slice.rs.html#247-250">Source</a></span><h4 class="code-header">pub fn <a href="#method.sort_by_key" class="fn">sort_by_key</a>&lt;K, F&gt;(&amp;mut self, f: F)<div class="where">where
+<span data-nosnippet>328</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[59,59],&#34;../../../src/competitive/tree/optimal_product.rs.html#107&#34;,&#34;line 107&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/optimal_product.rs (<a href="../../../src/competitive/tree/optimal_product.rs.html#107">line 107</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>48</span>    <span class="kw">fn </span>order_blocks&lt;T&gt;(
+<span data-nosnippet>49</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>50</span>        value: <span class="kw">impl </span>Fn(usize) -&gt; T,
+<span data-nosnippet>51</span>        compare: <span class="kw">impl </span>Fn(<span class="kw-2">&amp;</span>T, <span class="kw-2">&amp;</span>T) -&gt; Ordering,
+<span data-nosnippet>52</span>        <span class="kw-2">mut </span>product: <span class="kw">impl </span>FnMut(<span class="kw-2">&amp;</span>T, <span class="kw-2">&amp;</span>T) -&gt; T,
+<span data-nosnippet>53</span>    ) -&gt; (T, Vec&lt;usize&gt;) {
+<span data-nosnippet>54</span>        <span class="kw">let </span>n = <span class="self">self</span>.vertices_size();
+<span data-nosnippet>55</span>        <span class="kw">let </span><span class="kw-2">mut </span>blocks: Vec&lt;<span class="kw">_</span>&gt; = (<span class="number">0</span>..n)
+<span data-nosnippet>56</span>            .map(|v| Block {
+<span data-nosnippet>57</span>                value: value(v),
+<span data-nosnippet>58</span>                tail: v <span class="kw">as </span>u32,
+<span data-nosnippet>59</span>                child: NONE,
+<span data-nosnippet>60</span>                sibling: NONE,
+<span data-nosnippet>61</span>            })
+<span data-nosnippet>62</span>            .collect();
+<span data-nosnippet>63</span>        <span class="kw">let </span><span class="kw-2">mut </span>next = <span class="macro">vec!</span>[NONE; n];
+<span data-nosnippet>64</span>        <span class="kw">let </span><span class="kw-2">mut </span>heads = Vec::new();
+<span data-nosnippet>65</span>        <span class="kw">for </span>(v, p) <span class="kw">in </span><span class="self">self</span>.bottom_up() {
+<span data-nosnippet>66</span>            <span class="comment">// Each child heads a heap of blocks in priority order. Link siblings
+<span data-nosnippet>67</span>            // from last to first so a wide level needs no successive heap inserts.
+<span data-nosnippet>68</span>            </span>heads.clear();
+<span data-nosnippet>69</span>            <span class="kw">let </span><span class="kw-2">mut </span>child = blocks[v].child;
+<span data-nosnippet>70</span>            <span class="kw">while </span>child != NONE {
+<span data-nosnippet>71</span>                heads.push(child);
+<span data-nosnippet>72</span>                child = blocks[child <span class="kw">as </span>usize].sibling;
+<span data-nosnippet>73</span>            }
+<span data-nosnippet>74</span>            heads.sort_unstable_by(|<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b| {
+<span data-nosnippet>75</span>                compare(<span class="kw-2">&amp;</span>blocks[b <span class="kw">as </span>usize].value, <span class="kw-2">&amp;</span>blocks[a <span class="kw">as </span>usize].value)
+<span data-nosnippet>76</span>            });
+<span data-nosnippet>77</span>            <span class="kw">for </span>pair <span class="kw">in </span>heads.windows(<span class="number">2</span>) {
+<span data-nosnippet>78</span>                link(<span class="kw-2">&amp;mut </span>blocks, pair[<span class="number">1</span>], pair[<span class="number">0</span>]);
+<span data-nosnippet>79</span>            }
+<span data-nosnippet>80</span>            <span class="kw">let </span><span class="kw-2">mut </span>first = heads.last().copied().unwrap_or(NONE);
+<span data-nosnippet>81</span>            <span class="comment">// A descendant that should precede its parent can be placed
+<span data-nosnippet>82</span>            // immediately after it. The combined block may absorb more children.
+<span data-nosnippet>83</span>            </span><span class="kw">while </span>first != NONE {
+<span data-nosnippet>84</span>                <span class="kw">let </span>u = first <span class="kw">as </span>usize;
+<span data-nosnippet>85</span>                <span class="kw">if </span>!compare(<span class="kw-2">&amp;</span>blocks[u].value, <span class="kw-2">&amp;</span>blocks[v].value).is_lt() {
+<span data-nosnippet>86</span>                    <span class="kw">break</span>;
+<span data-nosnippet>87</span>                }
+<span data-nosnippet>88</span>                blocks[v].value = product(<span class="kw-2">&amp;</span>blocks[v].value, <span class="kw-2">&amp;</span>blocks[u].value);
+<span data-nosnippet>89</span>                next[blocks[v].tail <span class="kw">as </span>usize] = first;
+<span data-nosnippet>90</span>                blocks[v].tail = std::mem::replace(<span class="kw-2">&amp;mut </span>blocks[u].tail, NONE);
+<span data-nosnippet>91</span>                first = pop(<span class="kw-2">&amp;mut </span>blocks, u, <span class="kw-2">&amp;</span>compare);
+<span data-nosnippet>92</span>            }
+<span data-nosnippet>93</span>            blocks[v].child = first;
+<span data-nosnippet>94</span>            <span class="kw">if </span>first != NONE {
+<span data-nosnippet>95</span>                blocks[first <span class="kw">as </span>usize].sibling = NONE;
+<span data-nosnippet>96</span>            }
+<span data-nosnippet>97</span>            blocks[v].sibling = std::mem::replace(<span class="kw-2">&amp;mut </span>blocks[p].child, v <span class="kw">as </span>u32);
+<span data-nosnippet>98</span>        }
+<span data-nosnippet>99</span>
+<span data-nosnippet>100</span>        <span class="comment">// Priorities now respect every edge. Stable sorting keeps parents first on ties.
+<span data-nosnippet>101</span>        </span>heads.clear();
+<span data-nosnippet>102</span>        <span class="kw">for </span>(v, <span class="kw">_</span>) <span class="kw">in </span><span class="self">self</span>.bottom_up().rev() {
+<span data-nosnippet>103</span>            <span class="kw">if </span>blocks[v].tail != NONE {
+<span data-nosnippet>104</span>                heads.push(v <span class="kw">as </span>u32);
+<span data-nosnippet>105</span>            }
+<span data-nosnippet>106</span>        }
+<span data-nosnippet>107</span>        heads.<span class="highlight focus">sort_by</span>(|<span class="kw-2">&amp;</span>a, <span class="kw-2">&amp;</span>b| compare(<span class="kw-2">&amp;</span>blocks[a <span class="kw">as </span>usize].value, <span class="kw-2">&amp;</span>blocks[b <span class="kw">as </span>usize].value));
+<span data-nosnippet>108</span>        <span class="kw">let </span><span class="kw-2">mut </span>order = Vec::with_capacity(n);
+<span data-nosnippet>109</span>        <span class="kw">let </span>root = <span class="self">self</span>.root();
+<span data-nosnippet>110</span>        order.push(root);
+<span data-nosnippet>111</span>        <span class="kw">for </span><span class="kw-2">mut </span>v <span class="kw">in </span>heads {
+<span data-nosnippet>112</span>            blocks[root].value = product(<span class="kw-2">&amp;</span>blocks[root].value, <span class="kw-2">&amp;</span>blocks[v <span class="kw">as </span>usize].value);
+<span data-nosnippet>113</span>            <span class="kw">while </span>v != NONE {
+<span data-nosnippet>114</span>                order.push(v <span class="kw">as </span>usize);
+<span data-nosnippet>115</span>                v = next[v <span class="kw">as </span>usize];
+<span data-nosnippet>116</span>            }
+<span data-nosnippet>117</span>        }
+<span data-nosnippet>118</span>        (blocks.swap_remove(root).value, order)
+<span data-nosnippet>119</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.sort_by_key" class="method"><span class="rightside"><span class="since" title="Stable since Rust version 1.7.0">1.7.0</span> · <a class="src" href="https://doc.rust-lang.org/nightly/src/alloc/slice.rs.html#247-250">Source</a></span><h4 class="code-header">pub fn <a href="#method.sort_by_key" class="fn">sort_by_key</a>&lt;K, F&gt;(&amp;mut self, f: F)<div class="where">where
     F: <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.reference.html">&amp;T</a>) -&gt; K,
     K: <a class="trait" href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html" title="trait core::cmp::Ord">Ord</a>,</div></h4></section></summary><div class="docblock"><p>Sorts the slice in ascending order with a key extraction function, preserving initial order
 of equal elements.</p>
@@ -7202,7 +7273,7 @@ to dispose of all contained elements.</p>
 <span data-nosnippet>4410</span>        out.push(outer.coeff(<span class="number">0</span>));
 <span data-nosnippet>4411</span>        <span class="kw">if </span>inner.length() &gt; <span class="number">1 </span>{
 <span data-nosnippet>4412</span>            out.extend(
-<span data-nosnippet>4413</span>                C::convolve(tail, inner.data[<span class="number">1</span>..<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.new">deg</a>.min(inner.length())].<span class="highlight">to_vec</span>())
+<span data-nosnippet>4413</span>                C::convolve(tail, inner.data[<span class="number">1</span>..deg.min(inner.length())].<span class="highlight">to_vec</span>())
 <span data-nosnippet>4414</span>                    .into_iter()
 <span data-nosnippet>4415</span>                    .take(deg - <span class="number">1</span>),
 <span data-nosnippet>4416</span>            );

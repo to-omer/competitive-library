@@ -1043,7 +1043,73 @@ over a group use TreePathIndex.</p>
 <span data-nosnippet>59</span>            }
 <span data-nosnippet>60</span>        }
 <span data-nosnippet>61</span>    }
-<span data-nosnippet>62</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.vertex" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#112-114">Source</a><h4 class="code-header">pub fn <a href="#method.vertex" class="fn">vertex</a>(&amp;self, index: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[14,14],&#34;../../../src/competitive/tree/heavy_light_path_update.rs.html#52&#34;,&#34;line 52&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_path_update.rs (<a href="../../../src/competitive/tree/heavy_light_path_update.rs.html#52">line 52</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>38</span>    <span class="kw">pub fn </span>build_update&lt;S&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, values: <span class="kw-2">&amp;</span>[S::Key]) -&gt; HeavyLightPathUpdate&lt;<span class="lifetime">'_</span>, S&gt;
+<span data-nosnippet>62</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[5,5],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#72&#34;,&#34;line 72&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/incremental_centroid.rs (<a href="../../../src/competitive/tree/incremental_centroid.rs.html#72">line 72</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>67</span>    <span class="kw">pub fn </span>add(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, weight: T) -&gt; usize
+<span data-nosnippet>68</span>    <span class="kw">where
+<span data-nosnippet>69</span>        </span>T: Copy + Ord + Sub&lt;Output = T&gt; + Div&lt;Output = T&gt; + From&lt;u8&gt;,
+<span data-nosnippet>70</span>    {
+<span data-nosnippet>71</span>        <span class="kw">let </span>tree = <span class="kw-2">&amp;</span><span class="self">self</span>.tree;
+<span data-nosnippet>72</span>        <span class="self">self</span>.weights.update(tree.<span class="highlight focus">index</span>(v), weight);
+<span data-nosnippet>73</span>        <span class="kw">let </span>old_half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>74</span>        <span class="self">self</span>.total = <span class="self">self</span>.total + weight;
+<span data-nosnippet>75</span>        <span class="kw">let </span>half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>76</span>        <span class="kw">let </span>c = <span class="self">self</span>.centroid;
+<span data-nosnippet>77</span>        <span class="kw">if </span>old_half + weight &lt;= half || c == v {
+<span data-nosnippet>78</span>            <span class="kw">return </span>c;
+<span data-nosnippet>79</span>        }
+<span data-nosnippet>80</span>        <span class="comment">// Only the component toward v can become too heavy. The edges
+<span data-nosnippet>81</span>        // with more than half the weight ahead form a prefix of c..v.
+<span data-nosnippet>82</span>        </span><span class="kw">let </span>cut = |k| {
+<span data-nosnippet>83</span>            <span class="kw">let </span>u = tree.jump(c, v, k).unwrap();
+<span data-nosnippet>84</span>            <span class="kw">let </span>up = tree.is_ancestor(u, c);
+<span data-nosnippet>85</span>            <span class="kw">let </span>child = <span class="kw">if </span>up {
+<span data-nosnippet>86</span>                tree.jump(c, v, k - <span class="number">1</span>).unwrap()
+<span data-nosnippet>87</span>            } <span class="kw">else </span>{
+<span data-nosnippet>88</span>                u
+<span data-nosnippet>89</span>            };
+<span data-nosnippet>90</span>            <span class="kw">let </span>r = tree.subtree_range(child);
+<span data-nosnippet>91</span>            <span class="kw">let </span>l = <span class="self">self</span>.weights.accumulate0(r.start);
+<span data-nosnippet>92</span>            <span class="kw">let </span>h = <span class="self">self</span>.weights.accumulate0(r.end);
+<span data-nosnippet>93</span>            <span class="kw">let </span>ahead = <span class="kw">if </span>up { <span class="self">self</span>.total - (h - l) } <span class="kw">else </span>{ h - l };
+<span data-nosnippet>94</span>            (u, ahead, up, l, h)
+<span data-nosnippet>95</span>        };
+<span data-nosnippet>96</span>        <span class="kw">let </span>(first, ahead, up, l, h) = cut(<span class="number">1</span>);
+<span data-nosnippet>97</span>        <span class="kw">if </span>ahead &lt;= half {
+<span data-nosnippet>98</span>            <span class="kw">return </span>c;
+<span data-nosnippet>99</span>        }
+<span data-nosnippet>100</span>        <span class="kw">if </span>ahead - half == T::from(<span class="number">1</span>) {
+<span data-nosnippet>101</span>            <span class="comment">// We can move exactly as far as all positive vertices in this
+<span data-nosnippet>102</span>            // component agree. Its cyclic DFS extremes determine their LCA
+<span data-nosnippet>103</span>            // when rooted at c. The parent side wraps around the DFS order.
+<span data-nosnippet>104</span>            </span><span class="kw">let </span>(start, end) = <span class="kw">if </span>up {
+<span data-nosnippet>105</span>                (
+<span data-nosnippet>106</span>                    <span class="kw">if </span>h == <span class="self">self</span>.total { T::zero() } <span class="kw">else </span>{ h },
+<span data-nosnippet>107</span>                    <span class="kw">if </span>l == T::zero() { <span class="self">self</span>.total } <span class="kw">else </span>{ l },
+<span data-nosnippet>108</span>                )
+<span data-nosnippet>109</span>            } <span class="kw">else </span>{
+<span data-nosnippet>110</span>                (l, h)
+<span data-nosnippet>111</span>            };
+<span data-nosnippet>112</span>            <span class="kw">let </span>x = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt;= start));
+<span data-nosnippet>113</span>            <span class="kw">let </span>y = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt; end));
+<span data-nosnippet>114</span>            <span class="self">self</span>.centroid = tree.lca(x, y);
+<span data-nosnippet>115</span>            <span class="kw">if </span>up {
+<span data-nosnippet>116</span>                <span class="self">self</span>.centroid ^= tree.lca(c, x) ^ tree.lca(c, y);
+<span data-nosnippet>117</span>            }
+<span data-nosnippet>118</span>        } <span class="kw">else </span>{
+<span data-nosnippet>119</span>            <span class="self">self</span>.centroid = first;
+<span data-nosnippet>120</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>lo, <span class="kw-2">mut </span>hi) = (<span class="number">1</span>, tree.distance(c, v) + <span class="number">1</span>);
+<span data-nosnippet>121</span>            <span class="kw">while </span>hi - lo &gt; <span class="number">1 </span>{
+<span data-nosnippet>122</span>                <span class="kw">let </span>mid = (lo + hi) / <span class="number">2</span>;
+<span data-nosnippet>123</span>                <span class="kw">let </span>(u, ahead, ..) = cut(mid);
+<span data-nosnippet>124</span>                <span class="kw">if </span>ahead &gt; half {
+<span data-nosnippet>125</span>                    <span class="self">self</span>.centroid = u;
+<span data-nosnippet>126</span>                    lo = mid;
+<span data-nosnippet>127</span>                } <span class="kw">else </span>{
+<span data-nosnippet>128</span>                    hi = mid;
+<span data-nosnippet>129</span>                }
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>        }
+<span data-nosnippet>132</span>        <span class="self">self</span>.centroid
+<span data-nosnippet>133</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.vertex" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#112-114">Source</a><h4 class="code-header">pub fn <a href="#method.vertex" class="fn">vertex</a>(&amp;self, index: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-2"><a href="#scraped-examples-2">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[14,14],&#34;../../../src/competitive/tree/heavy_light_path_update.rs.html#52&#34;,&#34;line 52&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_path_update.rs (<a href="../../../src/competitive/tree/heavy_light_path_update.rs.html#52">line 52</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>38</span>    <span class="kw">pub fn </span>build_update&lt;S&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, values: <span class="kw-2">&amp;</span>[S::Key]) -&gt; HeavyLightPathUpdate&lt;<span class="lifetime">'_</span>, S&gt;
 <span data-nosnippet>39</span>    <span class="kw">where
 <span data-nosnippet>40</span>        </span>S: HeavyLightPathUpdateBackend&lt;Key: Clone&gt;,
 <span data-nosnippet>41</span>    {
@@ -1073,7 +1139,73 @@ over a group use TreePathIndex.</p>
 <span data-nosnippet>65</span>            short,
 <span data-nosnippet>66</span>            long,
 <span data-nosnippet>67</span>        }
-<span data-nosnippet>68</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.rearrange" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#117-123">Source</a><h4 class="code-header">pub fn <a href="#method.rearrange" class="fn">rearrange</a>&lt;T&gt;(&amp;self, values: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.slice.html">[T]</a>) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;T&gt;<div class="where">where
+<span data-nosnippet>68</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[45,45],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#112&#34;,&#34;line 112&#34;],[[46,46],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#113&#34;,&#34;line 113&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/incremental_centroid.rs (<a href="../../../src/competitive/tree/incremental_centroid.rs.html#112">line 112</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>67</span>    <span class="kw">pub fn </span>add(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, weight: T) -&gt; usize
+<span data-nosnippet>68</span>    <span class="kw">where
+<span data-nosnippet>69</span>        </span>T: Copy + Ord + Sub&lt;Output = T&gt; + Div&lt;Output = T&gt; + From&lt;u8&gt;,
+<span data-nosnippet>70</span>    {
+<span data-nosnippet>71</span>        <span class="kw">let </span>tree = <span class="kw-2">&amp;</span><span class="self">self</span>.tree;
+<span data-nosnippet>72</span>        <span class="self">self</span>.weights.update(tree.index(v), weight);
+<span data-nosnippet>73</span>        <span class="kw">let </span>old_half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>74</span>        <span class="self">self</span>.total = <span class="self">self</span>.total + weight;
+<span data-nosnippet>75</span>        <span class="kw">let </span>half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>76</span>        <span class="kw">let </span>c = <span class="self">self</span>.centroid;
+<span data-nosnippet>77</span>        <span class="kw">if </span>old_half + weight &lt;= half || c == v {
+<span data-nosnippet>78</span>            <span class="kw">return </span>c;
+<span data-nosnippet>79</span>        }
+<span data-nosnippet>80</span>        <span class="comment">// Only the component toward v can become too heavy. The edges
+<span data-nosnippet>81</span>        // with more than half the weight ahead form a prefix of c..v.
+<span data-nosnippet>82</span>        </span><span class="kw">let </span>cut = |k| {
+<span data-nosnippet>83</span>            <span class="kw">let </span>u = tree.jump(c, v, k).unwrap();
+<span data-nosnippet>84</span>            <span class="kw">let </span>up = tree.is_ancestor(u, c);
+<span data-nosnippet>85</span>            <span class="kw">let </span>child = <span class="kw">if </span>up {
+<span data-nosnippet>86</span>                tree.jump(c, v, k - <span class="number">1</span>).unwrap()
+<span data-nosnippet>87</span>            } <span class="kw">else </span>{
+<span data-nosnippet>88</span>                u
+<span data-nosnippet>89</span>            };
+<span data-nosnippet>90</span>            <span class="kw">let </span>r = tree.subtree_range(child);
+<span data-nosnippet>91</span>            <span class="kw">let </span>l = <span class="self">self</span>.weights.accumulate0(r.start);
+<span data-nosnippet>92</span>            <span class="kw">let </span>h = <span class="self">self</span>.weights.accumulate0(r.end);
+<span data-nosnippet>93</span>            <span class="kw">let </span>ahead = <span class="kw">if </span>up { <span class="self">self</span>.total - (h - l) } <span class="kw">else </span>{ h - l };
+<span data-nosnippet>94</span>            (u, ahead, up, l, h)
+<span data-nosnippet>95</span>        };
+<span data-nosnippet>96</span>        <span class="kw">let </span>(first, ahead, up, l, h) = cut(<span class="number">1</span>);
+<span data-nosnippet>97</span>        <span class="kw">if </span>ahead &lt;= half {
+<span data-nosnippet>98</span>            <span class="kw">return </span>c;
+<span data-nosnippet>99</span>        }
+<span data-nosnippet>100</span>        <span class="kw">if </span>ahead - half == T::from(<span class="number">1</span>) {
+<span data-nosnippet>101</span>            <span class="comment">// We can move exactly as far as all positive vertices in this
+<span data-nosnippet>102</span>            // component agree. Its cyclic DFS extremes determine their LCA
+<span data-nosnippet>103</span>            // when rooted at c. The parent side wraps around the DFS order.
+<span data-nosnippet>104</span>            </span><span class="kw">let </span>(start, end) = <span class="kw">if </span>up {
+<span data-nosnippet>105</span>                (
+<span data-nosnippet>106</span>                    <span class="kw">if </span>h == <span class="self">self</span>.total { T::zero() } <span class="kw">else </span>{ h },
+<span data-nosnippet>107</span>                    <span class="kw">if </span>l == T::zero() { <span class="self">self</span>.total } <span class="kw">else </span>{ l },
+<span data-nosnippet>108</span>                )
+<span data-nosnippet>109</span>            } <span class="kw">else </span>{
+<span data-nosnippet>110</span>                (l, h)
+<span data-nosnippet>111</span>            };
+<span data-nosnippet>112</span>            <span class="kw">let </span>x = tree.<span class="highlight focus">vertex</span>(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt;= start));
+<span data-nosnippet>113</span>            <span class="kw">let </span>y = tree.<span class="highlight">vertex</span>(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt; end));
+<span data-nosnippet>114</span>            <span class="self">self</span>.centroid = tree.lca(x, y);
+<span data-nosnippet>115</span>            <span class="kw">if </span>up {
+<span data-nosnippet>116</span>                <span class="self">self</span>.centroid ^= tree.lca(c, x) ^ tree.lca(c, y);
+<span data-nosnippet>117</span>            }
+<span data-nosnippet>118</span>        } <span class="kw">else </span>{
+<span data-nosnippet>119</span>            <span class="self">self</span>.centroid = first;
+<span data-nosnippet>120</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>lo, <span class="kw-2">mut </span>hi) = (<span class="number">1</span>, tree.distance(c, v) + <span class="number">1</span>);
+<span data-nosnippet>121</span>            <span class="kw">while </span>hi - lo &gt; <span class="number">1 </span>{
+<span data-nosnippet>122</span>                <span class="kw">let </span>mid = (lo + hi) / <span class="number">2</span>;
+<span data-nosnippet>123</span>                <span class="kw">let </span>(u, ahead, ..) = cut(mid);
+<span data-nosnippet>124</span>                <span class="kw">if </span>ahead &gt; half {
+<span data-nosnippet>125</span>                    <span class="self">self</span>.centroid = u;
+<span data-nosnippet>126</span>                    lo = mid;
+<span data-nosnippet>127</span>                } <span class="kw">else </span>{
+<span data-nosnippet>128</span>                    hi = mid;
+<span data-nosnippet>129</span>                }
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>        }
+<span data-nosnippet>132</span>        <span class="self">self</span>.centroid
+<span data-nosnippet>133</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.rearrange" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#117-123">Source</a><h4 class="code-header">pub fn <a href="#method.rearrange" class="fn">rearrange</a>&lt;T&gt;(&amp;self, values: &amp;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.slice.html">[T]</a>) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;T&gt;<div class="where">where
     T: <a class="trait" href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html" title="trait core::clone::Clone">Clone</a>,</div></h4></section></summary><div class="docblock"><p>Reorders values indexed by vertex into DFS order.</p>
 </div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/library_checker/tree/vertex_add_subtree_sum.rs.html#52&#34;,&#34;line 52&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_add_subtree_sum.rs (<a href="../../../src/library_checker/tree/vertex_add_subtree_sum.rs.html#52">line 52</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>48</span><span class="kw">pub fn </span>vertex_add_subtree_sum_hld(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>49</span>    <span class="macro">prepare_io!</span>(reader, writer);
@@ -1184,7 +1316,73 @@ over a group use TreePathIndex.</p>
 <span data-nosnippet>59</span>            }
 <span data-nosnippet>60</span>        }
 <span data-nosnippet>61</span>    }
-<span data-nosnippet>62</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.outside_subtree_ranges" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#144-147">Source</a><h4 class="code-header">pub fn <a href="#method.outside_subtree_ranges" class="fn">outside_subtree_ranges</a>(&amp;self, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; [<a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]</h4></section></summary><div class="docblock"><p>Possibly empty DFS-index ranges before and after the subtree of <code>v</code>.</p>
+<span data-nosnippet>62</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[23,23],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#90&#34;,&#34;line 90&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/incremental_centroid.rs (<a href="../../../src/competitive/tree/incremental_centroid.rs.html#90">line 90</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>67</span>    <span class="kw">pub fn </span>add(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, weight: T) -&gt; usize
+<span data-nosnippet>68</span>    <span class="kw">where
+<span data-nosnippet>69</span>        </span>T: Copy + Ord + Sub&lt;Output = T&gt; + Div&lt;Output = T&gt; + From&lt;u8&gt;,
+<span data-nosnippet>70</span>    {
+<span data-nosnippet>71</span>        <span class="kw">let </span>tree = <span class="kw-2">&amp;</span><span class="self">self</span>.tree;
+<span data-nosnippet>72</span>        <span class="self">self</span>.weights.update(tree.index(v), weight);
+<span data-nosnippet>73</span>        <span class="kw">let </span>old_half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>74</span>        <span class="self">self</span>.total = <span class="self">self</span>.total + weight;
+<span data-nosnippet>75</span>        <span class="kw">let </span>half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>76</span>        <span class="kw">let </span>c = <span class="self">self</span>.centroid;
+<span data-nosnippet>77</span>        <span class="kw">if </span>old_half + weight &lt;= half || c == v {
+<span data-nosnippet>78</span>            <span class="kw">return </span>c;
+<span data-nosnippet>79</span>        }
+<span data-nosnippet>80</span>        <span class="comment">// Only the component toward v can become too heavy. The edges
+<span data-nosnippet>81</span>        // with more than half the weight ahead form a prefix of c..v.
+<span data-nosnippet>82</span>        </span><span class="kw">let </span>cut = |k| {
+<span data-nosnippet>83</span>            <span class="kw">let </span>u = tree.jump(c, v, k).unwrap();
+<span data-nosnippet>84</span>            <span class="kw">let </span>up = tree.is_ancestor(u, c);
+<span data-nosnippet>85</span>            <span class="kw">let </span>child = <span class="kw">if </span>up {
+<span data-nosnippet>86</span>                tree.jump(c, v, k - <span class="number">1</span>).unwrap()
+<span data-nosnippet>87</span>            } <span class="kw">else </span>{
+<span data-nosnippet>88</span>                u
+<span data-nosnippet>89</span>            };
+<span data-nosnippet>90</span>            <span class="kw">let </span>r = tree.<span class="highlight focus">subtree_range</span>(child);
+<span data-nosnippet>91</span>            <span class="kw">let </span>l = <span class="self">self</span>.weights.accumulate0(r.start);
+<span data-nosnippet>92</span>            <span class="kw">let </span>h = <span class="self">self</span>.weights.accumulate0(r.end);
+<span data-nosnippet>93</span>            <span class="kw">let </span>ahead = <span class="kw">if </span>up { <span class="self">self</span>.total - (h - l) } <span class="kw">else </span>{ h - l };
+<span data-nosnippet>94</span>            (u, ahead, up, l, h)
+<span data-nosnippet>95</span>        };
+<span data-nosnippet>96</span>        <span class="kw">let </span>(first, ahead, up, l, h) = cut(<span class="number">1</span>);
+<span data-nosnippet>97</span>        <span class="kw">if </span>ahead &lt;= half {
+<span data-nosnippet>98</span>            <span class="kw">return </span>c;
+<span data-nosnippet>99</span>        }
+<span data-nosnippet>100</span>        <span class="kw">if </span>ahead - half == T::from(<span class="number">1</span>) {
+<span data-nosnippet>101</span>            <span class="comment">// We can move exactly as far as all positive vertices in this
+<span data-nosnippet>102</span>            // component agree. Its cyclic DFS extremes determine their LCA
+<span data-nosnippet>103</span>            // when rooted at c. The parent side wraps around the DFS order.
+<span data-nosnippet>104</span>            </span><span class="kw">let </span>(start, end) = <span class="kw">if </span>up {
+<span data-nosnippet>105</span>                (
+<span data-nosnippet>106</span>                    <span class="kw">if </span>h == <span class="self">self</span>.total { T::zero() } <span class="kw">else </span>{ h },
+<span data-nosnippet>107</span>                    <span class="kw">if </span>l == T::zero() { <span class="self">self</span>.total } <span class="kw">else </span>{ l },
+<span data-nosnippet>108</span>                )
+<span data-nosnippet>109</span>            } <span class="kw">else </span>{
+<span data-nosnippet>110</span>                (l, h)
+<span data-nosnippet>111</span>            };
+<span data-nosnippet>112</span>            <span class="kw">let </span>x = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt;= start));
+<span data-nosnippet>113</span>            <span class="kw">let </span>y = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt; end));
+<span data-nosnippet>114</span>            <span class="self">self</span>.centroid = tree.lca(x, y);
+<span data-nosnippet>115</span>            <span class="kw">if </span>up {
+<span data-nosnippet>116</span>                <span class="self">self</span>.centroid ^= tree.lca(c, x) ^ tree.lca(c, y);
+<span data-nosnippet>117</span>            }
+<span data-nosnippet>118</span>        } <span class="kw">else </span>{
+<span data-nosnippet>119</span>            <span class="self">self</span>.centroid = first;
+<span data-nosnippet>120</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>lo, <span class="kw-2">mut </span>hi) = (<span class="number">1</span>, tree.distance(c, v) + <span class="number">1</span>);
+<span data-nosnippet>121</span>            <span class="kw">while </span>hi - lo &gt; <span class="number">1 </span>{
+<span data-nosnippet>122</span>                <span class="kw">let </span>mid = (lo + hi) / <span class="number">2</span>;
+<span data-nosnippet>123</span>                <span class="kw">let </span>(u, ahead, ..) = cut(mid);
+<span data-nosnippet>124</span>                <span class="kw">if </span>ahead &gt; half {
+<span data-nosnippet>125</span>                    <span class="self">self</span>.centroid = u;
+<span data-nosnippet>126</span>                    lo = mid;
+<span data-nosnippet>127</span>                } <span class="kw">else </span>{
+<span data-nosnippet>128</span>                    hi = mid;
+<span data-nosnippet>129</span>                }
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>        }
+<span data-nosnippet>132</span>        <span class="self">self</span>.centroid
+<span data-nosnippet>133</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.outside_subtree_ranges" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#144-147">Source</a><h4 class="code-header">pub fn <a href="#method.outside_subtree_ranges" class="fn">outside_subtree_ranges</a>(&amp;self, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; [<a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">2</a>]</h4></section></summary><div class="docblock"><p>Possibly empty DFS-index ranges before and after the subtree of <code>v</code>.</p>
 </div></details><details class="toggle method-toggle" open><summary><section id="method.is_ancestor" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#150-152">Source</a><h4 class="code-header">pub fn <a href="#method.is_ancestor" class="fn">is_ancestor</a>(&amp;self, ancestor: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-6"><a href="#scraped-examples-6">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[3,3],&#34;../../../src/competitive/tree/rerooting_subtree.rs.html#9&#34;,&#34;line 9&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/rerooting_subtree.rs (<a href="../../../src/competitive/tree/rerooting_subtree.rs.html#9">line 9</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>6</span>    <span class="kw">pub fn </span>subtree(<span class="kw-2">&amp;</span><span class="self">self</span>, hld: <span class="kw-2">&amp;</span>HeavyLightDecomposition, v: usize, root: usize) -&gt; <span class="kw-2">&amp;</span>T {
 <span data-nosnippet>7</span>        <span class="kw">if </span>v == root {
 <span data-nosnippet>8</span>            <span class="self">self</span>.all(v)
@@ -1193,7 +1391,73 @@ over a group use TreePathIndex.</p>
 <span data-nosnippet>11</span>        </span>} <span class="kw">else </span>{
 <span data-nosnippet>12</span>            <span class="self">self</span>.sides(v).<span class="number">0
 <span data-nosnippet>13</span>        </span>}
-<span data-nosnippet>14</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.kth_ancestor" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#155-169">Source</a><h4 class="code-header">pub fn <a href="#method.kth_ancestor" class="fn">kth_ancestor</a>(&amp;self, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-7"><a href="#scraped-examples-7">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[24,24],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#216&#34;,&#34;line 216&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_decomposition.rs (<a href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#216">line 216</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>192</span>    <span class="kw">pub fn </span>jump(<span class="kw-2">&amp;</span><span class="self">self</span>, u: usize, v: usize, <span class="kw-2">mut </span>k: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
+<span data-nosnippet>14</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[17,17],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#84&#34;,&#34;line 84&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/incremental_centroid.rs (<a href="../../../src/competitive/tree/incremental_centroid.rs.html#84">line 84</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>67</span>    <span class="kw">pub fn </span>add(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, weight: T) -&gt; usize
+<span data-nosnippet>68</span>    <span class="kw">where
+<span data-nosnippet>69</span>        </span>T: Copy + Ord + Sub&lt;Output = T&gt; + Div&lt;Output = T&gt; + From&lt;u8&gt;,
+<span data-nosnippet>70</span>    {
+<span data-nosnippet>71</span>        <span class="kw">let </span>tree = <span class="kw-2">&amp;</span><span class="self">self</span>.tree;
+<span data-nosnippet>72</span>        <span class="self">self</span>.weights.update(tree.index(v), weight);
+<span data-nosnippet>73</span>        <span class="kw">let </span>old_half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>74</span>        <span class="self">self</span>.total = <span class="self">self</span>.total + weight;
+<span data-nosnippet>75</span>        <span class="kw">let </span>half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>76</span>        <span class="kw">let </span>c = <span class="self">self</span>.centroid;
+<span data-nosnippet>77</span>        <span class="kw">if </span>old_half + weight &lt;= half || c == v {
+<span data-nosnippet>78</span>            <span class="kw">return </span>c;
+<span data-nosnippet>79</span>        }
+<span data-nosnippet>80</span>        <span class="comment">// Only the component toward v can become too heavy. The edges
+<span data-nosnippet>81</span>        // with more than half the weight ahead form a prefix of c..v.
+<span data-nosnippet>82</span>        </span><span class="kw">let </span>cut = |k| {
+<span data-nosnippet>83</span>            <span class="kw">let </span>u = tree.jump(c, v, k).unwrap();
+<span data-nosnippet>84</span>            <span class="kw">let </span>up = tree.<span class="highlight focus">is_ancestor</span>(u, c);
+<span data-nosnippet>85</span>            <span class="kw">let </span>child = <span class="kw">if </span>up {
+<span data-nosnippet>86</span>                tree.jump(c, v, k - <span class="number">1</span>).unwrap()
+<span data-nosnippet>87</span>            } <span class="kw">else </span>{
+<span data-nosnippet>88</span>                u
+<span data-nosnippet>89</span>            };
+<span data-nosnippet>90</span>            <span class="kw">let </span>r = tree.subtree_range(child);
+<span data-nosnippet>91</span>            <span class="kw">let </span>l = <span class="self">self</span>.weights.accumulate0(r.start);
+<span data-nosnippet>92</span>            <span class="kw">let </span>h = <span class="self">self</span>.weights.accumulate0(r.end);
+<span data-nosnippet>93</span>            <span class="kw">let </span>ahead = <span class="kw">if </span>up { <span class="self">self</span>.total - (h - l) } <span class="kw">else </span>{ h - l };
+<span data-nosnippet>94</span>            (u, ahead, up, l, h)
+<span data-nosnippet>95</span>        };
+<span data-nosnippet>96</span>        <span class="kw">let </span>(first, ahead, up, l, h) = cut(<span class="number">1</span>);
+<span data-nosnippet>97</span>        <span class="kw">if </span>ahead &lt;= half {
+<span data-nosnippet>98</span>            <span class="kw">return </span>c;
+<span data-nosnippet>99</span>        }
+<span data-nosnippet>100</span>        <span class="kw">if </span>ahead - half == T::from(<span class="number">1</span>) {
+<span data-nosnippet>101</span>            <span class="comment">// We can move exactly as far as all positive vertices in this
+<span data-nosnippet>102</span>            // component agree. Its cyclic DFS extremes determine their LCA
+<span data-nosnippet>103</span>            // when rooted at c. The parent side wraps around the DFS order.
+<span data-nosnippet>104</span>            </span><span class="kw">let </span>(start, end) = <span class="kw">if </span>up {
+<span data-nosnippet>105</span>                (
+<span data-nosnippet>106</span>                    <span class="kw">if </span>h == <span class="self">self</span>.total { T::zero() } <span class="kw">else </span>{ h },
+<span data-nosnippet>107</span>                    <span class="kw">if </span>l == T::zero() { <span class="self">self</span>.total } <span class="kw">else </span>{ l },
+<span data-nosnippet>108</span>                )
+<span data-nosnippet>109</span>            } <span class="kw">else </span>{
+<span data-nosnippet>110</span>                (l, h)
+<span data-nosnippet>111</span>            };
+<span data-nosnippet>112</span>            <span class="kw">let </span>x = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt;= start));
+<span data-nosnippet>113</span>            <span class="kw">let </span>y = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt; end));
+<span data-nosnippet>114</span>            <span class="self">self</span>.centroid = tree.lca(x, y);
+<span data-nosnippet>115</span>            <span class="kw">if </span>up {
+<span data-nosnippet>116</span>                <span class="self">self</span>.centroid ^= tree.lca(c, x) ^ tree.lca(c, y);
+<span data-nosnippet>117</span>            }
+<span data-nosnippet>118</span>        } <span class="kw">else </span>{
+<span data-nosnippet>119</span>            <span class="self">self</span>.centroid = first;
+<span data-nosnippet>120</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>lo, <span class="kw-2">mut </span>hi) = (<span class="number">1</span>, tree.distance(c, v) + <span class="number">1</span>);
+<span data-nosnippet>121</span>            <span class="kw">while </span>hi - lo &gt; <span class="number">1 </span>{
+<span data-nosnippet>122</span>                <span class="kw">let </span>mid = (lo + hi) / <span class="number">2</span>;
+<span data-nosnippet>123</span>                <span class="kw">let </span>(u, ahead, ..) = cut(mid);
+<span data-nosnippet>124</span>                <span class="kw">if </span>ahead &gt; half {
+<span data-nosnippet>125</span>                    <span class="self">self</span>.centroid = u;
+<span data-nosnippet>126</span>                    lo = mid;
+<span data-nosnippet>127</span>                } <span class="kw">else </span>{
+<span data-nosnippet>128</span>                    hi = mid;
+<span data-nosnippet>129</span>                }
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>        }
+<span data-nosnippet>132</span>        <span class="self">self</span>.centroid
+<span data-nosnippet>133</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.kth_ancestor" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#155-169">Source</a><h4 class="code-header">pub fn <a href="#method.kth_ancestor" class="fn">kth_ancestor</a>(&amp;self, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-7"><a href="#scraped-examples-7">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[24,24],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#216&#34;,&#34;line 216&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_decomposition.rs (<a href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#216">line 216</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>192</span>    <span class="kw">pub fn </span>jump(<span class="kw-2">&amp;</span><span class="self">self</span>, u: usize, v: usize, <span class="kw-2">mut </span>k: usize) -&gt; <span class="prelude-ty">Option</span>&lt;usize&gt; {
 <span data-nosnippet>193</span>        <span class="kw">let </span>(<span class="kw-2">mut </span>a, <span class="kw-2">mut </span>b) = (<span class="self">self</span>.index(u), <span class="self">self</span>.index(v));
 <span data-nosnippet>194</span>        <span class="kw">let </span><span class="kw-2">mut </span>down = <span class="number">0</span>;
 <span data-nosnippet>195</span>        <span class="kw">while </span><span class="self">self</span>.chain[a].head != <span class="self">self</span>.chain[b].head {
@@ -1225,7 +1489,171 @@ over a group use TreePathIndex.</p>
 <span data-nosnippet>18</span>    <span class="kw">let </span>hld = tree.hld();
 <span data-nosnippet>19</span>    <span class="macro">sc!</span>(queries: [(BoundedInt&lt;usize, <span class="number">499_999</span>&gt;, BoundedInt&lt;usize, <span class="number">499_999</span>&gt;); iter q]);
 <span data-nosnippet>20</span>    <span class="macro">pp!</span>(@lf @it queries.map(|(u, v)| hld.<span class="highlight focus">lca</span>(u, v)));
-<span data-nosnippet>21</span>}</code></pre></div></div></div></details><section id="method.distance" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#185-189">Source</a><h4 class="code-header">pub fn <a href="#method.distance" class="fn">distance</a>(&amp;self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.jump" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#192-217">Source</a><h4 class="code-header">pub fn <a href="#method.jump" class="fn">jump</a>(&amp;self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-9"><a href="#scraped-examples-9">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[4,4],&#34;../../../src/competitive/tree/rerooting_subtree.rs.html#10&#34;,&#34;line 10&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/rerooting_subtree.rs (<a href="../../../src/competitive/tree/rerooting_subtree.rs.html#10">line 10</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>6</span>    <span class="kw">pub fn </span>subtree(<span class="kw-2">&amp;</span><span class="self">self</span>, hld: <span class="kw-2">&amp;</span>HeavyLightDecomposition, v: usize, root: usize) -&gt; <span class="kw-2">&amp;</span>T {
+<span data-nosnippet>21</span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[15,15],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#50&#34;,&#34;line 50&#34;],[[79,79],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#114&#34;,&#34;line 114&#34;],[[81,81],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#116&#34;,&#34;line 116&#34;],[[81,81],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#116&#34;,&#34;line 116&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/incremental_centroid.rs (<a href="../../../src/competitive/tree/incremental_centroid.rs.html#50">line 50</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>35</span>    <span class="kw">pub fn </span>prefix_min_distance_sums&lt;T&gt;(
+<span data-nosnippet>36</span>        <span class="kw-2">&amp;</span><span class="self">self</span>,
+<span data-nosnippet>37</span>        weight: <span class="kw">impl </span>Fn(usize) -&gt; T,
+<span data-nosnippet>38</span>        vertices: <span class="kw">impl </span>IntoIterator&lt;Item = usize&gt;,
+<span data-nosnippet>39</span>    ) -&gt; <span class="kw">impl </span>Iterator&lt;Item = T&gt;
+<span data-nosnippet>40</span>    <span class="kw">where
+<span data-nosnippet>41</span>        </span>T: Copy + Zero + Add&lt;Output = T&gt; + Sub&lt;Output = T&gt;,
+<span data-nosnippet>42</span>    {
+<span data-nosnippet>43</span>        <span class="kw">let </span>depth = <span class="self">self</span>.weighted_depths::&lt;AdditiveOperation&lt;T&gt;&gt;(weight);
+<span data-nosnippet>44</span>        <span class="kw">let </span><span class="kw-2">mut </span>center = <span class="self">self</span>.incremental_centroid();
+<span data-nosnippet>45</span>        <span class="kw">let </span><span class="kw-2">mut </span>sum = T::zero();
+<span data-nosnippet>46</span>        vertices.into_iter().map(<span class="kw">move </span>|v| {
+<span data-nosnippet>47</span>            <span class="comment">// A unit increment moves the centroid only across edges with
+<span data-nosnippet>48</span>            // equal weight on both sides before the increment.
+<span data-nosnippet>49</span>            </span><span class="kw">let </span>c = center.add(v, <span class="number">1usize</span>);
+<span data-nosnippet>50</span>            <span class="kw">let </span>d = depth[center.tree.<span class="highlight focus">lca</span>(c, v)];
+<span data-nosnippet>51</span>            sum = sum + (depth[v] - d) + (depth[c] - d);
+<span data-nosnippet>52</span>            sum
+<span data-nosnippet>53</span>        })
+<span data-nosnippet>54</span>    }
+<span data-nosnippet>55</span>}
+<span data-nosnippet>56</span>
+<span data-nosnippet>57</span><span class="kw">impl</span>&lt;T&gt; IncrementalCentroid&lt;T&gt;
+<span data-nosnippet>58</span><span class="kw">where
+<span data-nosnippet>59</span>    </span>T: Clone + Zero + Add&lt;Output = T&gt;,
+<span data-nosnippet>60</span>{
+<span data-nosnippet>61</span>    <span class="kw">pub fn </span>centroid(<span class="kw-2">&amp;</span><span class="self">self</span>) -&gt; usize {
+<span data-nosnippet>62</span>        <span class="self">self</span>.centroid
+<span data-nosnippet>63</span>    }
+<span data-nosnippet>64</span>
+<span data-nosnippet>65</span>    <span class="doccomment">/// Adds `weight` at `v` and returns a centroid. Takes O(log n) for a
+<span data-nosnippet>66</span>    /// unit increment and O(log² n) for an arbitrary nonnegative increment.
+<span data-nosnippet>67</span>    </span><span class="kw">pub fn </span>add(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, weight: T) -&gt; usize
+<span data-nosnippet>68</span>    <span class="kw">where
+<span data-nosnippet>69</span>        </span>T: Copy + Ord + Sub&lt;Output = T&gt; + Div&lt;Output = T&gt; + From&lt;u8&gt;,
+<span data-nosnippet>70</span>    {
+<span data-nosnippet>71</span>        <span class="kw">let </span>tree = <span class="kw-2">&amp;</span><span class="self">self</span>.tree;
+<span data-nosnippet>72</span>        <span class="self">self</span>.weights.update(tree.index(v), weight);
+<span data-nosnippet>73</span>        <span class="kw">let </span>old_half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>74</span>        <span class="self">self</span>.total = <span class="self">self</span>.total + weight;
+<span data-nosnippet>75</span>        <span class="kw">let </span>half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>76</span>        <span class="kw">let </span>c = <span class="self">self</span>.centroid;
+<span data-nosnippet>77</span>        <span class="kw">if </span>old_half + weight &lt;= half || c == v {
+<span data-nosnippet>78</span>            <span class="kw">return </span>c;
+<span data-nosnippet>79</span>        }
+<span data-nosnippet>80</span>        <span class="comment">// Only the component toward v can become too heavy. The edges
+<span data-nosnippet>81</span>        // with more than half the weight ahead form a prefix of c..v.
+<span data-nosnippet>82</span>        </span><span class="kw">let </span>cut = |k| {
+<span data-nosnippet>83</span>            <span class="kw">let </span>u = tree.jump(c, v, k).unwrap();
+<span data-nosnippet>84</span>            <span class="kw">let </span>up = tree.is_ancestor(u, c);
+<span data-nosnippet>85</span>            <span class="kw">let </span>child = <span class="kw">if </span>up {
+<span data-nosnippet>86</span>                tree.jump(c, v, k - <span class="number">1</span>).unwrap()
+<span data-nosnippet>87</span>            } <span class="kw">else </span>{
+<span data-nosnippet>88</span>                u
+<span data-nosnippet>89</span>            };
+<span data-nosnippet>90</span>            <span class="kw">let </span>r = tree.subtree_range(child);
+<span data-nosnippet>91</span>            <span class="kw">let </span>l = <span class="self">self</span>.weights.accumulate0(r.start);
+<span data-nosnippet>92</span>            <span class="kw">let </span>h = <span class="self">self</span>.weights.accumulate0(r.end);
+<span data-nosnippet>93</span>            <span class="kw">let </span>ahead = <span class="kw">if </span>up { <span class="self">self</span>.total - (h - l) } <span class="kw">else </span>{ h - l };
+<span data-nosnippet>94</span>            (u, ahead, up, l, h)
+<span data-nosnippet>95</span>        };
+<span data-nosnippet>96</span>        <span class="kw">let </span>(first, ahead, up, l, h) = cut(<span class="number">1</span>);
+<span data-nosnippet>97</span>        <span class="kw">if </span>ahead &lt;= half {
+<span data-nosnippet>98</span>            <span class="kw">return </span>c;
+<span data-nosnippet>99</span>        }
+<span data-nosnippet>100</span>        <span class="kw">if </span>ahead - half == T::from(<span class="number">1</span>) {
+<span data-nosnippet>101</span>            <span class="comment">// We can move exactly as far as all positive vertices in this
+<span data-nosnippet>102</span>            // component agree. Its cyclic DFS extremes determine their LCA
+<span data-nosnippet>103</span>            // when rooted at c. The parent side wraps around the DFS order.
+<span data-nosnippet>104</span>            </span><span class="kw">let </span>(start, end) = <span class="kw">if </span>up {
+<span data-nosnippet>105</span>                (
+<span data-nosnippet>106</span>                    <span class="kw">if </span>h == <span class="self">self</span>.total { T::zero() } <span class="kw">else </span>{ h },
+<span data-nosnippet>107</span>                    <span class="kw">if </span>l == T::zero() { <span class="self">self</span>.total } <span class="kw">else </span>{ l },
+<span data-nosnippet>108</span>                )
+<span data-nosnippet>109</span>            } <span class="kw">else </span>{
+<span data-nosnippet>110</span>                (l, h)
+<span data-nosnippet>111</span>            };
+<span data-nosnippet>112</span>            <span class="kw">let </span>x = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt;= start));
+<span data-nosnippet>113</span>            <span class="kw">let </span>y = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt; end));
+<span data-nosnippet>114</span>            <span class="self">self</span>.centroid = tree.<span class="highlight">lca</span>(x, y);
+<span data-nosnippet>115</span>            <span class="kw">if </span>up {
+<span data-nosnippet>116</span>                <span class="self">self</span>.centroid ^= tree.<span class="highlight">lca</span>(c, x) ^ tree.<span class="highlight">lca</span>(c, y);
+<span data-nosnippet>117</span>            }
+<span data-nosnippet>118</span>        } <span class="kw">else </span>{
+<span data-nosnippet>119</span>            <span class="self">self</span>.centroid = first;
+<span data-nosnippet>120</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>lo, <span class="kw-2">mut </span>hi) = (<span class="number">1</span>, tree.distance(c, v) + <span class="number">1</span>);
+<span data-nosnippet>121</span>            <span class="kw">while </span>hi - lo &gt; <span class="number">1 </span>{
+<span data-nosnippet>122</span>                <span class="kw">let </span>mid = (lo + hi) / <span class="number">2</span>;
+<span data-nosnippet>123</span>                <span class="kw">let </span>(u, ahead, ..) = cut(mid);
+<span data-nosnippet>124</span>                <span class="kw">if </span>ahead &gt; half {
+<span data-nosnippet>125</span>                    <span class="self">self</span>.centroid = u;
+<span data-nosnippet>126</span>                    lo = mid;
+<span data-nosnippet>127</span>                } <span class="kw">else </span>{
+<span data-nosnippet>128</span>                    hi = mid;
+<span data-nosnippet>129</span>                }
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>        }
+<span data-nosnippet>132</span>        <span class="self">self</span>.centroid
+<span data-nosnippet>133</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.distance" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#185-189">Source</a><h4 class="code-header">pub fn <a href="#method.distance" class="fn">distance</a>(&amp;self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-9"><a href="#scraped-examples-9">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[53,53],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#120&#34;,&#34;line 120&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/incremental_centroid.rs (<a href="../../../src/competitive/tree/incremental_centroid.rs.html#120">line 120</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>67</span>    <span class="kw">pub fn </span>add(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, weight: T) -&gt; usize
+<span data-nosnippet>68</span>    <span class="kw">where
+<span data-nosnippet>69</span>        </span>T: Copy + Ord + Sub&lt;Output = T&gt; + Div&lt;Output = T&gt; + From&lt;u8&gt;,
+<span data-nosnippet>70</span>    {
+<span data-nosnippet>71</span>        <span class="kw">let </span>tree = <span class="kw-2">&amp;</span><span class="self">self</span>.tree;
+<span data-nosnippet>72</span>        <span class="self">self</span>.weights.update(tree.index(v), weight);
+<span data-nosnippet>73</span>        <span class="kw">let </span>old_half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>74</span>        <span class="self">self</span>.total = <span class="self">self</span>.total + weight;
+<span data-nosnippet>75</span>        <span class="kw">let </span>half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>76</span>        <span class="kw">let </span>c = <span class="self">self</span>.centroid;
+<span data-nosnippet>77</span>        <span class="kw">if </span>old_half + weight &lt;= half || c == v {
+<span data-nosnippet>78</span>            <span class="kw">return </span>c;
+<span data-nosnippet>79</span>        }
+<span data-nosnippet>80</span>        <span class="comment">// Only the component toward v can become too heavy. The edges
+<span data-nosnippet>81</span>        // with more than half the weight ahead form a prefix of c..v.
+<span data-nosnippet>82</span>        </span><span class="kw">let </span>cut = |k| {
+<span data-nosnippet>83</span>            <span class="kw">let </span>u = tree.jump(c, v, k).unwrap();
+<span data-nosnippet>84</span>            <span class="kw">let </span>up = tree.is_ancestor(u, c);
+<span data-nosnippet>85</span>            <span class="kw">let </span>child = <span class="kw">if </span>up {
+<span data-nosnippet>86</span>                tree.jump(c, v, k - <span class="number">1</span>).unwrap()
+<span data-nosnippet>87</span>            } <span class="kw">else </span>{
+<span data-nosnippet>88</span>                u
+<span data-nosnippet>89</span>            };
+<span data-nosnippet>90</span>            <span class="kw">let </span>r = tree.subtree_range(child);
+<span data-nosnippet>91</span>            <span class="kw">let </span>l = <span class="self">self</span>.weights.accumulate0(r.start);
+<span data-nosnippet>92</span>            <span class="kw">let </span>h = <span class="self">self</span>.weights.accumulate0(r.end);
+<span data-nosnippet>93</span>            <span class="kw">let </span>ahead = <span class="kw">if </span>up { <span class="self">self</span>.total - (h - l) } <span class="kw">else </span>{ h - l };
+<span data-nosnippet>94</span>            (u, ahead, up, l, h)
+<span data-nosnippet>95</span>        };
+<span data-nosnippet>96</span>        <span class="kw">let </span>(first, ahead, up, l, h) = cut(<span class="number">1</span>);
+<span data-nosnippet>97</span>        <span class="kw">if </span>ahead &lt;= half {
+<span data-nosnippet>98</span>            <span class="kw">return </span>c;
+<span data-nosnippet>99</span>        }
+<span data-nosnippet>100</span>        <span class="kw">if </span>ahead - half == T::from(<span class="number">1</span>) {
+<span data-nosnippet>101</span>            <span class="comment">// We can move exactly as far as all positive vertices in this
+<span data-nosnippet>102</span>            // component agree. Its cyclic DFS extremes determine their LCA
+<span data-nosnippet>103</span>            // when rooted at c. The parent side wraps around the DFS order.
+<span data-nosnippet>104</span>            </span><span class="kw">let </span>(start, end) = <span class="kw">if </span>up {
+<span data-nosnippet>105</span>                (
+<span data-nosnippet>106</span>                    <span class="kw">if </span>h == <span class="self">self</span>.total { T::zero() } <span class="kw">else </span>{ h },
+<span data-nosnippet>107</span>                    <span class="kw">if </span>l == T::zero() { <span class="self">self</span>.total } <span class="kw">else </span>{ l },
+<span data-nosnippet>108</span>                )
+<span data-nosnippet>109</span>            } <span class="kw">else </span>{
+<span data-nosnippet>110</span>                (l, h)
+<span data-nosnippet>111</span>            };
+<span data-nosnippet>112</span>            <span class="kw">let </span>x = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt;= start));
+<span data-nosnippet>113</span>            <span class="kw">let </span>y = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt; end));
+<span data-nosnippet>114</span>            <span class="self">self</span>.centroid = tree.lca(x, y);
+<span data-nosnippet>115</span>            <span class="kw">if </span>up {
+<span data-nosnippet>116</span>                <span class="self">self</span>.centroid ^= tree.lca(c, x) ^ tree.lca(c, y);
+<span data-nosnippet>117</span>            }
+<span data-nosnippet>118</span>        } <span class="kw">else </span>{
+<span data-nosnippet>119</span>            <span class="self">self</span>.centroid = first;
+<span data-nosnippet>120</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>lo, <span class="kw-2">mut </span>hi) = (<span class="number">1</span>, tree.<span class="highlight focus">distance</span>(c, v) + <span class="number">1</span>);
+<span data-nosnippet>121</span>            <span class="kw">while </span>hi - lo &gt; <span class="number">1 </span>{
+<span data-nosnippet>122</span>                <span class="kw">let </span>mid = (lo + hi) / <span class="number">2</span>;
+<span data-nosnippet>123</span>                <span class="kw">let </span>(u, ahead, ..) = cut(mid);
+<span data-nosnippet>124</span>                <span class="kw">if </span>ahead &gt; half {
+<span data-nosnippet>125</span>                    <span class="self">self</span>.centroid = u;
+<span data-nosnippet>126</span>                    lo = mid;
+<span data-nosnippet>127</span>                } <span class="kw">else </span>{
+<span data-nosnippet>128</span>                    hi = mid;
+<span data-nosnippet>129</span>                }
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>        }
+<span data-nosnippet>132</span>        <span class="self">self</span>.centroid
+<span data-nosnippet>133</span>    }</code></pre></div></div></div></details><details class="toggle method-toggle" open><summary><section id="method.jump" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#192-217">Source</a><h4 class="code-header">pub fn <a href="#method.jump" class="fn">jump</a>(&amp;self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, k: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="enum" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html" title="enum core::option::Option">Option</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-10"><a href="#scraped-examples-10">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[4,4],&#34;../../../src/competitive/tree/rerooting_subtree.rs.html#10&#34;,&#34;line 10&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/rerooting_subtree.rs (<a href="../../../src/competitive/tree/rerooting_subtree.rs.html#10">line 10</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>6</span>    <span class="kw">pub fn </span>subtree(<span class="kw-2">&amp;</span><span class="self">self</span>, hld: <span class="kw-2">&amp;</span>HeavyLightDecomposition, v: usize, root: usize) -&gt; <span class="kw-2">&amp;</span>T {
 <span data-nosnippet>7</span>        <span class="kw">if </span>v == root {
 <span data-nosnippet>8</span>            <span class="self">self</span>.all(v)
 <span data-nosnippet>9</span>        } <span class="kw">else if </span>hld.is_ancestor(v, root) {
@@ -1245,9 +1673,75 @@ over a group use TreePathIndex.</p>
 <span data-nosnippet>27</span>    {
 <span data-nosnippet>28</span>        <span class="macro">pp!</span>(hld.<span class="highlight">jump</span>(s <span class="kw">as </span>usize, t <span class="kw">as </span>usize, i <span class="kw">as </span>usize).unwrap_or(!<span class="number">0</span>) <span class="kw">as </span>isize);
 <span data-nosnippet>29</span>    }
-<span data-nosnippet>30</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.path_vertices" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#222-224">Source</a><h4 class="code-header">pub fn <a href="#method.path_vertices" class="fn">path_vertices</a>&lt;F: <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)&gt;(&amp;self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, f: F)</h4></section></summary><div class="docblock"><p>Calls <code>f</code> once for each nonempty DFS-index range on the vertex path.
+<span data-nosnippet>30</span>}</code></pre></div></div><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#83&#34;,&#34;line 83&#34;],[[19,19],&#34;../../../src/competitive/tree/incremental_centroid.rs.html#86&#34;,&#34;line 86&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/incremental_centroid.rs (<a href="../../../src/competitive/tree/incremental_centroid.rs.html#83">line 83</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>67</span>    <span class="kw">pub fn </span>add(<span class="kw-2">&amp;mut </span><span class="self">self</span>, v: usize, weight: T) -&gt; usize
+<span data-nosnippet>68</span>    <span class="kw">where
+<span data-nosnippet>69</span>        </span>T: Copy + Ord + Sub&lt;Output = T&gt; + Div&lt;Output = T&gt; + From&lt;u8&gt;,
+<span data-nosnippet>70</span>    {
+<span data-nosnippet>71</span>        <span class="kw">let </span>tree = <span class="kw-2">&amp;</span><span class="self">self</span>.tree;
+<span data-nosnippet>72</span>        <span class="self">self</span>.weights.update(tree.index(v), weight);
+<span data-nosnippet>73</span>        <span class="kw">let </span>old_half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>74</span>        <span class="self">self</span>.total = <span class="self">self</span>.total + weight;
+<span data-nosnippet>75</span>        <span class="kw">let </span>half = <span class="self">self</span>.total / T::from(<span class="number">2</span>);
+<span data-nosnippet>76</span>        <span class="kw">let </span>c = <span class="self">self</span>.centroid;
+<span data-nosnippet>77</span>        <span class="kw">if </span>old_half + weight &lt;= half || c == v {
+<span data-nosnippet>78</span>            <span class="kw">return </span>c;
+<span data-nosnippet>79</span>        }
+<span data-nosnippet>80</span>        <span class="comment">// Only the component toward v can become too heavy. The edges
+<span data-nosnippet>81</span>        // with more than half the weight ahead form a prefix of c..v.
+<span data-nosnippet>82</span>        </span><span class="kw">let </span>cut = |k| {
+<span data-nosnippet>83</span>            <span class="kw">let </span>u = tree.<span class="highlight focus">jump</span>(c, v, k).unwrap();
+<span data-nosnippet>84</span>            <span class="kw">let </span>up = tree.is_ancestor(u, c);
+<span data-nosnippet>85</span>            <span class="kw">let </span>child = <span class="kw">if </span>up {
+<span data-nosnippet>86</span>                tree.<span class="highlight">jump</span>(c, v, k - <span class="number">1</span>).unwrap()
+<span data-nosnippet>87</span>            } <span class="kw">else </span>{
+<span data-nosnippet>88</span>                u
+<span data-nosnippet>89</span>            };
+<span data-nosnippet>90</span>            <span class="kw">let </span>r = tree.subtree_range(child);
+<span data-nosnippet>91</span>            <span class="kw">let </span>l = <span class="self">self</span>.weights.accumulate0(r.start);
+<span data-nosnippet>92</span>            <span class="kw">let </span>h = <span class="self">self</span>.weights.accumulate0(r.end);
+<span data-nosnippet>93</span>            <span class="kw">let </span>ahead = <span class="kw">if </span>up { <span class="self">self</span>.total - (h - l) } <span class="kw">else </span>{ h - l };
+<span data-nosnippet>94</span>            (u, ahead, up, l, h)
+<span data-nosnippet>95</span>        };
+<span data-nosnippet>96</span>        <span class="kw">let </span>(first, ahead, up, l, h) = cut(<span class="number">1</span>);
+<span data-nosnippet>97</span>        <span class="kw">if </span>ahead &lt;= half {
+<span data-nosnippet>98</span>            <span class="kw">return </span>c;
+<span data-nosnippet>99</span>        }
+<span data-nosnippet>100</span>        <span class="kw">if </span>ahead - half == T::from(<span class="number">1</span>) {
+<span data-nosnippet>101</span>            <span class="comment">// We can move exactly as far as all positive vertices in this
+<span data-nosnippet>102</span>            // component agree. Its cyclic DFS extremes determine their LCA
+<span data-nosnippet>103</span>            // when rooted at c. The parent side wraps around the DFS order.
+<span data-nosnippet>104</span>            </span><span class="kw">let </span>(start, end) = <span class="kw">if </span>up {
+<span data-nosnippet>105</span>                (
+<span data-nosnippet>106</span>                    <span class="kw">if </span>h == <span class="self">self</span>.total { T::zero() } <span class="kw">else </span>{ h },
+<span data-nosnippet>107</span>                    <span class="kw">if </span>l == T::zero() { <span class="self">self</span>.total } <span class="kw">else </span>{ l },
+<span data-nosnippet>108</span>                )
+<span data-nosnippet>109</span>            } <span class="kw">else </span>{
+<span data-nosnippet>110</span>                (l, h)
+<span data-nosnippet>111</span>            };
+<span data-nosnippet>112</span>            <span class="kw">let </span>x = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt;= start));
+<span data-nosnippet>113</span>            <span class="kw">let </span>y = tree.vertex(<span class="self">self</span>.weights.partition_point_acc(|<span class="kw-2">&amp;</span>w| w &lt; end));
+<span data-nosnippet>114</span>            <span class="self">self</span>.centroid = tree.lca(x, y);
+<span data-nosnippet>115</span>            <span class="kw">if </span>up {
+<span data-nosnippet>116</span>                <span class="self">self</span>.centroid ^= tree.lca(c, x) ^ tree.lca(c, y);
+<span data-nosnippet>117</span>            }
+<span data-nosnippet>118</span>        } <span class="kw">else </span>{
+<span data-nosnippet>119</span>            <span class="self">self</span>.centroid = first;
+<span data-nosnippet>120</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>lo, <span class="kw-2">mut </span>hi) = (<span class="number">1</span>, tree.distance(c, v) + <span class="number">1</span>);
+<span data-nosnippet>121</span>            <span class="kw">while </span>hi - lo &gt; <span class="number">1 </span>{
+<span data-nosnippet>122</span>                <span class="kw">let </span>mid = (lo + hi) / <span class="number">2</span>;
+<span data-nosnippet>123</span>                <span class="kw">let </span>(u, ahead, ..) = cut(mid);
+<span data-nosnippet>124</span>                <span class="kw">if </span>ahead &gt; half {
+<span data-nosnippet>125</span>                    <span class="self">self</span>.centroid = u;
+<span data-nosnippet>126</span>                    lo = mid;
+<span data-nosnippet>127</span>                } <span class="kw">else </span>{
+<span data-nosnippet>128</span>                    hi = mid;
+<span data-nosnippet>129</span>                }
+<span data-nosnippet>130</span>            }
+<span data-nosnippet>131</span>        }
+<span data-nosnippet>132</span>        <span class="self">self</span>.centroid
+<span data-nosnippet>133</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.path_vertices" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#222-224">Source</a><h4 class="code-header">pub fn <a href="#method.path_vertices" class="fn">path_vertices</a>&lt;F: <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)&gt;(&amp;self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, f: F)</h4></section></summary><div class="docblock"><p>Calls <code>f</code> once for each nonempty DFS-index range on the vertex path.
 The callback order is unspecified.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-10"><a href="#scraped-examples-10">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[2,2],&#34;../../../src/competitive/tree/heavy_light_path_update.rs.html#88&#34;,&#34;line 88&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_path_update.rs (<a href="../../../src/competitive/tree/heavy_light_path_update.rs.html#88">line 88</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>86</span>    <span class="kw">pub fn </span>update_vertices(<span class="kw-2">&amp;mut </span><span class="self">self</span>, u: usize, v: usize, action: S::Action) {
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-11"><a href="#scraped-examples-11">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[2,2],&#34;../../../src/competitive/tree/heavy_light_path_update.rs.html#88&#34;,&#34;line 88&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_path_update.rs (<a href="../../../src/competitive/tree/heavy_light_path_update.rs.html#88">line 88</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>86</span>    <span class="kw">pub fn </span>update_vertices(<span class="kw-2">&amp;mut </span><span class="self">self</span>, u: usize, v: usize, action: S::Action) {
 <span data-nosnippet>87</span>        <span class="kw">let </span>tree = <span class="self">self</span>.tree;
 <span data-nosnippet>88</span>        tree.<span class="highlight focus">path_vertices</span>(u, v, |l, r| <span class="self">self</span>.update_chain(l, r, <span class="kw-2">&amp;</span>action));
 <span data-nosnippet>89</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example expanded" data-locs="[[[2,2],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#237&#34;,&#34;line 237&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_decomposition.rs (<a href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#237">line 237</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>235</span>    <span class="kw">pub fn </span>path_vertex_ranges(<span class="kw-2">&amp;</span><span class="self">self</span>, u: usize, v: usize) -&gt; Vec&lt;Range&lt;usize&gt;&gt; {
@@ -1256,7 +1750,7 @@ The callback order is unspecified.</p>
 <span data-nosnippet>238</span>        ranges
 <span data-nosnippet>239</span>    }</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.path_edges" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#229-231">Source</a><h4 class="code-header">pub fn <a href="#method.path_edges" class="fn">path_edges</a>&lt;F: <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)&gt;(&amp;self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, f: F)</h4></section></summary><div class="docblock"><p>Calls <code>f</code> once for each nonempty DFS-index range on the edge path.
 Each index represents the deeper endpoint of an edge. The callback order is unspecified.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-11"><a href="#scraped-examples-11">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#187&#34;,&#34;line 187&#34;],[[59,59],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#244&#34;,&#34;line 244&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_decomposition.rs (<a href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#187">line 187</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>185</span>    <span class="kw">pub fn </span>distance(<span class="kw-2">&amp;</span><span class="self">self</span>, u: usize, v: usize) -&gt; usize {
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-12"><a href="#scraped-examples-12">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[2,2],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#187&#34;,&#34;line 187&#34;],[[59,59],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#244&#34;,&#34;line 244&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_decomposition.rs (<a href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#187">line 187</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>185</span>    <span class="kw">pub fn </span>distance(<span class="kw-2">&amp;</span><span class="self">self</span>, u: usize, v: usize) -&gt; usize {
 <span data-nosnippet>186</span>        <span class="kw">let </span><span class="kw-2">mut </span>distance = <span class="number">0</span>;
 <span data-nosnippet>187</span>        <span class="self">self</span>.<span class="highlight focus">path_edges</span>(u, v, |l, r| distance += r - l);
 <span data-nosnippet>188</span>        distance
@@ -1349,7 +1843,7 @@ Each index represents the deeper endpoint of an edge. The callback order is unsp
 <span data-nosnippet>42</span>}</code></pre></div></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.path_vertex_ranges" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#235-239">Source</a><h4 class="code-header">pub fn <a href="#method.path_vertex_ranges" class="fn">path_vertex_ranges</a>(&amp;self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;&gt;</h4></section></summary><div class="docblock"><p>Collects the ranges of <code>path_vertices</code> for operations on several ranges,
 such as <code>WaveletMatrix::quantile_in_ranges</code>.</p>
 </div></details><details class="toggle method-toggle" open><summary><section id="method.path_edge_ranges" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#242-246">Source</a><h4 class="code-header">pub fn <a href="#method.path_edge_ranges" class="fn">path_edge_ranges</a>(&amp;self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; <a class="struct" href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html" title="struct alloc::vec::Vec">Vec</a>&lt;<a class="struct" href="../../data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html" title="struct competitive::data_structure::dary_affine_kernel::dary_affine_arithmetic::Range">Range</a>&lt;<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>&gt;&gt;</h4></section></summary><div class="docblock"><p>As in <code>path_vertex_ranges</code>, for <code>path_edges</code>.</p>
-</div></details><details class="toggle method-toggle" open><summary><section id="method.path" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#249-268">Source</a><h4 class="code-header">fn <a href="#method.path" class="fn">path</a>&lt;F: <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)&gt;(&amp;self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, is_edge: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>, f: F)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-12"><a href="#scraped-examples-12">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#223&#34;,&#34;line 223&#34;],[[8,8],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#230&#34;,&#34;line 230&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_decomposition.rs (<a href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#223">line 223</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>222</span>    <span class="kw">pub fn </span>path_vertices&lt;F: FnMut(usize, usize)&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, u: usize, v: usize, f: F) {
+</div></details><details class="toggle method-toggle" open><summary><section id="method.path" class="method"><a class="src rightside" href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#249-268">Source</a><h4 class="code-header">fn <a href="#method.path" class="fn">path</a>&lt;F: <a class="trait" href="https://doc.rust-lang.org/nightly/core/ops/function/trait.FnMut.html" title="trait core::ops::function::FnMut">FnMut</a>(<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>)&gt;(&amp;self, u: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, v: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>, is_edge: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>, f: F)</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-13"><a href="#scraped-examples-13">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#223&#34;,&#34;line 223&#34;],[[8,8],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#230&#34;,&#34;line 230&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_decomposition.rs (<a href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#223">line 223</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>222</span>    <span class="kw">pub fn </span>path_vertices&lt;F: FnMut(usize, usize)&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, u: usize, v: usize, f: F) {
 <span data-nosnippet>223</span>        <span class="self">self</span>.<span class="highlight focus">path</span>(u, v, <span class="bool-val">false</span>, f);
 <span data-nosnippet>224</span>    }
 <span data-nosnippet>225</span>
@@ -1383,7 +1877,7 @@ from left to right, and <code>reverse</code> folds it from right to left.</p>
     is_edge: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.bool.html">bool</a>,
     forward: F1,
     reverse: F2,
-) -&gt; M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-13"><a href="#scraped-examples-13">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#285&#34;,&#34;line 285&#34;],[[29,29],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#303&#34;,&#34;line 303&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_decomposition.rs (<a href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#285">line 285</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>274</span>    <span class="kw">pub fn </span>fold_vertices&lt;
+) -&gt; M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a></h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-14"><a href="#scraped-examples-14">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[11,11],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#285&#34;,&#34;line 285&#34;],[[29,29],&#34;../../../src/competitive/tree/heavy_light_decomposition.rs.html#303&#34;,&#34;line 303&#34;]]"><div class="scraped-example-title">crates/competitive/src/tree/heavy_light_decomposition.rs (<a href="../../../src/competitive/tree/heavy_light_decomposition.rs.html#285">line 285</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>274</span>    <span class="kw">pub fn </span>fold_vertices&lt;
 <span data-nosnippet>275</span>        M: Monoid,
 <span data-nosnippet>276</span>        F1: FnMut(usize, usize) -&gt; M::T,
 <span data-nosnippet>277</span>        F2: FnMut(usize, usize) -&gt; M::T,
@@ -1426,7 +1920,7 @@ The heavy child’s state is retained, so each vertex is added O(log n) times.</
     &amp;self,
     values: &amp;[M::<a class="associatedtype" href="../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>],
 ) -&gt; <a class="struct" href="struct.HeavyLightPathFold.html" title="struct competitive::tree::heavy_light_decomposition::HeavyLightPathFold">HeavyLightPathFold</a>&lt;'_, M&gt;</h4></section></summary><div class="docblock"><p><code>values</code> is indexed by vertex, not by DFS index.</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-14"><a href="#scraped-examples-14">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/library_checker/tree/vertex_set_path_composite.rs.html#75&#34;,&#34;line 75&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/vertex_set_path_composite.rs.html#75">line 75</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>71</span><span class="kw">pub fn </span>vertex_set_path_composite_hld(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-15"><a href="#scraped-examples-15">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[4,4],&#34;../../../src/library_checker/tree/vertex_set_path_composite.rs.html#75&#34;,&#34;line 75&#34;]]"><div class="scraped-example-title">crates/library_checker/src/tree/vertex_set_path_composite.rs (<a href="../../../src/library_checker/tree/vertex_set_path_composite.rs.html#75">line 75</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>71</span><span class="kw">pub fn </span>vertex_set_path_composite_hld(reader: <span class="kw">impl </span>Read, writer: <span class="kw">impl </span>Write) {
 <span data-nosnippet>72</span>    <span class="macro">prepare_io!</span>(reader, writer);
 <span data-nosnippet>73</span>    <span class="macro">sc!</span>(n, q, ab: [(M, M); n], (tree, <span class="kw">_</span>): @RootedTreeScanner::&lt;BoundedInt&lt;usize, <span class="number">199_999</span>&gt;&gt;::new(n, <span class="number">0</span>));
 <span data-nosnippet>74</span>    <span class="kw">let </span>hld = tree.hld();

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["MOD"],"fn":["multiply"],"struct":["HashProduct","TreeHasher"]};
+window.SIDEBAR_ITEMS = {"constant":["MOD"],"fn":["labeled","multiply"],"struct":["HashProduct","TreeHasher"]};
