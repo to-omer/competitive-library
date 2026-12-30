@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["XorBasis"]};
+window.SIDEBAR_ITEMS = {"fn":["bounds","canonical","canonical_avx2","canonical_avx512","canonical_dense","deposit","deposit_scalar","extract","extract_scalar","insert_weighted","next_value","project","project_avx2","project_avx512","project_impl"],"mod":["bmi2"],"struct":["Aligned","PivotXorBasis","RangeXorBasis","Row","SetBits","WeightedXorBasis","XorBasisBase","XorRange"],"trait":["XorSpace"],"type":["UndoableXorBasis","XorBasis"]};

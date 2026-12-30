@@ -82,7 +82,27 @@
 <span class="item-spacer"></span>    fn <a href="#method.sub" class="fn">sub</a>(x: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>, y: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>) -&gt; Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a> { ... }
 <span class="item-spacer"></span>    fn <a href="#method.sub_assign" class="fn">sub_assign</a>(x: &amp;mut Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>, y: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>) { ... }
 }</code></pre><h2 id="provided-methods" class="section-header">Provided Methods<a href="#provided-methods" class="anchor">§</a></h2><div class="methods"><details class="toggle method-toggle" open><summary><section id="method.neg" class="method"><a class="src rightside" href="../../src/competitive/algebra/ring.rs.html#102-104">Source</a><h4 class="code-header">fn <a href="#method.neg" class="fn">neg</a>(x: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>) -&gt; Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a></h4></section></summary><div class="docblock"><p>additive inverse: $-$</p>
-</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[18,18],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#181&#34;,&#34;line 181&#34;],[[456,456],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#619&#34;,&#34;line 619&#34;],[[546,546],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#709&#34;,&#34;line 709&#34;],[[822,822],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#985&#34;,&#34;line 985&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/dirichlet_prefix_sums.rs (<a href="../../src/competitive/math/dirichlet_prefix_sums.rs.html#181">line 181</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>163</span>    <span class="kw">pub fn </span>dirichlet_inverse&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, first_inverse: T) -&gt; <span class="self">Self
+</div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[13,13],&#34;../../src/competitive/algorithm/linear_basis.rs.html#94&#34;,&#34;line 94&#34;]]"><div class="scraped-example-title">crates/competitive/src/algorithm/linear_basis.rs (<a href="../../src/competitive/algorithm/linear_basis.rs.html#94">line 94</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>81</span>    <span class="kw">pub fn </span>insert(<span class="kw-2">&amp;mut </span><span class="self">self</span>, vector: <span class="kw-2">&amp;</span>[F::T]) -&gt; bool {
+<span data-nosnippet>82</span>        <span class="kw">let </span>index = <span class="self">self</span>.history_len;
+<span data-nosnippet>83</span>        <span class="self">self</span>.history_len += <span class="number">1</span>;
+<span data-nosnippet>84</span>        <span class="kw">if </span><span class="self">self</span>.dimension() == <span class="self">self</span>.width {
+<span data-nosnippet>85</span>            <span class="macro">assert_eq!</span>(vector.len(), <span class="self">self</span>.width);
+<span data-nosnippet>86</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>87</span>        }
+<span data-nosnippet>88</span>        <span class="kw">let </span><span class="kw-2">mut </span>data = <span class="self">self</span>.eliminate(vector, <span class="bool-val">true</span>);
+<span data-nosnippet>89</span>        <span class="kw">let </span><span class="prelude-val">Some</span>(pivot) = data[..<span class="self">self</span>.width].iter().position(|x| !F::is_zero(x)) <span class="kw">else </span>{
+<span data-nosnippet>90</span>            <span class="kw">return </span><span class="bool-val">false</span>;
+<span data-nosnippet>91</span>        };
+<span data-nosnippet>92</span>        <span class="comment">// The pivot is -1 and the suffix after the vector represents its negation.
+<span data-nosnippet>93</span>        </span><span class="kw">let </span>inv = F::inv(<span class="kw-2">&amp;</span>data[pivot]);
+<span data-nosnippet>94</span>        <span class="kw">let </span>scale = <span class="highlight focus">F::neg</span>(<span class="kw-2">&amp;</span>inv);
+<span data-nosnippet>95</span>        <span class="kw">for </span>x <span class="kw">in </span><span class="kw-2">&amp;mut </span>data[pivot..] {
+<span data-nosnippet>96</span>            F::mul_assign(x, <span class="kw-2">&amp;</span>scale);
+<span data-nosnippet>97</span>        }
+<span data-nosnippet>98</span>        data.push(inv);
+<span data-nosnippet>99</span>        <span class="self">self</span>.rows.push(Row { pivot, data, index });
+<span data-nosnippet>100</span>        <span class="bool-val">true
+<span data-nosnippet>101</span>    </span>}</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[18,18],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#181&#34;,&#34;line 181&#34;],[[456,456],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#619&#34;,&#34;line 619&#34;],[[546,546],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#709&#34;,&#34;line 709&#34;],[[822,822],&#34;../../src/competitive/math/dirichlet_prefix_sums.rs.html#985&#34;,&#34;line 985&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/dirichlet_prefix_sums.rs (<a href="../../src/competitive/math/dirichlet_prefix_sums.rs.html#181">line 181</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>163</span>    <span class="kw">pub fn </span>dirichlet_inverse&lt;R&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, first_inverse: T) -&gt; <span class="self">Self
 <span data-nosnippet>164</span>    </span><span class="kw">where
 <span data-nosnippet>165</span>        </span>T: Clone,
 <span data-nosnippet>166</span>        R: Ring&lt;T = T, Additive: Invertible&gt;,
@@ -1158,7 +1178,7 @@
 <span data-nosnippet>1236</span>            upper = lower - <span class="number">1</span>;
 <span data-nosnippet>1237</span>        }
 <span data-nosnippet>1238</span>        <span class="prelude-val">Some</span>(result)
-<span data-nosnippet>1239</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[18,18],&#34;../../src/competitive/math/floor_sum.rs.html#323&#34;,&#34;line 323&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_sum.rs (<a href="../../src/competitive/math/floor_sum.rs.html#323">line 323</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>305</span><span class="kw">pub fn </span>floor_sum_polynomial_i64&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
+<span data-nosnippet>1239</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[18,18],&#34;../../src/competitive/math/floor_sum.rs.html#323&#34;,&#34;line 323&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_sum.rs (<a href="../../src/competitive/math/floor_sum.rs.html#323">line 323</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>305</span><span class="kw">pub fn </span>floor_sum_polynomial_i64&lt;T, <span class="kw">const </span>X: usize, <span class="kw">const </span>Y: usize&gt;(
 <span data-nosnippet>306</span>    l: i64,
 <span data-nosnippet>307</span>    r: i64,
 <span data-nosnippet>308</span>    a: i64,
@@ -1447,115 +1467,7 @@
 <span data-nosnippet>193</span>            }
 <span data-nosnippet>194</span>        }
 <span data-nosnippet>195</span>        determinant
-<span data-nosnippet>196</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[39,39],&#34;../../src/competitive/algorithm/automata_learning.rs.html#562&#34;,&#34;line 562&#34;],[[42,42],&#34;../../src/competitive/algorithm/automata_learning.rs.html#565&#34;,&#34;line 565&#34;]]"><div class="scraped-example-title">crates/competitive/src/algorithm/automata_learning.rs (<a href="../../src/competitive/algorithm/automata_learning.rs.html#562">line 562</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>523</span>    <span class="kw">pub fn </span>train_sample(<span class="kw-2">&amp;mut </span><span class="self">self</span>, sample: <span class="kw-2">&amp;</span>[usize]) -&gt; bool {
-<span data-nosnippet>524</span>        <span class="kw">let </span><span class="prelude-val">Some</span>((prefix, suffix)) = <span class="self">self</span>.split_sample(sample) <span class="kw">else </span>{
-<span data-nosnippet>525</span>            <span class="kw">return </span><span class="bool-val">false</span>;
-<span data-nosnippet>526</span>        };
-<span data-nosnippet>527</span>        <span class="self">self</span>.prefixes.push(prefix);
-<span data-nosnippet>528</span>        <span class="self">self</span>.suffixes.push(suffix);
-<span data-nosnippet>529</span>        <span class="kw">let </span>n = <span class="self">self</span>.inv_h.shape.<span class="number">0</span>;
-<span data-nosnippet>530</span>        <span class="kw">let </span>prefix = <span class="kw-2">&amp;</span><span class="self">self</span>.prefixes[n];
-<span data-nosnippet>531</span>        <span class="kw">let </span>suffix = <span class="kw-2">&amp;</span><span class="self">self</span>.suffixes[n];
-<span data-nosnippet>532</span>        <span class="kw">let </span>u = Matrix::&lt;F&gt;::new_with((n, <span class="number">1</span>), |i, <span class="kw">_</span>| {
-<span data-nosnippet>533</span>            <span class="self">self</span>.automaton.behavior(
-<span data-nosnippet>534</span>                <span class="self">self</span>.prefixes[i]
-<span data-nosnippet>535</span>                    .iter()
-<span data-nosnippet>536</span>                    .cloned()
-<span data-nosnippet>537</span>                    .chain(suffix.iter().cloned()),
-<span data-nosnippet>538</span>            )
-<span data-nosnippet>539</span>        });
-<span data-nosnippet>540</span>        <span class="kw">let </span>v = Matrix::&lt;F&gt;::new_with((<span class="number">1</span>, n), |<span class="kw">_</span>, j| {
-<span data-nosnippet>541</span>            <span class="self">self</span>.automaton.behavior(
-<span data-nosnippet>542</span>                prefix
-<span data-nosnippet>543</span>                    .iter()
-<span data-nosnippet>544</span>                    .cloned()
-<span data-nosnippet>545</span>                    .chain(<span class="self">self</span>.suffixes[j].iter().cloned()),
-<span data-nosnippet>546</span>            )
-<span data-nosnippet>547</span>        });
-<span data-nosnippet>548</span>        <span class="kw">let </span>w = Matrix::&lt;F&gt;::new_with((<span class="number">1</span>, <span class="number">1</span>), |<span class="kw">_</span>, <span class="kw">_</span>| {
-<span data-nosnippet>549</span>            <span class="self">self</span>.automaton
-<span data-nosnippet>550</span>                .behavior(prefix.iter().cloned().chain(suffix.iter().cloned()))
-<span data-nosnippet>551</span>        });
-<span data-nosnippet>552</span>        <span class="kw">let </span>t = <span class="kw-2">&amp;</span><span class="self">self</span>.inv_h * <span class="kw-2">&amp;</span>u;
-<span data-nosnippet>553</span>        <span class="kw">let </span>s = <span class="kw-2">&amp;</span>v * <span class="kw-2">&amp;</span><span class="self">self</span>.inv_h;
-<span data-nosnippet>554</span>        <span class="kw">let </span>d = F::inv(<span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>w - <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span>v * <span class="kw-2">&amp;</span>t))[<span class="number">0</span>][<span class="number">0</span>]);
-<span data-nosnippet>555</span>        <span class="kw">let </span>dh = <span class="kw-2">&amp;</span>t * <span class="kw-2">&amp;</span>s;
-<span data-nosnippet>556</span>        <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
-<span data-nosnippet>557</span>            <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..n {
-<span data-nosnippet>558</span>                F::add_assign(<span class="kw-2">&amp;mut </span><span class="self">self</span>.inv_h[i][j], <span class="kw-2">&amp;</span>F::mul(<span class="kw-2">&amp;</span>dh[i][j], <span class="kw-2">&amp;</span>d));
-<span data-nosnippet>559</span>            }
-<span data-nosnippet>560</span>        }
-<span data-nosnippet>561</span>        <span class="self">self</span>.inv_h
-<span data-nosnippet>562</span>            .add_col_with(|i, <span class="kw">_</span>| <span class="highlight focus">F::neg</span>(<span class="kw-2">&amp;</span>F::mul(<span class="kw-2">&amp;</span>t[i][<span class="number">0</span>], <span class="kw-2">&amp;</span>d)));
-<span data-nosnippet>563</span>        <span class="self">self</span>.inv_h.add_row_with(|<span class="kw">_</span>, j| {
-<span data-nosnippet>564</span>            <span class="kw">if </span>j != n {
-<span data-nosnippet>565</span>                <span class="highlight">F::neg</span>(<span class="kw-2">&amp;</span>F::mul(<span class="kw-2">&amp;</span>s[<span class="number">0</span>][j], <span class="kw-2">&amp;</span>d))
-<span data-nosnippet>566</span>            } <span class="kw">else </span>{
-<span data-nosnippet>567</span>                d.clone()
-<span data-nosnippet>568</span>            }
-<span data-nosnippet>569</span>        });
-<span data-nosnippet>570</span>
-<span data-nosnippet>571</span>        <span class="kw">for </span>(x, transition) <span class="kw">in </span><span class="self">self</span>.wfa.transitions.iter_mut().enumerate() {
-<span data-nosnippet>572</span>            <span class="kw">let </span>b = <span class="kw-2">&amp;</span>(<span class="kw-2">&amp;</span><span class="self">self</span>.nh[x] * <span class="kw-2">&amp;</span>t) * <span class="kw-2">&amp;</span>s;
-<span data-nosnippet>573</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..n {
-<span data-nosnippet>574</span>                <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..n {
-<span data-nosnippet>575</span>                    F::add_assign(<span class="kw-2">&amp;mut </span>transition[i][j], <span class="kw-2">&amp;</span>F::mul(<span class="kw-2">&amp;</span>b[i][j], <span class="kw-2">&amp;</span>d));
-<span data-nosnippet>576</span>                }
-<span data-nosnippet>577</span>            }
-<span data-nosnippet>578</span>        }
-<span data-nosnippet>579</span>        <span class="kw">for </span>(x, nh) <span class="kw">in </span><span class="self">self</span>.nh.iter_mut().enumerate() {
-<span data-nosnippet>580</span>            nh.add_col_with(|i, j| {
-<span data-nosnippet>581</span>                <span class="self">self</span>.automaton.behavior(
-<span data-nosnippet>582</span>                    <span class="self">self</span>.prefixes[i]
-<span data-nosnippet>583</span>                        .iter()
-<span data-nosnippet>584</span>                        .cloned()
-<span data-nosnippet>585</span>                        .chain([x])
-<span data-nosnippet>586</span>                        .chain(<span class="self">self</span>.suffixes[j].iter().cloned()),
-<span data-nosnippet>587</span>                )
-<span data-nosnippet>588</span>            });
-<span data-nosnippet>589</span>            nh.add_row_with(|i, j| {
-<span data-nosnippet>590</span>                <span class="self">self</span>.automaton.behavior(
-<span data-nosnippet>591</span>                    <span class="self">self</span>.prefixes[i]
-<span data-nosnippet>592</span>                        .iter()
-<span data-nosnippet>593</span>                        .cloned()
-<span data-nosnippet>594</span>                        .chain([x])
-<span data-nosnippet>595</span>                        .chain(<span class="self">self</span>.suffixes[j].iter().cloned()),
-<span data-nosnippet>596</span>                )
-<span data-nosnippet>597</span>            });
-<span data-nosnippet>598</span>        }
-<span data-nosnippet>599</span>        <span class="self">self</span>.wfa
-<span data-nosnippet>600</span>            .initial_weights
-<span data-nosnippet>601</span>            .add_col_with(|<span class="kw">_</span>, <span class="kw">_</span>| <span class="kw">if </span>n == <span class="number">0 </span>{ F::one() } <span class="kw">else </span>{ F::zero() });
-<span data-nosnippet>602</span>        <span class="self">self</span>.wfa
-<span data-nosnippet>603</span>            .final_weights
-<span data-nosnippet>604</span>            .add_row_with(|<span class="kw">_</span>, <span class="kw">_</span>| <span class="self">self</span>.automaton.behavior(prefix.iter().cloned()));
-<span data-nosnippet>605</span>        <span class="kw">for </span>(x, transition) <span class="kw">in </span><span class="self">self</span>.wfa.transitions.iter_mut().enumerate() {
-<span data-nosnippet>606</span>            transition.add_col_with(|<span class="kw">_</span>, <span class="kw">_</span>| F::zero());
-<span data-nosnippet>607</span>            transition.add_row_with(|<span class="kw">_</span>, <span class="kw">_</span>| F::zero());
-<span data-nosnippet>608</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..=n {
-<span data-nosnippet>609</span>                <span class="kw">for </span>j <span class="kw">in </span><span class="number">0</span>..=n {
-<span data-nosnippet>610</span>                    <span class="kw">if </span>i == n || j == n {
-<span data-nosnippet>611</span>                        <span class="kw">for </span>k <span class="kw">in </span><span class="number">0</span>..=n {
-<span data-nosnippet>612</span>                            <span class="kw">if </span>i != n &amp;&amp; j != n &amp;&amp; k != n {
-<span data-nosnippet>613</span>                                <span class="kw">continue</span>;
-<span data-nosnippet>614</span>                            }
-<span data-nosnippet>615</span>                            F::add_assign(
-<span data-nosnippet>616</span>                                <span class="kw-2">&amp;mut </span>transition[i][k],
-<span data-nosnippet>617</span>                                <span class="kw-2">&amp;</span>F::mul(<span class="kw-2">&amp;</span><span class="self">self</span>.nh[x][i][j], <span class="kw-2">&amp;</span><span class="self">self</span>.inv_h[j][k]),
-<span data-nosnippet>618</span>                            );
-<span data-nosnippet>619</span>                        }
-<span data-nosnippet>620</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>621</span>                        <span class="kw">let </span>k = n;
-<span data-nosnippet>622</span>                        F::add_assign(
-<span data-nosnippet>623</span>                            <span class="kw-2">&amp;mut </span>transition[i][k],
-<span data-nosnippet>624</span>                            <span class="kw-2">&amp;</span>F::mul(<span class="kw-2">&amp;</span><span class="self">self</span>.nh[x][i][j], <span class="kw-2">&amp;</span><span class="self">self</span>.inv_h[j][k]),
-<span data-nosnippet>625</span>                        );
-<span data-nosnippet>626</span>                    }
-<span data-nosnippet>627</span>                }
-<span data-nosnippet>628</span>            }
-<span data-nosnippet>629</span>        }
-<span data-nosnippet>630</span>        <span class="bool-val">true
-<span data-nosnippet>631</span>    </span>}</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../src/competitive/math/matrix.rs.html#239">crates/competitive/src/math/matrix.rs</a></li><li><a href="../../src/competitive/math/symmetric_group_convolve.rs.html#183">crates/competitive/src/math/symmetric_group_convolve.rs</a></li><li><a href="../../src/competitive/math/matrix/simd.rs.html#273">crates/competitive/src/math/matrix/simd.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.sub" class="method"><a class="src rightside" href="../../src/competitive/algebra/ring.rs.html#106-108">Source</a><h4 class="code-header">fn <a href="#method.sub" class="fn">sub</a>(x: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>, y: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>) -&gt; Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a></h4></section></summary><div class="docblock"><p>additive right inversed operaion: $-$</p>
+<span data-nosnippet>196</span>    }</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../src/competitive/algorithm/automata_learning.rs.html#562">crates/competitive/src/algorithm/automata_learning.rs</a></li><li><a href="../../src/competitive/math/matrix.rs.html#239">crates/competitive/src/math/matrix.rs</a></li><li><a href="../../src/competitive/math/symmetric_group_convolve.rs.html#183">crates/competitive/src/math/symmetric_group_convolve.rs</a></li><li><a href="../../src/competitive/math/matrix/simd.rs.html#273">crates/competitive/src/math/matrix/simd.rs</a></li></ul></div></div></details></div></details><details class="toggle method-toggle" open><summary><section id="method.sub" class="method"><a class="src rightside" href="../../src/competitive/algebra/ring.rs.html#106-108">Source</a><h4 class="code-header">fn <a href="#method.sub" class="fn">sub</a>(x: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>, y: &amp;Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a>) -&gt; Self::<a class="associatedtype" href="trait.SemiRing.html#associatedtype.T" title="type competitive::algebra::SemiRing::T">T</a></h4></section></summary><div class="docblock"><p>additive right inversed operaion: $-$</p>
 </div><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-1"><a href="#scraped-examples-1">Examples found in repository</a><a class="scrape-help" href="../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../src/competitive/string/rolling_hash.rs.html#569&#34;,&#34;line 569&#34;]]"><div class="scraped-example-title">crates/competitive/src/string/rolling_hash.rs (<a href="../../src/competitive/string/rolling_hash.rs.html#569">line 569</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>568</span>    <span class="kw">fn </span>sub_mul(x: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, y: <span class="kw-2">&amp;</span><span class="self">Self</span>::T, z: <span class="kw-2">&amp;</span><span class="self">Self</span>::T) -&gt; <span class="self">Self</span>::T {
 <span data-nosnippet>569</span>        <span class="highlight focus"><span class="self">Self</span>::sub</span>(x, <span class="kw-2">&amp;</span><span class="self">Self</span>::mul(y, z))
 <span data-nosnippet>570</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[42,42],&#34;../../src/competitive/math/matrix.rs.html#900&#34;,&#34;line 900&#34;],[[146,146],&#34;../../src/competitive/math/matrix.rs.html#1004&#34;,&#34;line 1004&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/matrix.rs (<a href="../../src/competitive/math/matrix.rs.html#900">line 900</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>858</span><span class="kw">fn </span>strassen_rec&lt;R: Ring&gt;(
