@@ -1,6 +1,6 @@
 //! algorithm
 
-use crate::algebra::{Field, Invertible, Magma, Monoid, Unital};
+use crate::algebra::{Field, Invertible, Magma, Monoid, SemiRing, Unital};
 use crate::data_structure::{
     BitSet, FibonacciHasheru64, RankSelectBitSet, RankSelectDictionaries, UnionFind,
 };
@@ -10,6 +10,8 @@ use crate::num::{
     Dyadic, MInt, MIntBase, One, RangeBoundsExt, URational, Unsigned, Zero, montgomery,
 };
 use crate::tools::{RandomSpec, SerdeByteStr, Xorshift, prefetch_block};
+#[cfg(target_arch = "x86_64")]
+use crate::tools::{SimdBackend, simd_backend};
 
 #[codesnip::entry("automata_learning")]
 pub use self::automata_learning::*;
@@ -39,6 +41,8 @@ pub use self::game_analyzer::*;
 pub use self::horn_satisfiability::HornSatisfiability;
 #[codesnip::entry("inversion_count")]
 pub use self::inversion_count::{adjacent_swap_distance, inversion_count};
+#[codesnip::entry("LinearBasis")]
+pub use self::linear_basis::LinearBasis;
 #[codesnip::entry("number_of_increasing_sequences_between")]
 pub use self::number_of_increasing_sequences_between::{
     number_of_increasing_sequences_between, number_of_increasing_sequences_between_998244353,
@@ -71,7 +75,10 @@ pub use self::ternary_search::{golden_ternary_search, piecewise_ternary_search, 
 #[codesnip::entry("ToddCoxeter")]
 pub use self::todd_coxeter::ToddCoxeter;
 #[codesnip::entry("XorBasis")]
-pub use self::xorbasis::XorBasis;
+pub use self::xorbasis::{
+    PivotXorBasis, RangeXorBasis, UndoableXorBasis, WeightedXorBasis, XorBasis, XorBasisBase,
+    XorSpace,
+};
 
 #[codesnip::entry(
     "automata_learning",
@@ -107,6 +114,8 @@ mod game_analyzer;
 mod horn_satisfiability;
 #[codesnip::entry("inversion_count", include("RankSelectBitSet", "sort"))]
 mod inversion_count;
+#[codesnip::entry("LinearBasis", include("ring"))]
+mod linear_basis;
 #[cfg_attr(nightly, codesnip::entry)]
 mod mo_algorithm;
 #[codesnip::entry(
@@ -144,5 +153,5 @@ mod syakutori;
 pub mod ternary_search;
 #[codesnip::entry("ToddCoxeter", include("UnionFind"))]
 mod todd_coxeter;
-#[codesnip::entry("XorBasis")]
+#[codesnip::entry("XorBasis", include("avx_helper", "discrete_steps"))]
 mod xorbasis;
