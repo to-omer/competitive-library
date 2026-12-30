@@ -5,6 +5,8 @@ impl<E> RootedTree<E> {
     /// by vertex, ignoring sibling order. Class IDs are local to this tree. O(n).
     pub fn subtree_classes(&self) -> (usize, Vec<u32>) {
         let n = self.vertices_size();
+        // A node holds its parent and its number of unread nonleaf children, then the next
+        // vertex of its class. `class` holds the leaf count, then the prefix, then the class.
         let mut nodes = vec![(0u32, 0u32); n];
         let mut class = vec![0u32; n];
         let mut max_leaves = 0;
@@ -166,36 +168,14 @@ impl Prefix {
 
 #[cfg(test)]
 mod tests {
-    use crate::{
-        graph::{Graph, UndirectedSparseGraph},
-        tools::testutil::for_each_tree,
-    };
+    use crate::tools::testutil::{for_each_tree, subtree_forms};
     use std::collections::HashMap;
-
-    fn encode(g: &UndirectedSparseGraph, v: usize, p: usize, forms: &mut [Vec<bool>]) {
-        let mut children = Vec::new();
-        for a in g.neighbors(v) {
-            if a.to != p {
-                encode(g, a.to, v, forms);
-                children.push(a.to);
-            }
-        }
-        children.sort_unstable_by_key(|&u| &forms[u]);
-        let mut form = vec![false];
-        for u in children {
-            form.extend(&forms[u]);
-        }
-        form.push(true);
-        forms[v] = form;
-    }
 
     #[test]
     fn subtree_classes() {
         for_each_tree(120, |g| {
-            let n = g.vertices_size();
-            for root in 0..n {
-                let mut forms = vec![vec![]; n];
-                encode(g, root, n, &mut forms);
+            for root in 0..g.vertices_size() {
+                let forms = subtree_forms(g, root, |_| false, true);
                 let (count, classes) = g.rooted_tree(root).subtree_classes();
                 let mut ids = HashMap::new();
                 let mut seen = vec![false; count];
@@ -213,10 +193,8 @@ mod tests {
     #[test]
     fn canonical_form() {
         for_each_tree(120, |g| {
-            let n = g.vertices_size();
-            for root in 0..n {
-                let mut forms = vec![vec![]; n];
-                encode(g, root, n, &mut forms);
+            for root in 0..g.vertices_size() {
+                let forms = subtree_forms(g, root, |_| false, true);
                 assert_eq!(g.rooted_tree(root).canonical_form(), forms[root]);
             }
         });

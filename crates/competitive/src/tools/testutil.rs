@@ -5,7 +5,7 @@ use crate::{
         LastOperation, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, LinearOperation, Magma,
         MapAgg, MapMonoid, MonoidAct, ReversibleMapMonoid, SemiRing, Unital, UpdateAct,
     },
-    graph::{Graph, UndirectedSparseGraph},
+    graph::{Graph, GraphOrderExt, UndirectedSparseGraph},
     num::{IntBase, MInt, MIntBase, MIntConvert, One},
     tree::{MixedTree, PathTree, StarTree},
 };
@@ -220,6 +220,30 @@ pub fn for_each_subtree(
             check(root, v, &sub, &edges);
         }
     }
+}
+
+pub fn subtree_forms<T>(
+    graph: &UndirectedSparseGraph,
+    root: usize,
+    open: impl Fn(usize) -> T,
+    close: T,
+) -> Vec<Vec<T>>
+where
+    T: Copy + Ord,
+{
+    let mut forms = vec![vec![]; graph.vertices_size()];
+    for v in graph.dfs_order(root).into_iter().rev() {
+        // The parent has no form yet and adds nothing.
+        let mut children: Vec<_> = graph.neighbors(v).map(|a| &forms[a.to]).collect();
+        children.sort_unstable();
+        let mut form = vec![open(v)];
+        for child in children {
+            form.extend(child);
+        }
+        form.push(close);
+        forms[v] = form;
+    }
+    forms
 }
 
 // Coordinates in tenths. Each row gives an origin and two independent directions.

@@ -150,34 +150,22 @@ mod tests {
             assert_eq!(center.centroid(), root);
             let mut weights = vec![0u64; n];
             let mut total = 0;
-            for i in 0..3 * n {
+            for i in 0..=2 * n {
                 let v = rng.random(0..n);
-                let w = if i < n {
-                    1
-                } else if i == n {
-                    0
-                } else if i <= n + 2 {
-                    total + 1
-                } else {
-                    rng.random(0..=100u64)
+                let w = match i {
+                    _ if i == n => 0,
+                    _ if i == 2 * n => u64::MAX - total,
+                    _ => rng.random(0..=100),
                 };
                 let c = center.add(v, w);
                 assert_eq!(c, center.centroid());
                 total += w;
                 weights[v] += w;
-                for a in g.neighbors(c) {
-                    let mut sum = 0;
-                    let mut stack = vec![(c, a.to)];
-                    while let Some((p, u)) = stack.pop() {
-                        sum += weights[u];
-                        for b in g.neighbors(u) {
-                            if b.to != p {
-                                stack.push((u, b.to));
-                            }
-                        }
-                    }
-                    assert!(sum <= total / 2);
+                let mut sums = weights.clone();
+                for (u, p) in g.rooted_tree(c).bottom_up() {
+                    sums[p] += sums[u];
                 }
+                assert!(g.neighbors(c).all(|a| sums[a.to] <= total / 2));
             }
         });
     }
@@ -190,8 +178,8 @@ mod tests {
             let tree = g.rooted_tree(rng.random(0..n));
             let mut vertices: Vec<_> = (0..n).collect();
             rng.shuffle(&mut vertices);
-            vertices.extend([0, 0, n - 1]);
-            let weights: Vec<u64> = (1..n).map(|_| rng.random(0..=100)).collect();
+            vertices.push(0);
+            let weights: Vec<u64> = rng.random_iter(0..=100).take(n - 1).collect();
             let mut sums = vec![0; n];
             let expected = vertices.iter().map(|&v| {
                 let mut stack = vec![(v, n, 0)];

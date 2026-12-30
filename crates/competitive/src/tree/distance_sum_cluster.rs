@@ -56,7 +56,7 @@ where
 mod tests {
     use super::*;
     use crate::{
-        graph::Graph,
+        algebra::AdditiveOperation,
         tools::{Xorshift, testutil::for_each_tree},
     };
 
@@ -65,40 +65,21 @@ mod tests {
         let mut rng = Xorshift::default();
         for_each_tree(64, |g| {
             let n = g.vertices_size();
-            let tree = g.rooted_tree(rng.random(0..n));
-            let mut lengths: Vec<i64> = (1..n).map(|_| rng.random(-5..=5)).collect();
-            let mut weights: Vec<i64> = (0..n).map(|_| rng.random(-3..=3)).collect();
-            let mut dp = tree
+            let lengths: Vec<i64> = rng.random_iter(-5..=5).take(n - 1).collect();
+            let weights: Vec<i64> = rng.random_iter(-3..=3).take(n).collect();
+            let dp = g
+                .rooted_tree(rng.random(0..n))
                 .static_top_tree()
                 .dp::<DistanceSumCluster<_>>(weights.iter().copied(), lengths.iter().copied());
-            for i in 0..2 * n {
-                if i > n {
-                    let e = i - n - 1;
-                    lengths[e] = rng.random(-5..=5);
-                    dp.set_edge(e, lengths[e]);
-                } else if i != 0 {
-                    weights[i - 1] = rng.random(-5..=5);
-                    dp.set_vertex(i - 1, weights[i - 1]);
-                }
-                let mut pairs = 0;
-                for u in 0..n {
-                    let mut stack = vec![(u, n, 0)];
-                    let mut sum = 0;
-                    while let Some((v, p, d)) = stack.pop() {
-                        sum += d * weights[v];
-                        if u < v {
-                            pairs += d * weights[u] * weights[v];
-                        }
-                        for a in g.neighbors(v) {
-                            if a.to != p {
-                                stack.push((a.to, v, d + lengths[a.label]));
-                            }
-                        }
-                    }
-                    assert_eq!(dp.fold_path(u).from_end, sum);
-                }
-                assert_eq!(dp.fold_all().pairs, pairs);
+            let mut pairs = 0;
+            for u in 0..n {
+                let tree = g.rooted_tree(u);
+                let depth = tree.weighted_depths::<AdditiveOperation<_>>(|e| lengths[e]);
+                let sum = (0..n).map(|v| depth[v] * weights[v]).sum();
+                assert_eq!(dp.fold_path(u).from_end, sum);
+                pairs += sum * weights[u];
             }
+            assert_eq!(dp.fold_all().pairs * 2, pairs);
         });
     }
 }

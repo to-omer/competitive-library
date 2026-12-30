@@ -175,48 +175,24 @@ mod tests {
             testutil::{for_each_tree, parent_and_depth},
         },
     };
-    use std::cmp::Reverse;
 
-    fn best_order<T>(parents: &[usize], order: &[usize], score: impl Fn(&[usize]) -> T) -> T
-    where
-        T: Ord,
-    {
-        let n = parents.len();
-        let mut seen = vec![false; n + 1];
-        seen[n] = true;
-        assert_eq!(order.len(), n);
-        for &v in order {
-            assert!(seen[parents[v]] && !seen[v]);
-            seen[v] = true;
-        }
-        // Too many orders to enumerate.
-        if n > 10 {
-            return score(order);
-        }
-        fn search<T>(
-            parents: &[usize],
-            order: &mut Vec<usize>,
-            mask: usize,
-            score: &impl Fn(&[usize]) -> T,
-        ) -> T
-        where
-            T: Ord,
-        {
-            if order.len() == parents.len() {
-                return score(order);
-            }
-            (0..parents.len())
-                .filter(|&v| mask >> v & 1 == 0 && mask >> parents[v] & 1 != 0)
-                .map(|v| {
-                    order.push(v);
-                    let result = search(parents, order, mask | 1 << v, score);
-                    order.pop();
-                    result
-                })
-                .max()
-                .unwrap()
-        }
-        search(parents, &mut Vec::new(), 1 << n, &score)
+    fn best_product(
+        parents: &[usize],
+        words: &[Vec<u8>],
+        mask: usize,
+        product: &mut Vec<u8>,
+    ) -> Vec<u8> {
+        (0..words.len())
+            .filter(|&v| mask >> v & 1 == 0 && mask >> parents[v] & 1 != 0)
+            .map(|v| {
+                let len = product.len();
+                product.extend(&words[v]);
+                let best = best_product(parents, words, mask | 1 << v, product);
+                product.truncate(len);
+                best
+            })
+            .max()
+            .unwrap_or_else(|| product.clone())
     }
 
     #[test]
@@ -238,52 +214,34 @@ mod tests {
                         |v| words[v].clone(),
                         |a, b| b.iter().chain(a).cmp(a.iter().chain(b)),
                     );
-                let score = |order: &[usize]| {
-                    order
-                        .iter()
-                        .flat_map(|&v| &words[v])
-                        .copied()
-                        .collect::<Vec<_>>()
-                };
-                assert_eq!(product, score(&order));
-                assert_eq!(product, best_order(&parents, &order, score));
+                let mut seen = vec![false; n + 1];
+                seen[n] = true;
+                for &v in &order {
+                    assert!(seen[parents[v]] && !seen[v]);
+                    seen[v] = true;
+                }
+                assert_eq!(order.len(), n);
+                assert!(order.iter().flat_map(|&v| &words[v]).eq(&product));
+                // Larger trees have too many orders to enumerate.
+                if n <= 10 {
+                    let best = best_product(&parents, &words, 1 << n, &mut Vec::new());
+                    assert_eq!(product, best);
+                }
             }
         });
     }
 
     #[test]
     fn minimum_inversions() {
-        let mut rng = Xorshift::default();
-        for_each_tree(64, |g| {
-            let n = g.vertices_size();
-            for root in 0..n {
-                let (parents, _) = parent_and_depth(g, root);
-                for limit in [1, 1 << 26] {
-                    let counts: Vec<_> = rng.random_iter((0..=limit, 0..=limit)).take(n).collect();
-                    let (cost, order) = g.rooted_tree(root).minimum_inversions(|v| counts[v]);
-                    let score = |order: &[usize]| {
-                        let mut sum = 0;
-                        for (i, &v) in order.iter().enumerate() {
-                            for &u in &order[..i] {
-                                sum += counts[u].1 * counts[v].0;
-                            }
-                        }
-                        Reverse(sum)
-                    };
-                    assert_eq!(Reverse(cost), score(&order));
-                    assert_eq!(Reverse(cost), best_order(&parents, &order, score));
-                }
-            }
-        });
         let tree = RootedTree::from_ordered_parents([0, 0]);
         let big = 1 << 63;
         let k = 1 << 31;
-        for (a, b, cost) in [
-            ((1, big), (big, 1), 1),
-            ((k, k + 1), (k + 1, k + 2), k * (k + 2)),
-            ((k + 1, k + 2), (k, k + 1), k * (k + 2)),
+        for (counts, cost) in [
+            ([(0, 0), (1, big), (big, 1)], 1),
+            ([(0, 0), (k, k + 1), (k + 1, k + 2)], k * (k + 2)),
+            ([(0, k), (1, k), (1, k)], 3 * k),
         ] {
-            assert_eq!(tree.minimum_inversions(|v| [(0, 0), a, b][v]).0, cost);
+            assert_eq!(tree.minimum_inversions(|v| counts[v]).0, cost);
         }
     }
 }

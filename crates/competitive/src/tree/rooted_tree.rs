@@ -4,8 +4,8 @@ use std::ops::Add;
 /// A nonempty tree stored as child-parent pairs in bottom-up order.
 /// `from_indexed_edges`, `RootedTreeScanner`, `EdgeListGraph::rooted_tree` and
 /// `SparseGraph::rooted_tree` preserve input positions as edge IDs. These are needed for
-/// weighted depths, edge lookups, Euler tours, static top trees, centroid decomposition
-/// and conversion to a sparse graph.
+/// weighted depths, prefix minimum distance sums, edge lookups, Euler tours, static top trees,
+/// centroid decomposition and conversion to a sparse graph.
 /// Sibling order in `bottom_up` and Euler tours is unspecified.
 #[derive(Clone, Debug)]
 pub struct RootedTree<E = ()> {

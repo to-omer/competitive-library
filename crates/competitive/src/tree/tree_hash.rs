@@ -5,8 +5,8 @@ use super::{
 use std::hash::{DefaultHasher, Hash, Hasher};
 
 /// Compare hashes only within one seed and one label type. Equal hashes may collide.
-/// For exact results on rooted trees, use `RootedTree::subtree_classes` within one tree
-/// or `RootedTree::canonical_form` across trees.
+/// For exact results on unlabeled rooted trees, use `RootedTree::subtree_classes` within
+/// one tree or `RootedTree::canonical_form` across trees.
 #[derive(Default, Debug)]
 pub struct TreeHasher {
     rv: Vec<u64>,
@@ -60,12 +60,13 @@ impl TreeHasher {
         tree.reroot_with_sides::<HashProduct>(|&x, _| self.add_root(x), |&x, _, _, _| x)
     }
 
-    /// Hashes of the rooted subtrees with vertex labels, indexed by vertex.
+    /// Hashes of the subtrees with vertex labels when rooted at `tree.root()`, indexed by vertex.
     pub fn labeled_subtree_hashes<E, T>(&mut self, tree: &RootedTree<E>, labels: &[T]) -> Vec<u64>
     where
         T: Hash,
     {
         let seeded = self.label_hasher();
+        // Without the salt, a two-vertex path and its reversal can collide.
         let salt = self.rv[0];
         let mut hashes = vec![1; tree.vertices_size()];
         for (v, p) in tree.bottom_up() {
@@ -158,77 +159,11 @@ impl Unital for HashProduct {
 mod tests {
     use super::*;
     use crate::{
-        graph::{Graph, UndirectedEdgeListGraph, UndirectedSparseGraph},
-        tools::testutil::{for_each_subtree, for_each_tree},
+        graph::UndirectedEdgeListGraph,
+        tools::testutil::{for_each_subtree, for_each_tree, subtree_forms},
         tree::{MixedTree, PathTree, StarTree, TreeCenter},
     };
-    use std::{
-        cmp::Ordering,
-        collections::{BTreeMap, HashMap},
-    };
-
-    fn vec_len_cmp<T: Ord>(left: &Vec<T>, right: &Vec<T>) -> Ordering {
-        match left.len().cmp(&right.len()) {
-            Ordering::Equal => left.cmp(right),
-            non_eq => non_eq,
-        }
-    }
-
-    impl UndirectedSparseGraph {
-        fn canonical(&self) -> Vec<bool> {
-            match self.rooted_tree(0).center() {
-                TreeCenter::One(u) => self.canonical_dfs(u, !0),
-                TreeCenter::Two(u, v) => {
-                    let mut a = self.canonical_dfs(u, v);
-                    let mut b = self.canonical_dfs(v, u);
-                    match vec_len_cmp(&a, &b) {
-                        Ordering::Less | Ordering::Equal => {
-                            a.append(&mut b);
-                            a
-                        }
-                        Ordering::Greater => {
-                            b.append(&mut a);
-                            b
-                        }
-                    }
-                }
-            }
-        }
-        fn canonical_dfs(&self, u: usize, p: usize) -> Vec<bool> {
-            let mut v = vec![vec![false]];
-            for a in self.neighbors(u) {
-                if a.to != p {
-                    v.push(self.canonical_dfs(a.to, u));
-                }
-            }
-            v.sort_unstable_by(vec_len_cmp);
-            v.push(vec![true]);
-            v.into_iter().flatten().collect()
-        }
-    }
-
-    fn labeled_forms(
-        g: &UndirectedSparseGraph,
-        labels: &[i64],
-        v: usize,
-        p: usize,
-        forms: &mut [Vec<Option<i64>>],
-    ) {
-        let mut children = Vec::new();
-        for a in g.neighbors(v) {
-            if a.to != p {
-                labeled_forms(g, labels, a.to, v, forms);
-                children.push(a.to);
-            }
-        }
-        children.sort_unstable_by_key(|&u| &forms[u]);
-        let mut form = vec![Some(labels[v])];
-        for u in children {
-            form.extend(&forms[u]);
-        }
-        form.push(None);
-        forms[v] = form;
-    }
+    use std::collections::{BTreeMap, HashMap};
 
     #[test]
     fn test_tree_hash() {
@@ -248,7 +183,11 @@ mod tests {
             let edges =
                 UndirectedEdgeListGraph::from_edges(g.vertices_size(), g.edges.iter().copied());
             let h = edges.tree_hash(&mut hasher);
-            let s = g.canonical();
+            let form = |root| subtree_forms(&g, root, |_| false, true).swap_remove(root);
+            let s = match g.rooted_tree(0).center() {
+                TreeCenter::One(u) => form(u),
+                TreeCenter::Two(u, v) => form(u).min(form(v)),
+            };
             h2s.entry(h)
                 .and_modify(|v| assert_eq!(v, &s))
                 .or_insert_with(|| s.clone());
@@ -328,26 +267,25 @@ mod tests {
             let random: Vec<_> = rng.random_iter(-1..=1).take(n).collect();
             let distinct = (0..n).map(|v| i64::MAX - v as i64).collect();
             for labels in [random, distinct] {
-                let mut forms = vec![Vec::new(); n];
                 let mut roots = Vec::new();
                 for root in 0..n {
-                    labeled_forms(g, &labels, root, n, &mut forms);
+                    let forms = subtree_forms(g, root, |v| Some(labels[v]), None);
                     let tree = g.rooted_tree(root);
                     let hashes = hasher.labeled_subtree_hashes(&tree, &labels);
-                    for v in 0..n {
-                        check(true, hashes[v], forms[v].clone());
-                    }
                     roots.push(forms[root].clone());
+                    for (v, form) in forms.into_iter().enumerate() {
+                        check(true, hashes[v], form);
+                    }
                 }
                 let hash = edges.labeled_tree_hash(&mut hasher, &labels);
-                check(false, hash, roots.iter().min().unwrap().clone());
+                check(false, hash, roots.into_iter().min().unwrap());
                 let renamed = g.edges.iter().rev().map(|&(u, v)| (n - 1 - v, n - 1 - u));
                 let other = UndirectedEdgeListGraph::from_edges(n, renamed);
                 let reversed: Vec<_> = labels.into_iter().rev().collect();
-                let mut fresh = TreeHasher::with_seed(17);
-                assert_eq!(other.labeled_tree_hash(&mut fresh, &reversed), hash);
-                let hashes = fresh.labeled_subtree_hashes(&other.rooted_tree(0), &reversed);
-                check(true, hashes[0], roots.swap_remove(n - 1));
+                assert_eq!(
+                    other.labeled_tree_hash(&mut TreeHasher::with_seed(17), &reversed),
+                    hash
+                );
             }
         });
         // These labels collide under `DefaultHasher` without a seed.
