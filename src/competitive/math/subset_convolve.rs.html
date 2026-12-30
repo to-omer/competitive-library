@@ -76,9 +76,9 @@
   });
 </script>
 
-</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/math/</div>subset_convolve.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{<a href="bitwisexor_convolve.rs.html#30-32">BitwisexorConvolve</a>, <a href="convolve_steps.rs.html#1-111">ConvolveSteps</a>, <a href="../algebra/ring.rs.html#117-130">Field</a>, <a href="../algebra/magma.rs.html#181-220">Invertible</a>, <a href="../algebra/ring.rs.html#100-113">Ring</a>, <a href="../tools/huge_pages.rs.html#2-22">advise_huge_pages</a>};
+</head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/math/</div>subset_convolve.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="kw">use super</span>::{<a href="bitwisexor_convolve.rs.html#30-32">BitwisexorConvolve</a>, <a href="convolve_steps.rs.html#1-111">ConvolveSteps</a>, <a href="../algebra/ring.rs.html#122-135">Field</a>, <a href="../algebra/magma.rs.html#181-220">Invertible</a>, <a href="../algebra/ring.rs.html#105-118">Ring</a>, <a href="../tools/huge_pages.rs.html#2-22">advise_huge_pages</a>};
 <a href=#2 id=2 data-nosnippet>2</a><span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use super</span>::{<a href="../algebra/ring.rs.html#8-98">SemiRing</a>, <a href="../tools/avx_helper.rs.html#2-6">SimdBackend</a>, <a href="mod.rs.html#169">bitwise_simd</a>, <a href="../num/mint/mod.rs.html#41">montgomery_simd</a>, <a href="../tools/avx_helper.rs.html#21-32">simd_backend</a>};
+<a href=#3 id=3 data-nosnippet>3</a></span><span class="kw">use super</span>::{<a href="../algebra/ring.rs.html#8-103">SemiRing</a>, <a href="../tools/avx_helper.rs.html#2-6">SimdBackend</a>, <a href="mod.rs.html#177">bitwise_simd</a>, <a href="../num/mint/mod.rs.html#41">montgomery_simd</a>, <a href="../tools/avx_helper.rs.html#21-32">simd_backend</a>};
 <a href=#4 id=4 data-nosnippet>4</a><span class="kw">use </span>std::{<a href="https://doc.rust-lang.org/nightly/alloc/borrow/enum.Cow.html">borrow::Cow</a>, <a href="https://doc.rust-lang.org/nightly/core/marker/struct.PhantomData.html">marker::PhantomData</a>};
 <a href=#5 id=5 data-nosnippet>5</a>
 <a href=#6 id=6 data-nosnippet>6</a><span class="kw">pub struct </span><a href="../../../competitive/math/subset_convolve/struct.SubsetConvolve.html">SubsetConvolve</a>&lt;M&gt; {
@@ -87,14 +87,14 @@
 <a href=#9 id=9 data-nosnippet>9</a>
 <a href=#10 id=10 data-nosnippet>10</a><span class="kw">impl</span>&lt;R&gt; <a href="#6-8">SubsetConvolve</a>&lt;R&gt;
 <a href=#11 id=11 data-nosnippet>11</a><span class="kw">where
-<a href=#12 id=12 data-nosnippet>12</a>    </span>R: <a href="../algebra/ring.rs.html#100-113">Ring</a>&lt;T: <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.PartialEq.html">PartialEq</a>, Additive: <a href="../algebra/magma.rs.html#181-220">Invertible</a>&gt;,
+<a href=#12 id=12 data-nosnippet>12</a>    </span>R: <a href="../algebra/ring.rs.html#105-118">Ring</a>&lt;T: <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.PartialEq.html">PartialEq</a>, Additive: <a href="../algebra/magma.rs.html#181-220">Invertible</a>&gt;,
 <a href=#13 id=13 data-nosnippet>13</a>{
 <a href=#14 id=14 data-nosnippet>14</a>    <span class="doccomment">/// Sums products of block weights over the partitions of each subset.
 <a href=#15 id=15 data-nosnippet>15</a>    /// The input has power-of-two length and zero constant term over a commutative ring.
 <a href=#16 id=16 data-nosnippet>16</a>    </span><span class="kw">pub fn </span>exp(weights: <span class="kw-2">&amp;</span>[R::T]) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;R::T&gt; {
 <a href=#17 id=17 data-nosnippet>17</a>        <a href="https://doc.rust-lang.org/nightly/core/macro.assert.html">assert!</a>(weights.len().is_power_of_two() &amp;&amp; weights[<span class="number">0</span>] == R::zero());
 <a href=#18 id=18 data-nosnippet>18</a>        <span class="kw">let </span><span class="kw-2">mut </span>result = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a href="#16">weights</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>());
-<a href=#19 id=19 data-nosnippet>19</a>        <a href="#18">result</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(R::<a href="../algebra/ring.rs.html#23-25">one</a>());
+<a href=#19 id=19 data-nosnippet>19</a>        <a href="#18">result</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(R::<a href="../algebra/ring.rs.html#27-29">one</a>());
 <a href=#20 id=20 data-nosnippet>20</a>        <span class="kw">while </span>result.len() &lt; weights.len() {
 <a href=#21 id=21 data-nosnippet>21</a>            <span class="kw">let </span>half = result.len();
 <a href=#22 id=22 data-nosnippet>22</a>            <span class="kw">let </span>upper =
@@ -108,9 +108,9 @@
 <a href=#30 id=30 data-nosnippet>30</a>    </span><span class="kw">pub fn </span>log(series: <span class="kw-2">&amp;</span>[R::T]) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;R::T&gt; {
 <a href=#31 id=31 data-nosnippet>31</a>        <a href="https://doc.rust-lang.org/nightly/core/macro.assert.html">assert!</a>(series.len().is_power_of_two() &amp;&amp; series[<span class="number">0</span>] == R::one());
 <a href=#32 id=32 data-nosnippet>32</a>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a href="#30">series</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>() / <span class="number">2</span>);
-<a href=#33 id=33 data-nosnippet>33</a>        <a href="#32">inverse</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(R::<a href="../algebra/ring.rs.html#23-25">one</a>());
+<a href=#33 id=33 data-nosnippet>33</a>        <a href="#32">inverse</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(R::<a href="../algebra/ring.rs.html#27-29">one</a>());
 <a href=#34 id=34 data-nosnippet>34</a>        <span class="kw">let </span><span class="kw-2">mut </span>result = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a href="#30">series</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>());
-<a href=#35 id=35 data-nosnippet>35</a>        <a href="#34">result</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(R::<a href="../algebra/ring.rs.html#13-15">zero</a>());
+<a href=#35 id=35 data-nosnippet>35</a>        <a href="#34">result</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(R::<a href="../algebra/ring.rs.html#17-19">zero</a>());
 <a href=#36 id=36 data-nosnippet>36</a>        <span class="kw">while </span>result.len() &lt; series.len() {
 <a href=#37 id=37 data-nosnippet>37</a>            <span class="kw">let </span>half = result.len();
 <a href=#38 id=38 data-nosnippet>38</a>            <span class="comment">// The coefficient of x in log(A + xB) is B/A.
@@ -127,11 +127,11 @@
 <a href=#49 id=49 data-nosnippet>49</a>    <span class="doccomment">/// Inverse under subset convolution over a commutative ring. The constant term must be a unit.
 <a href=#50 id=50 data-nosnippet>50</a>    </span><span class="kw">pub fn </span>inv(series: <span class="kw-2">&amp;</span>[R::T]) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;R::T&gt;
 <a href=#51 id=51 data-nosnippet>51</a>    <span class="kw">where
-<a href=#52 id=52 data-nosnippet>52</a>        </span>R: <a href="../algebra/ring.rs.html#117-130">Field</a>&lt;Multiplicative: <a href="../algebra/magma.rs.html#181-220">Invertible</a>&gt;,
+<a href=#52 id=52 data-nosnippet>52</a>        </span>R: <a href="../algebra/ring.rs.html#122-135">Field</a>&lt;Multiplicative: <a href="../algebra/magma.rs.html#181-220">Invertible</a>&gt;,
 <a href=#53 id=53 data-nosnippet>53</a>    {
 <a href=#54 id=54 data-nosnippet>54</a>        <a href="https://doc.rust-lang.org/nightly/core/macro.assert.html">assert!</a>(series.len().is_power_of_two());
 <a href=#55 id=55 data-nosnippet>55</a>        <span class="kw">let </span><span class="kw-2">mut </span>result = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a href="#50">series</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>());
-<a href=#56 id=56 data-nosnippet>56</a>        <a href="#55">result</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(R::<a href="../algebra/ring.rs.html#119-121">inv</a>(<span class="kw-2">&amp;</span><a href="#50">series</a>[<span class="number">0</span>]));
+<a href=#56 id=56 data-nosnippet>56</a>        <a href="#55">result</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.push">push</a>(R::<a href="../algebra/ring.rs.html#124-126">inv</a>(<span class="kw-2">&amp;</span><a href="#50">series</a>[<span class="number">0</span>]));
 <a href=#57 id=57 data-nosnippet>57</a>        <span class="kw">while </span>result.len() &lt; series.len() {
 <a href=#58 id=58 data-nosnippet>58</a>            <span class="kw">let </span>half = result.len();
 <a href=#59 id=59 data-nosnippet>59</a>            <span class="kw">let </span>quotient =
@@ -225,8 +225,8 @@
 <a href=#147 id=147 data-nosnippet>147</a>    }
 <a href=#148 id=148 data-nosnippet>148</a>
 <a href=#149 id=149 data-nosnippet>149</a>    <span class="kw">fn </span>scale_factorials(values: <span class="kw-2">&amp;mut </span>[R::T]) {
-<a href=#150 id=150 data-nosnippet>150</a>        <span class="kw">let </span><span class="kw-2">mut </span>index = R::<a href="../algebra/ring.rs.html#13-15">zero</a>();
-<a href=#151 id=151 data-nosnippet>151</a>        <span class="kw">let </span><span class="kw-2">mut </span>factor = R::<a href="../algebra/ring.rs.html#23-25">one</a>();
+<a href=#150 id=150 data-nosnippet>150</a>        <span class="kw">let </span><span class="kw-2">mut </span>index = R::<a href="../algebra/ring.rs.html#17-19">zero</a>();
+<a href=#151 id=151 data-nosnippet>151</a>        <span class="kw">let </span><span class="kw-2">mut </span>factor = R::<a href="../algebra/ring.rs.html#27-29">one</a>();
 <a href=#152 id=152 data-nosnippet>152</a>        <span class="kw">for </span>value <span class="kw">in </span><span class="kw-2">&amp;mut </span>values[<span class="number">1</span>..] {
 <a href=#153 id=153 data-nosnippet>153</a>            R::add_assign(<span class="kw-2">&amp;mut </span>index, <span class="kw-2">&amp;</span>R::one());
 <a href=#154 id=154 data-nosnippet>154</a>            R::mul_assign(<span class="kw-2">&amp;mut </span>factor, <span class="kw-2">&amp;</span>index);
@@ -237,14 +237,14 @@
 <a href=#159 id=159 data-nosnippet>159</a>    <span class="doccomment">/// Extends 1/A to 1/(A + xB) = 1/A - xB/A², given B/A.
 <a href=#160 id=160 data-nosnippet>160</a>    </span><span class="kw">fn </span>extend_inverse(inverse: <span class="kw-2">&amp;mut </span><a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;R::T&gt;, quotient: <span class="kw-2">&amp;</span>[R::T]) {
 <a href=#161 id=161 data-nosnippet>161</a>        <span class="kw">let </span>high = <span class="self">Self</span>::<a href="#203-270">convolve_impl</a>(<a href="#160">quotient</a>.<a href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html#tymethod.into">into</a>(), <a href="#160">inverse</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.as_slice">as_slice</a>().<a href="https://doc.rust-lang.org/nightly/core/convert/trait.Into.html#tymethod.into">into</a>());
-<a href=#162 id=162 data-nosnippet>162</a>        <a href="#160">inverse</a>.<a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.Extend.html#tymethod.extend">extend</a>(<a href="#161">high</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.iter">iter</a>().<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.map">map</a>(R::<a href="../algebra/ring.rs.html#102-104">neg</a>));
+<a href=#162 id=162 data-nosnippet>162</a>        <a href="#160">inverse</a>.<a href="https://doc.rust-lang.org/nightly/core/iter/traits/collect/trait.Extend.html#tymethod.extend">extend</a>(<a href="#161">high</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.iter">iter</a>().<a href="https://doc.rust-lang.org/nightly/core/iter/traits/iterator/trait.Iterator.html#method.map">map</a>(R::<a href="../algebra/ring.rs.html#107-109">neg</a>));
 <a href=#163 id=163 data-nosnippet>163</a>    }
 <a href=#164 id=164 data-nosnippet>164</a>
 <a href=#165 id=165 data-nosnippet>165</a>    <span class="kw">fn </span>ranked(t: <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;R::T&gt;, len: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; (<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;R::T&gt;, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) {
 <a href=#166 id=166 data-nosnippet>166</a>        <span class="kw">let </span>width = <a href="#165">len</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.usize.html#method.trailing_zeros">trailing_zeros</a>() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a> + <span class="number">1</span>;
 <a href=#167 id=167 data-nosnippet>167</a>        <span class="kw">let </span><span class="kw-2">mut </span>ranked = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a href="#165">len</a> * <a href="#166">width</a>);
 <a href=#168 id=168 data-nosnippet>168</a>        <a href="../tools/huge_pages.rs.html#2-22">advise_huge_pages</a>(<span class="kw-2">&amp;mut </span><a href="#167">ranked</a>);
-<a href=#169 id=169 data-nosnippet>169</a>        <a href="#167">ranked</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.resize">resize</a>(<a href="#165">len</a> * <a href="#166">width</a>, R::<a href="../algebra/ring.rs.html#13-15">zero</a>());
+<a href=#169 id=169 data-nosnippet>169</a>        <a href="#167">ranked</a>.<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.resize">resize</a>(<a href="#165">len</a> * <a href="#166">width</a>, R::<a href="../algebra/ring.rs.html#17-19">zero</a>());
 <a href=#170 id=170 data-nosnippet>170</a>        <span class="kw">for </span>(i, value) <span class="kw">in </span>t.into_iter().enumerate() {
 <a href=#171 id=171 data-nosnippet>171</a>            ranked[i * width + i.count_ones() <span class="kw">as </span>usize] = value;
 <a href=#172 id=172 data-nosnippet>172</a>        }
@@ -289,12 +289,12 @@
 <a href=#211 id=211 data-nosnippet>211</a>            <span class="kw">return </span><a href="#209">product</a>;
 <a href=#212 id=212 data-nosnippet>212</a>        }
 <a href=#213 id=213 data-nosnippet>213</a>        <span class="kw">if </span><a href="#206">len</a> &gt;= <span class="number">8 </span>* <a href="#204">BATCH</a>
-<a href=#214 id=214 data-nosnippet>214</a>            &amp;&amp; <span class="kw">let </span><a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(inverse_two) = R::<a href="../algebra/ring.rs.html#42-44">inverse_two</a>()
+<a href=#214 id=214 data-nosnippet>214</a>            &amp;&amp; <span class="kw">let </span><a class="prelude-val" href="https://doc.rust-lang.org/nightly/core/option/enum.Option.html#variant.Some">Some</a>(inverse_two) = R::<a href="../algebra/ring.rs.html#46-48">inverse_two</a>()
 <a href=#215 id=215 data-nosnippet>215</a>        {
 <a href=#216 id=216 data-nosnippet>216</a>            <a href="https://doc.rust-lang.org/nightly/core/macro.assert.html">assert!</a>(len.is_power_of_two());
 <a href=#217 id=217 data-nosnippet>217</a>            <span class="macro">crate::avx_helper!</span>(@versions avx512, avx2; &lt;R&gt;(
 <a href=#218 id=218 data-nosnippet>218</a>                a: <span class="kw-2">&amp;</span>[R::T], b: <span class="kw-2">&amp;</span>[R::T], inverse_two: R::T,
-<a href=#219 id=219 data-nosnippet>219</a>            ) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;R::T&gt; <span class="kw">where </span>R: <a href="../algebra/ring.rs.html#100-113">Ring</a>&lt;T: <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.PartialEq.html">PartialEq</a>, Additive: <a href="../algebra/magma.rs.html#181-220">Invertible</a>&gt; {
+<a href=#219 id=219 data-nosnippet>219</a>            ) -&gt; <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;R::T&gt; <span class="kw">where </span>R: <a href="../algebra/ring.rs.html#105-118">Ring</a>&lt;T: <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.PartialEq.html">PartialEq</a>, Additive: <a href="../algebra/magma.rs.html#181-220">Invertible</a>&gt; {
 <a href=#220 id=220 data-nosnippet>220</a>                <a href="#6-8">SubsetConvolve</a>::&lt;R&gt;::<a href="#273-351">ranked_xor</a>::&lt;<a href="#204">BATCH</a>&gt;(<a href="#218">a</a>, <a href="#218">b</a>, <a href="#218">inverse_two</a>)
 <a href=#221 id=221 data-nosnippet>221</a>            });
 <a href=#222 id=222 data-nosnippet>222</a>            <span class="comment">// SAFETY: the dispatcher checks the features used by each kernel.
@@ -352,7 +352,7 @@
 <a href=#274 id=274 data-nosnippet>274</a>        <span class="kw">let </span>n = <a href="#273">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>().<a href="https://doc.rust-lang.org/nightly/core/primitive.usize.html#method.ilog2">ilog2</a>() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>;
 <a href=#275 id=275 data-nosnippet>275</a>        <span class="kw">let </span>width = <a href="#274">n</a> - <span class="number">1</span>;
 <a href=#276 id=276 data-nosnippet>276</a>        <span class="kw">let </span>ranks = std::array::<a href="https://doc.rust-lang.org/nightly/core/array/fn.from_fn.html">from_fn</a>(|i| <a href="#276">i</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.usize.html#method.count_ones">count_ones</a>() <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>);
-<a href=#277 id=277 data-nosnippet>277</a>        <span class="kw">let </span>zero = std::array::<a href="https://doc.rust-lang.org/nightly/core/array/fn.from_fn.html">from_fn</a>(|<span class="kw">_</span>| R::<a href="../algebra/ring.rs.html#13-15">zero</a>());
+<a href=#277 id=277 data-nosnippet>277</a>        <span class="kw">let </span>zero = std::array::<a href="https://doc.rust-lang.org/nightly/core/array/fn.from_fn.html">from_fn</a>(|<span class="kw">_</span>| R::<a href="../algebra/ring.rs.html#17-19">zero</a>());
 <a href=#278 id=278 data-nosnippet>278</a>        <span class="kw">let </span>len = <a href="#273">a</a>.<a href="https://doc.rust-lang.org/nightly/core/primitive.slice.html#method.len">len</a>() / (<span class="number">8 </span>* <a href="#273">W</a>) * <a href="#275">width</a>;
 <a href=#279 id=279 data-nosnippet>279</a>        <span class="kw">let </span>allocate = || {
 <a href=#280 id=280 data-nosnippet>280</a>            <span class="kw">let </span><span class="kw-2">mut </span>v = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>::<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html#method.with_capacity">with_capacity</a>(<a href="#278">len</a>);
@@ -416,15 +416,15 @@
 <a href=#338 id=338 data-nosnippet>338</a>                }
 <a href=#339 id=339 data-nosnippet>339</a>            }
 <a href=#340 id=340 data-nosnippet>340</a>        }
-<a href=#341 id=341 data-nosnippet>341</a>        <span class="kw">let </span><span class="kw-2">mut </span>scale = R::<a href="../algebra/ring.rs.html#23-25">one</a>();
+<a href=#341 id=341 data-nosnippet>341</a>        <span class="kw">let </span><span class="kw-2">mut </span>scale = R::<a href="../algebra/ring.rs.html#27-29">one</a>();
 <a href=#342 id=342 data-nosnippet>342</a>        <span class="kw">for _ in </span><span class="number">1</span>..n {
 <a href=#343 id=343 data-nosnippet>343</a>            R::mul_assign(<span class="kw-2">&amp;mut </span>scale, <span class="kw-2">&amp;</span>inverse_two);
 <a href=#344 id=344 data-nosnippet>344</a>        }
 <a href=#345 id=345 data-nosnippet>345</a>        <span class="kw">for </span>(out, value) <span class="kw">in </span>result[<span class="number">1</span>..].iter_mut().zip(<span class="kw-2">&amp;</span>a[<span class="number">1</span>..]) {
 <a href=#346 id=346 data-nosnippet>346</a>            <span class="kw-2">*</span>out = R::add(<span class="kw-2">&amp;</span>R::mul(out, <span class="kw-2">&amp;</span>scale), <span class="kw-2">&amp;</span>R::mul(value, <span class="kw-2">&amp;</span>b[<span class="number">0</span>]));
 <a href=#347 id=347 data-nosnippet>347</a>        }
-<a href=#348 id=348 data-nosnippet>348</a>        R::<a href="../algebra/ring.rs.html#84-89">add_scaled_assign</a>(<span class="kw-2">&amp;mut </span><a href="#288">result</a>[<span class="number">1</span>..], <span class="kw-2">&amp;</span><a href="#273">b</a>[<span class="number">1</span>..], <span class="kw-2">&amp;</span><a href="#273">a</a>[<span class="number">0</span>]);
-<a href=#349 id=349 data-nosnippet>349</a>        <a href="#288">result</a>[<span class="number">0</span>] = R::<a href="../algebra/ring.rs.html#37-39">mul</a>(<span class="kw-2">&amp;</span><a href="#273">a</a>[<span class="number">0</span>], <span class="kw-2">&amp;</span><a href="#273">b</a>[<span class="number">0</span>]);
+<a href=#348 id=348 data-nosnippet>348</a>        R::<a href="../algebra/ring.rs.html#89-94">add_scaled_assign</a>(<span class="kw-2">&amp;mut </span><a href="#288">result</a>[<span class="number">1</span>..], <span class="kw-2">&amp;</span><a href="#273">b</a>[<span class="number">1</span>..], <span class="kw-2">&amp;</span><a href="#273">a</a>[<span class="number">0</span>]);
+<a href=#349 id=349 data-nosnippet>349</a>        <a href="#288">result</a>[<span class="number">0</span>] = R::<a href="../algebra/ring.rs.html#41-43">mul</a>(<span class="kw-2">&amp;</span><a href="#273">a</a>[<span class="number">0</span>], <span class="kw-2">&amp;</span><a href="#273">b</a>[<span class="number">0</span>]);
 <a href=#350 id=350 data-nosnippet>350</a>        <a href="#288">result</a>
 <a href=#351 id=351 data-nosnippet>351</a>    }
 <a href=#352 id=352 data-nosnippet>352</a>
@@ -439,19 +439,19 @@
 <a href=#361 id=361 data-nosnippet>361</a>    ) {
 <a href=#362 id=362 data-nosnippet>362</a>        <span class="kw">let </span>first = |x: <span class="kw-2">&amp;</span>R::T, y: <span class="kw-2">&amp;</span>R::T| {
 <a href=#363 id=363 data-nosnippet>363</a>            <span class="kw">if </span><a href="#358">frequency</a> &amp; <span class="number">1 </span>== <span class="number">0 </span>{
-<a href=#364 id=364 data-nosnippet>364</a>                R::<a href="../algebra/ring.rs.html#33-35">add</a>(<a href="#362">x</a>, <a href="#362">y</a>)
+<a href=#364 id=364 data-nosnippet>364</a>                R::<a href="../algebra/ring.rs.html#37-39">add</a>(<a href="#362">x</a>, <a href="#362">y</a>)
 <a href=#365 id=365 data-nosnippet>365</a>            } <span class="kw">else </span>{
-<a href=#366 id=366 data-nosnippet>366</a>                R::<a href="../algebra/ring.rs.html#106-108">sub</a>(<a href="#362">x</a>, <a href="#362">y</a>)
+<a href=#366 id=366 data-nosnippet>366</a>                R::<a href="../algebra/ring.rs.html#111-113">sub</a>(<a href="#362">x</a>, <a href="#362">y</a>)
 <a href=#367 id=367 data-nosnippet>367</a>            }
 <a href=#368 id=368 data-nosnippet>368</a>        };
 <a href=#369 id=369 data-nosnippet>369</a>        <span class="kw">let </span>second = |x: <span class="kw-2">&amp;</span>R::T, y: <span class="kw-2">&amp;</span>R::T| {
 <a href=#370 id=370 data-nosnippet>370</a>            <span class="kw">if </span><a href="#358">frequency</a> &amp; <span class="number">2 </span>== <span class="number">0 </span>{
-<a href=#371 id=371 data-nosnippet>371</a>                R::<a href="../algebra/ring.rs.html#33-35">add</a>(<a href="#369">x</a>, <a href="#369">y</a>)
+<a href=#371 id=371 data-nosnippet>371</a>                R::<a href="../algebra/ring.rs.html#37-39">add</a>(<a href="#369">x</a>, <a href="#369">y</a>)
 <a href=#372 id=372 data-nosnippet>372</a>            } <span class="kw">else </span>{
-<a href=#373 id=373 data-nosnippet>373</a>                R::<a href="../algebra/ring.rs.html#106-108">sub</a>(<a href="#369">x</a>, <a href="#369">y</a>)
+<a href=#373 id=373 data-nosnippet>373</a>                R::<a href="../algebra/ring.rs.html#111-113">sub</a>(<a href="#369">x</a>, <a href="#369">y</a>)
 <a href=#374 id=374 data-nosnippet>374</a>            }
 <a href=#375 id=375 data-nosnippet>375</a>        };
-<a href=#376 id=376 data-nosnippet>376</a>        <span class="kw">let </span>zero = std::array::<a href="https://doc.rust-lang.org/nightly/core/array/fn.from_fn.html">from_fn</a>(|<span class="kw">_</span>| R::<a href="../algebra/ring.rs.html#13-15">zero</a>());
+<a href=#376 id=376 data-nosnippet>376</a>        <span class="kw">let </span>zero = std::array::<a href="https://doc.rust-lang.org/nightly/core/array/fn.from_fn.html">from_fn</a>(|<span class="kw">_</span>| R::<a href="../algebra/ring.rs.html#17-19">zero</a>());
 <a href=#377 id=377 data-nosnippet>377</a>        <span class="kw">for </span>(middle, (src, block)) <span class="kw">in </span>input
 <a href=#378 id=378 data-nosnippet>378</a>            .chunks_exact(<span class="number">8 </span>* W)
 <a href=#379 id=379 data-nosnippet>379</a>            .zip(transformed.chunks_exact_mut(width))
@@ -498,7 +498,7 @@
 <a href=#420 id=420 data-nosnippet>420</a>
 <a href=#421 id=421 data-nosnippet>421</a><span class="kw">impl</span>&lt;R&gt; <a href="convolve_steps.rs.html#1-111">ConvolveSteps</a> <span class="kw">for </span><a href="#6-8">SubsetConvolve</a>&lt;R&gt;
 <a href=#422 id=422 data-nosnippet>422</a><span class="kw">where
-<a href=#423 id=423 data-nosnippet>423</a>    </span>R: <a href="../algebra/ring.rs.html#100-113">Ring</a>&lt;T: <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.PartialEq.html">PartialEq</a>, Additive: <a href="../algebra/magma.rs.html#181-220">Invertible</a>&gt;,
+<a href=#423 id=423 data-nosnippet>423</a>    </span>R: <a href="../algebra/ring.rs.html#105-118">Ring</a>&lt;T: <a href="https://doc.rust-lang.org/nightly/core/cmp/trait.PartialEq.html">PartialEq</a>, Additive: <a href="../algebra/magma.rs.html#181-220">Invertible</a>&gt;,
 <a href=#424 id=424 data-nosnippet>424</a>{
 <a href=#425 id=425 data-nosnippet>425</a>    <span class="kw">type </span>T = <a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;R::T&gt;;
 <a href=#426 id=426 data-nosnippet>426</a>    <span class="kw">type </span>F = (<a href="https://doc.rust-lang.org/nightly/alloc/vec/struct.Vec.html">Vec</a>&lt;R::T&gt;, <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>);

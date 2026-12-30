@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Gf2_63"],"fn":["multiply_pclmul","reduce"]};
+window.SIDEBAR_ITEMS = {"enum":["Gf2_63"],"fn":["multiply","multiply_pclmul","reduce","sum_pclmul"]};

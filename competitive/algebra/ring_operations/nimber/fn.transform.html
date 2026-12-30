@@ -76,95 +76,95 @@
   });
 </script>
 
-</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">transform</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>algebra::<wbr>ring_<wbr>operations::<wbr>nimber</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">competitive</a>::<wbr><a href="../../index.html">algebra</a>::<wbr><a href="../index.html">ring_operations</a>::<wbr><a href="index.html">nimber</a></div><h1>Function <span class="fn">transform</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/competitive/algebra/ring_operations.rs.html#310-316">Source</a> </span></div><pre class="rust item-decl"><code>fn transform(table: &amp;[[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">256</a>]; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">8</a>], x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[35,35],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#290&#34;,&#34;line 290&#34;],[[65,65],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#320&#34;,&#34;line 320&#34;],[[66,66],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#321&#34;,&#34;line 321&#34;],[[75,75],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#330&#34;,&#34;line 330&#34;],[[83,83],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#338&#34;,&#34;line 338&#34;],[[84,84],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#339&#34;,&#34;line 339&#34;],[[90,90],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#345&#34;,&#34;line 345&#34;]]"><div class="scraped-example-title">crates/competitive/src/algebra/ring_operations.rs (<a href="../../../../src/competitive/algebra/ring_operations.rs.html#290">line 290</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>255</span>    <span class="kw">static </span>BASIS: std::sync::LazyLock&lt;Basis&gt; = std::sync::LazyLock::new(|| {
-<span data-nosnippet>256</span>        <span class="comment">// In each quadratic extension t² = t + 2^(half - 1).
-<span data-nosnippet>257</span>        </span><span class="kw">fn </span>tower(a: u64, b: u64, half: u32) -&gt; u64 {
-<span data-nosnippet>258</span>            <span class="kw">if </span>a &lt; <span class="number">2 </span>|| b &lt; <span class="number">2 </span>{
-<span data-nosnippet>259</span>                <span class="kw">return </span>a * b;
-<span data-nosnippet>260</span>            }
-<span data-nosnippet>261</span>            <span class="kw">let </span>mask = (<span class="number">1 </span>&lt;&lt; half) - <span class="number">1</span>;
-<span data-nosnippet>262</span>            <span class="kw">let </span>(x, y) = (a &amp; mask, a &gt;&gt; half);
-<span data-nosnippet>263</span>            <span class="kw">let </span>(u, v) = (b &amp; mask, b &gt;&gt; half);
-<span data-nosnippet>264</span>            <span class="kw">let </span>low = tower(x, u, half / <span class="number">2</span>);
-<span data-nosnippet>265</span>            <span class="kw">let </span>high = tower(y, v, half / <span class="number">2</span>);
-<span data-nosnippet>266</span>            <span class="kw">let </span>mixed = tower(x ^ y, u ^ v, half / <span class="number">2</span>) ^ low;
-<span data-nosnippet>267</span>            low ^ tower(high, <span class="number">1 </span>&lt;&lt; (half - <span class="number">1</span>), half / <span class="number">2</span>) ^ (mixed &lt;&lt; half)
-<span data-nosnippet>268</span>        }
-<span data-nosnippet>269</span>        <span class="kw">fn </span>tables(columns: [u64; <span class="number">64</span>]) -&gt; [[u64; <span class="number">256</span>]; <span class="number">8</span>] {
-<span data-nosnippet>270</span>            std::array::from_fn(|i| {
-<span data-nosnippet>271</span>                <span class="kw">let </span><span class="kw-2">mut </span>row = [<span class="number">0</span>; <span class="number">256</span>];
-<span data-nosnippet>272</span>                <span class="kw">for </span>x <span class="kw">in </span><span class="number">1usize</span>..<span class="number">256 </span>{
-<span data-nosnippet>273</span>                    row[x] = row[x &amp; (x - <span class="number">1</span>)] ^ columns[i * <span class="number">8 </span>+ x.trailing_zeros() <span class="kw">as </span>usize];
-<span data-nosnippet>274</span>                }
-<span data-nosnippet>275</span>                row
-<span data-nosnippet>276</span>            })
-<span data-nosnippet>277</span>        }
-<span data-nosnippet>278</span>        <span class="comment">// 2^32 lies outside the unique subfield of degree 32, so its first
-<span data-nosnippet>279</span>        // 64 powers form a basis. The next power gives the reduction polynomial.
-<span data-nosnippet>280</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>x = <span class="number">1</span>;
-<span data-nosnippet>281</span>        <span class="kw">let </span><span class="kw-2">mut </span>columns = std::array::from_fn(|<span class="kw">_</span>| {
-<span data-nosnippet>282</span>            <span class="kw">let </span>y = x;
-<span data-nosnippet>283</span>            x = tower(x, <span class="number">1 </span>&lt;&lt; <span class="number">32</span>, <span class="number">32</span>);
-<span data-nosnippet>284</span>            y
-<span data-nosnippet>285</span>        });
-<span data-nosnippet>286</span>        <span class="kw">let </span>to_nim = tables(columns);
-<span data-nosnippet>287</span>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = std::array::from_fn(|i| <span class="number">1 </span>&lt;&lt; i);
-<span data-nosnippet>288</span>        eliminate(<span class="kw-2">&amp;mut </span>columns, <span class="kw-2">&amp;mut </span>inverse);
-<span data-nosnippet>289</span>        <span class="kw">let </span>to_poly = tables(inverse);
-<span data-nosnippet>290</span>        <span class="kw">let </span>modulus = <span class="highlight focus">transform</span>(<span class="kw-2">&amp;</span>to_poly, x);
-<span data-nosnippet>291</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>292</span>        </span><span class="kw">let </span>reciprocal = {
-<span data-nosnippet>293</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>r, <span class="kw-2">mut </span>q) = (modulus, <span class="number">0</span>);
-<span data-nosnippet>294</span>            <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">64 </span>{
-<span data-nosnippet>295</span>                q = (q &lt;&lt; <span class="number">1</span>) | (r &gt;&gt; <span class="number">63</span>);
-<span data-nosnippet>296</span>                r = (r &lt;&lt; <span class="number">1</span>) ^ <span class="kw">if </span>r &gt;&gt; <span class="number">63 </span>== <span class="number">0 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ modulus };
-<span data-nosnippet>297</span>            }
-<span data-nosnippet>298</span>            q
-<span data-nosnippet>299</span>        };
-<span data-nosnippet>300</span>        Basis {
-<span data-nosnippet>301</span>            to_nim,
-<span data-nosnippet>302</span>            to_poly,
-<span data-nosnippet>303</span>            modulus,
-<span data-nosnippet>304</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>305</span>            </span>reciprocal,
-<span data-nosnippet>306</span>        }
-<span data-nosnippet>307</span>    });
-<span data-nosnippet>308</span>
-<span data-nosnippet>309</span>    <span class="attr">#[inline]
-<span data-nosnippet>310</span>    </span><span class="kw">fn </span>transform(table: <span class="kw-2">&amp;</span>[[u64; <span class="number">256</span>]; <span class="number">8</span>], x: u64) -&gt; u64 {
-<span data-nosnippet>311</span>        <span class="kw">let </span><span class="kw-2">mut </span>y = <span class="number">0</span>;
-<span data-nosnippet>312</span>        <span class="kw">for </span>(row, byte) <span class="kw">in </span>table.iter().zip(x.to_le_bytes()) {
-<span data-nosnippet>313</span>            y ^= row[byte <span class="kw">as </span>usize];
-<span data-nosnippet>314</span>        }
-<span data-nosnippet>315</span>        y
-<span data-nosnippet>316</span>    }
-<span data-nosnippet>317</span>
-<span data-nosnippet>318</span>    <span class="kw">fn </span>multiply(a: u64, b: u64) -&gt; u64 {
-<span data-nosnippet>319</span>        <span class="kw">let </span>basis = <span class="kw-2">&amp;*</span>BASIS;
-<span data-nosnippet>320</span>        <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_poly, a);
-<span data-nosnippet>321</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = <span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_poly, b);
-<span data-nosnippet>322</span>        <span class="kw">let </span><span class="kw-2">mut </span>c = <span class="number">0</span>;
-<span data-nosnippet>323</span>        <span class="kw">while </span>b != <span class="number">0 </span>{
-<span data-nosnippet>324</span>            <span class="kw">if </span>b &amp; <span class="number">1 </span>!= <span class="number">0 </span>{
-<span data-nosnippet>325</span>                c ^= a;
-<span data-nosnippet>326</span>            }
-<span data-nosnippet>327</span>            a = (a &lt;&lt; <span class="number">1</span>) ^ <span class="kw">if </span>a &gt;&gt; <span class="number">63 </span>== <span class="number">0 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ basis.modulus };
-<span data-nosnippet>328</span>            b &gt;&gt;= <span class="number">1</span>;
-<span data-nosnippet>329</span>        }
-<span data-nosnippet>330</span>        <span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_nim, c)
-<span data-nosnippet>331</span>    }
-<span data-nosnippet>332</span>
-<span data-nosnippet>333</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>334</span>    #[target_feature(enable = <span class="string">"pclmulqdq"</span>)]
-<span data-nosnippet>335</span>    </span><span class="kw">fn </span>multiply_pclmul(a: u64, b: u64) -&gt; u64 {
-<span data-nosnippet>336</span>        <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
-<span data-nosnippet>337</span>        <span class="kw">let </span>basis = <span class="kw-2">&amp;*</span>BASIS;
-<span data-nosnippet>338</span>        <span class="kw">let </span>x = _mm_cvtsi64_si128(<span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_poly, a) <span class="kw">as </span>i64);
-<span data-nosnippet>339</span>        <span class="kw">let </span>y = _mm_cvtsi64_si128(<span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_poly, b) <span class="kw">as </span>i64);
-<span data-nosnippet>340</span>        <span class="kw">let </span>product = _mm_clmulepi64_si128(x, y, <span class="number">0</span>);
-<span data-nosnippet>341</span>        <span class="kw">let </span>reciprocal = _mm_cvtsi64_si128(basis.reciprocal <span class="kw">as </span>i64);
-<span data-nosnippet>342</span>        <span class="kw">let </span>q = _mm_xor_si128(product, _mm_clmulepi64_si128(product, reciprocal, <span class="number">1</span>));
-<span data-nosnippet>343</span>        <span class="kw">let </span>modulus = _mm_cvtsi64_si128(basis.modulus <span class="kw">as </span>i64);
-<span data-nosnippet>344</span>        <span class="kw">let </span>r = _mm_xor_si128(product, _mm_clmulepi64_si128(q, modulus, <span class="number">1</span>));
-<span data-nosnippet>345</span>        <span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_nim, _mm_cvtsi128_si64(r) <span class="kw">as </span>u64)
-<span data-nosnippet>346</span>    }</code></pre></div></div></div></section></div></main></body></html>
+</head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">transform</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>algebra::<wbr>ring_<wbr>operations::<wbr>nimber</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">competitive</a>::<wbr><a href="../../index.html">algebra</a>::<wbr><a href="../index.html">ring_operations</a>::<wbr><a href="index.html">nimber</a></div><h1>Function <span class="fn">transform</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/competitive/algebra/ring_operations.rs.html#394-400">Source</a> </span></div><pre class="rust item-decl"><code>fn transform(table: &amp;[[<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">256</a>]; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">8</a>], x: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>) -&gt; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[35,35],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#374&#34;,&#34;line 374&#34;],[[65,65],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#404&#34;,&#34;line 404&#34;],[[66,66],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#405&#34;,&#34;line 405&#34;],[[75,75],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#414&#34;,&#34;line 414&#34;],[[83,83],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#422&#34;,&#34;line 422&#34;],[[84,84],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#423&#34;,&#34;line 423&#34;],[[90,90],&#34;../../../../src/competitive/algebra/ring_operations.rs.html#429&#34;,&#34;line 429&#34;]]"><div class="scraped-example-title">crates/competitive/src/algebra/ring_operations.rs (<a href="../../../../src/competitive/algebra/ring_operations.rs.html#374">line 374</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>339</span>    <span class="kw">static </span>BASIS: std::sync::LazyLock&lt;Basis&gt; = std::sync::LazyLock::new(|| {
+<span data-nosnippet>340</span>        <span class="comment">// In each quadratic extension t² = t + 2^(half - 1).
+<span data-nosnippet>341</span>        </span><span class="kw">fn </span>tower(a: u64, b: u64, half: u32) -&gt; u64 {
+<span data-nosnippet>342</span>            <span class="kw">if </span>a &lt; <span class="number">2 </span>|| b &lt; <span class="number">2 </span>{
+<span data-nosnippet>343</span>                <span class="kw">return </span>a * b;
+<span data-nosnippet>344</span>            }
+<span data-nosnippet>345</span>            <span class="kw">let </span>mask = (<span class="number">1 </span>&lt;&lt; half) - <span class="number">1</span>;
+<span data-nosnippet>346</span>            <span class="kw">let </span>(x, y) = (a &amp; mask, a &gt;&gt; half);
+<span data-nosnippet>347</span>            <span class="kw">let </span>(u, v) = (b &amp; mask, b &gt;&gt; half);
+<span data-nosnippet>348</span>            <span class="kw">let </span>low = tower(x, u, half / <span class="number">2</span>);
+<span data-nosnippet>349</span>            <span class="kw">let </span>high = tower(y, v, half / <span class="number">2</span>);
+<span data-nosnippet>350</span>            <span class="kw">let </span>mixed = tower(x ^ y, u ^ v, half / <span class="number">2</span>) ^ low;
+<span data-nosnippet>351</span>            low ^ tower(high, <span class="number">1 </span>&lt;&lt; (half - <span class="number">1</span>), half / <span class="number">2</span>) ^ (mixed &lt;&lt; half)
+<span data-nosnippet>352</span>        }
+<span data-nosnippet>353</span>        <span class="kw">fn </span>tables(columns: [u64; <span class="number">64</span>]) -&gt; [[u64; <span class="number">256</span>]; <span class="number">8</span>] {
+<span data-nosnippet>354</span>            std::array::from_fn(|i| {
+<span data-nosnippet>355</span>                <span class="kw">let </span><span class="kw-2">mut </span>row = [<span class="number">0</span>; <span class="number">256</span>];
+<span data-nosnippet>356</span>                <span class="kw">for </span>x <span class="kw">in </span><span class="number">1usize</span>..<span class="number">256 </span>{
+<span data-nosnippet>357</span>                    row[x] = row[x &amp; (x - <span class="number">1</span>)] ^ columns[i * <span class="number">8 </span>+ x.trailing_zeros() <span class="kw">as </span>usize];
+<span data-nosnippet>358</span>                }
+<span data-nosnippet>359</span>                row
+<span data-nosnippet>360</span>            })
+<span data-nosnippet>361</span>        }
+<span data-nosnippet>362</span>        <span class="comment">// 2^32 lies outside the unique subfield of degree 32, so its first
+<span data-nosnippet>363</span>        // 64 powers form a basis. The next power gives the reduction polynomial.
+<span data-nosnippet>364</span>        </span><span class="kw">let </span><span class="kw-2">mut </span>x = <span class="number">1</span>;
+<span data-nosnippet>365</span>        <span class="kw">let </span><span class="kw-2">mut </span>columns = std::array::from_fn(|<span class="kw">_</span>| {
+<span data-nosnippet>366</span>            <span class="kw">let </span>y = x;
+<span data-nosnippet>367</span>            x = tower(x, <span class="number">1 </span>&lt;&lt; <span class="number">32</span>, <span class="number">32</span>);
+<span data-nosnippet>368</span>            y
+<span data-nosnippet>369</span>        });
+<span data-nosnippet>370</span>        <span class="kw">let </span>to_nim = tables(columns);
+<span data-nosnippet>371</span>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = std::array::from_fn(|i| <span class="number">1 </span>&lt;&lt; i);
+<span data-nosnippet>372</span>        eliminate(<span class="kw-2">&amp;mut </span>columns, <span class="kw-2">&amp;mut </span>inverse);
+<span data-nosnippet>373</span>        <span class="kw">let </span>to_poly = tables(inverse);
+<span data-nosnippet>374</span>        <span class="kw">let </span>modulus = <span class="highlight focus">transform</span>(<span class="kw-2">&amp;</span>to_poly, x);
+<span data-nosnippet>375</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>376</span>        </span><span class="kw">let </span>reciprocal = {
+<span data-nosnippet>377</span>            <span class="kw">let </span>(<span class="kw-2">mut </span>r, <span class="kw-2">mut </span>q) = (modulus, <span class="number">0</span>);
+<span data-nosnippet>378</span>            <span class="kw">for _ in </span><span class="number">0</span>..<span class="number">64 </span>{
+<span data-nosnippet>379</span>                q = (q &lt;&lt; <span class="number">1</span>) | (r &gt;&gt; <span class="number">63</span>);
+<span data-nosnippet>380</span>                r = (r &lt;&lt; <span class="number">1</span>) ^ <span class="kw">if </span>r &gt;&gt; <span class="number">63 </span>== <span class="number">0 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ modulus };
+<span data-nosnippet>381</span>            }
+<span data-nosnippet>382</span>            q
+<span data-nosnippet>383</span>        };
+<span data-nosnippet>384</span>        Basis {
+<span data-nosnippet>385</span>            to_nim,
+<span data-nosnippet>386</span>            to_poly,
+<span data-nosnippet>387</span>            modulus,
+<span data-nosnippet>388</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>389</span>            </span>reciprocal,
+<span data-nosnippet>390</span>        }
+<span data-nosnippet>391</span>    });
+<span data-nosnippet>392</span>
+<span data-nosnippet>393</span>    <span class="attr">#[inline]
+<span data-nosnippet>394</span>    </span><span class="kw">fn </span>transform(table: <span class="kw-2">&amp;</span>[[u64; <span class="number">256</span>]; <span class="number">8</span>], x: u64) -&gt; u64 {
+<span data-nosnippet>395</span>        <span class="kw">let </span><span class="kw-2">mut </span>y = <span class="number">0</span>;
+<span data-nosnippet>396</span>        <span class="kw">for </span>(row, byte) <span class="kw">in </span>table.iter().zip(x.to_le_bytes()) {
+<span data-nosnippet>397</span>            y ^= row[byte <span class="kw">as </span>usize];
+<span data-nosnippet>398</span>        }
+<span data-nosnippet>399</span>        y
+<span data-nosnippet>400</span>    }
+<span data-nosnippet>401</span>
+<span data-nosnippet>402</span>    <span class="kw">fn </span>multiply(a: u64, b: u64) -&gt; u64 {
+<span data-nosnippet>403</span>        <span class="kw">let </span>basis = <span class="kw-2">&amp;*</span>BASIS;
+<span data-nosnippet>404</span>        <span class="kw">let </span><span class="kw-2">mut </span>a = <span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_poly, a);
+<span data-nosnippet>405</span>        <span class="kw">let </span><span class="kw-2">mut </span>b = <span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_poly, b);
+<span data-nosnippet>406</span>        <span class="kw">let </span><span class="kw-2">mut </span>c = <span class="number">0</span>;
+<span data-nosnippet>407</span>        <span class="kw">while </span>b != <span class="number">0 </span>{
+<span data-nosnippet>408</span>            <span class="kw">if </span>b &amp; <span class="number">1 </span>!= <span class="number">0 </span>{
+<span data-nosnippet>409</span>                c ^= a;
+<span data-nosnippet>410</span>            }
+<span data-nosnippet>411</span>            a = (a &lt;&lt; <span class="number">1</span>) ^ <span class="kw">if </span>a &gt;&gt; <span class="number">63 </span>== <span class="number">0 </span>{ <span class="number">0 </span>} <span class="kw">else </span>{ basis.modulus };
+<span data-nosnippet>412</span>            b &gt;&gt;= <span class="number">1</span>;
+<span data-nosnippet>413</span>        }
+<span data-nosnippet>414</span>        <span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_nim, c)
+<span data-nosnippet>415</span>    }
+<span data-nosnippet>416</span>
+<span data-nosnippet>417</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>418</span>    #[target_feature(enable = <span class="string">"pclmulqdq"</span>)]
+<span data-nosnippet>419</span>    </span><span class="kw">fn </span>multiply_pclmul(a: u64, b: u64) -&gt; u64 {
+<span data-nosnippet>420</span>        <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
+<span data-nosnippet>421</span>        <span class="kw">let </span>basis = <span class="kw-2">&amp;*</span>BASIS;
+<span data-nosnippet>422</span>        <span class="kw">let </span>x = _mm_cvtsi64_si128(<span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_poly, a) <span class="kw">as </span>i64);
+<span data-nosnippet>423</span>        <span class="kw">let </span>y = _mm_cvtsi64_si128(<span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_poly, b) <span class="kw">as </span>i64);
+<span data-nosnippet>424</span>        <span class="kw">let </span>product = _mm_clmulepi64_si128(x, y, <span class="number">0</span>);
+<span data-nosnippet>425</span>        <span class="kw">let </span>reciprocal = _mm_cvtsi64_si128(basis.reciprocal <span class="kw">as </span>i64);
+<span data-nosnippet>426</span>        <span class="kw">let </span>q = _mm_xor_si128(product, _mm_clmulepi64_si128(product, reciprocal, <span class="number">1</span>));
+<span data-nosnippet>427</span>        <span class="kw">let </span>modulus = _mm_cvtsi64_si128(basis.modulus <span class="kw">as </span>i64);
+<span data-nosnippet>428</span>        <span class="kw">let </span>r = _mm_xor_si128(product, _mm_clmulepi64_si128(q, modulus, <span class="number">1</span>));
+<span data-nosnippet>429</span>        <span class="highlight">transform</span>(<span class="kw-2">&amp;</span>basis.to_nim, _mm_cvtsi128_si64(r) <span class="kw">as </span>u64)
+<span data-nosnippet>430</span>    }</code></pre></div></div></div></section></div></main></body></html>

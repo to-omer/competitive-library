@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"macro":[["impl_array_matrix_mul",1],["impl_array_matrix_pairwise_binop",1]],"struct":["ArrayMatrix"]};

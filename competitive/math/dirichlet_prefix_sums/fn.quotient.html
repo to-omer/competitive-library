@@ -460,8 +460,8 @@
 <span data-nosnippet>970</span>        }
 <span data-nosnippet>971</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = [R::product_sum()];
 <span data-nosnippet>972</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = [R::product_sum()];
-<span data-nosnippet>973</span>        <span class="kw">let </span>(modulus, f, <span class="kw">_</span>) = ProductSum::modular_view(input, <span class="kw-2">&amp;mut </span>left)<span class="question-mark">?</span>;
-<span data-nosnippet>974</span>        <span class="kw">let </span>(<span class="kw">_</span>, g, <span class="kw">_</span>) = ProductSum::modular_view(other, <span class="kw-2">&amp;mut </span>right)<span class="question-mark">?</span>;
+<span data-nosnippet>973</span>        <span class="kw">let </span>(modulus, f, <span class="kw">_</span>, <span class="kw">_</span>) = ProductSum::modular_view(input, <span class="kw-2">&amp;mut </span>left)<span class="question-mark">?</span>;
+<span data-nosnippet>974</span>        <span class="kw">let </span>(<span class="kw">_</span>, g, <span class="kw">_</span>, <span class="kw">_</span>) = ProductSum::modular_view(other, <span class="kw-2">&amp;mut </span>right)<span class="question-mark">?</span>;
 <span data-nosnippet>975</span>        <span class="kw">if </span>!(<span class="number">2</span>..=<span class="number">1 </span>&lt;&lt; <span class="number">31</span>).contains(<span class="kw-2">&amp;</span>modulus) {
 <span data-nosnippet>976</span>            <span class="kw">return </span><span class="prelude-val">None</span>;
 <span data-nosnippet>977</span>        }
@@ -612,7 +612,7 @@
 <span data-nosnippet>1122</span>            <span class="kw">let </span>start = <span class="kw">if </span>high {
 <span data-nosnippet>1123</span>                <span class="number">1
 <span data-nosnippet>1124</span>            </span>} <span class="kw">else </span>{
-<span data-nosnippet>1125</span>                (n / (upper <span class="kw">as </span>u64 * (upper + <span class="number">1</span>) <span class="kw">as </span>u64)) <span class="kw">as </span>usize + <span class="number">1
+<span data-nosnippet>1125</span>                (n / (upper <span class="kw">as </span>u64 * (upper + <span class="number">1</span>) <span class="kw">as </span><a href="https://doc.rust-lang.org/nightly/core/cmp/trait.Ord.html">u64</a>)) <span class="kw">as </span>usize + <span class="number">1
 <span data-nosnippet>1126</span>            </span>};
 <span data-nosnippet>1127</span>            <span class="kw">let </span>stop = cube.min(limit.isqrt() <span class="kw">as </span>usize);
 <span data-nosnippet>1128</span>            <span class="kw">for </span>a <span class="kw">in </span>start..=stop {
@@ -664,7 +664,7 @@
 <span data-nosnippet>1174</span>                    removed += <span class="number">1</span>;
 <span data-nosnippet>1175</span>                }
 <span data-nosnippet>1176</span>                <span class="kw">let </span>skip = usize::from(lower == cube);
-<span data-nosnippet>1177</span>                <span class="kw">let </span><a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html">range</a> = lower + skip..upper + <span class="number">1</span>;
+<span data-nosnippet>1177</span>                <span class="kw">let </span>range = lower + skip..upper + <span class="number">1</span>;
 <span data-nosnippet>1178</span>                <span class="kw">let </span>changes = tile.cells[skip..upper - lower + <span class="number">1</span>].iter().rev();
 <span data-nosnippet>1179</span>                <span class="kw">let </span><span class="kw-2">mut </span>value = |cell: <span class="kw-2">&amp;</span>Cell, v: u64| {
 <span data-nosnippet>1180</span>                    running = fold(running + cell.sum);
@@ -815,7 +815,7 @@
 <span data-nosnippet>1325</span>            <span class="kw">while </span>b + <span class="number">4 </span>&lt;= end {
 <span data-nosnippet>1326</span>                <span class="kw">let </span>ids = [b, b + <span class="number">1</span>, b + <span class="number">2</span>, b + <span class="number">3</span>].map(|i| index(i) - <span class="self">self</span>.lower);
 <span data-nosnippet>1327</span>                <span class="kw">let </span>[i, j, l, r] = ids;
-<span data-nosnippet>1328</span>                <span class="kw">let </span>z = <a class="self" href="../num/zero_one.rs.html#1-14">self</a>.cells.as_mut_ptr();
+<span data-nosnippet>1328</span>                <span class="kw">let </span>z = <span class="self">self</span>.cells.as_mut_ptr();
 <span data-nosnippet>1329</span>                <span class="comment">// SAFETY: the four cells lie in this tile and are 16-byte aligned.
 <span data-nosnippet>1330</span>                </span><span class="kw">let </span>read = |i: usize| <span class="kw">unsafe </span>{ _mm_load_si128(z.add(i).cast()) };
 <span data-nosnippet>1331</span>                <span class="kw">let </span>even = _mm256_inserti128_si256::&lt;<span class="number">1</span>&gt;(_mm256_castsi128_si256(read(i)), read(l));

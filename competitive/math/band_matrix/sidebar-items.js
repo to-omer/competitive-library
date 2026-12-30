@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["solve_banded_system","solve_tridiagonal_system"]};

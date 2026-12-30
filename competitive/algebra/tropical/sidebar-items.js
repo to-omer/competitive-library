@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"macro":[["tropical",1]],"struct":["MaxPlus","MinPlus"]};

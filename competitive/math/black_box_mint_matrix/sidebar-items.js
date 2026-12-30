@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"trait":["BlackBoxMIntMatrix"]};
+window.SIDEBAR_ITEMS = {"fn":["evaluate","projected_polynomial","solve"],"trait":["BlackBoxMIntMatrix"]};
