@@ -19,8 +19,12 @@ use crate::tools::{SimdBackend, avx512_supported, simd_backend};
 
 #[codesnip::entry("ArbitraryModBinomial")]
 pub use self::arbitrary_mod_binomial::ArbitraryModBinomial;
+#[codesnip::entry("ArrayMatrix")]
+pub use self::array_matrix::ArrayMatrix;
 #[codesnip::entry("ArrayVec")]
 pub use self::array_vec::{ArrayVec, ToArrayVec, ToArrayVecScalar};
+#[codesnip::entry("band_matrix")]
+pub use self::band_matrix::{solve_banded_system, solve_tridiagonal_system};
 #[codesnip::entry("BinomialPrefixSum")]
 pub use self::binomial_prefix_sum::{BinomialPolynomialPrefixSum, BinomialPrefixSum};
 #[codesnip::entry("BitMatrix")]
@@ -158,8 +162,12 @@ pub use self::two_square_sum::{two_square_sum, two_square_sum_batch};
     include("BarrettReduction", "integer", "prime_factors", "primitive_root")
 )]
 mod arbitrary_mod_binomial;
+#[codesnip::entry("ArrayMatrix", include("ring", "avx_helper"))]
+mod array_matrix;
 #[codesnip::entry("ArrayVec")]
 mod array_vec;
+#[codesnip::entry("band_matrix", include("ring"))]
+mod band_matrix;
 #[codesnip::entry("BinomialPrefixSum", include("factorial", "MIntDotProduct"))]
 mod binomial_prefix_sum;
 #[codesnip::entry("BitMatrix", include("BitSet", "avx_helper"))]
@@ -285,7 +293,7 @@ mod lcm_convolve;
 mod linear_congruence;
 #[codesnip::entry(include("integer", "discrete_steps"))]
 mod linear_diophantine;
-#[codesnip::entry("Matrix", include("zero_one", "ring", "_huge_pages"))]
+#[codesnip::entry("Matrix", include("zero_one", "ring", "_huge_pages", "avx_helper"))]
 mod matrix;
 #[codesnip::entry(
     "min_plus_convolution",

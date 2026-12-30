@@ -1,4 +1,4 @@
-use super::{DotProduct, MInt, MIntBase, ProductSum};
+use super::{DotProduct, MInt, MIntBase, MIntConvert, ProductSum};
 
 pub trait MIntDotProduct: MIntBase + Sized {
     /// Returns the inverse of two for odd moduli greater than one.
@@ -95,6 +95,49 @@ where
     #[inline]
     fn add_scaled_assign(x: &mut [Self], y: &[Self], a: &Self) {
         M::add_scaled_assign(x, y, a);
+    }
+}
+
+impl<M> ProductSum<MInt<M>> for u64
+where
+    M: MIntConvert<u64, Inner = u32>,
+{
+    fn add_products<const N: usize>(&mut self, terms: [(&MInt<M>, &MInt<M>); N]) {
+        let product =
+            |(x, y): (&MInt<M>, &MInt<M>)| u64::from(x.into_raw()) * u64::from(y.into_raw());
+        let modulus = u128::from(M::get_mod());
+        let half = 1u64 << 63;
+        if N as u128 * (modulus - 1).pow(2) <= u128::from(half) - modulus {
+            // Subtracting the largest multiple of m below 2^63 leaves less
+            // than 2^63 + m, so the next batch fits without a carry.
+            if *self >= half {
+                *self -= half / u64::from(M::get_mod()) * u64::from(M::get_mod());
+            }
+            *self += terms.into_iter().map(product).sum::<u64>();
+        } else {
+            let add: u128 = terms.into_iter().map(|p| u128::from(product(p))).sum();
+            *self = ((u128::from(*self) + add) % modulus) as u64;
+        }
+    }
+
+    fn finish(self) -> MInt<M> {
+        self.finish_modular(M::get_mod(), usize::MAX)
+    }
+
+    fn finish_modular(self, _modulus: u32, _terms: usize) -> MInt<M> {
+        let reduced = MInt::<M>::from(self).inner();
+        MInt::new_unchecked(M::mod_inner(reduced))
+    }
+
+    fn modular_view<'a>(
+        factors: &'a [MInt<M>],
+        sums: &'a mut [Self],
+    ) -> Option<(u32, &'a [u32], &'a mut [u64], usize)> {
+        let (p, _, raw, _) = MInt::as_residues(factors, &mut []);
+        let max = u64::from(p - 1);
+        // Reserve p - 1 for the reduced sum carried over from the previous block.
+        let block = ((u64::MAX - max) / (max * max).max(1)).min(usize::MAX as u64) as usize;
+        Some((p, raw, sums, block))
     }
 }
 
@@ -394,5 +437,25 @@ mod tests {
         check::<mint_basic::DynModuloU32>();
         check::<ModuloBoundary>();
         mint_basic::DynMIntU32::set_mod(1_000_000_007);
+    }
+
+    #[test]
+    fn product_sum() {
+        type M = mint_basic::DynMIntU32;
+        for p in [1, 2, 1_000_000_007, (1 << 31) + 1, u32::MAX] {
+            M::set_mod(p);
+            let x = M::new_unchecked(p - 1);
+            for start in [0, (1 << 63) - 1, 1 << 63, u64::MAX] {
+                let mut sum = M::product_sum();
+                ProductSum::modular_view(&[], std::slice::from_mut(&mut sum))
+                    .unwrap()
+                    .2[0] = start;
+                sum.add_products([(&x, &x); 2]);
+                sum.add_products([(&x, &x); 32]);
+                let expected = (u128::from(start) + 34 * u128::from(p - 1).pow(2)) % u128::from(p);
+                assert_eq!(sum.finish().inner(), expected as u32);
+            }
+        }
+        M::set_mod(1_000_000_007);
     }
 }

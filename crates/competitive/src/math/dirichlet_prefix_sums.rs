@@ -970,8 +970,8 @@ mod modular {
         }
         let mut left = [R::product_sum()];
         let mut right = [R::product_sum()];
-        let (modulus, f, _) = ProductSum::modular_view(input, &mut left)?;
-        let (_, g, _) = ProductSum::modular_view(other, &mut right)?;
+        let (modulus, f, _, _) = ProductSum::modular_view(input, &mut left)?;
+        let (_, g, _, _) = ProductSum::modular_view(other, &mut right)?;
         if !(2..=1 << 31).contains(&modulus) {
             return None;
         }
@@ -1524,6 +1524,7 @@ mod tests {
         math::{PrimeTable, divisor_count_sum},
         num::{
             MInt, One,
+            mint_basic::MInt1000000007,
             montgomery::{MInt469762049 as M, MontgomeryReduction32},
         },
         tools::{
@@ -1682,12 +1683,11 @@ mod tests {
 
     #[test]
     fn dirichlet_convolve() {
-        fn check<R>(mut coefficient: impl FnMut() -> R::T)
+        fn check<R, const MAX: usize>(mut coefficient: impl FnMut() -> R::T)
         where
             R: Ring<Additive: Invertible>,
             R::T: std::fmt::Debug + PartialEq,
         {
-            const MAX: usize = 131072;
             let mut f: Vec<_> = (0..=MAX).map(|_| coefficient()).collect();
             let mut g: Vec<_> = (0..=MAX).map(|_| coefficient()).collect();
             let mut h = vec![R::zero(); MAX + 1];
@@ -1707,11 +1707,12 @@ mod tests {
             }
         }
         let mut rng = Xorshift::default();
-        check::<AddMulOperation<i64>>(|| rng.random(-40..=40));
-        check::<Triangular<M>>(|| std::array::from_fn(|_| M::from(rng.random(..1000u32))));
-        check::<AddMulOperation<MInt<Modulo<{ (1 << 31) - 1 }>>>>(|| {
+        check::<AddMulOperation<i64>, 131072>(|| rng.random(-40..=40));
+        check::<Triangular<M>, 131072>(|| std::array::from_fn(|_| M::from(rng.random(..1000u32))));
+        check::<AddMulOperation<MInt<Modulo<{ (1 << 31) - 1 }>>>, 131072>(|| {
             MInt::new_unchecked((1 << 31) - 1 - rng.random(1..=32u32))
         });
+        check::<AddMulOperation<MInt1000000007>, 4096>(|| MInt::from(rng.random(..32768u32)));
         let n = 20_000u64.pow(2);
         let ones = DirichletPrefixSums::from_fn(n, M::from);
         let divisors = ones.dirichlet_convolve::<AddMulOperation<_>>(&ones);

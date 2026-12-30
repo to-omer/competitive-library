@@ -9,6 +9,10 @@ pub trait SemiRing {
     type T: Clone;
     type Additive: AbelianMonoid<T = Self::T>;
     type Multiplicative: Monoid<T = Self::T>;
+    /// Optional row-update and SIMD widths for Matrix multiplication.
+    /// None preserves dot_product. The row-update width is capped at the inner
+    /// dimension m, and at 32 if m <= 128. ArrayMatrix uses its own fixed-size product.
+    const MIN_ROW_WIDTH: Option<(usize, usize)> = None;
     /// additive identity: $0$
     fn zero() -> Self::T {
         <Self::Additive as Unital>::unit()
@@ -81,6 +85,7 @@ pub trait SemiRing {
         RingProductSum::<Self>(Self::zero())
     }
 
+    #[inline]
     fn add_scaled_assign(x: &mut [Self::T], y: &[Self::T], a: &Self::T) {
         assert_eq!(x.len(), y.len());
         for (x, y) in x.iter_mut().zip(y) {
@@ -132,6 +137,9 @@ pub trait Field: Ring<Multiplicative: Invertible> {
 impl<F> Field for F where F: Ring<Multiplicative: Invertible> {}
 
 pub trait DotProduct: Sized + Clone + Zero + Add<Output = Self> + Mul<Output = Self> {
+    /// See SemiRing::MIN_ROW_WIDTH. Keep specialized inner products by default.
+    const MIN_ROW_WIDTH: Option<(usize, usize)> = None;
+
     /// Returns the multiplicative inverse of two when available.
     fn inverse_two() -> Option<Self> {
         None
@@ -146,6 +154,7 @@ pub trait DotProduct: Sized + Clone + Zero + Add<Output = Self> + Mul<Output = S
         None
     }
 
+    #[inline]
     fn add_scaled_assign(x: &mut [Self], y: &[Self], a: &Self) {
         assert_eq!(x.len(), y.len());
         for (x, y) in x.iter_mut().zip(y) {
@@ -178,11 +187,16 @@ pub trait DotProduct: Sized + Clone + Zero + Add<Output = Self> + Mul<Output = S
 }
 
 macro_rules! impl_dot_product {
-    ($($t:ty)*) => {
-        $(impl DotProduct for $t {})*
+    ($($t:ty)*) => { $(impl DotProduct for $t {})* };
+    ($width:literal, $simd:literal; $($t:ty)*) => {
+        $(impl DotProduct for $t {
+            const MIN_ROW_WIDTH: Option<(usize, usize)> = Some(($width, $simd));
+        })*
     };
 }
-impl_dot_product!(u8 u16 u32 u64 usize u128 i8 i16 i32 i64 isize i128 f32 f64);
+impl_dot_product!(u8 u16 u32 u128 i8 i16 i32 i128);
+impl_dot_product!(8, 32; f32 f64);
+impl_dot_product!(64, 8; u64 usize i64 isize);
 
 impl<T> DotProduct for Wrapping<T> where
     Wrapping<T>: Clone + Zero + Add<Output = Wrapping<T>> + Mul<Output = Wrapping<T>>
@@ -195,12 +209,18 @@ pub trait ProductSum<T>: Sized {
     fn add_products<const N: usize>(&mut self, terms: [(&T, &T); N]);
     fn finish(self) -> T;
 
-    /// Exposes a modulus, reduced factors and deferred accumulators when products
-    /// of the raw factors can be added directly modulo that modulus.
+    /// Finishes a sum of at most `terms` products, possibly reduced between blocks,
+    /// with the modulus returned by modular_view.
+    fn finish_modular(self, _modulus: u32, _terms: usize) -> T {
+        self.finish()
+    }
+
+    /// Exposes a modulus, raw factors, deferred sums, and the maximum number of products
+    /// that can be added to a reduced sum before reducing again.
     fn modular_view<'a>(
         _factors: &'a [T],
         _sums: &'a mut [Self],
-    ) -> Option<(u32, &'a [u32], &'a mut [u64])> {
+    ) -> Option<(u32, &'a [u32], &'a mut [u64], usize)> {
         None
     }
 }
@@ -233,6 +253,7 @@ where
     type T = T;
     type Additive = AdditiveOperation<T>;
     type Multiplicative = MultiplicativeOperation<T>;
+    const MIN_ROW_WIDTH: Option<(usize, usize)> = T::MIN_ROW_WIDTH;
 
     #[inline]
     fn inverse_two() -> Option<Self::T> {

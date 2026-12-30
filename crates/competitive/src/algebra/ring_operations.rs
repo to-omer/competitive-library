@@ -1,4 +1,4 @@
-use super::{magma::*, operations::BitXorOperation, ring::*};
+use super::{BitXorOperation, Bounded, MaxOperation, MinOperation, Zero, magma::*, ring::*};
 use crate::{algorithm::baby_step_giant_step, math::solve_simultaneous_linear_congruence};
 
 #[codesnip::entry("Gf2_63")]
@@ -18,14 +18,7 @@ mod gf2_63 {
                 // SAFETY: PCLMULQDQ is available on this CPU.
                 return unsafe { multiply_pclmul(*x, *y) };
             }
-            let x = *x as u128;
-            let mut bit = 0u128;
-            for i in 0u32..63 {
-                if y >> i & 1 != 0 {
-                    bit ^= x << i;
-                }
-            }
-            reduce(bit as u64, (bit >> 64) as u64)
+            multiply(*x, *y)
         }
     }
     impl Unital for Gf2_63 {
@@ -39,6 +32,28 @@ mod gf2_63 {
         type T = u64;
         type Additive = BitXorOperation<u64>;
         type Multiplicative = Self;
+
+        fn dot_product(x: &[u64], y: &[u64]) -> u64 {
+            assert_eq!(x.len(), y.len());
+            let pairs = x.iter().copied().zip(y.iter().copied());
+            #[cfg(target_arch = "x86_64")]
+            if is_x86_feature_detected!("pclmulqdq") {
+                // SAFETY: PCLMULQDQ is available on this CPU.
+                return unsafe { sum_pclmul(pairs) };
+            }
+            pairs.fold(0, |s, (x, y)| s ^ multiply(x, y))
+        }
+    }
+
+    fn multiply(x: u64, y: u64) -> u64 {
+        let x = x as u128;
+        let mut bit = 0u128;
+        for i in 0u32..63 {
+            if y >> i & 1 != 0 {
+                bit ^= x << i;
+            }
+        }
+        reduce(bit as u64, (bit >> 64) as u64)
     }
 
     #[inline]
@@ -51,12 +66,26 @@ mod gf2_63 {
     #[cfg(target_arch = "x86_64")]
     #[target_feature(enable = "pclmulqdq")]
     fn multiply_pclmul(x: u64, y: u64) -> u64 {
+        // Keep the iterator inside the target-feature boundary so the operands stay in registers.
+        sum_pclmul(std::iter::once((x, y)))
+    }
+
+    #[cfg(target_arch = "x86_64")]
+    #[target_feature(enable = "pclmulqdq")]
+    #[inline]
+    fn sum_pclmul(pairs: impl Iterator<Item = (u64, u64)>) -> u64 {
         use core::arch::x86_64::{
-            _mm_clmulepi64_si128, _mm_cvtsi64_si128, _mm_cvtsi128_si64, _mm_unpackhi_epi64,
+            _mm_clmulepi64_si128, _mm_cvtsi64_si128, _mm_cvtsi128_si64, _mm_setzero_si128,
+            _mm_unpackhi_epi64, _mm_xor_si128,
         };
 
-        let product =
-            _mm_clmulepi64_si128(_mm_cvtsi64_si128(x as i64), _mm_cvtsi64_si128(y as i64), 0);
+        // Reduction is linear over GF(2), so it can follow the entire sum.
+        let mut product = _mm_setzero_si128();
+        for (x, y) in pairs {
+            let term =
+                _mm_clmulepi64_si128(_mm_cvtsi64_si128(x as i64), _mm_cvtsi64_si128(y as i64), 0);
+            product = _mm_xor_si128(product, term);
+        }
         let lo = _mm_cvtsi128_si64(product) as u64;
         let hi = _mm_cvtsi128_si64(_mm_unpackhi_epi64(product, product)) as u64;
         reduce(lo, hi)
@@ -88,6 +117,19 @@ mod gf2_63 {
                     }
                 }
                 assert_eq!(Gf2_63::mul(&x, &y), expected, "x={x:#x}, y={y:#x}");
+            }
+        }
+
+        #[test]
+        fn test_dot_product() {
+            let mut rng = Xorshift::default();
+            for n in (0..=33).chain([63, 64, 65, 127, 128, 129]) {
+                for _ in 0..256 {
+                    let x: Vec<u64> = rng.random_iter(0..Gf2_63::MOD).take(n).collect();
+                    let y: Vec<u64> = rng.random_iter(0..Gf2_63::MOD).take(n).collect();
+                    let expected = x.iter().zip(&y).fold(0, |s, (a, b)| s ^ Gf2_63::mul(a, b));
+                    assert_eq!(Gf2_63::dot_product(&x, &y), expected);
+                }
             }
         }
     }
@@ -145,6 +187,48 @@ mod mersenne61 {
         type T = u64;
         type Additive = Mersenne61Add;
         type Multiplicative = Self;
+
+        fn dot_product(x: &[u64], y: &[u64]) -> u64 {
+            assert_eq!(x.len(), y.len());
+            let mut sum = 0u128;
+            // 64 * (2^61 - 2)^2 leaves room for the folded sum below 2^68.
+            for (x, y) in x.chunks(64).zip(y.chunks(64)) {
+                let part: u128 = x
+                    .iter()
+                    .zip(y)
+                    .map(|(&x, &y)| u128::from(x) * u128::from(y))
+                    .sum();
+                sum += part;
+                sum = (sum >> 61) + (sum & u128::from(Self::MOD));
+            }
+            let z = (sum >> 61) as u64 + (sum as u64 & Self::MOD);
+            z.min(z.wrapping_sub(Self::MOD))
+        }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+        use crate::tools::Xorshift;
+
+        #[test]
+        fn test_dot_product() {
+            let mut rng = Xorshift::default();
+            let m = Mersenne61::MOD;
+            assert_eq!(Mersenne61::dot_product(&[1, m - 1], &[1, 1]), 0);
+            for n in [0, 1, 64, 65, 1024] {
+                let max = vec![m - 1; n];
+                assert_eq!(Mersenne61::dot_product(&max, &max), n as u64);
+                for _ in 0..1024 {
+                    let x: Vec<u64> = rng.random_iter(0..m).take(n).collect();
+                    let y: Vec<u64> = rng.random_iter(0..m).take(n).collect();
+                    let expected = x.iter().zip(&y).fold(0u128, |acc, (&x, &y)| {
+                        (acc + u128::from(x) * u128::from(y)) % u128::from(m)
+                    });
+                    assert_eq!(Mersenne61::dot_product(&x, &y), expected as u64);
+                }
+            }
+        }
     }
 }
 
@@ -484,5 +568,117 @@ impl Nimber64 {
             }
         }
         solve_simultaneous_linear_congruence(residues).map(|(x, _)| x)
+    }
+}
+
+#[codesnip::entry("tropical")]
+pub use self::tropical::{MaxPlus, MinPlus};
+#[codesnip::entry("tropical", include("ring", "MaxOperation", "MinOperation"))]
+mod tropical {
+    use super::*;
+    use std::{marker::PhantomData, ops::Add};
+
+    macro_rules! tropical {
+        ($name:ident, $op:ident, $doc:literal) => {
+            #[doc = $doc]
+            /// All finite sums, including zero, must be representable and distinct from infinity.
+            pub struct $name<T> {
+                _marker: PhantomData<fn() -> T>,
+            }
+
+            impl<T> SemiRing for $name<T>
+            where
+                T: Clone + Ord + Bounded + Zero + Add<Output = T>,
+            {
+                type T = T;
+                type Additive = $op<T>;
+                type Multiplicative = Self;
+                const MIN_ROW_WIDTH: Option<(usize, usize)> = Some((8, 8));
+
+                #[inline]
+                fn add_scaled_assign(x: &mut [T], y: &[T], a: &T) {
+                    assert_eq!(x.len(), y.len());
+                    let infinity = Self::zero();
+                    if *a == infinity {
+                        return;
+                    }
+                    for (x, y) in x.iter_mut().zip(y) {
+                        let shift = if *y == infinity { T::zero() } else { a.clone() };
+                        Self::add_assign(x, &(shift + y.clone()));
+                    }
+                }
+            }
+
+            impl<T> Magma for $name<T>
+            where
+                T: Clone + Ord + Bounded + Add<Output = T>,
+            {
+                type T = T;
+                fn operate(x: &T, y: &T) -> T {
+                    let infinity = $op::<T>::unit();
+                    if *x == infinity || *y == infinity {
+                        infinity
+                    } else {
+                        x.clone() + y.clone()
+                    }
+                }
+            }
+
+            impl<T> Associative for $name<T> where T: Clone + Ord + Bounded + Add<Output = T> {}
+            impl<T> Unital for $name<T>
+            where
+                T: Clone + Ord + Bounded + Zero + Add<Output = T>,
+            {
+                fn unit() -> T {
+                    T::zero()
+                }
+            }
+        };
+    }
+
+    tropical!(
+        MaxPlus,
+        MaxOperation,
+        "Max-plus with the minimum value as negative infinity."
+    );
+    tropical!(
+        MinPlus,
+        MinOperation,
+        "Min-plus with the maximum value as positive infinity."
+    );
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn test_tropical_operations() {
+            fn check<R>(infinity: i64, best: fn(i64, i64) -> i64)
+            where
+                R: SemiRing<T = i64>,
+            {
+                let values = || (-10..=10).chain([infinity]);
+                for a in values() {
+                    assert!(R::Multiplicative::check_unital(&a));
+                    assert_eq!(R::mul(&infinity, &a), infinity);
+                    assert_eq!(R::mul(&a, &infinity), infinity);
+                    for b in values() {
+                        assert_eq!(R::add(&a, &b), best(a, b));
+                        if a != infinity && b != infinity {
+                            assert_eq!(R::mul(&a, &b), a + b);
+                        }
+                        for c in values() {
+                            assert!(R::Multiplicative::check_associative(&a, &b, &c));
+                            assert_eq!(
+                                R::mul(&a, &R::add(&b, &c)),
+                                R::add(&R::mul(&a, &b), &R::mul(&a, &c))
+                            );
+                        }
+                    }
+                }
+            }
+            check::<MaxPlus<i64>>(i64::MIN, i64::max);
+            check::<MinPlus<i64>>(i64::MAX, i64::min);
+        }
     }
 }

@@ -431,7 +431,7 @@ mod tests {
     #[cfg(target_arch = "x86_64")]
     use crate::tools::{SimdBackend, simd_backend};
     use crate::{
-        algebra::{AddMulOperation, DotProduct},
+        algebra::{AddMulOperation, DotProduct, ProductSum},
         define_basic_mint32, define_basic_mintbase, impl_basic_mint_dot_product,
         math::Matrix,
         num::{MIntDotProduct, One, mint_basic, mint_basic::DynMIntU32 as M, montgomery},

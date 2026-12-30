@@ -1,4 +1,4 @@
-use super::{MInt, MIntBase, MIntDotProduct, mint_basic::*};
+use super::{MInt, MIntBase, MIntDotProduct, ProductSum, mint_basic::*};
 #[cfg(target_arch = "x86_64")]
 use super::{SimdBackend, simd_backend};
 
@@ -73,6 +73,9 @@ macro_rules! impl_basic_mint_dot_product {
     }};
     (@batch scalar, $name:ident) => {};
     (@batch simd32, $name:ident) => {
+        fn product_sum() -> impl ProductSum<MInt<Self>> {
+            0u64
+        }
         fn residue_view<'a>(
             input: &'a [MInt<Self>], output: &'a mut [MInt<Self>],
         ) -> Option<(u32, u32, &'a [u32], &'a mut [u32])> {

@@ -78,7 +78,11 @@ macro_rules! define_basic_mintbase {
         $(impl MIntConvert<$unsigned> for $name {
             #[inline]
             fn from(x: $unsigned) -> Self::Inner {
-                (x % <Self as MIntBase>::get_mod() as $unsigned) as $basety
+                if <$unsigned>::BITS == 64 && <$basety>::BITS == 32 {
+                    $name::rem(x as $upperty) as $basety
+                } else {
+                    (x % <Self as MIntBase>::get_mod() as $unsigned) as $basety
+                }
             }
             #[inline]
             fn into(x: Self::Inner) -> $unsigned {
@@ -373,6 +377,18 @@ mod tests {
                                 (x as u128 + modulus - y as u128) % modulus
                             );
                         }
+                    }
+                    for x in [0, modulus as u64, u64::MAX]
+                        .into_iter()
+                        .chain(rng.random_iter(..).take(16))
+                    {
+                        assert_eq!($mint::from(x).inner() as u64, x % modulus as u64);
+                    }
+                    for x in [0, modulus as u128, u128::MAX]
+                        .into_iter()
+                        .chain(rng.random_iter(..).take(16))
+                    {
+                        assert_eq!($mint::from(x).inner() as u128, x % modulus as u128);
                     }
                     for x in [<$signed>::MIN, -1, 0, 1, <$signed>::MAX]
                         .into_iter()

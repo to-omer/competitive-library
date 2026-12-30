@@ -1,4 +1,6 @@
 use super::{Field, Invertible, Ring, SemiRing};
+#[cfg(target_arch = "x86_64")]
+use super::{SimdBackend, simd_backend};
 use std::{
     borrow::Cow,
     fmt::{self, Debug},
@@ -327,6 +329,8 @@ where
         self.eliminate::<true>(|_, _| {}).1
     }
 
+    /// Returns a particular solution and a nullspace basis. For implicit square systems,
+    /// black_box_linear_equation needs only matrix-vector products.
     pub fn solve_system_of_linear_equations(
         &self,
         b: &[R::T],
@@ -518,7 +522,73 @@ where
         }
         pf
     }
+}
 
+impl<R> Matrix<R>
+where
+    R: Ring<Additive: Invertible>,
+{
+    /// Sum over permutations of products in row order, in O(n 2^n) time for n < usize::BITS.
+    pub fn permanent(&self) -> R::T {
+        let n = self.shape.0;
+        assert_eq!(self.shape.1, n);
+        assert!(n < usize::BITS as usize);
+        if n == 0 {
+            return R::one();
+        }
+        let columns = self.transpose();
+        let half = R::inverse_two();
+        let mut sums = vec![R::zero(); n];
+        // Centering at half the row totals makes complementary subsets equal
+        // after the inclusion-exclusion sign, so one column can stay fixed.
+        if let Some(inv) = &half {
+            for (sum, row) in sums.iter_mut().zip(&self.data) {
+                for x in row {
+                    R::add_assign(sum, x);
+                }
+                *sum = R::neg(&R::mul(sum, inv));
+            }
+        }
+        let mut result = R::zero();
+        for mask in 0usize..1 << (n - usize::from(half.is_some())) {
+            if mask != 0 {
+                let j = mask.trailing_zeros() as usize;
+                if mask >> j & 2 == 0 {
+                    for (x, y) in sums.iter_mut().zip(&columns[j]) {
+                        R::add_assign(x, y);
+                    }
+                } else {
+                    for (x, y) in sums.iter_mut().zip(&columns[j]) {
+                        R::sub_assign(x, y);
+                    }
+                }
+            }
+            let (blocks, rest) = sums.as_chunks();
+            let mut product = R::one();
+            for [a, b, c, d] in blocks {
+                R::mul_assign(&mut product, &R::mul(&R::mul(a, b), &R::mul(c, d)));
+            }
+            for x in rest {
+                R::mul_assign(&mut product, x);
+            }
+            if (mask ^ n) & 1 == 0 {
+                R::add_assign(&mut result, &product);
+            } else {
+                R::sub_assign(&mut result, &product);
+            }
+        }
+        if half.is_some() {
+            R::add(&result, &result)
+        } else {
+            result
+        }
+    }
+}
+
+impl<R> Matrix<R>
+where
+    R: Field<T: PartialEq, Additive: Invertible, Multiplicative: Invertible>,
+{
     fn inverse_by_blocks(&self) -> Option<Self> {
         let n = self.shape.0;
         let m = n / 2;
@@ -823,7 +893,48 @@ where
             // SAFETY: Kernel::new checked AVX2.
             return unsafe { kernel.product(lhs, rhs) };
         }
-        lhs.mul_via_dot_products(rhs)
+        let m = lhs.shape.1;
+        let p = rhs.shape.1;
+        // For short inner products (m <= 128), row updates win from 32 columns on.
+        let row_threshold = if m <= 128 { m.min(32) } else { m };
+        let min_simd_width = match R::MIN_ROW_WIDTH {
+            Some((width, simd)) if p >= width.min(row_threshold) => simd,
+            _ => return lhs.mul_via_dot_products(rhs),
+        };
+        if p < min_simd_width {
+            return lhs.mul_via_rows(rhs);
+        }
+        crate::avx_helper!(@versions avx512, avx2;
+            <R, D>(lhs: &Matrix<R, D>, rhs: &Matrix<R, D>) -> Matrix<R, D>
+            where R: SemiRing, D: MatrixData<R::T> {
+                lhs.mul_via_rows(rhs)
+            }
+        );
+        // SAFETY: the dispatcher checks all features used by the selected version.
+        crate::avx_helper!(@dispatch simd_backend, SimdBackend;
+            unsafe { avx512(&lhs, rhs) }, unsafe { avx2(&lhs, rhs) }, lhs.mul_via_rows(rhs)
+        )
+    }
+
+    #[inline(always)]
+    fn mul_via_rows(&self, rhs: &Self) -> Self
+    where
+        D: MatrixData<R::T>,
+    {
+        let (n, m) = self.shape;
+        let p = rhs.shape.1;
+        let mut data = D::from_rows((n, p), (0..n).map(|_| std::iter::repeat_n(R::zero(), p)));
+        for i in 0..n {
+            let out = data.row_mut(i, p);
+            for (k, a) in self.data.row(i, m).iter().enumerate() {
+                R::add_scaled_assign(out, rhs.data.row(k, p), a);
+            }
+        }
+        Self {
+            shape: (n, p),
+            data,
+            _marker: PhantomData,
+        }
     }
 
     fn mul_via_dot_products(&self, rhs: &Self) -> Self
@@ -1187,12 +1298,13 @@ mod simd;
 mod tests {
     use super::*;
     use crate::{
-        algebra::AddMulOperation,
+        algebra::{AddMulOperation, MaxPlus, MinPlus},
+        algorithm::SliceCombinationsExt,
         num::{One, Zero, mint_basic::DynMIntU32, montgomery::MInt998244353 as Mont},
         rand, rand_value,
         tools::{
             Xorshift,
-            testutil::{integer_cases, sequence_cases},
+            testutil::{Triangular, integer_cases, sequence_cases},
         },
     };
 
@@ -1715,5 +1827,101 @@ mod tests {
             }
         }
         DynMIntU32::set_mod(1_000_000_007);
+    }
+
+    #[test]
+    fn test_rectangular_product() {
+        fn check<R>(m: usize, p: usize, mut f: impl FnMut() -> R::T)
+        where
+            R: SemiRing<T: Debug + PartialEq>,
+        {
+            let a = Matrix::<R>::new_with((5, m), |_, _| f());
+            let b = Matrix::new_with((m, p), |_, _| f());
+            let expected = Matrix::new_with((5, p), |i, j| {
+                (0..m).fold(R::zero(), |s, k| R::add(&s, &R::mul(&a[i][k], &b[k][j])))
+            });
+            assert_eq!(a.mul_via_rows(&b), expected);
+            assert_eq!(a * b, expected);
+        }
+        let mut rng = Xorshift::default();
+        for (m, p) in [
+            (0, 3),
+            (6, 5),
+            (6, 6),
+            (6, 7),
+            (6, 8),
+            (31, 30),
+            (31, 31),
+            (32, 31),
+            (32, 32),
+            (128, 31),
+            (128, 32),
+            (129, 63),
+            (129, 64),
+        ] {
+            check::<AddMulOperation<u64>>(m, p, || rng.random(0..1_000_000));
+        }
+        for p in [7, 8, 31, 32] {
+            check::<AddMulOperation<f64>>(9, p, || f64::from(rng.random(-10..=10)));
+        }
+        for _ in 0..256 {
+            for (m, p) in [(0, 3), (1, 1), (6, 8)] {
+                check::<Triangular<i64>>(m, p, || std::array::from_fn(|_| rng.random(-10..=10)));
+            }
+            for p in [7, 8] {
+                check::<MaxPlus<i64>>(5, p, || {
+                    if rng.gen_bool(0.25) {
+                        i64::MIN
+                    } else {
+                        rng.random(-10..=10)
+                    }
+                });
+                check::<MinPlus<i64>>(5, p, || {
+                    if rng.gen_bool(0.25) {
+                        i64::MAX
+                    } else {
+                        rng.random(-10..=10)
+                    }
+                });
+            }
+        }
+    }
+
+    #[test]
+    fn test_permanent() {
+        let mut rng = Xorshift::default();
+        for p in [6, u32::MAX] {
+            DynMIntU32::set_mod(p);
+            for n in 0..=9 {
+                let a = Matrix::<R>::new_with((n, n), |_, _| rng.random(..));
+                let mut columns: Vec<_> = (0..n).collect();
+                let mut expected = DynMIntU32::zero();
+                loop {
+                    expected += columns
+                        .iter()
+                        .enumerate()
+                        .fold(DynMIntU32::one(), |v, (i, &j)| v * a[i][j]);
+                    if !columns.next_permutation() {
+                        break;
+                    }
+                }
+                assert_eq!(a.permanent(), expected);
+            }
+        }
+        DynMIntU32::set_mod(1_000_000_007);
+    }
+
+    #[test]
+    fn test_permanent_row_order() {
+        type R = Triangular<i64>;
+        let a = Matrix::<R>::new_with((9, 9), |i, j| {
+            if i == j {
+                [i as i64 + 2, 1, 1]
+            } else {
+                R::zero()
+            }
+        });
+        let expected = (0..9).fold(R::one(), |v, i| R::mul(&v, &a[i][i]));
+        assert_eq!(a.permanent(), expected);
     }
 }

@@ -81,39 +81,41 @@ where
     M: MontgomeryReduction32,
 {
     fn add_products<const N: usize>(&mut self, terms: [(&MInt<M>, &MInt<M>); N]) {
-        let product =
-            |(x, y): (&MInt<M>, &MInt<M>)| u64::from(x.into_raw()) * u64::from(y.into_raw());
-        let modulus = u128::from(M::MOD);
-        let half = 1u64 << 63;
-        if N as u128 * (modulus - 1).pow(2) <= u128::from(half) - modulus {
-            // Subtracting the largest multiple of m below 2^63 leaves less
-            // than 2^63 + m, so the next batch fits without a carry.
-            if self.0 >= half {
-                self.0 -= half / u64::from(M::MOD) * u64::from(M::MOD);
-            }
-            self.0 += terms.into_iter().map(product).sum::<u64>();
-        } else {
-            let add: u128 = terms.into_iter().map(|p| u128::from(product(p))).sum();
-            self.0 = ((u128::from(self.0) + add) % modulus) as u64;
-        }
+        self.0.add_products(terms);
     }
 
     fn finish(self) -> MInt<M> {
         reduce_sum(u128::from(self.0))
     }
 
+    fn finish_modular(self, p: u32, terms: usize) -> MInt<M> {
+        let bound = terms as u128 * u128::from(p - 1).pow(2);
+        let high = (self.0 >> 32) as u32;
+        let high = if bound < u128::from(p) << 34 {
+            let high = if bound < u128::from(p) << 33 {
+                high
+            } else {
+                high.min(high.wrapping_sub(p.wrapping_mul(2)))
+            };
+            high.min(high.wrapping_sub(p))
+        } else {
+            high % p
+        };
+        // Subtract a multiple of p with the same low word as the sum.
+        let q = (self.0 as u32).wrapping_mul(M::R.wrapping_neg());
+        let correction = (u64::from(q) * u64::from(p)) >> 32;
+        let r = high.wrapping_sub(correction as u32);
+        MInt::new_unchecked(r.min(r.wrapping_add(p)))
+    }
+
     fn modular_view<'a>(
         factors: &'a [MInt<M>],
         sums: &'a mut [Self],
-    ) -> Option<(u32, &'a [u32], &'a mut [u64])> {
-        // SAFETY: both wrappers are transparent. Every u64 is a valid deferred sum.
-        unsafe {
-            Some((
-                M::MOD,
-                std::slice::from_raw_parts(factors.as_ptr().cast(), factors.len()),
-                std::slice::from_raw_parts_mut(sums.as_mut_ptr().cast(), sums.len()),
-            ))
-        }
+    ) -> Option<(u32, &'a [u32], &'a mut [u64], usize)> {
+        // SAFETY: the wrapper is transparent and every u64 is a valid deferred sum.
+        let sums =
+            unsafe { std::slice::from_raw_parts_mut(sums.as_mut_ptr().cast::<u64>(), sums.len()) };
+        ProductSum::modular_view(factors, sums)
     }
 }
 
@@ -266,12 +268,16 @@ mod tests {
         let x = MInt998244353::new_unchecked(Modulo998244353::MOD - 1);
         let modulus = u64::from(Modulo998244353::MOD);
         for start in [0, (1 << 63) - 1, 1 << 63, u64::MAX - 1, u64::MAX] {
-            let mut sum = MontgomeryProductSum(start);
+            let mut sum = MontgomeryProductSum(0);
+            ProductSum::<MInt998244353>::modular_view(&[], std::slice::from_mut(&mut sum))
+                .unwrap()
+                .2[0] = start;
             sum.add_products([(&x, &x); 2]);
             sum.add_products([(&x, &x); 9]);
             sum.add_products([(&x, &x); 32]);
             let expected = MInt998244353::new_unchecked(Modulo998244353::reduce(start % modulus))
                 + MInt998244353::from(43u32) * x * x;
+            assert_eq!(ProductSum::<MInt998244353>::finish(sum.0), expected);
             assert_eq!(ProductSum::<MInt998244353>::finish(sum), expected);
         }
     }
