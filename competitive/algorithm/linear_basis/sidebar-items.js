@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["LinearBasis","Row"]};
+window.SIDEBAR_ITEMS = {"struct":["LinearBasis","Row","WeightedLinearBasis"],"type":["SpanChecks","WeightedRow"]};
