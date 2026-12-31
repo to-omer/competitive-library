@@ -15,8 +15,8 @@ use crate::num::{
 };
 use crate::num::{MIntBase, MIntConvert, mint_basic, montgomery};
 use crate::tools::{
-    Comparator, IteratorExt, SimdBackend, Xorshift, advise_huge_pages, comparator, prefetch_block,
-    simd_backend,
+    Comparator, FastOutput, FastPrint, IteratorExt, SimdBackend, Xorshift, advise_huge_pages,
+    comparator, prefetch_block, simd_backend,
 };
 
 #[codesnip::entry("Accumulate")]
@@ -257,6 +257,8 @@ mod binary_trie;
 mod bit_vector;
 #[codesnip::entry("BitSet", include("discrete_steps"))]
 mod bitset;
+#[codesnip::entry(when("BitSet", "fastio"))]
+mod bitset_fast_print;
 #[codesnip::entry("BucketQueue")]
 mod bucket_queue;
 #[codesnip::entry("compress")]

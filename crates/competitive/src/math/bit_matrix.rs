@@ -1,7 +1,10 @@
 use super::BitSet;
 #[cfg(target_arch = "x86_64")]
 use super::{SimdBackend, simd_backend};
-use std::ops::{BitXorAssign, Index, IndexMut, Mul};
+use std::{
+    borrow::Cow,
+    ops::{BitXorAssign, Index, IndexMut, Mul},
+};
 
 /// A matrix over GF(2), stored as packed rows.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -77,26 +80,14 @@ impl BitMatrix {
     }
 
     /// Returns the inverse, or `None` if singular. The matrix must be square.
+    /// Use `into_inverse` to reuse the rows when the original matrix is no longer needed.
     pub fn inverse(&self) -> Option<Self> {
-        let (n, m) = self.shape;
-        assert_eq!(n, m);
-        let mut a = Self::zeros((n, 2 * n));
-        for i in 0..n {
-            a[i].words_mut()[..self[i].words().len()].copy_from_slice(self[i].words());
-            a[i].set(n + i, true);
-        }
-        if a.eliminate(n, true, true).len() != n {
-            return None;
-        }
-        for row in &mut a.data {
-            *row >>= n;
-        }
-        let mut inverse = Self::zeros((n, n));
-        for (row, source) in inverse.data.iter_mut().zip(&a.data) {
-            let len = row.words().len();
-            row.words_mut().copy_from_slice(&source.words()[..len]);
-        }
-        Some(inverse)
+        Self::invert(Cow::Borrowed(self))
+    }
+
+    /// Consumes the matrix and returns its inverse, or `None` if singular.
+    pub fn into_inverse(self) -> Option<Self> {
+        Self::invert(Cow::Owned(self))
     }
 
     /// Returns a particular solution and a basis of the kernel, or `None` if inconsistent.
@@ -119,62 +110,115 @@ impl BitMatrix {
             particular.set(c, a[i].get(m));
             free.set(c, false);
         }
-        let columns: Vec<_> = free.iter_ones().collect();
-        let mut basis: Vec<_> = columns
-            .iter()
-            .map(|&c| {
-                let mut row = BitSet::new(m);
-                row.set(c, true);
-                row
-            })
-            .collect();
-        for (row, &c) in basis.iter_mut().zip(&columns) {
+        let mut basis = Vec::with_capacity(m - pivots.len());
+        for c in free.iter_ones() {
+            let mut row = BitSet::new(m);
+            row.set(c, true);
             let words = row.words_mut();
             for (&p, pivot) in pivots.iter().zip(&a.data) {
                 words[p / 64] |= u64::from(pivot.get(c)) << (p & 63);
             }
+            basis.push(row);
         }
         Some(BitMatrixSolution { particular, basis })
     }
 
-    pub fn pow(self, mut n: usize) -> Self {
-        assert_eq!(self.shape.0, self.shape.1);
-        let mut result = Self::eye(self.shape);
-        let mut a = self;
-        while n != 0 {
-            if n & 1 != 0 {
-                result = &result * &a;
-            }
-            n >>= 1;
-            if n != 0 {
-                a = &a * &a;
-            }
-        }
-        result
+    pub fn pow(self, n: usize) -> Self {
+        self.power::<false>(n)
+    }
+
+    /// Multiplies by a column vector over GF(2).
+    pub fn apply(&self, v: &BitSet) -> BitSet {
+        assert_eq!(self.shape.1, v.len());
+        // SAFETY: the dispatcher checks the required CPU features.
+        crate::avx_helper!(@dispatch simd_backend, SimdBackend;
+            unsafe { self.apply_avx512(v) },
+            unsafe { self.apply_avx2(v) },
+            self.apply_impl(v)
+        )
+    }
+
+    /// Boolean product with OR as addition. Use `*` for addition modulo two.
+    pub fn mul_bool(&self, rhs: &Self) -> Self {
+        Self::product::<true>(Cow::Borrowed(self), rhs)
+    }
+
+    /// Boolean power. For an adjacency matrix the entries indicate walks of exactly `n` edges.
+    /// Include self-loops to test reachability in at most `n` steps.
+    pub fn pow_bool(self, n: usize) -> Self {
+        self.power::<true>(n)
     }
 
     fn eliminate(&mut self, cols: usize, full: bool, require_full_rank: bool) -> Vec<usize> {
-        #[cfg(target_arch = "x86_64")]
-        match simd_backend() {
-            // SAFETY: the dispatcher checks the required CPU features.
-            SimdBackend::Avx512 => {
-                return unsafe { self.eliminate_avx512(cols, full, require_full_rank) };
-            }
-            // SAFETY: the dispatcher checks AVX2 support.
-            SimdBackend::Avx2 => {
-                return unsafe { self.eliminate_avx2(cols, full, require_full_rank) };
-            }
-            SimdBackend::Scalar => {}
-        }
-        self.eliminate_impl(cols, full, require_full_rank)
+        // SAFETY: the dispatcher checks the required CPU features.
+        crate::avx_helper!(@dispatch simd_backend, SimdBackend;
+            unsafe { self.eliminate_avx512::<LARGE_GROUPS>(cols, full, require_full_rank) },
+            unsafe { self.eliminate_avx2::<SMALL_GROUPS>(cols, full, require_full_rank) },
+            self.eliminate_impl::<1, SMALL_GROUPS>(cols, full, require_full_rank)
+        )
     }
 
     // Inlined into each target-feature entry point to vectorize the row operations.
     #[inline(always)]
-    fn eliminate_impl(&mut self, cols: usize, full: bool, require_full_rank: bool) -> Vec<usize> {
+    fn eliminate_impl<const BATCH: usize, const GROUPS: usize>(
+        &mut self,
+        cols: usize,
+        full: bool,
+        require_full_rank: bool,
+    ) -> Vec<usize> {
         let n = self.shape.0;
-        let mut pivots = Vec::with_capacity(n.min(cols));
-        if n < 32 {
+        if cols == 0 {
+            return Vec::new();
+        }
+        // A square inverse overwrites each completed panel. Augmented rows
+        // already have separate space for the inverse on the right.
+        let inverse = full && require_full_rank && self.shape.1 == cols;
+        if self.shape.1 <= 64 && !inverse {
+            let mask = u64::MAX >> (64 - cols);
+            let mut basis = [0u64; 64];
+            let mut used = 0_u64;
+            let mut rank = 0;
+            for i in 0..n {
+                let mut x = if rank == self.shape.1 {
+                    0
+                } else {
+                    self[i].words()[0]
+                };
+                while x & mask != 0 {
+                    let c = x.trailing_zeros() as usize;
+                    if basis[c] == 0 {
+                        basis[c] = x;
+                        used |= 1 << c;
+                        self.data.swap(rank, i);
+                        rank += 1;
+                        break;
+                    }
+                    x ^= basis[c];
+                }
+                if x & mask == 0 {
+                    self[i].words_mut()[0] = x;
+                }
+            }
+            if full {
+                for i in (0..cols).rev() {
+                    let mut x = basis[i] & basis[i].wrapping_sub(1) & mask;
+                    while x != 0 {
+                        basis[i] ^= basis[x.trailing_zeros() as usize];
+                        x &= x - 1;
+                    }
+                }
+            }
+            let mut pivots = Vec::with_capacity(rank);
+            while used != 0 {
+                let i = used.trailing_zeros() as usize;
+                self[pivots.len()].words_mut()[0] = basis[i];
+                pivots.push(i);
+                used &= used - 1;
+            }
+            return pivots;
+        }
+        if n < 32 || (!full && n <= 40) {
+            let mut pivots = Vec::with_capacity(n.min(cols));
             let mut c = 0;
             while c < cols {
                 let r = pivots.len();
@@ -191,12 +235,15 @@ impl BitMatrix {
                 self.data.swap(r, p);
                 let (upper, lower) = self.data.split_at_mut(r);
                 let (pivot, lower) = lower.split_first_mut().unwrap();
+                let word = c / 64;
+                let pivot = &pivot.words()[word..];
                 for row in lower
                     .iter_mut()
                     .chain(upper.iter_mut().take(if full { r } else { 0 }))
                 {
-                    if row.get(c) {
-                        xor(&mut row.words_mut()[c / 64..], &pivot.words()[c / 64..]);
+                    let dst = &mut row.words_mut()[word..];
+                    if dst[0] >> (c & 63) & 1 != 0 {
+                        add::<false>(dst, pivot);
                     }
                 }
                 pivots.push(c);
@@ -204,143 +251,261 @@ impl BitMatrix {
             }
             return pivots;
         }
+        let wide = !full && n <= 512 && cols >= 6 * n;
         // Eliminating a shared leading coefficient preserves the two-coefficient bound.
-        if self
-            .data
-            .iter()
-            .all(|row| row.iter_ones().take_while(|&c| c < cols).take(3).count() <= 2)
-        {
+        let sparse = if full && require_full_rank {
+            !inverse
+        } else {
+            // The sparse path needs a basis indexed by every column.
+            (!wide || cols <= n * 128) && self.is_sparse(cols)
+        };
+        if sparse {
             return self.eliminate_sparse(cols, full, require_full_rank);
         }
-        let block: usize = if n < 512 {
-            4
-        } else if n < 1536 {
-            8
+        if wide {
+            return self.eliminate_wide();
+        }
+        let mut pivots = Vec::with_capacity(n.min(cols));
+        let mut swaps = Vec::new();
+        let width = self.shape.1.div_ceil(64);
+        let mut data = vec![Strip::default(); n * width.div_ceil(LANES)];
+        for (j, part) in data.chunks_exact_mut(n).enumerate() {
+            let start = j * LANES;
+            let end = width.min(start + LANES);
+            for (v, row) in part.iter_mut().zip(&self.data) {
+                v.0[..end - start].copy_from_slice(&row.words()[start..end]);
+            }
+        }
+        let mut table = vec![Strip::default(); ENTRIES];
+        let table: &mut [Strip; ENTRIES] = table.as_mut_slice().try_into().unwrap();
+        let mut keys = vec![0; n];
+        let mut small = vec![[0u64; 256]; 8];
+        let small: &mut [[u64; 256]; 8] = small.as_mut_slice().try_into().unwrap();
+        // The first table can be reused without overwriting another group's zero entry.
+        let first_bits = if n <= SMALL_ROWS {
+            64 / GROUPS
         } else {
-            32
+            64 / LARGE_GROUPS
         };
-        let mut table = vec![BitSet::new(self.shape.1); (1 << block.min(8)) * block.div_ceil(8)];
-        let mut reduced = vec![0; n];
-        let mut start = 0;
-        while start < cols {
+        let mut src = [Strip::default(); 64];
+        for word in 0..cols.div_ceil(64) {
             let first = pivots.len();
-            let word = start / 64;
-            reduced.fill(first);
-            let end = cols.min(start + block);
-            let mut c = start;
-            while c < end {
-                let r = pivots.len();
-                let mut pivot = None;
-                for (i, reduced) in reduced.iter_mut().enumerate().skip(r) {
-                    let (upper, lower) = self.data.split_at_mut(i);
-                    let row = &mut lower[0];
-                    for p in *reduced..r {
-                        if row.get(pivots[p]) {
-                            xor(&mut row.words_mut()[word..], &upper[p].words()[word..]);
+            let strip = word / LANES;
+            let lane = word % LANES;
+            // factors[c] expresses the basis row starting at c in the selected rows.
+            // Keep independent rows in their original slots when forming the inverse.
+            let mut basis = [0_u64; 64];
+            let mut factors = [0_u64; 64];
+            let mask = u64::MAX >> (64 - (cols - word * 64).min(64));
+            let mut missing = mask;
+            for i in first..n {
+                let mut x = data[strip * n + i].0[lane] & mask;
+                let slot = if inverse && i - first < 64 {
+                    i - first
+                } else {
+                    missing.trailing_zeros() as usize
+                };
+                let mut f = 1_u64 << slot;
+                while x != 0 {
+                    let c = x.trailing_zeros() as usize;
+                    if basis[c] == 0 {
+                        basis[c] = x;
+                        factors[c] = f;
+                        missing ^= 1 << slot;
+                        if i != first + slot {
+                            for part in data.chunks_exact_mut(n) {
+                                part.swap(i, first + slot);
+                            }
+                            if inverse {
+                                swaps.push((i, first + slot));
+                            }
                         }
-                    }
-                    *reduced = r;
-                    if row.get(c) {
-                        pivot = Some(i);
                         break;
                     }
+                    x ^= basis[c];
+                    f ^= factors[c];
                 }
-                if let Some(p) = pivot {
-                    self.data.swap(r, p);
-                    reduced.swap(r, p);
-                    pivots.push(c);
-                    c += 1;
-                } else if require_full_rank {
-                    return pivots;
-                } else {
-                    c = self.next_column(r, c + 1, end);
+                if missing == 0 {
+                    break;
+                }
+            }
+            if missing != 0 && require_full_rank {
+                return pivots;
+            }
+            if missing == mask {
+                continue;
+            }
+            // Eliminating the higher pivots gives the map from pivot bits to row coefficients.
+            for c in (0..64).rev() {
+                let mut x = basis[c] & basis[c].wrapping_sub(1);
+                while x != 0 {
+                    factors[c] ^= factors[x.trailing_zeros() as usize];
+                    x &= x - 1;
+                }
+            }
+
+            for (tab, group) in small.iter_mut().zip(factors.as_chunks::<8>().0) {
+                for (bit, &value) in group.iter().enumerate() {
+                    for i in 0..1 << bit {
+                        tab[i + (1 << bit)] = tab[i] ^ value;
+                    }
+                }
+            }
+            let start = if full { 0 } else { first };
+            for (key, row) in keys[start..].iter_mut().zip(&data[strip * n + start..]) {
+                let x = row.0[lane];
+                *key = 0;
+                for (j, tab) in small.iter().enumerate() {
+                    *key ^= tab[(x >> (8 * j) & 255) as usize];
+                }
+            }
+            for (c, &f) in factors.iter().enumerate() {
+                if f != 0 {
+                    keys[pivots.len()] = f;
+                    pivots.push(64 * word + c);
                 }
             }
             let rank = pivots.len();
-            if first == rank {
-                let next = self.next_column(rank, start + block, cols);
-                if next == cols {
-                    break;
-                }
-                start = next / block * block;
-                continue;
-            }
-            // Make the panel's pivot columns an identity matrix before indexing its table.
-            for r in (first..rank).rev() {
-                let (upper, lower) = self.data.split_at_mut(r);
-                for row in &mut upper[first..] {
-                    if row.get(pivots[r]) {
-                        xor(&mut row.words_mut()[word..], &lower[0].words()[word..]);
-                    }
+            for part in data[if inverse { 0 } else { strip * n }..].chunks_exact_mut(n) {
+                src[..rank - first].copy_from_slice(&part[first..rank]);
+                part[first..rank].fill(Strip::default());
+                let src = &src[..rank - first];
+                let dst = &mut part[start..];
+                let keys = &keys[start..];
+                if src.len() <= first_bits {
+                    add_table_rows::<false, 1, 1>(table, src, keys, dst);
+                } else if n <= SMALL_ROWS {
+                    add_table_rows::<false, GROUPS, BATCH>(table, src, keys, dst);
+                } else {
+                    add_table_rows::<false, LARGE_GROUPS, BATCH>(table, src, keys, dst);
                 }
             }
-            let mut masks = [0usize; 4];
-            for (row, &c) in pivots[first..].iter().enumerate() {
-                let group = (c - start) / 8;
-                let bit = 1 << ((c - start) % 8);
-                let base = group * 256;
-                let (sources, targets) = table[base..base + 2 * bit].split_at_mut(bit);
-                let pivot = &self[first + row].words()[word..];
-                // Earlier pivot columns have lower bits, so every existing key is below bit.
-                let mask = masks[group];
-                let mut key = 0usize;
-                loop {
-                    let target = &mut targets[key].words_mut()[word..];
-                    let source = &sources[key].words()[word..];
-                    for ((x, y), z) in target.iter_mut().zip(source).zip(pivot) {
-                        *x = y ^ z;
-                    }
-                    if key == mask {
-                        break;
-                    }
-                    key = key.wrapping_sub(mask) & mask;
-                }
-                masks[group] |= bit;
-            }
-            for i in (rank..n).chain(0..if full { first } else { 0 }) {
-                let words = &mut self[i].words_mut()[word..];
-                let key = (words[0] >> (start & 63)) as usize;
-                let x = key & masks[0];
-                if block <= 8 {
-                    if x != 0 {
-                        xor(words, &table[x].words()[word..]);
-                    }
-                    continue;
-                }
-                let y = (key >> 8) & masks[1];
-                let z = (key >> 16) & masks[2];
-                let w = (key >> 24) & masks[3];
-                if x | y | z | w != 0 {
-                    let p = &table[x].words()[word..];
-                    let q = &table[256 + y].words()[word..];
-                    let r = &table[512 + z].words()[word..];
-                    let s = &table[768 + w].words()[word..];
-                    for ((((x, y), z), r), s) in words.iter_mut().zip(p).zip(q).zip(r).zip(s) {
-                        *x ^= y ^ z ^ r ^ s;
-                    }
+            if inverse {
+                for (row, &key) in data[strip * n..].iter_mut().zip(&keys) {
+                    row.0[lane] = key;
                 }
             }
             if rank == n {
                 break;
             }
-            start += block;
+        }
+        for (j, part) in data.chunks_exact(n).enumerate() {
+            let start = j * LANES;
+            let end = width.min(start + LANES);
+            for (v, row) in part.iter().zip(&mut self.data) {
+                row.words_mut()[start..end].copy_from_slice(&v.0[..end - start]);
+            }
+        }
+        // (PA)^(-1) = A^(-1) P^(-1). Undo the swaps on columns, in reverse order.
+        if !swaps.is_empty() {
+            const SWAP_ROWS: usize = 64;
+            let mut words = vec![[0u64; SWAP_ROWS]; width];
+            for rows in self.data.chunks_mut(SWAP_ROWS) {
+                for (lane, row) in rows.iter().enumerate() {
+                    for (v, &word) in words.iter_mut().zip(row.words()) {
+                        v[lane] = word;
+                    }
+                }
+                for &(i, j) in swaps.iter().rev() {
+                    // A swap brings a pivot from beyond the current 64-row panel.
+                    let [x, y] = words.get_disjoint_mut([i / 64, j / 64]).unwrap();
+                    for (x, y) in x.iter_mut().zip(y) {
+                        let t = ((*x >> (i % 64)) ^ (*y >> (j % 64))) & 1;
+                        *x ^= t << (i % 64);
+                        *y ^= t << (j % 64);
+                    }
+                }
+                for (lane, row) in rows.iter_mut().enumerate() {
+                    for (word, v) in row.words_mut().iter_mut().zip(&words) {
+                        *word = v[lane];
+                    }
+                }
+            }
         }
         pivots
     }
 
-    fn next_column(&self, row: usize, mut start: usize, cols: usize) -> usize {
-        while start < cols {
-            let word = start / 64;
-            let bits = self.data[row..]
+    #[inline]
+    fn next_column(&self, row: usize, start: usize, cols: usize) -> usize {
+        let Some((head, rows)) = self.data[row..].split_first() else {
+            return cols;
+        };
+        let mut mask = u64::MAX << (start & 63);
+        for word in start / 64..cols.div_ceil(64) {
+            let bits = rows
                 .iter()
-                .fold(0, |x, row| x | row.words()[word])
-                & (u64::MAX << (start & 63));
+                .fold(head.words()[word], |x, row| x | row.words()[word])
+                & mask;
             if bits != 0 {
                 return (word * 64 + bits.trailing_zeros() as usize).min(cols);
             }
-            start = (word + 1) * 64;
+            mask = u64::MAX;
         }
         cols
+    }
+
+    #[inline(always)]
+    fn eliminate_wide(&mut self) -> Vec<usize> {
+        let (n, cols) = self.shape;
+        let mut pivots = Vec::with_capacity(n);
+        let mut table = vec![BitSet::new(cols); 16];
+        let mut start = 0;
+        while start < cols {
+            start = self.next_column(pivots.len(), start, cols);
+            if start == cols {
+                break;
+            }
+            let word = start / 64;
+            let shift = start % 64;
+            let end = (start + 4).min((word + 1) * 64).min(cols);
+            let key = |row: &BitSet| (row.words()[word] >> shift) as usize & 15;
+            // Each four-bit key tracks its remainder and the row sum removing its pivots.
+            let mut remainder: [usize; 16] = std::array::from_fn(|i| i);
+            let mut index = [0; 16];
+            let mut size = 1;
+            for c in start..end {
+                let r = pivots.len();
+                let bit = 1 << (c - start);
+                let Some(p) = (r..n).find(|&i| remainder[key(&self[i])] & bit != 0) else {
+                    continue;
+                };
+                self.data.swap(r, p);
+                let k = key(&self[r]);
+                let pivot = &mut self[r].words_mut()[word..];
+                if index[k] != 0 {
+                    add::<false>(pivot, &table[index[k]].words()[word..]);
+                }
+                pivots.push(c);
+                if pivots.len() == n {
+                    return pivots;
+                }
+                // The first entry stays zero.
+                let (left, right) = table[..size * 2].split_at_mut(size);
+                right[0].words_mut()[word..].copy_from_slice(pivot);
+                for (src, dst) in left[1..].iter().zip(&mut right[1..]) {
+                    let entries = dst.words_mut()[word..].iter_mut().zip(&src.words()[word..]);
+                    for ((x, &y), &z) in entries.zip(pivot.iter()) {
+                        *x = y ^ z;
+                    }
+                }
+                let bits = remainder[k];
+                for (next, pos) in remainder.iter_mut().zip(&mut index) {
+                    if *next & bit != 0 {
+                        *next ^= bits;
+                        *pos += size;
+                    }
+                }
+                size *= 2;
+            }
+            for row in &mut self.data[pivots.len()..] {
+                let pos = index[key(row)];
+                if pos != 0 {
+                    add::<false>(&mut row.words_mut()[word..], &table[pos].words()[word..]);
+                }
+            }
+            start = end;
+        }
+        pivots
     }
 
     #[inline(always)]
@@ -361,8 +526,10 @@ impl BitMatrix {
                     pivots.push(c);
                     break;
                 }
+                // Shorten the chain of pivots before following it, including any augmented bits.
+                self.reduce_second(basis[c], &basis);
                 let (upper, lower) = self.data.split_at_mut(i);
-                xor(
+                add::<false>(
                     &mut lower[0].words_mut()[c / 64..],
                     &upper[basis[c]].words()[c / 64..],
                 );
@@ -376,128 +543,277 @@ impl BitMatrix {
                 basis[c] = i;
             }
             for i in (0..pivots.len()).rev() {
-                let next = self[i].iter_ones().take_while(|&c| c < cols).nth(1);
-                if let Some(c) = next
-                    && basis[c] != n
-                {
-                    let (upper, lower) = self.data.split_at_mut(basis[c]);
-                    xor(
-                        &mut upper[i].words_mut()[c / 64..],
-                        &lower[0].words()[c / 64..],
-                    );
-                }
+                self.reduce_second(i, &basis);
             }
         }
         pivots
     }
 
     #[inline(always)]
-    fn mul_impl(&self, rhs: &Self) -> Self {
-        let mut result = Self::zeros((self.shape.0, rhs.shape.1));
-        let ones = self.data.iter().map(BitSet::count_ones).sum::<u64>();
-        let size = self.shape.0 as u64 * self.shape.1 as u64;
-        if self.shape.0 < 256 || self.shape.1 < 32 || ones <= size / 8 {
-            for (a, c) in self.data.iter().zip(&mut result.data) {
-                for j in a.iter_ones() {
-                    xor(c.words_mut(), rhs[j].words());
+    fn reduce_second(&mut self, row: usize, basis: &[usize]) {
+        let next = self[row].iter_ones().nth(1);
+        if let Some(c) = next
+            && c < basis.len()
+            && basis[c] != self.shape.0
+        {
+            let [dst, src] = self.data.get_disjoint_mut([row, basis[c]]).unwrap();
+            add::<false>(&mut dst.words_mut()[c / 64..], &src.words()[c / 64..]);
+        }
+    }
+
+    #[inline(always)]
+    fn mul_impl<const OR: bool, const BATCH: usize, const GROUPS: usize>(
+        lhs: Cow<'_, Self>,
+        rhs: &Self,
+    ) -> Self {
+        let (n, m) = lhs.shape;
+        let shape = (n, rhs.shape.1);
+        // Compare individual row additions with setup and lookups per 64-column block.
+        let blocks = m.div_ceil(64) as u64;
+        let strips = shape.1.div_ceil(64 * LANES) as u64;
+        let limit = 512 + 2 * m as u64 + (2 * blocks + strips + 2) * n as u64 / 2;
+        let mut ones = 0;
+        // The complement needs the sum of all m rows and a copy in each output row.
+        let mut zeros = (m + n) as u64;
+        if n as u64 * m as u64 > 2 * limit {
+            for row in &lhs.data {
+                let count: u64 = row.words().iter().map(|w| u64::from(w.count_ones())).sum();
+                ones += count;
+                zeros += m as u64 - count;
+                if ones > limit && (OR || zeros >= limit / 8) {
+                    break;
                 }
+            }
+        }
+        if ones <= limit {
+            if m == shape.1
+                && let Cow::Owned(mut a) = lhs
+            {
+                let mut temp = BitSet::new(m);
+                for row in &mut a.data {
+                    temp.reset();
+                    rhs.multiply_row::<OR>(row, &mut temp);
+                    std::mem::swap(row, &mut temp);
+                }
+                return a;
+            }
+            let mut result = Self::zeros(shape);
+            for (a, c) in lhs.data.iter().zip(&mut result.data) {
+                rhs.multiply_row::<OR>(a, c);
             }
             return result;
         }
-        if size - ones <= size / 8 {
+        if !OR && zeros < limit / 8 {
+            let mut result = Self::zeros(shape);
             let mut sum = BitSet::new(rhs.shape.1);
             for row in &rhs.data {
-                sum ^= row;
+                add::<false>(sum.words_mut(), row.words());
             }
-            for (a, c) in self.data.iter().zip(&mut result.data) {
+            for (a, c) in lhs.data.iter().zip(&mut result.data) {
                 c.words_mut().copy_from_slice(sum.words());
-                for j in (!a.clone()).iter_ones() {
-                    xor(c.words_mut(), rhs[j].words());
-                }
-            }
-            return result;
-        }
-        let width = rhs.shape.1.div_ceil(64);
-        if width == 0 {
-            return result;
-        }
-
-        // Separate the table groups by a cache line to avoid mapping them to the same sets.
-        let group = 256 * width + 8;
-        let mut storage = BitSet::new(8 * group * 64);
-        let table = storage.words_mut();
-        for start in (0..self.shape.1).step_by(64) {
-            for (t, table) in table.chunks_exact_mut(group).enumerate() {
-                let col = start + t * 8;
-                for bit in 0..self.shape.1.saturating_sub(col).min(8) {
-                    let row = rhs[col + bit].words();
-                    let half = (1 << bit) * width;
-                    let (lower, upper) = table.split_at_mut(half);
-                    for (source, dest) in
-                        lower.chunks_exact(width).zip(upper.chunks_exact_mut(width))
-                    {
-                        for ((x, y), z) in dest.iter_mut().zip(source).zip(row) {
-                            *x = y ^ z;
-                        }
+                for (&word, rows) in a.words().iter().zip(rhs.data.chunks(64)) {
+                    let mut bits = !word & (u64::MAX >> (64 - rows.len()));
+                    while bits != 0 {
+                        let j = bits.trailing_zeros() as usize;
+                        add::<false>(c.words_mut(), rows[j].words());
+                        bits &= bits - 1;
                     }
                 }
             }
-            for (a, c) in self.data.iter().zip(&mut result.data) {
-                let key = a.words()[start / 64];
-                let offset = (key & 255) as usize * width;
-                let p0 = &table[offset..offset + width];
-                let offset = group + (key >> 8 & 255) as usize * width;
-                let p1 = &table[offset..offset + width];
-                let offset = 2 * group + (key >> 16 & 255) as usize * width;
-                let p2 = &table[offset..offset + width];
-                let offset = 3 * group + (key >> 24 & 255) as usize * width;
-                let p3 = &table[offset..offset + width];
-                let offset = 4 * group + (key >> 32 & 255) as usize * width;
-                let p4 = &table[offset..offset + width];
-                let offset = 5 * group + (key >> 40 & 255) as usize * width;
-                let p5 = &table[offset..offset + width];
-                let offset = 6 * group + (key >> 48 & 255) as usize * width;
-                let p6 = &table[offset..offset + width];
-                let offset = 7 * group + (key >> 56 & 255) as usize * width;
-                let p7 = &table[offset..offset + width];
-                for ((((((((x, p0), p1), p2), p3), p4), p5), p6), p7) in c
-                    .words_mut()
-                    .iter_mut()
-                    .zip(p0)
-                    .zip(p1)
-                    .zip(p2)
-                    .zip(p3)
-                    .zip(p4)
-                    .zip(p5)
-                    .zip(p6)
-                    .zip(p7)
-                {
-                    *x ^= p0 ^ p1 ^ p2 ^ p3 ^ p4 ^ p5 ^ p6 ^ p7;
+            return result;
+        }
+        let width = shape.1.div_ceil(64);
+        // One extra cache line keeps adjacent columns from mapping to the same sets.
+        let stride = n + 8;
+        let mut keys = vec![0; stride * m.div_ceil(64)];
+        for (i, row) in lhs.data.iter().enumerate() {
+            for (column, &word) in keys.chunks_exact_mut(stride).zip(row.words()) {
+                column[i] = word;
+            }
+        }
+        let mut table = vec![Strip::default(); ENTRIES];
+        let table: &mut [Strip; ENTRIES] = table.as_mut_slice().try_into().unwrap();
+        let mut out = vec![Strip::default(); n];
+        let mut result = match lhs {
+            Cow::Owned(mut a) if m.div_ceil(512) == shape.1.div_ceil(512) => {
+                if m != shape.1 {
+                    a.shape = shape;
+                    for row in &mut a.data {
+                        row.resize(shape.1);
+                    }
                 }
+                a
+            }
+            _ => Self::zeros(shape),
+        };
+        let mut src = [Strip::default(); 64];
+        for start in (0..width).step_by(LANES) {
+            let end = (start + LANES).min(width);
+            for (k, rows) in keys.chunks_exact(stride).zip(rhs.data.chunks(64)) {
+                for (v, b) in src.iter_mut().zip(rows) {
+                    v.0[..end - start].copy_from_slice(&b.words()[start..end]);
+                }
+                let src = &src[..rows.len()];
+                if n <= SMALL_ROWS {
+                    add_table_rows::<OR, GROUPS, BATCH>(table, src, k, &mut out);
+                } else if src.len() <= group::<LARGE_GROUPS>(PARTIAL_GROUPS).0 {
+                    add_table_rows::<OR, PARTIAL_GROUPS, BATCH>(table, src, k, &mut out);
+                } else {
+                    add_table_rows::<OR, LARGE_GROUPS, BATCH>(table, src, k, &mut out);
+                }
+            }
+            for (c, v) in result.data.iter_mut().zip(&mut out) {
+                c.words_mut()[start..end].copy_from_slice(&v.0[..end - start]);
+                *v = Strip::default();
             }
         }
         result
     }
 
-    crate::avx_helper!(@versions eliminate_avx512, eliminate_avx2; (
+    fn invert(matrix: Cow<'_, Self>) -> Option<Self> {
+        let (n, m) = matrix.shape;
+        assert_eq!(n, m);
+        if n <= 32 {
+            // The augmented row fits in one word.
+            let mut rows = [0u64; 32];
+            let rows = &mut rows[..n];
+            for (i, row) in rows.iter_mut().enumerate() {
+                *row = matrix[i].words()[0] | 1 << (n + i);
+            }
+            for c in 0..n {
+                let p = (c..n).find(|&i| rows[i] >> c & 1 != 0)?;
+                rows.swap(c, p);
+                let pivot = rows[c];
+                for x in rows.iter_mut() {
+                    *x ^= pivot & 0u64.wrapping_sub(*x >> c & 1);
+                }
+                rows[c] = pivot;
+            }
+            let mut result = match matrix {
+                Cow::Owned(a) => a,
+                Cow::Borrowed(a) => Self::zeros(a.shape),
+            };
+            for (row, &x) in result.data.iter_mut().zip(rows.iter()) {
+                row.words_mut()[0] = x >> n;
+            }
+            return Some(result);
+        }
+        let mut a = matrix.into_owned();
+        let augment = a.is_sparse(n);
+        if augment {
+            a.shape.1 = 2 * n;
+            for (i, row) in a.data.iter_mut().enumerate() {
+                row.resize(2 * n);
+                row.set(n + i, true);
+            }
+        }
+        if a.eliminate(n, true, true).len() != n {
+            return None;
+        }
+        if augment {
+            a.shape.1 = n;
+            for row in &mut a.data {
+                *row >>= n;
+                row.resize(n);
+            }
+        }
+        Some(a)
+    }
+
+    fn power<const OR: bool>(mut self, mut n: usize) -> Self {
+        assert_eq!(self.shape.0, self.shape.1);
+        if n == 0 {
+            return Self::eye(self.shape);
+        }
+        let mut result = None;
+        while n > 1 {
+            let square = Self::product::<OR>(Cow::Borrowed(&self), &self);
+            if n & 1 != 0 {
+                result = Some(match result {
+                    Some(a) => Self::product::<OR>(Cow::Owned(a), &self),
+                    None => self,
+                });
+            }
+            self = square;
+            n >>= 1;
+        }
+        match result {
+            Some(a) => Self::product::<OR>(Cow::Owned(a), &self),
+            None => self,
+        }
+    }
+
+    fn product<const OR: bool>(lhs: Cow<'_, Self>, rhs: &Self) -> Self {
+        assert_eq!(lhs.shape.1, rhs.shape.0);
+        if rhs.shape.1 == 0 {
+            return Self::zeros((lhs.shape.0, 0));
+        }
+        // SAFETY: the dispatcher checks the required CPU features.
+        crate::avx_helper!(@dispatch simd_backend, SimdBackend;
+            unsafe { Self::mul_avx512::<OR, LARGE_GROUPS>(lhs, rhs) },
+            unsafe { Self::mul_avx2::<OR, SMALL_GROUPS>(lhs, rhs) },
+            Self::mul_impl::<OR, 2, SMALL_GROUPS>(lhs, rhs)
+        )
+    }
+
+    #[inline]
+    fn is_sparse(&self, cols: usize) -> bool {
+        self.data
+            .iter()
+            .all(|row| row.iter_ones().take_while(|&c| c < cols).take(3).count() <= 2)
+    }
+
+    #[inline(always)]
+    fn multiply_row<const OR: bool>(&self, a: &BitSet, c: &mut BitSet) {
+        if let ([key], [out]) = (a.words(), c.words_mut()) {
+            let mut word = *key;
+            let mut sum = 0;
+            while word != 0 {
+                let value = self[word.trailing_zeros() as usize].words()[0];
+                sum = if OR { sum | value } else { sum ^ value };
+                word &= word - 1;
+            }
+            *out = sum;
+        } else {
+            for j in a.iter_ones() {
+                add::<OR>(c.words_mut(), self[j].words());
+            }
+        }
+    }
+
+    #[inline(always)]
+    fn apply_impl(&self, v: &BitSet) -> BitSet {
+        let mut out = BitSet::new(self.shape.0);
+        for (i, row) in self.data.iter().enumerate() {
+            let dot = row
+                .words()
+                .iter()
+                .zip(v.words())
+                .fold(0, |acc, (a, b)| acc ^ (a & b));
+            out.set(i, dot.count_ones() & 1 != 0);
+        }
+        out
+    }
+
+    crate::avx_helper!(@versions eliminate_avx512, eliminate_avx2; <const GROUPS: usize>(
         &mut self,
         cols: usize,
         full: bool,
         require_full_rank: bool,
     ) -> Vec<usize> {
-        self.eliminate_impl(cols, full, require_full_rank)
+        self.eliminate_impl::<4, GROUPS>(cols, full, require_full_rank)
     });
 
-    crate::avx_helper!(@versions mul_avx512, mul_avx2; (&self, rhs: &Self) -> Self {
-        self.mul_impl(rhs)
+    crate::avx_helper!(@versions mul_avx512, mul_avx2; <const OR: bool, const GROUPS: usize>(
+        lhs: Cow<'_, Self>,
+        rhs: &Self,
+    ) -> Self {
+        Self::mul_impl::<OR, 4, GROUPS>(lhs, rhs)
     });
-}
 
-#[inline(always)]
-fn xor(row: &mut [u64], pivot: &[u64]) {
-    for (x, y) in row.iter_mut().zip(pivot) {
-        *x ^= y;
-    }
+    crate::avx_helper!(@versions apply_avx512, apply_avx2; (&self, v: &BitSet) -> BitSet {
+        self.apply_impl(v)
+    });
 }
 
 impl Index<usize> for BitMatrix {
@@ -522,23 +838,97 @@ impl BitXorAssign<&Self> for BitMatrix {
 impl Mul<&BitMatrix> for &BitMatrix {
     type Output = BitMatrix;
     fn mul(self, rhs: &BitMatrix) -> BitMatrix {
-        assert_eq!(self.shape.1, rhs.shape.0);
-        #[cfg(target_arch = "x86_64")]
-        match simd_backend() {
-            // SAFETY: the dispatcher checks the required CPU features.
-            SimdBackend::Avx512 => return unsafe { self.mul_avx512(rhs) },
-            // SAFETY: the dispatcher checks AVX2 support.
-            SimdBackend::Avx2 => return unsafe { self.mul_avx2(rhs) },
-            SimdBackend::Scalar => {}
-        }
-        self.mul_impl(rhs)
+        BitMatrix::product::<false>(Cow::Borrowed(self), rhs)
     }
 }
 impl Mul for BitMatrix {
     type Output = Self;
     fn mul(self, rhs: Self) -> Self {
-        &self * &rhs
+        Self::product::<false>(Cow::Owned(self), &rhs)
     }
+}
+
+#[inline(always)]
+fn add<const OR: bool>(dst: &mut [u64], src: &[u64]) {
+    for i in 0..dst.len().min(src.len()) {
+        if OR {
+            dst[i] |= src[i];
+        } else {
+            dst[i] ^= src[i];
+        }
+    }
+}
+
+const LANES: usize = 8;
+const SMALL_ROWS: usize = 320;
+const SMALL_GROUPS: usize = 16;
+const LARGE_GROUPS: usize = 10;
+const PARTIAL_GROUPS: usize = 7;
+// Six groups of six bits and four of seven cover a word.
+const ENTRIES: usize = 6 * 64 + 4 * 128;
+
+#[inline]
+fn group<const GROUPS: usize>(g: usize) -> (usize, usize, usize) {
+    if GROUPS == 1 {
+        return (0, 6, 0);
+    }
+    // A short final block only needs the first few groups of a full word.
+    let groups = GROUPS.max(LARGE_GROUPS);
+    let first = (64 * g).div_ceil(groups);
+    let bits = (64 * (g + 1)).div_ceil(groups) - first;
+    let large = first - (64 / groups) * g;
+    (first, bits, (1 << (64 / groups)) * (g + large))
+}
+
+#[derive(Clone, Copy, Default)]
+#[repr(align(64))]
+struct Strip([u64; LANES]);
+
+#[inline(always)]
+fn add_table_rows<const OR: bool, const GROUPS: usize, const BATCH: usize>(
+    table: &mut [Strip; ENTRIES],
+    src: &[Strip],
+    keys: &[u64],
+    out: &mut [Strip],
+) {
+    for g in 0..GROUPS {
+        let (first, bits, base) = group::<GROUPS>(g);
+        for bit in 0..bits {
+            let Some(row) = src.get(first + bit) else {
+                break;
+            };
+            let (left, right) = table[base..].split_at_mut(1 << bit);
+            for (x, y) in right.iter_mut().zip(left) {
+                *x = *y;
+                add::<OR>(&mut x.0, &row.0);
+            }
+        }
+    }
+    let (keys, tail_keys) = keys[..out.len()].as_chunks();
+    let (rows, tail) = out.as_chunks_mut();
+    for (keys, rows) in keys.iter().zip(rows) {
+        update_rows::<OR, GROUPS, BATCH>(table, keys, rows);
+    }
+    for (key, row) in tail_keys.iter().zip(tail) {
+        update_rows::<OR, GROUPS, 1>(table, std::array::from_ref(key), std::array::from_mut(row));
+    }
+}
+
+#[inline(always)]
+fn update_rows<const OR: bool, const GROUPS: usize, const BATCH: usize>(
+    table: &[Strip; ENTRIES],
+    keys: &[u64; BATCH],
+    rows: &mut [Strip; BATCH],
+) {
+    let mut values = *rows;
+    for g in 0..GROUPS {
+        let (first, bits, base) = group::<GROUPS>(g);
+        let mask = (1 << bits) - 1;
+        for (v, &key) in values.iter_mut().zip(keys) {
+            add::<OR>(&mut v.0, &table[base + ((key >> first) as usize & mask)].0);
+        }
+    }
+    *rows = values;
 }
 
 #[cfg(kani)]
@@ -656,12 +1046,31 @@ mod tests {
     #[test]
     fn test_random_rectangular_matrices() {
         let mut rng = Xorshift::new_with_seed(1234567);
-        for case in 0..184 {
+        let boundaries = [
+            (0, 3, 1),
+            (1, 0, 1),
+            (4, 7, 0),
+            (80, 64, 64),
+            (31, 577, 64),
+            (31, 96, 64),
+            (32, 96, 65),
+            (40, 512, 65),
+            (41, 513, 64),
+            (321, 45, 65),
+            (321, 46, 65),
+            (320, 129, 512),
+            (321, 129, 1025),
+        ];
+        // Rank 5 exposes entries left by one table to the 16-group layout; at rank 6 they cancel.
+        let panels = [(320, 5), (321, 5), (321, 6), (321, 7)];
+        let start = 172 + boundaries.len();
+        for case in 0..start + panels.len() {
+            let boundary = case >= 172;
             // Sample different scales and aspect ratios while bounding the Boolean oracle's cost.
             let (n, m, k) = match case {
                 0..128 => (rng.random(0..=32), rng.random(0..=32), rng.random(0..=32)),
                 128..160 => (rng.random(0..256), rng.random(0..256), rng.random(0..256)),
-                _ => match case % 3 {
+                160..172 => match case % 3 {
                     0 => (
                         rng.random(256..800),
                         rng.random(32..160),
@@ -678,17 +1087,21 @@ mod tests {
                         rng.random(0..32),
                     ),
                 },
+                _ if case < start => boundaries[case - 172],
+                _ => (panels[case - start].0, 96, 1),
             };
-            let density = rng.rand(1010);
+            let density = if boundary { 504 } else { rng.rand(1010) };
             let mut rows: Vec<Vec<bool>> = (0..n)
                 .map(|_| (0..m).map(|_| rng.rand(1009) < density).collect())
                 .collect();
-            match rng.rand(5) {
+            let kind = if boundary { 4 } else { rng.rand(5) };
+            match kind {
                 0 => {
+                    let bound = rng.random(3..=4);
                     for row in &mut rows {
                         row.fill(false);
                         if m != 0 {
-                            for _ in 0..rng.rand(3) {
+                            for _ in 0..rng.rand(bound) {
                                 row[rng.random(0..m)] = true;
                             }
                         }
@@ -717,28 +1130,52 @@ mod tests {
                 }
                 _ => {}
             }
+            if case >= start {
+                let rank = panels[case - start].1;
+                for (i, row) in rows.iter_mut().enumerate() {
+                    row.fill(false);
+                    for k in i..32 {
+                        row[if k < rank { k } else { 64 + k - rank }] = true;
+                    }
+                }
+            }
+            if (n, m) == (31, 577) {
+                // The first pivot is in the last row and the next one is several words away.
+                for row in &mut rows {
+                    row[..575].fill(false);
+                    row[575..].fill(true);
+                }
+                rows[30][0] = true;
+            }
             let a = BitMatrix::new_with((n, m), |i, j| rows[i][j]);
+            if n > 0 {
+                assert_eq!(BitMatrix::from_vec(a.data.clone()), a);
+            }
+            assert_eq!(
+                BitMatrix::eye((n, m)),
+                BitMatrix::new_with((n, m), |i, j| i == j)
+            );
             let density = rng.rand(1010);
             let right: Vec<Vec<bool>> = (0..m)
                 .map(|_| (0..k).map(|_| rng.rand(1009) < density).collect())
                 .collect();
             let b = BitMatrix::new_with((m, k), |i, j| right[i][j]);
-            let mut product = vec![vec![false; k]; n];
-            for (row, result) in rows.iter().zip(&mut product) {
-                for (&bit, source) in row.iter().zip(&right) {
+            let mut expected = BitMatrix::zeros((n, k));
+            for (row, result) in rows.iter().zip(&mut expected.data) {
+                for (&bit, source) in row.iter().zip(&b.data) {
                     if bit {
-                        for (x, y) in result.iter_mut().zip(source) {
-                            *x ^= y;
-                        }
+                        *result ^= source;
                     }
                 }
             }
-            let expected = BitMatrix::new_with((n, k), |i, j| product[i][j]);
             assert_eq!(&a * &b, expected, "case {case}, shape {:?}", (n, m, k));
+            assert_eq!(a.clone() * b.clone(), expected, "case {case}");
             let complement = BitMatrix::new_with((n, m), |i, j| !rows[i][j]);
-            let complement_expected = BitMatrix::new_with((n, k), |i, j| {
-                (0..m).fold(false, |v, t| v ^ (!rows[i][t] && right[t][j]))
-            });
+            let sum: Vec<_> = (0..k)
+                .map(|j| right.iter().fold(false, |v, row| v ^ row[j]))
+                .collect();
+            let complement_expected =
+                BitMatrix::new_with((n, k), |i, j| expected[i].get(j) ^ sum[j]);
             assert_eq!(&complement * &b, complement_expected, "case {case}");
             assert_eq!(
                 a.transpose(),
@@ -757,6 +1194,8 @@ mod tests {
                     ]
                 })
                 .collect();
+            let vector = x.into_iter().collect();
+            assert_eq!(a.apply(&vector), rhs.iter().map(|r| r[0]).collect());
             let mut reduced_rows = rows.clone();
             for (row, rhs) in reduced_rows.iter_mut().zip(&rhs) {
                 row.extend(rhs);
@@ -769,7 +1208,7 @@ mod tests {
                     let pivot = reduced_rows[r].clone();
                     for (i, row) in reduced_rows.iter_mut().enumerate() {
                         if i != r && row[c] {
-                            for (x, y) in row.iter_mut().zip(&pivot) {
+                            for (x, y) in row[c..].iter_mut().zip(&pivot[c..]) {
                                 *x ^= y;
                             }
                         }
@@ -781,7 +1220,17 @@ mod tests {
             let mut reduced = a.clone();
             assert_eq!(reduced.row_reduction(), pivots, "case {case}");
             assert_eq!(reduced, rref, "case {case}");
-            assert_eq!(a.clone().rank(), pivots.len(), "case {case}");
+            let mut echelon = a.clone();
+            assert_eq!(echelon.rank(), pivots.len(), "case {case}");
+            for (i, row) in echelon.data.iter().enumerate() {
+                assert_eq!(
+                    row.iter_ones().next(),
+                    pivots.get(i).copied(),
+                    "case {case}"
+                );
+            }
+            assert_eq!(echelon.row_reduction(), pivots, "case {case}");
+            assert_eq!(echelon, rref, "case {case}");
             let free: Vec<_> = (0..m).filter(|j| !pivots.contains(j)).collect();
             for t in 0..2 {
                 let rhs_bits = rhs.iter().map(|b| b[t]).collect();
@@ -812,46 +1261,62 @@ mod tests {
             }
             #[cfg(target_arch = "x86_64")]
             {
+                macro_rules! check {
+                    ($mul:path, $eliminate:path) => {{
+                        assert_eq!($mul(Cow::Borrowed(&a), &b), expected);
+                        assert_eq!($mul(Cow::Borrowed(&complement), &b), complement_expected);
+                        let mut reduced = a.clone();
+                        assert_eq!($eliminate(&mut reduced, m, true, false), pivots);
+                        assert_eq!(reduced, rref);
+                        let mut echelon = a.clone();
+                        assert_eq!($eliminate(&mut echelon, m, false, false), pivots);
+                        echelon.row_reduction();
+                        assert_eq!(echelon, rref);
+                    }};
+                }
+                check!(
+                    BitMatrix::mul_impl::<false, 2, SMALL_GROUPS>,
+                    BitMatrix::eliminate_impl::<1, SMALL_GROUPS>
+                );
                 if is_x86_feature_detected!("avx2") {
                     // SAFETY: AVX2 support was checked above.
                     unsafe {
-                        assert_eq!(a.mul_avx2(&b), expected);
-                        assert_eq!(complement.mul_avx2(&b), complement_expected);
-                        let mut reduced = a.clone();
-                        assert_eq!(reduced.eliminate_avx2(m, true, false), pivots);
-                        assert_eq!(reduced, rref);
-                    }
+                        check!(
+                            BitMatrix::mul_avx2::<false, SMALL_GROUPS>,
+                            BitMatrix::eliminate_avx2::<SMALL_GROUPS>
+                        )
+                    };
                 }
                 if crate::tools::avx512_supported() {
                     // SAFETY: all required AVX-512 features were checked above.
                     unsafe {
-                        assert_eq!(a.mul_avx512(&b), expected);
-                        assert_eq!(complement.mul_avx512(&b), complement_expected);
-                        let mut reduced = a.clone();
-                        assert_eq!(reduced.eliminate_avx512(m, true, false), pivots);
-                        assert_eq!(reduced, rref);
-                    }
+                        check!(
+                            BitMatrix::mul_avx512::<false, LARGE_GROUPS>,
+                            BitMatrix::eliminate_avx512::<LARGE_GROUPS>
+                        )
+                    };
                 }
-                assert_eq!(a.mul_impl(&b), expected);
-                assert_eq!(complement.mul_impl(&b), complement_expected);
-                let mut reduced = a.clone();
-                assert_eq!(reduced.eliminate_impl(m, true, false), pivots);
-                assert_eq!(reduced, rref);
             }
         }
+        let mut dense = BitMatrix::from_vec(vec![BitSet::ones(1025); 768]);
+        dense[0].set(0, false);
+        dense[1].set(1024, false);
+        assert_eq!(&dense * &BitMatrix::eye((1025, 1025)), dense);
     }
 
     #[test]
     fn test_random_square_matrices() {
         let mut rng = Xorshift::new_with_seed(7712389);
-        for case in 0..80 {
-            let n = if case < 64 {
-                rng.random(0..160)
-            } else {
-                rng.random(256..1200)
+        let boundaries = [0, 1, 32, 33, 511, 512, 513];
+        for case in 0..72 + boundaries.len() {
+            let n = match case {
+                0..64 => rng.random(0..160),
+                64..72 => rng.random(256..1024),
+                _ => boundaries[case - 72],
             };
             let mut a = BitMatrix::eye((n, n));
-            match rng.rand(3) {
+            let kind = if case < 72 { rng.rand(3) } else { 0 };
+            match kind {
                 0 => {
                     for i in 0..n {
                         for j in i + 1..n {
@@ -860,14 +1325,47 @@ mod tests {
                     }
                 }
                 1 => {
-                    for i in 0..n.saturating_sub(1) {
-                        a[i].set(rng.random(i + 1..n), true);
+                    for i in 1..n {
+                        a[i].set(rng.random(0..i), true);
                     }
                 }
                 _ => {}
             }
+            if case >= 64 && kind == 0 {
+                // Later panels must swap rows and update the inverse stored in earlier panels.
+                let mut lower = BitMatrix::eye((n, n));
+                for i in 1..n {
+                    lower[i].set(rng.random(0..i), true);
+                }
+                a = &lower * &a;
+            }
             rng.shuffle(&mut a.data);
             let inv = a.inverse().unwrap();
+            assert_eq!(a.clone().into_inverse().unwrap(), inv);
+            assert!(inv.data.iter().all(|row| row.len() == n));
+            #[cfg(target_arch = "x86_64")]
+            if kind == 0 && n > 32 {
+                let mut scalar = a.clone();
+                assert_eq!(
+                    scalar
+                        .eliminate_impl::<1, SMALL_GROUPS>(n, true, true)
+                        .len(),
+                    n
+                );
+                assert_eq!(scalar, inv);
+                if is_x86_feature_detected!("avx2") {
+                    let mut reduced = a.clone();
+                    // SAFETY: AVX2 support was checked above.
+                    unsafe { reduced.eliminate_avx2::<SMALL_GROUPS>(n, true, true) };
+                    assert_eq!(reduced, inv);
+                }
+                if crate::tools::avx512_supported() {
+                    let mut reduced = a.clone();
+                    // SAFETY: all required AVX-512 features were checked above.
+                    unsafe { reduced.eliminate_avx512::<LARGE_GROUPS>(n, true, true) };
+                    assert_eq!(reduced, inv);
+                }
+            }
             assert!(a.clone().determinant());
             let identity = BitMatrix::eye((n, n));
             assert_eq!(&a * &inv, identity);
@@ -906,6 +1404,115 @@ mod tests {
                 assert!(a.inverse().is_none());
                 assert_eq!(a.rank(), n - 1);
             }
+        }
+    }
+
+    #[test]
+    fn test_boolean_product() {
+        let mut rng = Xorshift::default();
+        for (n, m, k) in [
+            (0, 3, 1),
+            (1, 0, 2),
+            (4, 7, 0),
+            (1, 1, 1),
+            (320, 65, 512),
+            (321, 65, 513),
+            (768, 1025, 8),
+        ] {
+            for density in [53, 101] {
+                let a = BitMatrix::new_with((n, m), |_, _| rng.rand(101) < density);
+                let b = BitMatrix::new_with((m, k), |_, _| rng.rand(101) < 3);
+                let expected =
+                    BitMatrix::new_with((n, k), |i, j| (0..m).any(|p| a[i].get(p) && b[p].get(j)));
+                assert_eq!(a.mul_bool(&b), expected);
+                #[cfg(target_arch = "x86_64")]
+                {
+                    assert_eq!(
+                        BitMatrix::mul_impl::<true, 2, SMALL_GROUPS>(Cow::Borrowed(&a), &b),
+                        expected
+                    );
+                    if is_x86_feature_detected!("avx2") {
+                        // SAFETY: AVX2 support was checked above.
+                        let c = unsafe {
+                            BitMatrix::mul_avx2::<true, SMALL_GROUPS>(Cow::Borrowed(&a), &b)
+                        };
+                        assert_eq!(c, expected);
+                    }
+                    if crate::tools::avx512_supported() {
+                        // SAFETY: all required AVX-512 features were checked above.
+                        let c = unsafe {
+                            BitMatrix::mul_avx512::<true, LARGE_GROUPS>(Cow::Borrowed(&a), &b)
+                        };
+                        assert_eq!(c, expected);
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_boolean_power() {
+        let mut rng = Xorshift::default();
+        for n in [0, 1, 64, 321] {
+            let a = BitMatrix::new_with((n, n), |_, _| rng.rand(n.max(1) as u64) < 3);
+            let mut walks = BitMatrix::eye((n, n));
+            assert_eq!(a.clone().pow_bool(0), walks);
+            for len in 1..=9 {
+                let mut next = BitMatrix::zeros((n, n));
+                for (row, walk) in next.data.iter_mut().zip(&walks.data) {
+                    for p in walk.iter_ones() {
+                        *row |= &a[p];
+                    }
+                }
+                walks = next;
+                assert_eq!(a.clone().pow_bool(len), walks);
+            }
+        }
+    }
+
+    #[test]
+    fn test_wide_rank() {
+        let mut rng = Xorshift::default();
+        for (n, cols) in [(128, 767), (128, 768), (512, 8192), (513, 4097)] {
+            for rank in [17, n] {
+                let pivot = |i: usize| match i {
+                    0 => 5,
+                    1 => 7,
+                    2 => 63,
+                    3 => 64,
+                    4 => 128,
+                    _ => cols - rank + i - 3 * 64 - 1,
+                };
+                let mut expected = BitMatrix::zeros((n, cols));
+                for i in 0..rank {
+                    expected[i].set(pivot(i), true);
+                    expected[i].set(cols - 1, i % 2 == 1);
+                }
+                expected[0].set(6, true);
+                expected[1].set(133, true);
+                let mut a = expected.clone();
+                for i in 0..n {
+                    for row in &expected.data[..i.min(rank)] {
+                        if rng.rand(2) != 0 {
+                            a[i] ^= row;
+                        }
+                    }
+                }
+                rng.shuffle(&mut a.data);
+                assert_eq!(a.rank(), rank);
+                for (i, row) in a.data.iter().enumerate() {
+                    assert_eq!(row.iter_ones().next(), (i < rank).then(|| pivot(i)));
+                }
+                assert_eq!(a.row_reduction(), (0..rank).map(pivot).collect::<Vec<_>>());
+                assert_eq!(a, expected);
+            }
+        }
+        for cols in [56 * 128, 56 * 128 + 1] {
+            let mut a = BitMatrix::zeros((56, cols));
+            a[0].set(cols - 2, true);
+            a[1].set(cols - 1, true);
+            a[55].set(0, true);
+            assert_eq!(a.rank(), 3);
         }
     }
 }

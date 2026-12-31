@@ -1,6 +1,7 @@
 use super::RangeBoundsExt;
 use std::{
     cmp::Ordering,
+    mem::MaybeUninit,
     ops::{
         BitAnd, BitAndAssign, BitOr, BitOrAssign, BitXor, BitXorAssign, Not, RangeBounds, Shl,
         ShlAssign, Shr, ShrAssign,
@@ -56,83 +57,40 @@ impl BitSet {
         };
         #[cfg(not(target_arch = "x86_64"))]
         let parsed = Self::parse_binary_scalar(&bytes[..end], bits.words_mut());
-        if !parsed {
+        if !parsed || !Self::parse_binary_scalar(&bytes[end..], &mut bits.words_mut()[end / 64..]) {
             return None;
-        }
-        if end != bytes.len() {
-            let mut word = 0;
-            for (i, &b) in bytes[end..].iter().enumerate() {
-                if b != b'0' && b != b'1' {
-                    return None;
-                }
-                word |= u64::from(b & 1) << i;
-            }
-            bits.words_mut()[end / 64] = word;
         }
         Some(bits)
     }
 
     fn parse_binary_scalar(bytes: &[u8], words: &mut [u64]) -> bool {
-        for (chunk, word) in bytes.as_chunks::<64>().0.iter().zip(words) {
-            for (i, byte) in chunk.as_chunks::<8>().0.iter().enumerate() {
+        fn parse(chunk: &[u8], word: &mut u64) -> bool {
+            let (full, tail) = chunk.as_chunks();
+            let mut value = 0;
+            for (i, byte) in full.iter().enumerate() {
                 let x = u64::from_le_bytes(*byte);
                 if x & 0xfefe_fefe_fefe_fefe != 0x3030_3030_3030_3030 {
                     return false;
                 }
-                *word |= ((x & 0x0101_0101_0101_0101).wrapping_mul(0x0102_0408_1020_4080) >> 56)
+                value |= ((x & 0x0101_0101_0101_0101).wrapping_mul(0x0102_0408_1020_4080) >> 56)
                     << (i * 8);
             }
-        }
-        true
-    }
-
-    /// Returns ASCII `0` and `1` in increasing bit-index order.
-    pub fn to_binary(&self) -> String {
-        const TABLE: [[u8; 8]; 256] = {
-            let mut table = [[b'0'; 8]; 256];
-            let mut i = 0;
-            while i < 256 {
-                let mut j = 0;
-                while j < 8 {
-                    table[i][j] |= ((i >> j) & 1) as u8;
-                    j += 1;
+            for (i, &b) in tail.iter().enumerate() {
+                if b != b'0' && b != b'1' {
+                    return false;
                 }
-                i += 1;
+                value |= u64::from(b & 1) << (full.len() * 8 + i);
             }
-            table
-        };
-        let mut bytes = vec![b'0'; self.size.div_ceil(8) * 8];
-        #[cfg(target_arch = "x86_64")]
-        let end = if self.size >= 64
-            && is_x86_feature_detected!("avx512f")
-            && is_x86_feature_detected!("avx512bw")
-        {
-            let end = self.size / 64 * 64;
-            // SAFETY: AVX-512F and AVX-512BW are available; each output chunk holds one 64-bit word.
-            unsafe {
-                simd::write_binary_avx512(&mut bytes[..end], self.words());
-            }
-            end
-        } else if self.size >= 64 && is_x86_feature_detected!("avx2") {
-            let end = self.size / 64 * 64;
-            // SAFETY: AVX2 is available; each output chunk holds one complete 64-bit word.
-            unsafe {
-                simd::write_binary_avx2(&mut bytes[..end], self.words());
-            }
-            end
-        } else {
-            0
-        };
-        #[cfg(not(target_arch = "x86_64"))]
-        let end = 0;
-        for (chunk, &word) in bytes[end..].chunks_mut(64).zip(&self.words()[end / 64..]) {
-            for (i, byte) in chunk.as_chunks_mut::<8>().0.iter_mut().enumerate() {
-                byte.copy_from_slice(&TABLE[(word >> (i * 8) & 255) as usize]);
+            *word = value;
+            true
+        }
+        let (full, tail) = bytes.as_chunks::<64>();
+        for (chunk, word) in full.iter().zip(&mut *words) {
+            if !parse(chunk, word) {
+                return false;
             }
         }
-        bytes.truncate(self.size);
-        // SAFETY: every output byte is ASCII `0` or `1`.
-        unsafe { String::from_utf8_unchecked(bytes) }
+        tail.is_empty() || parse(tail, &mut words[full.len()])
     }
 
     pub fn ones(size: usize) -> Self {
@@ -426,6 +384,59 @@ impl FromIterator<bool> for BitSet {
     }
 }
 
+/// Formats bits in increasing index order as a string accepted by `BitSet::from_binary`.
+impl std::fmt::Display for BitSet {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        const TABLE: [[u8; 8]; 256] = {
+            let mut table = [[b'0'; 8]; 256];
+            let mut i = 0;
+            while i < 256 {
+                let mut j = 0;
+                while j < 8 {
+                    table[i][j] |= ((i >> j) & 1) as u8;
+                    j += 1;
+                }
+                i += 1;
+            }
+            table
+        };
+
+        fn write_scalar(bytes: &mut [MaybeUninit<u8>], words: &[u64]) {
+            for (chunk, &word) in bytes.as_chunks_mut::<64>().0.iter_mut().zip(words) {
+                for (out, byte) in chunk.as_chunks_mut().0.iter_mut().zip(word.to_le_bytes()) {
+                    *out = TABLE[byte as usize].map(MaybeUninit::new);
+                }
+            }
+        }
+
+        let write: unsafe fn(&mut [MaybeUninit<u8>], &[u64]) = write_scalar;
+        #[cfg(target_arch = "x86_64")]
+        let write = if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512bw") {
+            simd::write_binary_avx512
+        } else if is_x86_feature_detected!("avx2") {
+            simd::write_binary_avx2
+        } else {
+            write
+        };
+        let mut remaining = self.size;
+        let mut bytes = [MaybeUninit::uninit(); 4096];
+        for words in self.words().chunks(bytes.len() / 64) {
+            let output = &mut bytes[..words.len() * 64];
+            let len = remaining.min(output.len());
+            // SAFETY: the selected features are available. Each word initializes
+            // 64 bytes of ASCII digits, including any padding in the last word.
+            let digits = unsafe {
+                write(output, words);
+                let data = std::slice::from_raw_parts(output.as_ptr().cast(), len);
+                std::str::from_utf8_unchecked(data)
+            };
+            f.write_str(digits)?;
+            remaining -= len;
+        }
+        Ok(())
+    }
+}
+
 impl ShlAssign<usize> for BitSet {
     #[inline]
     fn shl_assign(&mut self, rhs: usize) {
@@ -608,11 +619,11 @@ fn shift_words<const LEFT: bool, const OR_ASSIGN: bool>(bits: &mut [u64], rhs: u
 
 #[cfg(target_arch = "x86_64")]
 mod simd {
-    use super::{Block, bitop, shift_words};
+    use super::{Block, MaybeUninit, bitop, shift_words};
     use std::arch::x86_64::*;
 
     #[target_feature(enable = "avx512f,avx512bw")]
-    pub fn write_binary_avx512(bytes: &mut [u8], words: &[u64]) {
+    pub fn write_binary_avx512(bytes: &mut [MaybeUninit<u8>], words: &[u64]) {
         let one = _mm512_set1_epi8(1);
         let zero = _mm512_set1_epi8(b'0' as i8);
         for (chunk, &word) in bytes.as_chunks_mut::<64>().0.iter_mut().zip(words) {
@@ -623,19 +634,21 @@ mod simd {
     }
 
     #[target_feature(enable = "avx2")]
-    pub fn write_binary_avx2(bytes: &mut [u8], words: &[u64]) {
+    pub fn write_binary_avx2(bytes: &mut [MaybeUninit<u8>], words: &[u64]) {
         let indices = _mm256_setr_epi64x(
             0,
             0x0101_0101_0101_0101,
             0x0202_0202_0202_0202,
             0x0303_0303_0303_0303,
         );
+        let high = _mm256_add_epi8(indices, _mm256_set1_epi8(4));
         let mask = _mm256_set1_epi64x(0x8040_2010_0804_0201u64 as i64);
         let one = _mm256_set1_epi8(b'1' as i8);
         let zero = _mm256_setzero_si256();
         for (chunk, &word) in bytes.as_chunks_mut::<64>().0.iter_mut().zip(words) {
-            let lo = _mm256_shuffle_epi8(_mm256_set1_epi32(word as i32), indices);
-            let hi = _mm256_shuffle_epi8(_mm256_set1_epi32((word >> 32) as i32), indices);
+            let value = _mm256_set1_epi64x(word as i64);
+            let lo = _mm256_shuffle_epi8(value, indices);
+            let hi = _mm256_shuffle_epi8(value, high);
             let lo = _mm256_add_epi8(one, _mm256_cmpeq_epi8(_mm256_and_si256(lo, mask), zero));
             let hi = _mm256_add_epi8(one, _mm256_cmpeq_epi8(_mm256_and_si256(hi, mask), zero));
             // SAFETY: each of the two unaligned stores writes half of the 64-byte chunk.
@@ -648,27 +661,24 @@ mod simd {
 
     macro_rules! parse_binary {
         ($name:ident, $features:literal, $width:literal, $mask:ty,
-         $set:ident, $load:ident, $and:ident, $cmp:expr) => {
+         $set:ident, $load:ident, $and:ident, $or:ident, $xor:ident, $cmp:expr) => {
             #[target_feature(enable = $features)]
             pub fn $name(bytes: &[u8], words: &mut [u64]) -> bool {
                 let one = $set(b'1' as i8);
-                let mask = $set(!1);
                 let zero = $set(b'0' as i8);
+                let mut diff = $set(0);
                 for (chunk, word) in bytes.as_chunks::<64>().0.iter().zip(words) {
                     let mut bits = 0;
-                    let mut valid = <$mask>::MAX;
                     for (i, bytes) in chunk.as_chunks::<$width>().0.iter().enumerate() {
                         // SAFETY: each array contains exactly one unaligned vector.
                         let value = unsafe { $load(bytes.as_ptr().cast()) };
-                        valid &= ($cmp)($and(value, mask), zero);
+                        diff = $or(diff, $xor(value, zero));
                         bits |= (($cmp)(value, one) as u64) << (i * $width);
-                    }
-                    if valid != <$mask>::MAX {
-                        return false;
                     }
                     *word = bits;
                 }
-                true
+                // Only the low bit may differ from ASCII '0' in any byte.
+                ($cmp)($and(diff, $set(!1)), $set(0)) == <$mask>::MAX
             }
         };
     }
@@ -681,6 +691,8 @@ mod simd {
         _mm256_set1_epi8,
         _mm256_loadu_si256,
         _mm256_and_si256,
+        _mm256_or_si256,
+        _mm256_xor_si256,
         |a, b| _mm256_movemask_epi8(_mm256_cmpeq_epi8(a, b)) as u32
     );
     parse_binary!(
@@ -691,6 +703,8 @@ mod simd {
         _mm512_set1_epi8,
         _mm512_loadu_si512,
         _mm512_and_si512,
+        _mm512_or_si512,
+        _mm512_xor_si512,
         _mm512_cmpeq_epi8_mask
     );
 
@@ -1008,20 +1022,77 @@ mod verification {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::tools::Xorshift;
     use crate::tools::testutil::sample_usize;
+    use crate::tools::{FastOutput, FastPrint, Xorshift};
     use std::{
+        io::Write,
         mem::size_of,
         panic::{AssertUnwindSafe, catch_unwind},
     };
 
+    fn check_binary_chunks(input: &[u8], valid: bool) {
+        let end = input.len();
+        let mut scalar = BitSet::new(end);
+        assert_eq!(
+            BitSet::parse_binary_scalar(input, scalar.words_mut()),
+            valid
+        );
+        if valid {
+            assert_model(
+                &scalar,
+                &input.iter().map(|&b| b == b'1').collect::<Vec<_>>(),
+            );
+        }
+        #[cfg(target_arch = "x86_64")]
+        {
+            if is_x86_feature_detected!("avx2") {
+                let mut parsed = BitSet::new(end);
+                // SAFETY: AVX2 support was checked; input has full 64-byte chunks.
+                assert_eq!(
+                    unsafe { simd::parse_binary_avx2(input, parsed.words_mut()) },
+                    valid
+                );
+                if valid {
+                    assert_eq!(parsed, scalar);
+                    let mut output = vec![MaybeUninit::uninit(); end];
+                    // SAFETY: AVX2 support was checked; output has full 64-byte chunks.
+                    unsafe { simd::write_binary_avx2(&mut output, parsed.words()) };
+                    // SAFETY: the full-word store initializes every output byte.
+                    let bytes =
+                        unsafe { std::slice::from_raw_parts(output.as_ptr().cast::<u8>(), end) };
+                    assert_eq!(bytes, input);
+                }
+            }
+            if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512bw") {
+                let mut parsed = BitSet::new(end);
+                // SAFETY: AVX-512BW support was checked; input has full 64-byte chunks.
+                assert_eq!(
+                    unsafe { simd::parse_binary_avx512(input, parsed.words_mut()) },
+                    valid
+                );
+                if valid {
+                    assert_eq!(parsed, scalar);
+                    let mut output = vec![MaybeUninit::uninit(); end];
+                    // SAFETY: AVX-512BW support was checked; output has full chunks.
+                    unsafe { simd::write_binary_avx512(&mut output, parsed.words()) };
+                    // SAFETY: the full-word store initializes every output byte.
+                    let bytes =
+                        unsafe { std::slice::from_raw_parts(output.as_ptr().cast::<u8>(), end) };
+                    assert_eq!(bytes, input);
+                }
+            }
+        }
+    }
+
     #[test]
     fn test_binary_conversion() {
         let mut rng = Xorshift::new_with_seed(41513);
-        for case in 0..512 {
-            let size = match case % 3 {
-                0 => rng.random(0..32),
-                1 => rng.random(0..512),
+        let boundaries = [0, 1, 63, 64, 65, 1024, 4095, 4096, 4097];
+        for case in 0..512 + boundaries.len() {
+            let size = match case {
+                512.. => boundaries[case - 512],
+                _ if case % 3 == 0 => rng.random(0..32),
+                _ if case % 3 == 1 => rng.random(0..512),
                 _ => rng.random(0..20000),
             };
             let density = rng.rand(1010);
@@ -1031,7 +1102,10 @@ mod tests {
             let parsed = BitSet::from_binary(&s).unwrap();
             assert_model(&parsed, &model);
             assert_eq!(parsed, expected);
-            assert_eq!(expected.to_binary(), s);
+            assert_eq!(expected.to_string(), s);
+            let mut output = Vec::new();
+            parsed.fast_print(&mut FastOutput::new(&mut output));
+            assert_eq!(output, s.as_bytes());
             let words: Vec<u64> = model
                 .chunks(64)
                 .map(|chunk| {
@@ -1046,15 +1120,6 @@ mod tests {
             packed.words_mut().copy_from_slice(&words);
             assert_model(&packed, &model);
 
-            let mut modified = s.as_bytes().to_vec();
-            if size != 0 {
-                for _ in 0..rng.random(1..=size.min(16)) {
-                    modified[rng.random(0..size)] = rng.random(0..128);
-                }
-            }
-            let valid = modified.iter().all(|b| matches!(b, b'0' | b'1'));
-            let modified = String::from_utf8(modified).unwrap();
-            assert_eq!(BitSet::from_binary(&modified).is_some(), valid);
             let mut unicode = s.clone();
             unicode.insert(
                 rng.random(0..=size),
@@ -1062,61 +1127,29 @@ mod tests {
             );
             assert!(BitSet::from_binary(&unicode).is_none());
 
-            let end = size / 64 * 64;
-            for invalid in [false, true] {
-                let mut input = s.as_bytes()[..end].to_vec();
-                if invalid && end != 0 {
-                    for _ in 0..rng.random(1..=end.min(16)) {
-                        input[rng.random(0..end)] = rng.random(0..=255);
-                    }
+            check_binary_chunks(&s.as_bytes()[..size / 64 * 64], true);
+        }
+
+        // Two full words and a tail containing both a full byte group and a partial one.
+        let mut bytes: [u8; 143] = std::array::from_fn(|i| b'0' + (i & 1) as u8);
+        for i in 0..bytes.len() {
+            for bit in 1..8 {
+                bytes[i] ^= 1 << bit;
+                if bit < 7 {
+                    assert!(BitSet::from_binary(std::str::from_utf8(&bytes).unwrap()).is_none());
                 }
-                let valid = input.iter().all(|b| matches!(b, b'0' | b'1'));
-                let mut scalar = BitSet::new(end);
-                assert_eq!(
-                    BitSet::parse_binary_scalar(&input, scalar.words_mut()),
-                    valid
-                );
-                if valid {
-                    assert_model(
-                        &scalar,
-                        &input.iter().map(|&b| b == b'1').collect::<Vec<_>>(),
-                    );
+                if i < 128 {
+                    check_binary_chunks(&bytes[..128], false);
                 }
-                #[cfg(target_arch = "x86_64")]
-                {
-                    if is_x86_feature_detected!("avx2") {
-                        let mut parsed = BitSet::new(end);
-                        // SAFETY: AVX2 support was checked; input has full 64-byte chunks.
-                        assert_eq!(
-                            unsafe { simd::parse_binary_avx2(&input, parsed.words_mut()) },
-                            valid
-                        );
-                        if valid {
-                            assert_eq!(parsed, scalar);
-                            let mut output = vec![0; end];
-                            // SAFETY: AVX2 support was checked; output has full 64-byte chunks.
-                            unsafe { simd::write_binary_avx2(&mut output, parsed.words()) };
-                            assert_eq!(output, input);
-                        }
-                    }
-                    if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512bw") {
-                        let mut parsed = BitSet::new(end);
-                        // SAFETY: AVX-512BW support was checked; input has full 64-byte chunks.
-                        assert_eq!(
-                            unsafe { simd::parse_binary_avx512(&input, parsed.words_mut()) },
-                            valid
-                        );
-                        if valid {
-                            assert_eq!(parsed, scalar);
-                            let mut output = vec![0; end];
-                            // SAFETY: AVX-512BW support was checked; output has full chunks.
-                            unsafe { simd::write_binary_avx512(&mut output, parsed.words()) };
-                            assert_eq!(output, input);
-                        }
-                    }
-                }
+                bytes[i] ^= 1 << bit;
             }
         }
+        // Equal errors in different vectors must not cancel.
+        bytes[0] = b'2';
+        bytes[64] = b'2';
+        check_binary_chunks(&bytes[..128], false);
+
+        assert!(write!(&mut [0; 8][..], "{}", BitSet::new(9)).is_err());
     }
 
     fn bitset(model: &[bool]) -> BitSet {

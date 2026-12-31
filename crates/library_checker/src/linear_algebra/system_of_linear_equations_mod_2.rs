@@ -1,7 +1,7 @@
 use competitive::prelude::*;
 use competitive::{data_structure::BitSet, math::BitMatrix};
 
-#[verify::library_checker("system_of_linear_equations_mod_2", include("BitMatrix"))]
+#[verify::library_checker("system_of_linear_equations_mod_2", include("BitMatrix"), huge_pages)]
 pub fn system_of_linear_equations_mod_2(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, _m, a: [@BitSet::from_binary; n], b: @BitSet::from_binary);
@@ -9,7 +9,7 @@ pub fn system_of_linear_equations_mod_2(reader: impl Read, writer: impl Write) {
     if let Some(sol) = a.solve_system_of_linear_equations(&b) {
         pp!(sol.basis.len());
         for row in std::iter::once(sol.particular).chain(sol.basis) {
-            pp!(row.to_binary());
+            pp!(row);
         }
     } else {
         pp!(-1);
