@@ -144,6 +144,7 @@ impl DynModuloU32 {
         DYN_MODULUS_U32
             .with(|cell| unsafe { *cell.get() = BarrettReduction::<u64>::new(m as u64) });
     }
+    #[inline]
     fn rem(x: u64) -> u64 {
         DYN_MODULUS_U32.with(|cell| unsafe { (*cell.get()).rem(x) })
     }

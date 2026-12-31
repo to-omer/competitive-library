@@ -1,6 +1,6 @@
 //! algorithm
 
-use crate::algebra::{Field, Invertible, Magma, Monoid, SemiRing, Unital};
+use crate::algebra::{Field, Invertible, Magma, Monoid, ProductSum, SemiRing, Unital};
 use crate::data_structure::{
     BitSet, FibonacciHasheru64, RankSelectBitSet, RankSelectDictionaries, UnionFind,
 };
@@ -42,7 +42,7 @@ pub use self::horn_satisfiability::HornSatisfiability;
 #[codesnip::entry("inversion_count")]
 pub use self::inversion_count::{adjacent_swap_distance, inversion_count};
 #[codesnip::entry("LinearBasis")]
-pub use self::linear_basis::LinearBasis;
+pub use self::linear_basis::{LinearBasis, WeightedLinearBasis};
 #[codesnip::entry("number_of_increasing_sequences_between")]
 pub use self::number_of_increasing_sequences_between::{
     number_of_increasing_sequences_between, number_of_increasing_sequences_between_998244353,

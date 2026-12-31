@@ -102,6 +102,7 @@ impl<M> ProductSum<MInt<M>> for u64
 where
     M: MIntConvert<u64, Inner = u32>,
 {
+    #[inline]
     fn add_products<const N: usize>(&mut self, terms: [(&MInt<M>, &MInt<M>); N]) {
         let product =
             |(x, y): (&MInt<M>, &MInt<M>)| u64::from(x.into_raw()) * u64::from(y.into_raw());
@@ -120,10 +121,12 @@ where
         }
     }
 
+    #[inline]
     fn finish(self) -> MInt<M> {
         self.finish_modular(M::get_mod(), usize::MAX)
     }
 
+    #[inline]
     fn finish_modular(self, _modulus: u32, _terms: usize) -> MInt<M> {
         let reduced = MInt::<M>::from(self).inner();
         MInt::new_unchecked(M::mod_inner(reduced))
