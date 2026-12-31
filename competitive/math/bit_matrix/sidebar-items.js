@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["xor"],"struct":["BitMatrix","BitMatrixSolution"]};
+window.SIDEBAR_ITEMS = {"constant":["ENTRIES","LANES","LARGE_GROUPS","PARTIAL_GROUPS","SMALL_GROUPS","SMALL_ROWS"],"fn":["add","add_table_rows","group","update_rows"],"struct":["BitMatrix","BitMatrixSolution","Strip"]};
