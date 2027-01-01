@@ -1,8 +1,7 @@
 use competitive::prelude::*;
 use competitive::{
-    algebra::RangeSumRangeLinear,
     algorithm::SliceSortExt,
-    data_structure::{LazySegmentTree, StaticSearch},
+    data_structure::{DaryAffineSumKernel, DaryLazySegmentTree},
     num::{Zero, mint_basic::MInt998244353 as M},
 };
 
@@ -17,44 +16,36 @@ competitive::define_enum_scan! {
 
 #[verify::library_checker(
     "range_affine_range_sum_large_array",
-    include("LazySegmentTree", "Query", "StaticSearch", "sort")
+    include("DaryAffineSumKernel", "Query", "sort"),
+    huge_pages
 )]
 pub fn range_affine_range_sum_large_array(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n: u32, q, queries: [Query; q]);
-    let mut values: Vec<_> = [0, n]
-        .into_iter()
-        .chain(queries.iter().flat_map(|&query| {
-            let (Query::Update { l, r, .. } | Query::Fold { l, r }) = query;
-            [l, r]
-        }))
-        .collect();
-    values.radix_sort_by_key(|&x| x);
-    values.dedup();
-    let search = StaticSearch::from_sorted(&values);
-    let mut seg = LazySegmentTree::<RangeSumRangeLinear<M>>::from_vec(
-        values
-            .windows(2)
-            .map(|w| (M::zero(), M::from(w[1] - w[0])))
-            .collect(),
-    );
-    let endpoints: Vec<_> = queries
+    sc!(_n: u32, q, queries: [Query; q]);
+    let mut endpoints: Vec<_> = queries
         .iter()
-        .flat_map(|&query| {
+        .enumerate()
+        .flat_map(|(i, &query)| {
             let (Query::Update { l, r, .. } | Query::Fold { l, r }) = query;
-            [l, r]
+            [(l, 2 * i as u32), (r, 2 * i as u32 + 1)]
         })
         .collect();
-    let mut positions = vec![0; endpoints.len()];
-    search.lower_bound_batch(&endpoints, &mut positions);
-    for (query, &[l, r]) in queries.into_iter().zip(positions.as_chunks::<2>().0) {
+    endpoints.radix_sort_by_key(|&(x, _)| x);
+    let mut positions = vec![[0usize; 2]; q];
+    let mut values = Vec::new();
+    for (x, i) in endpoints {
+        if values.last() != Some(&x) {
+            values.push(x);
+        }
+        positions[i as usize / 2][i as usize % 2] = values.len() - 1;
+    }
+    let mut seg = DaryLazySegmentTree::<DaryAffineSumKernel<true>>::from_keys(
+        values.windows(2).map(|w| (M::zero(), M::from(w[1] - w[0]))),
+    );
+    for (query, [l, r]) in queries.into_iter().zip(positions) {
         match query {
-            Query::Update { bc, .. } => {
-                seg.update(l..r, bc);
-            }
-            Query::Fold { .. } => {
-                pp!(seg.fold(l..r).0);
-            }
+            Query::Update { bc, .. } => seg.update(l..r, bc),
+            Query::Fold { .. } => pp!(seg.fold(l..r)),
         }
     }
 }

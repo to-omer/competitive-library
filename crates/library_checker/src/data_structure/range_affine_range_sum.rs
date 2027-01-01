@@ -1,7 +1,6 @@
 use competitive::prelude::*;
 use competitive::{
-    algebra::RangeSumRangeLinear,
-    data_structure::{DaryAffineSumKernel, DaryLazySegmentTree, LazySegmentTree},
+    data_structure::{DaryAffineSumKernel, DaryLazySegmentTree},
     num::mint_basic::MInt998244353 as M,
 };
 
@@ -13,26 +12,12 @@ competitive::define_enum_scan! {
     }
 }
 
-#[verify::library_checker("range_affine_range_sum", include("LazySegmentTree", "Query"))]
+#[verify::library_checker(
+    "range_affine_range_sum",
+    include("DaryAffineSumKernel", "Query"),
+    huge_pages
+)]
 pub fn range_affine_range_sum(reader: impl Read, writer: impl Write) {
-    prepare_io!(reader, writer);
-    sc!(n, q, a: [M; iter n]);
-    let mut seg = LazySegmentTree::<RangeSumRangeLinear<_>>::from_keys(a);
-    for _ in 0..q {
-        sc!(query: Query);
-        match query {
-            Query::Update { l, r, bc } => {
-                seg.update(l as usize..r as usize, bc);
-            }
-            Query::Fold { l, r } => {
-                pp!(seg.fold(l as usize..r as usize).0);
-            }
-        }
-    }
-}
-
-#[verify::library_checker("range_affine_range_sum", include("DaryAffineSumKernel", "Query"))]
-pub fn range_affine_range_sum_dary(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [M; iter n]);
     let mut seg = DaryLazySegmentTree::<DaryAffineSumKernel>::from_keys(a);

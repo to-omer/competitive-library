@@ -21,8 +21,8 @@ mod dary_dual_tree {
     /// B is a power of two greater than one. `compose(old,later)` preserves action
     /// order. Leaves retain all supplied keys; branch initializes B identity tags.
     /// Branches contain only child tags. Editing a block
-    /// first applies carry to every valid lane, then action to full, then clears the
-    /// tags of the boundary children in edges. Those children were already edited.
+    /// first applies carry to every valid lane, then the optional range update, then clears the
+    /// tags of the boundary children in edges. Their old tags are composed into the carry for each child.
     ///
     /// # Safety
     /// ISA is 0 (portable), 1 (AVX2), or 2 (AVX-512F/DQ/CD/BW/VL), supported by the CPU.
@@ -66,13 +66,12 @@ mod dary_dual_tree {
             carry: Self::Tag,
         );
         /// # Safety
-        /// ISA, len, full, and edges must satisfy the block contract.
+        /// ISA, len, update, and edges must satisfy the block contract.
         unsafe fn edit_branch<const ISA: u8>(
             node: &mut Self::Branch,
             len: usize,
-            full: Range<usize>,
+            update: Option<(Range<usize>, Self::Tag)>,
             edges: &[Option<usize>; 2],
-            action: Self::Tag,
             carry: Self::Tag,
         );
     }
@@ -176,6 +175,7 @@ mod dary_dual_tree {
             }
             K::decode(value)
         }
+        #[inline]
         pub fn update<R>(&mut self, range: R, action: K::Action)
         where
             R: RangeBounds<usize>,
@@ -188,30 +188,9 @@ mod dary_dual_tree {
             // SAFETY: range is valid and construction selects a supported ISA.
             unsafe {
                 match self.backend {
-                    SimdBackend::Scalar => self.update_node::<0>(
-                        self.branches.len(),
-                        0,
-                        self.len,
-                        range,
-                        action,
-                        K::unit(),
-                    ),
-                    SimdBackend::Avx2 => self.update_node::<1>(
-                        self.branches.len(),
-                        0,
-                        self.len,
-                        range,
-                        action,
-                        K::unit(),
-                    ),
-                    SimdBackend::Avx512 => self.update_node::<2>(
-                        self.branches.len(),
-                        0,
-                        self.len,
-                        range,
-                        action,
-                        K::unit(),
-                    ),
+                    SimdBackend::Scalar => self.update_range::<0>(range, action),
+                    SimdBackend::Avx2 => self.update_range::<1>(range, action),
+                    SimdBackend::Avx512 => self.update_range::<2>(range, action),
                 }
             }
         }
@@ -221,132 +200,191 @@ mod dary_dual_tree {
             // SAFETY: index is valid and construction selects a supported ISA.
             unsafe {
                 match self.backend {
-                    SimdBackend::Scalar => self.set_node::<0>(
-                        self.branches.len(),
-                        0,
-                        self.len,
-                        index,
-                        value,
-                        K::unit(),
-                    ),
-                    SimdBackend::Avx2 => self.set_node::<1>(
-                        self.branches.len(),
-                        0,
-                        self.len,
-                        index,
-                        value,
-                        K::unit(),
-                    ),
-                    SimdBackend::Avx512 => self.set_node::<2>(
-                        self.branches.len(),
-                        0,
-                        self.len,
-                        index,
-                        value,
-                        K::unit(),
-                    ),
+                    SimdBackend::Scalar => self.set_node::<0>(index, value),
+                    SimdBackend::Avx2 => self.set_node::<1>(index, value),
+                    SimdBackend::Avx512 => self.set_node::<2>(index, value),
                 }
             }
         }
-        unsafe fn set_node<const ISA: u8>(
-            &mut self,
-            level: usize,
-            index: usize,
-            len: usize,
-            position: usize,
-            value: K::Value,
-            carry: K::Tag,
-        ) {
-            // SAFETY: the mapped position stays within the affected subtree and ISA is supported.
-            unsafe {
-                if level == 0 {
-                    K::set_leaf::<ISA>(&mut self.leaves[index], len, position, value, carry);
+        // The caller guarantees ISA and an index within the tree.
+        unsafe fn set_node<const ISA: u8>(&mut self, index: usize, value: K::Value) {
+            let mut carry = K::unit();
+            for (h, level) in self.branches.iter_mut().enumerate().rev() {
+                let shift = (h + 1) * K::B.trailing_zeros() as usize;
+                let x = index >> shift;
+                let (p, lane) = (x / K::B, x % K::B);
+                let count = (((self.len - 1) >> shift) + 1 - p * K::B).min(K::B);
+                let next = K::compose(K::tag(&level[p], lane), carry);
+                // SAFETY: lane covers index and the caller guarantees ISA.
+                unsafe {
+                    K::edit_branch::<ISA>(&mut level[p], count, None, &[Some(lane), None], carry)
+                };
+                carry = next;
+            }
+            let p = index / K::B;
+            let len = (self.len - p * K::B).min(K::B);
+            // SAFETY: index belongs to the last selected leaf.
+            unsafe { K::set_leaf::<ISA>(&mut self.leaves[p], len, index % K::B, value, carry) };
+        }
+        // The caller guarantees ISA and a nonempty, in-bounds range.
+        unsafe fn update_range<const ISA: u8>(&mut self, range: Range<usize>, action: K::Tag) {
+            let (l, r) = (range.start, range.end - 1);
+            // The last child is covered up to its actual end, even at a non-aligned length.
+            let end = if range.end == self.len { 0 } else { range.end };
+            let stop = (l | end).trailing_zeros() as usize;
+            let shift = self.branches.len() * K::B.trailing_zeros() as usize;
+            if let Some(root) = self.branches.last_mut() {
+                if shift <= stop {
+                    let count = ((self.len - 1) >> shift) + 1;
+                    // SAFETY: the range covers whole children of the root and ISA is supported.
+                    return unsafe {
+                        K::edit_branch::<ISA>(
+                            &mut root[0],
+                            count,
+                            Some(((l >> shift)..(r >> shift) + 1, action)),
+                            &[None; 2],
+                            K::unit(),
+                        )
+                    };
+                }
+                if range.start == 0 || range.end == self.len {
+                    // SAFETY: the range cuts through a single boundary child.
+                    return unsafe { self.update_border::<ISA>(range, action, stop) };
+                }
+            }
+            let (mut left, mut right) = (K::unit(), K::unit());
+            for (h, level) in self.branches.iter_mut().enumerate().rev() {
+                let shift = (h + 1) * K::B.trailing_zeros() as usize;
+                let (x, y) = (l >> shift, r >> shift);
+                let (p, q) = (x / K::B, y / K::B);
+                let (a, b) = (x % K::B, y % K::B);
+                let count = (((self.len - 1) >> shift) + 1 - q * K::B).min(K::B);
+                if shift <= stop {
+                    // SAFETY: both ends align with child boundaries and ISA is supported.
+                    unsafe {
+                        if p == q {
+                            K::edit_branch::<ISA>(
+                                &mut level[p],
+                                count,
+                                Some((a..b + 1, action)),
+                                &[None; 2],
+                                left,
+                            );
+                        } else {
+                            K::edit_branch::<ISA>(
+                                &mut level[p],
+                                K::B,
+                                Some((a..K::B, action)),
+                                &[None; 2],
+                                left,
+                            );
+                            K::edit_branch::<ISA>(
+                                &mut level[q],
+                                count,
+                                Some((0..b + 1, action)),
+                                &[None; 2],
+                                right,
+                            );
+                        }
+                    }
                     return;
                 }
-                let shift = level * K::B.trailing_zeros() as usize;
-                let width = 1 << shift;
-                let lane = position >> shift;
-                let incoming = K::compose(K::tag(&self.branches[level - 1][index], lane), carry);
-                self.set_node::<ISA>(
-                    level - 1,
-                    index * K::B + lane,
-                    width.min(len - lane * width),
-                    position - lane * width,
-                    value,
-                    incoming,
-                );
-                K::edit_branch::<ISA>(
-                    &mut self.branches[level - 1][index],
-                    len.div_ceil(width),
-                    0..0,
-                    &[Some(lane), None],
-                    K::unit(),
-                    carry,
-                );
+                let next_left = K::compose(K::tag(&level[p], a), left);
+                if x == y {
+                    // SAFETY: a and b identify the same child.
+                    unsafe {
+                        K::edit_branch::<ISA>(&mut level[p], count, None, &[Some(a), None], left)
+                    };
+                    left = next_left;
+                    right = next_left;
+                    continue;
+                }
+                let next_right = K::compose(K::tag(&level[q], b), right);
+                // SAFETY: only the boundary children are excluded from the update.
+                unsafe {
+                    if p == q {
+                        K::edit_branch::<ISA>(
+                            &mut level[p],
+                            count,
+                            Some((a + 1..b, action)),
+                            &[Some(a), Some(b)],
+                            left,
+                        );
+                    } else {
+                        K::edit_branch::<ISA>(
+                            &mut level[p],
+                            K::B,
+                            Some((a + 1..K::B, action)),
+                            &[Some(a), None],
+                            left,
+                        );
+                        K::edit_branch::<ISA>(
+                            &mut level[q],
+                            count,
+                            Some((0..b, action)),
+                            &[None, Some(b)],
+                            right,
+                        );
+                    }
+                }
+                left = next_left;
+                right = next_right;
+            }
+            let (p, q) = (l / K::B, r / K::B);
+            let (a, b) = (l % K::B, r % K::B);
+            let count = (self.len - q * K::B).min(K::B);
+            // SAFETY: l and r belong to the indicated leaves and ISA is supported.
+            unsafe {
+                if p == q {
+                    K::edit_leaf::<ISA>(&mut self.leaves[p], count, a..b + 1, action, left);
+                } else {
+                    K::edit_leaf::<ISA>(&mut self.leaves[p], K::B, a..K::B, action, left);
+                    K::edit_leaf::<ISA>(&mut self.leaves[q], count, 0..b + 1, action, right);
+                }
             }
         }
-        unsafe fn update_node<const ISA: u8>(
+        // The caller supplies ISA, a proper nonempty prefix or suffix, and its boundary alignment.
+        unsafe fn update_border<const ISA: u8>(
             &mut self,
-            level: usize,
-            index: usize,
-            len: usize,
             range: Range<usize>,
             action: K::Tag,
-            carry: K::Tag,
+            stop: usize,
         ) {
-            // SAFETY: each kernel receives its intersection with the update and ISA is supported.
-            unsafe {
-                if level == 0 {
-                    K::edit_leaf::<ISA>(&mut self.leaves[index], len, range, action, carry);
+            let prefix = range.start == 0;
+            let index = if prefix { range.end - 1 } else { range.start };
+            let mut carry = K::unit();
+            for (h, level) in self.branches.iter_mut().enumerate().rev() {
+                let shift = (h + 1) * K::B.trailing_zeros() as usize;
+                let x = index >> shift;
+                let (p, lane) = (x / K::B, x % K::B);
+                let count = (((self.len - 1) >> shift) + 1 - p * K::B).min(K::B);
+                let partial = shift > stop;
+                let full = if prefix {
+                    0..lane + !partial as usize
+                } else {
+                    lane + partial as usize..count
+                };
+                let next = partial.then(|| K::compose(K::tag(&level[p], lane), carry));
+                // SAFETY: lane covers index, full is within count and ISA is supported.
+                unsafe {
+                    K::edit_branch::<ISA>(
+                        &mut level[p],
+                        count,
+                        Some((full, action)),
+                        &[partial.then_some(lane), None],
+                        carry,
+                    )
+                };
+                let Some(next) = next else {
                     return;
-                }
-                let shift = level * K::B.trailing_zeros() as usize;
-                let width = 1 << shift;
-                let first = range.start >> shift;
-                let last = (range.end - 1) >> shift;
-                let mut full = first..last + 1;
-                let mut edges = [None; 2];
-                let first_offset = first * width;
-                let first_len = width.min(len - first_offset);
-                if range.start != first_offset || range.end - first_offset < first_len {
-                    let incoming =
-                        K::compose(K::tag(&self.branches[level - 1][index], first), carry);
-                    self.update_node::<ISA>(
-                        level - 1,
-                        index * K::B + first,
-                        first_len,
-                        range.start - first_offset..first_len.min(range.end - first_offset),
-                        action,
-                        incoming,
-                    );
-                    full.start += 1;
-                    edges[0] = Some(first);
-                }
-                let last_offset = last * width;
-                let last_len = width.min(len - last_offset);
-                if last != first && range.end - last_offset < last_len {
-                    let incoming =
-                        K::compose(K::tag(&self.branches[level - 1][index], last), carry);
-                    self.update_node::<ISA>(
-                        level - 1,
-                        index * K::B + last,
-                        last_len,
-                        0..range.end - last_offset,
-                        action,
-                        incoming,
-                    );
-                    full.end -= 1;
-                    edges[1] = Some(last);
-                }
-                K::edit_branch::<ISA>(
-                    &mut self.branches[level - 1][index],
-                    len.div_ceil(width),
-                    full,
-                    &edges,
-                    action,
-                    carry,
-                );
+                };
+                carry = next;
             }
+            let (p, lane) = (index / K::B, index % K::B);
+            let count = (self.len - p * K::B).min(K::B);
+            let part = if prefix { 0..lane + 1 } else { lane..count };
+            // SAFETY: part is within the selected leaf.
+            unsafe { K::edit_leaf::<ISA>(&mut self.leaves[p], count, part, action, carry) };
         }
     }
 
@@ -359,7 +397,6 @@ mod dary_dual_tree {
         };
         #[test]
         fn test_affine_point() {
-            let mut rng = Xorshift::default();
             let backends = vec![SimdBackend::Scalar];
             #[cfg(target_arch = "x86_64")]
             let backends = {
@@ -372,20 +409,28 @@ mod dary_dual_tree {
                 }
                 backends
             };
-            for len in [0usize, 1, 15, 16, 17, 255, 256, 257, 4095, 4096, 4097] {
+            for len in [
+                0usize, 1, 15, 16, 17, 255, 256, 257, 4095, 4096, 4097, 65535, 65536, 65537,
+            ] {
                 for &backend in &backends {
+                    let mut rng = Xorshift::default();
                     let mut expected: Vec<_> = (0..len).map(|_| M::from(rng.rand64())).collect();
                     let mut tree = DaryDualSegmentTree::<DaryAffinePointKernel>::from_keys(
                         expected.iter().copied(),
                     );
                     tree.backend = backend;
-                    for turn in 0..1000 {
-                        let (left, right) = match turn % 8 {
+                    for turn in 1..=1280 {
+                        // Wide updates leave pending tags at two heights above the next aligned range.
+                        let (left, right) = match turn % 11 {
                             0 => (0, len),
-                            1 => (len, len),
+                            3 | 6 | 10 => (0, len.min(512)),
+                            1 => (0, len.min(16)),
+                            2 if len > 17 => (1, 17),
                             2 => (len / 2, len / 2),
-                            3 => (0, len.min(16)),
-                            4 => (len.saturating_sub(17), len),
+                            4 if len > 32 => (16, 32),
+                            5 => (len.saturating_sub(17), len),
+                            7 if len > 272 => (16, 272),
+                            8 => (len, len),
                             _ => {
                                 let l = rng.rand(len as u64 + 1) as usize;
                                 (l, l + rng.rand((len - l + 1) as u64) as usize)
@@ -402,10 +447,15 @@ mod dary_dual_tree {
                             *v = *v * action.0 + action.1;
                         }
                         if len != 0 {
-                            let index = match turn % 8 {
+                            let index = match turn % 11 {
                                 0 => 0,
-                                1 => len - 1,
+                                8 => len - 1,
+                                2 if len > 17 => 16,
                                 2 => len / 2,
+                                1 | 4 | 7 if left < right => {
+                                    assert_eq!(tree.get(left), expected[left]);
+                                    right - 1
+                                }
                                 _ => rng.rand(len as u64) as usize,
                             };
                             assert_eq!(tree.get(index), expected[index]);
@@ -502,16 +552,15 @@ mod dary_dual_tree {
                 unsafe fn edit_branch<const ISA: u8>(
                     node: &mut Self::Branch,
                     len: usize,
-                    r: Range<usize>,
+                    update: Option<(Range<usize>, bool)>,
                     edges: &[Option<usize>; 2],
-                    action: bool,
                     carry: bool,
                 ) {
-                    assert!(r.start <= r.end && r.end <= len && len <= Self::B);
                     if carry {
                         node.extend(0..len);
                     }
-                    if action {
+                    if let Some((r, true)) = update {
+                        assert!(r.start <= r.end && r.end <= len && len <= Self::B);
                         node.extend(r);
                     }
                     for i in edges.iter().flatten() {
@@ -529,6 +578,8 @@ mod dary_dual_tree {
                 len: n,
                 backend: SimdBackend::Scalar,
             };
+            tree.update(..SparseBool::B / 2, true);
+            assert!(tree.get(SparseBool::B / 2 - 1));
             tree.update(SparseBool::B..SparseBool::B + 1, true);
             assert!(!tree.get(SparseBool::B - 1));
             assert!(tree.get(SparseBool::B));
@@ -540,6 +591,8 @@ mod dary_dual_tree {
             tree.set(SparseBool::B, ());
             assert!(!tree.get(SparseBool::B));
             assert!(tree.get(SparseBool::B - 1));
+            tree.update(.., true);
+            assert!(tree.get(SparseBool::B + 1));
         }
     }
 }
@@ -625,20 +678,21 @@ mod dual_monoid_act {
         unsafe fn edit_branch<const ISA: u8>(
             node: &mut Self::Branch,
             len: usize,
-            full: Range<usize>,
+            update: Option<(Range<usize>, A::Act)>,
             edges: &[Option<usize>; 2],
-            action: A::Act,
             carry: A::Act,
         ) {
             // SAFETY: the caller guarantees ISA; the update is split within the valid tags.
             unsafe {
-                if full.is_empty() {
-                    A::compose_lanes::<ISA>(&mut node[..len], carry);
-                } else {
+                if let Some((full, action)) = update
+                    && !full.is_empty()
+                {
                     let combined = A::operate(&carry, &action);
                     apply_selected(&mut node[..len], full, carry, combined, |tags, tag| {
                         A::compose_lanes::<ISA>(tags, tag);
                     });
+                } else {
+                    A::compose_lanes::<ISA>(&mut node[..len], carry);
                 }
             }
             for &lane in edges.iter().flatten() {

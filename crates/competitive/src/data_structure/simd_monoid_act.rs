@@ -177,9 +177,10 @@ mod monoid_action {
                     let x = rng.rand((len + 1) as u64) as usize;
                     let y = rng.rand((len + 1) as u64) as usize;
                     let range = match step % 8 {
-                        0 | 1 => 0..len,
+                        0 | 1 | 6 => 0..len,
                         2 => len.saturating_sub(1)..len,
                         3 => len / 16 * 16..len,
+                        7 if len > 32 => 16..len / 16 * 16,
                         _ => x.min(y)..x.max(y),
                     };
                     let (a, b) = match step % 8 {

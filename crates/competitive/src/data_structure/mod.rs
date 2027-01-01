@@ -153,8 +153,12 @@ pub use self::range_add_binary_indexed_tree::RangeAddBinaryIndexedTree;
 pub use self::range_add_binary_indexed_tree_2d::RangeAddBinaryIndexedTree2D;
 #[codesnip::entry("RangeAddBinaryIndexedTree3D")]
 pub use self::range_add_binary_indexed_tree_3d::RangeAddBinaryIndexedTree3D;
+#[codesnip::entry("RangeAddRangeExtremum")]
+pub use self::range_add_range_extremum::RangeAddRangeExtremum;
 #[codesnip::entry("RangeArithmeticProgressionAdd")]
 pub use self::range_ap_add::RangeArithmeticProgressionAdd;
+#[codesnip::entry("RangeAssignRangeProduct")]
+pub use self::range_assign_range_product::RangeAssignRangeProduct;
 #[codesnip::entry("RangeFrequency")]
 pub use self::range_frequency::RangeFrequency;
 #[codesnip::entry("RangeLinearAddRangeMin")]
@@ -399,8 +403,12 @@ mod range_add_binary_indexed_tree_2d;
     include("BinaryIndexedTree3D", "ArrayOperation", "AdditiveOperation")
 )]
 mod range_add_binary_indexed_tree_3d;
+#[codesnip::entry("RangeAddRangeExtremum", include("discrete_steps", "avx_helper"))]
+mod range_add_range_extremum;
 #[codesnip::entry("RangeArithmeticProgressionAdd")]
 mod range_ap_add;
+#[codesnip::entry("RangeAssignRangeProduct", include("algebra", "discrete_steps"))]
+mod range_assign_range_product;
 #[codesnip::entry(
     "RangeFrequency",
     include(

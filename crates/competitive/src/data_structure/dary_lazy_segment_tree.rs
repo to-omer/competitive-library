@@ -93,7 +93,8 @@ mod dary_lazy_tree {
         const B: usize;
         /// Bottom-up folds avoid repeated descent; constant-tag shortcuts benefit from top-down folds.
         const FOLD_UPWARD: bool = true;
-        /// Descends both boundary paths together before repairing their parents.
+        /// To descend both boundaries together, `edit_branch` must repair even a fully
+        /// covered edge from its child's change and apply tags using the actual child lengths.
         const PAIRED_UPDATES: bool = false;
         type Key;
         type EncodedKey;
@@ -285,30 +286,9 @@ mod dary_lazy_tree {
             // SAFETY: construction selects a supported backend for every descendant.
             let change = unsafe {
                 match self.backend {
-                    SimdBackend::Scalar => self.update_node::<0, TO_LEAF>(
-                        self.branches.len(),
-                        0,
-                        self.len,
-                        range,
-                        action,
-                        K::tag_unit(),
-                    ),
-                    SimdBackend::Avx2 => self.update_node::<1, TO_LEAF>(
-                        self.branches.len(),
-                        0,
-                        self.len,
-                        range,
-                        action,
-                        K::tag_unit(),
-                    ),
-                    SimdBackend::Avx512 => self.update_node::<2, TO_LEAF>(
-                        self.branches.len(),
-                        0,
-                        self.len,
-                        range,
-                        action,
-                        K::tag_unit(),
-                    ),
+                    SimdBackend::Scalar => self.edit_range::<0, TO_LEAF>(range, action),
+                    SimdBackend::Avx2 => self.edit_range::<1, TO_LEAF>(range, action),
+                    SimdBackend::Avx512 => self.edit_range::<2, TO_LEAF>(range, action),
                 }
             };
             self.total = K::repair(self.total, change);
@@ -393,81 +373,64 @@ mod dary_lazy_tree {
             action: &K::Prepared,
             carry: K::Tag,
         ) -> K::Change {
-            // SAFETY: each kernel receives its intersection with the update and ISA is supported.
-            unsafe {
-                if level == 0 {
-                    return K::edit_leaf::<ISA>(
+            if level == 0 {
+                // SAFETY: the range is within this leaf and ISA is supported.
+                return unsafe {
+                    K::edit_leaf::<ISA>(
                         &mut self.state,
                         &mut self.leaves[index],
                         len,
                         range,
                         action,
                         carry,
-                    );
-                }
-                let shift = level * K::B.trailing_zeros() as usize;
-                let width = 1 << shift;
-                let first = range.start >> shift;
-                let last = (range.end - 1) >> shift;
-                let first_offset = first * width;
-                let first_len = width.min(len - first_offset);
-                let last_offset = last * width;
-                let last_len = width.min(len - last_offset);
-                let partial_left =
-                    TO_LEAF || range.start != first_offset || range.end - first_offset < first_len;
-                let partial_right = last != first && range.end - last_offset < last_len;
-                let full = first + partial_left as usize..last + 1 - partial_right as usize;
-                let mut edges = [None; 2];
-                if K::PAIRED_UPDATES && partial_left && partial_right {
-                    let left_carry =
-                        K::compose(K::tag(&self.branches[level - 1][index], first), carry);
-                    let right_carry =
-                        K::compose(K::tag(&self.branches[level - 1][index], last), carry);
-                    let (left, right) = self.update_pair::<ISA>(
+                    )
+                };
+            }
+            let shift = level * K::B.trailing_zeros() as usize;
+            let width = 1 << shift;
+            let first = range.start >> shift;
+            let last = (range.end - 1) >> shift;
+            let first_offset = first * width;
+            let first_len = width.min(len - first_offset);
+            let last_offset = last * width;
+            let last_len = width.min(len - last_offset);
+            let partial_left =
+                TO_LEAF || range.start != first_offset || range.end - first_offset < first_len;
+            let partial_right = last != first && range.end - last_offset < last_len;
+            let full = first + partial_left as usize..last + 1 - partial_right as usize;
+            let mut edges = [None; 2];
+            if partial_left {
+                let incoming = K::compose(K::tag(&self.branches[level - 1][index], first), carry);
+                // SAFETY: the intersection lies in the first child.
+                let change = unsafe {
+                    self.update_node::<ISA, TO_LEAF>(
                         level - 1,
-                        (
-                            index * K::B + first,
-                            first_len,
-                            range.start - first_offset,
-                            left_carry,
-                        ),
-                        (
-                            index * K::B + last,
-                            last_len,
-                            range.end - last_offset,
-                            right_carry,
-                        ),
+                        index * K::B + first,
+                        first_len,
+                        range.start - first_offset..first_len.min(range.end - first_offset),
                         action,
-                    );
-                    edges = [Some((first, left)), Some((last, right))];
-                } else {
-                    if partial_left {
-                        let incoming =
-                            K::compose(K::tag(&self.branches[level - 1][index], first), carry);
-                        let change = self.update_node::<ISA, TO_LEAF>(
-                            level - 1,
-                            index * K::B + first,
-                            first_len,
-                            range.start - first_offset..first_len.min(range.end - first_offset),
-                            action,
-                            incoming,
-                        );
-                        edges[0] = Some((first, change));
-                    }
-                    if partial_right {
-                        let incoming =
-                            K::compose(K::tag(&self.branches[level - 1][index], last), carry);
-                        let change = self.update_node::<ISA, TO_LEAF>(
-                            level - 1,
-                            index * K::B + last,
-                            last_len,
-                            0..range.end - last_offset,
-                            action,
-                            incoming,
-                        );
-                        edges[1] = Some((last, change));
-                    }
-                }
+                        incoming,
+                    )
+                };
+                edges[0] = Some((first, change));
+            }
+            if partial_right {
+                let incoming = K::compose(K::tag(&self.branches[level - 1][index], last), carry);
+                // SAFETY: the last child contains the remaining prefix.
+                let change = unsafe {
+                    self.update_node::<ISA, TO_LEAF>(
+                        level - 1,
+                        index * K::B + last,
+                        last_len,
+                        0..range.end - last_offset,
+                        action,
+                        incoming,
+                    )
+                };
+                edges[1] = Some((last, change));
+            }
+            // SAFETY: full and both edges are within len, with ISA from the caller.
+            unsafe {
                 K::edit_branch::<ISA>(
                     &mut self.state,
                     &mut self.branches[level - 1][index],
@@ -481,107 +444,125 @@ mod dary_lazy_tree {
             }
         }
 
-        // The left range is a suffix and the right range is a prefix of distinct subtrees.
-        unsafe fn update_pair<const ISA: u8>(
+        // The caller guarantees ISA, a nonempty valid range and a matching prepared action.
+        unsafe fn edit_range<const ISA: u8, const TO_LEAF: bool>(
             &mut self,
-            level: usize,
-            (left, left_len, start, left_carry): (usize, usize, usize, K::Tag),
-            (right, right_len, end, right_carry): (usize, usize, usize, K::Tag),
+            range: Range<usize>,
             action: &K::Prepared,
-        ) -> (K::Change, K::Change) {
-            // SAFETY: both ranges lie in distinct subtrees and ISA is supported.
-            unsafe {
-                if level == 0 {
-                    let a = K::edit_leaf::<ISA>(
-                        &mut self.state,
-                        &mut self.leaves[left],
-                        left_len,
-                        start..left_len,
+        ) -> K::Change {
+            if !K::PAIRED_UPDATES
+                || self.branches.is_empty()
+                || range.start == 0
+                || range.end == self.len
+                || (range.start | range.end).is_multiple_of(K::B)
+            {
+                // SAFETY: the caller checked the range and selected a supported ISA.
+                return unsafe {
+                    self.update_node::<ISA, TO_LEAF>(
+                        self.branches.len(),
+                        0,
+                        self.len,
+                        range,
                         action,
-                        left_carry,
-                    );
-                    let b = K::edit_leaf::<ISA>(
-                        &mut self.state,
-                        &mut self.leaves[right],
-                        right_len,
-                        0..end,
-                        action,
-                        right_carry,
-                    );
-                    return (a, b);
-                }
-                let shift = level * K::B.trailing_zeros() as usize;
-                let width = 1usize << shift;
-                let l = start >> shift;
-                let r = (end - 1) >> shift;
-                let left_offset = l * width;
-                let right_offset = r * width;
-                let a_len = width.min(left_len - left_offset);
-                let b_len = width.min(right_len - right_offset);
-                let partial_left = start != left_offset;
-                let partial_right = end - right_offset < b_len;
-                let mut left_edges = [None; 2];
-                let mut right_edges = [None; 2];
-                if partial_left && partial_right {
-                    let lc = K::compose(K::tag(&self.branches[level - 1][left], l), left_carry);
-                    let rc = K::compose(K::tag(&self.branches[level - 1][right], r), right_carry);
-                    let (a, b) = self.update_pair::<ISA>(
-                        level - 1,
-                        (left * K::B + l, a_len, start - left_offset, lc),
-                        (right * K::B + r, b_len, end - right_offset, rc),
-                        action,
-                    );
-                    left_edges[0] = Some((l, a));
-                    right_edges[1] = Some((r, b));
-                } else {
-                    if partial_left {
-                        let lc = K::compose(K::tag(&self.branches[level - 1][left], l), left_carry);
-                        let a = self.update_node::<ISA, false>(
-                            level - 1,
-                            left * K::B + l,
-                            a_len,
-                            start - left_offset..a_len,
-                            action,
-                            lc,
-                        );
-                        left_edges[0] = Some((l, a));
-                    }
-                    if partial_right {
-                        let rc =
-                            K::compose(K::tag(&self.branches[level - 1][right], r), right_carry);
-                        let b = self.update_node::<ISA, false>(
-                            level - 1,
-                            right * K::B + r,
-                            b_len,
-                            0..end - right_offset,
-                            action,
-                            rc,
-                        );
-                        right_edges[1] = Some((r, b));
-                    }
-                }
-                let a = K::edit_branch::<ISA>(
-                    &mut self.state,
-                    &mut self.branches[level - 1][left],
-                    left_len,
-                    width,
-                    l + partial_left as usize..((left_len - 1) >> shift) + 1,
-                    &left_edges,
-                    action,
-                    left_carry,
-                );
-                let b = K::edit_branch::<ISA>(
-                    &mut self.state,
-                    &mut self.branches[level - 1][right],
-                    right_len,
-                    width,
-                    0..r + 1 - partial_right as usize,
-                    &right_edges,
-                    action,
-                    right_carry,
-                );
-                (a, b)
+                        K::tag_unit(),
+                    )
+                };
             }
+            let (l, r) = (range.start, range.end - 1);
+            let step = K::B.trailing_zeros() as usize;
+            let mut carry = (K::tag_unit(), K::tag_unit());
+            // A level consumes at least four index bits for B >= 16 and one otherwise.
+            let path: &mut [_] = if K::B >= 16 {
+                &mut [carry; usize::BITS as usize / 4]
+            } else {
+                &mut [carry; usize::BITS as usize]
+            };
+            for (h, t) in self.branches.iter().enumerate().rev() {
+                let shift = (h + 1) * step;
+                let (x, y) = (l >> shift, r >> shift);
+                path[h] = carry;
+                carry = (
+                    K::compose(K::tag(&t[x / K::B], x % K::B), carry.0),
+                    K::compose(K::tag(&t[y / K::B], y % K::B), carry.1),
+                );
+            }
+            let (p, q) = (l / K::B, r / K::B);
+            let count = (self.len - q * K::B).min(K::B);
+            // SAFETY: the left leaf is full unless both ends share a block.
+            let mut left = unsafe {
+                K::edit_leaf::<ISA>(
+                    &mut self.state,
+                    &mut self.leaves[p],
+                    if p == q { count } else { K::B },
+                    l % K::B..if p == q { r % K::B + 1 } else { K::B },
+                    action,
+                    carry.0,
+                )
+            };
+            let mut right = if p == q {
+                left
+            } else {
+                // SAFETY: count includes r and the caller guarantees ISA.
+                unsafe {
+                    K::edit_leaf::<ISA>(
+                        &mut self.state,
+                        &mut self.leaves[q],
+                        count,
+                        0..r % K::B + 1,
+                        action,
+                        carry.1,
+                    )
+                }
+            };
+            for (h, t) in self.branches.iter_mut().enumerate() {
+                let shift = (h + 1) * step;
+                let width = 1 << shift;
+                let (x, y) = (l >> shift, r >> shift);
+                let (p, q) = (x / K::B, y / K::B);
+                let (a, b) = (x % K::B, y % K::B);
+                let count = (self.len - q * K::B * width).min(K::B.saturating_mul(width));
+                let (cl, cr) = path[h];
+                if p == q {
+                    // SAFETY: both boundary lanes belong to this block.
+                    left = unsafe {
+                        K::edit_branch::<ISA>(
+                            &mut self.state,
+                            &mut t[p],
+                            count,
+                            width,
+                            (a + 1).min(b)..b,
+                            &[Some((a, left)), (a != b).then_some((b, right))],
+                            action,
+                            cl,
+                        )
+                    };
+                } else {
+                    // SAFETY: the left block is full and count includes b.
+                    unsafe {
+                        left = K::edit_branch::<ISA>(
+                            &mut self.state,
+                            &mut t[p],
+                            width * K::B,
+                            width,
+                            a + 1..K::B,
+                            &[Some((a, left)), None],
+                            action,
+                            cl,
+                        );
+                        right = K::edit_branch::<ISA>(
+                            &mut self.state,
+                            &mut t[q],
+                            count,
+                            width,
+                            0..b,
+                            &[None, Some((b, right))],
+                            action,
+                            cr,
+                        );
+                    }
+                }
+            }
+            left
         }
 
         unsafe fn fold_with<const ISA: u8>(&self, range: Range<usize>) -> K::Summary {
@@ -758,9 +739,9 @@ mod dary_lazy_tree {
                 mint_basic::MInt998244353 as M,
                 montgomery::{Modulo998244353 as Mod, MontgomeryReduction32},
             },
+            tools::{Xorshift, testutil::sequence_cases},
         };
         const B: usize = 16;
-        use crate::tools::{Xorshift, testutil::sequence_cases};
 
         fn backends() -> Vec<SimdBackend> {
             let result = vec![SimdBackend::Scalar];
@@ -783,9 +764,11 @@ mod dary_lazy_tree {
         fn test_affine_sum() {
             for backend in backends() {
                 let mut rng = Xorshift::default();
-                let cases: Vec<_> =
-                    sequence_cases(&mut rng, 0u64..=Mod::MOD as u64 - 1, 0..=4097).collect();
                 let p = Mod::MOD as u64;
+                let mut cases: Vec<_> = sequence_cases(&mut rng, 0u64..=p - 1, 0..=16385).collect();
+                for n in [65535, 65536, 65537] {
+                    cases.push((0..n).map(|_| rng.random(0..p)).collect());
+                }
                 for mut values in cases {
                     let n = values.len();
                     let mut tree = DaryLazySegmentTree::<DaryAffineSumKernel>::from_keys(
@@ -805,19 +788,25 @@ mod dary_lazy_tree {
                             values[range].iter().sum::<u64>() % p
                         );
                     }
-                    for step in 0..6 * 6 {
-                        let range = match step % 6 {
+                    for step in 0..8 * 5 {
+                        let range = match step % 8 {
                             0 => 0..n,
-                            1 => 0..n.min(1),
-                            2 => n.saturating_sub(1)..n,
-                            3 => n / 2..n / 2,
+                            1 => {
+                                let l = n.saturating_sub(1) / (B * B) * (B * B);
+                                l..n.min(l + B)
+                            }
+                            // Both ends can lie inside a short leaf below a pending tag.
+                            2 => n.saturating_sub(2)..n.saturating_sub(1),
+                            3 => 0..n.min(1),
+                            4 => n.saturating_sub(1)..n,
+                            5 => n / 2..n / 2,
                             _ => {
                                 let l = rng.random(0..=n);
                                 let r = rng.random(0..=n);
                                 l.min(r)..l.max(r)
                             }
                         };
-                        let (a, b) = match step / 6 % 6 {
+                        let (a, b) = match step / 8 {
                             0 => (0, rng.random(0..p)),
                             1 => (1, 0),
                             2 => (1, rng.random(0..p)),
@@ -834,14 +823,32 @@ mod dary_lazy_tree {
                             tree.fold_all().inner() as u64,
                             values.iter().sum::<u64>() % p
                         );
-                        for _ in 0..8 {
+                        for query in 0..4 {
                             let l = rng.random(0..=n);
                             let r = rng.random(0..=n);
-                            let range = l.min(r)..l.max(r);
+                            let range = if query == 0 {
+                                n.saturating_sub(1) / B * B..n
+                            } else {
+                                l.min(r)..l.max(r)
+                            };
+                            let sum = tree.fold(range.clone());
                             assert_eq!(
-                                tree.fold(range.clone()).inner() as u64,
-                                values[range].iter().sum::<u64>() % p
+                                sum.inner() as u64,
+                                values[range.clone()].iter().sum::<u64>() % p
                             );
+                            if !range.is_empty() {
+                                // SAFETY: the portable path accepts this nonempty range.
+                                let top_down = unsafe {
+                                    tree.fold_node::<0>(
+                                        tree.branches.len(),
+                                        0,
+                                        n,
+                                        range,
+                                        DaryAffineSumKernel::<false>::tag_unit(),
+                                    )
+                                };
+                                assert_eq!(DaryAffineSumKernel::<false>::decode(top_down), sum);
+                            }
                         }
                     }
                 }
@@ -860,10 +867,18 @@ mod dary_lazy_tree {
 
         #[test]
         fn test_assign_composite() {
+            let p = Mod::MOD as u64;
+            let product = |values: &[(u64, u64)]| {
+                let (mut a, mut b) = (1, 0);
+                for &(c, d) in values {
+                    a = a * c % p;
+                    b = (b * c + d) % p;
+                }
+                (M::from(a), M::from(b))
+            };
             for backend in backends() {
                 let mut rng = Xorshift::default();
-                let p = Mod::MOD as u64;
-                let cases: Vec<_> = sequence_cases(&mut rng, 0u64..=p - 1, 0..=4097).collect();
+                let cases: Vec<_> = sequence_cases(&mut rng, 0u64..=p - 1, 0..=16385).collect();
                 for values in cases {
                     let n = values.len();
                     let mut values: Vec<_> =
@@ -875,33 +890,29 @@ mod dary_lazy_tree {
                     for (i, &(a, b)) in values.iter().enumerate() {
                         assert_eq!(tree.fold(i..i + 1), (M::from(a), M::from(b)));
                     }
-                    let (a, b) = tree.fold_all();
-                    for x in [0, 1] {
-                        let expected = values.iter().fold(x, |x, &(a, b)| (a * x + b) % p);
-                        assert_eq!((a.inner() as u64 * x + b.inner() as u64) % p, expected);
-                    }
+                    assert_eq!(tree.fold_all(), product(&values));
                     for range in [0..n / 2, n / 3..n] {
-                        let (a, b) = tree.fold(range.clone());
-                        for x in [0, 1] {
-                            let expected = values[range.clone()]
-                                .iter()
-                                .fold(x, |x, &(a, b)| (a * x + b) % p);
-                            assert_eq!((a.inner() as u64 * x + b.inner() as u64) % p, expected);
-                        }
+                        assert_eq!(tree.fold(range.clone()), product(&values[range]));
                     }
-                    for step in 0..6 * 6 {
-                        let range = match step % 6 {
+                    for step in 0..8 * 5 {
+                        let range = match step % 8 {
                             0 => 0..n,
-                            1 => 0..n.min(1),
-                            2 => n.saturating_sub(1)..n,
-                            3 => n / 2..n / 2,
+                            1 => {
+                                let l = n.saturating_sub(1) / (B * B) * (B * B);
+                                l..n.min(l + B)
+                            }
+                            // Both ends can lie inside a short leaf below a pending tag.
+                            2 => n.saturating_sub(2)..n.saturating_sub(1),
+                            3 => 0..n.min(1),
+                            4 => n.saturating_sub(1)..n,
+                            5 => n / 2..n / 2,
                             _ => {
                                 let l = rng.random(0..=n);
                                 let r = rng.random(0..=n);
                                 l.min(r)..l.max(r)
                             }
                         };
-                        let action = match step / 6 % 6 {
+                        let action = match step / 8 {
                             0 => (0, rng.random(0..p)),
                             1 => (1, 0),
                             2 => (1, rng.random(0..p)),
@@ -912,7 +923,7 @@ mod dary_lazy_tree {
                         values[range].fill(action);
                         assert_eq!(tree.len(), n);
                         assert_eq!(tree.is_empty(), n == 0);
-                        for query in 0..8 {
+                        for query in 0..3 {
                             let l = rng.random(0..=n);
                             let r = rng.random(0..=n);
                             let range = if query == 0 { 0..n } else { l.min(r)..l.max(r) };
@@ -920,20 +931,19 @@ mod dary_lazy_tree {
                             if query == 0 {
                                 assert_eq!((a, b), tree.fold_all());
                             }
-                            for x in [0, 1] {
-                                let expected = values[range.clone()]
-                                    .iter()
-                                    .fold(x, |x, &(a, b)| (a * x + b) % p);
-                                assert_eq!((a.inner() as u64 * x + b.inner() as u64) % p, expected);
+                            if !range.is_empty() {
+                                // SAFETY: the portable path supports every CPU and the range is valid.
+                                let upward = unsafe { tree.fold_upward::<0>(range.clone()) };
+                                assert_eq!(DaryAssignCompositeKernel::decode(upward), (a, b));
                             }
+                            assert_eq!((a, b), product(&values[range]));
                         }
                     }
                 }
             }
             for backend in backends() {
                 let mut rng = Xorshift::default();
-                let p = Mod::MOD as u64;
-                for n in [B + 1, B * B + 1, B * B * B + 1] {
+                for n in [3 * B, B * B + 2 * B, B * B * B + 1] {
                     let mut values = vec![(1u64, 0u64); n];
                     let mut tree = DaryLazySegmentTree::<DaryAssignCompositeKernel>::from_keys(
                         values.iter().map(|&(a, b)| (M::from(a), M::from(b))),
@@ -944,7 +954,7 @@ mod dary_lazy_tree {
                     let mut serial = 1u64;
                     while width < n {
                         for left in (0..n).step_by(width) {
-                            let range = left..n.min(left + width);
+                            let range = left.saturating_sub(1)..n.min(left + width + 1);
                             let action = (serial, serial + 1);
                             tree.update(range.clone(), (M::from(action.0), M::from(action.1)));
                             values[range].fill(action);
@@ -954,9 +964,10 @@ mod dary_lazy_tree {
                     }
                     let copy = tree.clone();
                     let copied = values.clone();
-                    for step in 0..4 * n {
-                        let left = rng.random(0..n.div_ceil(B)) * B;
-                        let range = left..n.min(left + B);
+                    for step in 0..2 * n {
+                        // Only a strict interior block keeps a tag after both endpoints descend.
+                        let left = rng.random(1..=(n - 1) / B - 1) * B;
+                        let range = left - 1..left + B + 1;
                         let action = match step % 4 {
                             0 => (0, rng.random(0..p)),
                             1 => (1, rng.random(0..p)),
@@ -965,35 +976,36 @@ mod dary_lazy_tree {
                         tree.update(range.clone(), (M::from(action.0), M::from(action.1)));
                         values[range.clone()].fill(action);
                         let range = if step.is_multiple_of(B) { 0..n } else { range };
-                        let (a, b) = tree.fold(range.clone());
-                        for x in [0, 1] {
-                            let expected = values[range.clone()]
-                                .iter()
-                                .fold(x, |x, &(a, b)| (a * x + b) % p);
-                            assert_eq!((a.inner() as u64 * x + b.inner() as u64) % p, expected);
-                        }
+                        assert_eq!(tree.fold(range.clone()), product(&values[range]));
+                    }
+                    // Recycle records while other blocks keep their tags at multiple heights.
+                    for step in 0..n {
+                        let width = if step == 0 && n > 2 * B * B { B * B } else { B };
+                        let range = width - 1..2 * width + 1;
+                        let action = (step as u64, step as u64 + 1);
+                        tree.update(range.clone(), (M::from(action.0), M::from(action.1)));
+                        values[range].fill(action);
+                    }
+                    for (i, &(a, b)) in values.iter().enumerate() {
+                        assert_eq!(tree.fold(i..i + 1), (M::from(a), M::from(b)));
                     }
                     for range in [0..n, 0..1, n / 2..n / 2 + 1, n - 1..n] {
                         let (a, b) = copy.fold(range.clone());
                         if range == (0..n) {
                             assert_eq!((a, b), copy.fold_all());
                         }
-                        for x in [0, 1] {
-                            let expected = copied[range.clone()]
-                                .iter()
-                                .fold(x, |x, &(a, b)| (a * x + b) % p);
-                            assert_eq!((a.inner() as u64 * x + b.inner() as u64) % p, expected);
-                        }
+                        assert_eq!((a, b), product(&copied[range]));
                     }
                 }
             }
         }
         #[test]
         fn test_large_branching() {
-            struct Count<const UP: bool>;
-            impl<const UP: bool> DaryLazyKernel for Count<UP> {
-                const B: usize = 1 << (usize::BITS - 1);
+            struct Count<const UP: bool, const LANES: usize>;
+            impl<const UP: bool, const LANES: usize> DaryLazyKernel for Count<UP, LANES> {
+                const B: usize = LANES;
                 const FOLD_UPWARD: bool = UP;
+                const PAIRED_UPDATES: bool = UP;
                 type Key = ();
                 type EncodedKey = ();
                 type Output = u128;
@@ -1080,6 +1092,7 @@ mod dary_lazy_tree {
                     action: &u64,
                     carry: u64,
                 ) -> u128 {
+                    assert!(range.end <= len && len <= Self::B);
                     node.push((0..len, carry));
                     let change = range.len() as u128 * *action as u128;
                     node.push((range, *action));
@@ -1116,11 +1129,12 @@ mod dary_lazy_tree {
                 }
             }
             fn check<const UP: bool>() {
-                let b = Count::<UP>::B;
+                const LARGE: usize = 1 << (usize::BITS - 1);
+                let b = LARGE;
                 let n = b + 2;
                 // This is the uniform state constructed from n unit keys; its
                 // sparse storage keeps the largest valid B practical in debug tests.
-                let mut tree = DaryLazySegmentTree::<Count<UP>> {
+                let mut tree = DaryLazySegmentTree::<Count<UP, LARGE>> {
                     leaves: vec![Vec::new(), Vec::new()],
                     branches: vec![vec![vec![(b as u128, 0), (2, 0)]]],
                     total: n as u128,
@@ -1133,16 +1147,118 @@ mod dary_lazy_tree {
                 assert_eq!(tree.fold_all(), n as u128 + 3);
                 assert_eq!(tree.fold(b..b + 1), 4);
                 assert_eq!(tree.fold(b + 1..n), 1);
-                tree.update(..b + 1, 2);
-                assert_eq!(tree.fold(..1), 3);
+                tree.update(1..b + 1, 2);
+                assert_eq!(tree.fold(..1), 1);
                 assert_eq!(tree.fold(b..b + 1), 6);
                 assert_eq!(tree.fold(b + 1..n), 1);
                 assert_eq!(tree.fold(1..n), 3 * b as u128 + 4);
                 assert_eq!(tree.fold(1..b + 1), 3 * b as u128 + 3);
-                assert_eq!(tree.fold_all(), 3 * b as u128 + 7);
+                assert_eq!(tree.fold_all(), 3 * b as u128 + 5);
+                tree.update(..b, 1);
+                assert_eq!(tree.fold(..1), 2);
+                assert_eq!(tree.fold_all(), 4 * b as u128 + 5);
             }
             check::<false>();
             check::<true>();
+
+            // Two lanes need a level for every index bit.
+            let n = (1 << 17) + 1;
+            let mut tree =
+                DaryLazySegmentTree::<Count<true, 2>>::from_keys(std::iter::repeat_n((), n));
+            tree.update(1..n - 1, 2);
+            assert_eq!(tree.fold_all(), 3 * n as u128 - 4);
+            assert_eq!(tree.fold(..2), 4);
+            assert_eq!(tree.fold(n - 2..), 4);
+        }
+
+        #[test]
+        fn test_weighted_affine_sum() {
+            let p = Mod::MOD as u64;
+            for backend in backends() {
+                let mut rng = Xorshift::default();
+                for n in [
+                    0usize,
+                    1,
+                    B - 1,
+                    B,
+                    B + 1,
+                    B * B - 1,
+                    B * B,
+                    B * B + 1,
+                    B * B + 2 * B,
+                    4095,
+                    4096,
+                    4097,
+                ] {
+                    let mut a: Vec<_> = (0..n)
+                        .map(|i| {
+                            let w = match i % 5 {
+                                0 => 0,
+                                1 => 1,
+                                2 => p - 1,
+                                _ => rng.rand(p),
+                            };
+                            (rng.rand(p), w)
+                        })
+                        .collect();
+                    let mut tree = DaryLazySegmentTree::<DaryAffineSumKernel<true>>::from_keys(
+                        a.iter().map(|&(x, w)| (M::from(x), M::from(w))),
+                    );
+                    tree.backend = backend;
+                    assert_eq!(
+                        tree.fold_all().inner() as u64,
+                        a.iter().map(|&(x, _)| x).sum::<u64>() % p
+                    );
+                    for step in 0..900 {
+                        let l = rng.random(0..=n);
+                        let r = rng.random(0..=n);
+                        let range = match step % 8 {
+                            0 => 0..n,
+                            1 => l..l,
+                            2 => 0..n.min(B),
+                            3 => n.saturating_sub(B + 1)..n,
+                            _ => l.min(r)..l.max(r),
+                        };
+                        let (mul, add) = match step % 5 {
+                            0 => (p - 1, p - 1),
+                            1 => (0, p - 1),
+                            2 => (1, 0),
+                            _ => (rng.rand(p), rng.rand(p)),
+                        };
+                        tree.update(range.clone(), (M::from(mul), M::from(add)));
+                        for (x, w) in &mut a[range] {
+                            *x = (*x * mul + *w * add) % p;
+                        }
+                        let l = rng.random(0..=n);
+                        let r = rng.random(0..=n);
+                        let range = l.min(r)..l.max(r);
+                        assert_eq!(
+                            tree.fold(range.clone()).inner() as u64,
+                            a[range].iter().map(|&(x, _)| x).sum::<u64>() % p
+                        );
+                        assert_eq!(
+                            tree.fold_all().inner() as u64,
+                            a.iter().map(|&(x, _)| x).sum::<u64>() % p
+                        );
+                    }
+                }
+            }
+        }
+
+        #[test]
+        fn test_assign_composite_capacity() {
+            let mut tree = DaryLazySegmentTree::<DaryAssignCompositeKernel>::from_keys(
+                (0..B * B).map(|_| (M::from(1), M::from(0))),
+            );
+            // Each aligned block keeps a distinct tag during reclamation.
+            for i in 0..3 * B {
+                let left = i % B * B;
+                tree.update(left..left + B, (M::from(0), M::from(i + 1)));
+            }
+            for i in 2 * B..3 * B {
+                let left = i % B * B;
+                assert_eq!(tree.fold(left..left + 1), (M::from(0), M::from(i + 1)));
+            }
         }
     }
 }
