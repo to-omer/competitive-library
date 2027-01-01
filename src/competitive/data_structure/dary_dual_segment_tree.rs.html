@@ -79,7 +79,7 @@
 </head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">competitive/data_structure/</div>dary_dual_segment_tree.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
 <a href=#2 id=2 data-nosnippet>2</a></span><span class="kw">use </span><a href="../tools/avx_helper.rs.html#36-51"><span class="kw">super</span>::prefetch_block</a>;
 <a href=#3 id=3 data-nosnippet>3</a><span class="kw">use super</span>::{<a href="../num/discrete_steps.rs.html#134-192">RangeBoundsExt</a>, <a href="../tools/avx_helper.rs.html#2-6">SimdBackend</a>, <a href="../tools/avx_helper.rs.html#21-32">simd_backend</a>};
-<a href=#4 id=4 data-nosnippet>4</a><span class="kw">use super</span>::{<a href="simd_monoid_act.rs.html#10-27">SimdMonoidAct</a>, <a href="mod.rs.html#460">simd_monoid</a>, <a href="simd_monoid_act.rs.html#263-323">simd_monoid_act::simd_act_block</a>};
+<a href=#4 id=4 data-nosnippet>4</a><span class="kw">use super</span>::{<a href="simd_monoid_act.rs.html#10-27">SimdMonoidAct</a>, <a href="mod.rs.html#453">simd_monoid</a>, <a href="simd_monoid_act.rs.html#263-323">simd_monoid_act::simd_act_block</a>};
 <a href=#5 id=5 data-nosnippet>5</a>
 <a href=#6 id=6 data-nosnippet>6</a><span class="attr">#[codesnip::entry(<span class="string">"DaryDualSegmentTree"</span>)]
 <a href=#7 id=7 data-nosnippet>7</a></span><span class="kw">pub use </span><span class="self">self</span>::dary_dual_tree::{<a href="#31-77">DaryDualKernel</a>, <a href="#79-87">DaryDualSegmentTree</a>};
@@ -685,7 +685,7 @@
 <a href=#607 id=607 data-nosnippet>607</a>    <span class="kw">use super</span>::{
 <a href=#608 id=608 data-nosnippet>608</a>        <a href="simd_monoid_act.rs.html#10-27">SimdMonoidAct</a>,
 <a href=#609 id=609 data-nosnippet>609</a>        simd_act_block::{<a href="simd_monoid_act.rs.html#269-287">apply_selected</a>, <a href="simd_monoid_act.rs.html#304-322">edit_keys</a>, <a href="simd_monoid_act.rs.html#289-300">leaf</a>},
-<a href=#610 id=610 data-nosnippet>610</a>        <a href="simd_monoid.rs.html#70">simd_monoid::LANES</a>,
+<a href=#610 id=610 data-nosnippet>610</a>        <a href="simd_monoid.rs.html#95">simd_monoid::LANES</a>,
 <a href=#611 id=611 data-nosnippet>611</a>    };
 <a href=#612 id=612 data-nosnippet>612</a>    <span class="kw">use </span><a href="../../../competitive/data_structure/dary_affine_kernel/dary_affine_arithmetic/struct.Range.html">std::ops::Range</a>;
 <a href=#613 id=613 data-nosnippet>613</a>
@@ -693,14 +693,14 @@
 <a href=#615 id=615 data-nosnippet>615</a>    <span class="kw">where
 <a href=#616 id=616 data-nosnippet>616</a>        </span>A: <a href="simd_monoid_act.rs.html#10-27">SimdMonoidAct</a>,
 <a href=#617 id=617 data-nosnippet>617</a>    {
-<a href=#618 id=618 data-nosnippet>618</a>        <span class="kw">const </span>B: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a> = <a href="simd_monoid.rs.html#70">LANES</a>;
+<a href=#618 id=618 data-nosnippet>618</a>        <span class="kw">const </span>B: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a> = <a href="simd_monoid.rs.html#95">LANES</a>;
 <a href=#619 id=619 data-nosnippet>619</a>        <span class="kw">type </span>Key = A::Key;
 <a href=#620 id=620 data-nosnippet>620</a>        <span class="kw">type </span>Value = A::Key;
 <a href=#621 id=621 data-nosnippet>621</a>        <span class="kw">type </span>Output = A::Key;
 <a href=#622 id=622 data-nosnippet>622</a>        <span class="kw">type </span>Action = A::Act;
 <a href=#623 id=623 data-nosnippet>623</a>        <span class="kw">type </span>Tag = A::Act;
-<a href=#624 id=624 data-nosnippet>624</a>        <span class="kw">type </span>Leaf = [A::Key; <a href="simd_monoid.rs.html#70">LANES</a>];
-<a href=#625 id=625 data-nosnippet>625</a>        <span class="kw">type </span>Branch = [A::Act; <a href="simd_monoid.rs.html#70">LANES</a>];
+<a href=#624 id=624 data-nosnippet>624</a>        <span class="kw">type </span>Leaf = [A::Key; <a href="simd_monoid.rs.html#95">LANES</a>];
+<a href=#625 id=625 data-nosnippet>625</a>        <span class="kw">type </span>Branch = [A::Act; <a href="simd_monoid.rs.html#95">LANES</a>];
 <a href=#626 id=626 data-nosnippet>626</a>
 <a href=#627 id=627 data-nosnippet>627</a>        <span class="kw">fn </span>encode(key: A::Key) -&gt; A::Key {
 <a href=#628 id=628 data-nosnippet>628</a>            <a href="#627">key</a>
@@ -724,7 +724,7 @@
 <a href=#646 id=646 data-nosnippet>646</a>            <a href="simd_monoid_act.rs.html#289-300">leaf</a>(<a href="#645">values</a>)
 <a href=#647 id=647 data-nosnippet>647</a>        }
 <a href=#648 id=648 data-nosnippet>648</a>        <span class="kw">fn </span>branch() -&gt; <span class="self">Self</span>::Branch {
-<a href=#649 id=649 data-nosnippet>649</a>            [A::<a href="../algebra/action.rs.html#17-19">unit</a>(); <a href="simd_monoid.rs.html#70">LANES</a>]
+<a href=#649 id=649 data-nosnippet>649</a>            [A::<a href="../algebra/action.rs.html#17-19">unit</a>(); <a href="simd_monoid.rs.html#95">LANES</a>]
 <a href=#650 id=650 data-nosnippet>650</a>        }
 <a href=#651 id=651 data-nosnippet>651</a>        <span class="kw">fn </span>get(node: <span class="kw-2">&amp;</span><span class="self">Self</span>::Leaf, lane: <a href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; A::Key {
 <a href=#652 id=652 data-nosnippet>652</a>            <a href="#651">node</a>[<a href="#651">lane</a>]

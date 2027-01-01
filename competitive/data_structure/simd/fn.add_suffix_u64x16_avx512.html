@@ -80,28 +80,4 @@
     values: &amp;mut [<a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>; <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.array.html">16</a>],
     index: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>,
     delta: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u64.html">u64</a>,
-)</code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[16,16],&#34;../../../src/competitive/data_structure/simd_operations.rs.html#112&#34;,&#34;line 112&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/simd_operations.rs (<a href="../../../src/competitive/data_structure/simd_operations.rs.html#112">line 112</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>96</span>        <span class="kw">unsafe fn </span>broadcast_suffix&lt;<span class="kw">const </span>ISA: u8&gt;(
-<span data-nosnippet>97</span>            values: <span class="kw-2">&amp;mut </span>[Wrapping&lt;i64&gt;],
-<span data-nosnippet>98</span>            start: usize,
-<span data-nosnippet>99</span>            rhs: Wrapping&lt;i64&gt;,
-<span data-nosnippet>100</span>        ) {
-<span data-nosnippet>101</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>102</span>            </span><span class="kw">if </span>ISA != <span class="number">0
-<span data-nosnippet>103</span>                </span>&amp;&amp; <span class="kw">let </span><span class="prelude-val">Ok</span>(block) = &lt;<span class="kw-2">&amp;mut </span>[Wrapping&lt;i64&gt;; <span class="number">16</span>]&gt;::try_from(<span class="kw-2">&amp;mut *</span>values)
-<span data-nosnippet>104</span>            {
-<span data-nosnippet>105</span>                <span class="comment">// SAFETY: Wrapping&lt;i64&gt; and u64 have the same layout and all bit
-<span data-nosnippet>106</span>                // patterns are valid. The caller guarantees the features for ISA.
-<span data-nosnippet>107</span>                </span><span class="kw">unsafe </span>{
-<span data-nosnippet>108</span>                    <span class="kw">let </span>block = <span class="kw-2">&amp;mut *</span>block.as_mut_ptr().cast::&lt;[u64; <span class="number">16</span>]&gt;();
-<span data-nosnippet>109</span>                    <span class="kw">if </span>ISA == <span class="number">1 </span>{
-<span data-nosnippet>110</span>                        simd::add_suffix_u64x16_avx2(block, start, rhs.<span class="number">0 </span><span class="kw">as </span>u64);
-<span data-nosnippet>111</span>                    } <span class="kw">else </span>{
-<span data-nosnippet>112</span>                        <span class="highlight focus">simd::add_suffix_u64x16_avx512</span>(block, start, rhs.<span class="number">0 </span><span class="kw">as </span>u64);
-<span data-nosnippet>113</span>                    }
-<span data-nosnippet>114</span>                }
-<span data-nosnippet>115</span>                <span class="kw">return</span>;
-<span data-nosnippet>116</span>            }
-<span data-nosnippet>117</span>            <span class="kw">for </span>value <span class="kw">in </span><span class="kw-2">&amp;mut </span>values[start..] {
-<span data-nosnippet>118</span>                <span class="kw-2">*</span>value += rhs;
-<span data-nosnippet>119</span>            }
-<span data-nosnippet>120</span>        }</code></pre></div></div></div></section></div></main></body></html>
+)</code></pre></section></div></main></body></html>

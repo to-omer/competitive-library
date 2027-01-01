@@ -77,41 +77,178 @@
 </script>
 
 </head><body class="rustdoc fn"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><rustdoc-topbar><h2><a href="#">operate</a></h2></rustdoc-topbar><nav class="sidebar"><div class="sidebar-crate"><h2><a href="../../../../competitive/index.html">competitive</a><span class="version">0.1.0</span></h2></div><div class="sidebar-elems"><div id="rustdoc-modnav"><h2><a href="index.html">In competitive::<wbr>data_<wbr>structure::<wbr>simd_<wbr>operations::<wbr>simd_<wbr>lane_<wbr>ops</a></h2></div></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><div class="width-limiter"><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><div class="rustdoc-breadcrumbs"><a href="../../../index.html">competitive</a>::<wbr><a href="../../index.html">data_structure</a>::<wbr><a href="../index.html">simd_operations</a>::<wbr><a href="index.html">simd_lane_ops</a></div><h1>Function <span class="fn">operate</span>&nbsp;<button id="copy-path" title="Copy item path to clipboard">Copy item path</button></h1><rustdoc-toolbar></rustdoc-toolbar><span class="sub-heading"><a class="src" href="../../../../src/competitive/data_structure/simd_operations.rs.html#10-24">Source</a> </span></div><pre class="rust item-decl"><code>pub unsafe fn operate&lt;M, const ISA: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.u8.html">u8</a>&gt;(lhs: &amp;mut [M::<a class="associatedtype" href="../../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>], rhs: &amp;[M::<a class="associatedtype" href="../../../algebra/trait.Magma.html#associatedtype.T" title="type competitive::algebra::Magma::T">T</a>])<div class="where">where
-    M: <a class="trait" href="../../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[2,2],&#34;../../../../src/competitive/data_structure/simd_operations.rs.html#271&#34;,&#34;line 271&#34;],[[19,19],&#34;../../../../src/competitive/data_structure/simd_operations.rs.html#288&#34;,&#34;line 288&#34;],[[36,36],&#34;../../../../src/competitive/data_structure/simd_operations.rs.html#305&#34;,&#34;line 305&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/simd_operations.rs (<a href="../../../../src/competitive/data_structure/simd_operations.rs.html#271">line 271</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>269</span>        <span class="kw">unsafe fn </span>operate_lanes&lt;<span class="kw">const </span>ISA: u8&gt;(lhs: <span class="kw-2">&amp;mut </span>[u64], rhs: <span class="kw-2">&amp;</span>[u64]) {
-<span data-nosnippet>270</span>            <span class="comment">// SAFETY: the caller guarantees ISA.
-<span data-nosnippet>271</span>            </span><span class="kw">unsafe </span>{ <span class="highlight focus">simd_lane_ops::operate::&lt;<span class="self">Self</span>, ISA&gt;</span>(lhs, rhs) };
-<span data-nosnippet>272</span>        }
-<span data-nosnippet>273</span>    }
-<span data-nosnippet>274</span>}
-<span data-nosnippet>275</span>
-<span data-nosnippet>276</span><span class="attr">#[codesnip::entry(
-<span data-nosnippet>277</span>    <span class="string">"_SimdMinI32"</span>,
-<span data-nosnippet>278</span>    when(<span class="string">"SimdMonoid"</span>, <span class="string">"MinOperation"</span>),
-<span data-nosnippet>279</span>    include(<span class="string">"_SimdLaneOps"</span>)
-<span data-nosnippet>280</span>)]
-<span data-nosnippet>281</span></span><span class="kw">mod </span>simd_min_i32 {
-<span data-nosnippet>282</span>    <span class="kw">use super</span>::{MinOperation, SimdMonoid, simd_lane_ops};
-<span data-nosnippet>283</span>
-<span data-nosnippet>284</span>    <span class="kw">impl </span>SimdMonoid <span class="kw">for </span>MinOperation&lt;i32&gt; {
-<span data-nosnippet>285</span>        <span class="attr">#[inline]
-<span data-nosnippet>286</span>        </span><span class="kw">unsafe fn </span>operate_lanes&lt;<span class="kw">const </span>ISA: u8&gt;(lhs: <span class="kw-2">&amp;mut </span>[i32], rhs: <span class="kw-2">&amp;</span>[i32]) {
-<span data-nosnippet>287</span>            <span class="comment">// SAFETY: the caller guarantees ISA.
-<span data-nosnippet>288</span>            </span><span class="kw">unsafe </span>{ <span class="highlight">simd_lane_ops::operate::&lt;<span class="self">Self</span>, ISA&gt;</span>(lhs, rhs) };
-<span data-nosnippet>289</span>        }
-<span data-nosnippet>290</span>    }
-<span data-nosnippet>291</span>}
-<span data-nosnippet>292</span>
-<span data-nosnippet>293</span><span class="attr">#[codesnip::entry(
-<span data-nosnippet>294</span>    <span class="string">"_SimdMaxI32"</span>,
-<span data-nosnippet>295</span>    when(<span class="string">"SimdMonoid"</span>, <span class="string">"MaxOperation"</span>),
-<span data-nosnippet>296</span>    include(<span class="string">"_SimdLaneOps"</span>)
-<span data-nosnippet>297</span>)]
-<span data-nosnippet>298</span></span><span class="kw">mod </span>simd_max_i32 {
-<span data-nosnippet>299</span>    <span class="kw">use super</span>::{MaxOperation, SimdMonoid, simd_lane_ops};
-<span data-nosnippet>300</span>
-<span data-nosnippet>301</span>    <span class="kw">impl </span>SimdMonoid <span class="kw">for </span>MaxOperation&lt;i32&gt; {
-<span data-nosnippet>302</span>        <span class="attr">#[inline]
-<span data-nosnippet>303</span>        </span><span class="kw">unsafe fn </span>operate_lanes&lt;<span class="kw">const </span>ISA: u8&gt;(lhs: <span class="kw-2">&amp;mut </span>[i32], rhs: <span class="kw-2">&amp;</span>[i32]) {
-<span data-nosnippet>304</span>            <span class="comment">// SAFETY: the caller guarantees ISA.
-<span data-nosnippet>305</span>            </span><span class="kw">unsafe </span>{ <span class="highlight">simd_lane_ops::operate::&lt;<span class="self">Self</span>, ISA&gt;</span>(lhs, rhs) };
-<span data-nosnippet>306</span>        }</code></pre></div></div></div></section></div></main></body></html>
+    M: <a class="trait" href="../../../algebra/trait.Magma.html" title="trait competitive::algebra::Magma">Magma</a>,</div></code></pre><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples"><a href="#scraped-examples">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example" data-locs="[[[2,2],&#34;../../../../src/competitive/data_structure/simd_operations.rs.html#167&#34;,&#34;line 167&#34;],[[139,139],&#34;../../../../src/competitive/data_structure/simd_operations.rs.html#304&#34;,&#34;line 304&#34;],[[156,156],&#34;../../../../src/competitive/data_structure/simd_operations.rs.html#321&#34;,&#34;line 321&#34;],[[173,173],&#34;../../../../src/competitive/data_structure/simd_operations.rs.html#338&#34;,&#34;line 338&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/simd_operations.rs (<a href="../../../../src/competitive/data_structure/simd_operations.rs.html#167">line 167</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>165</span>        <span class="kw">unsafe fn </span>operate_lanes&lt;<span class="kw">const </span>ISA: u8&gt;(lhs: <span class="kw-2">&amp;mut </span>[Wrapping&lt;i32&gt;], rhs: <span class="kw-2">&amp;</span>[Wrapping&lt;i32&gt;]) {
+<span data-nosnippet>166</span>            <span class="comment">// SAFETY: the caller guarantees ISA.
+<span data-nosnippet>167</span>            </span><span class="kw">unsafe </span>{ <span class="highlight focus">simd_lane_ops::operate::&lt;<span class="self">Self</span>, ISA&gt;</span>(lhs, rhs) };
+<span data-nosnippet>168</span>        }
+<span data-nosnippet>169</span>
+<span data-nosnippet>170</span>        <span class="macro">add_suffix!</span>(i32, u32, add_suffix_u32x16_avx2, add_suffix_u32x16_avx512);
+<span data-nosnippet>171</span>    }
+<span data-nosnippet>172</span>
+<span data-nosnippet>173</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>174</span>    </span><span class="macro">macro_rules!</span> define_add {
+<span data-nosnippet>175</span>        (<span class="macro-nonterminal">$name</span>:ident, <span class="macro-nonterminal">$feature</span>:literal, <span class="macro-nonterminal">$lanes</span>:literal, <span class="macro-nonterminal">$load</span>:ident, <span class="macro-nonterminal">$store</span>:ident, <span class="macro-nonterminal">$add</span>:ident) =&gt; {
+<span data-nosnippet>176</span>            <span class="attr">#[target_feature(enable = <span class="macro-nonterminal">$feature</span>)]
+<span data-nosnippet>177</span>            </span><span class="kw">fn </span><span class="macro-nonterminal">$name</span>(lhs: <span class="kw-2">&amp;mut </span>[Wrapping&lt;i64&gt;], rhs: <span class="kw-2">&amp;</span>[Wrapping&lt;i64&gt;]) {
+<span data-nosnippet>178</span>                <span class="kw">use </span>std::arch::x86_64::<span class="kw-2">*</span>;
+<span data-nosnippet>179</span>                <span class="kw">for </span>(left, right) <span class="kw">in </span>lhs.chunks_exact_mut(<span class="macro-nonterminal">$lanes</span>).zip(rhs.chunks_exact(<span class="macro-nonterminal">$lanes</span>)) {
+<span data-nosnippet>180</span>                    <span class="comment">// SAFETY: each slice has one full vector, and loads/stores allow unaligned addresses.
+<span data-nosnippet>181</span>                    </span><span class="kw">unsafe </span>{
+<span data-nosnippet>182</span>                        <span class="kw">let </span>p = left.as_mut_ptr().cast();
+<span data-nosnippet>183</span>                        <span class="macro-nonterminal">$store</span>(p, <span class="macro-nonterminal">$add</span>(<span class="macro-nonterminal">$load</span>(p), <span class="macro-nonterminal">$load</span>(right.as_ptr().cast())));
+<span data-nosnippet>184</span>                    }
+<span data-nosnippet>185</span>                }
+<span data-nosnippet>186</span>            }
+<span data-nosnippet>187</span>        };
+<span data-nosnippet>188</span>    }
+<span data-nosnippet>189</span>
+<span data-nosnippet>190</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>191</span>    </span><span class="macro">define_add!</span>(
+<span data-nosnippet>192</span>        add_avx2,
+<span data-nosnippet>193</span>        <span class="string">"avx2"</span>,
+<span data-nosnippet>194</span>        <span class="number">4</span>,
+<span data-nosnippet>195</span>        _mm256_loadu_si256,
+<span data-nosnippet>196</span>        _mm256_storeu_si256,
+<span data-nosnippet>197</span>        _mm256_add_epi64
+<span data-nosnippet>198</span>    );
+<span data-nosnippet>199</span>    <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>200</span>    </span><span class="macro">define_add!</span>(
+<span data-nosnippet>201</span>        add_avx512,
+<span data-nosnippet>202</span>        <span class="string">"avx512f"</span>,
+<span data-nosnippet>203</span>        <span class="number">8</span>,
+<span data-nosnippet>204</span>        _mm512_loadu_si512,
+<span data-nosnippet>205</span>        _mm512_storeu_si512,
+<span data-nosnippet>206</span>        _mm512_add_epi64
+<span data-nosnippet>207</span>    );
+<span data-nosnippet>208</span>
+<span data-nosnippet>209</span>    <span class="attr">#[cfg(test)]
+<span data-nosnippet>210</span>    </span><span class="kw">mod </span>tests {
+<span data-nosnippet>211</span>        <span class="kw">use super</span>::<span class="kw-2">*</span>;
+<span data-nosnippet>212</span>
+<span data-nosnippet>213</span>        <span class="attr">#[test]
+<span data-nosnippet>214</span>        </span><span class="kw">fn </span>test_shared_add_lanes() {
+<span data-nosnippet>215</span>            <span class="kw">fn </span>check&lt;<span class="kw">const </span>ISA: u8&gt;() {
+<span data-nosnippet>216</span>                <span class="macro">macro_rules!</span> check_width {
+<span data-nosnippet>217</span>                    (<span class="macro-nonterminal">$op</span>:ty, <span class="macro-nonterminal">$int</span>:ty) =&gt; {{
+<span data-nosnippet>218</span>                        <span class="attr">#[repr(align(<span class="number">64</span>))]
+<span data-nosnippet>219</span>                        </span><span class="kw">struct </span>Aligned([Wrapping&lt;<span class="macro-nonterminal">$int</span>&gt;; <span class="number">34</span>]);
+<span data-nosnippet>220</span>
+<span data-nosnippet>221</span>                        <span class="kw">let </span>input = std::array::from_fn(|i| Wrapping(&lt;<span class="macro-nonterminal">$int</span>&gt;::MAX - i <span class="kw">as </span><span class="macro-nonterminal">$int</span>));
+<span data-nosnippet>222</span>                        <span class="kw">let </span>rhs = Wrapping(<span class="number">31</span>);
+<span data-nosnippet>223</span>                        <span class="kw">for </span>len <span class="kw">in </span><span class="number">0</span>..=<span class="number">32 </span>{
+<span data-nosnippet>224</span>                            <span class="kw">let </span><span class="kw-2">mut </span>values = Aligned(input);
+<span data-nosnippet>225</span>                            <span class="kw">let </span>operands =
+<span data-nosnippet>226</span>                                Aligned(std::array::from_fn(|i| Wrapping(<span class="number">31 </span>+ i <span class="kw">as </span><span class="macro-nonterminal">$int</span>)));
+<span data-nosnippet>227</span>                            <span class="kw">unsafe </span>{
+<span data-nosnippet>228</span>                                &lt;<span class="macro-nonterminal">$op</span>&gt;::operate_lanes::&lt;ISA&gt;(
+<span data-nosnippet>229</span>                                    <span class="kw-2">&amp;mut </span>values.<span class="number">0</span>[<span class="number">1</span>..<span class="number">1 </span>+ len],
+<span data-nosnippet>230</span>                                    <span class="kw-2">&amp;</span>operands.<span class="number">0</span>[<span class="number">2</span>..<span class="number">2 </span>+ len],
+<span data-nosnippet>231</span>                                )
+<span data-nosnippet>232</span>                            };
+<span data-nosnippet>233</span>                            <span class="kw">let </span><span class="kw-2">mut </span>expected = input;
+<span data-nosnippet>234</span>                            <span class="kw">for </span>(value, operand) <span class="kw">in
+<span data-nosnippet>235</span>                                </span>expected[<span class="number">1</span>..<span class="number">1 </span>+ len].iter_mut().zip(<span class="kw-2">&amp;</span>operands.<span class="number">0</span>[<span class="number">2</span>..<span class="number">2 </span>+ len])
+<span data-nosnippet>236</span>                            {
+<span data-nosnippet>237</span>                                value.<span class="number">0 </span>= value.<span class="number">0</span>.wrapping_add(operand.<span class="number">0</span>);
+<span data-nosnippet>238</span>                            }
+<span data-nosnippet>239</span>                            <span class="macro">assert_eq!</span>(values.<span class="number">0</span>, expected, <span class="string">"ISA {ISA}, len {len}"</span>);
+<span data-nosnippet>240</span>
+<span data-nosnippet>241</span>                            <span class="kw">for </span>start <span class="kw">in </span><span class="number">0</span>..=len {
+<span data-nosnippet>242</span>                                <span class="kw">let </span><span class="kw-2">mut </span>values = Aligned(input);
+<span data-nosnippet>243</span>                                <span class="comment">// Offset by one operand to avoid SIMD alignment.
+<span data-nosnippet>244</span>                                </span><span class="kw">unsafe </span>{
+<span data-nosnippet>245</span>                                    &lt;<span class="macro-nonterminal">$op</span>&gt;::broadcast_suffix::&lt;ISA&gt;(
+<span data-nosnippet>246</span>                                        <span class="kw-2">&amp;mut </span>values.<span class="number">0</span>[<span class="number">1</span>..<span class="number">1 </span>+ len],
+<span data-nosnippet>247</span>                                        start,
+<span data-nosnippet>248</span>                                        rhs,
+<span data-nosnippet>249</span>                                    )
+<span data-nosnippet>250</span>                                };
+<span data-nosnippet>251</span>                                <span class="kw">let </span><span class="kw-2">mut </span>expected = input;
+<span data-nosnippet>252</span>                                <span class="kw">for </span>value <span class="kw">in </span><span class="kw-2">&amp;mut </span>expected[<span class="number">1 </span>+ start..<span class="number">1 </span>+ len] {
+<span data-nosnippet>253</span>                                    value.<span class="number">0 </span>= value.<span class="number">0</span>.wrapping_add(rhs.<span class="number">0</span>);
+<span data-nosnippet>254</span>                                }
+<span data-nosnippet>255</span>                                <span class="macro">assert_eq!</span>(
+<span data-nosnippet>256</span>                                    values.<span class="number">0</span>, expected,
+<span data-nosnippet>257</span>                                    <span class="string">"ISA {ISA}, len {len}, start {start}"
+<span data-nosnippet>258</span>                                </span>);
+<span data-nosnippet>259</span>                            }
+<span data-nosnippet>260</span>
+<span data-nosnippet>261</span>                            <span class="kw">if </span>len &lt;= <span class="number">16 </span>{
+<span data-nosnippet>262</span>                                <span class="kw">let </span>values = Aligned(input);
+<span data-nosnippet>263</span>                                <span class="kw">let </span>slice = <span class="kw-2">&amp;</span>values.<span class="number">0</span>[<span class="number">1</span>..<span class="number">1 </span>+ len];
+<span data-nosnippet>264</span>                                <span class="kw">let </span>expected =
+<span data-nosnippet>265</span>                                    slice.iter().fold(<span class="number">0 </span><span class="kw">as </span><span class="macro-nonterminal">$int</span>, |sum, x| sum.wrapping_add(x.<span class="number">0</span>));
+<span data-nosnippet>266</span>                                <span class="macro">assert_eq!</span>(
+<span data-nosnippet>267</span>                                    <span class="kw">unsafe </span>{ &lt;<span class="macro-nonterminal">$op</span>&gt;::reduce_lanes::&lt;ISA&gt;(slice) }.<span class="number">0</span>,
+<span data-nosnippet>268</span>                                    expected
+<span data-nosnippet>269</span>                                );
+<span data-nosnippet>270</span>                            }
+<span data-nosnippet>271</span>                        }
+<span data-nosnippet>272</span>                    }};
+<span data-nosnippet>273</span>                }
+<span data-nosnippet>274</span>                <span class="macro">check_width!</span>(SimdAddI32, i32);
+<span data-nosnippet>275</span>                <span class="macro">check_width!</span>(SimdAddI64, i64);
+<span data-nosnippet>276</span>            }
+<span data-nosnippet>277</span>
+<span data-nosnippet>278</span>            check::&lt;<span class="number">0</span>&gt;();
+<span data-nosnippet>279</span>            <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>280</span>            </span>{
+<span data-nosnippet>281</span>                <span class="kw">if </span><span class="macro">is_x86_feature_detected!</span>(<span class="string">"avx2"</span>) {
+<span data-nosnippet>282</span>                    check::&lt;<span class="number">1</span>&gt;();
+<span data-nosnippet>283</span>                }
+<span data-nosnippet>284</span>                <span class="kw">if </span><span class="kw">crate</span>::tools::avx512_supported() {
+<span data-nosnippet>285</span>                    check::&lt;<span class="number">2</span>&gt;();
+<span data-nosnippet>286</span>                }
+<span data-nosnippet>287</span>            }
+<span data-nosnippet>288</span>        }
+<span data-nosnippet>289</span>    }
+<span data-nosnippet>290</span>}
+<span data-nosnippet>291</span>
+<span data-nosnippet>292</span><span class="attr">#[codesnip::entry(
+<span data-nosnippet>293</span>    <span class="string">"_SimdXorU64"</span>,
+<span data-nosnippet>294</span>    when(<span class="string">"SimdMonoid"</span>, <span class="string">"BitXorOperation"</span>),
+<span data-nosnippet>295</span>    include(<span class="string">"_SimdLaneOps"</span>)
+<span data-nosnippet>296</span>)]
+<span data-nosnippet>297</span></span><span class="kw">mod </span>simd_xor_u64 {
+<span data-nosnippet>298</span>    <span class="kw">use super</span>::{BitXorOperation, SimdMonoid, simd_lane_ops};
+<span data-nosnippet>299</span>
+<span data-nosnippet>300</span>    <span class="kw">impl </span>SimdMonoid <span class="kw">for </span>BitXorOperation&lt;u64&gt; {
+<span data-nosnippet>301</span>        <span class="attr">#[inline]
+<span data-nosnippet>302</span>        </span><span class="kw">unsafe fn </span>operate_lanes&lt;<span class="kw">const </span>ISA: u8&gt;(lhs: <span class="kw-2">&amp;mut </span>[u64], rhs: <span class="kw-2">&amp;</span>[u64]) {
+<span data-nosnippet>303</span>            <span class="comment">// SAFETY: the caller guarantees ISA.
+<span data-nosnippet>304</span>            </span><span class="kw">unsafe </span>{ <span class="highlight">simd_lane_ops::operate::&lt;<span class="self">Self</span>, ISA&gt;</span>(lhs, rhs) };
+<span data-nosnippet>305</span>        }
+<span data-nosnippet>306</span>    }
+<span data-nosnippet>307</span>}
+<span data-nosnippet>308</span>
+<span data-nosnippet>309</span><span class="attr">#[codesnip::entry(
+<span data-nosnippet>310</span>    <span class="string">"_SimdMinI32"</span>,
+<span data-nosnippet>311</span>    when(<span class="string">"SimdMonoid"</span>, <span class="string">"MinOperation"</span>),
+<span data-nosnippet>312</span>    include(<span class="string">"_SimdLaneOps"</span>)
+<span data-nosnippet>313</span>)]
+<span data-nosnippet>314</span></span><span class="kw">mod </span>simd_min_i32 {
+<span data-nosnippet>315</span>    <span class="kw">use super</span>::{MinOperation, SimdMonoid, simd_lane_ops};
+<span data-nosnippet>316</span>
+<span data-nosnippet>317</span>    <span class="kw">impl </span>SimdMonoid <span class="kw">for </span>MinOperation&lt;i32&gt; {
+<span data-nosnippet>318</span>        <span class="attr">#[inline]
+<span data-nosnippet>319</span>        </span><span class="kw">unsafe fn </span>operate_lanes&lt;<span class="kw">const </span>ISA: u8&gt;(lhs: <span class="kw-2">&amp;mut </span>[i32], rhs: <span class="kw-2">&amp;</span>[i32]) {
+<span data-nosnippet>320</span>            <span class="comment">// SAFETY: the caller guarantees ISA.
+<span data-nosnippet>321</span>            </span><span class="kw">unsafe </span>{ <span class="highlight">simd_lane_ops::operate::&lt;<span class="self">Self</span>, ISA&gt;</span>(lhs, rhs) };
+<span data-nosnippet>322</span>        }
+<span data-nosnippet>323</span>    }
+<span data-nosnippet>324</span>}
+<span data-nosnippet>325</span>
+<span data-nosnippet>326</span><span class="attr">#[codesnip::entry(
+<span data-nosnippet>327</span>    <span class="string">"_SimdMaxI32"</span>,
+<span data-nosnippet>328</span>    when(<span class="string">"SimdMonoid"</span>, <span class="string">"MaxOperation"</span>),
+<span data-nosnippet>329</span>    include(<span class="string">"_SimdLaneOps"</span>)
+<span data-nosnippet>330</span>)]
+<span data-nosnippet>331</span></span><span class="kw">mod </span>simd_max_i32 {
+<span data-nosnippet>332</span>    <span class="kw">use super</span>::{MaxOperation, SimdMonoid, simd_lane_ops};
+<span data-nosnippet>333</span>
+<span data-nosnippet>334</span>    <span class="kw">impl </span>SimdMonoid <span class="kw">for </span>MaxOperation&lt;i32&gt; {
+<span data-nosnippet>335</span>        <span class="attr">#[inline]
+<span data-nosnippet>336</span>        </span><span class="kw">unsafe fn </span>operate_lanes&lt;<span class="kw">const </span>ISA: u8&gt;(lhs: <span class="kw-2">&amp;mut </span>[i32], rhs: <span class="kw-2">&amp;</span>[i32]) {
+<span data-nosnippet>337</span>            <span class="comment">// SAFETY: the caller guarantees ISA.
+<span data-nosnippet>338</span>            </span><span class="kw">unsafe </span>{ <span class="highlight">simd_lane_ops::operate::&lt;<span class="self">Self</span>, ISA&gt;</span>(lhs, rhs) };
+<span data-nosnippet>339</span>        }</code></pre></div></div></div></section></div></main></body></html>

@@ -617,102 +617,102 @@
 <span data-nosnippet>2276</span>            }
 <span data-nosnippet>2277</span>        }
 <span data-nosnippet>2278</span>        results
-<span data-nosnippet>2279</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[5,5],&#34;../../src/competitive/data_structure/binary_indexed_tree.rs.html#51&#34;,&#34;line 51&#34;],[[87,87],&#34;../../src/competitive/data_structure/binary_indexed_tree.rs.html#133&#34;,&#34;line 133&#34;],[[91,91],&#34;../../src/competitive/data_structure/binary_indexed_tree.rs.html#137&#34;,&#34;line 137&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/binary_indexed_tree.rs (<a href="../../src/competitive/data_structure/binary_indexed_tree.rs.html#51">line 51</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>46</span>    <span class="kw">pub fn </span>from_slice(slice: <span class="kw-2">&amp;</span>[M::T]) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>47</span>        <span class="kw">let </span>n = slice.len();
-<span data-nosnippet>48</span>        <span class="kw">let </span><span class="kw-2">mut </span>bit = <span class="macro">vec!</span>[M::unit(); n + <span class="number">1</span>];
-<span data-nosnippet>49</span>        <span class="kw">for </span>(i, x) <span class="kw">in </span>slice.iter().enumerate() {
-<span data-nosnippet>50</span>            <span class="kw">let </span>k = i + <span class="number">1</span>;
-<span data-nosnippet>51</span>            <span class="highlight focus">M::operate_assign</span>(<span class="kw-2">&amp;mut </span>bit[k], x);
-<span data-nosnippet>52</span>            <span class="kw">let </span>j = k + (k &amp; (!k + <span class="number">1</span>));
-<span data-nosnippet>53</span>            <span class="kw">if </span>j &lt;= n {
-<span data-nosnippet>54</span>                bit[j] = M::operate(<span class="kw-2">&amp;</span>bit[j], <span class="kw-2">&amp;</span>bit[k]);
-<span data-nosnippet>55</span>            }
-<span data-nosnippet>56</span>        }
-<span data-nosnippet>57</span>        <span class="self">Self </span>{ n, bit }
-<span data-nosnippet>58</span>    }
-<span data-nosnippet>59</span>    <span class="attr">#[inline]
-<span data-nosnippet>60</span>    </span><span class="doccomment">/// fold [0, k)
-<span data-nosnippet>61</span>    </span><span class="kw">pub fn </span>accumulate0(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>k: usize) -&gt; M::T {
-<span data-nosnippet>62</span>        <span class="macro">debug_assert!</span>(k &lt;= <span class="self">self</span>.n);
-<span data-nosnippet>63</span>        <span class="kw">let </span><span class="kw-2">mut </span>res = M::unit();
-<span data-nosnippet>64</span>        <span class="kw">while </span>k &gt; <span class="number">0 </span>{
-<span data-nosnippet>65</span>            res = M::operate(<span class="kw-2">&amp;</span><span class="self">self</span>.bit[k], <span class="kw-2">&amp;</span>res);
-<span data-nosnippet>66</span>            k -= k &amp; (!k + <span class="number">1</span>);
-<span data-nosnippet>67</span>        }
-<span data-nosnippet>68</span>        res
-<span data-nosnippet>69</span>    }
-<span data-nosnippet>70</span>    <span class="attr">#[inline]
-<span data-nosnippet>71</span>    </span><span class="doccomment">/// fold [0, k]
-<span data-nosnippet>72</span>    </span><span class="kw">pub fn </span>accumulate(<span class="kw-2">&amp;</span><span class="self">self</span>, k: usize) -&gt; M::T {
-<span data-nosnippet>73</span>        <span class="self">self</span>.accumulate0(k + <span class="number">1</span>)
-<span data-nosnippet>74</span>    }
-<span data-nosnippet>75</span>    <span class="attr">#[inline]
-<span data-nosnippet>76</span>    </span><span class="kw">pub fn </span>update(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, x: M::T) {
-<span data-nosnippet>77</span>        <span class="self">self</span>.update_while(k, x, |<span class="kw">_</span>, <span class="kw">_</span>| <span class="bool-val">true</span>);
-<span data-nosnippet>78</span>    }
-<span data-nosnippet>79</span>    <span class="doccomment">/// Stops at the first node where pred(aggregate, x) is false.
-<span data-nosnippet>80</span>    /// The update must leave this node and all its ancestors unchanged.
-<span data-nosnippet>81</span>    </span><span class="attr">#[inline]
-<span data-nosnippet>82</span>    </span><span class="kw">pub fn </span>update_while(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, x: M::T, <span class="kw-2">mut </span>pred: <span class="kw">impl </span>FnMut(<span class="kw-2">&amp;</span>M::T, <span class="kw-2">&amp;</span>M::T) -&gt; bool) {
-<span data-nosnippet>83</span>        <span class="macro">debug_assert!</span>(k &lt; <span class="self">self</span>.n);
-<span data-nosnippet>84</span>        <span class="kw">let </span><span class="kw-2">mut </span>k = k + <span class="number">1</span>;
-<span data-nosnippet>85</span>        <span class="kw">while </span>k &lt;= <span class="self">self</span>.n &amp;&amp; pred(<span class="kw-2">&amp;</span><span class="self">self</span>.bit[k], <span class="kw-2">&amp;</span>x) {
-<span data-nosnippet>86</span>            <span class="self">self</span>.bit[k] = M::operate(<span class="kw-2">&amp;</span><span class="self">self</span>.bit[k], <span class="kw-2">&amp;</span>x);
-<span data-nosnippet>87</span>            k += k &amp; (!k + <span class="number">1</span>);
-<span data-nosnippet>88</span>        }
-<span data-nosnippet>89</span>    }
-<span data-nosnippet>90</span>    <span class="attr">#[inline]
-<span data-nosnippet>91</span>    </span><span class="kw">pub fn </span>partition_point_acc&lt;P&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>pred: P) -&gt; usize
-<span data-nosnippet>92</span>    <span class="kw">where
-<span data-nosnippet>93</span>        </span>P: FnMut(<span class="kw-2">&amp;</span>M::T) -&gt; bool,
-<span data-nosnippet>94</span>    {
-<span data-nosnippet>95</span>        <span class="kw">let </span>n = <span class="self">self</span>.n;
-<span data-nosnippet>96</span>        <span class="kw">let </span><span class="kw-2">mut </span>acc = M::unit();
-<span data-nosnippet>97</span>        <span class="kw">let </span><span class="kw-2">mut </span>pos = <span class="number">0</span>;
-<span data-nosnippet>98</span>        <span class="kw">let </span><span class="kw-2">mut </span>k = n.next_power_of_two();
-<span data-nosnippet>99</span>        <span class="kw">while </span>k &gt; <span class="number">0 </span>{
-<span data-nosnippet>100</span>            <span class="kw">if </span>k + pos &lt;= n {
-<span data-nosnippet>101</span>                <span class="kw">let </span>nacc = M::operate(<span class="kw-2">&amp;</span>acc, <span class="kw-2">&amp;</span><span class="self">self</span>.bit[k + pos]);
-<span data-nosnippet>102</span>                <span class="kw">if </span>pred(<span class="kw-2">&amp;</span>nacc) {
-<span data-nosnippet>103</span>                    pos += k;
-<span data-nosnippet>104</span>                    acc = nacc;
-<span data-nosnippet>105</span>                }
-<span data-nosnippet>106</span>            }
-<span data-nosnippet>107</span>            k &gt;&gt;= <span class="number">1</span>;
-<span data-nosnippet>108</span>        }
-<span data-nosnippet>109</span>        pos
-<span data-nosnippet>110</span>    }
-<span data-nosnippet>111</span>}
-<span data-nosnippet>112</span>
-<span data-nosnippet>113</span><span class="kw">impl</span>&lt;G: Group&gt; BinaryIndexedTree&lt;G&gt; {
-<span data-nosnippet>114</span>    <span class="attr">#[inline]
-<span data-nosnippet>115</span>    </span><span class="kw">pub fn </span>fold(<span class="kw-2">&amp;</span><span class="self">self</span>, l: usize, r: usize) -&gt; G::T {
-<span data-nosnippet>116</span>        <span class="macro">debug_assert!</span>(l &lt;= <span class="self">self</span>.n &amp;&amp; r &lt;= <span class="self">self</span>.n);
-<span data-nosnippet>117</span>        G::operate(<span class="kw-2">&amp;</span>G::inverse(<span class="kw-2">&amp;</span><span class="self">self</span>.accumulate0(l)), <span class="kw-2">&amp;</span><span class="self">self</span>.accumulate0(r))
-<span data-nosnippet>118</span>    }
-<span data-nosnippet>119</span>    <span class="attr">#[inline]
-<span data-nosnippet>120</span>    </span><span class="kw">pub fn </span>fold_abelian(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>l: usize, <span class="kw-2">mut </span>r: usize) -&gt; G::T
-<span data-nosnippet>121</span>    <span class="kw">where
-<span data-nosnippet>122</span>        </span>G: AbelianGroup,
-<span data-nosnippet>123</span>    {
-<span data-nosnippet>124</span>        <span class="macro">debug_assert!</span>(l &lt;= <span class="self">self</span>.n &amp;&amp; r &lt;= <span class="self">self</span>.n);
-<span data-nosnippet>125</span>        <span class="kw">if </span>l == r {
-<span data-nosnippet>126</span>            <span class="kw">return </span>G::unit();
-<span data-nosnippet>127</span>        }
-<span data-nosnippet>128</span>        <span class="comment">// The prefix above the highest differing bit cancels in an Abelian group.
-<span data-nosnippet>129</span>        </span><span class="kw">let </span>common = l &amp; !(usize::MAX &gt;&gt; (l ^ r).leading_zeros());
-<span data-nosnippet>130</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = G::unit();
-<span data-nosnippet>131</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = G::unit();
-<span data-nosnippet>132</span>        <span class="kw">while </span>l != common {
-<span data-nosnippet>133</span>            <span class="highlight">G::operate_assign</span>(<span class="kw-2">&amp;mut </span>left, <span class="kw-2">&amp;</span><span class="self">self</span>.bit[l]);
-<span data-nosnippet>134</span>            l &amp;= l - <span class="number">1</span>;
-<span data-nosnippet>135</span>        }
-<span data-nosnippet>136</span>        <span class="kw">while </span>r != common {
-<span data-nosnippet>137</span>            <span class="highlight">G::operate_assign</span>(<span class="kw-2">&amp;mut </span>right, <span class="kw-2">&amp;</span><span class="self">self</span>.bit[r]);
-<span data-nosnippet>138</span>            r &amp;= r - <span class="number">1</span>;
-<span data-nosnippet>139</span>        }
-<span data-nosnippet>140</span>        G::rinv_operate(<span class="kw-2">&amp;</span>right, <span class="kw-2">&amp;</span>left)
-<span data-nosnippet>141</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../src/competitive/math/bitwiseand_convolve.rs.html#145&#34;,&#34;line 145&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/bitwiseand_convolve.rs (<a href="../../src/competitive/math/bitwiseand_convolve.rs.html#145">line 145</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>136</span>    <span class="kw">pub fn </span>push(<span class="kw-2">&amp;mut </span><span class="self">self</span>, x: M::T) {
+<span data-nosnippet>2279</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[5,5],&#34;../../src/competitive/data_structure/binary_indexed_tree.rs.html#57&#34;,&#34;line 57&#34;],[[87,87],&#34;../../src/competitive/data_structure/binary_indexed_tree.rs.html#139&#34;,&#34;line 139&#34;],[[91,91],&#34;../../src/competitive/data_structure/binary_indexed_tree.rs.html#143&#34;,&#34;line 143&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/binary_indexed_tree.rs (<a href="../../src/competitive/data_structure/binary_indexed_tree.rs.html#57">line 57</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>52</span>    <span class="kw">pub fn </span>from_slice(slice: <span class="kw-2">&amp;</span>[M::T]) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>53</span>        <span class="kw">let </span>n = slice.len();
+<span data-nosnippet>54</span>        <span class="kw">let </span><span class="kw-2">mut </span>bit = <span class="macro">vec!</span>[M::unit(); n + <span class="number">1</span>];
+<span data-nosnippet>55</span>        <span class="kw">for </span>(i, x) <span class="kw">in </span>slice.iter().enumerate() {
+<span data-nosnippet>56</span>            <span class="kw">let </span>k = i + <span class="number">1</span>;
+<span data-nosnippet>57</span>            <span class="highlight focus">M::operate_assign</span>(<span class="kw-2">&amp;mut </span>bit[k], x);
+<span data-nosnippet>58</span>            <span class="kw">let </span>j = k + (k &amp; (!k + <span class="number">1</span>));
+<span data-nosnippet>59</span>            <span class="kw">if </span>j &lt;= n {
+<span data-nosnippet>60</span>                bit[j] = M::operate(<span class="kw-2">&amp;</span>bit[j], <span class="kw-2">&amp;</span>bit[k]);
+<span data-nosnippet>61</span>            }
+<span data-nosnippet>62</span>        }
+<span data-nosnippet>63</span>        <span class="self">Self </span>{ n, bit }
+<span data-nosnippet>64</span>    }
+<span data-nosnippet>65</span>    <span class="attr">#[inline]
+<span data-nosnippet>66</span>    </span><span class="doccomment">/// fold [0, k)
+<span data-nosnippet>67</span>    </span><span class="kw">pub fn </span>accumulate0(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>k: usize) -&gt; M::T {
+<span data-nosnippet>68</span>        <span class="macro">debug_assert!</span>(k &lt;= <span class="self">self</span>.n);
+<span data-nosnippet>69</span>        <span class="kw">let </span><span class="kw-2">mut </span>res = M::unit();
+<span data-nosnippet>70</span>        <span class="kw">while </span>k &gt; <span class="number">0 </span>{
+<span data-nosnippet>71</span>            res = M::operate(<span class="kw-2">&amp;</span><span class="self">self</span>.bit[k], <span class="kw-2">&amp;</span>res);
+<span data-nosnippet>72</span>            k -= k &amp; (!k + <span class="number">1</span>);
+<span data-nosnippet>73</span>        }
+<span data-nosnippet>74</span>        res
+<span data-nosnippet>75</span>    }
+<span data-nosnippet>76</span>    <span class="attr">#[inline]
+<span data-nosnippet>77</span>    </span><span class="doccomment">/// fold [0, k]
+<span data-nosnippet>78</span>    </span><span class="kw">pub fn </span>accumulate(<span class="kw-2">&amp;</span><span class="self">self</span>, k: usize) -&gt; M::T {
+<span data-nosnippet>79</span>        <span class="self">self</span>.accumulate0(k + <span class="number">1</span>)
+<span data-nosnippet>80</span>    }
+<span data-nosnippet>81</span>    <span class="attr">#[inline]
+<span data-nosnippet>82</span>    </span><span class="kw">pub fn </span>update(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, x: M::T) {
+<span data-nosnippet>83</span>        <span class="self">self</span>.update_while(k, x, |<span class="kw">_</span>, <span class="kw">_</span>| <span class="bool-val">true</span>);
+<span data-nosnippet>84</span>    }
+<span data-nosnippet>85</span>    <span class="doccomment">/// Stops at the first node where pred(aggregate, x) is false.
+<span data-nosnippet>86</span>    /// The update must leave this node and all its ancestors unchanged.
+<span data-nosnippet>87</span>    </span><span class="attr">#[inline]
+<span data-nosnippet>88</span>    </span><span class="kw">pub fn </span>update_while(<span class="kw-2">&amp;mut </span><span class="self">self</span>, k: usize, x: M::T, <span class="kw-2">mut </span>pred: <span class="kw">impl </span>FnMut(<span class="kw-2">&amp;</span>M::T, <span class="kw-2">&amp;</span>M::T) -&gt; bool) {
+<span data-nosnippet>89</span>        <span class="macro">debug_assert!</span>(k &lt; <span class="self">self</span>.n);
+<span data-nosnippet>90</span>        <span class="kw">let </span><span class="kw-2">mut </span>k = k + <span class="number">1</span>;
+<span data-nosnippet>91</span>        <span class="kw">while </span>k &lt;= <span class="self">self</span>.n &amp;&amp; pred(<span class="kw-2">&amp;</span><span class="self">self</span>.bit[k], <span class="kw-2">&amp;</span>x) {
+<span data-nosnippet>92</span>            <span class="self">self</span>.bit[k] = M::operate(<span class="kw-2">&amp;</span><span class="self">self</span>.bit[k], <span class="kw-2">&amp;</span>x);
+<span data-nosnippet>93</span>            k += k &amp; (!k + <span class="number">1</span>);
+<span data-nosnippet>94</span>        }
+<span data-nosnippet>95</span>    }
+<span data-nosnippet>96</span>    <span class="attr">#[inline]
+<span data-nosnippet>97</span>    </span><span class="kw">pub fn </span>partition_point_acc&lt;P&gt;(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>pred: P) -&gt; usize
+<span data-nosnippet>98</span>    <span class="kw">where
+<span data-nosnippet>99</span>        </span>P: FnMut(<span class="kw-2">&amp;</span>M::T) -&gt; bool,
+<span data-nosnippet>100</span>    {
+<span data-nosnippet>101</span>        <span class="kw">let </span>n = <span class="self">self</span>.n;
+<span data-nosnippet>102</span>        <span class="kw">let </span><span class="kw-2">mut </span>acc = M::unit();
+<span data-nosnippet>103</span>        <span class="kw">let </span><span class="kw-2">mut </span>pos = <span class="number">0</span>;
+<span data-nosnippet>104</span>        <span class="kw">let </span><span class="kw-2">mut </span>k = n.next_power_of_two();
+<span data-nosnippet>105</span>        <span class="kw">while </span>k &gt; <span class="number">0 </span>{
+<span data-nosnippet>106</span>            <span class="kw">if </span>k + pos &lt;= n {
+<span data-nosnippet>107</span>                <span class="kw">let </span>nacc = M::operate(<span class="kw-2">&amp;</span>acc, <span class="kw-2">&amp;</span><span class="self">self</span>.bit[k + pos]);
+<span data-nosnippet>108</span>                <span class="kw">if </span>pred(<span class="kw-2">&amp;</span>nacc) {
+<span data-nosnippet>109</span>                    pos += k;
+<span data-nosnippet>110</span>                    acc = nacc;
+<span data-nosnippet>111</span>                }
+<span data-nosnippet>112</span>            }
+<span data-nosnippet>113</span>            k &gt;&gt;= <span class="number">1</span>;
+<span data-nosnippet>114</span>        }
+<span data-nosnippet>115</span>        pos
+<span data-nosnippet>116</span>    }
+<span data-nosnippet>117</span>}
+<span data-nosnippet>118</span>
+<span data-nosnippet>119</span><span class="kw">impl</span>&lt;G: Group&gt; BinaryIndexedTree&lt;G&gt; {
+<span data-nosnippet>120</span>    <span class="attr">#[inline]
+<span data-nosnippet>121</span>    </span><span class="kw">pub fn </span>fold(<span class="kw-2">&amp;</span><span class="self">self</span>, l: usize, r: usize) -&gt; G::T {
+<span data-nosnippet>122</span>        <span class="macro">debug_assert!</span>(l &lt;= <span class="self">self</span>.n &amp;&amp; r &lt;= <span class="self">self</span>.n);
+<span data-nosnippet>123</span>        G::operate(<span class="kw-2">&amp;</span>G::inverse(<span class="kw-2">&amp;</span><span class="self">self</span>.accumulate0(l)), <span class="kw-2">&amp;</span><span class="self">self</span>.accumulate0(r))
+<span data-nosnippet>124</span>    }
+<span data-nosnippet>125</span>    <span class="attr">#[inline]
+<span data-nosnippet>126</span>    </span><span class="kw">pub fn </span>fold_abelian(<span class="kw-2">&amp;</span><span class="self">self</span>, <span class="kw-2">mut </span>l: usize, <span class="kw-2">mut </span>r: usize) -&gt; G::T
+<span data-nosnippet>127</span>    <span class="kw">where
+<span data-nosnippet>128</span>        </span>G: AbelianGroup,
+<span data-nosnippet>129</span>    {
+<span data-nosnippet>130</span>        <span class="macro">debug_assert!</span>(l &lt;= <span class="self">self</span>.n &amp;&amp; r &lt;= <span class="self">self</span>.n);
+<span data-nosnippet>131</span>        <span class="kw">if </span>l == r {
+<span data-nosnippet>132</span>            <span class="kw">return </span>G::unit();
+<span data-nosnippet>133</span>        }
+<span data-nosnippet>134</span>        <span class="comment">// The prefix above the highest differing bit cancels in an Abelian group.
+<span data-nosnippet>135</span>        </span><span class="kw">let </span>common = l &amp; !(usize::MAX &gt;&gt; (l ^ r).leading_zeros());
+<span data-nosnippet>136</span>        <span class="kw">let </span><span class="kw-2">mut </span>left = G::unit();
+<span data-nosnippet>137</span>        <span class="kw">let </span><span class="kw-2">mut </span>right = G::unit();
+<span data-nosnippet>138</span>        <span class="kw">while </span>l != common {
+<span data-nosnippet>139</span>            <span class="highlight">G::operate_assign</span>(<span class="kw-2">&amp;mut </span>left, <span class="kw-2">&amp;</span><span class="self">self</span>.bit[l]);
+<span data-nosnippet>140</span>            l &amp;= l - <span class="number">1</span>;
+<span data-nosnippet>141</span>        }
+<span data-nosnippet>142</span>        <span class="kw">while </span>r != common {
+<span data-nosnippet>143</span>            <span class="highlight">G::operate_assign</span>(<span class="kw-2">&amp;mut </span>right, <span class="kw-2">&amp;</span><span class="self">self</span>.bit[r]);
+<span data-nosnippet>144</span>            r &amp;= r - <span class="number">1</span>;
+<span data-nosnippet>145</span>        }
+<span data-nosnippet>146</span>        G::rinv_operate(<span class="kw-2">&amp;</span>right, <span class="kw-2">&amp;</span>left)
+<span data-nosnippet>147</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[9,9],&#34;../../src/competitive/math/bitwiseand_convolve.rs.html#145&#34;,&#34;line 145&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/bitwiseand_convolve.rs (<a href="../../src/competitive/math/bitwiseand_convolve.rs.html#145">line 145</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>136</span>    <span class="kw">pub fn </span>push(<span class="kw-2">&amp;mut </span><span class="self">self</span>, x: M::T) {
 <span data-nosnippet>137</span>        <span class="kw">let </span>i = <span class="self">self</span>.data.len();
 <span data-nosnippet>138</span>        <span class="self">self</span>.data.push(x);
 <span data-nosnippet>139</span>        <span class="kw">let </span><span class="kw-2">mut </span>k = <span class="number">0</span>;

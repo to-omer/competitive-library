@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["fenwick_monoid","fenwick_numeric","simd_fenwick_tree"]};
+window.SIDEBAR_ITEMS = {"mod":["fenwick_monoid","simd_fenwick_tree"]};

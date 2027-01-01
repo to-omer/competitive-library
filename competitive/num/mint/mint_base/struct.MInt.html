@@ -1845,7 +1845,7 @@
 <span data-nosnippet>255</span>    <span class="attr">#[inline]
 <span data-nosnippet>256</span>    </span><span class="kw">fn </span>neg(<span class="self">self</span>) -&gt; <span class="self">Self</span>::Output {
 <span data-nosnippet>257</span>        <span class="highlight"><span class="self">Self</span>::new_unchecked</span>(M::mod_neg(<span class="self">self</span>.x))
-<span data-nosnippet>258</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#888&#34;,&#34;line 888&#34;],[[129,129],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1016&#34;,&#34;line 1016&#34;],[[130,130],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1017&#34;,&#34;line 1017&#34;],[[675,678],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1562-1565&#34;,&#34;lines 1562-1565&#34;],[[693,693],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1580&#34;,&#34;line 1580&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_affine_kernel.rs (<a href="../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#888">line 888</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>887</span>        <span class="kw">fn </span>decode(value: u32) -&gt; M {
+<span data-nosnippet>258</span>    }</code></pre></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#888&#34;,&#34;line 888&#34;],[[129,129],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1016&#34;,&#34;line 1016&#34;],[[130,130],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1017&#34;,&#34;line 1017&#34;],[[679,682],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1566-1569&#34;,&#34;lines 1566-1569&#34;],[[697,697],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1584&#34;,&#34;line 1584&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_affine_kernel.rs (<a href="../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#888">line 888</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>887</span>        <span class="kw">fn </span>decode(value: u32) -&gt; M {
 <span data-nosnippet>888</span>            <span class="highlight focus">M::new_unchecked</span>(value.min(value.wrapping_sub(Mod::MOD)))
 <span data-nosnippet>889</span>        }
 <span data-nosnippet>890</span>        <span class="kw">fn </span>prepare((a, b): (M, M)) -&gt; Affine {
@@ -2441,106 +2441,110 @@
 <span data-nosnippet>1480</span>    <span class="kw">fn </span>invert_affine(x: u32) -&gt; u32 {
 <span data-nosnippet>1481</span>        Mod::mod_inv(canonical(x))
 <span data-nosnippet>1482</span>    }
-<span data-nosnippet>1483</span>    <span class="kw">fn </span>invert_affine_products&lt;<span class="kw">const </span>N: usize&gt;(products: <span class="kw-2">&amp;mut </span>[u32]) {
-<span data-nosnippet>1484</span>        <span class="kw">let </span><span class="kw-2">mut </span>before = [ONE; N];
-<span data-nosnippet>1485</span>        <span class="kw">let </span><span class="kw-2">mut </span>product = ONE;
-<span data-nosnippet>1486</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>products.iter().enumerate() {
-<span data-nosnippet>1487</span>            before[i] = product;
-<span data-nosnippet>1488</span>            product = mod_mul(product, x);
-<span data-nosnippet>1489</span>        }
-<span data-nosnippet>1490</span>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = invert_affine(product);
-<span data-nosnippet>1491</span>        <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..products.len()).rev() {
-<span data-nosnippet>1492</span>            <span class="kw">let </span>next = mod_mul(inverse, products[i]);
-<span data-nosnippet>1493</span>            products[i] = mod_mul(inverse, before[i]);
-<span data-nosnippet>1494</span>            inverse = next;
-<span data-nosnippet>1495</span>        }
-<span data-nosnippet>1496</span>    }
-<span data-nosnippet>1497</span>    <span class="kw">fn </span>invert_affine_batch(values: <span class="kw-2">&amp;mut </span>[u32]) {
-<span data-nosnippet>1498</span>        <span class="kw">if </span>values.is_empty() {
-<span data-nosnippet>1499</span>            <span class="kw">return</span>;
-<span data-nosnippet>1500</span>        }
-<span data-nosnippet>1501</span>        <span class="kw">if </span>values.len() &lt;= <span class="number">32 </span>{
-<span data-nosnippet>1502</span>            invert_affine_products::&lt;<span class="number">32</span>&gt;(values);
-<span data-nosnippet>1503</span>            <span class="kw">return</span>;
-<span data-nosnippet>1504</span>        }
-<span data-nosnippet>1505</span>        <span class="kw">let </span><span class="kw-2">mut </span>prefixes = <span class="macro">vec!</span>[<span class="number">0</span>; values.len()];
-<span data-nosnippet>1506</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1507</span>        </span>{
-<span data-nosnippet>1508</span>            <span class="kw">use super</span>::{SimdBackend, simd_backend};
-<span data-nosnippet>1509</span>            <span class="comment">// SAFETY: detection covers the selected features; prefixes matches values in length.
-<span data-nosnippet>1510</span>            </span><span class="kw">unsafe </span>{
-<span data-nosnippet>1511</span>                <span class="kw">match </span>simd_backend() {
-<span data-nosnippet>1512</span>                    SimdBackend::Avx512 =&gt; {
-<span data-nosnippet>1513</span>                        invertible_vector::invert512(values, <span class="kw-2">&amp;mut </span>prefixes);
-<span data-nosnippet>1514</span>                        <span class="kw">return</span>;
-<span data-nosnippet>1515</span>                    }
-<span data-nosnippet>1516</span>                    SimdBackend::Avx2 =&gt; {
-<span data-nosnippet>1517</span>                        invertible_vector::invert256(values, <span class="kw-2">&amp;mut </span>prefixes);
-<span data-nosnippet>1518</span>                        <span class="kw">return</span>;
-<span data-nosnippet>1519</span>                    }
-<span data-nosnippet>1520</span>                    <span class="kw">_ </span>=&gt; {}
-<span data-nosnippet>1521</span>                }
-<span data-nosnippet>1522</span>            }
-<span data-nosnippet>1523</span>        }
-<span data-nosnippet>1524</span>        <span class="kw">let </span><span class="kw-2">mut </span>product = [ONE; <span class="number">16</span>];
-<span data-nosnippet>1525</span>        <span class="kw">for </span>(chunk, prefix) <span class="kw">in </span>values.chunks(<span class="number">16</span>).zip(prefixes.chunks_mut(<span class="number">16</span>)) {
-<span data-nosnippet>1526</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..chunk.len() {
-<span data-nosnippet>1527</span>                prefix[i] = product[i];
-<span data-nosnippet>1528</span>                product[i] = mod_mul(product[i], chunk[i]);
-<span data-nosnippet>1529</span>            }
-<span data-nosnippet>1530</span>        }
-<span data-nosnippet>1531</span>        invert_affine_products::&lt;<span class="number">16</span>&gt;(<span class="kw-2">&amp;mut </span>product);
-<span data-nosnippet>1532</span>        <span class="kw">for </span>(chunk, prefix) <span class="kw">in </span>values.chunks_mut(<span class="number">16</span>).zip(prefixes.chunks(<span class="number">16</span>)).rev() {
-<span data-nosnippet>1533</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">chunk</a>.len() {
-<span data-nosnippet>1534</span>                <span class="kw">let </span>value = mod_mul(product[i], prefix[i]);
-<span data-nosnippet>1535</span>                product[i] = mod_mul(product[i], chunk[i]);
-<span data-nosnippet>1536</span>                chunk[i] = value;
-<span data-nosnippet>1537</span>            }
-<span data-nosnippet>1538</span>        }
-<span data-nosnippet>1539</span>    }
-<span data-nosnippet>1540</span>    <span class="doccomment">/// An affine map modulo 998244353 with a nonzero multiplier.
-<span data-nosnippet>1541</span>    </span><span class="attr">#[derive(Clone, Copy, Debug)]
-<span data-nosnippet>1542</span>    </span><span class="kw">pub struct </span>InvertibleAffine(u32, u32, u32);
-<span data-nosnippet>1543</span>    <span class="kw">impl </span>InvertibleAffine {
-<span data-nosnippet>1544</span>        <span class="kw">pub fn </span>new(a: M, b: M) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>1545</span>            <span class="macro">assert_ne!</span>(a.inner(), <span class="number">0</span>);
-<span data-nosnippet>1546</span>            <span class="self">Self</span>(&lt;Mod <span class="kw">as </span>MIntConvert&lt;u32&gt;&gt;::from(a.inner()), b.inner(), <span class="number">0</span>)
-<span data-nosnippet>1547</span>        }
-<span data-nosnippet>1548</span>        <span class="doccomment">/// Caches inverses for later construction and point updates.
-<span data-nosnippet>1549</span>        </span><span class="kw">pub fn </span>prepare(keys: <span class="kw-2">&amp;mut </span>[<span class="self">Self</span>]) {
-<span data-nosnippet>1550</span>            <span class="kw">let </span><span class="kw-2">mut </span>inverse: Vec&lt;<span class="kw">_</span>&gt; = keys.iter().map(|key| key.<span class="number">0</span>).collect();
-<span data-nosnippet>1551</span>            invert_affine_batch(<span class="kw-2">&amp;mut </span>inverse);
-<span data-nosnippet>1552</span>            <span class="kw">for </span>(key, inverse) <span class="kw">in </span>keys.iter_mut().zip(inverse) {
-<span data-nosnippet>1553</span>                key.<span class="number">2 </span>= inverse;
-<span data-nosnippet>1554</span>            }
-<span data-nosnippet>1555</span>        }
-<span data-nosnippet>1556</span>    }
-<span data-nosnippet>1557</span>    <span class="doccomment">/// An affine composition whose final division may be evaluated in a batch.
-<span data-nosnippet>1558</span>    </span><span class="attr">#[derive(Clone, Copy, Debug)]
-<span data-nosnippet>1559</span>    </span><span class="kw">pub struct </span>AffineFraction(u32, u32, u32);
-<span data-nosnippet>1560</span>    <span class="kw">impl </span>AffineFraction {
-<span data-nosnippet>1561</span>        <span class="kw">pub fn </span>apply(<span class="self">self</span>, x: M) -&gt; M {
-<span data-nosnippet>1562</span>            <span class="highlight">M::new_unchecked</span>(canonical(mod_mul(
-<span data-nosnippet>1563</span>                mod_sub(mod_mul(<span class="self">self</span>.<span class="number">2</span>, x.inner()), <span class="self">self</span>.<span class="number">1</span>),
-<span data-nosnippet>1564</span>                invert_affine(<span class="self">self</span>.<span class="number">0</span>),
-<span data-nosnippet>1565</span>            )))
-<span data-nosnippet>1566</span>        }
-<span data-nosnippet>1567</span>        <span class="doccomment">/// Evaluates each composition at its paired argument, sharing the inversion work.
-<span data-nosnippet>1568</span>        </span><span class="kw">pub fn </span>apply_many(values: <span class="kw">impl </span>IntoIterator&lt;Item = (<span class="self">Self</span>, M)&gt;) -&gt; Vec&lt;M&gt; {
-<span data-nosnippet>1569</span>            <span class="kw">let </span>values = values.into_iter();
-<span data-nosnippet>1570</span>            <span class="kw">let </span>capacity = values.size_hint().<span class="number">0</span>;
-<span data-nosnippet>1571</span>            <span class="kw">let </span><span class="kw-2">mut </span>nums = Vec::with_capacity(capacity);
-<span data-nosnippet>1572</span>            <span class="kw">let </span><span class="kw-2">mut </span>dens = Vec::with_capacity(capacity);
-<span data-nosnippet>1573</span>            <span class="kw">for </span>(value, x) <span class="kw">in </span>values {
-<span data-nosnippet>1574</span>                nums.push(mod_sub(mod_mul(value.<span class="number">2</span>, x.inner()), value.<span class="number">1</span>));
-<span data-nosnippet>1575</span>                dens.push(value.<span class="number">0</span>);
-<span data-nosnippet>1576</span>            }
-<span data-nosnippet>1577</span>            invert_affine_batch(<span class="kw-2">&amp;mut </span>dens);
-<span data-nosnippet>1578</span>            nums.into_iter()
-<span data-nosnippet>1579</span>                .zip(dens)
-<span data-nosnippet>1580</span>                .map(|(a, b)| <span class="highlight">M::new_unchecked</span>(canonical(mod_mul(a, b))))
-<span data-nosnippet>1581</span>                .collect()
-<span data-nosnippet>1582</span>        }</code></pre></div></div><div class="scraped-example" data-locs="[[[4,4],&#34;../../../../src/competitive/num/mint/mod.rs.html#96&#34;,&#34;line 96&#34;],[[19,19],&#34;../../../../src/competitive/num/mint/mod.rs.html#111&#34;,&#34;line 111&#34;]]"><div class="scraped-example-title">crates/competitive/src/num/mint/mod.rs (<a href="../../../../src/competitive/num/mint/mod.rs.html#96">line 96</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>92</span>    <span class="kw">fn </span>deserialize&lt;I&gt;(iter: <span class="kw-2">&amp;mut </span>I) -&gt; <span class="self">Self
+<span data-nosnippet>1483</span>    <span class="attr">#[inline(always)]
+<span data-nosnippet>1484</span>    </span><span class="kw">fn </span>invert_affine_products&lt;<span class="kw">const </span>N: usize&gt;(products: <span class="kw-2">&amp;mut </span>[u32]) {
+<span data-nosnippet>1485</span>        <span class="kw">let </span><span class="kw-2">mut </span>before = [ONE; N];
+<span data-nosnippet>1486</span>        <span class="kw">let </span><span class="kw-2">mut </span>product = ONE;
+<span data-nosnippet>1487</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>products.iter().enumerate() {
+<span data-nosnippet>1488</span>            before[i] = product;
+<span data-nosnippet>1489</span>            product = mod_mul(product, x);
+<span data-nosnippet>1490</span>        }
+<span data-nosnippet>1491</span>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = invert_affine(product);
+<span data-nosnippet>1492</span>        <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..products.len()).rev() {
+<span data-nosnippet>1493</span>            <span class="kw">let </span>next = mod_mul(inverse, products[i]);
+<span data-nosnippet>1494</span>            products[i] = mod_mul(inverse, before[i]);
+<span data-nosnippet>1495</span>            inverse = next;
+<span data-nosnippet>1496</span>        }
+<span data-nosnippet>1497</span>    }
+<span data-nosnippet>1498</span>    <span class="kw">fn </span>invert_affine_batch(values: <span class="kw-2">&amp;mut </span>[u32]) {
+<span data-nosnippet>1499</span>        <span class="kw">if </span>values.is_empty() {
+<span data-nosnippet>1500</span>            <span class="kw">return</span>;
+<span data-nosnippet>1501</span>        }
+<span data-nosnippet>1502</span>        <span class="kw">if </span>values.len() &lt;= <span class="number">32 </span>{
+<span data-nosnippet>1503</span>            invert_affine_products::&lt;<span class="number">32</span>&gt;(values);
+<span data-nosnippet>1504</span>            <span class="kw">return</span>;
+<span data-nosnippet>1505</span>        }
+<span data-nosnippet>1506</span>        <span class="kw">let </span><span class="kw-2">mut </span>prefixes = <span class="macro">vec!</span>[<span class="number">0</span>; values.len()];
+<span data-nosnippet>1507</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1508</span>        </span>{
+<span data-nosnippet>1509</span>            <span class="kw">use super</span>::{SimdBackend, simd_backend};
+<span data-nosnippet>1510</span>            <span class="comment">// SAFETY: detection covers the selected features; prefixes matches values in length.
+<span data-nosnippet>1511</span>            </span><span class="kw">unsafe </span>{
+<span data-nosnippet>1512</span>                <span class="kw">match </span>simd_backend() {
+<span data-nosnippet>1513</span>                    SimdBackend::Avx512 =&gt; {
+<span data-nosnippet>1514</span>                        invertible_vector::invert512(values, <span class="kw-2">&amp;mut </span>prefixes);
+<span data-nosnippet>1515</span>                        <span class="kw">return</span>;
+<span data-nosnippet>1516</span>                    }
+<span data-nosnippet>1517</span>                    SimdBackend::Avx2 =&gt; {
+<span data-nosnippet>1518</span>                        invertible_vector::invert256(values, <span class="kw-2">&amp;mut </span>prefixes);
+<span data-nosnippet>1519</span>                        <span class="kw">return</span>;
+<span data-nosnippet>1520</span>                    }
+<span data-nosnippet>1521</span>                    <span class="kw">_ </span>=&gt; {}
+<span data-nosnippet>1522</span>                }
+<span data-nosnippet>1523</span>            }
+<span data-nosnippet>1524</span>        }
+<span data-nosnippet>1525</span>        <span class="kw">let </span><span class="kw-2">mut </span>product = [ONE; <span class="number">16</span>];
+<span data-nosnippet>1526</span>        <span class="kw">for </span>(chunk, prefix) <span class="kw">in </span>values.chunks(<span class="number">16</span>).zip(prefixes.chunks_mut(<span class="number">16</span>)) {
+<span data-nosnippet>1527</span>            <span class="kw">for </span>((p, <span class="kw-2">&amp;</span>value), before) <span class="kw">in </span>product.iter_mut().zip(chunk).zip(prefix) {
+<span data-nosnippet>1528</span>                <span class="kw-2">*</span>before = <span class="kw-2">*</span>p;
+<span data-nosnippet>1529</span>                <span class="kw-2">*</span>p = mod_mul(<span class="kw-2">*</span>p, value);
+<span data-nosnippet>1530</span>            }
+<span data-nosnippet>1531</span>        }
+<span data-nosnippet>1532</span>        invert_affine_products::&lt;<span class="number">16</span>&gt;(<span class="kw-2">&amp;mut </span>product);
+<span data-nosnippet>1533</span>        <span class="kw">for </span>(chunk, prefix) <span class="kw">in </span>values.chunks_mut(<span class="number">16</span>).zip(prefixes.chunks(<span class="number">16</span>)).rev() {
+<span data-nosnippet>1534</span>            <span class="kw">for </span>((p, value), <span class="kw-2">&amp;</span>before) <span class="kw">in </span>product.iter_mut().zip(chunk).zip(prefix) {
+<span data-nosnippet>1535</span>                <span class="kw">let </span>inverse = mod_mul(<span class="kw-2">*</span>p, before);
+<span data-nosnippet>1536</span>                <span class="kw-2">*</span>p = mod_mul(<span class="kw-2">*</span>p, <span class="kw-2">*</span>value);
+<span data-nosnippet>1537</span>                <span class="kw-2">*</span>value = inverse;
+<span data-nosnippet>1538</span>            }
+<span data-nosnippet>1539</span>        }
+<span data-nosnippet>1540</span>    }
+<span data-nosnippet>1541</span>    <span class="doccomment">/// An affine map modulo 998244353 with a nonzero multiplier.
+<span data-nosnippet>1542</span>    </span><span class="attr">#[derive(Clone, Copy, Debug)]
+<span data-nosnippet>1543</span>    </span><span class="kw">pub struct </span>InvertibleAffine(u32, u32, u32);
+<span data-nosnippet>1544</span>    <span class="kw">impl </span>InvertibleAffine {
+<span data-nosnippet>1545</span>        <span class="kw">pub fn </span>new(a: M, b: M) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>1546</span>            <span class="macro">assert_ne!</span>(a.inner(), <span class="number">0</span>);
+<span data-nosnippet>1547</span>            <span class="self">Self</span>(&lt;Mod <span class="kw">as </span>MIntConvert&lt;u32&gt;&gt;::from(a.inner()), b.inner(), <span class="number">0</span>)
+<span data-nosnippet>1548</span>        }
+<span data-nosnippet>1549</span>        <span class="doccomment">/// Caches inverses for later construction and point updates.
+<span data-nosnippet>1550</span>        </span><span class="kw">pub fn </span>prepare(keys: <span class="kw-2">&amp;mut </span>[<span class="self">Self</span>]) {
+<span data-nosnippet>1551</span>            <span class="comment">// Chunks keep the two temporary arrays in the cache.
+<span data-nosnippet>1552</span>            </span><span class="kw">for </span>keys <span class="kw">in </span>keys.chunks_mut(<span class="number">8192</span>) {
+<span data-nosnippet>1553</span>                <span class="kw">let </span><span class="kw-2">mut </span>inverse: Vec&lt;<span class="kw">_</span>&gt; = keys.iter().map(|key| key.<span class="number">0</span>).collect();
+<span data-nosnippet>1554</span>                invert_affine_batch(<span class="kw-2">&amp;mut </span>inverse);
+<span data-nosnippet>1555</span>                <span class="kw">for </span>(key, inverse) <span class="kw">in </span>keys.iter_mut().zip(inverse) {
+<span data-nosnippet>1556</span>                    key.<span class="number">2 </span>= inverse;
+<span data-nosnippet>1557</span>                }
+<span data-nosnippet>1558</span>            }
+<span data-nosnippet>1559</span>        }
+<span data-nosnippet>1560</span>    }
+<span data-nosnippet>1561</span>    <span class="doccomment">/// An affine composition whose final division may be evaluated in a batch.
+<span data-nosnippet>1562</span>    </span><span class="attr">#[derive(Clone, Copy, Debug)]
+<span data-nosnippet>1563</span>    </span><span class="kw">pub struct </span>AffineFraction(u32, u32, u32);
+<span data-nosnippet>1564</span>    <span class="kw">impl </span>AffineFraction {
+<span data-nosnippet>1565</span>        <span class="kw">pub fn </span>apply(<span class="self">self</span>, x: M) -&gt; M {
+<span data-nosnippet>1566</span>            <span class="highlight">M::new_unchecked</span>(canonical(mod_mul(
+<span data-nosnippet>1567</span>                mod_sub(mod_mul(<span class="self">self</span>.<span class="number">2</span>, x.inner()), <span class="self">self</span>.<span class="number">1</span>),
+<span data-nosnippet>1568</span>                invert_affine(<span class="self">self</span>.<span class="number">0</span>),
+<span data-nosnippet>1569</span>            )))
+<span data-nosnippet>1570</span>        }
+<span data-nosnippet>1571</span>        <span class="doccomment">/// Evaluates each composition at its paired argument, sharing the inversion work.
+<span data-nosnippet>1572</span>        </span><span class="kw">pub fn </span>apply_many(values: <span class="kw">impl </span>IntoIterator&lt;Item = (<span class="self">Self</span>, M)&gt;) -&gt; Vec&lt;M&gt; {
+<span data-nosnippet>1573</span>            <span class="kw">let </span>values = values.into_iter();
+<span data-nosnippet>1574</span>            <span class="kw">let </span>capacity = values.size_hint().<span class="number">0</span>;
+<span data-nosnippet>1575</span>            <span class="kw">let </span><span class="kw-2">mut </span>nums = Vec::with_capacity(capacity);
+<span data-nosnippet>1576</span>            <span class="kw">let </span><span class="kw-2">mut </span>dens = Vec::with_capacity(capacity);
+<span data-nosnippet>1577</span>            <span class="kw">for </span>(value, x) <span class="kw">in </span>values {
+<span data-nosnippet>1578</span>                nums.push(mod_sub(mod_mul(value.<span class="number">2</span>, x.inner()), value.<span class="number">1</span>));
+<span data-nosnippet>1579</span>                dens.push(value.<span class="number">0</span>);
+<span data-nosnippet>1580</span>            }
+<span data-nosnippet>1581</span>            invert_affine_batch(<span class="kw-2">&amp;mut </span>dens);
+<span data-nosnippet>1582</span>            nums.into_iter()
+<span data-nosnippet>1583</span>                .zip(dens)
+<span data-nosnippet>1584</span>                .map(|(a, b)| <span class="highlight">M::new_unchecked</span>(canonical(mod_mul(a, b))))
+<span data-nosnippet>1585</span>                .collect()
+<span data-nosnippet>1586</span>        }</code></pre></div></div><div class="scraped-example" data-locs="[[[4,4],&#34;../../../../src/competitive/num/mint/mod.rs.html#96&#34;,&#34;line 96&#34;],[[19,19],&#34;../../../../src/competitive/num/mint/mod.rs.html#111&#34;,&#34;line 111&#34;]]"><div class="scraped-example-title">crates/competitive/src/num/mint/mod.rs (<a href="../../../../src/competitive/num/mint/mod.rs.html#96">line 96</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>92</span>    <span class="kw">fn </span>deserialize&lt;I&gt;(iter: <span class="kw-2">&amp;mut </span>I) -&gt; <span class="self">Self
 <span data-nosnippet>93</span>    </span><span class="kw">where
 <span data-nosnippet>94</span>        </span>I: Iterator&lt;Item = u8&gt;,
 <span data-nosnippet>95</span>    {
@@ -2684,7 +2688,7 @@
 <span data-nosnippet>22</span>            a,
 <span data-nosnippet>23</span>            up: a * v + b * <span class="highlight focus">M::new_unchecked</span>(size <span class="kw">as </span>u32),
 <span data-nosnippet>24</span>        }
-<span data-nosnippet>25</span>    }</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../../src/library_checker/tree/point_set_tree_path_composite_sum.rs.html#25">crates/library_checker/src/tree/point_set_tree_path_composite_sum.rs</a></li><li><a href="../../../../src/library_checker/data_structure/range_set_range_composite.rs.html#29">crates/library_checker/src/data_structure/range_set_range_composite.rs</a></li><li><a href="../../../../src/competitive/num/mint/montgomery_dot_product.rs.html#54">crates/competitive/src/num/mint/montgomery_dot_product.rs</a></li><li><a href="../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_u64.rs.html#105">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_u64.rs</a></li><li><a href="../../../../src/library_checker/data_structure/point_set_range_composite.rs.html#54">crates/library_checker/src/data_structure/point_set_range_composite.rs</a></li><li><a href="../../../../src/library_checker/tree/vertex_set_path_composite.rs.html#25">crates/library_checker/src/tree/vertex_set_path_composite.rs</a></li><li><a href="../../../../src/competitive/math/number_theoretic_transform.rs.html#199">crates/competitive/src/math/number_theoretic_transform.rs</a></li><li><a href="../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1341">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs</a></li></ul></div></div></details></div></details><section id="method.get_mod" class="method"><a class="src rightside" href="../../../../src/competitive/num/mint/mint_base.rs.html#83-85">Source</a><h4 class="code-header">pub fn <a href="#method.get_mod" class="fn">get_mod</a>() -&gt; M::<a class="associatedtype" href="../../mint_base/trait.MIntBase.html#associatedtype.Inner" title="type competitive::num::mint_base::MIntBase::Inner">Inner</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.pow" class="method"><a class="src rightside" href="../../../../src/competitive/num/mint/mint_base.rs.html#87-89">Source</a><h4 class="code-header">pub fn <a href="#method.pow" class="fn">pow</a>(self, y: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; Self</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../../src/competitive/math/formal_power_series/mod.rs.html#89&#34;,&#34;line 89&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/mod.rs (<a href="../../../../src/competitive/math/formal_power_series/mod.rs.html#89">line 89</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>88</span>    <span class="kw">fn </span>pow(<span class="self">self</span>, exp: usize) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>25</span>    }</code></pre></div></div><div class="example-links">Additional examples can be found in:<br><ul><li><a href="../../../../src/library_checker/tree/point_set_tree_path_composite_sum.rs.html#25">crates/library_checker/src/tree/point_set_tree_path_composite_sum.rs</a></li><li><a href="../../../../src/library_checker/data_structure/range_set_range_composite.rs.html#29">crates/library_checker/src/data_structure/range_set_range_composite.rs</a></li><li><a href="../../../../src/competitive/num/mint/montgomery_dot_product.rs.html#54">crates/competitive/src/num/mint/montgomery_dot_product.rs</a></li><li><a href="../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_u64.rs.html#105">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_u64.rs</a></li><li><a href="../../../../src/library_checker/tree/vertex_set_path_composite.rs.html#25">crates/library_checker/src/tree/vertex_set_path_composite.rs</a></li><li><a href="../../../../src/library_checker/data_structure/point_set_range_composite.rs.html#51">crates/library_checker/src/data_structure/point_set_range_composite.rs</a></li><li><a href="../../../../src/library_checker/data_structure/point_set_range_composite_large_array.rs.html#26">crates/library_checker/src/data_structure/point_set_range_composite_large_array.rs</a></li><li><a href="../../../../src/competitive/math/number_theoretic_transform.rs.html#199">crates/competitive/src/math/number_theoretic_transform.rs</a></li><li><a href="../../../../src/competitive/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs.html#1341">crates/competitive/src/math/number_theoretic_transform/ntt_simd/convolution_avx2.rs</a></li></ul></div></div></details></div></details><section id="method.get_mod" class="method"><a class="src rightside" href="../../../../src/competitive/num/mint/mint_base.rs.html#83-85">Source</a><h4 class="code-header">pub fn <a href="#method.get_mod" class="fn">get_mod</a>() -&gt; M::<a class="associatedtype" href="../../mint_base/trait.MIntBase.html#associatedtype.Inner" title="type competitive::num::mint_base::MIntBase::Inner">Inner</a></h4></section><details class="toggle method-toggle" open><summary><section id="method.pow" class="method"><a class="src rightside" href="../../../../src/competitive/num/mint/mint_base.rs.html#87-89">Source</a><h4 class="code-header">pub fn <a href="#method.pow" class="fn">pow</a>(self, y: <a class="primitive" href="https://doc.rust-lang.org/nightly/std/primitive.usize.html">usize</a>) -&gt; Self</h4></section></summary><div class="docblock scraped-example-list"><span></span><h5 id="scraped-examples-3"><a href="#scraped-examples-3">Examples found in repository</a><a class="scrape-help" href="../../../../scrape-examples-help.html">?</a></h5><div class="scraped-example expanded" data-locs="[[[1,1],&#34;../../../../src/competitive/math/formal_power_series/mod.rs.html#89&#34;,&#34;line 89&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/formal_power_series/mod.rs (<a href="../../../../src/competitive/math/formal_power_series/mod.rs.html#89">line 89</a>)</div><div class="example-wrap digits-2"><pre class="rust"><code><span data-nosnippet>88</span>    <span class="kw">fn </span>pow(<span class="self">self</span>, exp: usize) -&gt; <span class="self">Self </span>{
 <span data-nosnippet>89</span>        <span class="highlight focus"><span class="self">Self</span>::pow</span>(<span class="self">self</span>, exp)
 <span data-nosnippet>90</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example expanded" data-locs="[[[5,5],&#34;../../../../src/competitive/math/floor_moments.rs.html#287&#34;,&#34;line 287&#34;]]"><div class="scraped-example-title">crates/competitive/src/math/floor_moments.rs (<a href="../../../../src/competitive/math/floor_moments.rs.html#287">line 287</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>282</span>    <span class="kw">fn </span>power(base: MInt&lt;M&gt;, exp: i128) -&gt; MInt&lt;M&gt; {
 <span data-nosnippet>283</span>        <span class="kw">if </span>base.is_one() {
@@ -3695,7 +3699,7 @@
 <span data-nosnippet>69</span>
 <span data-nosnippet>70</span>    <span class="kw">fn </span>prepare((a, b): (M, M)) -&gt; [u32; <span class="number">2</span>] {
 <span data-nosnippet>71</span>        [a.<span class="highlight">inner</span>(), b.<span class="highlight">inner</span>()]
-<span data-nosnippet>72</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#885&#34;,&#34;line 885&#34;],[[7,7],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#891&#34;,&#34;line 891&#34;],[[7,7],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#891&#34;,&#34;line 891&#34;],[[126,126],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1010&#34;,&#34;line 1010&#34;],[[127,127],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1011&#34;,&#34;line 1011&#34;],[[661,661],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1545&#34;,&#34;line 1545&#34;],[[662,662],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1546&#34;,&#34;line 1546&#34;],[[662,662],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1546&#34;,&#34;line 1546&#34;],[[679,679],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1563&#34;,&#34;line 1563&#34;],[[690,690],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1574&#34;,&#34;line 1574&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_affine_kernel.rs (<a href="../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#885">line 885</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>884</span>        <span class="kw">fn </span>encode(key: M) -&gt; u32 {
+<span data-nosnippet>72</span>    }</code></pre></div></div><details class="toggle more-examples-toggle"><summary class="hideme"><span>More examples</span></summary><div class="hide-more">Hide additional examples</div><div class="more-scraped-examples"><div class="toggle-line"><div class="toggle-line-inner"></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#885&#34;,&#34;line 885&#34;],[[7,7],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#891&#34;,&#34;line 891&#34;],[[7,7],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#891&#34;,&#34;line 891&#34;],[[126,126],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1010&#34;,&#34;line 1010&#34;],[[127,127],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1011&#34;,&#34;line 1011&#34;],[[662,662],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1546&#34;,&#34;line 1546&#34;],[[663,663],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1547&#34;,&#34;line 1547&#34;],[[663,663],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1547&#34;,&#34;line 1547&#34;],[[683,683],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1567&#34;,&#34;line 1567&#34;],[[694,694],&#34;../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#1578&#34;,&#34;line 1578&#34;]]"><div class="scraped-example-title">crates/competitive/src/data_structure/dary_affine_kernel.rs (<a href="../../../../src/competitive/data_structure/dary_affine_kernel.rs.html#885">line 885</a>)</div><div class="example-wrap digits-4"><pre class="rust"><code><span data-nosnippet>884</span>        <span class="kw">fn </span>encode(key: M) -&gt; u32 {
 <span data-nosnippet>885</span>            key.<span class="highlight focus">inner</span>()
 <span data-nosnippet>886</span>        }
 <span data-nosnippet>887</span>        <span class="kw">fn </span>decode(value: u32) -&gt; M {
@@ -4294,106 +4298,110 @@
 <span data-nosnippet>1480</span>    <span class="kw">fn </span>invert_affine(x: u32) -&gt; u32 {
 <span data-nosnippet>1481</span>        Mod::mod_inv(canonical(x))
 <span data-nosnippet>1482</span>    }
-<span data-nosnippet>1483</span>    <span class="kw">fn </span>invert_affine_products&lt;<span class="kw">const </span>N: <a href="../algebra/magma.rs.html#4-18">usize</a>&gt;(products: <span class="kw-2">&amp;mut </span>[u32]) {
-<span data-nosnippet>1484</span>        <span class="kw">let </span><span class="kw-2">mut </span>before = [ONE; N];
-<span data-nosnippet>1485</span>        <span class="kw">let </span><span class="kw-2">mut </span>product = ONE;
-<span data-nosnippet>1486</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>products.iter().enumerate() {
-<span data-nosnippet>1487</span>            before[i] = product;
-<span data-nosnippet>1488</span>            product = mod_mul(product, x);
-<span data-nosnippet>1489</span>        }
-<span data-nosnippet>1490</span>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = invert_affine(product);
-<span data-nosnippet>1491</span>        <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..products.len()).rev() {
-<span data-nosnippet>1492</span>            <span class="kw">let </span>next = mod_mul(inverse, products[i]);
-<span data-nosnippet>1493</span>            products[i] = mod_mul(inverse, before[i]);
-<span data-nosnippet>1494</span>            inverse = next;
-<span data-nosnippet>1495</span>        }
-<span data-nosnippet>1496</span>    }
-<span data-nosnippet>1497</span>    <span class="kw">fn </span>invert_affine_batch(values: <span class="kw-2">&amp;mut </span>[u32]) {
-<span data-nosnippet>1498</span>        <span class="kw">if </span>values.is_empty() {
-<span data-nosnippet>1499</span>            <span class="kw">return</span>;
-<span data-nosnippet>1500</span>        }
-<span data-nosnippet>1501</span>        <span class="kw">if </span>values.len() &lt;= <span class="number">32 </span>{
-<span data-nosnippet>1502</span>            invert_affine_products::&lt;<span class="number">32</span>&gt;(values);
-<span data-nosnippet>1503</span>            <span class="kw">return</span>;
-<span data-nosnippet>1504</span>        }
-<span data-nosnippet>1505</span>        <span class="kw">let </span><span class="kw-2">mut </span>prefixes = <span class="macro">vec!</span>[<span class="number">0</span>; values.len()];
-<span data-nosnippet>1506</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
-<span data-nosnippet>1507</span>        </span>{
-<span data-nosnippet>1508</span>            <span class="kw">use super</span>::{SimdBackend, simd_backend};
-<span data-nosnippet>1509</span>            <span class="comment">// SAFETY: detection covers the selected features; prefixes matches values in length.
-<span data-nosnippet>1510</span>            </span><span class="kw">unsafe </span>{
-<span data-nosnippet>1511</span>                <span class="kw">match </span>simd_backend() {
-<span data-nosnippet>1512</span>                    SimdBackend::Avx512 =&gt; {
-<span data-nosnippet>1513</span>                        invertible_vector::invert512(values, <span class="kw-2">&amp;mut </span>prefixes);
-<span data-nosnippet>1514</span>                        <span class="kw">return</span>;
-<span data-nosnippet>1515</span>                    }
-<span data-nosnippet>1516</span>                    SimdBackend::Avx2 =&gt; {
-<span data-nosnippet>1517</span>                        invertible_vector::invert256(values, <span class="kw-2">&amp;mut </span>prefixes);
-<span data-nosnippet>1518</span>                        <span class="kw">return</span>;
-<span data-nosnippet>1519</span>                    }
-<span data-nosnippet>1520</span>                    <span class="kw">_ </span>=&gt; {}
-<span data-nosnippet>1521</span>                }
-<span data-nosnippet>1522</span>            }
-<span data-nosnippet>1523</span>        }
-<span data-nosnippet>1524</span>        <span class="kw">let </span><span class="kw-2">mut </span>product = [ONE; <span class="number">16</span>];
-<span data-nosnippet>1525</span>        <span class="kw">for </span>(chunk, prefix) <span class="kw">in </span>values.chunks(<span class="number">16</span>).zip(prefixes.chunks_mut(<span class="number">16</span>)) {
-<span data-nosnippet>1526</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..chunk.len() {
-<span data-nosnippet>1527</span>                prefix[i] = product[i];
-<span data-nosnippet>1528</span>                product[i] = mod_mul(product[i], chunk[i]);
-<span data-nosnippet>1529</span>            }
-<span data-nosnippet>1530</span>        }
-<span data-nosnippet>1531</span>        invert_affine_products::&lt;<span class="number">16</span>&gt;(<span class="kw-2">&amp;mut </span>product);
-<span data-nosnippet>1532</span>        <span class="kw">for </span>(chunk, prefix) <span class="kw">in </span>values.chunks_mut(<span class="number">16</span>).zip(prefixes.chunks(<span class="number">16</span>)).rev() {
-<span data-nosnippet>1533</span>            <span class="kw">for </span>i <span class="kw">in </span><span class="number">0</span>..chunk.len() {
-<span data-nosnippet>1534</span>                <span class="kw">let </span>value = mod_mul(product[i], prefix[i]);
-<span data-nosnippet>1535</span>                product[i] = mod_mul(product[i], chunk[i]);
-<span data-nosnippet>1536</span>                chunk[i] = value;
-<span data-nosnippet>1537</span>            }
-<span data-nosnippet>1538</span>        }
-<span data-nosnippet>1539</span>    }
-<span data-nosnippet>1540</span>    <span class="doccomment">/// An affine map modulo 998244353 with a nonzero multiplier.
-<span data-nosnippet>1541</span>    </span><span class="attr">#[derive(Clone, Copy, Debug)]
-<span data-nosnippet>1542</span>    </span><span class="kw">pub struct </span>InvertibleAffine(u32, u32, u32);
-<span data-nosnippet>1543</span>    <span class="kw">impl </span>InvertibleAffine {
-<span data-nosnippet>1544</span>        <span class="kw">pub fn </span>new(a: M, b: M) -&gt; <span class="self">Self </span>{
-<span data-nosnippet>1545</span>            <span class="macro">assert_ne!</span>(a.<span class="highlight">inner</span>(), <span class="number">0</span>);
-<span data-nosnippet>1546</span>            <span class="self">Self</span>(&lt;Mod <span class="kw">as </span>MIntConvert&lt;u32&gt;&gt;::from(a.<span class="highlight">inner</span>()), b.<span class="highlight">inner</span>(), <span class="number">0</span>)
-<span data-nosnippet>1547</span>        }
-<span data-nosnippet>1548</span>        <span class="doccomment">/// Caches inverses for later construction and point updates.
-<span data-nosnippet>1549</span>        </span><span class="kw">pub fn </span>prepare(keys: <span class="kw-2">&amp;mut </span>[<span class="self">Self</span>]) {
-<span data-nosnippet>1550</span>            <span class="kw">let </span><span class="kw-2">mut </span>inverse: Vec&lt;<span class="kw">_</span>&gt; = keys.iter().map(|key| key.<span class="number">0</span>).collect();
-<span data-nosnippet>1551</span>            invert_affine_batch(<span class="kw-2">&amp;mut </span>inverse);
-<span data-nosnippet>1552</span>            <span class="kw">for </span>(key, inverse) <span class="kw">in </span>keys.iter_mut().zip(inverse) {
-<span data-nosnippet>1553</span>                key.<span class="number">2 </span>= inverse;
-<span data-nosnippet>1554</span>            }
-<span data-nosnippet>1555</span>        }
-<span data-nosnippet>1556</span>    }
-<span data-nosnippet>1557</span>    <span class="doccomment">/// An affine composition whose final division may be evaluated in a batch.
-<span data-nosnippet>1558</span>    </span><span class="attr">#[derive(Clone, Copy, Debug)]
-<span data-nosnippet>1559</span>    </span><span class="kw">pub struct </span>AffineFraction(u32, u32, u32);
-<span data-nosnippet>1560</span>    <span class="kw">impl </span>AffineFraction {
-<span data-nosnippet>1561</span>        <span class="kw">pub fn </span>apply(<span class="self">self</span>, x: M) -&gt; M {
-<span data-nosnippet>1562</span>            M::new_unchecked(canonical(mod_mul(
-<span data-nosnippet>1563</span>                mod_sub(mod_mul(<span class="self">self</span>.<span class="number">2</span>, x.<span class="highlight">inner</span>()), <span class="self">self</span>.<span class="number">1</span>),
-<span data-nosnippet>1564</span>                invert_affine(<span class="self">self</span>.<span class="number">0</span>),
-<span data-nosnippet>1565</span>            )))
-<span data-nosnippet>1566</span>        }
-<span data-nosnippet>1567</span>        <span class="doccomment">/// Evaluates each composition at its paired argument, sharing the inversion work.
-<span data-nosnippet>1568</span>        </span><span class="kw">pub fn </span>apply_many(values: <span class="kw">impl </span>IntoIterator&lt;Item = (<span class="self">Self</span>, M)&gt;) -&gt; Vec&lt;M&gt; {
-<span data-nosnippet>1569</span>            <span class="kw">let </span>values = values.into_iter();
-<span data-nosnippet>1570</span>            <span class="kw">let </span>capacity = values.size_hint().<span class="number">0</span>;
-<span data-nosnippet>1571</span>            <span class="kw">let </span><span class="kw-2">mut </span>nums = Vec::with_capacity(capacity);
-<span data-nosnippet>1572</span>            <span class="kw">let </span><span class="kw-2">mut </span>dens = Vec::with_capacity(capacity);
-<span data-nosnippet>1573</span>            <span class="kw">for </span>(value, x) <span class="kw">in </span>values {
-<span data-nosnippet>1574</span>                nums.push(mod_sub(mod_mul(value.<span class="number">2</span>, x.<span class="highlight">inner</span>()), value.<span class="number">1</span>));
-<span data-nosnippet>1575</span>                dens.push(value.<span class="number">0</span>);
-<span data-nosnippet>1576</span>            }
-<span data-nosnippet>1577</span>            invert_affine_batch(<span class="kw-2">&amp;mut </span>dens);
-<span data-nosnippet>1578</span>            nums.into_iter()
-<span data-nosnippet>1579</span>                .zip(dens)
-<span data-nosnippet>1580</span>                .map(|(a, b)| M::new_unchecked(canonical(mod_mul(a, b))))
-<span data-nosnippet>1581</span>                .collect()
-<span data-nosnippet>1582</span>        }</code></pre></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../../src/competitive/num/mint/mint_base.rs.html#135&#34;,&#34;line 135&#34;],[[167,167],&#34;../../../../src/competitive/num/mint/mint_base.rs.html#301&#34;,&#34;line 301&#34;]]"><div class="scraped-example-title">crates/competitive/src/num/mint/mint_base.rs (<a href="../../../../src/competitive/num/mint/mint_base.rs.html#135">line 135</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>134</span>    <span class="kw">fn </span>fmt(<span class="kw-2">&amp;</span><span class="self">self</span>, f: <span class="kw-2">&amp;mut </span>fmt::Formatter&lt;<span class="lifetime">'_</span>&gt;) -&gt; fmt::Result {
+<span data-nosnippet>1483</span>    <span class="attr">#[inline(always)]
+<span data-nosnippet>1484</span>    </span><span class="kw">fn </span>invert_affine_products&lt;<span class="kw">const </span>N: usize&gt;(products: <span class="kw-2">&amp;mut </span>[u32]) {
+<span data-nosnippet>1485</span>        <span class="kw">let </span><span class="kw-2">mut </span>before = [ONE; N];
+<span data-nosnippet>1486</span>        <span class="kw">let </span><span class="kw-2">mut </span>product = ONE;
+<span data-nosnippet>1487</span>        <span class="kw">for </span>(i, <span class="kw-2">&amp;</span>x) <span class="kw">in </span>products.iter().enumerate() {
+<span data-nosnippet>1488</span>            before[<a href="../algebra/operations.rs.html#195">i</a>] = product;
+<span data-nosnippet>1489</span>            product = mod_mul(product, x);
+<span data-nosnippet>1490</span>        }
+<span data-nosnippet>1491</span>        <span class="kw">let </span><span class="kw-2">mut </span>inverse = invert_affine(product);
+<span data-nosnippet>1492</span>        <span class="kw">for </span>i <span class="kw">in </span>(<span class="number">0</span>..products.len()).rev() {
+<span data-nosnippet>1493</span>            <span class="kw">let </span>next = mod_mul(inverse, products[i]);
+<span data-nosnippet>1494</span>            products[i] = mod_mul(inverse, before[i]);
+<span data-nosnippet>1495</span>            inverse = next;
+<span data-nosnippet>1496</span>        }
+<span data-nosnippet>1497</span>    }
+<span data-nosnippet>1498</span>    <span class="kw">fn </span>invert_affine_batch(values: <span class="kw-2">&amp;mut </span>[u32]) {
+<span data-nosnippet>1499</span>        <span class="kw">if </span>values.is_empty() {
+<span data-nosnippet>1500</span>            <span class="kw">return</span>;
+<span data-nosnippet>1501</span>        }
+<span data-nosnippet>1502</span>        <span class="kw">if </span>values.len() &lt;= <span class="number">32 </span>{
+<span data-nosnippet>1503</span>            invert_affine_products::&lt;<span class="number">32</span>&gt;(values);
+<span data-nosnippet>1504</span>            <span class="kw">return</span>;
+<span data-nosnippet>1505</span>        }
+<span data-nosnippet>1506</span>        <span class="kw">let </span><span class="kw-2">mut </span>prefixes = <span class="macro">vec!</span>[<span class="number">0</span>; values.len()];
+<span data-nosnippet>1507</span>        <span class="attr">#[cfg(target_arch = <span class="string">"x86_64"</span>)]
+<span data-nosnippet>1508</span>        </span>{
+<span data-nosnippet>1509</span>            <span class="kw">use super</span>::{SimdBackend, simd_backend};
+<span data-nosnippet>1510</span>            <span class="comment">// SAFETY: detection covers the selected features; prefixes matches values in length.
+<span data-nosnippet>1511</span>            </span><span class="kw">unsafe </span>{
+<span data-nosnippet>1512</span>                <span class="kw">match </span>simd_backend() {
+<span data-nosnippet>1513</span>                    SimdBackend::Avx512 =&gt; {
+<span data-nosnippet>1514</span>                        invertible_vector::invert512(values, <span class="kw-2">&amp;mut </span>prefixes);
+<span data-nosnippet>1515</span>                        <span class="kw">return</span>;
+<span data-nosnippet>1516</span>                    }
+<span data-nosnippet>1517</span>                    SimdBackend::Avx2 =&gt; {
+<span data-nosnippet>1518</span>                        invertible_vector::invert256(values, <span class="kw-2">&amp;mut </span>prefixes);
+<span data-nosnippet>1519</span>                        <span class="kw">return</span>;
+<span data-nosnippet>1520</span>                    }
+<span data-nosnippet>1521</span>                    <span class="kw">_ </span>=&gt; {}
+<span data-nosnippet>1522</span>                }
+<span data-nosnippet>1523</span>            }
+<span data-nosnippet>1524</span>        }
+<span data-nosnippet>1525</span>        <span class="kw">let </span><span class="kw-2">mut </span>product = [ONE; <span class="number">16</span>];
+<span data-nosnippet>1526</span>        <span class="kw">for </span>(chunk, prefix) <span class="kw">in </span>values.chunks(<span class="number">16</span>).zip(prefixes.chunks_mut(<span class="number">16</span>)) {
+<span data-nosnippet>1527</span>            <span class="kw">for </span>((p, <span class="kw-2">&amp;</span>value), before) <span class="kw">in </span>product.iter_mut().zip(chunk).zip(prefix) {
+<span data-nosnippet>1528</span>                <span class="kw-2">*</span>before = <span class="kw-2">*</span>p;
+<span data-nosnippet>1529</span>                <span class="kw-2">*</span>p = mod_mul(<span class="kw-2">*</span>p, value);
+<span data-nosnippet>1530</span>            }
+<span data-nosnippet>1531</span>        }
+<span data-nosnippet>1532</span>        invert_affine_products::&lt;<span class="number">16</span>&gt;(<span class="kw-2">&amp;mut </span>product);
+<span data-nosnippet>1533</span>        <span class="kw">for </span>(<a href="https://doc.rust-lang.org/nightly/core/clone/trait.Clone.html#tymethod.clone">chunk</a>, prefix) <span class="kw">in </span>values.chunks_mut(<span class="number">16</span>).zip(prefixes.chunks(<span class="number">16</span>)).rev() {
+<span data-nosnippet>1534</span>            <span class="kw">for </span>((p, value), <span class="kw-2">&amp;</span>before) <span class="kw">in </span>product.iter_mut().zip(chunk).zip(prefix) {
+<span data-nosnippet>1535</span>                <span class="kw">let </span>inverse = mod_mul(<span class="kw-2">*</span>p, before);
+<span data-nosnippet>1536</span>                <span class="kw-2">*</span>p = mod_mul(<span class="kw-2">*</span>p, <span class="kw-2">*</span>value);
+<span data-nosnippet>1537</span>                <span class="kw-2">*</span>value = inverse;
+<span data-nosnippet>1538</span>            }
+<span data-nosnippet>1539</span>        }
+<span data-nosnippet>1540</span>    }
+<span data-nosnippet>1541</span>    <span class="doccomment">/// An affine map modulo 998244353 with a nonzero multiplier.
+<span data-nosnippet>1542</span>    </span><span class="attr">#[derive(Clone, Copy, Debug)]
+<span data-nosnippet>1543</span>    </span><span class="kw">pub struct </span>InvertibleAffine(u32, u32, u32);
+<span data-nosnippet>1544</span>    <span class="kw">impl </span>InvertibleAffine {
+<span data-nosnippet>1545</span>        <span class="kw">pub fn </span>new(a: M, b: M) -&gt; <span class="self">Self </span>{
+<span data-nosnippet>1546</span>            <span class="macro">assert_ne!</span>(a.<span class="highlight">inner</span>(), <span class="number">0</span>);
+<span data-nosnippet>1547</span>            <span class="self">Self</span>(&lt;Mod <span class="kw">as </span>MIntConvert&lt;u32&gt;&gt;::from(a.<span class="highlight">inner</span>()), b.<span class="highlight">inner</span>(), <span class="number">0</span>)
+<span data-nosnippet>1548</span>        }
+<span data-nosnippet>1549</span>        <span class="doccomment">/// Caches inverses for later construction and point updates.
+<span data-nosnippet>1550</span>        </span><span class="kw">pub fn </span>prepare(keys: <span class="kw-2">&amp;mut </span>[<span class="self">Self</span>]) {
+<span data-nosnippet>1551</span>            <span class="comment">// Chunks keep the two temporary arrays in the cache.
+<span data-nosnippet>1552</span>            </span><span class="kw">for </span>keys <span class="kw">in </span>keys.chunks_mut(<span class="number">8192</span>) {
+<span data-nosnippet>1553</span>                <span class="kw">let </span><span class="kw-2">mut </span>inverse: Vec&lt;<span class="kw">_</span>&gt; = keys.iter().map(|key| key.<span class="number">0</span>).collect();
+<span data-nosnippet>1554</span>                invert_affine_batch(<span class="kw-2">&amp;mut </span>inverse);
+<span data-nosnippet>1555</span>                <span class="kw">for </span>(key, inverse) <span class="kw">in </span>keys.iter_mut().zip(inverse) {
+<span data-nosnippet>1556</span>                    key.<span class="number">2 </span>= inverse;
+<span data-nosnippet>1557</span>                }
+<span data-nosnippet>1558</span>            }
+<span data-nosnippet>1559</span>        }
+<span data-nosnippet>1560</span>    }
+<span data-nosnippet>1561</span>    <span class="doccomment">/// An affine composition whose final division may be evaluated in a batch.
+<span data-nosnippet>1562</span>    </span><span class="attr">#[derive(Clone, Copy, Debug)]
+<span data-nosnippet>1563</span>    </span><span class="kw">pub struct </span>AffineFraction(u32, u32, u32);
+<span data-nosnippet>1564</span>    <span class="kw">impl </span>AffineFraction {
+<span data-nosnippet>1565</span>        <span class="kw">pub fn </span>apply(<span class="self">self</span>, x: M) -&gt; M {
+<span data-nosnippet>1566</span>            M::new_unchecked(canonical(mod_mul(
+<span data-nosnippet>1567</span>                mod_sub(mod_mul(<span class="self">self</span>.<span class="number">2</span>, x.<span class="highlight">inner</span>()), <span class="self">self</span>.<span class="number">1</span>),
+<span data-nosnippet>1568</span>                invert_affine(<span class="self">self</span>.<span class="number">0</span>),
+<span data-nosnippet>1569</span>            )))
+<span data-nosnippet>1570</span>        }
+<span data-nosnippet>1571</span>        <span class="doccomment">/// Evaluates each composition at its paired argument, sharing the inversion work.
+<span data-nosnippet>1572</span>        </span><span class="kw">pub fn </span>apply_many(values: <span class="kw">impl </span>IntoIterator&lt;Item = (<span class="self">Self</span>, M)&gt;) -&gt; Vec&lt;M&gt; {
+<span data-nosnippet>1573</span>            <span class="kw">let </span>values = values.into_iter();
+<span data-nosnippet>1574</span>            <span class="kw">let </span>capacity = values.size_hint().<span class="number">0</span>;
+<span data-nosnippet>1575</span>            <span class="kw">let </span><span class="kw-2">mut </span>nums = Vec::with_capacity(capacity);
+<span data-nosnippet>1576</span>            <span class="kw">let </span><span class="kw-2">mut </span>dens = Vec::with_capacity(capacity);
+<span data-nosnippet>1577</span>            <span class="kw">for </span>(value, x) <span class="kw">in </span>values {
+<span data-nosnippet>1578</span>                nums.push(mod_sub(mod_mul(value.<span class="number">2</span>, x.<span class="highlight">inner</span>()), value.<span class="number">1</span>));
+<span data-nosnippet>1579</span>                dens.push(value.<span class="number">0</span>);
+<span data-nosnippet>1580</span>            }
+<span data-nosnippet>1581</span>            invert_affine_batch(<span class="kw-2">&amp;mut </span>dens);
+<span data-nosnippet>1582</span>            nums.into_iter()
+<span data-nosnippet>1583</span>                .zip(dens)
+<span data-nosnippet>1584</span>                .map(|(a, b)| M::new_unchecked(canonical(mod_mul(a, b))))
+<span data-nosnippet>1585</span>                .collect()
+<span data-nosnippet>1586</span>        }</code></pre></div></div><div class="scraped-example" data-locs="[[[1,1],&#34;../../../../src/competitive/num/mint/mint_base.rs.html#135&#34;,&#34;line 135&#34;],[[167,167],&#34;../../../../src/competitive/num/mint/mint_base.rs.html#301&#34;,&#34;line 301&#34;]]"><div class="scraped-example-title">crates/competitive/src/num/mint/mint_base.rs (<a href="../../../../src/competitive/num/mint/mint_base.rs.html#135">line 135</a>)</div><div class="example-wrap digits-3"><pre class="rust"><code><span data-nosnippet>134</span>    <span class="kw">fn </span>fmt(<span class="kw-2">&amp;</span><span class="self">self</span>, f: <span class="kw-2">&amp;mut </span>fmt::Formatter&lt;<span class="lifetime">'_</span>&gt;) -&gt; fmt::Result {
 <span data-nosnippet>135</span>        Debug::fmt(<span class="kw-2">&amp;</span><span class="self">self</span>.<span class="highlight focus">inner</span>(), f)
 <span data-nosnippet>136</span>    }
 <span data-nosnippet>137</span>}
