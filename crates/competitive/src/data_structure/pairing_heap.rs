@@ -64,6 +64,8 @@ where
     }
 }
 
+/// A meldable heap with a custom comparator and lazy updates to all keys.
+/// For push and pop alone, prefer `BinaryHeap` or an integer `DaryHeap`.
 #[derive(Clone)]
 pub struct PairingHeap<T, C = Less, A = EmptyAct<T>>
 where
@@ -100,19 +102,16 @@ where
     }
 
     pub fn push(&mut self, value: T) {
-        let node = Box::new(Node::new(value));
-        let root = self.root.take();
-        self.root = self.merge_option(root, Some(node));
+        self.merge_root(Box::new(Node::new(value)));
         self.len += 1;
     }
 
     pub fn append(&mut self, other: &mut Self) {
-        if other.is_empty() {
+        let Some(mut node) = other.root.take() else {
             return;
-        }
-
-        let left = self.root.take();
-        self.root = self.merge_option(left, other.root.take());
+        };
+        node.propagate();
+        self.merge_root(node);
         self.len += other.len;
         other.len = 0;
     }
@@ -159,27 +158,6 @@ where
         result
     }
 
-    fn merge_option(
-        &mut self,
-        a: Option<Box<Node<T, A>>>,
-        b: Option<Box<Node<T, A>>>,
-    ) -> Option<Box<Node<T, A>>> {
-        match (a, b) {
-            (None, None) => None,
-            (Some(node), None) | (None, Some(node)) => Some(node),
-            (Some(mut a), Some(mut b)) => {
-                a.propagate();
-                b.propagate();
-                if self.cmp.compare(&a.value, &b.value) == Ordering::Greater {
-                    swap(&mut a, &mut b);
-                }
-                b.next_sibling = a.first_child.take();
-                a.first_child = Some(b);
-                Some(a)
-            }
-        }
-    }
-
     fn merge_pairs(&mut self, mut head: Option<Box<Node<T, A>>>) -> Option<Box<Node<T, A>>> {
         let mut pairs = None;
         while let Some(mut first) = head {
@@ -188,7 +166,7 @@ where
             let mut pair = if let Some(mut second) = next {
                 second.propagate();
                 head = second.next_sibling.take();
-                self.merge_option(Some(first), Some(second)).unwrap()
+                self.link(first, second)
             } else {
                 head = None;
                 first
@@ -200,9 +178,33 @@ where
         let mut result = None;
         while let Some(mut node) = pairs {
             pairs = node.next_sibling.take();
-            result = self.merge_option(Some(node), result);
+            result = Some(match result {
+                Some(rest) => self.link(node, rest),
+                None => node,
+            });
         }
         result
+    }
+
+    // The incoming root has no pending updates.
+    fn merge_root(&mut self, node: Box<Node<T, A>>) {
+        self.root = Some(match self.root.take() {
+            Some(mut root) => {
+                root.propagate();
+                self.link(root, node)
+            }
+            None => node,
+        });
+    }
+
+    // Both roots have propagated their pending updates before changing siblings.
+    fn link(&mut self, mut a: Box<Node<T, A>>, mut b: Box<Node<T, A>>) -> Box<Node<T, A>> {
+        if self.cmp.compare(&a.value, &b.value) == Ordering::Greater {
+            swap(&mut a, &mut b);
+        }
+        b.next_sibling = a.first_child.take();
+        a.first_child = Some(b);
+        a
     }
 }
 
@@ -317,9 +319,8 @@ where
     fn drop(&mut self) {
         if let Some(mut node) = self.node.take() {
             debug_assert!(node.next_sibling.is_none());
-            let root = self.heap.root.take();
             node.first_child = None;
-            self.heap.root = self.heap.merge_option(root, Some(node));
+            self.heap.merge_root(node);
         }
     }
 }
@@ -393,7 +394,7 @@ where
 mod tests {
     use super::*;
     use crate::{
-        algebra::{AdditiveOperation, FlattenAct},
+        algebra::{AdditiveOperation, FlattenAct, LinearAct},
         tools::{Xorshift, comparator::Greater},
     };
     use std::{cmp::Reverse, collections::BinaryHeap};
@@ -549,5 +550,20 @@ mod tests {
             assert!(reference.is_empty());
             assert!(reference_other.is_empty());
         }
+    }
+
+    #[test]
+    fn test_applies_affine_maps_in_order() {
+        let mut values = vec![3, -2, 5];
+        let mut heap: PairingHeap<_, Less, LinearAct<i64>> = values.iter().copied().collect();
+        for (a, b) in [(0, 7), (1, 3)] {
+            heap.apply_all((a, b));
+            for x in &mut values {
+                *x = a * *x + b;
+            }
+        }
+        heap.push(11);
+        values.push(11);
+        assert_eq!(heap.into_sorted_vec(), values);
     }
 }

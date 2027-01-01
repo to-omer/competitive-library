@@ -3,8 +3,8 @@ use std::{
     cmp::Ordering,
     mem::MaybeUninit,
     ops::{
-        BitAnd, BitAndAssign, BitOr, BitOrAssign, BitXor, BitXorAssign, Not, RangeBounds, Shl,
-        ShlAssign, Shr, ShrAssign,
+        BitAnd, BitAndAssign, BitOr, BitOrAssign, BitXor, BitXorAssign, Not, Range, RangeBounds,
+        Shl, ShlAssign, Shr, ShrAssign,
     },
 };
 
@@ -16,6 +16,9 @@ const BIT_XOR: u8 = 2;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct Block([u64; 8]);
 
+/// Packed bits for bulk operations. Use `DaryBitSet` for frequent predecessor
+/// and successor queries, which can scan all words here. Use `RankSelectBitSet`
+/// for repeated rank and range count queries at a fixed length.
 #[derive(Clone, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct BitSet {
     size: usize,
@@ -189,34 +192,34 @@ impl BitSet {
     }
 
     /// Iterates over set-bit indices in ascending order.
-    pub fn iter_ones(&self) -> impl Iterator<Item = usize> + '_ {
+    pub fn iter_ones(&self) -> impl DoubleEndedIterator<Item = usize> + '_ {
         self.words()
             .iter()
             .copied()
             .enumerate()
-            .flat_map(|(word_index, word)| Self::word_ones(word_index, word))
+            .flat_map(|(index, word)| WordOnes { index, word })
     }
 
     /// Iterates over set-bit indices in `range` in ascending order.
-    pub fn iter_ones_range<R>(&self, range: R) -> impl Iterator<Item = usize> + '_
+    pub fn iter_ones_range<R>(&self, range: R) -> impl DoubleEndedIterator<Item = usize> + '_
     where
         R: RangeBounds<usize>,
     {
-        let range = range.to_range_bounded(0, self.size).expect("invalid range");
+        let range = self.range(range);
         let first = range.start >> 6;
-        self.words()[first..range.end.div_ceil(64).max(first)]
+        self.words()[first..range.end.div_ceil(64)]
             .iter()
             .copied()
             .enumerate()
             .flat_map(move |(offset, mut word)| {
-                let word_index = first + offset;
-                if word_index == first {
+                let index = first + offset;
+                if index == first {
                     word &= u64::MAX << (range.start & 63);
                 }
-                if word_index == range.end >> 6 {
+                if index == range.end >> 6 {
                     word &= !(u64::MAX << (range.end & 63));
                 }
-                Self::word_ones(word_index, word)
+                WordOnes { index, word }
             })
     }
 
@@ -235,7 +238,7 @@ impl BitSet {
                 return unsafe { simd::count_ones_avx2(&self.bits) };
             }
         }
-        words.iter().map(|word| word.count_ones() as u64).sum()
+        count_words(words)
     }
 
     /// Counts unset bits.
@@ -290,16 +293,247 @@ impl BitSet {
         unsafe { std::slice::from_raw_parts_mut(self.bits.as_mut_ptr().cast(), len) }
     }
 
-    fn word_ones(word_index: usize, mut word: u64) -> impl Iterator<Item = usize> {
-        std::iter::from_fn(move || {
-            if word == 0 {
-                None
-            } else {
-                let bit = word.trailing_zeros() as usize;
-                word &= word - 1;
-                Some((word_index << 6) | bit)
+    /// Counts set bits in `range`.
+    #[inline]
+    pub fn count_ones_range<R>(&self, range: R) -> u64
+    where
+        R: RangeBounds<usize>,
+    {
+        let Some([(first, left), (last, right)]) = word_masks(self.range(range)) else {
+            return 0;
+        };
+        let words = self.words();
+        if first == last {
+            return (words[first] & left & right).count_ones() as u64;
+        }
+        let left = words[first] & left;
+        let right = words[last] & right;
+        let middle = &words[first + 1..last];
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("avx512f")
+            && is_x86_feature_detected!("avx512vpopcntdq")
+            && is_x86_feature_detected!("popcnt")
+        {
+            // SAFETY: AVX-512F, AVX-512VPOPCNTDQ and POPCNT are available.
+            return unsafe { simd::count_range_avx512(middle, left, right) };
+        }
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("avx2") && is_x86_feature_detected!("popcnt") {
+            // SAFETY: AVX2 and POPCNT are available.
+            return unsafe { simd::count_range_avx2(middle, left, right) };
+        }
+        count_range(middle, left, right)
+    }
+
+    /// Inverts the bits in `range`.
+    pub fn flip_range<R>(&mut self, range: R)
+    where
+        R: RangeBounds<usize>,
+    {
+        let Some([(first, left), (last, right)]) = word_masks(self.range(range)) else {
+            return;
+        };
+        let words = self.words_mut();
+        if first == last {
+            words[first] ^= left & right;
+            return;
+        }
+        words[first] ^= left;
+        words[last] ^= right;
+        let middle = &mut words[first + 1..last];
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("avx2") {
+            // SAFETY: AVX2 is available.
+            unsafe { simd::flip_range_avx2(middle) };
+            return;
+        }
+        flip_words(middle);
+    }
+
+    /// Sets all bits in `range` to `value`.
+    pub fn fill_range<R>(&mut self, range: R, value: bool)
+    where
+        R: RangeBounds<usize>,
+    {
+        let Some([(first, left), (last, right)]) = word_masks(self.range(range)) else {
+            return;
+        };
+        let words = self.words_mut();
+        let fill = if value { u64::MAX } else { 0 };
+        let assign = |word: &mut u64, mask: u64| *word = (*word & !mask) | (fill & mask);
+        if first == last {
+            assign(&mut words[first], left & right);
+            return;
+        }
+        assign(&mut words[first], left);
+        assign(&mut words[last], right);
+        let middle = &mut words[first + 1..last];
+        #[cfg(target_arch = "x86_64")]
+        if use_avx512_for_updates() {
+            // SAFETY: AVX-512F is available.
+            unsafe { simd::fill_range_avx512(middle, fill) };
+            return;
+        }
+        #[cfg(target_arch = "x86_64")]
+        if is_x86_feature_detected!("avx2") {
+            // SAFETY: AVX2 is available.
+            unsafe { simd::fill_range_avx2(middle, fill) };
+            return;
+        }
+        middle.fill(fill);
+    }
+
+    /// Returns the longest run of `value` in `range`, or zero for an empty range.
+    pub fn longest_run<R>(&self, range: R, value: bool) -> usize
+    where
+        R: RangeBounds<usize>,
+    {
+        let Some([(first, left), (last, right)]) = word_masks(self.range(range)) else {
+            return 0;
+        };
+        let words = self.words();
+        let invert = if value { 0 } else { u64::MAX };
+        let mut best = 0;
+        let mut suffix = 0;
+        let mut scan = |word: u64| {
+            if word == u64::MAX {
+                suffix += 64;
+                return;
             }
-        })
+            best = best.max(suffix + word.trailing_ones() as usize);
+            suffix = word.leading_ones() as usize;
+            // Runs touching an edge are counted across words. Interior runs have at most 62 bits.
+            if best >= 62 || word == 0 {
+                return;
+            }
+            let mut starts = word;
+            let mut len = 0;
+            // Each remaining bit starts a run of at least len + 1 bits.
+            for step in [1, 2, 4, 8, 16] {
+                let next = starts & (starts >> step);
+                if next == 0 {
+                    if best >= 2 * step - 1 {
+                        return;
+                    }
+                    break;
+                }
+                starts = next;
+                len += step;
+            }
+            if best > len {
+                starts &= starts >> (best - len);
+                len = best;
+            }
+            while starts != 0 {
+                starts &= starts >> 1;
+                len += 1;
+            }
+            best = len;
+        };
+        if first == last {
+            scan((words[first] ^ invert) & left & right);
+        } else {
+            scan((words[first] ^ invert) & left);
+            for &word in &words[first + 1..last] {
+                scan(word ^ invert);
+            }
+            scan((words[last] ^ invert) & right);
+        }
+        best.max(suffix)
+    }
+
+    /// Copies `range` into a new bitset, starting at index zero.
+    pub fn slice<R>(&self, range: R) -> Self
+    where
+        R: RangeBounds<usize>,
+    {
+        let range = self.range(range);
+        let mut result = Self::new(range.len());
+        result.bitop_from(self, range, 0, |_, src| src);
+        result
+    }
+
+    /// Reverses the order of the bits in place.
+    pub fn reverse(&mut self) {
+        let padding = self.size.wrapping_neg() % 64;
+        let words = self.words_mut();
+        #[cfg(target_arch = "x86_64")]
+        if words.len() >= 8 && is_x86_feature_detected!("avx2") {
+            if is_x86_feature_detected!("avx512f") && is_x86_feature_detected!("avx512bw") {
+                // SAFETY: AVX-512F and AVX-512BW are available.
+                unsafe { simd::reverse_avx512(words) };
+                if padding != 0 && is_x86_feature_detected!("avx512vbmi2") {
+                    // SAFETY: AVX-512F and AVX-512VBMI2 are available and the first block exists.
+                    unsafe { simd::shift_avx512::<false, false>(&mut self.bits, padding) };
+                    return;
+                }
+            } else {
+                // SAFETY: AVX2 is available.
+                unsafe { simd::reverse_avx2(words) };
+            }
+            if padding != 0 {
+                // SAFETY: AVX2 is available and padding is less than one word.
+                unsafe { simd::shift_avx2::<false, false>(words, padding) };
+            }
+            return;
+        }
+        reverse_words(words);
+        if padding != 0 {
+            shift_words::<false, false>(words, padding);
+        }
+    }
+
+    /// Moves the first `mid` bits to the end, in increasing index order.
+    pub fn rotate_left(&mut self, mid: usize) {
+        assert!(mid <= self.size);
+        let (whole, shift) = (mid / 64, mid % 64);
+        let size = self.size;
+        let words = self.words_mut();
+        words.rotate_left(whole);
+        // The old final word now precedes the moved prefix. Close its padding gap.
+        if !size.is_multiple_of(64) {
+            let tail = &mut words[size / 64 - whole..];
+            let padding = 64 - size % 64;
+            tail[0] <<= padding;
+            shift_slice::<false, false>(tail, padding);
+        }
+        if shift != 0 {
+            let wrap = words[0] & ((1 << shift) - 1);
+            *self >>= shift;
+            let end = size - shift;
+            let tail = &mut self.words_mut()[end / 64..];
+            tail[0] |= wrap << (end % 64);
+            if tail.len() == 2 {
+                tail[1] |= wrap >> (64 - end % 64);
+            }
+        }
+    }
+
+    /// Moves the last `k` bits to the front.
+    pub fn rotate_right(&mut self, k: usize) {
+        self.rotate_left(self.size - k);
+    }
+
+    /// Applies a bitwise `op(dst, src)` to the bits starting at `dest` and
+    /// `other[src]`. Use `|_, x| x` to copy. Each output bit must depend only
+    /// on the corresponding input bits.
+    pub fn bitop_from<R, F>(&mut self, other: &Self, src: R, dest: usize, op: F)
+    where
+        R: RangeBounds<usize>,
+        F: Fn(u64, u64) -> u64,
+    {
+        self.bitop_range(Some(other.words()), other.range(src), dest, op);
+    }
+
+    /// Like `bitop_from`, reading the original bits of `self[src]` even on overlap.
+    /// For OR with a shift of the whole bitset, use `shl_bitor_assign` or
+    /// `shr_bitor_assign`, which also accept shifts beyond the bit length.
+    pub fn bitop_within<R, F>(&mut self, src: R, dest: usize, op: F)
+    where
+        R: RangeBounds<usize>,
+        F: Fn(u64, u64) -> u64,
+    {
+        self.bitop_range(None, self.range(src), dest, op);
     }
 
     fn trim(&mut self) {
@@ -352,19 +586,67 @@ impl BitSet {
             }
             return;
         }
-        let words = self.words_mut();
-        #[cfg(target_arch = "x86_64")]
-        if words.len() - rhs / 64 >= 8 && is_x86_feature_detected!("avx2") {
-            // SAFETY: AVX2 is available and rhs is within the bit length.
-            unsafe { simd::shift_avx2::<LEFT, OR_ASSIGN>(words, rhs) };
-        } else {
-            shift_words::<LEFT, OR_ASSIGN>(words, rhs);
-        }
-        #[cfg(not(target_arch = "x86_64"))]
-        shift_words::<LEFT, OR_ASSIGN>(words, rhs);
+        shift_slice::<LEFT, OR_ASSIGN>(self.words_mut(), rhs);
         if LEFT && self.size & 63 != 0 {
             self.trim();
         }
+    }
+
+    fn range<R>(&self, range: R) -> Range<usize>
+    where
+        R: RangeBounds<usize>,
+    {
+        let range = range.to_range_bounded(0, self.size).expect("invalid range");
+        range.start.min(range.end)..range.end
+    }
+
+    fn bitop_range<F>(&mut self, other: Option<&[u64]>, src: Range<usize>, dest: usize, op: F)
+    where
+        F: Fn(u64, u64) -> u64,
+    {
+        assert!(dest <= self.size && src.len() <= self.size - dest);
+        let words = self.words_mut();
+        let Some([(first, left), (last, right)]) = word_masks(dest..dest + src.len()) else {
+            return;
+        };
+        let edge = |i: usize, mask: u64| {
+            let start = (i * 64).max(dest);
+            let from = src.start + (start - dest);
+            let source = other.unwrap_or(words);
+            let (j, shift) = (from / 64, from % 64);
+            let mut x = source[j] >> shift;
+            if shift != 0 && j + 1 < source.len() {
+                x |= source[j + 1] << (64 - shift);
+            }
+            let old = words[i];
+            (old & !mask) | (op(old, x << (start % 64)) & mask)
+        };
+        // Save the edges before any overlapping writes. Interior words always
+        // have two source words available, even when the shift is zero.
+        if first == last {
+            words[first] = edge(first, left & right);
+            return;
+        }
+        let head = (!dest.is_multiple_of(64)).then(|| edge(first, left));
+        let tail = edge(last, right);
+        let from = src.start + dest.wrapping_neg() % 64;
+        let middle = dest.div_ceil(64)..last;
+        #[cfg(target_arch = "x86_64")]
+        if use_avx512_for_updates() {
+            // SAFETY: AVX-512F is available.
+            unsafe { simd::bitop_range_avx512(words, other, from, middle, op) };
+        } else if is_x86_feature_detected!("avx2") {
+            // SAFETY: AVX2 is available.
+            unsafe { simd::bitop_range_avx2(words, other, from, middle, op) };
+        } else {
+            bitop_words(words, other, from, middle, op);
+        }
+        #[cfg(not(target_arch = "x86_64"))]
+        bitop_words(words, other, from, middle, op);
+        if let Some(head) = head {
+            words[first] = head;
+        }
+        words[last] = tail;
     }
 }
 
@@ -542,9 +824,7 @@ impl BitXor<&BitSet> for &BitSet {
 impl Not for BitSet {
     type Output = Self;
     fn not(mut self) -> Self::Output {
-        for word in self.words_mut() {
-            *word = !*word;
-        }
+        flip_words(self.words_mut());
         self.trim();
         self
     }
@@ -617,9 +897,135 @@ fn shift_words<const LEFT: bool, const OR_ASSIGN: bool>(bits: &mut [u64], rhs: u
     }
 }
 
+struct WordOnes {
+    index: usize,
+    word: u64,
+}
+
+impl Iterator for WordOnes {
+    type Item = usize;
+
+    fn next(&mut self) -> Option<usize> {
+        if self.word == 0 {
+            return None;
+        }
+        let bit = self.word.trailing_zeros() as usize;
+        self.word &= self.word - 1;
+        Some((self.index << 6) | bit)
+    }
+}
+
+impl DoubleEndedIterator for WordOnes {
+    fn next_back(&mut self) -> Option<usize> {
+        if self.word == 0 {
+            return None;
+        }
+        let bit = 63 - self.word.leading_zeros() as usize;
+        self.word ^= 1 << bit;
+        Some((self.index << 6) | bit)
+    }
+}
+
+fn word_masks(range: Range<usize>) -> Option<[(usize, u64); 2]> {
+    if range.is_empty() {
+        return None;
+    }
+    let left = u64::MAX << (range.start % 64);
+    let right = u64::MAX >> (range.end.wrapping_neg() % 64);
+    Some([(range.start / 64, left), ((range.end - 1) / 64, right)])
+}
+
+#[inline(always)]
+fn count_words(words: &[u64]) -> u64 {
+    words.iter().map(|word| word.count_ones() as u64).sum()
+}
+
+#[inline(always)]
+fn count_range(words: &[u64], left: u64, right: u64) -> u64 {
+    (left.count_ones() + right.count_ones()) as u64 + count_words(words)
+}
+
+#[inline(always)]
+fn flip_words(words: &mut [u64]) {
+    for word in words {
+        *word = !*word;
+    }
+}
+
+#[inline(always)]
+fn reverse_words(words: &mut [u64]) {
+    words.reverse();
+    for word in words {
+        *word = word.reverse_bits();
+    }
+}
+
+#[inline(always)]
+fn bitop_words<F>(words: &mut [u64], other: Option<&[u64]>, from: usize, dest: Range<usize>, op: F)
+where
+    F: Fn(u64, u64) -> u64,
+{
+    let (base, shift) = (from / 64, from % 64);
+    let left = shift.wrapping_neg() % 64;
+    let high_mask = if shift == 0 { 0 } else { u64::MAX };
+    let backward = other.is_none() && dest.start > base;
+    let n = dest.len();
+    assert!(dest.end <= words.len() && base + n < other.unwrap_or(words).len());
+    let dst = words.as_mut_ptr();
+    let src = other.map_or(dst.cast_const(), |s| s.as_ptr());
+    for block in 0..n / 8 {
+        let i = if backward {
+            n - 8 * (block + 1)
+        } else {
+            8 * block
+        };
+        // SAFETY: i + 8 <= n, and the last source word at base + n is available.
+        let source: [u64; 9] = unsafe { *src.add(base + i).cast() };
+        // SAFETY: these eight words lie in dest. All overlapping reads are complete.
+        let target: &mut [u64; 8] = unsafe { &mut *dst.add(dest.start + i).cast() };
+        *target = std::array::from_fn(|j| {
+            let high = (source[j + 1] & high_mask) << left;
+            op(target[j], (source[j] >> shift) | high)
+        });
+    }
+    for offset in 0..n % 8 {
+        let i = if backward {
+            n % 8 - 1 - offset
+        } else {
+            n / 8 * 8 + offset
+        };
+        let source = other.unwrap_or(words);
+        let high = (source[base + i + 1] & high_mask) << left;
+        let value = (source[base + i] >> shift) | high;
+        let x = &mut words[dest.start + i];
+        *x = op(*x, value);
+    }
+}
+
+#[inline]
+fn shift_slice<const LEFT: bool, const OR_ASSIGN: bool>(words: &mut [u64], rhs: usize) {
+    #[cfg(target_arch = "x86_64")]
+    if words.len() - rhs / 64 >= 8 && is_x86_feature_detected!("avx2") {
+        // SAFETY: AVX2 is available and the word offset is below the length.
+        unsafe { simd::shift_avx2::<LEFT, OR_ASSIGN>(words, rhs) };
+        return;
+    }
+    shift_words::<LEFT, OR_ASSIGN>(words, rhs);
+}
+
+#[cfg(target_arch = "x86_64")]
+fn use_avx512_for_updates() -> bool {
+    // Keep short range updates inline when the build targets AVX2 but not AVX-512.
+    (!cfg!(target_feature = "avx2") || cfg!(target_feature = "avx512f"))
+        && is_x86_feature_detected!("avx512f")
+}
+
 #[cfg(target_arch = "x86_64")]
 mod simd {
-    use super::{Block, MaybeUninit, bitop, shift_words};
+    use super::{
+        Block, MaybeUninit, Range, bitop, bitop_words, count_range, count_words, flip_words,
+        reverse_words, shift_words,
+    };
     use std::arch::x86_64::*;
 
     #[target_feature(enable = "avx512f,avx512bw")]
@@ -714,6 +1120,57 @@ mod simd {
     }
 
     #[target_feature(enable = "avx2")]
+    pub fn reverse_avx2(words: &mut [u64]) {
+        reverse_words(words);
+    }
+
+    #[target_feature(enable = "avx512f,avx512bw")]
+    pub fn reverse_avx512(words: &mut [u64]) {
+        reverse_words(words);
+    }
+
+    #[target_feature(enable = "avx2")]
+    pub fn flip_range_avx2(words: &mut [u64]) {
+        flip_words(words);
+    }
+
+    #[target_feature(enable = "avx2")]
+    pub fn fill_range_avx2(words: &mut [u64], fill: u64) {
+        words.fill(fill);
+    }
+
+    #[target_feature(enable = "avx512f")]
+    pub fn fill_range_avx512(words: &mut [u64], fill: u64) {
+        words.fill(fill);
+    }
+
+    #[target_feature(enable = "avx2")]
+    pub fn bitop_range_avx2<F>(
+        words: &mut [u64],
+        other: Option<&[u64]>,
+        from: usize,
+        dest: Range<usize>,
+        op: F,
+    ) where
+        F: Fn(u64, u64) -> u64,
+    {
+        bitop_words(words, other, from, dest, op);
+    }
+
+    #[target_feature(enable = "avx512f")]
+    pub fn bitop_range_avx512<F>(
+        words: &mut [u64],
+        other: Option<&[u64]>,
+        from: usize,
+        dest: Range<usize>,
+        op: F,
+    ) where
+        F: Fn(u64, u64) -> u64,
+    {
+        bitop_words(words, other, from, dest, op);
+    }
+
+    #[target_feature(enable = "avx2")]
     #[inline]
     fn bit_popcount_avx2(value: __m256i) -> __m256i {
         let table = _mm256_set_epi64x(
@@ -729,6 +1186,7 @@ mod simd {
     }
 
     #[target_feature(enable = "avx2")]
+    #[inline]
     pub fn count_ones_avx2(bits: &[Block]) -> u64 {
         let zero = _mm256_setzero_si256();
         let mut sum = zero;
@@ -756,6 +1214,7 @@ mod simd {
     }
 
     #[target_feature(enable = "avx512f,avx512vpopcntdq")]
+    #[inline]
     pub fn count_ones_avx512(bits: &[Block]) -> u64 {
         let mut sum = _mm512_setzero_si512();
         for block in bits {
@@ -766,6 +1225,17 @@ mod simd {
         // SAFETY: the register and array have identical widths and every u64 bit pattern is valid.
         let lanes: [u64; 8] = unsafe { std::mem::transmute(sum) };
         lanes.into_iter().sum()
+    }
+
+    #[target_feature(enable = "avx2,popcnt")]
+    #[inline]
+    pub fn count_range_avx2(words: &[u64], left: u64, right: u64) -> u64 {
+        count_aligned(words, left, right, 120, |blocks| count_ones_avx2(blocks))
+    }
+
+    #[target_feature(enable = "avx512f,avx512vpopcntdq,popcnt")]
+    pub fn count_range_avx512(words: &[u64], left: u64, right: u64) -> u64 {
+        count_aligned(words, left, right, 512, |blocks| count_ones_avx512(blocks))
     }
 
     macro_rules! test_blocks {
@@ -941,6 +1411,20 @@ mod simd {
                 bits[remaining..].fill(Block::default());
             }
         }
+    }
+
+    #[inline(always)]
+    fn count_aligned<F>(words: &[u64], left: u64, right: u64, threshold: usize, count: F) -> u64
+    where
+        F: FnOnce(&[Block]) -> u64,
+    {
+        if words.len() < threshold {
+            return count_range(words, left, right);
+        }
+        // SAFETY: a Block is eight consecutive u64s with no padding. align_to
+        // selects the 64-byte aligned part and preserves the remaining words.
+        let (head, blocks, tail) = unsafe { words.align_to() };
+        count_range(head, left, right) + count_words(tail) + count(blocks)
     }
 }
 
@@ -1153,7 +1637,14 @@ mod tests {
     }
 
     fn bitset(model: &[bool]) -> BitSet {
-        model.iter().copied().collect()
+        let mut bits = BitSet::new(model.len());
+        for (word, chunk) in bits.words_mut().iter_mut().zip(model.chunks(64)) {
+            *word = chunk
+                .iter()
+                .rev()
+                .fold(0, |word, &bit| word << 1 | bit as u64);
+        }
+        bits
     }
 
     fn assert_model(actual: &BitSet, expected: &[bool]) {
@@ -1203,7 +1694,8 @@ mod tests {
         let block_bits = size_of::<Block>() * u8::BITS as usize;
         let max_size = 16 * block_bits + 1;
         let mut sizes = sample_usize(rng, u64::BITS as usize, 0..=max_size, 30);
-        // Cover every block boundary, including both sides of SIMD dispatch.
+        // Cover dispatch at four and eight words, and the final word outside bitop_words.
+        sizes.extend([3 * 64, 4 * 64, 5 * 64, 7 * 64, 10 * 64]);
         sizes.extend(
             (0..max_size)
                 .step_by(block_bits)
@@ -1224,7 +1716,7 @@ mod tests {
         let mut rng = Xorshift::default();
         for size in bitset_sizes(&mut rng) {
             let model = random_model(&mut rng, size);
-            let mut actual = bitset(&model);
+            let mut actual: BitSet = model.iter().copied().collect();
             assert_model(&actual, &model);
 
             actual.fill(true);
@@ -1275,11 +1767,12 @@ mod tests {
             bounds.push(size / 2);
             for &start in &bounds {
                 for &end in &bounds {
-                    assert_eq!(
-                        set.iter_ones_range(start..end).collect::<Vec<_>>(),
-                        (start..end).filter(|&i| model[i]).collect::<Vec<_>>(),
-                        "{size} {start}..{end}"
-                    );
+                    let mut expected = (start..end).filter(|&i| model[i]);
+                    let mut actual = set.iter_ones_range(start..end);
+                    assert!(set.iter_ones_range(start..end).eq(expected.clone()));
+                    assert_eq!(actual.next_back(), expected.next_back());
+                    assert_eq!(actual.next(), expected.next());
+                    assert!(actual.rev().eq(expected.rev()), "{size} {start}..{end}");
                 }
             }
         }
@@ -1324,6 +1817,7 @@ mod tests {
         let mut rng = Xorshift::default();
         for size in bitset_sizes(&mut rng) {
             let model = random_model(&mut rng, size);
+            let original = bitset(&model);
             for shift in sample_usize(&mut rng, 16, 0..=size + 512, 10)
                 .into_iter()
                 .chain([size, size + 1, usize::MAX])
@@ -1341,28 +1835,28 @@ mod tests {
                     }
                 }
 
-                let mut actual = bitset(&model);
+                let mut actual = original.clone();
                 actual <<= shift;
-                assert_model(&actual, &expected_left);
-                let mut actual = bitset(&model);
+                assert_eq!(actual, bitset(&expected_left));
+                let mut actual = original.clone();
                 actual >>= shift;
-                assert_model(&actual, &expected_right);
+                assert_eq!(actual, bitset(&expected_right));
 
                 let mut expected = model.clone();
                 for (value, shifted) in expected.iter_mut().zip(&expected_left) {
                     *value |= *shifted;
                 }
-                let mut actual = bitset(&model);
+                let mut actual = original.clone();
                 actual.shl_bitor_assign(shift);
-                assert_model(&actual, &expected);
+                assert_eq!(actual, bitset(&expected));
 
                 let mut expected = model.clone();
                 for (value, shifted) in expected.iter_mut().zip(&expected_right) {
                     *value |= *shifted;
                 }
-                let mut actual = bitset(&model);
+                let mut actual = original.clone();
                 actual.shr_bitor_assign(shift);
-                assert_model(&actual, &expected);
+                assert_eq!(actual, bitset(&expected));
             }
         }
     }
@@ -1406,6 +1900,117 @@ mod tests {
                 zeros.set(i, false);
             }
             assert_eq!(zeros.count_ones(), 0);
+        }
+        for middle in [119, 120, 121, 511, 512, 513] {
+            let mut bits = BitSet::ones((middle + 9) * 64);
+            for first in 0..8 {
+                let range = first * 64 + 7..(first + middle + 1) * 64 + 13;
+                let len = range.len() as u64;
+                assert_eq!(bits.count_ones_range(range.clone()), len);
+                for i in [
+                    range.start,
+                    (first + 1) * 64,
+                    (first + middle) * 64,
+                    range.end - 1,
+                ] {
+                    bits.set(i, false);
+                    assert_eq!(bits.count_ones_range(range.clone()), len - 1);
+                    bits.set(i, true);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn ranges_match_boolean_slices() {
+        let mut rng = Xorshift::default();
+        for size in bitset_sizes(&mut rng) {
+            let mut model = random_model(&mut rng, size);
+            let mut bits = bitset(&model);
+            for len in sample_usize(&mut rng, 64, 0..=size, 96) {
+                let start = rng.random(0..=size - len);
+                let range = start..start + len;
+                let slice = &mut model[range.clone()];
+                assert_eq!(bits.slice(range.clone()), bitset(slice));
+                assert_eq!(
+                    bits.count_ones_range(range.clone()),
+                    slice.iter().filter(|&&b| b).count() as u64
+                );
+                for value in [false, true] {
+                    let best = slice.split(|&b| b != value).map(<[_]>::len).max().unwrap();
+                    assert_eq!(bits.longest_run(range.clone(), value), best);
+                }
+                if len == size || rng.random(0..2) == 0 {
+                    bits.flip_range(range);
+                    for bit in slice {
+                        *bit = !*bit;
+                    }
+                } else {
+                    let value = rng.random(0..2) == 0;
+                    bits.fill_range(range, value);
+                    slice.fill(value);
+                }
+                assert_eq!(bits, bitset(&model));
+            }
+            bits.fill_range(.., true);
+            assert_eq!(bits, BitSet::ones(size));
+        }
+
+        // Each word holds one interior run, one bit longer than in the previous word.
+        let bits: BitSet = (0..63 * 64)
+            .map(|i| (1..=i / 64).contains(&(i % 64)))
+            .collect();
+        for len in 0..63 {
+            assert_eq!(bits.longest_run(..(len + 1) * 64, true), len);
+        }
+    }
+
+    #[test]
+    fn permutations_match_slices() {
+        let mut rng = Xorshift::default();
+        for size in bitset_sizes(&mut rng) {
+            let mut model = random_model(&mut rng, size);
+            let mut bits = bitset(&model);
+            model.reverse();
+            bits.reverse();
+            assert_eq!(bits, bitset(&model));
+            for mid in sample_usize(&mut rng, 128, 0..=size, 64) {
+                model.rotate_left(mid);
+                bits.rotate_left(mid);
+                assert_eq!(bits, bitset(&model));
+                model.rotate_right(mid);
+                bits.rotate_right(mid);
+                assert_eq!(bits, bitset(&model));
+            }
+        }
+    }
+
+    #[test]
+    fn bitwise_ranges_read_original_bits() {
+        let mut rng = Xorshift::default();
+        for size in bitset_sizes(&mut rng) {
+            let model = random_model(&mut rng, size);
+            let other = random_model(&mut rng, size + 1);
+            let original = bitset(&model);
+            for len in sample_usize(&mut rng, 2, 0..=size, 12) {
+                let end = size - len;
+                let start = rng.random(0..=end);
+                for (start, dest) in [(end, 0), (end, start), (start, end)] {
+                    let source = bitset(&other[..=start + len]);
+                    let mut bits = original.clone();
+                    bits.bitop_within(start..start + len, dest, |a, b| !a & b);
+                    let mut expected = model.clone();
+                    for i in 0..len {
+                        expected[dest + i] = !model[dest + i] & model[start + i];
+                    }
+                    assert_eq!(bits, bitset(&expected));
+                    bits.bitop_from(&source, start + 1..start + 1 + len, dest, |a, b| !a & b);
+                    for i in 0..len {
+                        expected[dest + i] = !expected[dest + i] & other[start + 1 + i];
+                    }
+                    assert_eq!(bits, bitset(&expected));
+                }
+            }
         }
     }
 }

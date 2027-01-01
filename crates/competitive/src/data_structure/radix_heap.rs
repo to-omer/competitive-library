@@ -2,6 +2,10 @@ macro_rules! define_radix_heap {
     ($name:ident, $key:ty, $buckets:expr) => {
         /// A min-priority queue whose removed keys are monotonically nondecreasing.
         ///
+        /// Use a `DaryHeap` or `BinaryHeap` if new keys can be smaller than the
+        /// last removed key. For small queues, `BinaryHeap` can be faster even
+        /// with monotone keys.
+        ///
         /// Values with equal keys have no specified removal order.
         #[derive(Clone, Debug)]
         pub struct $name<T> {
@@ -37,7 +41,8 @@ macro_rules! define_radix_heap {
             #[inline]
             pub fn push(&mut self, key: $key, value: T) {
                 assert!(key >= self.last, "key is less than the last removed key");
-                self.insert(key, value);
+                let index = Self::bucket_index(key, self.last);
+                Self::insert(&mut self.buckets, &mut self.nonempty, index, (key, value));
                 self.len += 1;
             }
 
@@ -63,11 +68,12 @@ macro_rules! define_radix_heap {
                     .map(|&(key, _)| key)
                     .min()
                     .unwrap();
-                let mut values = std::mem::take(&mut self.buckets[index]);
-                for (key, value) in values.drain(..) {
-                    self.insert(key, value);
+                // Every key in this bucket moves strictly below `index`.
+                let (lower, rest) = self.buckets.split_at_mut(index);
+                for (key, value) in rest[0].drain(..) {
+                    let target = Self::bucket_index(key, self.last);
+                    Self::insert(lower, &mut self.nonempty, target, (key, value));
                 }
-                self.buckets[index] = values;
                 self.buckets[0].pop()
             }
 
@@ -81,12 +87,16 @@ macro_rules! define_radix_heap {
             }
 
             #[inline]
-            fn insert(&mut self, key: $key, value: T) {
-                let index = Self::bucket_index(key, self.last);
+            fn insert(
+                buckets: &mut [Vec<($key, T)>],
+                nonempty: &mut u64,
+                index: usize,
+                entry: ($key, T),
+            ) {
                 if index != 0 {
-                    self.nonempty |= 1 << (index - 1);
+                    *nonempty |= 1 << (index - 1);
                 }
-                self.buckets[index].push((key, value));
+                buckets[index].push(entry);
             }
 
             #[inline]
