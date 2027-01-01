@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Query"],"fn":["range_affine_point_get","range_affine_point_get_dary","test_range_affine_point_get","test_range_affine_point_get_dary"]};
+window.SIDEBAR_ITEMS = {"fn":["range_affine_point_get","range_affine_point_get_dual","test_range_affine_point_get","test_range_affine_point_get_dual"],"struct":["Query"]};

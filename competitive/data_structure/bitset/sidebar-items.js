@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["BIT_AND","BIT_OR","BIT_XOR"],"fn":["bitop","shift_words"],"mod":["simd"],"struct":["BitSet","Block"]};
+window.SIDEBAR_ITEMS = {"constant":["BIT_AND","BIT_OR","BIT_XOR"],"fn":["bitop","bitop_words","count_range","count_words","flip_words","reverse_words","shift_slice","shift_words","use_avx512_for_updates","word_masks"],"mod":["simd"],"struct":["BitSet","Block","WordOnes"]};

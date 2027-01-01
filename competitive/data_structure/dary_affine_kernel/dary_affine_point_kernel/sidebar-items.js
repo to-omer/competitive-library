@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["AffineTagBlock","DaryAffinePointKernel"]};
+window.SIDEBAR_ITEMS = {"struct":["DaryAffinePointKernel"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["LazyState","SqrtLazyMap","SqrtLazyVec","SqrtReversibleLazyVec"]};
+window.SIDEBAR_ITEMS = {"struct":["LazyState","SqrtLazyMap","SqrtLazyVec"]};

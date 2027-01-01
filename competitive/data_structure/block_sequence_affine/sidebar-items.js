@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["P"],"fn":["affine","affine_avx2","affine_avx512","reduce"],"macro":[["define_affine",1]]};

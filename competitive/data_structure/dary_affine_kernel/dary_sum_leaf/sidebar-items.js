@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["leaf"]};
+window.SIDEBAR_ITEMS = {"fn":["apply","edit","mul","scaled","then"],"struct":["AffineTagBlock","SumLeaf"]};

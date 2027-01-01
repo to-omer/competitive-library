@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["B"],"fn":["use_avx512"],"macro":[["avx2",1],["impl_extremum",1],["vector",1]],"mod":["simd32","simd512","simd64"],"struct":["Block","RangeAddRangeExtremum"]};

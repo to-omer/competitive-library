@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["edit_sum_branch"],"struct":["DaryAffineSumKernel","SumBranch"]};
+window.SIDEBAR_ITEMS = {"macro":[["impl_sum",1]],"struct":["DaryAffineSumKernel","SumBranch"]};
