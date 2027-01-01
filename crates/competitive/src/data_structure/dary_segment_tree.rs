@@ -1,16 +1,19 @@
 #[cfg(target_arch = "x86_64")]
 use super::prefetch_block;
 use super::{Invertible, SimdMonoid, simd_monoid};
-use super::{RangeBoundsExt, SimdBackend, simd_backend};
+use super::{RangeBoundsExt, SimdBackend, advise_huge_pages, simd_backend};
 
 #[codesnip::entry("DarySegmentTree")]
 pub use self::dary_tree::{DarySegmentGroup, DarySegmentKernel, DarySegmentTree};
 
-#[codesnip::entry("DarySegmentTree", include("avx_helper", "discrete_steps"))]
+#[codesnip::entry(
+    "DarySegmentTree",
+    include("avx_helper", "discrete_steps", "_huge_pages")
+)]
 mod dary_tree {
     #[cfg(target_arch = "x86_64")]
     use super::prefetch_block;
-    use super::{RangeBoundsExt, SimdBackend, simd_backend};
+    use super::{RangeBoundsExt, SimdBackend, advise_huge_pages, simd_backend};
     use std::{
         fmt::{self, Debug, Formatter},
         ops::{Range, RangeBounds},
@@ -81,6 +84,11 @@ mod dary_tree {
         fn inverse(value: Self::Value) -> Self::Value;
     }
 
+    /// Point updates and ordered range folds that visit O(log_B n) blocks of a kernel.
+    /// The fold of all elements takes O(1).
+    ///
+    /// `SimdBinaryIndexedTree` is faster for point additions and range folds over a
+    /// commutative group. Use `SegmentTree` for searches or without a block kernel.
     pub struct DarySegmentTree<K>
     where
         K: DarySegmentKernel,
@@ -123,7 +131,23 @@ mod dary_tree {
         K: DarySegmentKernel,
     {
         pub fn new(len: usize) -> Self {
-            Self::build(std::iter::repeat_n(K::unit(), len), simd_backend())
+            assert!(K::B >= 2 && K::B.is_power_of_two());
+            let mut levels = Vec::new();
+            let mut count = len;
+            loop {
+                count = count.div_ceil(K::B);
+                // An empty block is padded entirely with units, also at internal levels.
+                levels.push((0..count).map(|_| K::block(std::iter::empty())).collect());
+                if count <= 1 {
+                    break;
+                }
+            }
+            Self {
+                levels,
+                total: K::unit(),
+                len,
+                backend: simd_backend(),
+            }
         }
 
         pub fn from_keys(keys: impl ExactSizeIterator<Item = K::Key>) -> Self {
@@ -272,9 +296,12 @@ mod dary_tree {
             let len = keys.len();
             let mut keys = keys.fuse();
             let mut consumed = 0;
-            let mut blocks: Vec<_> = (0..len.div_ceil(K::B))
-                .map(|_| K::block(keys.by_ref().take(K::B).inspect(|_| consumed += 1)))
-                .collect();
+            let count = len.div_ceil(K::B);
+            let mut blocks = Vec::with_capacity(count);
+            advise_huge_pages(&mut blocks);
+            blocks.extend(
+                (0..count).map(|_| K::block(keys.by_ref().take(K::B).inspect(|_| consumed += 1))),
+            );
             assert!(
                 consumed == len && keys.next().is_none(),
                 "iterator length mismatch"

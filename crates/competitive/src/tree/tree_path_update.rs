@@ -68,12 +68,13 @@ where
 #[cfg(test)]
 mod tests {
     use crate::{
-        data_structure::DaryAddKernelI64,
+        data_structure::SimdAddI64,
         tools::{
             Xorshift,
             testutil::{for_each_tree, parent_and_depth, tree_path},
         },
     };
+    use std::num::Wrapping;
 
     #[test]
     fn path_add_point_get() {
@@ -83,15 +84,17 @@ mod tests {
             let root = rng.random(0..n);
             let (parent, depth) = parent_and_depth(graph, root);
             let tree = graph.rooted_tree(root).tree_path_index();
-            let mut a: Vec<i64> = (0..n).map(|_| rng.random(-100..=100)).collect();
-            let mut f = tree.build_update::<DaryAddKernelI64>(&a);
+            let mut a: Vec<_> = (0..n)
+                .map(|_| Wrapping(rng.random(-100i64..=100)))
+                .collect();
+            let mut f = tree.build_update::<SimdAddI64>(&a);
             for (v, &x) in a.iter().enumerate() {
                 assert_eq!(f.get(v), x);
             }
             for i in 0..2 * n {
                 let u = if i == 0 { root } else { rng.random(0..n) };
                 let v = if i == 0 { u } else { rng.random(0..n) };
-                let x = rng.random(-100..=100);
+                let x = Wrapping(rng.random(-100i64..=100));
                 let mut path = tree_path(u, v, &parent, &depth);
                 if i % 2 == 0 {
                     f.update_vertices(u, v, x);

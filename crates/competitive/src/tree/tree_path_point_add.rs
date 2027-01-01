@@ -111,8 +111,7 @@ where
 
     fn add(&mut self, l: usize, r: usize, value: K::Key) {
         let value = K::encode(value);
-        self.bit.update_value(l, value);
-        self.bit.update_value(r, K::inverse(value));
+        self.bit.update_inverse_pair(l, r, value);
         self.values[l] = K::combine(self.values[l], value);
     }
 
@@ -132,12 +131,13 @@ where
 mod tests {
     use super::TreePathPointAddQuery::{Add, Fold};
     use crate::{
-        data_structure::DaryAddKernelI64,
+        data_structure::SimdAddI64,
         tools::{
             Xorshift,
             testutil::{for_each_tree, parent_and_depth, tree_path},
         },
     };
+    use std::num::Wrapping;
 
     #[test]
     fn point_add_path_sum() {
@@ -147,20 +147,20 @@ mod tests {
             let root = rng.random(0..n);
             let (parent, depth) = parent_and_depth(graph, root);
             let tree = graph.rooted_tree(root).tree_path_index();
-            let mut a: Vec<_> = (1..=n as i64).collect();
-            let mut f = tree.build_point_add::<DaryAddKernelI64>(&a);
+            let mut a: Vec<_> = (1..=n as i64).map(Wrapping).collect();
+            let mut f = tree.build_point_add::<SimdAddI64>(&a);
             assert_eq!(f.fold_vertices(root, root), a[root]);
             assert!(f.fold_batch([]).is_empty());
             for i in 0..n {
                 let u = if i == 0 { root } else { rng.random(0..n) };
                 let v = if i == 0 { u } else { rng.random(0..n) };
-                let sum = |a: &[i64]| {
+                let sum = |a: &[Wrapping<i64>]| {
                     tree_path(u, v, &parent, &depth)
                         .into_iter()
                         .map(|w| a[w])
-                        .sum::<i64>()
+                        .sum::<Wrapping<i64>>()
                 };
-                let x: i64 = rng.random(-100..=100);
+                let x = Wrapping(rng.random(-100i64..=100));
                 f.update(u, x);
                 a[u] += x;
                 assert_eq!(f.fold_vertices(u, v), sum(&a));
@@ -168,19 +168,26 @@ mod tests {
                 let lca = *path.iter().min_by_key(|&&w| depth[w]).unwrap();
                 assert_eq!(f.fold_edges(u, v), sum(&a) - a[lca]);
                 let before = sum(&a);
-                let mut queries = vec![Fold { u, v }, Add { v: u, x: -2 }, Fold { u: v, v: u }];
-                let mut expected = vec![before, before - 2];
-                a[u] -= 2;
+                let mut queries = vec![
+                    Fold { u, v },
+                    Add {
+                        v: u,
+                        x: Wrapping(-2),
+                    },
+                    Fold { u: v, v: u },
+                ];
+                let mut expected = vec![before, before - Wrapping(2)];
+                a[u] -= Wrapping(2);
                 for _ in 0..4 {
                     let w = rng.random(0..n);
-                    let x = rng.random(-100..=100);
+                    let x = Wrapping(rng.random(-100i64..=100));
                     queries.push(Add { v: w, x });
                     a[w] += x;
                     queries.push(Fold { u, v });
                     expected.push(sum(&a));
                 }
-                queries.push(Add { v, x: 3 });
-                a[v] += 3;
+                queries.push(Add { v, x: Wrapping(3) });
+                a[v] += Wrapping(3);
                 assert_eq!(f.fold_batch(queries), expected);
                 assert_eq!(f.fold_vertices(v, v), a[v]);
             }

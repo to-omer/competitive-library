@@ -55,8 +55,6 @@ pub use self::compressed_segment_tree::{
 pub use self::container::{Container, ContainerEntry};
 #[codesnip::entry("Counter")]
 pub use self::counter::{BTreeCounter, HashCounter};
-#[codesnip::entry("DaryAddKernel")]
-pub use self::dary_add_kernel::{DaryAddKernelI32, DaryAddKernelI64};
 use self::dary_affine_kernel::dary_affine_arithmetic;
 pub use self::dary_affine_kernel::{
     AffineFraction, DaryAffinePointKernel, DaryAffineSumKernel, DaryAssignCompositeKernel,
@@ -72,7 +70,8 @@ pub use self::dary_heap::{
 pub use self::dary_lazy_segment_tree::{DaryLazyKernel, DaryLazyPointKernel, DaryLazySegmentTree};
 #[codesnip::entry("DaryNumericKernel")]
 pub use self::dary_numeric_kernel::{
-    DaryMaxKernelI32, DaryMaxKernelI64, DaryMinKernelI32, DaryMinKernelI64,
+    DaryAddKernelI32, DaryAddKernelI64, DaryMaxKernelI32, DaryMaxKernelI64, DaryMinKernelI32,
+    DaryMinKernelI64,
 };
 #[codesnip::entry("DaryPrefixGroup")]
 pub use self::dary_prefix_group::DaryPrefixGroup;
@@ -189,7 +188,7 @@ pub use self::simd_binary_indexed_tree::{
 #[codesnip::entry("SimdMonoid")]
 pub use self::simd_monoid::SimdMonoid;
 pub use self::simd_monoid_act::{SimdAggregateAct, SimdMonoidAct};
-pub use self::simd_operations::SimdAddI64;
+pub use self::simd_operations::{SimdAddI32, SimdAddI64};
 #[codesnip::entry("sliding_window_aggregation")]
 pub use self::sliding_window_aggregation::{DequeAggregation, QueueAggregation};
 #[codesnip::entry("slope_trick")]
@@ -289,8 +288,6 @@ mod compressed_segment_tree;
 mod container;
 #[codesnip::entry("Counter")]
 mod counter;
-#[codesnip::entry("DaryAddKernel")]
-mod dary_add_kernel;
 mod dary_affine_kernel;
 #[codesnip::entry("DaryBitSet", include("BitSet"))]
 mod dary_bitset;
@@ -298,11 +295,7 @@ mod dary_dual_segment_tree;
 #[codesnip::entry("DaryHeap", include("_simd"))]
 mod dary_heap;
 mod dary_lazy_segment_tree;
-#[codesnip::entry(
-    "DaryNumericKernel",
-    when("DaryAddKernel", "DarySegmentTree"),
-    include("_simd")
-)]
+#[codesnip::entry("DaryNumericKernel", include("DarySegmentTree", "_simd"))]
 mod dary_numeric_kernel;
 #[codesnip::entry("DaryPrefixGroup", include("SimdMonoid", "DarySegmentTree"))]
 mod dary_prefix_group;

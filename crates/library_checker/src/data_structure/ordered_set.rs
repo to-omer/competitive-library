@@ -7,7 +7,8 @@ use competitive::{
 
 #[verify::library_checker(
     "ordered_set",
-    include("RankSelectBitSet", "StaticSearch", "sort", "IteratorExt")
+    include("RankSelectBitSet", "StaticSearch", "sort", "IteratorExt"),
+    huge_pages
 )]
 pub fn ordered_set(reader: impl Read, writer: impl Write) {
     prepare_io!(buffered; reader, writer);

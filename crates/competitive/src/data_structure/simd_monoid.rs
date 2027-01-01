@@ -21,10 +21,35 @@ pub trait SimdMonoid: Monoid<T: Copy> {
     /// `start` must be at most `values.len()`.
     #[inline]
     unsafe fn broadcast_suffix<const ISA: u8>(values: &mut [Self::T], start: usize, rhs: Self::T) {
-        let operands = [rhs; LANES];
-        for chunk in values[start..].chunks_mut(LANES) {
-            // SAFETY: both operands have the same length, and the caller guarantees ISA.
-            unsafe { Self::operate_lanes::<ISA>(chunk, &operands[..chunk.len()]) };
+        if ISA == 0 {
+            for value in &mut values[start..] {
+                *value = Self::operate(value, &rhs);
+            }
+            return;
+        }
+        // Padding with units fixes the vector width. Wider values are faster in pairs.
+        if size_of::<Self::T>() <= 8 && values.len() == LANES {
+            let operands: [_; LANES] =
+                std::array::from_fn(|i| if i >= start { rhs } else { Self::unit() });
+            // SAFETY: both slices have LANES elements, and the caller guarantees ISA.
+            unsafe { Self::operate_lanes::<ISA>(values, &operands) };
+            return;
+        }
+        // Keep the pair aligned with the start of the block even when the suffix is odd.
+        let (chunks, tail) = values.as_chunks_mut::<2>();
+        for (i, chunk) in chunks.iter_mut().enumerate() {
+            let operands: [_; 2] = std::array::from_fn(|j| {
+                if i * 2 + j >= start {
+                    rhs
+                } else {
+                    Self::unit()
+                }
+            });
+            // SAFETY: both slices have two elements, and the caller guarantees ISA.
+            unsafe { Self::operate_lanes::<ISA>(chunk, &operands) };
+        }
+        for value in tail.iter_mut().skip(start.saturating_sub(chunks.len() * 2)) {
+            *value = Self::operate(value, &rhs);
         }
     }
 
@@ -74,8 +99,8 @@ mod tests {
     use super::SimdMonoid;
     use crate::{
         algebra::{
-            Associative, BitXorOperation, Commutative, Invertible, Magma, MaxOperation,
-            MinOperation, Unital,
+            Associative, BitXorOperation, Commutative, Invertible, LinearOperation, Magma,
+            MaxOperation, MinOperation, Unital,
         },
         data_structure::{DaryPrefixGroup, DarySegmentTree, SimdAddI64, SimdBinaryIndexedTree},
         tools::Xorshift,
@@ -203,6 +228,38 @@ mod tests {
             let before = PACKED_CALLS.load(Ordering::Relaxed);
             bit.update(0, 100);
             assert!(PACKED_CALLS.load(Ordering::Relaxed) > before);
+        }
+    }
+
+    #[test]
+    fn test_broadcast_suffix() {
+        fn check<const ISA: u8>() {
+            type M = LinearOperation<Wrapping<i32>>;
+            for len in 0..=33 {
+                for start in 0..=len {
+                    let mut values: Vec<_> = (0..len)
+                        .map(|i| (Wrapping(2), Wrapping(i as i32 + 1)))
+                        .collect();
+                    unsafe {
+                        M::broadcast_suffix::<ISA>(&mut values, start, (Wrapping(3), Wrapping(5)))
+                    };
+                    for (i, value) in values.into_iter().enumerate() {
+                        let b = i as i32 + 1;
+                        let (a, b) = if i < start { (2, b) } else { (6, 3 * b + 5) };
+                        assert_eq!(value, (Wrapping(a), Wrapping(b)));
+                    }
+                }
+            }
+        }
+        check::<0>();
+        #[cfg(target_arch = "x86_64")]
+        {
+            if is_x86_feature_detected!("avx2") {
+                check::<1>();
+            }
+            if crate::tools::avx512_supported() {
+                check::<2>();
+            }
         }
     }
 }

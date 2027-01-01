@@ -2,6 +2,9 @@ use super::{AbelianGroup, DarySegmentGroup, DarySegmentKernel, SimdMonoid, simd_
 use std::{marker::PhantomData, ops::Range};
 
 /// A prefix-cached block layout for abelian groups in `DarySegmentTree`.
+/// Use it when the fold of all elements is read often, which takes O(1) there.
+/// Otherwise `SimdBinaryIndexedTree` is faster for the same operations.
+/// For wrapping i32 or i64 sums use `DaryAddKernelI32` or `DaryAddKernelI64` instead.
 pub struct DaryPrefixGroup<M>(PhantomData<fn() -> M>);
 
 impl<M> DarySegmentKernel for DaryPrefixGroup<M>

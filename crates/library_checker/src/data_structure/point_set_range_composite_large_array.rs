@@ -1,57 +1,67 @@
 use competitive::prelude::*;
 use competitive::{
-    algebra::LinearOperation,
     algorithm::SliceSortExt,
-    data_structure::{SegmentTree, StaticSearch},
+    data_structure::{
+        AffineFraction, DaryInvertibleCompositeKernel, DarySegmentTree, InvertibleAffine,
+    },
     num::mint_basic::MInt998244353 as M,
 };
 
-#[codesnip::entry("Query", include("MInt"))]
-competitive::define_enum_scan! {
-    #[derive(Clone, Copy)]
-    enum Query: u8 {
-        0 => Set { p: u32, cd: (M, M) }
-        1 => Apply { l: u32, r: u32, x: M }
-    }
-}
-
 #[verify::library_checker(
     "point_set_range_composite_large_array",
-    include("LinearOperation", "Query", "SegmentTree", "StaticSearch", "sort")
+    include("DaryInvertibleCompositeKernel", "sort"),
+    huge_pages
 )]
 pub fn point_set_range_composite_large_array(reader: impl Read, writer: impl Write) {
-    prepare_io!(buffered; reader, writer);
-    sc!(_n: u32, q, queries: [Query; q]);
-    let mut values: Vec<_> = queries
-        .iter()
-        .filter_map(|&query| match query {
-            Query::Set { p, .. } => Some(p),
-            _ => None,
-        })
-        .collect();
-    values.radix_sort_by_key(|&x| x);
-    values.dedup();
-    let search = StaticSearch::from_sorted(&values);
-    let mut seg = SegmentTree::<LinearOperation<M>>::new(values.len());
+    prepare_io!(reader, writer);
+    sc!(_n: u32, q, queries: [[u32; const 4]; q]);
+    // The low two bits of an endpoint's id are 0 for a set, 1 for l and 3 for r.
     let mut endpoints = Vec::with_capacity(2 * q);
-    for &query in &queries {
-        match query {
-            Query::Set { p, .. } => endpoints.push(p),
-            Query::Apply { l, r, .. } => endpoints.extend([l, r]),
+    let mut keys = Vec::new();
+    for (i, &[kind, p, a, b]) in queries.iter().enumerate() {
+        let id = 4 * i as u32;
+        endpoints.push((p, id + kind));
+        if kind == 0 {
+            keys.push(InvertibleAffine::new(
+                M::new_unchecked(a),
+                M::new_unchecked(b),
+            ));
+        } else {
+            endpoints.push((a, id + 3));
         }
     }
-    let mut positions = vec![0; endpoints.len()];
-    search.lower_bound_batch(&endpoints, &mut positions);
-    let mut positions = positions.into_iter();
-    for query in queries {
-        match query {
-            Query::Set { cd, .. } => seg.set(positions.next().unwrap(), cd),
-            Query::Apply { x, .. } => {
-                let l = positions.next().unwrap();
-                let r = positions.next().unwrap();
-                let (a, b) = seg.fold(l..r);
-                pp!(a * x + b);
+    endpoints.radix_sort_by_key(|&(x, _)| x);
+    let mut positions = vec![[0u32; 2]; q];
+    let mut last = None;
+    let mut count = 0;
+    let mut rank = 0;
+    // Equal endpoints share a rank. Only positions that are ever set need a leaf.
+    for (x, id) in endpoints {
+        if last != Some(x) {
+            last = Some(x);
+            rank = count;
+        }
+        if id % 4 == 0 {
+            count = rank + 1;
+        }
+        positions[id as usize / 4][id as usize / 2 % 2] = rank;
+    }
+    InvertibleAffine::prepare(&mut keys);
+    let mut seg = DarySegmentTree::<DaryInvertibleCompositeKernel>::new(count as usize);
+    let mut keys = keys.into_iter();
+    let answers =
+        AffineFraction::apply_many(queries.iter().enumerate().filter_map(|(i, query)| {
+            if let Some(&[l, r]) = positions.get(i + 4) {
+                seg.prefetch(l as usize);
+                seg.prefetch(r as usize);
             }
-        }
-    }
+            let [l, r] = positions[i].map(|x| x as usize);
+            if query[0] == 0 {
+                seg.set(l, keys.next().unwrap());
+                None
+            } else {
+                Some((seg.fold_by_prefix(l..r), M::new_unchecked(query[3])))
+            }
+        }));
+    pp!(@words answers);
 }

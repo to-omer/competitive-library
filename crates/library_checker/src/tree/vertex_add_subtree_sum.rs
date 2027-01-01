@@ -1,7 +1,7 @@
 use competitive::prelude::*;
 use competitive::{
     algebra::AdditiveOperation,
-    data_structure::{DaryAddKernelI64, SegmentTree, SimdBinaryIndexedTree},
+    data_structure::{SegmentTree, SimdAddI64, SimdBinaryIndexedTree},
     tree::RootedTree,
 };
 
@@ -15,7 +15,7 @@ competitive::define_enum_scan! {
 
 #[verify::library_checker(
     "vertex_add_subtree_sum",
-    include("DaryAddKernel", "DfsPreorder", "Query", "SimdBinaryIndexedTree"),
+    include("SimdAdd", "DfsPreorder", "Query", "SimdBinaryIndexedTree"),
     huge_pages
 )]
 pub fn vertex_add_subtree_sum(reader: impl Read, writer: impl Write) {
@@ -23,18 +23,23 @@ pub fn vertex_add_subtree_sum(reader: impl Read, writer: impl Write) {
     sc!(n, q, a: [u32; n], p: [u32; iter n - 1]);
     let tree = RootedTree::from_ordered_parents(p.map(|v| v as usize)).dfs_preorder();
     sc!(queries: [Query; q]);
-    let keys = tree.rearrange(&a).into_iter().map(i64::from);
-    let mut seg = SimdBinaryIndexedTree::<DaryAddKernelI64>::from_keys(keys);
+    let keys = tree
+        .rearrange(&a)
+        .into_iter()
+        .map(|x| std::num::Wrapping(i64::from(x)));
+    let mut seg = SimdBinaryIndexedTree::<SimdAddI64>::from_keys(keys);
     let mut answers = Vec::with_capacity(q);
     for (i, query) in queries.iter().enumerate() {
         if let Some(&Query::Add { u, .. } | &Query::Sum { u }) = queries.get(i + 24) {
             tree.prefetch(u as usize);
         }
         match *query {
-            Query::Add { u, x } => seg.update(tree.dfs_index(u as usize), i64::from(x)),
+            Query::Add { u, x } => {
+                seg.update(tree.dfs_index(u as usize), std::num::Wrapping(i64::from(x)))
+            }
             Query::Sum { u } => {
                 let range = tree.subtree_range(u as usize);
-                answers.push(seg.fold(range.start, range.end) as u64);
+                answers.push(seg.fold(range.start, range.end).0 as u64);
             }
         }
     }

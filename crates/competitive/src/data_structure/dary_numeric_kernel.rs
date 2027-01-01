@@ -1,6 +1,6 @@
 #[cfg(target_arch = "x86_64")]
 use super::simd;
-use super::{DaryAddKernelI32, DaryAddKernelI64, DarySegmentGroup, DarySegmentKernel};
+use super::{DarySegmentGroup, DarySegmentKernel};
 use std::ops::Range;
 
 #[repr(C, align(64))]
@@ -15,6 +15,15 @@ pub struct DaryMaxKernelI32;
 pub struct DaryMinKernelI64;
 #[derive(Clone, Debug)]
 pub struct DaryMaxKernelI64;
+
+/// Wrapping i32 sums. Updates that leave the value unchanged stop at the leaf.
+/// Unless these or reads of the total are frequent, `SimdBinaryIndexedTree<SimdAddI32>`
+/// is faster.
+#[derive(Clone, Debug)]
+pub struct DaryAddKernelI32;
+/// Wrapping i64 sums with the same early exit as `DaryAddKernelI32`.
+#[derive(Clone, Debug)]
+pub struct DaryAddKernelI64;
 
 macro_rules! define_numeric_kernel {
     ($name:ident, $value:ty, $branch:expr, $unit:expr, $operation:ident,

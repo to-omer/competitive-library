@@ -52,18 +52,55 @@ pub mod simd_lane_ops {
     }
 }
 
-#[codesnip::entry("SimdAddI64")]
-pub use self::simd_add_i64::SimdAddI64;
+#[codesnip::entry("SimdAdd")]
+pub use self::simd_add::{SimdAddI32, SimdAddI64};
 
-#[codesnip::entry("SimdAddI64", include("SimdMonoid", "AdditiveOperation", "_simd"))]
-mod simd_add_i64 {
+#[codesnip::entry(
+    "SimdAdd",
+    include("SimdMonoid", "AdditiveOperation", "_simd", "_SimdLaneOps")
+)]
+mod simd_add {
     #[cfg(target_arch = "x86_64")]
     use super::simd;
-    use super::{AdditiveOperation, Magma, SimdMonoid};
+    use super::{AdditiveOperation, Magma, SimdMonoid, simd_lane_ops};
     use std::num::Wrapping;
 
     /// Wrapping 64-bit addition shared by SIMD trees.
     pub type SimdAddI64 = AdditiveOperation<Wrapping<i64>>;
+
+    /// Wrapping 32-bit addition shared by SIMD trees.
+    pub type SimdAddI32 = AdditiveOperation<Wrapping<i32>>;
+
+    macro_rules! add_suffix {
+        ($signed:ty, $unsigned:ty, $avx2:ident, $avx512:ident) => {
+            #[inline]
+            unsafe fn broadcast_suffix<const ISA: u8>(
+                values: &mut [Wrapping<$signed>],
+                start: usize,
+                rhs: Wrapping<$signed>,
+            ) {
+                #[cfg(target_arch = "x86_64")]
+                if ISA != 0
+                    && let Ok(block) = <&mut [Wrapping<$signed>; 16]>::try_from(&mut *values)
+                {
+                    // SAFETY: Wrapping and its unsigned counterpart have the same layout and all bit
+                    // patterns are valid. The caller guarantees the features for ISA.
+                    unsafe {
+                        let block = &mut *block.as_mut_ptr().cast::<[$unsigned; 16]>();
+                        if ISA == 1 {
+                            simd::$avx2(block, start, rhs.0 as $unsigned);
+                        } else {
+                            simd::$avx512(block, start, rhs.0 as $unsigned);
+                        }
+                    }
+                    return;
+                }
+                for value in &mut values[start..] {
+                    *value += rhs;
+                }
+            }
+        };
+    }
 
     impl SimdMonoid for SimdAddI64 {
         #[inline]
@@ -92,32 +129,7 @@ mod simd_add_i64 {
             }
         }
 
-        #[inline]
-        unsafe fn broadcast_suffix<const ISA: u8>(
-            values: &mut [Wrapping<i64>],
-            start: usize,
-            rhs: Wrapping<i64>,
-        ) {
-            #[cfg(target_arch = "x86_64")]
-            if ISA != 0
-                && let Ok(block) = <&mut [Wrapping<i64>; 16]>::try_from(&mut *values)
-            {
-                // SAFETY: Wrapping<i64> and u64 have the same layout and all bit
-                // patterns are valid. The caller guarantees the features for ISA.
-                unsafe {
-                    let block = &mut *block.as_mut_ptr().cast::<[u64; 16]>();
-                    if ISA == 1 {
-                        simd::add_suffix_u64x16_avx2(block, start, rhs.0 as u64);
-                    } else {
-                        simd::add_suffix_u64x16_avx512(block, start, rhs.0 as u64);
-                    }
-                }
-                return;
-            }
-            for value in &mut values[start..] {
-                *value += rhs;
-            }
-        }
+        add_suffix!(i64, u64, add_suffix_u64x16_avx2, add_suffix_u64x16_avx512);
 
         #[inline]
         unsafe fn reduce_lanes<const ISA: u8>(values: &[Wrapping<i64>]) -> Wrapping<i64> {
@@ -146,6 +158,16 @@ mod simd_add_i64 {
             let sum = Wrapping(0);
             values.iter().copied().fold(sum, |acc, x| acc + x)
         }
+    }
+
+    impl SimdMonoid for SimdAddI32 {
+        #[inline]
+        unsafe fn operate_lanes<const ISA: u8>(lhs: &mut [Wrapping<i32>], rhs: &[Wrapping<i32>]) {
+            // SAFETY: the caller guarantees ISA.
+            unsafe { simd_lane_ops::operate::<Self, ISA>(lhs, rhs) };
+        }
+
+        add_suffix!(i32, u32, add_suffix_u32x16_avx2, add_suffix_u32x16_avx512);
     }
 
     #[cfg(target_arch = "x86_64")]
@@ -191,55 +213,66 @@ mod simd_add_i64 {
         #[test]
         fn test_shared_add_lanes() {
             fn check<const ISA: u8>() {
-                #[repr(align(64))]
-                struct Aligned([Wrapping<i64>; 34]);
+                macro_rules! check_width {
+                    ($op:ty, $int:ty) => {{
+                        #[repr(align(64))]
+                        struct Aligned([Wrapping<$int>; 34]);
 
-                let input = std::array::from_fn(|i| Wrapping(i64::MAX - i as i64));
-                let rhs = Wrapping(31);
-                for len in 0..=32 {
-                    let mut values = Aligned(input);
-                    let operands = Aligned(std::array::from_fn(|i| Wrapping(31 + i as i64)));
-                    unsafe {
-                        SimdAddI64::operate_lanes::<ISA>(
-                            &mut values.0[1..1 + len],
-                            &operands.0[2..2 + len],
-                        )
-                    };
-                    let mut expected = input;
-                    for (value, operand) in
-                        expected[1..1 + len].iter_mut().zip(&operands.0[2..2 + len])
-                    {
-                        value.0 = value.0.wrapping_add(operand.0);
-                    }
-                    assert_eq!(values.0, expected, "ISA {ISA}, len {len}");
+                        let input = std::array::from_fn(|i| Wrapping(<$int>::MAX - i as $int));
+                        let rhs = Wrapping(31);
+                        for len in 0..=32 {
+                            let mut values = Aligned(input);
+                            let operands =
+                                Aligned(std::array::from_fn(|i| Wrapping(31 + i as $int)));
+                            unsafe {
+                                <$op>::operate_lanes::<ISA>(
+                                    &mut values.0[1..1 + len],
+                                    &operands.0[2..2 + len],
+                                )
+                            };
+                            let mut expected = input;
+                            for (value, operand) in
+                                expected[1..1 + len].iter_mut().zip(&operands.0[2..2 + len])
+                            {
+                                value.0 = value.0.wrapping_add(operand.0);
+                            }
+                            assert_eq!(values.0, expected, "ISA {ISA}, len {len}");
 
-                    for start in 0..=len {
-                        let mut values = Aligned(input);
-                        // Offset by one operand to avoid SIMD alignment.
-                        unsafe {
-                            SimdAddI64::broadcast_suffix::<ISA>(
-                                &mut values.0[1..1 + len],
-                                start,
-                                rhs,
-                            )
-                        };
-                        let mut expected = input;
-                        for value in &mut expected[1 + start..1 + len] {
-                            value.0 = value.0.wrapping_add(rhs.0);
+                            for start in 0..=len {
+                                let mut values = Aligned(input);
+                                // Offset by one operand to avoid SIMD alignment.
+                                unsafe {
+                                    <$op>::broadcast_suffix::<ISA>(
+                                        &mut values.0[1..1 + len],
+                                        start,
+                                        rhs,
+                                    )
+                                };
+                                let mut expected = input;
+                                for value in &mut expected[1 + start..1 + len] {
+                                    value.0 = value.0.wrapping_add(rhs.0);
+                                }
+                                assert_eq!(
+                                    values.0, expected,
+                                    "ISA {ISA}, len {len}, start {start}"
+                                );
+                            }
+
+                            if len <= 16 {
+                                let values = Aligned(input);
+                                let slice = &values.0[1..1 + len];
+                                let expected =
+                                    slice.iter().fold(0 as $int, |sum, x| sum.wrapping_add(x.0));
+                                assert_eq!(
+                                    unsafe { <$op>::reduce_lanes::<ISA>(slice) }.0,
+                                    expected
+                                );
+                            }
                         }
-                        assert_eq!(values.0, expected, "ISA {ISA}, len {len}, start {start}");
-                    }
-
-                    if len <= 16 {
-                        let values = Aligned(input);
-                        let slice = &values.0[1..1 + len];
-                        let expected = slice.iter().fold(0_i64, |sum, x| sum.wrapping_add(x.0));
-                        assert_eq!(
-                            unsafe { SimdAddI64::reduce_lanes::<ISA>(slice) }.0,
-                            expected
-                        );
-                    }
+                    }};
                 }
+                check_width!(SimdAddI32, i32);
+                check_width!(SimdAddI64, i64);
             }
 
             check::<0>();

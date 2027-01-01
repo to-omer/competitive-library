@@ -83,7 +83,7 @@ use crate::{
     algorithm::{RadixSortKey, SliceSortExt, smawk},
     data_structure::{
         BinaryIndexedTree, ImplicitAvlTree, PersistentSegmentTree, PersistentSegmentTreeVersion,
-        SimdKey, StaticSearch, UnionFind,
+        UnionFind,
     },
     math::floor_monoid_product,
     num::{BinaryRepr, Bounded, Complex, Float, IntBase, One, Signed, Unsigned, WithEpsilon, Zero},
@@ -186,7 +186,7 @@ mod rectangle;
 mod space;
 #[codesnip::entry(
     "StaticRectangleAddRectangleSum",
-    include("BinaryIndexedTree", "StaticSearch", "sort", "ring", "ArrayOperation")
+    include("BinaryIndexedTree", "avx_helper", "sort", "ring", "ArrayOperation")
 )]
 mod static_rectangle_add_rectangle_sum;
 #[codesnip::entry("tangent_to_three", include("Circle", "Point3D"))]

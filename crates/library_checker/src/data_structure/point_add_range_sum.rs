@@ -2,8 +2,8 @@ use competitive::prelude::*;
 use competitive::{
     algebra::AdditiveOperation,
     data_structure::{
-        BinaryIndexedTree, DaryAddKernelI64, DaryPrefixGroup, DarySegmentTree, SegmentTree,
-        SimdAddI64, SimdBinaryIndexedTree,
+        BinaryIndexedTree, DaryAddKernelI64, DarySegmentTree, SegmentTree, SimdAddI64,
+        SimdBinaryIndexedTree,
     },
 };
 
@@ -57,11 +57,7 @@ pub fn point_add_range_sum_segment_tree(reader: impl Read, writer: impl Write) {
     }
 }
 
-#[verify::library_checker(
-    "point_add_range_sum",
-    include("DaryNumericKernel", "DarySegmentTree"),
-    huge_pages
-)]
+#[verify::library_checker("point_add_range_sum", include("DaryNumericKernel"), huge_pages)]
 pub fn point_add_range_sum_dary(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [u32; iter n]);
@@ -85,44 +81,16 @@ pub fn point_add_range_sum_dary(reader: impl Read, writer: impl Write) {
 
 #[verify::library_checker(
     "point_add_range_sum",
-    include("SimdAddI64", "DaryPrefixGroup"),
-    huge_pages
-)]
-pub fn point_add_range_sum_simd_prefix_group(reader: impl Read, writer: impl Write) {
-    prepare_io!(reader, writer);
-    sc!(n, q, a: [u32; iter n]);
-    let mut seg = DarySegmentTree::<DaryPrefixGroup<SimdAddI64>>::from_keys(
-        a.map(|x| std::num::Wrapping(i64::from(x))),
-    );
-    sc!(queries: [[u32; const 3]; q]);
-    for (i, &[kind, index, value]) in queries.iter().enumerate() {
-        if let Some(&[kind, index, value]) = queries.get(i + 4) {
-            seg.prefetch(index as usize);
-            let mask = 0u32.wrapping_sub(kind);
-            let other = (index & !mask) | (value & mask);
-            seg.prefetch(other as usize);
-        }
-        let index = index as usize;
-        match kind {
-            0 => seg.update(index, std::num::Wrapping(i64::from(value))),
-            1 => pp!(seg.fold_by_prefix(index..value as usize).0),
-            _ => unreachable!(),
-        }
-    }
-}
-
-#[verify::library_checker(
-    "point_add_range_sum",
-    include("SimdAddI64", "SimdBinaryIndexedTree"),
+    include("SimdAdd", "SimdBinaryIndexedTree"),
     huge_pages
 )]
 pub fn point_add_range_sum_simd_monoid_fenwick(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
-    sc!(n, q);
-    sc!(a: [u32; iter n]);
+    sc!(n, q, a: [u32; iter n]);
     let mut tree =
         SimdBinaryIndexedTree::<SimdAddI64>::from_keys(a.map(|x| std::num::Wrapping(i64::from(x))));
     sc!(queries: [[u32; const 3]; q]);
+    let mut answers = Vec::new();
     for (i, &[kind, index, value]) in queries.iter().enumerate() {
         if let Some(&[kind, index, value]) = queries.get(i + 4) {
             tree.prefetch(index as usize);
@@ -133,8 +101,9 @@ pub fn point_add_range_sum_simd_monoid_fenwick(reader: impl Read, writer: impl W
         let index = index as usize;
         match kind {
             0 => tree.update(index, std::num::Wrapping(i64::from(value))),
-            1 => pp!(tree.fold(index, value as usize).0),
+            1 => answers.push(tree.fold(index, value as usize).0 as u64),
             _ => unreachable!(),
         }
     }
+    pp!(@words answers);
 }

@@ -19,7 +19,8 @@ macro_rules! define_dary_prefix_sum_tree {
         /// A cache-line-oriented d-ary tree for point updates, prefix sums, and prefix searches.
         ///
         /// `BinaryIndexedTree` has a denser layout and can be preferable for small workloads.
-        /// Use this type for repeated updates and prefix searches, especially with SIMD support.
+        /// Use this type for searches by cumulative weight, and `SimdBinaryIndexedTree`
+        /// without searches.
         #[derive(Clone, Debug)]
         pub struct $name {
             levels: Vec<Vec<PrefixBlock<$value, $branch>>>,

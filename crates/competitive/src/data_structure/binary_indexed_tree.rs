@@ -1,6 +1,12 @@
 use super::{AbelianGroup, Group, Monoid};
 use std::fmt::{self, Debug, Formatter};
 
+/// Point additions, prefix folds and prefix searches in O(log n), using n + 1 values.
+/// Point additions assume a commutative operation. Range folds need inverses.
+///
+/// `SimdBinaryIndexedTree` is faster for operations that implement `SimdMonoid`.
+/// For many searches over unsigned sums use `DaryPrefixSumTreeU32` or `DaryPrefixSumTreeU64`.
+/// Use `SegmentTree` for noncommutative operations or range folds without inverses.
 pub struct BinaryIndexedTree<M>
 where
     M: Monoid,

@@ -4,6 +4,11 @@ use std::{
     ops::RangeBounds,
 };
 
+/// Point assignments, ordered range folds and searches in O(log n) for any monoid,
+/// using 2n values. The leaves are available as a slice.
+///
+/// `DarySegmentTree` is faster when a block kernel exists and no search is needed.
+/// `BinaryIndexedTree` uses half the memory for commutative point additions.
 pub struct SegmentTree<M>
 where
     M: Monoid,

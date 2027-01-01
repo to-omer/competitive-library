@@ -1480,6 +1480,7 @@ mod dary_invertible_composite_kernel {
     fn invert_affine(x: u32) -> u32 {
         Mod::mod_inv(canonical(x))
     }
+    #[inline(always)]
     fn invert_affine_products<const N: usize>(products: &mut [u32]) {
         let mut before = [ONE; N];
         let mut product = ONE;
@@ -1523,17 +1524,17 @@ mod dary_invertible_composite_kernel {
         }
         let mut product = [ONE; 16];
         for (chunk, prefix) in values.chunks(16).zip(prefixes.chunks_mut(16)) {
-            for i in 0..chunk.len() {
-                prefix[i] = product[i];
-                product[i] = mod_mul(product[i], chunk[i]);
+            for ((p, &value), before) in product.iter_mut().zip(chunk).zip(prefix) {
+                *before = *p;
+                *p = mod_mul(*p, value);
             }
         }
         invert_affine_products::<16>(&mut product);
         for (chunk, prefix) in values.chunks_mut(16).zip(prefixes.chunks(16)).rev() {
-            for i in 0..chunk.len() {
-                let value = mod_mul(product[i], prefix[i]);
-                product[i] = mod_mul(product[i], chunk[i]);
-                chunk[i] = value;
+            for ((p, value), &before) in product.iter_mut().zip(chunk).zip(prefix) {
+                let inverse = mod_mul(*p, before);
+                *p = mod_mul(*p, *value);
+                *value = inverse;
             }
         }
     }
@@ -1547,10 +1548,13 @@ mod dary_invertible_composite_kernel {
         }
         /// Caches inverses for later construction and point updates.
         pub fn prepare(keys: &mut [Self]) {
-            let mut inverse: Vec<_> = keys.iter().map(|key| key.0).collect();
-            invert_affine_batch(&mut inverse);
-            for (key, inverse) in keys.iter_mut().zip(inverse) {
-                key.2 = inverse;
+            // Chunks keep the two temporary arrays in the cache.
+            for keys in keys.chunks_mut(8192) {
+                let mut inverse: Vec<_> = keys.iter().map(|key| key.0).collect();
+                invert_affine_batch(&mut inverse);
+                for (key, inverse) in keys.iter_mut().zip(inverse) {
+                    key.2 = inverse;
+                }
             }
         }
     }
@@ -1640,18 +1644,17 @@ mod dary_invertible_composite_kernel {
                 raw: [ONE; B],
             };
             let mut invalid = false;
+            let mut prefix = (ONE, 0);
+            let mut len = 0;
             for (i, v) in input.enumerate() {
-                (node.a[i], node.b[i]) = Self::inverse_coefficients(v);
-                if v.3 != 0 {
-                    node.raw[i] = Self::forward_multiplier(v);
-                } else {
-                    invalid = true;
-                }
+                prefix = compose(Self::inverse_coefficients(v), prefix);
+                (node.a[i], node.b[i]) = prefix;
+                node.raw[i] = v.3;
+                invalid |= v.3 == 0;
+                len = i + 1;
             }
-            for i in 1..B {
-                node.b[i] = mod_add(node.b[i - 1], mod_mul(node.a[i - 1], node.b[i]));
-                node.a[i] = mod_mul(node.a[i - 1], node.a[i]);
-            }
+            node.a[len..].fill(prefix.0);
+            node.b[len..].fill(prefix.1);
             if invalid {
                 node.raw[B - 1] |= 1 << 31;
             }
@@ -1963,13 +1966,16 @@ mod tests {
         dary_composite_leaf,
         dary_sum_leaf::{AffineTagBlock, SumLeaf, edit},
     };
-    use crate::{data_structure::DarySegmentTree, tools::Xorshift};
+    use crate::{
+        data_structure::{DarySegmentKernel, DarySegmentTree},
+        tools::Xorshift,
+    };
 
     #[test]
     fn test_invertible_composite() {
         let modulus = 998_244_353u64;
         let mut rng = Xorshift::default();
-        for n in (0..=65).chain([255, 256, 257, 4095, 4096, 4097]) {
+        for n in (0..=65).chain([255, 256, 257, 4095, 4096, 4097, 8191, 8192, 8193]) {
             let mut values: Vec<_> = (0..n)
                 .map(|i| {
                     (
@@ -1993,7 +1999,30 @@ mod tests {
             InvertibleAffine::prepare(&mut keys);
             let mut tree =
                 DarySegmentTree::<DaryInvertibleCompositeKernel>::from_keys(keys.into_iter());
+            let arguments = (0..n).map(|i| (tree.get(i), M::from(i as u64)));
+            let results = AffineFraction::apply_many(arguments);
+            assert!(
+                results.into_iter().map(|x| x.inner() as u64).eq(values
+                    .iter()
+                    .enumerate()
+                    .map(|(i, &(a, b))| (a * i as u64 + b) % modulus))
+            );
             for step in 0..1000 {
+                if step == 500 {
+                    // A folded value has no cached forward multiplier, even among encoded keys.
+                    tree = DarySegmentTree::from_values(values.iter().enumerate().map(
+                        |(i, &(a, b))| {
+                            if i % B == 0 {
+                                tree.fold_by_prefix_value(i..i + 1)
+                            } else {
+                                DaryInvertibleCompositeKernel::encode(InvertibleAffine::new(
+                                    M::from(a),
+                                    M::from(b),
+                                ))
+                            }
+                        },
+                    ));
+                }
                 if n != 0 {
                     let index = match step % 7 {
                         0 => 0,
