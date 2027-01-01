@@ -1,7 +1,10 @@
 use competitive::prelude::*;
 use competitive::{
     algebra::{RangeSumRangeLinear, RangeSumRangeLinearMod32},
-    data_structure::{ImplicitAvlTree, ImplicitSplayTree, ImplicitTreap, SqrtReversibleLazyVec},
+    data_structure::{
+        BlockSequence, DaryAffineSumKernel, ImplicitAvlTree, ImplicitSplayTree, ImplicitTreap,
+        SqrtLazyVec,
+    },
     num::mint_basic::MInt998244353 as M,
 };
 
@@ -18,10 +21,36 @@ competitive::define_enum_scan! {
 
 #[verify::library_checker(
     "dynamic_sequence_range_affine_range_sum",
-    include("ImplicitTreap", "Query"),
+    include("BlockSequence", "DaryAffineSumKernel", "Query"),
     huge_pages
 )]
 pub fn dynamic_sequence_range_affine_range_sum(reader: impl Read, writer: impl Write) {
+    prepare_io!(reader, writer);
+    sc!(n, q, a: [M; iter n]);
+    let mut seq: BlockSequence<M, DaryAffineSumKernel> = a.collect();
+    for _ in 0..q {
+        sc!(query: Query);
+        match query {
+            Query::Insert { i, x } => seq.insert(i, x),
+            Query::Remove { i } => {
+                seq.remove(i);
+            }
+            Query::Reverse { l, r } => seq.reverse(l..r),
+            Query::Update { l, r, bc } => seq.update(l..r, bc),
+            Query::Fold { l, r } => pp!(seq.fold(l..r)),
+        }
+    }
+}
+
+#[verify::library_checker(
+    "dynamic_sequence_range_affine_range_sum",
+    include("ImplicitTreap", "Query"),
+    huge_pages
+)]
+pub fn dynamic_sequence_range_affine_range_sum_implicit_treap(
+    reader: impl Read,
+    writer: impl Write,
+) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [M; iter n]);
 
@@ -92,7 +121,7 @@ pub fn dynamic_sequence_range_affine_range_sum_implicit_splay_tree(
 pub fn dynamic_sequence_range_affine_range_sum_sqrt_vec(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [M; iter n]);
-    let mut seq: SqrtReversibleLazyVec<RangeSumRangeLinear<_>> = a.collect();
+    let mut seq: SqrtLazyVec<RangeSumRangeLinear<_>, bool> = a.collect();
     for _ in 0..q {
         sc!(query: Query);
         match query {

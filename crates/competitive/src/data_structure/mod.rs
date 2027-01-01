@@ -35,6 +35,8 @@ pub use self::binary_trie::BinaryTrie;
 pub use self::bit_vector::{BitVector, BitVectorBlock, RankSelectDictionaries};
 #[codesnip::entry("BitSet")]
 pub use self::bitset::BitSet;
+#[codesnip::entry("BlockSequence")]
+pub use self::block_sequence::{BlockSequence, BlockSequenceBackend, BlockSequenceKernel};
 #[codesnip::entry("BucketQueue")]
 pub use self::bucket_queue::{BucketQueueI8, BucketQueueI16, BucketQueueU8, BucketQueueU16};
 #[codesnip::entry("compress")]
@@ -55,6 +57,7 @@ pub use self::container::{Container, ContainerEntry};
 pub use self::counter::{BTreeCounter, HashCounter};
 #[codesnip::entry("DaryAddKernel")]
 pub use self::dary_add_kernel::{DaryAddKernelI32, DaryAddKernelI64};
+use self::dary_affine_kernel::dary_affine_arithmetic;
 pub use self::dary_affine_kernel::{
     AffineFraction, DaryAffinePointKernel, DaryAffineSumKernel, DaryAssignCompositeKernel,
     DaryInvertibleCompositeKernel, InvertibleAffine, InvertibleAffineBlock, InvertibleAffineValue,
@@ -199,9 +202,8 @@ pub use self::splay_tree::SplayTree;
 pub use self::split_multiset::SplitMultiset;
 #[codesnip::entry("SqrtTree")]
 pub use self::sqrt_tree::{
-    SqrtFoldMap, SqrtFoldVec, SqrtIntoIter, SqrtIter, SqrtLazyMap, SqrtLazyVec, SqrtMap,
-    SqrtMultiset, SqrtReversibleFoldVec, SqrtReversibleLazyVec, SqrtReversibleVec, SqrtSet,
-    SqrtVec,
+    BucketOrder, SqrtFoldMap, SqrtFoldVec, SqrtIntoIter, SqrtIter, SqrtLazyMap, SqrtLazyVec,
+    SqrtMap, SqrtMultiset, SqrtReversibleVec, SqrtSet, SqrtVec,
 };
 #[codesnip::entry("StaticRangeProduct")]
 pub use self::static_range_product::StaticRangeProduct;
@@ -259,6 +261,13 @@ mod bit_vector;
 mod bitset;
 #[codesnip::entry(when("BitSet", "fastio"))]
 mod bitset_fast_print;
+#[codesnip::entry("BlockSequence", include("AdditiveOperation", "discrete_steps"))]
+mod block_sequence;
+#[codesnip::entry(
+    when("BlockSequence", "DaryAffineSumKernel"),
+    include("montgomery_simd", "DaryAffinePointKernel")
+)]
+mod block_sequence_affine;
 #[codesnip::entry("BucketQueue")]
 mod bucket_queue;
 #[codesnip::entry("compress")]
@@ -312,13 +321,18 @@ mod imos_2d;
     include("_avl_rope", "LazyMapMonoid", "discrete_steps")
 )]
 mod implicit_avl_tree;
-#[codesnip::entry("ImplicitSplayTree", include("_splay_operations"))]
+#[codesnip::entry(
+    "ImplicitSplayTree",
+    include("_implicit_tree", "_splay_operations", "discrete_steps")
+)]
 mod implicit_splay_tree;
 #[codesnip::entry(
     "ImplicitTreap",
-    include("binary_search_tree", "Xorshift", "discrete_steps")
+    include("_implicit_tree", "Xorshift", "discrete_steps")
 )]
 mod implicit_treap;
+#[codesnip::entry("_implicit_tree", include("binary_search_tree"))]
+mod implicit_tree;
 #[codesnip::entry("Static2DTree")]
 mod kdtree;
 #[codesnip::entry(

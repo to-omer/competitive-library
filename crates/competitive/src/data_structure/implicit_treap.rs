@@ -324,6 +324,11 @@ where
     }
 }
 
+/// A randomized sequence with expected O(log n) operations for a fixed edit
+/// sequence and constant-time aggregate actions. Prefer it for random range
+/// queries on large sequences with fallible actions such as chmin. A failed
+/// action can visit the entire subtree. Use `SqrtLazyVec` for short ranges,
+/// `ImplicitSplayTree` for nearby edits or splits and `ImplicitAvlTree` for total actions.
 pub struct ImplicitTreap<T, A = MemoryPool<ImplicitTreapNode<T>>>
 where
     T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
@@ -358,10 +363,9 @@ where
     A: Allocator<ImplicitTreapNode<T>>,
 {
     fn drop(&mut self) {
+        self.clear();
+        // SAFETY: the tree no longer owns nodes and the allocator is dropped once.
         unsafe {
-            if let Some(root) = self.root.take() {
-                root.into_dying().drop_all(self.allocator.deref_mut());
-            }
             ManuallyDrop::drop(&mut self.allocator);
         }
     }
@@ -465,6 +469,14 @@ where
         self.length == 0
     }
 
+    pub fn clear(&mut self) {
+        self.length = 0;
+        if let Some(root) = self.root.take() {
+            // SAFETY: this tree owns all nodes allocated by its allocator.
+            unsafe { root.into_dying().drop_all(self.allocator.deref_mut()) }
+        }
+    }
+
     pub fn update<R>(&mut self, range: R, x: LazyMapAct<T>)
     where
         R: RangeBounds<usize>,
@@ -551,6 +563,19 @@ where
         Some(data.value.key)
     }
 
+    pub fn push(&mut self, key: T::Key) {
+        self.insert(self.len(), key)
+    }
+
+    pub fn pop(&mut self) -> Option<T::Key> {
+        self.remove(self.len().checked_sub(1)?)
+    }
+
+    /// Propagates pending actions and collects references in O(n) time and space.
+    pub fn iter(&mut self) -> impl DoubleEndedIterator<Item = &T::Key> {
+        super::implicit_tree::iter(&mut self.root, self.length).map(|data| &data.value.key)
+    }
+
     pub fn partition_point_acc<F>(&mut self, left: usize, mut pred: F) -> usize
     where
         F: FnMut(&MapAgg<T>) -> bool,
@@ -595,6 +620,31 @@ where
         self.rotate_left(self.length - k);
     }
 
+    /// Exchanges two adjacent slices, preserving their internal order.
+    pub fn swap_adjacent(&mut self, left: usize, mid: usize, right: usize) {
+        assert!(left <= mid && mid <= right && right <= self.length);
+        let mut parts = Split3::seek_by_size(&mut self.root, left..right);
+        parts
+            .split_mid(SeekBySize::new(mid - left), EqualSide::Right)
+            .manually_merge(|a, b| ImplicitTreapSpec::merge(b, a));
+    }
+
+    /// Moves a slice to index `to` in the sequence left after removing it.
+    pub fn move_range<R>(&mut self, range: R, to: usize)
+    where
+        R: RangeBounds<usize>,
+    {
+        let range = range
+            .to_range_bounded(0, self.length)
+            .expect("invalid range");
+        assert!(range.start <= range.end && to <= self.length - range.len());
+        if to < range.start {
+            self.swap_adjacent(to, range.start, range.end);
+        } else {
+            self.swap_adjacent(range.start, range.end, to + range.len());
+        }
+    }
+
     fn bounds<R>(&self, range: R) -> Range<usize>
     where
         R: RangeBounds<usize>,
@@ -631,6 +681,21 @@ where
         let (root, len) = self.build(iter);
         self.root = ImplicitTreapSpec::merge(self.root.take(), root);
         self.length += len;
+    }
+}
+
+impl<T, A> FromIterator<T::Key> for ImplicitTreap<T, A>
+where
+    T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
+    A: Allocator<ImplicitTreapNode<T>> + Default,
+{
+    fn from_iter<I>(iter: I) -> Self
+    where
+        I: IntoIterator<Item = T::Key>,
+    {
+        let mut seq = Self::default();
+        seq.extend(iter);
+        seq
     }
 }
 
@@ -786,9 +851,9 @@ mod tests {
             tree.extend(arr.iter().copied());
             assert_eq!(tree.fold(..), arr, "case {case}");
             assert_eq!(tree.remove(arr.len()), None);
-            for step in 0..initial_len / 2 + 10 {
+            for step in 0..initial_len / 4 + 12 {
                 let n = arr.len();
-                let kind = if step < 10 { step } else { rng.random(0..10) };
+                let kind = if step < 12 { step } else { rng.random(0..12) };
                 let index = rng.random(0..=n);
                 let (l, r) = rng.random(WithEmptySegment(n));
                 let value = rng.random(-MAX_VALUE..=MAX_VALUE);
@@ -845,6 +910,17 @@ mod tests {
                                 .rposition(|x| *x >= value)
                                 .map_or(0, |i| i + 1),
                         );
+                    }
+                    10 => {
+                        let mid = rng.random(l..=r);
+                        tree.swap_adjacent(l, mid, r);
+                        arr[l..r].rotate_left(mid - l);
+                    }
+                    11 => {
+                        let to = rng.random(0..=n - (r - l));
+                        tree.move_range(l..r, to);
+                        let part: Vec<_> = arr.drain(l..r).collect();
+                        arr.splice(to..to, part);
                     }
                     _ => assert_eq!(tree.get(index), arr.get(index)),
                 }
@@ -919,6 +995,19 @@ mod tests {
             arr[middle..].fill(first);
             assert_eq!(tree.fold(..=usize::MAX), arr);
             assert!(tree.fold((Excluded(usize::MAX), Unbounded)).is_empty());
+            tree.reverse(..);
+            assert!(tree.iter().rev().eq(&arr));
+            tree.push(second);
+            assert_eq!(tree.pop(), Some(second));
+            assert!(tree.iter().rev().eq(&arr));
+            tree.clear();
+            assert!(tree.is_empty());
+            assert_eq!(tree.pop(), None);
+            tree.push(first);
+            assert!(tree.iter().eq([&first]));
+            assert_eq!(tree.pop(), Some(first));
+            let mut collected: ImplicitTreap<ConcatUpdate> = arr.iter().copied().collect();
+            assert_eq!(collected.fold(..), arr);
         }
     }
 }

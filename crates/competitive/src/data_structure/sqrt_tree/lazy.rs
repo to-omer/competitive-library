@@ -179,17 +179,24 @@ where
 }
 
 /// A dynamic sequence with ordered range aggregation and lazy range updates.
-/// With O(1) monoid operations and successful `act_agg`, range operations take O(sqrt(N)).
-/// An `act_agg` returning `None` materializes that bucket; updates can then take O(N).
-pub struct SqrtLazyVec<L>
+/// Prefer it for smaller sequences, ordered products without a reversal law, or
+/// updates that can fail on an aggregate. For large sequences with total
+/// actions, prefer `ImplicitAvlTree`.
+/// Range operations cost O(sqrt(n)) amortized with constant-time operations.
+/// Failed aggregate actions materialize a bucket and can cost O(n) in total.
+/// Use `SqrtLazyVec<L, bool>` for reversal with `ReversibleMapMonoid`.
+/// The default `()` stores no reversal flags.
+pub struct SqrtLazyVec<L, O = ()>
 where
     L: LazyMapMonoidWithKeyAct,
+    O: BucketOrder,
 {
-    inner: Buckets<L::Key, LazyState<L, SequenceValue>>,
+    inner: Buckets<L::Key, LazyState<L, SequenceValue, O>>,
 }
-impl<L> SqrtLazyVec<L>
+impl<L, O> SqrtLazyVec<L, O>
 where
     L: LazyMapMonoidWithKeyAct,
+    O: BucketOrder,
 {
     pub fn new() -> Self {
         Self {
@@ -266,114 +273,12 @@ where
         self.inner.update(range, act);
     }
 }
-impl<L> Default for SqrtLazyVec<L>
+impl<L> SqrtLazyVec<L, bool>
 where
-    L: LazyMapMonoidWithKeyAct,
+    L: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
 {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-impl<L> FromIterator<L::Key> for SqrtLazyVec<L>
-where
-    L: LazyMapMonoidWithKeyAct,
-{
-    fn from_iter<I>(iter: I) -> Self
-    where
-        I: IntoIterator<Item = L::Key>,
-    {
-        let values: Vec<_> = iter.into_iter().collect();
-        Self {
-            inner: Buckets::build(values.len(), values.into_iter()),
-        }
-    }
-}
-impl<L> Extend<L::Key> for SqrtLazyVec<L>
-where
-    L: LazyMapMonoidWithKeyAct,
-{
-    fn extend<I>(&mut self, iter: I)
-    where
-        I: IntoIterator<Item = L::Key>,
-    {
-        for value in iter {
-            self.push(value);
-        }
-    }
-}
-
-/// A sequence with range reversal, aggregation and lazy updates.
-/// Reversal is amortized O(sqrt(N)) for O(1) `toggle` and monoid operations.
-/// Aggregation and updates have the same costs and fallback as `SqrtLazyVec`.
-pub struct SqrtReversibleLazyVec<L>
-where
-    L: LazyMapMonoidWithKeyAct,
-{
-    inner: Buckets<L::Key, LazyState<L, SequenceValue, bool>>,
-}
-impl<L> SqrtReversibleLazyVec<L>
-where
-    L: LazyMapMonoidWithKeyAct,
-{
-    pub fn new() -> Self {
-        Self {
-            inner: Buckets::new(),
-        }
-    }
-    pub fn len(&self) -> usize {
-        self.inner.len
-    }
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
-    pub fn clear(&mut self) {
-        *self = Self::new();
-    }
-    pub fn get(&mut self, index: usize) -> Option<&L::Key> {
-        if index >= self.len() {
-            return None;
-        }
-        let (i, j) = self.inner.locate(index);
-        let Bucket { values, state } = &mut self.inner.buckets[i];
-        state.push(values);
-        Some(&values[j])
-    }
-    pub fn modify(&mut self, index: usize, f: impl FnOnce(&L::Key) -> L::Key) {
-        assert!(index < self.len());
-        let (i, j) = self.inner.locate(index);
-        let Bucket { values, state } = &mut self.inner.buckets[i];
-        state.push(values);
-        values[j] = f(&values[j]);
-        *state = LazyState::new(values);
-    }
-    pub fn insert(&mut self, index: usize, value: L::Key) {
-        assert!(index <= self.len());
-        self.inner.insert(self.inner.locate(index), value);
-    }
-    pub fn remove(&mut self, index: usize) -> L::Key {
-        assert!(index < self.len());
-        self.inner.remove(self.inner.locate(index))
-    }
-    pub fn push(&mut self, value: L::Key) {
-        self.inner.insert((self.inner.buckets.len(), 0), value);
-    }
-    pub fn pop(&mut self) -> Option<L::Key> {
-        let i = self.inner.buckets.len().checked_sub(1)?;
-        Some(
-            self.inner
-                .remove((i, self.inner.buckets[i].values.len() - 1)),
-        )
-    }
-    /// Materializes pending updates before borrowing the elements.
-    pub fn iter(&mut self) -> impl DoubleEndedIterator<Item = &L::Key> {
-        for bucket in &mut self.inner.buckets {
-            bucket.state.push(&mut bucket.values);
-        }
-        self.inner.buckets.iter().flat_map(|b| b.values.iter())
-    }
     pub fn reverse<R>(&mut self, range: R)
     where
-        L: ReversibleMapMonoid,
         R: RangeBounds<usize>,
     {
         let range = range
@@ -381,36 +286,20 @@ where
             .expect("invalid range");
         self.inner.reverse(range);
     }
-    pub fn fold<R>(&mut self, range: R) -> MapAgg<L>
-    where
-        R: RangeBounds<usize>,
-    {
-        let range = range
-            .to_range_bounded(0, self.len())
-            .expect("invalid range");
-        self.inner.fold(range)
-    }
-    pub fn update<R>(&mut self, range: R, act: LazyMapAct<L>)
-    where
-        R: RangeBounds<usize>,
-    {
-        let range = range
-            .to_range_bounded(0, self.len())
-            .expect("invalid range");
-        self.inner.update(range, act);
-    }
 }
-impl<L> Default for SqrtReversibleLazyVec<L>
+impl<L, O> Default for SqrtLazyVec<L, O>
 where
     L: LazyMapMonoidWithKeyAct,
+    O: BucketOrder,
 {
     fn default() -> Self {
         Self::new()
     }
 }
-impl<L> FromIterator<L::Key> for SqrtReversibleLazyVec<L>
+impl<L, O> FromIterator<L::Key> for SqrtLazyVec<L, O>
 where
     L: LazyMapMonoidWithKeyAct,
+    O: BucketOrder,
 {
     fn from_iter<I>(iter: I) -> Self
     where
@@ -422,9 +311,10 @@ where
         }
     }
 }
-impl<L> Extend<L::Key> for SqrtReversibleLazyVec<L>
+impl<L, O> Extend<L::Key> for SqrtLazyVec<L, O>
 where
     L: LazyMapMonoidWithKeyAct,
+    O: BucketOrder,
 {
     fn extend<I>(&mut self, iter: I)
     where
@@ -663,7 +553,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::super::tests::check_buckets;
-    use super::super::{SqrtReversibleFoldVec, SqrtReversibleVec};
+    use super::super::{SqrtFoldVec, SqrtReversibleVec};
     use super::*;
     use crate::{
         algebra::{
@@ -713,15 +603,14 @@ mod tests {
         let mut rng = Xorshift::default();
         let cases: Vec<_> = sequence_cases(&mut rng, -10i64..=10, 0..=128).collect();
         for mut values in cases {
-            let mut seq: SqrtReversibleLazyVec<ConcatUpdate> = values.iter().copied().collect();
-            let mut fallback: SqrtReversibleLazyVec<PartialConcat> =
-                values.iter().copied().collect();
+            let mut seq: SqrtLazyVec<ConcatUpdate, bool> = values.iter().copied().collect();
+            let mut fallback: SqrtLazyVec<PartialConcat, bool> = values.iter().copied().collect();
             let mid = values.len() / 2;
             seq.update(..mid, Some(-11));
             fallback.update(..mid, Some(-11));
             values[..mid].fill(-11);
             let mut plain: SqrtReversibleVec<_> = values.iter().copied().collect();
-            let mut fold: SqrtReversibleFoldVec<BidirectionalMap<ConcatenateOperation<i64>>> =
+            let mut fold: SqrtFoldVec<BidirectionalMap<ConcatenateOperation<i64>>, bool> =
                 values.iter().map(|&x| vec![x, -x]).collect();
             let n = values.len();
             let b = seq.inner.bucket_size.min(n);
@@ -838,13 +727,14 @@ mod tests {
             assert_eq!(seq.len(), 2);
             assert_eq!(plain.len(), 2);
             assert_eq!(fold.len(), 2);
+            assert!(fold.iter().map(|v| v[0]).eq(1..=2));
             seq.clear();
             plain.clear();
             fold.clear();
             assert!(seq.is_empty() && plain.is_empty() && fold.is_empty());
         }
         let mut values: Vec<_> = (0..1024).collect();
-        let mut seq: SqrtReversibleLazyVec<ConcatUpdate> = values.iter().copied().collect();
+        let mut seq: SqrtLazyVec<ConcatUpdate, bool> = values.iter().copied().collect();
         let mut rebuilt = false;
         for _ in 0..seq.inner.buckets.len() * 2 {
             let before = seq.inner.buckets.len();
@@ -866,7 +756,7 @@ mod tests {
         }
         assert!(rebuilt);
 
-        let mut fallback: SqrtReversibleLazyVec<PartialConcat> = (0..64).collect();
+        let mut fallback: SqrtLazyVec<PartialConcat, bool> = (0..64).collect();
         fallback.update(.., Some(7));
         assert!(fallback.inner.buckets.iter().any(|b| b.state.act.is_some()));
         fallback.reverse(..);
@@ -892,9 +782,9 @@ mod tests {
             let mut entries: BTreeMap<_, _> = values.iter().copied().zip(0i64..).collect();
             let mut seq: SqrtLazyVec<ConcatUpdate> = values.iter().copied().collect();
             let mut fallback: SqrtLazyVec<PartialConcat> = values.iter().copied().collect();
-            let mut affine: SqrtLazyVec<RangeSumRangeLinear<M>> =
-                values.iter().copied().map(M::from).collect();
             let mut numbers: Vec<M> = values.iter().copied().map(M::from).collect();
+            let mut affine = SqrtLazyVec::<RangeSumRangeLinear<M>, bool>::default();
+            affine.extend(numbers.iter().copied());
             for step in 0..512 {
                 let i = rng.random(0..=values.len());
                 let x = rng.random(-10..=10);
@@ -987,6 +877,8 @@ mod tests {
                         let r = rng.random(i..=values.len());
                         assert_eq!(seq.fold(i..r), values[i..r]);
                         assert_eq!(fallback.fold(i..r), values[i..r]);
+                        affine.reverse(..r);
+                        numbers[..r].reverse();
                         assert_eq!(
                             affine.fold(i..r),
                             (numbers[i..r].iter().copied().sum(), M::from(r - i))

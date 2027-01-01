@@ -10,6 +10,10 @@ use std::{
 /// A reversible sequence with lazy updates, stored in a relaxed AVL tree of chunks.
 /// A range operation or edit costs O(B + log n) for constant-time monoid
 /// operations. B must be at least four and `act_agg` must always succeed.
+/// Prefer this for large sequences, random edits, boundary searches, or
+/// noncommutative products. For sums with exact subtraction, prefer
+/// `BlockSequence` unless boundary searches dominate. For nearby edits
+/// and splitting use `ImplicitSplayTree`.
 pub struct ImplicitAvlTree<L, const B: usize = 128>
 where
     L: LazyMapMonoidWithKeyAct,
@@ -284,6 +288,32 @@ where
     pub fn rotate_right(&mut self, k: usize) {
         assert!(k <= self.len());
         self.rotate_left(self.len() - k);
+    }
+
+    /// Exchanges two adjacent slices, preserving their internal order.
+    pub fn swap_adjacent(&mut self, left: usize, mid: usize, right: usize) {
+        assert!(left <= mid && mid <= right && right <= self.len());
+        if left != mid && mid != right {
+            self.reverse(left..mid);
+            self.reverse(mid..right);
+            self.reverse(left..right);
+        }
+    }
+
+    /// Moves a slice to index `to` in the sequence left after removing it.
+    pub fn move_range<R>(&mut self, range: R, to: usize)
+    where
+        R: RangeBounds<usize>,
+    {
+        let range = range
+            .to_range_bounded(0, self.len())
+            .expect("invalid range");
+        assert!(range.start <= range.end && to <= self.len() - range.len());
+        if to < range.start {
+            self.swap_adjacent(to, range.start, range.end);
+        } else {
+            self.swap_adjacent(range.start, range.end, to + range.len());
+        }
     }
 
     fn alloc(&mut self) -> u32 {
@@ -796,12 +826,12 @@ mod tests {
             seq.reverse(..);
             values.reverse();
             assert!(seq.iter().eq(values.iter()));
-            for step in 0..values.len() + 10 {
+            for step in 0..values.len() + 12 {
                 let n = values.len();
                 let (l, r) = rng.random(WithEmptySegment(n));
                 let i = rng.random(0..=n);
                 let x = rng.random(-100..=100);
-                match if step < 10 { step } else { rng.random(0..10) } {
+                match if step < 12 { step } else { rng.random(0..12) } {
                     0 => {
                         seq.insert(i, x);
                         values.insert(i, x);
@@ -832,6 +862,17 @@ mod tests {
                         let target = &values[l..r];
                         assert_eq!(seq.partition_point_acc(l, |v| target.starts_with(v)), r);
                         assert_eq!(seq.rpartition_point_acc(r, |v| target.ends_with(v)), l);
+                    }
+                    9 => {
+                        let m = rng.random(l..=r);
+                        seq.swap_adjacent(l, m, r);
+                        values[l..r].rotate_left(m - l);
+                    }
+                    10 => {
+                        let to = rng.random(0..=n - (r - l));
+                        seq.move_range(l..r, to);
+                        let part: Vec<_> = values.drain(l..r).collect();
+                        values.splice(to..to, part);
                     }
                     _ => {
                         seq.reverse(l..r);

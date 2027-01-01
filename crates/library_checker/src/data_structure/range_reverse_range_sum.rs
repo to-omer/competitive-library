@@ -1,7 +1,7 @@
 use competitive::prelude::*;
 use competitive::{
     algebra::{AdditiveOperation, EmptyActLazy},
-    data_structure::{ImplicitAvlTree, ImplicitSplayTree, ImplicitTreap},
+    data_structure::{BlockSequence, ImplicitAvlTree, ImplicitSplayTree, ImplicitTreap},
 };
 
 #[codesnip::entry("Query")]
@@ -14,10 +14,28 @@ competitive::define_enum_scan! {
 
 #[verify::library_checker(
     "range_reverse_range_sum",
-    include("ImplicitTreap", "Query"),
+    include("BlockSequence", "Query"),
     huge_pages
 )]
 pub fn range_reverse_range_sum(reader: impl Read, writer: impl Write) {
+    prepare_io!(reader, writer);
+    sc!(n, q, a: [BoundedInt<u32, 1_000_000_000>; iter n]);
+    let mut seq: BlockSequence<u32, AdditiveOperation<i64>> = a.collect();
+    for _ in 0..q {
+        sc!(query: Query);
+        match query {
+            Query::Reverse { l, r } => seq.reverse(l..r),
+            Query::Sum { l, r } => pp!(seq.fold(l..r)),
+        }
+    }
+}
+
+#[verify::library_checker(
+    "range_reverse_range_sum",
+    include("ImplicitTreap", "Query"),
+    huge_pages
+)]
+pub fn range_reverse_range_sum_implicit_treap(reader: impl Read, writer: impl Write) {
     prepare_io!(reader, writer);
     sc!(n, q, a: [BoundedInt<i64, 1_000_000_000>; iter n]);
     let mut seq = ImplicitTreap::<EmptyActLazy<AdditiveOperation<i64>>>::with_capacity(n);

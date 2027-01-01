@@ -1,6 +1,6 @@
 use super::{
-    Allocator, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, MapAgg, MemoryPool,
-    ReversibleMapMonoid,
+    Allocator, BoxAllocator, LazyMapAct, LazyMapMonoid, LazyMapMonoidWithKeyAct, MapAgg,
+    MemoryPool, RangeBoundsExt, ReversibleMapMonoid,
     binary_search_tree::{
         BstDataAccess, BstDataMutRef, BstImmutRef, BstNode, BstRoot, BstSeeker, BstSpec, EqualSide,
         data::{self, LazyMapElement, ReversibleSize},
@@ -135,6 +135,12 @@ where
     }
 }
 
+/// A self-adjusting sequence for repeated edits near the same positions.
+/// Operations take amortized O(log n) when aggregate actions always succeed.
+/// Failed actions can visit the entire subtree. Prefer `ImplicitTreap` for
+/// random range queries with fallible actions and `ImplicitAvlTree` for total actions.
+/// Use `BoxAllocator<_>` to split and append independent trees. The default
+/// pool keeps all nodes in one tree and supports `with_capacity`.
 pub struct ImplicitSplayTree<T, A = MemoryPool<ImplicitSplayTreeNode<T>>>
 where
     T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
@@ -167,10 +173,9 @@ where
     A: Allocator<ImplicitSplayTreeNode<T>>,
 {
     fn drop(&mut self) {
+        self.clear();
+        // SAFETY: the tree no longer owns nodes and the allocator is dropped once.
         unsafe {
-            if let Some(root) = self.root.take() {
-                root.into_dying().drop_all(self.allocator.deref_mut());
-            }
             ManuallyDrop::drop(&mut self.allocator);
         }
     }
@@ -227,6 +232,14 @@ where
 
     pub fn is_empty(&self) -> bool {
         self.length == 0
+    }
+
+    pub fn clear(&mut self) {
+        self.length = 0;
+        if let Some(root) = self.root.take() {
+            // SAFETY: this tree owns all nodes allocated by its allocator.
+            unsafe { root.into_dying().drop_all(self.allocator.deref_mut()) }
+        }
     }
 
     pub fn update<R>(&mut self, range: R, act: LazyMapAct<T>)
@@ -323,6 +336,19 @@ where
         Some(data.value.key)
     }
 
+    pub fn push(&mut self, key: T::Key) {
+        self.insert(self.len(), key)
+    }
+
+    pub fn pop(&mut self) -> Option<T::Key> {
+        self.remove(self.len().checked_sub(1)?)
+    }
+
+    /// Propagates pending actions and collects references in O(n) time and space.
+    pub fn iter(&mut self) -> impl DoubleEndedIterator<Item = &T::Key> {
+        super::implicit_tree::iter(&mut self.root, self.length).map(|data| &data.value.key)
+    }
+
     pub fn partition_point_acc<F>(&mut self, left: usize, mut pred: F) -> usize
     where
         F: FnMut(&MapAgg<T>) -> bool,
@@ -365,6 +391,58 @@ where
     pub fn rotate_right(&mut self, k: usize) {
         assert!(k <= self.length);
         self.rotate_left(self.length - k);
+    }
+
+    /// Exchanges two adjacent slices, preserving their internal order.
+    pub fn swap_adjacent(&mut self, left: usize, mid: usize, right: usize) {
+        assert!(left <= mid && mid <= right && right <= self.length);
+        let mut parts = Split3::seek_by_size(&mut self.root, left..right);
+        parts
+            .split_mid(SeekBySize::new(mid - left), EqualSide::Right)
+            .manually_merge(|a, b| ImplicitSplayTreeSpec::merge(b, a));
+    }
+
+    /// Moves a slice to index `to` in the sequence left after removing it.
+    pub fn move_range<R>(&mut self, range: R, to: usize)
+    where
+        R: RangeBounds<usize>,
+    {
+        let range = range
+            .to_range_bounded(0, self.length)
+            .expect("invalid range");
+        assert!(range.start <= range.end && to <= self.length - range.len());
+        if to < range.start {
+            self.swap_adjacent(to, range.start, range.end);
+        } else {
+            self.swap_adjacent(range.start, range.end, to + range.len());
+        }
+    }
+}
+
+impl<T> ImplicitSplayTree<T, BoxAllocator<ImplicitSplayTreeNode<T>>>
+where
+    T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
+{
+    /// Returns the suffix starting at `at`, leaving the prefix in this tree.
+    pub fn split_off(&mut self, at: usize) -> Self {
+        assert!(at <= self.length);
+        let (left, right) =
+            ImplicitSplayTreeSpec::split(self.root.take(), SeekBySize::new(at), EqualSide::Right);
+        self.root = left;
+        let length = self.length - at;
+        self.length = at;
+        Self {
+            root: right,
+            length,
+            allocator: ManuallyDrop::default(),
+            _marker: PhantomData,
+        }
+    }
+
+    /// Moves all elements of `other` to the end of this tree, leaving `other` empty.
+    pub fn append(&mut self, other: &mut Self) {
+        self.root = ImplicitSplayTreeSpec::merge(self.root.take(), other.root.take());
+        self.length += std::mem::take(&mut other.length);
     }
 }
 
@@ -410,6 +488,21 @@ where
         };
         self.root = ImplicitSplayTreeSpec::merge(self.root.take(), root);
         self.length += len;
+    }
+}
+
+impl<T, A> FromIterator<T::Key> for ImplicitSplayTree<T, A>
+where
+    T: LazyMapMonoidWithKeyAct + ReversibleMapMonoid,
+    A: Allocator<ImplicitSplayTreeNode<T>> + Default,
+{
+    fn from_iter<I>(iter: I) -> Self
+    where
+        I: IntoIterator<Item = T::Key>,
+    {
+        let mut seq = Self::default();
+        seq.extend(iter);
+        seq
     }
 }
 
@@ -560,6 +653,78 @@ mod tests {
                     r
                 );
                 assert_eq!(tree.rpartition_point_acc(r, |agg| target.ends_with(agg)), l);
+            }
+        }
+    }
+
+    #[test]
+    fn split_and_append() {
+        let mut rng = Xorshift::default();
+        for n in 0..=128 {
+            let mut values: Vec<_> = (0..n as i64).collect();
+            let mut seq: ImplicitSplayTree<ConcatUpdate, BoxAllocator<_>> =
+                values.iter().copied().collect();
+            for k in 0..=n {
+                let (l, r) = rng.random(WithEmptySegment(n));
+                seq.reverse(l..r);
+                values[l..r].reverse();
+                let mut tail = seq.split_off(k);
+                assert_eq!((seq.len(), tail.len()), (k, n - k));
+                assert_eq!(seq.fold(..), values[..k]);
+                assert_eq!(tail.fold(..), values[k..]);
+                if k < n {
+                    tail.update(..1, Some(k as i64));
+                    values[k] = k as i64;
+                }
+                tail.reverse(..);
+                values[k..].reverse();
+                tail.append(&mut seq);
+                assert!(seq.is_empty());
+                values.rotate_left(k);
+                seq = tail;
+                assert_eq!(seq.fold(..), values);
+            }
+            seq.update(.., Some(1));
+            let mut tail = seq.split_off(n / 2);
+            assert_eq!(seq.fold(..), vec![1; n / 2]);
+            seq.update(.., Some(2));
+            tail.update(.., Some(3));
+            seq.append(&mut tail);
+            values[..n / 2].fill(2);
+            values[n / 2..].fill(3);
+            seq.reverse(..);
+            assert!(seq.iter().rev().eq(&values));
+            seq.push(99);
+            assert_eq!(seq.pop(), Some(99));
+            assert!(seq.iter().eq(values.iter().rev()));
+            seq.clear();
+            assert!(seq.is_empty());
+            assert_eq!(seq.pop(), None);
+            seq.push(42);
+            assert_eq!(seq.get(0), Some(&42));
+            assert!(seq.iter().eq([&42]));
+        }
+    }
+
+    #[test]
+    fn rearrange_ranges() {
+        for n in 0..=6 {
+            let mut values: Vec<_> = (0..n as i64).collect();
+            let mut seq: ImplicitSplayTree<ConcatUpdate> = values.iter().copied().collect();
+            for l in 0..=n {
+                for r in l..=n {
+                    for m in l..=r {
+                        seq.swap_adjacent(l, m, r);
+                        values[l..r].rotate_left(m - l);
+                        assert_eq!(seq.fold(..), values);
+                    }
+                    for to in 0..=n - (r - l) {
+                        seq.move_range(l..r, to);
+                        let part: Vec<_> = values.drain(l..r).collect();
+                        values.splice(to..to, part);
+                        assert_eq!(seq.fold(..), values);
+                    }
+                }
             }
         }
     }

@@ -7,8 +7,8 @@ use std::{
     ops::{Bound, Range, RangeBounds},
 };
 
-pub use self::fold::{SqrtFoldMap, SqrtFoldVec, SqrtReversibleFoldVec};
-pub use self::lazy::{SqrtLazyMap, SqrtLazyVec, SqrtReversibleLazyVec};
+pub use self::fold::{SqrtFoldMap, SqrtFoldVec};
+pub use self::lazy::{SqrtLazyMap, SqrtLazyVec};
 pub use self::plain::{
     SqrtIntoIter, SqrtIter, SqrtMap, SqrtMultiset, SqrtReversibleVec, SqrtSet, SqrtVec,
 };
@@ -17,15 +17,8 @@ mod fold;
 mod lazy;
 mod plain;
 
-trait BucketState<T>: Sized {
-    fn new(values: &[T]) -> Self;
-    fn push(&mut self, values: &mut [T]);
-    fn is_reversed(&self) -> bool {
-        false
-    }
-}
-
-trait BucketOrder: Default {
+/// Selects fixed order (`()`) or reversible order (`bool`) within each bucket.
+pub trait BucketOrder: Default {
     fn is_reversed(&self) -> bool;
     fn push<T>(&mut self, values: &mut [T]) {
         if self.is_reversed() {
@@ -42,6 +35,14 @@ impl BucketOrder for () {
 impl BucketOrder for bool {
     fn is_reversed(&self) -> bool {
         *self
+    }
+}
+
+trait BucketState<T>: Sized {
+    fn new(values: &[T]) -> Self;
+    fn push(&mut self, values: &mut [T]);
+    fn is_reversed(&self) -> bool {
+        false
     }
 }
 impl<T> BucketState<T> for bool {

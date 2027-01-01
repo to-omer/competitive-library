@@ -91,129 +91,24 @@ where
 /// For online sums of the smallest k values with large changes in k, keep
 /// this sorted with `partition_point` and use `fold(..k)`. For small changes
 /// or medians, use `SplitMultiset`.
-pub struct SqrtFoldVec<M>
-where
-    M: Monoid,
-{
-    inner: Buckets<M::T, FoldState<EmptyActLazy<M>, SequenceValue>>,
-}
-
-impl<M> SqrtFoldVec<M>
-where
-    M: Monoid,
-{
-    pub fn new() -> Self {
-        Self {
-            inner: Buckets::new(),
-        }
-    }
-    pub fn len(&self) -> usize {
-        self.inner.len
-    }
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
-    pub fn clear(&mut self) {
-        *self = Self::new();
-    }
-    pub fn get(&self, index: usize) -> Option<&M::T> {
-        if index >= self.len() {
-            return None;
-        }
-        self.inner.at(self.inner.locate(index))
-    }
-    pub fn modify(&mut self, index: usize, f: impl FnOnce(&M::T) -> M::T) {
-        assert!(index < self.len());
-        let (i, j) = self.inner.locate(index);
-        let Bucket { values, state } = &mut self.inner.buckets[i];
-        values[j] = f(&values[j]);
-        *state = FoldState::new(values);
-    }
-    pub fn insert(&mut self, index: usize, value: M::T) {
-        assert!(index <= self.len());
-        self.inner.insert(self.inner.locate(index), value);
-    }
-    pub fn remove(&mut self, index: usize) -> M::T {
-        assert!(index < self.len());
-        self.inner.remove(self.inner.locate(index))
-    }
-    pub fn push(&mut self, value: M::T) {
-        self.inner.insert((self.inner.buckets.len(), 0), value);
-    }
-    pub fn pop(&mut self) -> Option<M::T> {
-        let i = self.inner.buckets.len().checked_sub(1)?;
-        Some(
-            self.inner
-                .remove((i, self.inner.buckets[i].values.len() - 1)),
-        )
-    }
-    pub fn iter(&self) -> impl DoubleEndedIterator<Item = &M::T> {
-        self.inner.buckets.iter().flat_map(|b| b.values.iter())
-    }
-    pub fn fold<R>(&self, range: R) -> M::T
-    where
-        R: RangeBounds<usize>,
-    {
-        let range = range
-            .to_range_bounded(0, self.len())
-            .expect("invalid range");
-        self.inner.fold(range)
-    }
-    pub fn partition_point(&self, pred: impl FnMut(&M::T) -> bool) -> usize {
-        self.inner.position(self.inner.partition_point(pred))
-    }
-}
-
-impl<M> Default for SqrtFoldVec<M>
-where
-    M: Monoid,
-{
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl<M> FromIterator<M::T> for SqrtFoldVec<M>
-where
-    M: Monoid,
-{
-    fn from_iter<I>(iter: I) -> Self
-    where
-        I: IntoIterator<Item = M::T>,
-    {
-        let values: Vec<_> = iter.into_iter().collect();
-        Self {
-            inner: Buckets::build(values.len(), values.into_iter()),
-        }
-    }
-}
-
-impl<M> Extend<M::T> for SqrtFoldVec<M>
-where
-    M: Monoid,
-{
-    fn extend<I>(&mut self, iter: I)
-    where
-        I: IntoIterator<Item = M::T>,
-    {
-        for value in iter {
-            self.push(value);
-        }
-    }
-}
-
-/// A sequence with range reversal and aggregation, without lazy updates.
-/// With O(1) monoid operations and `toggle`, range reversal is amortized O(sqrt(N)).
-pub struct SqrtReversibleFoldVec<M>
+///
+/// `SqrtFoldVec<M>` stores no reversal flags. Wrap a monoid in `EmptyActLazy`
+/// to aggregate its elements directly. `SqrtFoldVec<M, bool>` supports reversal
+/// with `ReversibleMapMonoid`, including noncommutative products. Prefer
+/// `BlockSequence` for exact sums and `SqrtLazyVec` for range updates.
+/// For reversals beyond a few thousand elements, prefer `ImplicitAvlTree`.
+pub struct SqrtFoldVec<M, O = ()>
 where
     M: MapMonoid,
+    O: BucketOrder,
 {
-    inner: Buckets<M::Key, FoldState<M, SequenceValue, bool>>,
+    inner: Buckets<M::Key, FoldState<M, SequenceValue, O>>,
 }
 
-impl<M> SqrtReversibleFoldVec<M>
+impl<M, O> SqrtFoldVec<M, O>
 where
     M: MapMonoid,
+    O: BucketOrder,
 {
     pub fn new() -> Self {
         Self {
@@ -261,6 +156,33 @@ where
                 .remove((i, self.inner.buckets[i].values.len() - 1)),
         )
     }
+    pub fn fold<R>(&self, range: R) -> MapAgg<M>
+    where
+        R: RangeBounds<usize>,
+    {
+        let range = range
+            .to_range_bounded(0, self.len())
+            .expect("invalid range");
+        self.inner.fold(range)
+    }
+}
+
+impl<M> SqrtFoldVec<M>
+where
+    M: MapMonoid,
+{
+    pub fn iter(&self) -> impl DoubleEndedIterator<Item = &M::Key> {
+        self.inner.buckets.iter().flat_map(|b| b.values.iter())
+    }
+    pub fn partition_point(&self, pred: impl FnMut(&M::Key) -> bool) -> usize {
+        self.inner.position(self.inner.partition_point(pred))
+    }
+}
+
+impl<M> SqrtFoldVec<M, bool>
+where
+    M: MapMonoid,
+{
     pub fn iter(&self) -> impl DoubleEndedIterator<Item = &M::Key> {
         self.inner.buckets.iter().flat_map(|b| b.iter())
     }
@@ -274,29 +196,22 @@ where
             .expect("invalid range");
         self.inner.reverse(range);
     }
-    pub fn fold<R>(&self, range: R) -> MapAgg<M>
-    where
-        R: RangeBounds<usize>,
-    {
-        let range = range
-            .to_range_bounded(0, self.len())
-            .expect("invalid range");
-        self.inner.fold(range)
-    }
 }
 
-impl<M> Default for SqrtReversibleFoldVec<M>
+impl<M, O> Default for SqrtFoldVec<M, O>
 where
     M: MapMonoid,
+    O: BucketOrder,
 {
     fn default() -> Self {
         Self::new()
     }
 }
 
-impl<M> FromIterator<M::Key> for SqrtReversibleFoldVec<M>
+impl<M, O> FromIterator<M::Key> for SqrtFoldVec<M, O>
 where
     M: MapMonoid,
+    O: BucketOrder,
 {
     fn from_iter<I>(iter: I) -> Self
     where
@@ -309,9 +224,10 @@ where
     }
 }
 
-impl<M> Extend<M::Key> for SqrtReversibleFoldVec<M>
+impl<M, O> Extend<M::Key> for SqrtFoldVec<M, O>
 where
     M: MapMonoid,
+    O: BucketOrder,
 {
     fn extend<I>(&mut self, iter: I)
     where

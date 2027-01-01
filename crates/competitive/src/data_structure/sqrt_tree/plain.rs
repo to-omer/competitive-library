@@ -8,7 +8,8 @@ use std::{
 };
 
 /// A sequence with amortized O(sqrt(N)) insertion/removal and O(log N) indexing.
-/// A removal can take O(N) when rebuilding.
+/// A removal can take O(N) when rebuilding. Prefer this for ordered searches
+/// and edits without reversal. Use `SqrtReversibleVec` for range reversal.
 #[derive(Clone)]
 pub struct SqrtVec<T> {
     // Each last element lives here so ordered searches touch a contiguous
@@ -398,7 +399,8 @@ impl<T> SqrtVec<T> {
 }
 
 /// A sequence with amortized O(sqrt(N)) insertion, removal and range reversal.
-/// Elements are accessed in logical order; no element cloning is required.
+/// Elements are accessed in logical order without cloning. Use `SqrtVec`
+/// for sorted searches and `SqrtFoldVec<M, bool>` for range products.
 #[derive(Clone)]
 pub struct SqrtReversibleVec<T> {
     inner: Buckets<T, bool>,
@@ -1059,7 +1061,7 @@ mod tests {
     use super::super::{SqrtFoldMap, SqrtFoldVec};
     use super::*;
     use crate::{
-        algebra::{AdditiveOperation, ConcatenateOperation},
+        algebra::{AdditiveOperation, ConcatenateOperation, EmptyActLazy},
         tools::{Xorshift, testutil::sequence_cases},
     };
     use std::{
@@ -1323,7 +1325,7 @@ mod tests {
         let cases: Vec<_> = sequence_cases(&mut rng, -256i64..=256, 0..=1025).collect();
         for mut values in cases {
             let mut seq: SqrtVec<_> = values.iter().copied().collect();
-            let mut folded: SqrtFoldVec<ConcatenateOperation<i64>> =
+            let mut folded: SqrtFoldVec<EmptyActLazy<ConcatenateOperation<i64>>> =
                 values.iter().map(|&v| vec![v]).collect();
             for _ in 0..512 {
                 let i = rng.random(0..=values.len());
@@ -1496,7 +1498,7 @@ mod tests {
     fn sorted_prefix_fold() {
         let mut rng = Xorshift::default();
         let mut values = vec![];
-        let mut seq = SqrtFoldVec::<AdditiveOperation<i64>>::new();
+        let mut seq = SqrtFoldVec::<EmptyActLazy<AdditiveOperation<i64>>>::default();
         for i in 0..32768 {
             let x = match i % 8 {
                 0 => -4096,
