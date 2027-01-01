@@ -134,20 +134,22 @@ impl BitVector {
 
     /// Builds a bit vector from low-bit-first words. `words.len()` must equal
     /// `len.div_ceil(64)`. Unused high bits in the final word are ignored.
+    #[inline(always)]
     pub fn from_words(words: &[u64], len: usize) -> Self {
         assert_eq!(words.len(), len.div_ceil(Self::WORD_SIZE));
         let mut sum = 0;
         let mut blocks = Vec::with_capacity(len / Self::WORD_SIZE + 1);
-        for (i, &bits) in words.iter().enumerate() {
+        blocks.extend(words.iter().enumerate().map(|(i, &bits)| {
             let count = (len - i * Self::WORD_SIZE).min(Self::WORD_SIZE);
             let bits = if count == Self::WORD_SIZE {
                 bits
             } else {
                 bits & ((1u64 << count) - 1)
             };
-            blocks.push(BitVectorBlock { bits, rank: sum });
+            let rank = sum;
             sum += bits.count_ones() as usize;
-        }
+            BitVectorBlock { bits, rank }
+        }));
         if len.is_multiple_of(Self::WORD_SIZE) {
             blocks.push(BitVectorBlock { bits: 0, rank: sum });
         }

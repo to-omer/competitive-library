@@ -1,10 +1,12 @@
+#[cfg(target_arch = "x86_64")]
+use super::wavelet_matrix_batch;
 use super::{
-    AbelianGroup, BinaryIndexedTree, BitVector, Compressor, OrderedCompressor,
-    RankSelectDictionaries, VecCompress,
+    AbelianGroup, AbelianMonoid, AdditiveOperation, BinaryIndexedTree, BitVector, Compressor,
+    OrderedCompressor, RankSelectDictionaries, SegmentTree, VecCompress,
 };
 use std::{
     mem::{self, MaybeUninit},
-    ops::Range,
+    ops::{BitXor, Range},
 };
 
 const ACCESS: u8 = 0;
@@ -28,6 +30,7 @@ struct WaveletMatrixQuadVector {
 }
 
 impl WaveletMatrixQuadVector {
+    #[inline(always)]
     fn from_words(low: &[u64], high: Option<&[u64]>, len: usize) -> Self {
         let mut blocks = Vec::with_capacity(len / 64 + 1);
         let mut rank = [0; 4];
@@ -120,11 +123,24 @@ impl WaveletMatrixQuadVector {
             ((block.lo >> offset) & 1) as usize | (((block.hi >> offset) & 1) as usize) << 1;
         (digit, self.rank(digit, position))
     }
+
+    #[inline]
+    fn quantile_step(&self, range: Range<usize>, k: &mut usize) -> (usize, Range<usize>) {
+        let start = self.ranks(range.start);
+        let end = self.ranks(range.end);
+        let p1 = end[0] - start[0];
+        let p2 = p1 + end[1] - start[1];
+        let p3 = range.end - range.start - (end[3] - start[3]);
+        let digit = (*k >= p1) as usize + (*k >= p2) as usize + (*k >= p3) as usize;
+        *k -= [0, p1, p2, p3][digit];
+        let base = self.starts[digit];
+        (digit, base + start[digit]..base + end[digit])
+    }
 }
 
 #[cfg(target_arch = "x86_64")]
 mod simd {
-    use super::{BitVector, WaveletMatrixQuadVector};
+    use super::{BitVector, WaveletMatrixQuadVector, wavelet_matrix_batch};
     use std::arch::x86_64::*;
 
     macro_rules! pack_words {
@@ -154,7 +170,7 @@ mod simd {
 
     pack_words!(
         pack_words_avx2,
-        "avx2",
+        "avx2,popcnt",
         8,
         _mm256_loadu_si256,
         |bit: usize| _mm_cvtsi32_si128((31 - bit) as i32),
@@ -162,52 +178,110 @@ mod simd {
     );
     pack_words!(
         pack_words_avx512,
-        "avx512f",
+        "avx512f,popcnt",
         16,
         _mm512_loadu_si512,
         |bit: usize| _mm512_set1_epi32(1 << bit),
         _mm512_test_epi32_mask
     );
 
-    #[target_feature(enable = "avx512f")]
-    #[inline]
-    /// # Safety
-    /// Words encode one partition bit per input. One is the number of zero bits among
-    /// them, and next must have at least the length of indices.
-    pub unsafe fn partition_avx512(
-        indices: &[u32],
-        words: &[u64],
-        mut one: usize,
-        next: &mut [u32],
-    ) {
-        let mut zero = 0;
-        for (chunk, &word) in indices.chunks(64).zip(words) {
-            if word == 0 || word == u64::MAX {
-                let at = if word == 0 { &mut zero } else { &mut one };
-                next[*at..*at + chunk.len()].copy_from_slice(chunk);
-                *at += chunk.len();
-                continue;
-            }
-            let (vectors, tail) = chunk.as_chunks::<16>();
-            for (i, vector) in vectors.iter().enumerate() {
-                let mask = (word >> (i * 16)) as u16;
-                // SAFETY: the input is one initialized vector. The masks only write the
-                // slots reserved for the input elements in each partition.
-                unsafe {
-                    let v = _mm512_loadu_si512(vector.as_ptr().cast());
-                    _mm512_mask_compressstoreu_epi32(next.as_mut_ptr().add(zero).cast(), !mask, v);
-                    _mm512_mask_compressstoreu_epi32(next.as_mut_ptr().add(one).cast(), mask, v);
+    macro_rules! partition {
+        ($name:ident, $feature:literal, $width:literal, $mask:ty, $masked:literal, $store:expr) => {
+            #[target_feature(enable = $feature)]
+            #[inline]
+            /// # Safety
+            /// Each input has one partition bit, `zeros` counts the zero bits
+            /// and the output has the same length as the input.
+            pub unsafe fn $name(indices: &[u32], words: &[u64], zeros: usize, next: &mut [u32]) {
+                let (mut zero, mut one) = (0, zeros);
+                for (chunk, &word) in indices.chunks(64).zip(words) {
+                    let mut i = 0;
+                    while i + $width <= chunk.len()
+                        && ($masked || (zero + $width <= zeros && next.len() - one >= $width))
+                    {
+                        let mask = (word >> i) as $mask;
+                        // SAFETY: masked stores write only the selected lanes. Full
+                        // stores have room in both runs and later writes replace the suffixes.
+                        unsafe {
+                            ($store)(
+                                chunk.as_ptr().add(i),
+                                next.as_mut_ptr().add(zero),
+                                next.as_mut_ptr().add(one),
+                                mask,
+                            );
+                        }
+                        let ones = mask.count_ones() as usize;
+                        zero += $width - ones;
+                        one += ones;
+                        i += $width;
+                    }
+                    for (j, &value) in chunk.iter().enumerate().skip(i) {
+                        let bit = word >> j & 1 != 0;
+                        next[if bit { one } else { zero }] = value;
+                        zero += !bit as usize;
+                        one += bit as usize;
+                    }
                 }
-                let ones = mask.count_ones() as usize;
-                one += ones;
-                zero += 16 - ones;
             }
-            for (j, &value) in tail.iter().enumerate() {
-                let bit = (word >> (vectors.len() * 16 + j)) & 1 != 0;
-                next[if bit { one } else { zero }] = value;
-                zero += !bit as usize;
-                one += bit as usize;
+        };
+    }
+
+    partition!(
+        partition_avx2,
+        "avx2,popcnt",
+        8,
+        u8,
+        false,
+        |src: *const u32, low: *mut u32, high: *mut u32, mask: u8| {
+            let v = _mm256_loadu_si256(src.cast());
+            let select = |mask: u8| {
+                let perm = &wavelet_matrix_batch::TABLE[mask as usize].0;
+                let index = _mm256_cvtepu8_epi32(_mm_loadl_epi64(perm.as_ptr().cast()));
+                _mm256_permutevar8x32_epi32(v, index)
+            };
+            _mm256_storeu_si256(low.cast(), select(mask));
+            _mm256_storeu_si256(high.cast(), select(!mask));
+        }
+    );
+    partition!(
+        partition_avx512,
+        "avx512f,popcnt",
+        16,
+        u16,
+        true,
+        |src: *const u32, low: *mut u32, high: *mut u32, mask: u16| {
+            let v = _mm512_loadu_si512(src.cast());
+            _mm512_mask_compressstoreu_epi32(low.cast(), !mask, v);
+            _mm512_mask_compressstoreu_epi32(high.cast(), mask, v);
+        }
+    );
+
+    #[target_feature(enable = "avx2,popcnt")]
+    /// # Safety
+    /// The layers must describe the same sequence of length n < 2^24.
+    /// Query ranges and ranks must be valid or zero padding.
+    pub unsafe fn quantile_avx2(
+        layers: &[BitVector],
+        zeros: &[usize],
+        states: &mut [[[u32; 8]; 4]],
+        n: usize,
+    ) {
+        let mut prefix = vec![0; n / 4 + 1];
+        for (layer, &zero) in layers.iter().zip(zeros) {
+            for (block, chunk) in layer.blocks().iter().zip(prefix.chunks_mut(16)) {
+                let mut rank = block.rank as u32;
+                for (i, pair) in chunk.chunks_mut(2).enumerate() {
+                    let mask = (block.bits >> (8 * i)) as u8;
+                    let counts = wavelet_matrix_batch::TABLE[mask as usize].1;
+                    pair[0] = (rank << 8) + counts[0];
+                    if pair.len() == 2 {
+                        pair[1] = (rank << 8) + counts[1];
+                    }
+                    rank += mask.count_ones();
+                }
             }
+            // SAFETY: stable partitions keep endpoints in 0..=n, including empty lanes.
+            unsafe { wavelet_matrix_batch::advance(&prefix, states, zero) };
         }
     }
 
@@ -432,14 +506,15 @@ where
     pub fn new(v: Vec<T>) -> Self {
         if v.len() <= u32::MAX as usize {
             #[cfg(target_arch = "x86_64")]
-            if is_x86_feature_detected!("avx512f") {
-                // SAFETY: AVX-512F is available and all indices fit in u32.
-                return unsafe { Self::new_avx512(v) };
-            }
-            #[cfg(target_arch = "x86_64")]
-            if is_x86_feature_detected!("avx2") {
-                // SAFETY: AVX2 is available and all indices fit in u32.
-                return unsafe { Self::new_avx2(v) };
+            if is_x86_feature_detected!("popcnt") {
+                if is_x86_feature_detected!("avx512f") {
+                    // SAFETY: AVX-512F and POPCNT are available and all indices fit in u32.
+                    return unsafe { Self::new_avx512(v) };
+                }
+                if is_x86_feature_detected!("avx2") {
+                    // SAFETY: AVX2 and POPCNT are available and all indices fit in u32.
+                    return unsafe { Self::new_avx2(v) };
+                }
             }
             Self::from_values(
                 v,
@@ -460,7 +535,7 @@ where
     }
 
     #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx2")]
+    #[target_feature(enable = "avx2,popcnt")]
     /// # Safety
     /// The number of values must fit in u32.
     unsafe fn new_avx2(v: Vec<T>) -> Self {
@@ -469,12 +544,15 @@ where
             |i| i as u32,
             |i| i as usize,
             |indices, d| simd::pack_words_avx2(indices, d),
-            Self::partition,
+            |indices, words, zeros, next| {
+                // SAFETY: from_values counts zeros in these words and supplies an equal-sized buffer.
+                unsafe { simd::partition_avx2(indices, words, zeros, next) };
+            },
         )
     }
 
     #[cfg(target_arch = "x86_64")]
-    #[target_feature(enable = "avx512f")]
+    #[target_feature(enable = "avx512f,popcnt")]
     /// # Safety
     /// The number of values must fit in u32.
     unsafe fn new_avx512(v: Vec<T>) -> Self {
@@ -785,20 +863,9 @@ where
                         state[0] = vector.starts[digit] + vector.rank(digit, state[0]);
                         state[1] = vector.starts[digit] + vector.rank(digit, state[1]);
                     } else {
-                        let start = vector.ranks(state[0]);
-                        let end = vector.ranks(state[1]);
-                        let prefix = [
-                            0,
-                            end[0] - start[0],
-                            end[0] + end[1] - start[0] - start[1],
-                            state[1] - state[0] - (end[3] - start[3]),
-                        ];
-                        let digit = (state[2] >= prefix[1]) as usize
-                            + (state[2] >= prefix[2]) as usize
-                            + (state[2] >= prefix[3]) as usize;
-                        state[2] -= prefix[digit];
-                        state[0] = vector.starts[digit] + start[digit];
-                        state[1] = vector.starts[digit] + end[digit];
+                        let (digit, next) = vector.quantile_step(state[0]..state[1], &mut state[2]);
+                        state[0] = next.start;
+                        state[1] = next.end;
                         state[3] = state[3] * 4 + digit;
                     }
                     #[cfg(target_arch = "x86_64")]
@@ -994,6 +1061,40 @@ where
         self.compress.values()[idx].clone()
     }
 
+    /// The zero-based k-th smallest `value ^ mask` for integer keys, in the
+    /// key type's order.
+    pub fn quantile_xor(&self, range: Range<usize>, mut k: usize, mask: T) -> T
+    where
+        T: Copy + BitXor<Output = T>,
+    {
+        assert!(k < range.len() && range.end <= self.len);
+        let values = self.compress.values();
+        let (mut l, mut r) = (0, values.len());
+        while r - l > 1 {
+            let (a, b) = (values[l], values[r - 1]);
+            // Comparing the two XORs tests the highest bit on which a and b
+            // differ. Using a as the reference also handles the sign bit.
+            let side = |v: T| (v ^ a) < (v ^ b);
+            let first = side(a);
+            let mid = l + values[l..r].partition_point(|&v| side(v) == first);
+            let low = side(mask);
+            let count = if low {
+                self.rank_range_indices(l, mid, range.clone())
+            } else {
+                self.rank_range_indices(mid, r, range.clone())
+            };
+            if low == (k < count) {
+                r = mid;
+            } else {
+                l = mid;
+            }
+            if k >= count {
+                k -= count;
+            }
+        }
+        values[l] ^ mask
+    }
+
     #[inline(always)]
     fn quad_quantile(
         &self,
@@ -1003,44 +1104,63 @@ where
         mut index: usize,
     ) -> T {
         for vector in &self.quad_vectors[level..] {
-            let start = vector.ranks(range.start);
-            let end = vector.ranks(range.end);
-            let mut digit = 0;
-            while digit < 3 && k >= end[digit] - start[digit] {
-                k -= end[digit] - start[digit];
-                digit += 1;
-            }
+            let (digit, next) = vector.quantile_step(range, &mut k);
             index = index * 4 + digit;
-            range = vector.starts[digit] + start[digit]..vector.starts[digit] + end[digit];
+            range = next;
         }
         self.compress.values()[index].clone()
     }
 
+    /// Returns the zero-based order statistic for each `(range, k)` in input order.
+    /// Reuses this index across batches. For one batch on a long sequence of
+    /// radix-sortable keys, `offline_range_kth_smallest` is faster than building an index.
     pub fn quantile_batch(
         &self,
         queries: impl IntoIterator<Item = (Range<usize>, usize)>,
     ) -> Vec<T> {
-        let queries: Vec<_> = queries.into_iter().collect();
-        let mut result = Vec::with_capacity(queries.len());
-        for queries in queries.chunks(16) {
-            let mut states = [[0; 4]; 16];
-            for (state, (range, k)) in states.iter_mut().zip(queries) {
-                assert!(range.start <= range.end && range.end <= self.len && *k < range.len());
-                *state = [range.start, range.end, *k, 0];
-            }
-            if let [(range, k)] = queries {
-                result.push(self.quantile(range.clone(), *k));
-                continue;
-            }
-            // SAFETY: all query endpoints and ranks were checked and unused lanes are zero.
-            unsafe { self.batch::<QUANTILE>(&mut states, queries.len()) };
-            result.extend(
-                states[..queries.len()]
-                    .iter()
-                    .map(|state| self.compress.values()[state[3]].clone()),
-            );
+        let queries = queries.into_iter();
+        if queries.size_hint().1 == Some(1) {
+            return queries
+                .map(|(range, k)| {
+                    assert!(range.end <= self.len && k < range.len());
+                    self.quantile(range, k)
+                })
+                .collect();
         }
-        result
+        #[cfg(target_arch = "x86_64")]
+        if self.len <= 0xff_ffff
+            && is_x86_feature_detected!("avx2")
+            && is_x86_feature_detected!("popcnt")
+        {
+            // The faster AVX-512 traversal needs more queries to justify building a rank table.
+            let n = self.len;
+            let threshold = if self.has_avx512_vpopcntdq {
+                (n.div_ceil(3) + 64)
+                    .min(n.clamp(16, 49152))
+                    .max(n.div_ceil(16))
+            } else {
+                n.div_ceil(8).min(n.div_ceil(20) + 1024).max(16)
+            };
+            let mut queries = queries;
+            let prefix = if queries.size_hint().0 >= threshold {
+                Vec::new()
+            } else {
+                let prefix: Vec<_> = queries.by_ref().take(threshold).collect();
+                if prefix.len() < threshold {
+                    return self.quantile_chunks(&prefix);
+                }
+                prefix
+            };
+            let (mut states, count) =
+                wavelet_matrix_batch::pack(n, prefix.into_iter().chain(queries));
+            // SAFETY: features and rank width checked above, pack checks queries.
+            unsafe { simd::quantile_avx2(&self.bit_vectors, &self.zeros, &mut states, n) };
+            return (0..count)
+                .map(|i| self.compress.values()[states[i / 8][3][i % 8] as usize].clone())
+                .collect();
+        }
+        let queries: Vec<_> = queries.collect();
+        self.quantile_chunks(&queries)
     }
 
     /// Returns the requested order statistics of one range. `ranks` must be sorted
@@ -1450,6 +1570,7 @@ where
         }
     }
 
+    /// Static group folds use prefix sums. For updates use `build_point_add` or `build_point_set`.
     pub fn build_fold<M>(&self, weights: &[M::T]) -> WaveletMatrixFold<'_, T, M>
     where
         M: AbelianGroup,
@@ -1475,6 +1596,7 @@ where
         }
     }
 
+    /// Point additions in a commutative group. For assignments use `build_point_set`.
     pub fn build_point_add<M>(&self, weights: &[M::T]) -> WaveletMatrixPointAdd<'_, T, M>
     where
         M: AbelianGroup,
@@ -1490,6 +1612,82 @@ where
             wavelet_matrix: self,
             bits,
         }
+    }
+
+    /// Point assignments for any commutative monoid. Uses a segment tree per level.
+    pub fn build_point_set<M>(&self, weights: &[M::T]) -> WaveletMatrixPointSet<'_, T, M>
+    where
+        M: AbelianMonoid,
+    {
+        assert_eq!(weights.len(), self.len);
+        let mut trees = Vec::new();
+        for level in 0..self.bit_length {
+            let current = trees.last().map_or(weights, SegmentTree::as_slice);
+            trees.push(SegmentTree::from_vec(self.reorder(level, current.to_vec())));
+        }
+        WaveletMatrixPointSet {
+            wavelet_matrix: self,
+            trees,
+        }
+    }
+
+    /// Treats each nonnegative weight as the multiplicity of its key.
+    /// The total must fit in isize. Folded keys use `Into` as in `fold_smallest`.
+    pub fn build_weighted<M>(&self, weights: &[usize]) -> WaveletMatrixWeighted<'_, T, M>
+    where
+        T: Into<M::T>,
+        M: AbelianGroup,
+    {
+        assert_eq!(weights.len(), self.len);
+        let entries: Vec<_> = self
+            .access_batch(0..self.len)
+            .into_iter()
+            .zip(weights)
+            .map(|(key, &w)| (isize::try_from(w).unwrap(), M::pow(key.into(), w)))
+            .collect();
+        WaveletMatrixWeighted {
+            root: BinaryIndexedTree::from_slice(&entries),
+            layers: self.build_point_add(&entries),
+        }
+    }
+
+    fn child(&self, level: usize, index: usize) -> usize {
+        let (bit, rank) = self.bit_vectors[level].access_rank1(index);
+        if bit {
+            self.zeros[level] + rank
+        } else {
+            index - rank
+        }
+    }
+
+    fn split(&self, level: usize, range: Range<usize>) -> [Range<usize>; 2] {
+        let l = self.rank1(level, range.start);
+        let r = self.rank1(level, range.end);
+        let zeros = self.zeros[level];
+        [range.start - l..range.end - r, zeros + l..zeros + r]
+    }
+
+    fn quantile_chunks(&self, queries: &[(Range<usize>, usize)]) -> Vec<T> {
+        let mut result = Vec::with_capacity(queries.len());
+        for queries in queries.chunks(16) {
+            let mut states = [[0; 4]; 16];
+            for (state, (range, k)) in states.iter_mut().zip(queries) {
+                assert!(range.start <= range.end && range.end <= self.len && *k < range.len());
+                *state = [range.start, range.end, *k, 0];
+            }
+            if let [(range, k)] = queries {
+                result.push(self.quantile(range.clone(), *k));
+                continue;
+            }
+            // SAFETY: all query endpoints and ranks were checked and unused lanes are zero.
+            unsafe { self.batch::<QUANTILE>(&mut states, queries.len()) };
+            result.extend(
+                states[..queries.len()]
+                    .iter()
+                    .map(|state| self.compress.values()[state[3]].clone()),
+            );
+        }
+        result
     }
 
     fn select_ranges(
@@ -1544,7 +1742,7 @@ where
     M: AbelianGroup,
 {
     pub fn update(&mut self, mut index: usize, value: M::T) {
-        debug_assert!(index < self.wavelet_matrix.len);
+        assert!(index < self.wavelet_matrix.len);
         for d in (0..self.wavelet_matrix.bit_length).rev() {
             let level = self.wavelet_matrix.level(d);
             let (bit, rank1) = self.wavelet_matrix.bit_vectors[level].access_rank1(index);
@@ -1627,6 +1825,204 @@ where
         result
     }
 }
+
+/// Assigns or combines weights in a commutative monoid, with one fixed key per
+/// position. For additions in a group, `WaveletMatrixPointAdd` uses less space.
+/// `CompressedSegmentTree2d` accepts arbitrary points but only accumulates updates.
+pub struct WaveletMatrixPointSet<'a, T, M>
+where
+    M: AbelianMonoid,
+{
+    wavelet_matrix: &'a WaveletMatrix<T>,
+    trees: Vec<SegmentTree<M>>,
+}
+
+impl<T, M> WaveletMatrixPointSet<'_, T, M>
+where
+    T: Ord + Clone,
+    M: AbelianMonoid,
+{
+    pub fn set(&mut self, mut index: usize, value: M::T) {
+        let wm = self.wavelet_matrix;
+        assert!(index < wm.len);
+        for (level, tree) in self.trees.iter_mut().enumerate() {
+            index = wm.child(level, index);
+            tree.set(index, value.clone());
+        }
+    }
+
+    pub fn update(&mut self, index: usize, value: M::T) {
+        self.set(index, M::operate(&self.get(index), &value));
+    }
+
+    pub fn get(&self, index: usize) -> M::T {
+        let wm = self.wavelet_matrix;
+        assert!(index < wm.len);
+        self.trees[0].get(wm.child(0, index))
+    }
+
+    pub fn fold_lessthan(&self, value: T, range: Range<usize>) -> M::T {
+        let mut result = M::unit();
+        let wm = self.wavelet_matrix;
+        wm.query_less_than(value, range, |d, r| {
+            M::operate_assign(&mut result, &self.trees[wm.level(d)].fold(r));
+        });
+        result
+    }
+
+    pub fn fold_range(&self, values: Range<T>, range: Range<usize>) -> M::T {
+        let wm = self.wavelet_matrix;
+        let l = wm.compress.index_lower_bound(&values.start);
+        let r = wm.compress.index_lower_bound(&values.end);
+        if l >= r {
+            return M::unit();
+        }
+        self.fold_blocks(l..r, range, 0)
+    }
+
+    fn fold_blocks(&self, keys: Range<usize>, range: Range<usize>, level: usize) -> M::T {
+        let wm = self.wavelet_matrix;
+        let half = 1 << (wm.bit_length - level - 1);
+        let [low, high] = wm.split(level, range);
+        let child = |keys: Range<usize>, positions: Range<usize>| {
+            if keys.is_empty() || positions.is_empty() {
+                M::unit()
+            } else if keys.len() == half {
+                self.trees[level].fold(positions)
+            } else {
+                self.fold_blocks(keys, positions, level + 1)
+            }
+        };
+        let left = child(keys.start..keys.end.min(half), low);
+        let right = child(
+            keys.start.saturating_sub(half)..keys.end.saturating_sub(half),
+            high,
+        );
+        M::operate(&left, &right)
+    }
+}
+
+/// Dynamic multiplicities on fixed keys. Ranks count copies, starting at zero.
+/// Folding copies requires a commutative group. For independent weights in a
+/// commutative monoid, use `WaveletMatrixPointSet`.
+pub struct WaveletMatrixWeighted<'a, T, M>
+where
+    T: Ord + Clone,
+    M: AbelianGroup,
+{
+    root: BinaryIndexedTree<CountAndFold<M>>,
+    layers: WaveletMatrixPointAdd<'a, T, CountAndFold<M>>,
+}
+
+impl<T, M> WaveletMatrixWeighted<'_, T, M>
+where
+    T: Ord + Clone,
+    M: AbelianGroup,
+{
+    pub fn get(&self, index: usize) -> usize {
+        self.root.get(index).0 as usize
+    }
+
+    pub fn set(&mut self, index: usize, weight: usize)
+    where
+        T: Into<M::T>,
+    {
+        self.update(
+            index,
+            isize::try_from(weight).unwrap() - self.root.get(index).0,
+        );
+    }
+
+    /// Adds a signed change. The resulting multiplicity must be nonnegative.
+    pub fn update(&mut self, index: usize, delta: isize)
+    where
+        T: Into<M::T>,
+    {
+        let key = self.layers.wavelet_matrix.access(index);
+        let change = (delta, M::signed_pow(key.into(), delta));
+        self.root.update(index, change.clone());
+        self.layers.update(index, change);
+    }
+
+    /// Returns the number of copies and their aggregate in the position range.
+    pub fn fold_with_count(&self, range: Range<usize>) -> (usize, M::T) {
+        let (n, sum) = self.root.fold_abelian(range.start, range.end);
+        (n as usize, sum)
+    }
+
+    pub fn fold_lessthan_with_count(&self, value: T, range: Range<usize>) -> (usize, M::T) {
+        let (n, sum) = self.layers.fold_lessthan(value, range);
+        (n as usize, sum)
+    }
+
+    pub fn fold_range_with_count(&self, values: Range<T>, range: Range<usize>) -> (usize, M::T) {
+        let (n, sum) = self.layers.fold_range(values, range);
+        (n as usize, sum)
+    }
+
+    pub fn quantile(&self, range: Range<usize>, k: usize) -> T {
+        self.select(range, k).0
+    }
+
+    pub fn quantile_largest(&self, range: Range<usize>, k: usize) -> T {
+        let count = self.fold_with_count(range.clone()).0;
+        self.quantile(range, count - 1 - k)
+    }
+
+    /// Largest present key strictly below `value`.
+    pub fn prev(&self, value: T, range: Range<usize>) -> Option<T> {
+        let count = self.fold_lessthan_with_count(value, range.clone()).0;
+        (count > 0).then(|| self.quantile(range, count - 1))
+    }
+
+    /// Smallest present key at least `value`.
+    pub fn next(&self, value: T, range: Range<usize>) -> Option<T> {
+        let count = self.fold_lessthan_with_count(value, range.clone()).0;
+        let total = self.fold_with_count(range.clone()).0;
+        (count < total).then(|| self.quantile(range, count))
+    }
+
+    pub fn fold_smallest(&self, range: Range<usize>, k: usize) -> M::T
+    where
+        T: Into<M::T>,
+    {
+        if k == 0 {
+            return M::unit();
+        }
+        let (value, sum, remaining) = self.select(range, k - 1);
+        M::operate(&sum, &M::pow(value.into(), remaining + 1))
+    }
+
+    pub fn fold_largest(&self, range: Range<usize>, k: usize) -> M::T
+    where
+        T: Into<M::T>,
+    {
+        let (n, total) = self.fold_with_count(range.clone());
+        M::rinv_operate(&total, &self.fold_smallest(range, n - k))
+    }
+
+    fn select(&self, mut range: Range<usize>, mut k: usize) -> (T, M::T, usize) {
+        let wm = self.layers.wavelet_matrix;
+        let mut index = 0;
+        let mut sum = M::unit();
+        for (level, bit) in self.layers.bits.iter().enumerate() {
+            let [low, high] = wm.split(level, range);
+            let (count, part) = bit.fold_abelian(low.start, low.end);
+            index *= 2;
+            if k < count as usize {
+                range = low;
+            } else {
+                k -= count as usize;
+                M::operate_assign(&mut sum, &part);
+                index += 1;
+                range = high;
+            }
+        }
+        (wm.compress.values()[index].clone(), sum, k)
+    }
+}
+
+type CountAndFold<M> = (AdditiveOperation<isize>, M);
 
 #[derive(Debug, Clone)]
 pub struct WaveletMatrixFold<'a, T, M>
@@ -1746,6 +2142,63 @@ where
         M::operate(&result, &M::pow(value.into(), k))
     }
 
+    /// As in `fold_smallest`, starting with the largest values.
+    pub fn fold_largest(&self, range: Range<usize>, k: usize) -> M::T
+    where
+        T: Into<M::T>,
+    {
+        let n = range.len();
+        M::rinv_operate(
+            &self.fold_smallest(range.clone(), n),
+            &self.fold_smallest(range, n - k),
+        )
+    }
+
+    /// Largest k for which `pred(fold_smallest(range, k))` holds. The predicate
+    /// must accept the identity and stay false once it fails.
+    pub fn partition_point_smallest_acc<P>(&self, mut range: Range<usize>, mut pred: P) -> usize
+    where
+        T: Into<M::T>,
+        P: FnMut(&M::T) -> bool,
+    {
+        let wm = self.wavelet_matrix;
+        let mut acc = M::unit();
+        let (mut taken, mut index) = (0, 0);
+        for level in 0..wm.bit_vectors.len() {
+            let [low, high] = wm.split(level, range);
+            let candidate = M::operate(&acc, &self.range_sum(level, low.clone()));
+            index *= 2;
+            if pred(&candidate) {
+                taken += low.len();
+                acc = candidate;
+                index += 1;
+                range = high;
+            } else {
+                range = low;
+            }
+        }
+        if !range.is_empty() {
+            let value = wm.compress.values()[index].clone().into();
+            taken += Self::copies(range.len(), value, &mut acc, &mut pred);
+        }
+        taken
+    }
+
+    /// As in `partition_point_smallest_acc`, using `fold_largest`.
+    pub fn partition_point_largest_acc<P>(&self, range: Range<usize>, mut pred: P) -> usize
+    where
+        T: Into<M::T>,
+        P: FnMut(&M::T) -> bool,
+    {
+        let n = range.len();
+        let total = self.fold_smallest(range.clone(), n);
+        if pred(&total) {
+            return n;
+        }
+        // The longest failing prefix of removed keys leaves one too many.
+        n - 1 - self.partition_point_smallest_acc(range, |s| !pred(&M::rinv_operate(&total, s)))
+    }
+
     /// As in `fold_smallest`, for the concatenated ranges.
     pub fn fold_smallest_in_ranges(&self, ranges: &[Range<usize>], k: usize) -> M::T
     where
@@ -1764,6 +2217,22 @@ where
                 M::operate_assign(&mut result, &self.range_sum(level, r));
             });
         M::operate(&result, &M::pow(value.into(), rank + 1))
+    }
+
+    fn copies(n: usize, x: M::T, acc: &mut M::T, pred: &mut impl FnMut(&M::T) -> bool) -> usize {
+        let k = if n >= 2 {
+            2 * Self::copies(n / 2, M::operate(&x, &x), acc, pred)
+        } else {
+            0
+        };
+        if k < n {
+            let candidate = M::operate(acc, &x);
+            if pred(&candidate) {
+                *acc = candidate;
+                return k + 1;
+            }
+        }
+        k
     }
 
     #[inline]
@@ -1858,7 +2327,7 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{algebra::AdditiveOperation, tools::Xorshift};
+    use crate::tools::{Xorshift, testutil::sequence_cases};
 
     #[test]
     fn test_wavelet_matrix() {
@@ -1887,10 +2356,10 @@ mod tests {
                 .iter()
                 .map(|(v, r)| values[r.clone()].iter().filter(|&x| x < v).count())
                 .collect();
-            let positions: Vec<Vec<_>> = ranks
-                .iter()
-                .map(|(v, _)| (0..n).filter(|&i| values[i] == *v).collect())
-                .collect();
+            let mut positions = vec![Vec::new(); (2 * sigma + 2) as usize];
+            for (i, &v) in values.iter().enumerate() {
+                positions[(v + 1) as usize].push(i);
+            }
             let ranges: Vec<_> = ranks
                 .iter()
                 .map(|(v, r)| (*v..*v + rng.random(0..=sigma), r.clone()))
@@ -1908,32 +2377,50 @@ mod tests {
                 .enumerate()
                 .map(|(i, &left)| {
                     let right = rng.random(left + 1..=(left + 257).min(n));
-                    let range = if i == 0 { 0..n } else { left..right };
-                    let k = rng.random(0..range.len());
+                    let range = match i {
+                        0 => 0..n,
+                        1 => 0..n.min(257),
+                        2 => n.saturating_sub(257)..n,
+                        _ => left..right,
+                    };
+                    let k = match i % 4 {
+                        1 => 0,
+                        2 => range.len() - 1,
+                        _ => rng.random(0..range.len()),
+                    };
                     (range, k)
                 })
                 .collect();
             let expected: Vec<_> = queries
                 .iter()
-                .map(|(r, k)| {
-                    let mut sorted = values[r.clone()].to_vec();
-                    sorted.sort_unstable();
-                    sorted[*k]
-                })
+                .map(|(r, k)| *values[r.clone()].to_vec().select_nth_unstable(*k).1)
                 .collect();
-            let mut sorted = values.clone();
-            sorted.sort_unstable();
+            let sorted: Vec<_> = positions.iter().flatten().map(|&i| values[i]).collect();
             let mut sorted_ranks: Vec<_> = indices.iter().map(|_| rng.random(0..n)).collect();
             sorted_ranks.sort_unstable();
-            let original = WaveletMatrix::new(values.clone());
+            let mut wm = WaveletMatrix::new(values.clone());
+            let avx2 = n.div_ceil(8).min(n.div_ceil(20) + 1024).max(16);
+            let avx512 = (n.div_ceil(3) + 64)
+                .min(n.clamp(16, 49152))
+                .max(n.div_ceil(16));
+            let mut thresholds = vec![avx2, avx512];
+            thresholds.dedup();
+            let radius = usize::from(n <= 262144);
+            for count in thresholds.into_iter().flat_map(|t| t - radius..=t + radius) {
+                let mut batch = queries.iter().cloned().cycle().take(count);
+                let repeated: Vec<_> = expected.iter().copied().cycle().take(count).collect();
+                assert_eq!(
+                    wm.quantile_batch(std::iter::from_fn(|| batch.next())),
+                    repeated
+                );
+            }
             for binary_only in [false, true] {
-                let mut wm = original.clone();
                 if binary_only {
                     wm.quad_vectors.clear();
                 }
                 for_each_backend(&mut wm, |wm| {
-                    for (i, ((value, range), positions)) in ranks.iter().zip(&positions).enumerate()
-                    {
+                    for (i, (value, range)) in ranks.iter().enumerate() {
+                        let positions = &positions[(*value + 1) as usize];
                         assert_eq!(wm.rank(*value, range.clone()), counts[i]);
                         assert_eq!(wm.rank_lessthan(*value, range.clone()), less[i]);
                         assert_eq!(
@@ -1990,10 +2477,10 @@ mod tests {
                         );
                         let mut outside = values.clone();
                         outside.drain(range.clone());
-                        outside.sort_unstable();
                         if !outside.is_empty() {
                             let k = rng.random(0..outside.len());
-                            assert_eq!(wm.quantile_outer(range.clone(), k), outside[k]);
+                            let expected = *outside.select_nth_unstable(k).1;
+                            assert_eq!(wm.quantile_outer(range.clone(), k), expected);
                         }
                     }
                 });
@@ -2190,6 +2677,210 @@ mod tests {
                         assert_eq!(fold.fold_smallest_in_ranges(&ranges, k + 1), sum);
                     }
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn quantile_xor() {
+        let mut rng = Xorshift::default();
+        let mut inputs = Xorshift::default();
+        for keys in sequence_cases(&mut inputs, i64::MIN..=i64::MAX, 1..=128) {
+            let n = keys.len();
+            let wm = WaveletMatrix::new(keys.clone());
+            for i in 0..1024 {
+                let l = rng.random(0..n);
+                let range = if i < 4 {
+                    0..n
+                } else {
+                    l..rng.random(l + 1..=n)
+                };
+                let mask = match i {
+                    0 => 0,
+                    1 => i64::MIN,
+                    2 => -1,
+                    _ => rng.rand64() as i64,
+                };
+                let mut expected: Vec<_> = keys[range.clone()].iter().map(|x| x ^ mask).collect();
+                expected.sort_unstable();
+                for (k, x) in expected.into_iter().enumerate() {
+                    assert_eq!(wm.quantile_xor(range.clone(), k, mask), x);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn sorted_prefixes() {
+        let mut rng = Xorshift::default();
+        for n in 0..=80 {
+            let keys: Vec<i64> = (0..n).map(|_| rng.random(0..=n % 13) as i64).collect();
+            let wm = WaveletMatrix::new(keys.clone());
+            let fold = wm.build_fold::<AdditiveOperation<i64>>(&keys);
+            for l in 0..=n {
+                for r in l..=n {
+                    let mut sorted = keys[l..r].to_vec();
+                    sorted.sort_unstable();
+                    let total: i64 = sorted.iter().sum();
+                    let mut low = 0;
+                    let mut high = 0;
+                    for k in 0..=sorted.len() {
+                        assert_eq!(fold.fold_largest(l..r, k), high);
+                        if k == sorted.len() || sorted[k] > 0 {
+                            assert_eq!(
+                                fold.partition_point_smallest_acc(l..r, |&s| s <= low || s > total),
+                                k
+                            );
+                        }
+                        if k == sorted.len() || sorted[sorted.len() - k - 1] > 0 {
+                            assert_eq!(fold.partition_point_largest_acc(l..r, |&s| s <= high), k);
+                        }
+                        if k < sorted.len() {
+                            low += sorted[k];
+                            high += sorted[sorted.len() - k - 1];
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn point_set_rectangles() {
+        let mut rng = Xorshift::default();
+        for n in 0..=224 {
+            let keys: Vec<_> = (0..n).map(|_| rng.random(0usize..17)).collect();
+            let wm = WaveletMatrix::new(keys.clone());
+            let mut weights: Vec<_> = (0..n).collect();
+            let mut seg = wm.build_point_set::<AdditiveOperation<usize>>(&weights);
+            for i in 0..4096 {
+                if n > 0 && i % 3 == 2 {
+                    let p = rng.random(0..n);
+                    let value = rng.random(0..=n);
+                    if i % 2 == 0 {
+                        weights[p] = value;
+                        seg.set(p, value);
+                    } else {
+                        weights[p] += value;
+                        seg.update(p, value);
+                    }
+                    assert_eq!(seg.get(p), weights[p]);
+                }
+                let l = rng.random(0..=n);
+                let range = if i % 8 == 0 {
+                    0..n
+                } else {
+                    l..rng.random(l..=n)
+                };
+                let x = if i % 2 == 0 { 0 } else { rng.random(0..=17) };
+                let y = if i % 8 == 0 { 17 } else { rng.random(x..=17) };
+                let expected = range
+                    .clone()
+                    .filter(|&p| (x..y).contains(&keys[p]))
+                    .map(|p| weights[p])
+                    .sum();
+                assert_eq!(seg.fold_range(x..y, range.clone()), expected);
+                if x == 0 {
+                    assert_eq!(seg.fold_lessthan(y, range), expected);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn multiplicities() {
+        let max = isize::MAX as usize;
+        let wm = WaveletMatrix::new(vec![-1, 1]);
+        for a in [1, max - 1, max, 0] {
+            let b = max - a;
+            let weighted = wm.build_weighted::<AdditiveOperation<i128>>(&[a, b]);
+            assert_eq!(weighted.get(0), a);
+            assert_eq!(weighted.get(1), b);
+            assert_eq!(weighted.fold_with_count(0..2), (max, b as i128 - a as i128));
+            if a > 0 {
+                assert_eq!(weighted.quantile(0..2, a - 1), -1);
+            }
+            if b > 0 {
+                assert_eq!(weighted.quantile(0..2, a), 1);
+            }
+            assert_eq!(weighted.fold_smallest(0..2, a), -(a as i128));
+            assert_eq!(weighted.fold_largest(0..2, b), b as i128);
+        }
+        let mut rng = Xorshift::default();
+        for n in 0..=80 {
+            let keys: Vec<i32> = (0..n).map(|_| rng.random(-8..=8)).collect();
+            let mut weights: Vec<usize> = (0..n).map(|_| rng.random(0..=4)).collect();
+            let wm = WaveletMatrix::new(keys.clone());
+            let mut weighted = wm.build_weighted::<AdditiveOperation<i64>>(&weights);
+            for i in 0..1536 {
+                if n != 0 && i > 0 {
+                    let pos = rng.random(0..n);
+                    let w = rng.random(0usize..=5);
+                    if i % 2 == 0 {
+                        weighted.set(pos, w);
+                    } else {
+                        weighted.update(pos, w as isize - weights[pos] as isize);
+                    }
+                    weights[pos] = w;
+                    assert_eq!(weighted.get(pos), w);
+                }
+                let l = rng.random(0..=n);
+                let range = if i % 8 == 0 {
+                    0..n
+                } else {
+                    l..rng.random(l..=n)
+                };
+                let mut sorted: Vec<_> = range
+                    .clone()
+                    .flat_map(|p| std::iter::repeat_n(keys[p], weights[p]))
+                    .collect();
+                sorted.sort_unstable();
+                let x = rng.random(-9..=9);
+                let y = rng.random(-9..=9);
+                let expected =
+                    |values: &[i32]| (values.len(), values.iter().map(|&v| i64::from(v)).sum());
+                let left = sorted.partition_point(|&v| v < x);
+                let right = sorted.partition_point(|&v| v < y);
+                assert_eq!(weighted.fold_with_count(range.clone()), expected(&sorted));
+                assert_eq!(
+                    weighted.fold_lessthan_with_count(x, range.clone()),
+                    expected(&sorted[..left])
+                );
+                assert_eq!(
+                    weighted.fold_range_with_count(x..y, range.clone()),
+                    expected(&sorted[left..right.max(left)])
+                );
+                assert_eq!(
+                    weighted.prev(x, range.clone()),
+                    sorted.iter().copied().rfind(|&v| v < x)
+                );
+                assert_eq!(
+                    weighted.next(x, range.clone()),
+                    sorted.iter().copied().find(|&v| v >= x)
+                );
+                let k = match i % 4 {
+                    0 => 0,
+                    1 => sorted.len(),
+                    _ => rng.random(0..=sorted.len()),
+                };
+                if k < sorted.len() {
+                    assert_eq!(weighted.quantile(range.clone(), k), sorted[k]);
+                    assert_eq!(
+                        weighted.quantile_largest(range.clone(), k),
+                        sorted[sorted.len() - 1 - k]
+                    );
+                }
+                assert_eq!(
+                    weighted.fold_smallest(range.clone(), k),
+                    sorted[..k].iter().map(|&x| i64::from(x)).sum()
+                );
+                assert_eq!(
+                    weighted.fold_largest(range, k),
+                    sorted[sorted.len() - k..]
+                        .iter()
+                        .map(|&x| i64::from(x))
+                        .sum()
+                );
             }
         }
     }

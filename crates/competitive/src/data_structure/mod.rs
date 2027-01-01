@@ -121,6 +121,8 @@ pub use self::min_max_heap::MinMaxHeap;
 pub use self::offline_double_ended_priority_queue::{
     OfflineDoubleEndedPriorityQueue, OfflineDoubleEndedPriorityQueueBuilder,
 };
+#[codesnip::entry("offline_range_kth_smallest")]
+pub use self::offline_range_kth_smallest::offline_range_kth_smallest;
 #[codesnip::entry("PairingHeap")]
 pub use self::pairing_heap::PairingHeap;
 #[codesnip::entry("PartiallyPersistentUnionFind")]
@@ -229,7 +231,10 @@ pub use self::union_find::{
 #[codesnip::entry("VecMap")]
 pub use self::vec_map::VecMap;
 #[codesnip::entry("WaveletMatrix")]
-pub use self::wavelet_matrix::{WaveletMatrix, WaveletMatrixFold, WaveletMatrixPointAdd};
+pub use self::wavelet_matrix::{
+    WaveletMatrix, WaveletMatrixFold, WaveletMatrixPointAdd, WaveletMatrixPointSet,
+    WaveletMatrixWeighted,
+};
 #[codesnip::entry("WeightedSlopeTrick")]
 pub use self::weighted_slope_trick::WeightedSlopeTrick;
 
@@ -352,6 +357,8 @@ mod line_set_2d;
 mod min_max_heap;
 #[codesnip::entry("OfflineDoubleEndedPriorityQueue", include("sort"))]
 mod offline_double_ended_priority_queue;
+#[codesnip::entry("offline_range_kth_smallest", include("sort", "_wavelet_matrix_batch"))]
+mod offline_range_kth_smallest;
 #[codesnip::entry("PairingHeap", include("Comparator", "MonoidAct"))]
 mod pairing_heap;
 #[codesnip::entry("PartiallyPersistentUnionFind")]
@@ -491,9 +498,19 @@ pub mod union_find;
 mod vec_map;
 #[codesnip::entry(
     "WaveletMatrix",
-    include("BinaryIndexedTree", "BitVector", "compress", "algebra")
+    include(
+        "BinaryIndexedTree",
+        "BitVector",
+        "compress",
+        "SegmentTree",
+        "AdditiveOperation",
+        "TupleOperation",
+        "_wavelet_matrix_batch"
+    )
 )]
 mod wavelet_matrix;
+#[codesnip::entry("_wavelet_matrix_batch")]
+pub mod wavelet_matrix_batch;
 #[codesnip::entry(
     "WeightedSlopeTrick",
     include("ImplicitAvlTree", "integer", "IteratorExt")
